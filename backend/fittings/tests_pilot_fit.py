@@ -8,6 +8,7 @@ from django.contrib.auth.models import Group
 from django.core.cache import cache
 from django.test import Client, SimpleTestCase
 from django.utils import timezone
+from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase
 from app.testing import auth_headers
@@ -33,7 +34,7 @@ from fittings.helpers.module_substitutions import names_are_variants
 from fittings.helpers.pilot_fit import eft_with_swaps
 from fittings.models import EveFitting, FittingTag
 from groups.models import AffiliationType, UserAffiliation
-from market.models import EveMarketContract
+from market.models import EveMarketContract, EveMarketItemOrder
 from structures.tests.test_stagings import make_location
 
 HOME, FORWARD = 1, 2
@@ -342,6 +343,7 @@ class SupplyEndpointTestCase(OpenedFitTestCase):
                     "kind": "home",
                     "for_sale": 4,
                     "lowest_price": 33.0,
+                    "market": None,
                 }
             ],
         )
@@ -365,6 +367,110 @@ class SupplyEndpointTestCase(OpenedFitTestCase):
         self.assertEqual(rows[0]["for_sale"], 0)
         self.assertIsNone(rows[0]["lowest_price"])
         self.assertEqual(rows[1]["for_sale"], 1)
+
+
+class MarketSupplyTestCase(OpenedFitTestCase):
+    """The same endpoint's other half: whole fits out of the sell orders."""
+
+    def setUp(self):
+        super().setUp()
+        self.home = make_location(
+            HOME,
+            "Amamake - Keep",
+            "Amamake - Keep",
+            staging_active=True,
+            market_active=True,
+        )
+        self.fitting.eft_format = (
+            "[Test Hull, Fit]\nTest Gun\nTest Gun\n\nTest Ammo x100"
+        )
+        self.fitting.save()
+        group = EveGroup.objects.create(
+            id=99901,
+            name="Test parts",
+            published=True,
+            eve_category=EveCategory.objects.create(
+                id=99901, name="Test parts", published=True
+            ),
+        )
+        self.types = {
+            name: EveType.objects.create(
+                id=99901 + index, name=name, published=True, eve_group=group
+            )
+            for index, name in enumerate(
+                ("Test Hull", "Test Gun", "Test Ammo")
+            )
+        }
+
+    def list(self, name, quantity, price, location=None, **fields):
+        EveMarketItemOrder.objects.create(
+            item=self.types[name],
+            location=location or self.home,
+            quantity=quantity,
+            price=price,
+            **fields,
+        )
+
+    def market(self, user=None):
+        return [row["market"] for row in self.get("supply", user)]
+
+    def test_counts_whole_fits_and_prices_one_from_the_cheapest_orders(self):
+        self.list("Test Hull", 9, 1000)
+        # Two guns for each ship: five guns are two fits.
+        self.list("Test Gun", 4, 30)
+        self.list("Test Gun", 1, 20)
+        self.list("Test Ammo", 1000, 0.5)
+        self.assertEqual(
+            self.market(),
+            [
+                {
+                    "for_sale": 2,
+                    "lowest_price": 1100.0,
+                    "items_listed": 3,
+                    "items_total": 3,
+                }
+            ],
+        )
+
+    def test_a_short_or_missing_item_leaves_no_whole_fit(self):
+        self.list("Test Hull", 1, 1000)
+        self.list("Test Ammo", 99, 1)
+        self.list("Test Gun", 50, 1, is_buy_order=True)
+        self.list("Test Gun", 50, 1, location=make_location(9, "Far", "Far"))
+        self.assertEqual(
+            self.market(),
+            [
+                {
+                    "for_sale": 0,
+                    "lowest_price": None,
+                    "items_listed": 1,
+                    "items_total": 3,
+                }
+            ],
+        )
+
+    def test_an_item_the_site_does_not_know_counts_as_missing(self):
+        self.list("Test Hull", 1, 1000)
+        self.list("Test Gun", 2, 1)
+        self.types["Test Ammo"].delete()
+        market = self.market()[0]
+        self.assertEqual(market["for_sale"], 0)
+        self.assertEqual(
+            (market["items_listed"], market["items_total"]), (2, 3)
+        )
+
+    def test_an_untracked_deployment_is_unknown_not_empty(self):
+        make_location(
+            FORWARD,
+            "Forward - Base",
+            "Forward",
+            deployment_active=True,
+            audience="alliance",
+        )
+        self.make_superuser()
+        home, deployed = self.market(self.user)
+        self.assertEqual(home["items_listed"], 0)
+        self.assertIsNone(deployed)
 
 
 class PilotsEndpointTestCase(OpenedFitTestCase):

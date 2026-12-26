@@ -4889,7 +4889,7 @@ export interface paths {
         };
         /**
          * Where a fitting is for sale
-         * @description Contracts for the fitting in the home staging, and in the deployments the viewer may know about.
+         * @description Contracts for the fitting, and how many the sell orders cover, in the home staging and in the deployments the viewer may know about.
          */
         get: operations["fittings_endpoints_eve_fittings_get_fitting_supply_get_fitting_supply"];
         put?: never;
@@ -30326,6 +30326,17 @@ export interface components {
              */
             srp_amount?: number;
         };
+        /** FittingMarketSupply */
+        FittingMarketSupply: {
+            /** For Sale */
+            for_sale: number;
+            /** Items Listed */
+            items_listed: number;
+            /** Items Total */
+            items_total: number;
+            /** Lowest Price */
+            lowest_price?: number | null;
+        };
         /**
          * FittingProposalBody
          * @description Propose a NEW fitting. The name comes from the EFT header unless set.
@@ -30431,6 +30442,7 @@ export interface components {
             location_id: number;
             /** Lowest Price */
             lowest_price?: number | null;
+            market?: components["schemas"]["FittingMarketSupply"] | null;
             /** Name */
             name: string;
         };

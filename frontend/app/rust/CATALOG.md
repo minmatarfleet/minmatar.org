@@ -1228,7 +1228,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/FittingPilots**: `frontend/app/rust/stories/features/ships/FittingPilots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Pilots, Nobody
 - **Ships/FittingSlot**: `frontend/app/rust/stories/features/ships/FittingSlot.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Tech2Module, Faction Module, Officer Module, Offline Module, Empty Low Slot, Tooltip Loads Module
 - **Ships/FittingSlots**: `frontend/app/rust/stories/features/ships/FittingSlots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Rifter Fit, Offline Modules, Refits, Empty Groups Skipped
-- **Ships/FittingSupply**: `frontend/app/rust/stories/features/ships/FittingSupply.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: For Sale, None For Sale
+- **Ships/FittingSupply**: `frontend/app/rust/stories/features/ships/FittingSupply.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: For Sale, None For Sale, Market Not Tracked
 - **Ships/FittingTagInputs**: `frontend/app/rust/stories/features/ships/FittingTagInputs.stories.ts`. Scenarios: New Fit, Tagged Fit
 - **Ships/SkillItem**: `frontend/app/rust/stories/features/ships/SkillItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Nothing Trained, Partly Trained, Level One
 - **Ships/SkillPlanTier**: `frontend/app/rust/stories/features/ships/SkillPlanTier.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Minimum, Optimal, Optimal adds nothing
