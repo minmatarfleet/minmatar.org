@@ -20,7 +20,7 @@ from campaigns.models import (
 from campaigns.services import advantage, disclosure, snapshots, stats
 from campaigns.services import structures as structure_service
 from campaigns.services.tickers import alliance_tickers, owner_alliance
-from eveonline.models import EveCorporation, EveCharacter, EvePlayer
+from eveonline.models import EveCorporation, EvePlayer
 from feed.models import FeedKillmail
 from fittings.models import EveFitting
 from timezones.brackets import BRACKET_CODES
