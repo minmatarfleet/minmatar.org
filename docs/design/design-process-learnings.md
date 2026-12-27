@@ -655,7 +655,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   they were shared.
 - **When you add up sources, look for one event in two of them.** Pull the largest items and follow a few by hand. Write the rule that
   counts each once in the issue.
-  *Why:* a ship order handed over by contract was in both totals, and one contract of 500 battleships put its hull at the top.
+  *Why:* a ship order handed over by contract was in both totals, and one large delivery put its hull at the top.
 - **Work out every choice with a script before you draw it.** When a page offers plans to compare, calculate all of them with the
   real formula, the awkward cases as well, and check that the advice still holds.
   *Why:* a plan to rest on the way was drawn for a pilot who already had jump fatigue. The sums showed that waiting before the
