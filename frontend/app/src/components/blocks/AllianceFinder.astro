@@ -33,6 +33,7 @@ interface Props {
     }`}
 >
     <Dialog
+        dialog_title={t('find_alliance')}
         x-bind:class="(alliances_finder_open ? 'open' : '')"
         x-bind:aria-hidden="alliances_finder_open == false"
         breakout={true}

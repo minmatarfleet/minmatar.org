@@ -13,6 +13,7 @@ export default {
                     'The dialog surface: panel, padding, close button and header/body/footer slots. It has no open/close logic of its own. `DialogButton`, `AlertDialog`, `ConfirmDialog` and `Modal` wrap it and add `open` classes, `aria-hidden`, focus trap and backdrop.',
                     'Use it directly only to build a new overlay. The close button calls `close_dialog()` on the enclosing Alpine scope, so the wrapper must define that function. Stories render it in its static state.',
                     '`thin` drops the padding and the spaced body layout for edge-to-edge content but still renders the `header` and `footer` slots, `transparent` renders a darkened backdrop layer behind a see-through panel, and `full_screen` stretches the panel to the viewport height.',
+                    'On a phone (48rem and below) it is a drawer from the bottom edge, whatever its props: full width, as tall as its content, over a dimmed page. Its first heading moves to a row beside the X that stays put while the content scrolls, and the buttons at the end go full width with Cancel under the main one. A dialog without a heading passes `dialog_title`.',
                 ].join('\n\n'),
             },
         },
@@ -29,6 +30,7 @@ export default {
         close_button: { control: 'boolean', description: 'Show the close button in the corner.' },
         class: { control: 'text', description: 'Extra classes. The dialog is invisible (`opacity: 0`, no pointer events) until it has the `open` class, which the wrapper components toggle; the stories pass `open` so the surface is visible.' },
         transparent: { control: 'boolean', description: 'See-through panel over a dark backdrop layer.' },
+        dialog_title: { control: 'text', description: 'The drawer\'s title on a phone, for a dialog without a heading. Desktop doesn\'t show it.' },
     },
     args: {
         class: 'open',
@@ -90,7 +92,7 @@ export const Thin = {
         await waitFor(() => expect(within(dialog).getByText(/24 pilots/)).toBeVisible())
         // Thin dialogs skip the spaced body layout.
         await expect(dialog.querySelector('.cover-body')).toBeNull()
-        await expect(within(dialog).queryByRole('heading')).toBeNull()
+        await expect(dialog.querySelector('.wrapper :is(h1, h2, h3, h4)')).toBeNull()
     },
 }
 
@@ -155,5 +157,18 @@ export const ThinKeepsHeaderAndFooter = {
         const footer_close = within(dialog).getAllByRole('button', { name: 'Close' }).find((button) => !button.classList.contains('dialog-close'))
         await expect(footer_close).toBeVisible()
         await expect(dialog.querySelector('.cover-body')).toBeNull()
+    },
+}
+
+export const PhoneTitle = {
+    name: 'dialog_title names a dialog without a heading on a phone',
+    args: {
+        dialog_title: 'Find a character',
+        slots: { default: '<p>Rifter Fleet Friday</p>' },
+    },
+    parameters: { viewport: { defaultViewport: 'mobile1' } },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const title = canvasElement.querySelector('.dialog-bar__title') as HTMLElement
+        await expect(title.textContent).toBe('Find a character')
     },
 }

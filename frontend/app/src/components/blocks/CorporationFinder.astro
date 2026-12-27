@@ -52,6 +52,7 @@ try {
     }`}
 >
     <Dialog
+        dialog_title={t('find_corporation')}
         x-bind:class="(corporations_finder_open ? 'open' : '')"
         x-bind:aria-hidden="corporations_finder_open == false"
         breakout={true}

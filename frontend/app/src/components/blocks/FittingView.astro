@@ -11,13 +11,13 @@ const { t } = i18n(Astro.url)
  * ctrl/cmd/middle click still opens the fitting page.
  *
  * Built like the ContentViewer: a native <dialog> (top layer, focus trap,
- * Escape) that fills the screen on phones; opening adds a #fitting history
+ * Escape); opening adds a #fitting history
  * entry, so Back closes it without leaving the page; closing empties the body.
  *
  * The header starts with the link's title; the partial fills the picture, the
  * line under the title and Copy and Share out of band (`#fitting-view-media`,
- * `#fitting-view-lead`, `#fitting-view-actions`). On a phone the header is a
- * way back and Share, and the partial repeats the title over a large picture.
+ * `#fitting-view-lead`, `#fitting-view-actions`). On a phone it is a
+ * tall drawer: the header is the title, Share and the X, and the partial shows a large picture.
  */
 interface Props {
     [propName: string]: any;
@@ -102,9 +102,6 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
     <a href={HASH} x-ref="hash_link" hidden tabindex="-1" aria-hidden="true"></a>
     <div class="[ fitting-view__panel ]">
         <header class="[ fitting-view__header ]">
-            <StylessButton type="button" class="[ fitting-view__back ]" x-on:click="close()">
-                <span aria-hidden="true"></span>{t('fitting_view.back')}
-            </StylessButton>
             <div id="fitting-view-media" class="[ fitting-view__media ]" data-fitting-view-part></div>
             <div class="[ fitting-view__heading ]">
                 <h2 id="fitting-view-title" x-text="title"></h2>
@@ -133,6 +130,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
 
 <style lang="scss" is:global>
     @use '../../styles/mixins/skeleton';
+    @use '../../styles/mixins/drawer';
 
     html.fitting-view-locked {
         overflow: hidden;
@@ -217,24 +215,6 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
         gap: var(--space-2xs);
     }
 
-    .fitting-view__back {
-        display: none;
-        align-items: center;
-        gap: var(--space-2xs);
-        min-height: 2.75rem;
-        color: var(--highlight);
-        font-weight: 600;
-
-        span {
-            inline-size: 0.5em;
-            block-size: 0.5em;
-            margin-inline-start: 0.2em;
-            border: solid var(--fleet-yellow);
-            border-width: 0 0 2px 2px;
-            transform: rotate(45deg);
-        }
-    }
-
     .fitting-view__close {
         flex: none;
         display: flex;
@@ -269,47 +249,50 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
         .skel-block { height: calc(var(--space-3xl) * 2); width: 100%; }
     }
 
-    // Phones: the whole screen, like an app sheet.
+    // Phones and tablets: the drawer at its full height.
     @media (max-width: 60rem) {
         .fitting-view {
-            width: 100vw;
-            height: 100dvh;
-            max-height: 100dvh;
-            margin: 0;
-            border: none;
+            @include drawer.panel;
+
+            height: drawer.$tallest;
+
+            &::backdrop {
+                @include drawer.dim;
+            }
         }
 
         .fitting-view__panel {
             height: 100%;
-            max-height: 100dvh;
+            max-height: none;
         }
 
         .fitting-view__body,
         .fitting-view__skeleton {
             flex: 1;
-            padding: var(--space-s);
+            padding: drawer.$edge;
         }
 
         .fitting-view__header {
-            justify-content: space-between;
-            padding: var(--space-3xs) var(--space-s);
+            @include drawer.bar;
         }
 
-        .fitting-view__back {
-            display: flex;
+        .fitting-view__heading h2 {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            white-space: normal;
+            font-size: 1.25rem;
+            line-height: 1.1;
         }
 
-        // The partial shows both, larger, over the tabs. The title still names the dialog.
-        .fitting-view__heading {
-            position: absolute;
-            inline-size: 1px;
-            block-size: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
+        .fitting-view__close {
+            @include drawer.bar_button;
         }
 
+        // The partial shows these, larger, over the tabs.
+        .fitting-view__heading p,
         .fitting-view__media,
-        .fitting-view__close,
         .fitting-view__actions .fitting-copy {
             display: none;
         }
@@ -318,6 +301,10 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
     @media (prefers-reduced-motion: no-preference) {
         .fitting-view[open] {
             animation: fitting-view-in var(--fast-transition, 150ms) ease-out;
+
+            @media (max-width: 60rem) {
+                animation: drawer-in drawer.$slide;
+            }
         }
     }
 

@@ -42,6 +42,7 @@ const translations = {
     }`}
 >
     <Dialog
+        dialog_title={t('find_persona')}
         x-bind:class="(personas_finder_open ? 'open' : '')"
         x-bind:aria-hidden="personas_finder_open == false"
         breakout={true}

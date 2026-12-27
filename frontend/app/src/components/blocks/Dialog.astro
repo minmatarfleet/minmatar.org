@@ -1,4 +1,9 @@
 ---
+/**
+ * The box every modal is drawn in (DialogButton, DialogBase and the finders). On a phone it is a drawer from the
+ * bottom edge, with its title and the X in a bar that stays put (`styles/components/_drawer.scss`,
+ * `helpers/drawer.ts`); the page behind is dimmed, and a tap on it is a click outside.
+ */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
@@ -14,6 +19,8 @@ interface Props {
     full_screen?:       boolean;
     close_button?:      boolean;
     transparent?:       boolean;
+    /** Phones: the words beside the X, for a dialog without a heading. With one, the drawer shows its first heading. */
+    dialog_title?:      string;
     [propName: string]: any;
 }
 
@@ -26,6 +33,7 @@ const {
     body_full_h = false,
     close_button = true,
     transparent = false,
+    dialog_title,
     ...attributes
 } = Astro.props;
 
@@ -50,7 +58,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         ]}
         {...attributes}
     >
-        {close_button && <StylessButton class="[ dialog-close ]" x-on:click="close_dialog()" aria-label={t('close')}><TrashIcon /></StylessButton>}
+        <div class="[ dialog-bar ]" x-data x-init="window.watch_dialog?.($el)">
+            <h2 class="[ dialog-bar__title ]" data-title={dialog_title}>{dialog_title}</h2>
+            <StylessButton
+                class={close_button ? '[ dialog-close ]' : '[ dialog-bar__close--phone ]'}
+                x-on:click="close_dialog()"
+                aria-label={t('close')}
+            ><TrashIcon /></StylessButton>
+        </div>
         {thin ?
             <Wrapper
                 padding_block='var(--space-3xs)'
@@ -98,9 +113,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         }
     </div>
 
-    {transparent &&
-        <div class:list={[ { 'transparent-dialog dark-transparency': transparent } ]} />
-    }
+    <div class:list={[ 'dialog-dim', { 'transparent-dialog dark-transparency': transparent } ]} />
 </div>
 
 <style lang="scss" is:global>

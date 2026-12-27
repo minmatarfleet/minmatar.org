@@ -8,8 +8,9 @@ for (const width of ['desktop', 'phone']) {
         const { page } = await visit('member', '/fleets/upcoming/', { width, expect_status: 200, token_fix: true })
         const dialog = page.locator('.persistent-modal .token-fix')
         await dialog.waitFor({ timeout: 15_000 })
+        // On a phone the heading is in the drawer's bar, beside the X.
+        await page.locator('.persistent-modal .dialog').getByRole('heading', { name: 'Your tokens need updating' }).waitFor()
         const text = await dialog.innerText()
-        assert.match(text, /Your tokens need updating/i)
         assert.match(text, /Member Pilot/)
         assert.match(text, /Turn on 2FA for your EVE accounts/i)
         const fix = dialog.getByRole('link', { name: 'Fix Member Pilot' })

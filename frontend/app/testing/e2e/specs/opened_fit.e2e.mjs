@@ -88,13 +88,13 @@ test('the viewer shows the same, with Copy and Share in its header', async ({ vi
     assert.equal(await dialog.getByRole('tab').count(), 2)
 }, SDE)
 
-test('the viewer on a phone keeps Copy in reach and goes back', async ({ visit }) => {
+test('the viewer on a phone keeps Copy in reach and closes', async ({ visit }) => {
     const { page, dialog } = await open_viewer(visit, 'fitter', 'phone')
     const bar = dialog.locator('#fitting-copy-bar')
     await bar.getByRole('button', { name: 'Copy with swaps' }).waitFor()
     const box = await bar.boundingBox()
     assert.ok(box.y + box.height <= page.viewportSize().height, 'the bar is below the screen')
-    await dialog.getByRole('button', { name: 'Back' }).click()
+    await dialog.getByRole('button', { name: 'Close' }).click()
     await dialog.waitFor({ state: 'hidden' })
 }, SDE)
 
