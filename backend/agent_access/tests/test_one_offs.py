@@ -265,8 +265,11 @@ class MovedTestCase(OneOffCase):
         request = self.filed()
         with mock.patch.object(pilot, "CHANGE_TOOLS", ()):
             self.assertEqual(409, self.answer(request, self.pilot).status_code)
-        self.tool.actions["mine"] = Action((), rules.RIGHT_AWAY)
-        self.assertEqual(409, self.answer(request, self.pilot).status_code)
+        # Its superusers no longer decide on it.
+        root = self.superuser()
+        request = self.filed("admin", about="Another board")
+        self.tool.actions["admin"] = Action((), rules.RIGHT_AWAY)
+        self.assertEqual(409, self.answer(request, root).status_code)
         self.assertEqual(0, self.board["saves"])
 
 
@@ -370,7 +373,7 @@ class LimitsTestCase(OneOffCase):
         self.assertIn("The most is 3", self.ask(about="Board 4")[1])
 
     def test_the_rules_say_who_approves(self):
-        described = rules.described([self.tool])["tools"]["say"]
+        described = rules.described([self.tool], self.pilot)["tools"]["say"]
         self.assertEqual(
             ["the pilot, on the site", "superusers"],
             [described[verb]["approved_by"] for verb in ("mine", "admin")],

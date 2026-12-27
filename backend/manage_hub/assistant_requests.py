@@ -214,13 +214,16 @@ def _title(action: Action, target, name: str) -> str:
     return f"{title}, {label}" if title else label[:1].upper() + label[1:]
 
 
-def change_settings(user, assistant: str, asks: list[Ask]) -> Asked:
+def change_settings(
+    user, assistant: str, asks: list[Ask], ask_first: bool = False
+) -> Asked:
     """Do or file everything one pilot asked for: all of it, or none.
 
     Whether this pilot may use the tool is the tool's own gate. What is done
     right away also passes the website's check, because it is saved as them.
     What waits is tried out first. A tool must not repeat the ``old`` value
-    of a request to a pilot ``sees_values`` refuses.
+    of a request to a pilot ``sees_values`` refuses. ``ask_first``: all of it
+    waits, whatever the switches say (assistant_safety).
     """
     if not asks:
         raise ActionRefused("Nothing to change.")
@@ -228,7 +231,7 @@ def change_settings(user, assistant: str, asks: list[Ask]) -> Asked:
         raise ActionRefused(f"Ask for {MAX_CHANGES} changes at most at once.")
     done = Asked()
     waits: dict[tuple[str, str], list[AssistantRequestChange]] = {}
-    with transaction.atomic(), with_assistant(assistant):
+    with transaction.atomic():
         for ask in asks:
             action = action_of(ask.action)
             target = target_of(action, ask.target_id)
@@ -240,8 +243,9 @@ def change_settings(user, assistant: str, asks: list[Ask]) -> Asked:
             }
             if not values:
                 continue
-            if not needs_approval(action.key):
-                _save_checked(user, action, ask.target_id, values)
+            if not ask_first and not needs_approval(action.key):
+                with with_assistant(assistant, action=action.key):
+                    _save_checked(user, action, ask.target_id, values)
                 done.saved.append(Ask(action.key, ask.target_id, values))
                 continue
             _would_save(action, ask.target_id, values)
@@ -282,12 +286,12 @@ class _TriedOut(Exception):
     """Takes the trial save back."""
 
 
-def would_save(user, ask: Ask) -> None:
+def would_save(user, ask: Ask, ask_first: bool = False) -> None:
     """Refuse what the site wouldn't take, before a pilot is asked to agree
     to it. Saves nothing."""
     action = action_of(ask.action)
     values = as_saved(action, ask.values)
-    if needs_approval(action.key):
+    if ask_first or needs_approval(action.key):
         _would_save(action, ask.target_id, values)
         return
     try:
