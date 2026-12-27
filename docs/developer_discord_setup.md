@@ -75,7 +75,8 @@ Do this while logged in as the discord user you wish to act as 'admin' (likely y
        - Presence Intent: False
        - Server Members Intent: True (required: without it Discord refuses
          to list a server's members with `403 Missing Access`, so role sync,
-         the member policy and role stripping can't run, and Settings wrongly
+         the member policy, role stripping and Invite missing members
+         can't run, and Settings wrongly
          says the bot needs Manage Roles)
        - Message Content Intent: True
    

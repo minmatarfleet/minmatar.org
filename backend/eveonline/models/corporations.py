@@ -619,3 +619,40 @@ class EveCorporationAllianceHistorySync(models.Model):
         return (
             f"corp {self.corporation_id} alliance history @ {self.synced_at}"
         )
+
+
+class CorporationDiscordInvite(models.Model):
+    """A bot DM inviting a corporation member to its Discord server
+    (#3639). One per pilot per corporation every INVITE_EVERY_DAYS."""
+
+    NOTE_MAX_LENGTH = 300
+
+    corporation = models.ForeignKey(
+        EveCorporation,
+        on_delete=models.CASCADE,
+        related_name="discord_invites",
+    )
+    user = models.ForeignKey(
+        "auth.User", on_delete=models.CASCADE, related_name="+"
+    )
+    sent_by = models.ForeignKey(
+        "auth.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    note = models.CharField(max_length=NOTE_MAX_LENGTH, blank=True)
+    # The notification idempotency key of the send this invite was part
+    # of; its delivery is "<key>:u<user id>".
+    delivery_key = models.CharField(max_length=128, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["corporation", "user", "created_at"]),
+        ]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"invite {self.user_id} to {self.corporation_id}"

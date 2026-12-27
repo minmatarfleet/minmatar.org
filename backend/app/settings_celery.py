@@ -817,6 +817,14 @@ CELERYBEAT_OTHER = [
         },
     ),
     (
+        "[Discord] Read who is on corporation servers",
+        {
+            "task": "discord.tasks.snapshot_corporation_guild_members",
+            "schedule": crontab(minute="17,47", hour="*"),
+            "options": {"expire_seconds": 25 * 60},
+        },
+    ),
+    (
         "[Misc] Remove orphan discord user roles",
         {
             "task": "discord.tasks.remove_roles_from_unregistered_guild_members",
