@@ -16,6 +16,7 @@ import { get_my_fitting_skill_plan } from '@helpers/api.minmatar.org/skill_plans
 import { get_doctrine_readiness } from '@helpers/api.minmatar.org/doctrines'
 import { freight_path } from '@helpers/doctrine_gap'
 import { get_type_render } from '@helpers/eve_image'
+import { get_site_origin } from '@helpers/seo'
 import { short_fit_name } from '@helpers/doctrine_groups'
 import { fitting_lead, load_fitting_details, type FittingDetails as Details } from '@helpers/fitting_details'
 import { fitting_render_groups } from '@helpers/fitting_render_groups'
@@ -81,7 +82,7 @@ if (away && fitting) {
 
 const srp_amount = mine?.srp_amount ?? 0
 const name = fitting ? short_fit_name(fitting.name) : ''
-const page_url = fitting ? new URL(translatePath(fitting_path(fitting.id, fitting.name)), Astro.url.origin).href : ''
+const page_url = fitting ? `${get_site_origin(Astro.url.origin)}${translatePath(fitting_path(fitting.id, fitting.name))}` : ''
 const lead = await fitting_lead(fitting?.description)
 const check = details?.check ?? null
 

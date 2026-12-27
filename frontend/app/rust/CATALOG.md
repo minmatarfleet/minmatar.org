@@ -1055,6 +1055,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Campaigns/CampaignWarProgress**: `frontend/app/rust/stories/features/campaigns/CampaignWarProgress.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Under Way, Nothing Yet
 - **Campaigns/DeploymentUpdate**: `frontend/app/rust/stories/features/campaigns/DeploymentUpdate.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Lit, Opened, With two, a press opens the one it names, Public, Without Campaign, Nothing
 - **Campaigns/SystemCard**: `frontend/app/rust/stories/features/campaigns/SystemCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Home System, Neighbouring System, Far System No Moons, No Progress, Complete
+- **Content/AllianceValues**: `frontend/app/rust/stories/features/content/AllianceValues.stories.ts`. Scenarios: Default, Phone Width
 - **Content/ChangeDiff**: `frontend/app/rust/stories/features/content/ChangeDiff.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Rename, Context Lines, Fit Change, Several Fields, No Changes
 - **Content/ChangeHistory**: `frontend/app/rust/stories/features/content/ChangeHistory.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Default, More Pages, Oldest Page, Empty
 - **Content/ChangeRequestCard**: `frontend/app/rust/stories/features/content/ChangeRequestCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Reviewer View, Submitter Can Cancel, Read Only, Approved, No Diff And Unknown Submitter, Proposed By An Assistant
@@ -1065,7 +1066,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Content/GuideTile**: `frontend/app/rust/stories/features/content/GuideTile.stories.ts`. Scenarios: Cover, Fleet Role, Part Read
 - **Content/HelpPanelPreview**: `frontend/app/rust/stories/features/content/HelpPanelPreview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Full Panel, No Active Options, No Channel, Unsynced Channel, Out Of Band
 - **Content/KeepReading**: `frontend/app/rust/stories/features/content/KeepReading.stories.ts`. Scenarios: Default, Long Names
-- **Content/LearningSkillsets**: `frontend/app/rust/stories/features/content/LearningSkillsets.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: With Progress, Filter By Category, No Skillsets, Signed Out, Manager With Admin Link
+- **Content/LearningSkillsets**: `frontend/app/rust/stories/features/content/LearningSkillsets.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: With Progress, Filter By Category, No Skillsets, Signed Out
 - **Content/MentorClassRow**: `frontend/app/rust/stories/features/content/MentorClassRow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/mentors`. Scenarios: Asking You, Booked, Past Class
 - **Content/NewsReel**: `frontend/app/rust/stories/features/content/NewsReel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Few Posts, Scrolling, Empty
 - **Content/PageProgress**: `frontend/app/rust/stories/features/content/PageProgress.stories.ts`. Scenarios: Default, Without Acknowledgement, With Acknowledgement, Single Section, No sections (renders nothing)

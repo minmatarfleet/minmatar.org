@@ -26,9 +26,7 @@ const REFRESH_DISCORD_ROLES_PARTIAL_URL = `${translatePath('/partials/refresh_di
 
 import GuestsViewport from '@layouts/GuestsViewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
@@ -41,9 +39,6 @@ import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 import Button from '@components/blocks/Button.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 
-import LogoutIcon from '@components/icons/buttons/LogoutIcon.astro';
-import FleetLogo from '@components/icons/FleetLogo.astro';
-import TextBox from '@components/layout/TextBox.astro';
 
 import ArrowRight from '@components/icons/buttons/ArrowRight.astro';
 
@@ -58,34 +53,21 @@ const page_title = t('friend.page_title');
         modal: true
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="item"
+        title={page_title}
         cover={{
             image: "/images/friend-cover.jpg",
             image_990: "/images/friend-cover.jpg",
             scrollable: true,
             overlay: true
         }}
-        neocom={false}
+        style="--neocom-width: 0px"
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline width='64' class="[ grow ]">
-                <FleetLogo square={true} />
-                <PageTitle>
-                    {page_title}
-                </PageTitle>
-            </FlexInline>
-            <PageActions>
-                <Button href={translatePath('/friend/logout/')}>
-                    <LogoutIcon slot="icon" />
-                    {t('logout')}
-                </Button>
-            </PageActions>
-        </FlexInline>
-        
+        <Button slot="secondary" size="sm" href={translatePath('/friend/logout/')}>{t('logout')}</Button>
+
         <Flexblock gap='var(--space-xl)'>
-            <TextBox>
-                <p>{t('friend.leading_text')}</p>
-            </TextBox>
+            <p>{t('friend.leading_text')}</p>
             <Flexblock>
                 <ComponentBlock width='narrow'>
                     <FlexInline justification='space-between'>
@@ -141,7 +123,7 @@ const page_title = t('friend.page_title');
                 </ComponentBlock>
             </Flexblock>
         </Flexblock>
-    </PageDefault>
+    </PageLayout>
 </GuestsViewport>
 
 <style lang="scss">
