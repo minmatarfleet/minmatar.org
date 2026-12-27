@@ -6,6 +6,7 @@ import logging
 from urllib.parse import urlsplit
 
 import requests
+from celery.exceptions import SoftTimeLimitExceeded
 from PIL import ImageFile
 
 from app.safe_fetch import (
@@ -50,7 +51,8 @@ def picture_size(url: str) -> tuple[int, int] | None:
                 allow_redirects=False,
                 headers={"User-Agent": "minmatar.org"},
             ) as reply:
-                if reply.status_code == 429 or reply.status_code >= 500:
+                # A 403 can be a passing block on our server's address.
+                if reply.status_code in (403, 429) or reply.status_code >= 500:
                     raise TryLater(f"{parts.hostname}: {reply.status_code}")
                 if reply.status_code != 200:
                     return None
@@ -71,7 +73,7 @@ def _read_size(reply) -> tuple[int, int] | None:
             read += len(chunk)
             if read >= READ_LIMIT:
                 break
-    except requests.RequestException:
+    except (requests.RequestException, SoftTimeLimitExceeded):
         raise
     except Exception:  # pylint: disable=broad-except
         # Pillow raises many kinds of error for a file it can't read.

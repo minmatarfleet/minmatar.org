@@ -38,7 +38,7 @@ def seed_site_posts(author: User) -> None:
                 tzinfo=timezone.utc
             ),
             user=author,
-            cover_url=cover if size else "",
+            cover_url=cover if size else None,
             cover_width=width,
             cover_height=height,
         )

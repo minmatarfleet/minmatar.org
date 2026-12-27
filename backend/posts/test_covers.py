@@ -3,6 +3,7 @@ from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 import requests
+from celery.exceptions import SoftTimeLimitExceeded
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.utils import timezone
@@ -57,6 +58,7 @@ class PictureSizeTestCase(TestCase):
     def test_a_busy_host_is_tried_later(self):
         for answer in (
             reply(status=429),
+            reply(status=403),
             reply(status=503),
             requests.ConnectionError(),
         ):
@@ -64,6 +66,12 @@ class PictureSizeTestCase(TestCase):
                 self.size(answer)
         with self.assertRaises(covers.TryLater):
             self.size(address=UnresolvedHost("no such host"))
+
+    def test_the_task_time_limit_is_not_a_bad_picture(self):
+        answer = reply()
+        answer.iter_content.side_effect = SoftTimeLimitExceeded()
+        with self.assertRaises(SoftTimeLimitExceeded):
+            self.size(answer)
 
     def test_an_address_inside_our_network_is_never_asked(self):
         self.assertIsNone(self.size(address=UnsafeAddress("private")))
@@ -92,7 +100,7 @@ class MeasurePostCoversTestCase(TestCase):
     def run_task(self, *sizes):
         with patch.object(
             tasks, "picture_size", side_effect=list(sizes)
-        ) as self.read:
+        ) as self.read, patch.object(tasks.random, "shuffle"):
             tasks.measure_post_covers()
 
     def listed(self):
@@ -156,3 +164,11 @@ class MeasurePostCoversTestCase(TestCase):
         with patch.object(tasks, "COVERS_PER_RUN", 2):
             self.run_task((1, 1), (1, 1))
         self.assertEqual(2, self.read.call_count)
+
+    def test_a_slow_run_stops_and_the_next_carries_on(self):
+        self.post("poster")
+        with patch.object(tasks, "RUN_SECONDS", 0):
+            self.run_task()
+        self.read.assert_not_called()
+        self.run_task((1, 1))
+        self.assertEqual({"poster": (1, 1)}, self.listed())

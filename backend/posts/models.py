@@ -67,7 +67,7 @@ class EvePost(models.Model):
     # The size of the post's first picture, so a page can leave room for it
     # before it loads. Read by posts.tasks.measure_post_covers; no width and
     # height next to a URL means that picture couldn't be read.
-    cover_url = models.TextField(blank=True, default="", editable=False)
+    cover_url = models.TextField(null=True, blank=True, editable=False)
     cover_width = models.PositiveIntegerField(
         null=True, blank=True, editable=False
     )

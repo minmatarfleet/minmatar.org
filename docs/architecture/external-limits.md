@@ -97,7 +97,7 @@ Rules:
 
 ## Post pictures (Reddit, YouTube and other image hosts)
 
-- **Reading a picture's size** (`measure_post_covers`, `backend/posts/tasks.py`, every 10 minutes on the community queue): one GET per published post whose first picture is new, at most 60 a run, stopped as soon as the size is known (the first kilobytes) and after 512 KB at most. 5 seconds to connect and 10 to answer, no redirects. A 429, a 5xx or no answer is tried on the next run, and a host that fails three times is left alone until then. New posts come a few a day, so most runs send nothing.
+- **Reading a picture's size** (`measure_post_covers`, `backend/posts/tasks.py`, every 10 minutes on the community queue): one GET per published post whose first picture is new, at most 60 a run, stopped as soon as the size is known (the first kilobytes) and after 512 KB at most. 5 seconds to connect and 10 to answer, no redirects. A 403, a 429, a 5xx or no answer is tried on the next run, and a host that fails three times is left alone until then. New posts come a few a day, so most runs send nothing.
 - **Smaller copies** (`/_image`): the website's server fetches a Reddit picture and resizes it for Our content, as for every other page that uses Astro's `Image`.
 
 ## Sentry API
