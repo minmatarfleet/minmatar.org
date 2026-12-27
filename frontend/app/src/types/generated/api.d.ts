@@ -43706,6 +43706,33 @@ export interface components {
             /** Queued */
             queued: number;
         };
+        /** QuizAnswers */
+        QuizAnswers: {
+            /**
+             * Activity
+             * @enum {string}
+             */
+            activity: "small_gangs" | "big_fleets" | "black_ops" | "capitals" | "mining" | "everything";
+            /** Characters */
+            characters?: ("main" | "alts" | "capital_alts") | null;
+            /**
+             * Experience
+             * @enum {string}
+             */
+            experience: "new_to_eve" | "new_to_pvp" | "experienced";
+            /**
+             * Offset
+             * @default 0
+             */
+            offset?: number;
+            /**
+             * Size
+             * @enum {string}
+             */
+            size: "small" | "big" | "either";
+            /** When */
+            when: ("weekday_mornings" | "weekend_mornings" | "weekday_afternoons" | "weekend_afternoons" | "weekday_evenings" | "weekend_evenings" | "weekday_late_nights" | "weekend_late_nights")[];
+        };
         /**
          * QuizCorporation
          * @description What the result page says about the matched corporation, answer by
@@ -43726,19 +43753,23 @@ export interface components {
             fits_characters: boolean;
             /** Fits Experience */
             fits_experience: boolean;
-            /** Fits Region */
-            fits_region: boolean;
             /** Fits Size */
             fits_size: boolean;
+            /** Fits When */
+            fits_when: boolean;
             need?: components["schemas"]["QuizNeed"] | null;
             /** New Pilots Line */
             new_pilots_line: string;
             /** Pilots */
             pilots?: number | null;
+            /** Region */
+            region?: ("US" | "EU" | "AU") | null;
             /** Region Pilots */
             region_pilots: number;
             /** Regions */
             regions: ("US" | "EU" | "AU")[];
+            /** When Kills */
+            when_kills?: number | null;
         };
         /** QuizMatch */
         QuizMatch: {
@@ -43769,9 +43800,13 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "need" | "after_academy" | "region" | "also_fits";
+            reason: "need" | "after_academy" | "when" | "also_fits";
+            /** Region */
+            region?: ("US" | "EU" | "AU") | null;
             /** Region Pilots */
             region_pilots: number;
+            /** When Kills */
+            when_kills?: number | null;
         };
         /** QuizResultRequest */
         QuizResultRequest: {
@@ -43800,10 +43835,10 @@ export interface components {
              */
             experience: "new_to_eve" | "new_to_pvp" | "experienced";
             /**
-             * Region
-             * @enum {string}
+             * Offset
+             * @default 0
              */
-            region: "US" | "EU" | "AU";
+            offset?: number;
             /**
              * Size
              * @enum {string}
@@ -43814,11 +43849,8 @@ export interface components {
              * @default
              */
             user_agent?: string;
-            /**
-             * When
-             * @enum {string}
-             */
-            when: "daytime" | "evenings" | "late_nights" | "weekends";
+            /** When */
+            when: ("weekday_mornings" | "weekend_mornings" | "weekday_afternoons" | "weekend_afternoons" | "weekday_evenings" | "weekend_evenings" | "weekday_late_nights" | "weekend_late_nights")[];
         };
         /** RankIn */
         RankIn: {
@@ -85955,7 +85987,8 @@ export interface operations {
         parameters: {
             query: {
                 activity: "small_gangs" | "big_fleets" | "black_ops" | "capitals" | "mining" | "everything";
-                region: "US" | "EU" | "AU";
+                when: ("weekday_mornings" | "weekend_mornings" | "weekday_afternoons" | "weekend_afternoons" | "weekday_evenings" | "weekend_evenings" | "weekday_late_nights" | "weekend_late_nights")[];
+                offset?: number;
                 experience: "new_to_eve" | "new_to_pvp" | "experienced";
                 size: "small" | "big" | "either";
                 characters?: ("main" | "alts" | "capital_alts") | null;

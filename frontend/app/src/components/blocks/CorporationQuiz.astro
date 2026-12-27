@@ -1,7 +1,9 @@
 ---
 /**
  * The corporation quiz's questions (#3838). A tap answers one and opens the
- * next, and only experienced pilots are asked about alts and capitals; the last opens the result, which gets the answers in its address.
+ * next; "When do you play?" takes every time that fits, then Next (#4010).
+ * Only experienced pilots are asked about alts and capitals. The last opens
+ * the result, which gets the answers in its address.
  * The address's hash says which question shows, so the browser's Back works,
  * and the answers stay in this tab until it closes.
  */
@@ -9,16 +11,16 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import {
-    in_hours,
     QUIZ_ACTIVITIES,
     QUIZ_CHARACTERS,
+    QUIZ_DAYS,
     QUIZ_EXPERIENCES,
     QUIZ_HOURS,
     QUIZ_QUESTIONS,
     QUIZ_RESULT_PATH,
     QUIZ_TIMES,
+    quiz_hours_text,
 } from '@helpers/corporations/quiz'
-import type { QuizTime } from '@helpers/corporations/quiz'
 
 interface Props {
     /** The code of the recruitment link the pilot came through. */
@@ -29,20 +31,10 @@ const { via = '' } = Astro.props
 
 import StylessButton from '@components/blocks/StylessButton.astro'
 import Button from '@components/blocks/Button.astro'
+import OptionCard from '@components/blocks/OptionCard.astro'
 import CorporationQuizBack from '@components/blocks/CorporationQuizBack.astro'
 
 const picture = (answer: string) => `/images/corporations/quiz/${answer.replaceAll('_', '-')}.webp`
-const clock = (hour: number) => `${String(hour).padStart(2, '0')}:00`
-const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
-const DAYS = Array.from({ length: 7 }, (_, day) => day)
-
-const bars = (time: QuizTime) => time === 'weekends'
-    ? DAYS.map((day) => day >= 5)
-    : HOURS.map((hour) => in_hours(hour, QUIZ_HOURS[time]))
-const hours_text = (time: QuizTime) => time === 'weekends'
-    ? t('corporations.quiz.weekend_days')
-    : t('corporations.quiz.hours').replace('~FROM', clock(QUIZ_HOURS[time].from)).replace('~TO', clock(QUIZ_HOURS[time].to))
-
 const answer_button = (question: typeof QUIZ_QUESTIONS[number], answer: string) => ({
     type: 'button',
     'x-on:click': `pick('${question}', '${answer}')`,
@@ -54,7 +46,12 @@ const quiz_state = `{
     result_url: ${JSON.stringify(translatePath(QUIZ_RESULT_PATH))},
     via: ${JSON.stringify(via)},
     step: 0,
-    answers: {},
+    answers: { when: [] },
+    now: new Date(),
+    ticking: null,
+    // Minutes this clock is ahead of EVE time, and whether it says AM and PM.
+    offset: -new Date().getTimezoneOffset(),
+    h12: Boolean(new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12),
     asked(question) {
         return question !== 'characters' || this.answers.experience === 'experienced'
     },
@@ -63,13 +60,31 @@ const quiz_state = `{
     },
     init() {
         try {
-            this.answers = JSON.parse(sessionStorage.getItem('corporation_quiz') ?? '{}') ?? {}
+            const kept = JSON.parse(sessionStorage.getItem('corporation_quiz') ?? '{}') ?? {}
+            // Only one time could be picked before, kept as text.
+            this.answers = { ...kept, when: Array.isArray(kept.when) ? kept.when : [] }
         } catch (error) {}
         this.follow_hash()
+        this.ticking = setInterval(() => { this.now = new Date() }, 5000)
+    },
+    destroy() {
+        clearInterval(this.ticking)
+    },
+    get your_clock() {
+        return this.now.toLocaleTimeString('en-US', this.h12
+            ? { hour: 'numeric', minute: '2-digit' }
+            : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    },
+    get eve_clock() {
+        return this.now.toISOString().slice(11, 16)
+    },
+    eve_hour(hour) {
+        const minutes = (hour * 60 - this.offset + 2 * 1440) % 1440
+        return [Math.floor(minutes / 60), minutes % 60].map((part) => String(part).padStart(2, '0')).join(':')
     },
     follow_hash() {
         const asked = Math.max(0, this.questions.indexOf(location.hash.slice(1)))
-        const unanswered = this.questions.findIndex((question) => this.asked(question) && !this.answers[question])
+        const unanswered = this.questions.findIndex((question) => this.asked(question) && !this.answers[question]?.length)
         const step = unanswered < 0 ? asked : Math.min(asked, unanswered)
         this.step = this.asked(this.questions[step]) ? step : step + 1
     },
@@ -83,13 +98,19 @@ const quiz_state = `{
     },
     pick(question, answer) {
         this.answers[question] = answer
+        this.advance(question)
+    },
+    save() {
         try {
             sessionStorage.setItem('corporation_quiz', JSON.stringify(this.answers))
         } catch (error) {}
+    },
+    advance(question) {
+        this.save()
         const next = this.next_from(question, 1)
         if (next) return this.open(this.questions.indexOf(next))
-        const answers = Object.fromEntries(this.asked_questions.map((asked) => [asked, this.answers[asked]]))
-        const address = new URLSearchParams({ ...answers, offset: -new Date().getTimezoneOffset() })
+        const answers = Object.fromEntries(this.asked_questions.map((asked) => [asked, String(this.answers[asked])]))
+        const address = new URLSearchParams({ ...answers, offset: this.offset })
         if (this.via) address.set('via', this.via)
         this.finish(this.result_url + '?' + address)
     },
@@ -149,18 +170,52 @@ const quiz_state = `{
 
     <section x-show="step === 1" x-cloak aria-labelledby="quiz-when">
         <h1 id="quiz-when" tabindex="-1" x-ref="when">{t('corporations.quiz.when')}</h1>
-        <div class="[ answers halves ]">
-            {QUIZ_TIMES.map((answer) =>
-                <StylessButton class="[ answer time ]" {...answer_button('when', answer)}>
-                    <span class="[ time-names ]">
-                        <span class="[ label ]">{t(`corporations.quiz.${answer}`)}</span>
-                        <span class="[ hours-text ]">{hours_text(answer)}</span>
-                    </span>
-                    <span class:list={['[ bars ]', { days: answer === 'weekends' }]} aria-hidden="true">
-                        {bars(answer).map((lit) => <span class:list={{ lit }} />)}
-                    </span>
-                </StylessButton>
-            )}
+        <div class="[ times ]">
+            <div class="[ time-row column-names ]">
+                <div class="[ time-words ]">
+                    <p class="[ yours ]">{t('corporations.quiz.your_time')} <strong x-text="your_clock" /></p>
+                    <p class="[ eve ]">{t('corporations.quiz.eve_time')} <strong x-text="eve_clock" /></p>
+                </div>
+                {QUIZ_DAYS.map((days) => <span class="[ days ]" aria-hidden="true">{t(`corporations.quiz.${days}`)}</span>)}
+            </div>
+            {QUIZ_TIMES.map((time) => {
+                const { from, to } = QUIZ_HOURS[time]
+                const yours = quiz_hours_text(t, time)
+                const eve = JSON.stringify(t('corporations.quiz.hours'))
+                return (
+                    <div class="[ time-row ]" role="group" aria-labelledby={`quiz-${time}`}>
+                        <div class="[ time-words ]">
+                            <span id={`quiz-${time}`} class="[ label ]">{t(`corporations.quiz.${time}`)}</span>
+                            <span id={`quiz-${time}-yours`} class="[ yours ]" x-text={`h12 ? ${JSON.stringify(yours.h12)} : ${JSON.stringify(yours.h24)}`}>{yours.h24}</span>
+                            <span id={`quiz-${time}-eve`} class="[ eve ]">
+                                <span x-text={`${eve}.replace('~FROM', eve_hour(${from})).replace('~TO', eve_hour(${to}))`} />
+                                <span class="[ eve-suffix ]">{t('corporations.quiz.eve')}</span>
+                            </span>
+                        </div>
+                        {QUIZ_DAYS.map((days) =>
+                            <OptionCard
+                                class="[ pick ]"
+                                type="checkbox"
+                                name="when"
+                                value={`${days}_${time}`}
+                                input_attributes={{
+                                    'x-model': 'answers.when',
+                                    'x-on:change': '$nextTick(() => save())',
+                                    'aria-label': `${t(`corporations.quiz.${time}`)}, ${t(`corporations.quiz.${days}`)}`,
+                                    'aria-describedby': `quiz-${time}-yours quiz-${time}-eve`,
+                                }}
+                            >
+                                <span class="[ box ]" aria-hidden="true">✓</span>
+                            </OptionCard>
+                        )}
+                    </div>
+                )
+            })}
+        </div>
+        <div class="[ under ]">
+            <Button variant="primary" type="button" disabled x-bind:disabled="answers.when.length === 0" x-on:click="advance('when')">
+                {t('corporations.quiz.next')}
+            </Button>
         </div>
     </section>
 
@@ -198,7 +253,7 @@ const quiz_state = `{
                 </StylessButton>
             )}
         </div>
-        <div class="[ either ]">
+        <div class="[ under ]">
             <Button {...answer_button('size', 'either')}>{t('corporations.quiz.either')}</Button>
         </div>
     </section>
@@ -352,50 +407,167 @@ const quiz_state = `{
         }
     }
 
-    .corporation-quiz :global(.time) {
-        gap: var(--space-s);
-        padding: var(--space-m) var(--space-s);
-    }
-
-    .time-names {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: var(--space-2xs);
-        width: 100%;
-    }
-
-    .hours-text {
-        font-size: var(--step--1);
-        color: var(--foreground);
-    }
-
-    .bars {
+    .times {
         display: grid;
-        grid-template-columns: repeat(24, 1fr);
-        gap: 2px;
-        width: 100%;
-        height: var(--space-xl);
+        gap: var(--space-2xs);
+    }
 
-        &.days {
-            grid-template-columns: repeat(7, 1fr);
-        }
+    .time-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 13rem 12rem repeat(2, 8.5rem);
+        align-items: center;
+        gap: var(--space-2xs);
+        padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-m);
+        background: var(--component-background);
 
-        span {
-            background: var(--border-color-hover);
-        }
-
-        .lit {
-            background: var(--fleet-yellow);
+        .label {
+            color: var(--highlight);
+            font-size: var(--step-2);
+            text-align: start;
         }
     }
 
-    .either {
+    .column-names {
+        align-items: end;
+        padding-block: 0;
+        background: none;
+
+        .time-words::before {
+            content: '';
+        }
+
+        strong {
+            display: block;
+        }
+    }
+
+    // One row on desktop; the words stack beside the boxes on a narrower page.
+    .time-words {
+        display: contents;
+    }
+
+    .yours,
+    .eve {
+        margin: 0;
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .time-row:not(.column-names) :is(.yours, .eve),
+    .column-names strong {
+        font-weight: 600;
+    }
+
+    // "Noon to 6 PM", and "6 AM to noon".
+    .time-row:not(.column-names) .yours::first-letter {
+        text-transform: uppercase;
+    }
+
+    .time-row:not(.column-names) .yours {
+        display: block;
+    }
+
+    .eve {
+        color: var(--neutral-300);
+    }
+
+    // The column's name says it on desktop; a screen reader still needs it.
+    @media (min-width: 1151px) {
+        .eve {
+            position: relative;
+        }
+
+        .eve-suffix {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+    }
+
+    .days {
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .corporation-quiz :global(.pick) {
+        height: 100%;
+        min-height: 4.25rem;
+
+        :global(input + .option-card__body) {
+            justify-content: center;
+            background-color: color-mix(in srgb, var(--highlight) 4%, var(--component-background));
+        }
+
+        :global(input:not(:checked, :hover) + .option-card__body) {
+            border-color: transparent;
+        }
+
+        :global(input:checked + .option-card__body) .box {
+            border-color: var(--fleet-yellow);
+            background: var(--fleet-yellow);
+            color: var(--black);
+        }
+    }
+
+    .box {
+        display: grid;
+        place-items: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        box-sizing: border-box;
+        border: 2px solid var(--neutral-500);
+        color: transparent;
+        font-weight: 600;
+        line-height: 1;
+    }
+
+    .under {
         display: grid;
         justify-content: center;
         grid-template-columns: minmax(0, 16rem);
         margin-block-start: var(--space-s);
+    }
+
+    @media (max-width: 1150px) {
+        .time-row {
+            grid-template-columns: minmax(0, 1fr) repeat(2, 5.25rem);
+            padding: var(--space-3xs) var(--space-3xs) var(--space-3xs) var(--space-xs);
+            column-gap: var(--space-3xs);
+
+            .label {
+                font-size: var(--step-1);
+            }
+        }
+
+        .column-names {
+            padding-block: 0;
+
+            .time-words::before {
+                content: none;
+            }
+
+            strong {
+                display: inline;
+            }
+        }
+
+        .time-words {
+            display: grid;
+            gap: var(--space-3xs);
+        }
+
+        .days {
+            font-size: var(--step--2);
+        }
+
+        .corporation-quiz :global(.pick) {
+            min-height: 5rem;
+        }
     }
 
     // Phones: every question fits on one 844 high screen.
@@ -450,16 +622,7 @@ const quiz_state = `{
             }
         }
 
-        .corporation-quiz :global(.time) {
-            gap: var(--space-2xs);
-            padding: var(--space-s) var(--space-xs);
-        }
-
-        .bars {
-            height: var(--space-m);
-        }
-
-        .either {
+        .under {
             grid-template-columns: minmax(0, 1fr);
             margin-block-start: var(--space-2xs);
         }

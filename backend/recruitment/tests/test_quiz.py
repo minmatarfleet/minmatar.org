@@ -27,7 +27,7 @@ from eveonline.models import (
     EveCorporation,
     EvePlayer,
 )
-from recruitment import quiz, quiz_corporations
+from recruitment import quiz, quiz_corporations, quiz_times
 from recruitment.link_results import link_results
 from recruitment.models import QuizResult, ScoutOutreach, ScoutOutreachClick
 from recruitment.quiz import Answers, Candidate, Need, match
@@ -92,10 +92,26 @@ EXTRACTION = _candidate(
 ALL = [ACADEMY, SOLTECH, RATTINI, SOLARIS, DARK_TRIBE, EXTRACTION]
 
 
+# Evenings in New York, Berlin and Sydney, in minutes ahead of EVE time.
+OFFSETS = {"US": -300, "EU": 60, "AU": 600}
+
+
+def _answers(activity, region, experience, size, characters=None):
+    """Answers of a pilot who plays in that region's evenings."""
+    return Answers(
+        activity,
+        ("weekday_evenings",),
+        experience,
+        size,
+        characters,
+        OFFSETS[region],
+    )
+
+
 def _match(activity, region, experience, size, candidates=None):
     return match(
         ALL if candidates is None else candidates,
-        Answers(activity, region, experience, size),
+        _answers(activity, region, experience, size),
     )
 
 
@@ -113,7 +129,7 @@ class MatchingRuleTestCase(SimpleTestCase):
         self.assertFalse(result.best.fits_size("small"))
         self.assertEqual(
             [
-                ("Solaris Expeditionary Corps", "region"),
+                ("Solaris Expeditionary Corps", "when"),
                 ("The Dark Tribe", "need"),
             ],
             _others(result),
@@ -145,7 +161,7 @@ class MatchingRuleTestCase(SimpleTestCase):
             self.assertIs(EXTRACTION, result.best)
             self.assertTrue(
                 result.best.fits_experience(
-                    Answers("mining", region, "new_to_eve", size)
+                    _answers("mining", region, "new_to_eve", size)
                 )
             )
             self.assertNotIn(EXTRACTION, [o.candidate for o in result.others])
@@ -187,7 +203,7 @@ class MatchingRuleTestCase(SimpleTestCase):
             self.assertEqual(name, result.best.name)
 
     def _bringing(self, characters, activity="big_fleets", size="big"):
-        answers = Answers(activity, "US", "experienced", size, characters)
+        answers = _answers(activity, "US", "experienced", size, characters)
         return match(ALL, answers)
 
     def test_capitals_decide_who_wants_veterans(self):
@@ -201,7 +217,7 @@ class MatchingRuleTestCase(SimpleTestCase):
             result = self._bringing(characters)
             self.assertEqual(name, result.best.name)
         # Still offered, for when they have the skill points.
-        answers = Answers("big_fleets", "US", "experienced", "big", "main")
+        answers = _answers("big_fleets", "US", "experienced", "big", "main")
         result = match([SOLTECH, RATTINI], answers)
         self.assertEqual([("Rattini Tribe", "need")], _others(result))
 
@@ -229,7 +245,7 @@ class MatchingRuleTestCase(SimpleTestCase):
     def test_a_new_pilot_is_not_told_miners_fit_other_things(self):
         self.assertFalse(
             EXTRACTION.fits_experience(
-                Answers("everything", "US", "new_to_eve", "either")
+                _answers("everything", "US", "new_to_eve", "either")
             )
         )
 
@@ -247,7 +263,7 @@ class MatchingRuleTestCase(SimpleTestCase):
         result = _match("mining", "AU", "experienced", "either")
         self.assertEqual("Minmatar Extraction Company", result.best.name)
         self.assertFalse(result.fits)
-        self.assertEqual([("Rattini Tribe", "region")], _others(result))
+        self.assertEqual([("Rattini Tribe", "when")], _others(result))
 
     def test_others_always_fly_when_the_pilot_plays(self):
         for answers in product(
@@ -312,6 +328,178 @@ class MatchingRuleTestCase(SimpleTestCase):
         self.assertTrue(corp.fits_size("either"))
 
 
+def _kills(**hours) -> list[int]:
+    """Kills by EVE hour of the week: h41=300 is Tuesday 17:00."""
+    row = [0] * 168
+    for hour, kills in hours.items():
+        row[int(hour[1:])] = kills
+    return row
+
+
+class WhenTestCase(SimpleTestCase):
+    """The times a pilot picked, as EVE hours, and who flies in them."""
+
+    def _hours(self, *when, offset=0):
+        return {
+            hour: played
+            for hour, played in enumerate(
+                quiz_times.hours_played(when, offset)
+            )
+            if played
+        }
+
+    def _playtime(self, candidates, *when, offset=0):
+        answers = Answers("everything", when, "experienced", "either")
+        answers = replace(answers, offset=offset)
+        return match(candidates, answers).playtime
+
+    def test_every_pick_together_is_the_whole_week(self):
+        for offset in (0, -300, 330, 345, -840, 840):
+            hours = quiz_times.hours_played(quiz_times.WHEN_CHOICES, offset)
+            self.assertEqual(168, len(hours))
+            for played in hours:
+                self.assertAlmostEqual(1, played)
+
+    def test_a_pick_moves_to_eve_time_and_its_day(self):
+        # Saturday and Sunday mornings in Berlin start at 05:00 EVE time.
+        saturday = 5 * 24
+        self.assertEqual(
+            {
+                day + hour: 1
+                for day in (saturday, saturday + 24)
+                for hour in range(5, 11)
+            },
+            self._hours("weekend_mornings", offset=60),
+        )
+        # New York's Friday evening ends on Saturday in EVE time.
+        evenings = self._hours("weekday_evenings", offset=-300)
+        self.assertIn(4 * 24 + 23, evenings)
+        self.assertIn(saturday + 3, evenings)
+        self.assertNotIn(saturday + 4, evenings)
+        # Sydney's Monday morning is still Sunday in EVE time.
+        self.assertIn(6 * 24 + 20, self._hours("weekday_mornings", offset=600))
+
+    def test_a_late_night_belongs_to_the_day_it_starts_on(self):
+        nights = self._hours("weekday_late_nights")
+        # Friday 23:00 to Saturday 06:00, and not Sunday 23:00 onwards.
+        self.assertIn(4 * 24 + 23, nights)
+        self.assertIn(5 * 24 + 5, nights)
+        self.assertNotIn(6 * 24 + 23, nights)
+        self.assertNotIn(2, nights)
+        # Sunday's goes on into Monday, the start of the row.
+        self.assertIn(2, self._hours("weekend_late_nights"))
+
+    def test_half_an_hour_off_eve_time_counts_half_the_edges(self):
+        # India's evening is 12:30 to 17:30 EVE time.
+        hours = self._hours("weekday_evenings", offset=330)
+        monday = [hours.get(hour, 0) for hour in range(11, 19)]
+        self.assertEqual([0, 0.5, 1, 1, 1, 1, 0.5, 0], monday)
+
+    def test_the_same_pick_twice_counts_once(self):
+        self.assertEqual(
+            self._hours("weekday_evenings"),
+            self._hours("weekday_evenings", "weekday_evenings"),
+        )
+
+    def test_regions_whose_evening_it_is(self):
+        for when, offset, regions in (
+            ("weekday_evenings", -300, ["US"]),
+            ("weekend_evenings", 60, ["EU"]),
+            ("weekday_evenings", 600, ["AU"]),
+            ("weekday_mornings", 600, ["US"]),
+            ("weekday_late_nights", 60, ["US"]),
+            ("weekday_late_nights", -300, ["AU"]),
+        ):
+            self.assertEqual(
+                regions, quiz_times.regions_played((when,), offset)
+            )
+        self.assertEqual(
+            ["US", "EU"],
+            quiz_times.regions_played(
+                ("weekday_evenings", "weekday_late_nights"), 60
+            ),
+        )
+
+    def test_fits_from_the_median_share_of_kills(self):
+        # 20%, 40% and 60% of their kills on Monday at 18:00.
+        corps = [
+            _candidate(name, kill_hours=_kills(h18=share, h3=1000 - share))
+            for name, share in (("Low", 200), ("Middle", 400), ("High", 600))
+        ]
+        playtime = self._playtime(corps, "weekday_evenings")
+        self.assertEqual(0.4, playtime.median_share)
+        self.assertEqual(
+            [False, True, True], [c.fits_when(playtime) for c in corps]
+        )
+
+    def test_no_kills_in_those_hours_never_fits(self):
+        corp = _candidate("Alone", kill_hours=_kills(h3=1000))
+        playtime = self._playtime([corp], "weekday_evenings")
+        self.assertFalse(corp.fits_when(playtime))
+        self.assertTrue(
+            corp.fits_when(self._playtime([corp], "weekend_late_nights"))
+        )
+
+    def test_too_few_kills_match_on_the_listed_timezones(self):
+        few = _candidate(
+            "Few", kill_hours=_kills(h3=299), region_pilots={"US": 7}
+        )
+        enough = _candidate("Enough", kill_hours=_kills(h3=300))
+        new_york = self._playtime(
+            [few, enough], "weekday_evenings", offset=-300
+        )
+        self.assertIsNone(few.kills_share(new_york.hours))
+        self.assertTrue(few.fits_when(new_york))
+        self.assertEqual(7, few.pilots_when(new_york))
+        self.assertEqual(
+            0.0,
+            enough.kills_share(
+                self._playtime([enough], "weekday_evenings").hours
+            ),
+        )
+        berlin = self._playtime([few], "weekday_evenings", offset=60)
+        self.assertFalse(few.fits_when(berlin))
+        self.assertEqual(0, few.pilots_when(berlin))
+        # One of several picks is enough, and the busiest timezone is named.
+        both = replace(
+            few, regions=["US", "EU"], region_pilots={"US": 7, "EU": 9}
+        )
+        several = self._playtime(
+            [both], "weekday_evenings", "weekday_late_nights", offset=60
+        )
+        self.assertTrue(few.fits_when(several))
+        self.assertEqual("EU", both.region_played(several))
+
+    def test_kills_decide_the_points_the_tie_and_the_others(self):
+        busy, busier, elsewhere = (
+            _candidate(name, pilots=50, kill_hours=_kills(**hours))
+            for name, hours in (
+                ("Busy", {"h18": 500, "h3": 500}),
+                ("Busier", {"h18": 700, "h3": 300}),
+                ("Elsewhere", {"h18": 1, "h3": 999}),
+            )
+        )
+        result = match(
+            [elsewhere, busy, busier],
+            Answers(
+                "everything", ("weekday_evenings",), "experienced", "either"
+            ),
+        )
+        self.assertIs(busier, result.best)
+        self.assertTrue(result.fits)
+        self.assertEqual([("Busy", "also_fits")], _others(result))
+
+    def test_what_they_want_to_do_leaves_the_median_alone(self):
+        miners = _candidate("M", mines=True, kill_hours=_kills(h18=1000))
+        other = _candidate("O", kill_hours=_kills(h18=500, h3=500))
+        for activity in ("mining", "small_gangs"):
+            answers = Answers(
+                activity, ("weekday_evenings",), "experienced", "either"
+            )
+            found = match([miners, other], answers)
+            self.assertEqual(0.75, found.playtime.median_share)
+
+
 @override_settings(SHARED_SECRET=SECRET)
 class QuizApiTestCase(TestCase):
     def setUp(self):
@@ -347,7 +535,8 @@ class QuizApiTestCase(TestCase):
             "/api/recruitment/quiz/match",
             {
                 "activity": "small_gangs",
-                "region": "US",
+                "when": "weekday_evenings",
+                "offset": -300,
                 "experience": "new_to_pvp",
                 "size": "big",
                 **answers,
@@ -359,8 +548,8 @@ class QuizApiTestCase(TestCase):
             "/api/recruitment/quiz/results",
             {
                 "activity": "mining",
-                "when": "evenings",
-                "region": "EU",
+                "when": ["weekday_evenings"],
+                "offset": 60,
                 "experience": "experienced",
                 "size": "either",
                 "client_ip": "203.0.113.7",
@@ -402,6 +591,51 @@ class QuizApiTestCase(TestCase):
         )
         self.assertEqual([], body["others"])
 
+    def test_match_says_how_much_they_fly_when_the_pilot_plays(self):
+        for corporation_id, share in ((1, 460), (2, 440)):
+            self._corporation(corporation_id, f"Corp {corporation_id}")
+            heatmap = [[0] * 24 for _ in range(7)]
+            # Monday evening in New York is Tuesday 01:00 in EVE time.
+            heatmap[1][1] = share
+            heatmap[2][12] = 1000 - share
+            self.stats[corporation_id] = {"about": {"heatmap": heatmap}}
+        self._corporation(3, "Quiet")
+        body = self._get(
+            activity="everything",
+            when=["weekday_evenings", "weekend_mornings"],
+        ).json()
+        self.assertEqual("Corp 1", body["corporation"]["corporation_name"])
+        self.assertTrue(body["corporation"]["fits_when"])
+        self.assertEqual(46, body["corporation"]["when_kills"])
+        # Too few kills: matched on its timezone, after those with kills.
+        quiet = body["others"][0]
+        self.assertEqual("Quiet", quiet["corporation_name"])
+        self.assertIsNone(quiet["when_kills"])
+        self.assertEqual("US", quiet["region"])
+
+    def test_times_that_are_not_an_answer(self):
+        self._corporation(1, "Open")
+        for refused in (
+            {"when": "evenings"},
+            {"when": []},
+            {"offset": 841},
+            {"offset": -841},
+        ):
+            self.assertEqual(422, self._get(**refused).status_code)
+        self.assertEqual(200, self._get(offset=840).status_code)
+
+    def test_a_result_keeps_every_time_and_its_regions(self):
+        picked = ["weekend_late_nights", "weekday_evenings"]
+        for when in (picked, picked[::-1]):
+            self.assertEqual(201, self._post(when=when).status_code)
+        result = QuizResult.objects.get()
+        self.assertEqual("weekday_evenings,weekend_late_nights", result.when)
+        self.assertEqual("US,EU", result.region)
+        self._post(when=list(quiz_times.WHEN_CHOICES), client_ip="1.1.1.1")
+        everything = QuizResult.objects.latest("pk")
+        self.assertEqual(",".join(quiz_times.WHEN_CHOICES), everything.when)
+        everything.full_clean(exclude=["outreach", "corporation"])
+
     def test_black_ops_says_whether_never_how_many(self):
         self._corporation(1, "Hunters")
         self.stats[1] = {
@@ -420,7 +654,8 @@ class QuizApiTestCase(TestCase):
         url = "/api/recruitment/quiz/match"
         answers = {
             "activity": "mining",
-            "region": "EU",
+            "when": "weekday_evenings",
+            "offset": 60,
             "experience": "experienced",
             "size": "big",
         }
@@ -491,7 +726,12 @@ class QuizApiTestCase(TestCase):
 
     def test_only_the_website_records_a_result(self):
         self.assertEqual(403, self._post(secret="wrong").status_code)
-        self.assertEqual(422, self._post(region="RU").status_code)
+        for refused in (
+            {"when": ["evenings"]},
+            {"when": []},
+            {"offset": 9999},
+        ):
+            self.assertEqual(422, self._post(**refused).status_code)
         self.assertEqual(0, QuizResult.objects.count())
 
     def test_a_result_keeps_its_link_and_corporation(self):

@@ -6,9 +6,10 @@ The screens and why they look that way are in [the design](../design/corporation
 | Part | Where |
 | --- | --- |
 | Matching rule, no database | `backend/recruitment/quiz.py` |
+| The times a pilot picked, in EVE time | `backend/recruitment/quiz_times.py` |
 | What it knows about each corporation | `backend/recruitment/quiz_corporations.py` |
 | Finished quizzes | `QuizResult`, `backend/recruitment/quiz_results.py` |
-| Answers, timezone, wording | `frontend/app/src/helpers/corporations/quiz.ts` |
+| Answers, hours, wording | `frontend/app/src/helpers/corporations/quiz.ts` |
 | Pages | `CorporationQuiz.astro`, `CorporationQuizResult.astro` |
 | Bot's reply | `bot/app/apply_reply.py` |
 
@@ -22,7 +23,7 @@ them in Django admin (`EveCorporation.timezones`). One that has turned applicati
 ## The matching rule
 
 Points for each answer that fits; the most points win. A tie goes to the corporation that does more of what they want, then to
-the one with more pilots when they play.
+the one with more of its kills when they play, then to the one with more pilots then.
 
 | Answer | Points | Fits when |
 | --- | --- | --- |
@@ -31,7 +32,7 @@ the one with more pilots when they play.
 | Experienced | 5 | It isn't the Academy, and doesn't require 50M skill points or more, unless they have capitals or want to fly them |
 | Small gangs, big fleets | 4 | 35% of its kills are in small gangs, 30% in fleets |
 | Black ops, capitals, mining | 4 | At least 3 pilots do it, and one in four |
-| When | 3 | The region is in its timezones |
+| When | 3 | Its share of kills in the hours picked is at least the median corporation's (below) |
 | Small, big | 2 | Under 40 pilots, or 40 and more |
 | Alts and capitals | 1 | It flies capitals, by the rule above |
 
@@ -44,11 +45,22 @@ the one with more pilots when they play.
 - Black ops counts pilots on kills in Black Ops hulls in the last 90 days, because that tribe's roster is hidden. The page says
   whether a corporation flies them, never how many pilots do. Capitals
   counts the capital tribe groups' members, and mining the Mining group's.
-- "When" is on the pilot's own clock. The region whose evening (18:00 to 23:00) is closest to it is the one matched.
+- **When they play** takes several answers (#4010, [the design](../design/quiz-when-you-play/README.md)): mornings (6 to 12),
+  afternoons (12 to 18), evenings (18 to 23) and late nights (23 to 6) on the pilot's own clock, on weekdays and on weekends. A
+  late night belongs to the day it starts on. The picks become EVE hours of the week, and each corporation's share of its
+  kills in them comes from the corporation page's heatmap (90 days).
+  - It fits from the median share of all the corporations with enough kills, whatever the pilot wants to do.
+  - Enough is 300 kills in the 90 days, the rate the rule was tried with. With fewer, such as a mining corporation, it fits when
+    it lists a timezone whose evening (18:00 to 23:00) is the closest to one of the picks. The result then says how many
+    pilots play in that timezone instead of a share.
+  - A clock that is half an hour off EVE time counts half of the kills in the first and the last hour.
+  - `QuizResult.when` holds every pick with commas between, and `region` every region matched. Results from before #4010 hold one
+    of daytime, evenings, late_nights and weekends. Links to them still open, as every pick that answer covered.
 - A requirement written only in a corporation's text, or marked preferred, isn't a rule, so the quiz sends new pilots there
   anyway. The CEO adds a required one in the corporation's settings.
-- Fight sizes and pilots come from the cached corporation stats
-  ([cached aggregates](../architecture/cached-aggregates.md)). Until they are in, a corporation doesn't fit on them. What the
+- Fight sizes, kill times and pilots come from the cached corporation stats
+  ([cached aggregates](../architecture/cached-aggregates.md)). Until they are in, a corporation doesn't fit on size and is matched on its
+  timezones. What the
   quiz knows is itself kept for five minutes, so a changed setting takes that long to show.
 - The line for new pilots ("Teaches by playing") is `EveCorporation.new_pilots_line`, which the CEO edits on the settings page.
 
