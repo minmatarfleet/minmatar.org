@@ -298,6 +298,15 @@ class AssociateVisibilityTests(GroupFleetTestBase):
         for outsider in (self.line, self.lone):
             self.assertEqual(self.results(outsider, [members_only]), set())
 
+    def test_results_give_a_private_fleet_only_to_those_who_see_it(self):
+        private = self.with_card(
+            self.alliance_fleet(invite_only=True, created_by=self.member)
+        )
+
+        self.assertEqual(self.results(self.member, [private]), {private.id})
+        for outsider in (self.line, self.associate, self.lone):
+            self.assertEqual(self.results(outsider, [private]), set())
+
     def test_results_cost_a_limited_pilot_no_query_per_fleet(self):
         def mined(fleet):
             self.with_card(fleet)

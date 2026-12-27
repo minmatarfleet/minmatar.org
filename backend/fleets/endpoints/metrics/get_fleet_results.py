@@ -70,10 +70,10 @@ def get_fleet_results(request, fleet_ids: str = ""):
     if not ids:
         return []
 
-    # The fleets the list shows this viewer, members-only ones included. A
-    # subquery, so the visibility joins can't repeat a fleet.
-    seen = EveFleet.objects.filter(visible_fleets_q(request.user))
     with feature_batch(request.user):
+        # The fleets the list shows this viewer, members-only ones included.
+        # A subquery, so the visibility joins can't repeat a fleet.
+        seen = EveFleet.objects.filter(visible_fleets_q(request.user))
         fleets = _viewable_fleets(
             request,
             EveFleet.objects.filter(
