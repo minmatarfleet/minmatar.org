@@ -1,5 +1,7 @@
+import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { describe, expect, it } from 'vitest'
 
+import MinmatarExtractionCompany from '@components/blocks/MinmatarExtractionCompany.astro'
 import { SLIDE_TEXT_MAX, corporation_logo_items, name_line_length, showcase_corporations, slide_text } from '@helpers/corporations/showcase'
 
 const corporation = (corporation_id: number, corporation_name: string, prime_timezones?: string[]) =>
@@ -70,6 +72,14 @@ describe('corporations showcase', () => {
         expect(text).toMatch(/word…$/)
         expect(text.length).toBeLessThanOrEqual(SLIDE_TEXT_MAX)
         expect(headline('x'.repeat(200))).toBe(`${'x'.repeat(SLIDE_TEXT_MAX - 1)}…`)
+    })
+
+    it('cuts the words of a slide whose corporation wrote none', async () => {
+        const html = await (await AstroContainer.create()).renderToString(MinmatarExtractionCompany as any, {
+            props: { corporation: corporation(98838663, 'Minmatar Extraction Company') },
+        })
+        expect(html).toContain('liberated yet.')
+        expect(html).not.toContain('invented half of it')
     })
 
     it('counts the longer line of a name on two lines', () => {

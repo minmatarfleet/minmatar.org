@@ -17,6 +17,8 @@ const {
 
 const XAVI_ESTEMAIRE_ID = 95063349
 
+import { fit_slide_text } from '@helpers/corporations/showcase';
+
 import CorporationSlide from '@components/blocks/CorporationSlide.astro';
 ---
 
@@ -31,7 +33,7 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
     <img slot="ships" class="[ typhoon ]" src="/images/corporations/solaris/typhoon.webp" />
     <img slot="ships" class="[ jackdaw ]" src="/images/corporations/solaris/jackdaw.webp" />
 
-    <p>{corporation.introduction ? corporation.introduction : t('solaris_description_fallback') }</p>
+    <p>{corporation.introduction ? corporation.introduction : fit_slide_text(t('solaris_description_fallback')) }</p>
 </CorporationSlide>
 
 <style lang="scss" is:global>

@@ -67,7 +67,7 @@ export const SLIDE_TEXT_MAX = 160
 const text_length = (text: string) => [...text].length
 
 /** The whole sentences that fit. An ellipsis only when not even the first one does. */
-function shorten(text: string): string {
+export function fit_slide_text(text: string): string {
     if (text_length(text) <= SLIDE_TEXT_MAX) return text
 
     let kept = ''
@@ -86,9 +86,9 @@ function shorten(text: string): string {
 /** The slide's text: the headline, or a short biography when there is none, cut to what fits. */
 export function slide_text(corporation: Pick<CorporationObject, 'introduction' | 'biography'>): string {
     const introduction = corporation.introduction?.trim()
-    if (introduction) return shorten(introduction)
+    if (introduction) return fit_slide_text(introduction)
     const biography = corporation.biography?.trim() ?? ''
-    return biography.length <= BIOGRAPHY_MAX ? shorten(biography) : ''
+    return biography.length <= BIOGRAPHY_MAX ? fit_slide_text(biography) : ''
 }
 
 /** The characters in the longer line of a name set on two lines, as evenly as its words allow. */
