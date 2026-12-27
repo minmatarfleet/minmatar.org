@@ -26,7 +26,12 @@ from groups.models import (
     PilotFeature,
     UserAffiliation,
 )
-from discord.models import DiscordChannel, DiscordGuild, DiscordUser
+from discord.models import (
+    DiscordChannel,
+    DiscordChannelForwardingRule,
+    DiscordGuild,
+    DiscordUser,
+)
 from industry.helpers.lp_buyback_discord import (
     _awaiting_isk_message,
     _awaiting_lp_message,
@@ -1604,9 +1609,9 @@ class LoyaltyBuybackDiscordTestCase(AppTestCase):
 
     @patch("industry.helpers.lp_buyback_discord.discord")
     def test_notify_skips_without_designated_channel(self, discord_mock):
-        DiscordChannel.objects.filter(receive_lp_buyback=True).update(
-            receive_lp_buyback=False
-        )
+        DiscordChannelForwardingRule.objects.filter(
+            event="lp_buyback"
+        ).delete()
         notify_order_created(self.order)
         self.order.refresh_from_db()
         self.assertIsNone(self.order.discord_thread_id)

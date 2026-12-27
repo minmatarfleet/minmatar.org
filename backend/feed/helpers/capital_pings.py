@@ -9,7 +9,8 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from discord.client import DiscordClient
-from discord.models import DiscordChannel
+from discord.forwarding.lookup import channel_ids_for
+from discord.forwarding.matching import Event
 from eveuniverse.models import EveSolarSystem
 
 from feed.constants import (
@@ -59,12 +60,7 @@ def _is_discord_edit_soft_fail(exc: BaseException) -> bool:
 
 
 def _capital_ping_channel_ids() -> list[int]:
-    return list(
-        DiscordChannel.objects.filter(
-            receive_capital_pings=True,
-            guild__is_active=True,
-        ).values_list("channel_id", flat=True)
-    )
+    return channel_ids_for(Event.CAPITAL_PING)
 
 
 def _system_label(solar_system_id: int) -> str:

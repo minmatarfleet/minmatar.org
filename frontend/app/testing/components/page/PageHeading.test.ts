@@ -28,7 +28,7 @@ describe("PageHeading", () => {
     expect(html).toContain("Orders");
     expect(html).toContain("Showing 3 orders");
     expect(html).toContain("Create order");
-    expect(html).toContain('href="/industry/orders/summary/"');
+    expect(html).toContain('href="/industry/orders/history/"');
     expect(html).toContain('type="search"');
   });
 

@@ -148,3 +148,51 @@ class CopyChannelsMigrationTest(TransactionTestCase):
             (board.channel_id, board.event, board.message_id),
             (202, "fleet_schedule", 555),
         )
+
+
+@tag("migration")
+class CopySwitchesMigrationTest(TransactionTestCase):
+    def tearDown(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def test_every_switch_becomes_a_rule_the_model_agrees_with(self):
+        before = [("discord", "0036_guild_member_list")]
+        executor = MigrationExecutor(connection)
+        executor.migrate(before)
+        apps = executor.loader.project_state(before).apps
+        guilds = apps.get_model("discord", "DiscordGuild").objects
+        channels = apps.get_model("discord", "DiscordChannel").objects
+        # Not 1: the tests' alliance server is guild 1.
+        live = guilds.create(guild_id=900_355_801, name="Live")
+        gone = guilds.create(
+            guild_id=900_355_802, name="Gone", is_active=False
+        )
+        for channel_id, guild, flags in (
+            (1, live, {"receive_capital_pings": True}),
+            (2, live, {"receive_capital_pings": True}),
+            (3, gone, {"receive_buyback": True}),
+            (4, live, {"receive_buyback": True}),
+            (5, live, {}),
+        ):
+            channels.create(
+                channel_id=channel_id,
+                guild=guild,
+                name=str(channel_id),
+                channel_type="text",
+                **flags,
+            )
+
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate([("discord", "0037_channel_switches_to_rules")])
+
+        rules = DiscordChannelForwardingRule.objects.select_related("channel")
+        self.assertEqual(
+            sorted((rule.event, rule.channel.channel_id) for rule in rules),
+            [("buyback", 4), ("capital_ping", 1), ("capital_ping", 2)],
+        )
+        for rule in rules:
+            rule.clean()
+            self.assertEqual(rule.rule_key, rule.key())
