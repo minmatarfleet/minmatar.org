@@ -1,17 +1,8 @@
 import { expect, within } from 'storybook/test'
 import BuybackList from '@components/blocks/market_settings/BuybackList.astro'
+import { coordinators, stations } from '../../../fixtures/features/buyback-settings'
 
 type Ctx = { canvasElement: HTMLElement }
-
-const remove = (name: string, vals: Record<string, number>) =>
-    ({ label: 'Remove', name: `Remove: ${name}`, vals: { action: 'remove', ...vals } })
-const station = (name: string, location_id: number) => ({
-    name,
-    actions: [
-        { label: 'Make main', name: `Make main: ${name}`, vals: { action: 'main', location_id } },
-        remove(name, { location_id }),
-    ],
-})
 
 export default {
     title: 'Features/Market/BuybackList',
@@ -39,11 +30,7 @@ export default {
         id: 'bb-stations',
         url: '/partials/buyback_settings_component/?part=stations',
         hint: 'Pilots contract at any of these, and pick up purchases at Main.',
-        rows: [
-            { name: 'Amo - Minmatar Ore Reprocessing', tag: 'Main', actions: [] },
-            station('Auner VIII - Moon 10 - Thukker Mix Factory', 60014131),
-            station('Gukarla - Hydra Freeport', 1055209321122),
-        ],
+        rows: stations,
         empty: 'No stations: buyback is closed',
         picker: { kind: 'location', name: 'location_id', label: 'Add a station', placeholder: 'Search by name' },
         summary: 'Amo + 2',
@@ -65,7 +52,7 @@ export const Coordinators = {
         url: '/partials/buyback_settings_component/?part=coordinators',
         hint: 'Discord pings them about each stock sale. They complete or cancel it.',
         portraits: true,
-        rows: [{ name: 'Tovi Karsk', character_id: 634915984, actions: [remove('Tovi Karsk', { user_id: 1 })] }],
+        rows: coordinators,
         empty: 'No coordinators: nobody is pinged',
         picker: { kind: 'character', name: 'character_id', label: 'Add a coordinator', placeholder: 'Type a pilot’s name…' },
         summary: '1',
