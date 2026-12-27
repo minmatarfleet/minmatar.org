@@ -133,7 +133,13 @@ export const admin_request_explained: ManageRequest = {
 }
 
 export const admin_assistant_actions: ManageAssistantAction[] = [
-    { key: 'srp.amount', label: 'SRP amounts', area: 'ships', needs_approval: true, approver: '' },
-    { key: 'freight.route', label: 'Route prices and limits', area: 'market', needs_approval: true, approver: 'Freighters' },
-    { key: 'buyback.rates', label: 'Buyback shares', area: 'market', needs_approval: false, approver: 'Mining' },
+    { key: 'srp.amount', label: 'SRP amounts', area: 'ships', needs_approval: true, approver: '', by_pilot: false },
+    { key: 'freight.route', label: 'Route prices and limits', area: 'market', needs_approval: true, approver: 'Freighters', by_pilot: false },
+    { key: 'buyback.rates', label: 'Buyback shares', area: 'market', needs_approval: false, approver: 'Mining', by_pilot: false },
 ]
+
+/** An action done right away until three of its changes were undone in a day. */
+export const admin_assistant_stopped: ManageAssistantAction = {
+    key: 'one_off.change_market_tracking.contracts', label: 'Change market tracking: contracts', area: 'market',
+    needs_approval: true, approver: '', by_pilot: true,
+}

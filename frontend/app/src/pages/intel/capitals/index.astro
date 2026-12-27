@@ -42,8 +42,7 @@ const breadcrumbs = [
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-import PageWide from '@components/page/PageWide.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Button from '@components/blocks/Button.astro'
 import DataTable from '@components/blocks/DataTable.astro'
@@ -54,7 +53,9 @@ import Textarea from '@components/blocks/Textarea.astro'
 ---
 
 <Viewport title={page_title} meta_description={t('page_finder.intel.capitals.description')} components={{ confirm_dialog: true }}>
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={page_title}
         cover={{
             image: '/images/intel-cover.jpg',
             image_990: '/images/intel-cover-990.jpg',
@@ -65,20 +66,13 @@ import Textarea from '@components/blocks/Textarea.astro'
         }}
         breadcrumbs={breadcrumbs}
     >
-        <Flexblock slot="header" gap="var(--space-3xs)">
-            <PageTitle>{page_title}</PageTitle>
-            <small class="[ capital-intel__sensitive ]">{t('capital_intel.sensitive')}</small>
-        </Flexblock>
-
-        <Flexblock gap="var(--space-l)">
-            <p class="[ capital-intel__lead ]">{t('capital_intel.leading_text')}</p>
-
             {data_fetching_error ?
-                <p class="[ capital-intel__lead ]" role="alert">{data_fetching_error.message}</p>
+                <p role="alert">{data_fetching_error.message}</p>
                 :
                 <SectionTabs aria_label={page_title} id_prefix="capital-intel" tabs={tabs}>
                     <SectionTabPanel id="alliances" id_prefix="capital-intel" is_default={true}>
                         <Flexblock gap="var(--space-s)">
+                            <small class="[ capital-intel__sensitive ]">{t('capital_intel.sensitive')}</small>
                             <DataTable
                                 caption={t('capital_intel.tab.alliances')}
                                 variant="report"
@@ -106,7 +100,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                                     </tr>
                                 )}
                             </DataTable>
-                            <small class="[ capital-intel__sub ]">{t('capital_intel.hull_hint')}</small>
+                            <small class="[ capital-intel__sub ]">{t('capital_intel.leading_text')} {t('capital_intel.hull_hint')}</small>
                         </Flexblock>
                     </SectionTabPanel>
 
@@ -130,8 +124,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                     </SectionTabPanel>
                 </SectionTabs>
             }
-        </Flexblock>
-    </PageWide>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">
@@ -139,12 +132,6 @@ import Textarea from '@components/blocks/Textarea.astro'
         font-size: var(--step--1);
         color: var(--fleet-red);
         filter: brightness(1.4);
-    }
-
-    .capital-intel__lead {
-        margin: 0;
-        max-width: var(--max-text-width);
-        color: var(--foreground);
     }
 
     .capital-intel__name {

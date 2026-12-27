@@ -1,0 +1,38 @@
+---
+/**
+ * The red button of a group's page: "Set standing" first, then "Add". It sits
+ * beside the title, outside the block a change redraws, so a change sends it
+ * again out of band (`oob`).
+ */
+import type { IntelRecordKind, IntelStandingGroupPage } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    group:      IntelStandingGroupPage;
+    url:        string;
+    /** Open Add at this form, after "Save and add another". */
+    open_at?:   IntelRecordKind;
+    oob?:       boolean;
+}
+
+const { group, url, open_at, oob = false } = Astro.props
+
+import { intel_entity_image } from '@helpers/intel_affiliations'
+
+import StandingAdd from '@components/blocks/affiliations/StandingAdd.astro'
+import StandingEdit from '@components/blocks/affiliations/StandingEdit.astro'
+---
+
+<div id="standing-action" class="[ standing-action ]" hx-swap-oob={oob ? 'true' : undefined}>
+    {group.standing
+        ? <StandingAdd name={group.name} picture={intel_entity_image(group.kind, group.id, 128)} url={url} standing={group.standing} open_at={open_at} />
+        : <StandingEdit group={group} url={url} />
+    }
+</div>
+
+<style lang="scss">
+    @media (max-width: 890px) {
+        .standing-action :global(:is(.standing-add, .button)) {
+            inline-size: 100%;
+        }
+    }
+</style>
