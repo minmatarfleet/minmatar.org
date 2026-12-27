@@ -142,7 +142,7 @@ describe('the partial', () => {
         ['source=market&id=' + market.get_latest_issue().slug, 'market', 'wide'],
         ['source=newsletter&id=' + newsletter.get_latest_issue().slug, 'newsletter', 'wide'],
         ['source=values&id=', 'values', 'reading'],
-        ['source=story&id=the-siege-of-auga', 'story', 'wide'],
+        ['source=story&id=the-siege-of-auga', 'story', 'reading'],
         ['path=%2Falliance%2Fvalues%2F', 'values', 'reading'],
         ['post=275', 'post', 'fit'],
     ])('?%s renders the %s body', async (query, source, width) => {

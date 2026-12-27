@@ -228,7 +228,7 @@ export async function resolve_viewer_target(
         const chapter = getChronicleChapterById(id)
         if (!chapter) return { status: 'not_found', page_path: '/alliance/story/' }
         const title = `${story_page.frontmatter.title} · Chapter ${chapter.number}: ${chapter.title}`
-        return { status: 'ok', source, title, page_path: `/alliance/story/${chapter.id}/`, width: 'wide', kind: 'page', props: { chapter_id: chapter.id } }
+        return { status: 'ok', source, title, page_path: `/alliance/story/${chapter.id}/`, width: 'reading', kind: 'page', props: { chapter_id: chapter.id } }
     }
 
     return { status: 'not_found', page_path: '/' }

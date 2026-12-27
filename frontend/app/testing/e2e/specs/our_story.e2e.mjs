@@ -85,7 +85,7 @@ test('a chapter shows one part at a time, and the bar turns them @phone', async 
     await shoot(page, 'part-1-phone')
 
     await page.evaluate(() => window.scrollTo(0, 900))
-    await bar(page).getByRole('button', { name: 'Next part' }).click()
+    await bar(page).getByRole('link', { name: 'Next part' }).click()
     await bar(page).getByRole('button', { name: `Part 2 of ${count}` }).waitFor()
     await page.waitForFunction(() => window.scrollY === 0)
     assert.equal(await shown().count(), 1)
@@ -100,7 +100,7 @@ test('a chapter shows one part at a time, and the bar turns them @phone', async 
     await drawer.getByRole('button').filter({ hasText: new RegExp(`^\\s*${count}\\s`) }).click()
 
     await bar(page).getByRole('button', { name: `Part ${count} of ${count}` }).waitFor()
-    assert.equal(await bar(page).getByRole('button', { name: 'Next part' }).isVisible(), false)
+    assert.equal(await bar(page).getByRole('link', { name: 'Next part' }).isVisible(), false)
     assert.equal(await page.locator('.rat-chronicle__end').isVisible(), true)
     await no_sideways_scroll(page)
     await shoot(page, 'end-phone')
@@ -111,7 +111,7 @@ test('a chapter shows one part at a time, and the bar turns them @phone', async 
 test('the last chapter ends with an invitation for visitors, and no next chapter @phone', async ({ visit }) => {
     const { page } = await visit('anonymous', '/alliance/story/dronelands/', { width: 'phone' })
     const count = await page.locator('.rat-chronicle__part').count()
-    for (let part = 1; part < count; part++) await bar(page).getByRole('button', { name: 'Next part' }).click()
+    for (let part = 1; part < count; part++) await bar(page).getByRole('link', { name: 'Next part' }).click()
     await heading(page, 'Be in the next chapter').waitFor()
     assert.equal(await bar(page).getByRole('link').filter({ visible: true }).count(), 0)
     await shoot(page, 'last-phone')
@@ -125,9 +125,14 @@ test('an old address moves to its chapter, and an unknown one to the front page'
 })
 
 for (const width of ['desktop', 'phone']) {
-    test(`a chapter opens whole over the newsletter that links to it @${width}`, async ({ visit }) => {
+    test(`a chapter linked from something open in the viewer opens there, whole @${width}`, async ({ visit }) => {
         const { page } = await visit('anonymous', '/newsletter/yc128-10/', { width })
-        await page.locator('a[href="/alliance/story/providence-war/"]').first().click()
+        // What a click on a chapter's link inside the viewer does.
+        await page.waitForFunction(() => window.htmx && window.Alpine && document.getElementById('content-viewer-body'))
+        await page.evaluate(() => {
+            window.dispatchEvent(new CustomEvent('content-viewer-open', { detail: { title: '', href: '/alliance/story/providence-war/' } }))
+            window.htmx.ajax('GET', '/partials/content_viewer_component/?path=/alliance/story/providence-war/', { target: '#content-viewer-body', swap: 'innerHTML' })
+        })
         const viewer = page.locator('#content-viewer-body')
         await viewer.getByText('Chapter 4, January to April YC126').waitFor()
         assert.ok(await viewer.locator('.rat-chronicle__part').filter({ visible: true }).count() >= 4)

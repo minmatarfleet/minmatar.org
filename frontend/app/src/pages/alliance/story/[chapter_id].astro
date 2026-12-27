@@ -32,6 +32,8 @@ if (!chapter) {
 const page_title = page.frontmatter.title
 const viewport_title = `${page_title} · Chapter ${chapter.number}: ${chapter.title}`
 const next_chapter = ratChronicleChapters[chapter.number]
+const next_chapter_href = next_chapter ? translatePath(`/alliance/story/${next_chapter.id}/`) : ''
+const read_next = next_chapter ? t('alliance.story.read_chapter').replace('~NUMBER', String(next_chapter.number)) : ''
 const sky = get_chronicle_era_by_id(chapter.era).sky
 
 const parts = getChronicleProgressSections().filter((section) => section.chapterId === chapter.id)
@@ -45,6 +47,7 @@ import PageLayout from '@components/page/PageLayout.astro'
 import Button from '@components/blocks/Button.astro'
 import ContentViewer from '@components/blocks/ContentViewer.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
 import PageProgress from '@components/blocks/guides/PageProgress.astro'
 import RatChronicle from '@components/blocks/RatChronicle.astro'
 import StorySky from '@components/blocks/story/StorySky.astro'
@@ -74,34 +77,32 @@ import StorySky from '@components/blocks/story/StorySky.astro'
                 <ol class="[ story-parts ]">
                     {chapter.sections.map((section, index) =>
                         <li>
-                            <button
-                                type="button"
+                            <StylessButton
                                 class="[ story-parts__part ]"
                                 x-bind:aria-current={`part === ${index} ? 'true' : null`}
                                 x-on:click={`close_dialog(); show(${index})`}
                             >
                                 <span class="[ story-parts__number ]">{index + 1}</span> <span>{section.title}</span>
-                            </button>
+                            </StylessButton>
                         </li>
                     )}
                     <li><a class="[ story-parts__part ]" href={translatePath('/alliance/story/')}>{t('alliance.story.all_chapters')}</a></li>
                 </ol>
             </Fragment>
         </DialogButton>
-        <Fragment slot="primary">
-            <Button type="button" size="sm" variant="primary" x-show={`on_phone && part < ${last_part}`} x-cloak x-on:click="show(part + 1)">{t('alliance.story.next_part')}</Button>
-            {next_chapter &&
-                <Button
-                    variant="primary"
-                    size="sm"
-                    href={translatePath(`/alliance/story/${next_chapter.id}/`)}
-                    x-show={`on_phone && part === ${last_part}`}
-                    x-cloak
-                >
-                    {t('alliance.story.read_chapter').replace('~NUMBER', String(next_chapter.number))}
-                </Button>
-            }
-        </Fragment>
+        {/* One link that moves on: to the next part, then to the next chapter. */}
+        <Button
+            slot="primary"
+            variant="primary"
+            size="sm"
+            href={next_chapter_href || `#${parts[last_part].id}`}
+            x-bind:href={`part < ${last_part} ? '#' + ids[part + 1] : ${JSON.stringify(next_chapter_href)}`}
+            x-show={next_chapter ? 'on_phone' : `on_phone && part < ${last_part}`}
+            x-cloak
+            x-on:click={`if (part < ${last_part}) { $event.preventDefault(); show(part + 1) }`}
+        >
+            <span x-text={`part < ${last_part} ? ${JSON.stringify(t('alliance.story.next_part'))} : ${JSON.stringify(read_next)}`}>{t('alliance.story.next_part')}</span>
+        </Button>
 
         <RatChronicle chapter_id={chapter.id} paged={true} />
 
