@@ -11,6 +11,7 @@ from alliance.helpers.trial_peers import (
     build_peers,
     build_trial_lengths,
     compare_user,
+    compare_user_90d,
     corp_trial_length,
     percentile,
     tier_index,
@@ -102,6 +103,36 @@ class TierMathTestCase(SimpleTestCase):
         )
         self.assertIsNone(compare_user(payload, 42))
         self.assertIsNone(compare_user(None, 9))
+
+    def test_compare_over_90_days_ignores_the_last_30(self):
+        peers = build_peers(
+            active_user_ids={1, 2, 3, 4},
+            member_user_ids={1, 2, 3, 4, 9},
+            fleets_30d={1: 1, 2: 2, 3: 3, 4: 4, 9: 9},
+            kills_30d={},
+            voice_hours_30d={},
+            fleets_90d={1: 10, 2: 20, 3: 30, 4: 40, 9: 9},
+            kills_90d={1: 1, 2: 1, 3: 1, 4: 1, 9: 5},
+            # Another corporation's pilots count: this is the alliance.
+            primary_corp={1: 11, 2: 22, 9: 33},
+        )
+        payload = {"hygiene": {"peers": peers}}
+        tiers = {
+            row["signal"]: row["tier"] for row in compare_user_90d(payload, 9)
+        }
+        self.assertEqual(
+            tiers,
+            {
+                "fleets": "well_below",
+                "kills": "well_above",
+                "voice": "average",
+            },
+        )
+        self.assertIsNone(compare_user_90d(payload, 42))
+        self.assertIsNone(compare_user_90d(None, 9))
+        # A snapshot from before the 90-day values were kept.
+        del peers["corp_90d"]
+        self.assertIsNone(compare_user_90d(payload, 9))
 
     def test_secondary_fits_only_help_from_academy_pilots(self):
         self.assertTrue(helpful_role("support", academy=False))
@@ -223,6 +254,9 @@ class TrialEndpointsTestCase(TestCase):
                         fleets_30d={101: 1, 102: 2, 103: 3, self.user.id: 4},
                         kills_30d={101: 5, 102: 5, 103: 5},
                         voice_hours_30d={101: 1.0, 102: 2.0, 103: 3.0},
+                        fleets_90d={101: 9, 102: 9, 103: 9, self.user.id: 4},
+                        kills_90d={self.user.id: 1},
+                        voice_hours_90d={},
                     ),
                     "trial_lengths": {
                         "by_corp": {str(CORP_ID): {"days": 72, "count": 4}},
@@ -341,6 +375,15 @@ class TrialEndpointsTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(data["trial"]["day"], 41)
+        # 90 days, unlike the pilot's own Trial tab (test_my_trial).
+        self.assertEqual(
+            {row["signal"]: row["tier"] for row in data["compare"]},
+            {
+                "fleets": "well_below",
+                "kills": "well_above",
+                "voice": "average",
+            },
+        )
         self.assertEqual(data["ships"]["helpful_fleets"], 2)
         self.assertEqual(
             {

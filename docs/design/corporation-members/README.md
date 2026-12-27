@@ -1,6 +1,6 @@
 # Corporation Members tab: what changes, and what it builds on
 
-Status: approved design, not built yet ([#4066](https://github.com/minmatarfleet/minmatar.org/issues/4066)). The screens are the images in this folder. The pilots, their
+Status: built ([#4066](https://github.com/minmatarfleet/minmatar.org/issues/4066)). The screens are the images in this folder. The pilots, their
 faces and all figures are made up, so don't use them to check a build.
 
 A director opens this tab to see who is flying, who has gone quiet and who needs something done, and then acts on them.
