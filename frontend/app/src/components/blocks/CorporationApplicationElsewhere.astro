@@ -8,7 +8,6 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { CorporationInfo, MyCorporationApplication } from '@dtypes/api.minmatar.org'
 import { days_since } from '@helpers/corporations/application_panel'
-import { corporation_path } from '@helpers/corporations/detail'
 import { confirm_attributes } from '@helpers/confirm_dialog'
 import { get_corporation_logo } from '@helpers/eve_image'
 import { escape_html } from '@helpers/string'
@@ -40,9 +39,6 @@ const sent = days_waited === 0
         <p>{sent}</p>
     </div>
     <div class="[ action ]">
-        <span class="[ phone-only ]">
-            <Button variant="primary" href={translatePath(corporation_path(elsewhere_id, elsewhere_name))}>{t('corporations.application.see_yours')}</Button>
-        </span>
         {application.can_move &&
             <Button
                 type="button"
@@ -102,11 +98,6 @@ const sent = days_waited === 0
         }
     }
 
-    // On a wider screen this button is beside the corporation's name.
-    .phone-only {
-        display: none;
-    }
-
     @media (max-width: 48rem) {
         .elsewhere {
             grid-template-columns: auto minmax(0, 1fr);
@@ -118,14 +109,9 @@ const sent = days_waited === 0
             flex-direction: column;
             gap: var(--space-2xs);
 
-            :global(> *),
-            .phone-only :global(> *) {
+            :global(> *) {
                 width: 100%;
             }
-        }
-
-        .phone-only {
-            display: block;
         }
     }
 </style>
