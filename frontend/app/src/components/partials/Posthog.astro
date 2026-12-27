@@ -11,8 +11,8 @@
  *
  * Named events go through `window.capture_event` (public/js/analytics.js),
  * which is a no-op when PostHog isn't loaded: fitting_copied,
- * fleet_signed_up, login_continued. They carry ids and
- * sources only, never fit text or character names.
+ * fleet_signed_up, login_continued, page_preview_opened. They carry ids,
+ * sources and public page paths only, never fit text or character names.
  *
  * Every event passes through `before_send` (public/js/analytics_redact.js),
  * which cuts the secret out of any scheme://user:secret@host link. Autocapture

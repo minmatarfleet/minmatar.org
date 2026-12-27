@@ -11,14 +11,17 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import AmamakeMarketDemand from '@components/blocks/amamake-market/AmamakeMarketDemand.astro'
 import AmamakeMarketFooter from '@components/blocks/amamake-market/AmamakeMarketFooter.astro'
 import AmamakeMarketGetInvolved from '@components/blocks/amamake-market/AmamakeMarketGetInvolved.astro'
+import AmamakeMarketReportPhone from '@components/blocks/amamake-market/AmamakeMarketReportPhone.astro'
 import AmamakeMarketSoldTypes from '@components/blocks/amamake-market/AmamakeMarketSoldTypes.astro'
 import AmamakeMarketVolume from '@components/blocks/amamake-market/AmamakeMarketVolume.astro'
 
 interface Props {
     issue: AmamakeMarketIssue
+    /** Rendered in the ContentViewer, over another page. */
+    in_viewer?: boolean
 }
 
-const { issue } = Astro.props
+const { issue, in_viewer = false } = Astro.props
 
 const SECTION_NAV = [
     { id: 'book', label: 'Market sales overview' },
@@ -57,6 +60,9 @@ import DataTable from '@components/blocks/DataTable.astro'
 ---
 
 <div class="[ market-report ]">
+    <AmamakeMarketReportPhone issue={issue} days={strip} in_viewer={in_viewer} />
+
+    <div class="[ mk-desktop report-desktop ]">
     <div class="[ mk-lede ]">
         <div class="[ mk-hero-stats ]">
             <div class="[ mk-hero-stat ]">
@@ -136,9 +142,7 @@ import DataTable from '@components/blocks/DataTable.astro'
                     <h4>Sell orders by class</h4>
                     <DataTable
                         variant="report"
-                        cards={true}
                         class="[ mk-table--weeks ]"
-                        style="--data-table-card-columns: 3"
                         caption="Sell orders by class"
                         columns={[
                             { key: 'class', label: 'Class' },
@@ -212,6 +216,7 @@ import DataTable from '@components/blocks/DataTable.astro'
     <AmamakeMarketDemand issue={issue} />
     <AmamakeMarketGetInvolved issue={issue} />
     <AmamakeMarketFooter issue={issue} />
+    </div>
 </div>
 
 <style lang="scss">
@@ -228,6 +233,11 @@ import DataTable from '@components/blocks/DataTable.astro'
         gap: var(--space-xl);
         width: 100%;
         min-width: 0;
+
+        // Phones get AmamakeMarketReportPhone instead.
+        > .mk-desktop {
+            display: contents;
+        }
 
         h2 {
             font-size: var(--step-3);
@@ -356,18 +366,6 @@ import DataTable from '@components/blocks/DataTable.astro'
         border-color: var(--highlight);
         color: var(--highlight);
         background-color: var(--light-transparency-background-mobile);
-    }
-
-    @media (max-width: 45rem) {
-        .mk-jump {
-            flex-wrap: nowrap;
-        }
-        .mk-jump-scroll {
-            scrollbar-width: none;
-        }
-        .mk-jump-scroll::-webkit-scrollbar {
-            display: none;
-        }
     }
 
     .mk-section {
@@ -544,10 +542,6 @@ import DataTable from '@components/blocks/DataTable.astro'
         width: 34%;
         min-width: 12rem;
 
-        @media screen and (max-width: 720px) {
-            min-width: 8rem;
-        }
-
         > b {
             display: block;
             margin-top: 0.3em;
@@ -599,46 +593,6 @@ import DataTable from '@components/blocks/DataTable.astro'
     }
 
     .mk-table--hulls {
-        @media screen and (max-width: 720px) {
-            thead {
-                display: none;
-            }
-
-            tr {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: var(--space-2xs) var(--space-s);
-                padding-block: var(--space-s);
-                border-bottom: solid 1px var(--mk-rule);
-            }
-
-            tbody tr:hover td {
-                background: none;
-            }
-
-            td {
-                padding: 0;
-                border: none;
-                white-space: normal !important;
-                min-width: 0;
-                width: auto;
-            }
-
-            td.mk-table__hull {
-                grid-column: 1 / -1;
-            }
-
-            td[data-label]::before {
-                content: attr(data-label);
-                display: block;
-                font-size: var(--step--2);
-                color: var(--faded);
-                text-transform: uppercase;
-                letter-spacing: 0.06em;
-                margin-bottom: 0.15em;
-            }
-
-        }
     }
 
     .mk-board {
@@ -646,36 +600,5 @@ import DataTable from '@components/blocks/DataTable.astro'
     }
 
     /* Phones: the cards layout comes from DataTable; the bar cell lays out its own label, bar and value. */
-    @media (max-width: 48rem) {
-        :global(.mk-table--weeks) td,
-        :global(.mk-table--weeks) td.mk-table__num {
-            white-space: normal !important;
-            text-align: left !important;
-        }
 
-        :global(.mk-table--weeks) td:nth-child(1),
-        :global(.mk-table--weeks) td:nth-child(2) {
-            grid-column: 1 / -1;
-        }
-
-        :global(.mk-table--weeks) td.mk-table__bar {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 0 var(--space-xs);
-            width: auto;
-
-            &::before {
-                flex-basis: 100%;
-            }
-
-            > .mk-bar {
-                flex: 1;
-            }
-
-            > b {
-                margin-top: 0;
-            }
-        }
-    }
 </style>

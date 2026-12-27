@@ -171,7 +171,13 @@ const config_json = JSON.stringify({
             for (const sectionId of Object.keys(this.timerBag))
                 this.clearDwellTimer(sectionId)
         },
+        // A section that is a closed row (phones) isn't being read.
+        is_folded(el) {
+            const body = el.querySelector('[data-fold-body]')
+            return !!body && getComputedStyle(body).display === 'none'
+        },
         isSufficientlyVisible(entry) {
+            if (this.is_folded(entry.target)) return false
             if (!entry.isIntersecting) return false
             if (entry.intersectionRatio >= this.visibleRatio) return true
             const rootHeight = (entry.rootBounds && entry.rootBounds.height)
@@ -183,7 +189,7 @@ const config_json = JSON.stringify({
         },
         isElementStillVisible(el) {
             const rootHeight = window.innerHeight || 0
-            if (rootHeight <= 0 || !el) return false
+            if (rootHeight <= 0 || !el || this.is_folded(el)) return false
             const rect = el.getBoundingClientRect()
             const visibleTop = Math.max(rect.top, 0)
             const visibleBottom = Math.min(rect.bottom, rootHeight)
@@ -366,6 +372,7 @@ const config_json = JSON.stringify({
         },
     }`}
     x-effect="if (complete) $dispatch('page-progress:complete')"
+    x-on:fold:toggle.window="observeSections()"
 >
     <div class="[ page-progress-tracker__bar ]" aria-live="polite">
         <span class="[ text-muted ]">{progress_label}: <strong x-text="percent + '%'"></strong></span>

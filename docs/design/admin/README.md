@@ -53,7 +53,7 @@ The button counts what is ticked. A change that isn't a number, such as a new ch
 gets one Discord message for each request, with a button to that page.
 
 **Assistants.** Under Site, for superusers. Every action by area, with one switch: Needs approval. When it is on, the line under
-the name says who approves. The closed areas show how many of their actions need approval.
+the name says who approves. An action without a switch gets one when three of its changes were undone in a day. The closed areas show how many of their actions need approval.
 
 **Changes.** A change made through an assistant names both people: who asked, and who approved.
 

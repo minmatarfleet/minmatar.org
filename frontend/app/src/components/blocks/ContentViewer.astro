@@ -18,8 +18,11 @@ const { t, translatePath } = i18n(Astro.url)
  *   with no page swap and no reload. Without a router it is a plain hash link.
  * - Closing empties the body, which stops a playing video.
  * - Inside the viewer, a link to another viewable page opens in the viewer,
- *   a link to a section (`#id`) scrolls the viewer to it, and any other link
- *   leaves as usual.
+ *   a link to a section (`#id`) opens its tab or row and scrolls to it, and
+ *   any other link leaves as usual. A link to a page's section opens there too.
+ * - Every page shown sends the `page_preview_opened` event, with its source and
+ *   path. The address only becomes `#viewer`, so page views can't tell what
+ *   was opened.
  */
 interface Props {
     [propName: string]: any;
@@ -61,10 +64,13 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
         loading: false,
         title: '',
         href: '',
+        // The section the opened link points at, shown once the page is in.
+        section: '',
         open(detail) {
             if (!this.dialog?.isConnected) return
             this.title = detail.title ?? ''
             this.href = detail.href ?? ''
+            this.section = this.section_of(this.href)
             this.loading = true
             if (this.is_open) return
             if (this.dialog.showModal) this.dialog.showModal(); else this.dialog.setAttribute('open', '')
@@ -78,6 +84,9 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
             // page swap); without a router it is a plain hash link.
             if (location.hash !== '${HASH}') this.$refs.hash_link.click()
         },
+        section_of(href) {
+            try { return decodeURIComponent(new URL(href, location.href).hash.slice(1)) } catch { return '' }
+        },
         loaded(event) {
             if (event.target !== this.$refs.body) return
             this.loading = false
@@ -85,6 +94,13 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
             if (content?.dataset.title) this.title = content.dataset.title
             if (content?.dataset.href) this.href = content.dataset.href
             this.$refs.body.scrollTop = 0
+            const section = this.section
+            this.section = ''
+            if (section) this.$nextTick(() => requestAnimationFrame(() => window.reveal_section?.(this.$refs.body, section)))
+            if (content?.dataset.source) window.capture_event?.('page_preview_opened', {
+                source: content.dataset.source,
+                path: content.dataset.href,
+            })
         },
         // Zoom: any image in the body opens full screen inside the dialog
         // (the top layer), where it can be pinched, wheeled, dragged and
@@ -166,8 +182,7 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
             if (hash) {
                 event.preventDefault()
                 const id = decodeURIComponent(url.hash.slice(1))
-                const target = id && this.$refs.body.querySelector('#' + CSS.escape(id))
-                target?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+                window.reveal_section?.(this.$refs.body, id)
                 return
             }
             const path = this.viewable(url)
@@ -175,6 +190,7 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
             event.preventDefault()
             this.title = link.textContent.trim()
             this.href = link.href
+            this.section = this.section_of(link.href)
             this.loading = true
             htmx.ajax('GET', this.routes.partial + '?path=' + encodeURIComponent(path), { target: this.$refs.body, swap: 'innerHTML' })
         },
@@ -231,7 +247,7 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
     <a href={HASH} x-ref="hash_link" hidden tabindex="-1" aria-hidden="true"></a>
     <div class="[ content-viewer__panel ]">
         <header class="[ content-viewer__header ]">
-            <h2 id="content-viewer-title" x-text="title"></h2>
+            <h2 id="content-viewer-title" x-text="title.replaceAll(' · ', '\u00a0· ')"></h2>
             <a class="[ content-viewer__open ]" x-bind:href="href" x-show="href" aria-label={t('content_viewer.open_page')} title={t('content_viewer.open_page')}><ExternalPageIcon /></a>
             <StylessButton type="button" class="[ content-viewer__close ]" x-on:click="close()" aria-label={t('content_viewer.close')}>
                 <TrashIcon />
@@ -279,6 +295,11 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
         </div>
     </div>
 </dialog>
+
+<script>
+    import { start_page_sections } from '@helpers/page_sections'
+    start_page_sections()
+</script>
 
 <style lang="scss" is:global>
     @use '../../styles/mixins/skeleton';
@@ -471,6 +492,24 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
         .content-viewer__panel {
             height: 100%;
             max-height: none;
+        }
+
+        // A video or a poster: only as tall as it is.
+        .content-viewer:has(:is([data-kind="video"], [data-width="fit"])) {
+            height: auto;
+
+            .content-viewer__panel {
+                height: auto;
+                max-height: drawer.$tallest;
+            }
+        }
+
+        // Pictures and pinned rows run over the padding, to both edges.
+        .content-viewer__body {
+            --phone-bleed: #{drawer.$edge};
+            // Sticky titles stop at the body's padding; this takes them to its edge.
+            --phone-pinned-top: -#{drawer.$edge};
+            overflow-x: clip;
         }
 
         .content-viewer__body,

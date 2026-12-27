@@ -354,9 +354,9 @@ def _rescore(user, code, rows) -> None:
 
 def _action_label(key: str) -> str:
     # pylint: disable=import-outside-toplevel
-    from manage_hub.assistant_actions import ACTIONS
+    from manage_hub.assistant_safety import label_of
 
-    return ACTIONS[key].label.lower() if key in ACTIONS else key
+    return label_of(key).lower()
 
 
 SETTINGS: dict[str, Setting] = {

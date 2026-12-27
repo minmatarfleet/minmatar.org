@@ -16,6 +16,7 @@ import { get_item_icon, get_player_icon } from '@helpers/eve_image'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import XFadeScroll from '@components/compositions/XFadeScroll.astro'
 import Button from '@components/blocks/Button.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
 import Tag from '@components/blocks/Tag.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
@@ -85,14 +86,21 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
     {issue.sections.map((section) => <a href={`#${section.id}`}>{section.toc_label}</a>)}
 </nav>
 
-{issue.sections.map((section) => (
-    <section id={section.id} data-section-id={section.id} class:list={['[ nl-section ]', `nl-section--${section.kind}`]}>
+<div class="[ nl-sections ]" data-fold-group>
+{issue.sections.map((section, index) => (
+    <section id={section.id} data-section-id={section.id} data-fold={index > 0 ? '' : undefined} class:list={['[ nl-section ]', `nl-section--${section.kind}`, { 'nl-section--first': index === 0 }]}>
         {section.kind !== 'video' &&
-            <Flexblock gap="var(--space-2xs)">
+            <Flexblock gap="var(--space-2xs)" data-fold-title={index > 0 ? '' : undefined}>
                 <span class="[ nl-kicker ]">{section.kicker}</span>
                 <h2 class:list={['[ nl-h2 ]', { 'nl-h2--feature': section.kind === 'feature' }]}>{section.title}</h2>
             </Flexblock>
         }
+        {index > 0 &&
+            <h2 class="[ phone-fold__head ]">
+                <StylessButton type="button" data-fold-button aria-expanded="false" aria-controls={`nl-fold-${section.id}`}>{section.title}</StylessButton>
+            </h2>
+        }
+        <div id={`nl-fold-${section.id}`} class="[ nl-section__body ]" data-fold-body={index > 0 ? '' : undefined}>
 
         {section.kind === 'feature' && (
             <Flexblock gap="var(--space-m)">
@@ -439,7 +447,10 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                         <div class="[ nl-changelog__group ]">
                             <b>{change.title}</b>
                             <ul class="[ nl-list ]">
-                                {change.items.map((item) => <li set:html={item} />)}
+                                {change.items.map((item) => {
+                                    const [name, to] = item.split(' → ')
+                                    return <li><span set:html={name} />{to && <span class="[ nl-changelog__to ]" set:html={` → ${to}`} />}</li>
+                                })}
                             </ul>
                         </div>
                     )}
@@ -486,8 +497,10 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                 )}
             </div>
         )}
+        </div>
     </section>
 ))}
+</div>
 
 <footer class="[ nl-footer ]">
     <span class="[ nl-footer__sign ]">o7</span>
@@ -496,6 +509,39 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
 </footer>
 
 <style lang="scss">
+    @use '../../../styles/mixins/drawer';
+
+    @mixin arrow {
+        content: '';
+        flex: none;
+        width: 0.5rem;
+        height: 0.5rem;
+        border: solid var(--fleet-yellow);
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(-45deg);
+    }
+
+    // A link as a row with an arrow at its end.
+    @mixin row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        width: 100%;
+        min-height: 2.75rem;
+        padding: 0 var(--space-3xs) 0 0;
+        border: 0;
+        border-block-end: 1px solid var(--border-color);
+        background: none;
+        font-size: var(--step--1);
+        text-align: start;
+        color: var(--highlight);
+
+        &::after {
+            @include arrow;
+        }
+    }
+
     .nl-kicker {
         font-size: var(--step--1);
         text-transform: uppercase;
@@ -1424,5 +1470,291 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         font-family: var(--heading-font);
         font-size: var(--step-3);
         color: var(--highlight);
+    }
+
+    // Desktop: the sections are the page's own children, as if there were no list around them.
+    .nl-sections,
+    .nl-section__body {
+        display: contents;
+    }
+
+    // The page spaces its own children only; these sit one level down.
+    .nl-sections > .nl-section {
+        margin-block-start: var(--flex-block--space);
+    }
+
+    // Phones (docs/design/phone-page-previews): the first story, then a row per section
+    // (_phone-fold.scss). No boxes and no kickers; links are rows with an arrow.
+    @include drawer.phone {
+        .nl-sections,
+        .nl-section__body {
+            display: block;
+        }
+
+        // The fold draws the rows (styles/components/_phone-fold.scss).
+        .nl-sections > .nl-section {
+            margin-block-start: 0;
+        }
+
+        .nl-section + .nl-section {
+            display: block;
+            padding-block: 0;
+            scroll-margin-block-start: var(--phone-pinned-top, var(--phone-bar-offset, 0px));
+            border-block-start: 1px solid var(--border-color);
+        }
+
+        .nl-kicker,
+        .nl-toc,
+        .nl-watch:not(.nl-watch--inline) .nl-cta {
+            display: none;
+        }
+
+        .nl-watch {
+            gap: var(--space-s);
+            padding-block: 0 var(--space-m);
+            border: 0;
+        }
+
+        .nl-watch__thumb,
+        .nl-section--first .nl-shot {
+            margin-inline: calc(-1 * var(--phone-bleed, 0px));
+            border-inline: 0;
+            width: auto;
+        }
+
+        .nl-watch:not(.nl-watch--inline) .nl-watch__thumb {
+            margin-block-start: calc(-1 * var(--phone-bleed, 0px));
+        }
+
+        .nl-h2,
+        .nl-h2--feature {
+            font-size: 1.375rem;
+        }
+
+        .nl-h3 {
+            font-size: 1.125rem;
+        }
+
+        .nl-lede {
+            font-size: var(--step-0);
+            color: var(--foreground);
+        }
+
+        .nl-section--first {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-s);
+            padding-block: 0 var(--space-l);
+
+            // The picture opens the story, above its title.
+            > .nl-section__body,
+            > .nl-section__body > :global(*) {
+                display: contents;
+            }
+
+            .nl-shot {
+                order: -1;
+            }
+
+            .nl-split:not(:has(> *)) {
+                display: none;
+            }
+        }
+
+        .nl-panel,
+        .nl-callout,
+        .nl-aside {
+            padding: 0;
+            border: 0;
+            background: none;
+        }
+
+        .nl-feature-blocks {
+            gap: var(--space-l);
+        }
+
+        .nl-shot img {
+            padding: 0;
+            border: 0;
+        }
+
+        .nl-shot--wide img {
+            width: 100%;
+        }
+
+        .nl-shot figcaption {
+            padding-inline: var(--phone-bleed, 0px);
+        }
+
+        // Links: one red button at most, in the first story. The rest are rows with an arrow.
+        .nl-cta {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0;
+        }
+
+        .nl-cta__note {
+            flex: none;
+            padding-block: var(--space-2xs);
+        }
+
+        .nl-section--first .nl-cta > :global(.button:first-child) {
+            margin-block-end: var(--space-2xs);
+        }
+
+        .nl-section:not(.nl-section--first) .nl-cta > :global(.button),
+        .nl-section--first .nl-cta > :global(.button:not(:first-child)),
+        .nl-seat-card,
+        .nl-book {
+            @include row;
+
+            &:hover:not([disabled]),
+            &:focus-visible {
+                transform: none;
+            }
+        }
+
+        .nl-seats__open > :global(*) {
+            padding: 0;
+            border: 0 !important;
+            background: none;
+            font-size: var(--step--1);
+            color: var(--faded) !important;
+        }
+
+        .nl-section__body .nl-cta :global(.nl-btn--secondary) {
+            border-color: var(--border-color) !important;
+            border-width: 0 0 1px !important;
+        }
+
+        .nl-seat-cards,
+        .nl-shelf,
+        .nl-shelf:has(> :nth-child(4):last-child) {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+        }
+
+        .nl-seat-card__tribe,
+        .nl-book > span {
+            display: none;
+        }
+
+        .nl-seat-card .nl-h3,
+        .nl-book .nl-h3 {
+            flex: 1;
+            font-family: var(--default-font);
+            font-size: var(--step--1);
+            letter-spacing: normal;
+            text-transform: none;
+        }
+
+        .nl-hits {
+            gap: 0;
+
+            li {
+                position: relative;
+                gap: 0;
+                padding-block: var(--space-2xs);
+                border: 0;
+                border-block-end: 1px solid var(--border-color);
+                font-size: var(--step--1);
+            }
+
+            li:has(> .nl-hits__link) {
+                padding-inline-end: var(--space-l);
+            }
+
+            li > span {
+                color: var(--faded);
+            }
+        }
+
+        // The whole row is the link; its words stay for screen readers.
+        .nl-hits__link {
+            position: absolute;
+            inset: 0;
+            justify-self: stretch;
+            overflow: hidden;
+            text-indent: 100%;
+            white-space: nowrap;
+
+            &::after {
+                @include arrow;
+
+                position: absolute;
+                inset-block-start: calc(50% - 0.25rem);
+                inset-inline-end: var(--space-3xs);
+            }
+        }
+
+        // The moved groups as one line of names: the row already says where to.
+        .nl-changelog__group {
+            grid-template-columns: 7rem minmax(0, 1fr);
+
+            .nl-list {
+                display: block;
+            }
+
+            .nl-list li {
+                display: inline;
+                padding: 0;
+
+                &::before {
+                    content: none;
+                }
+
+                &:not(:last-child)::after {
+                    content: ', ';
+                }
+            }
+        }
+
+        .nl-changelog__to {
+            display: none;
+        }
+
+        .nl-changelog {
+            gap: var(--space-2xs);
+        }
+
+        .nl-stats {
+            gap: var(--space-xs);
+            border: 0;
+        }
+
+        .nl-stat,
+        .nl-stat + .nl-stat {
+            padding: 0;
+            border: 0;
+        }
+
+        .nl-stat b {
+            font-family: var(--default-font);
+            font-size: var(--step-1);
+        }
+
+        .nl-nights li {
+            font-size: var(--step--1);
+        }
+
+        .nl-fcs {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .nl-fc,
+        .nl-order {
+            padding-inline: 0;
+            border: 0;
+            background: none;
+
+            b {
+                font-size: var(--step--1);
+                white-space: normal;
+            }
+        }
+
+        .nl-footer {
+            border: 0;
+        }
     }
 </style>

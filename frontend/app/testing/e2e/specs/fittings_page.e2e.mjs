@@ -84,7 +84,15 @@ for (const width of ['desktop', 'phone']) {
         // On a phone the whole row is the link.
         if (width === 'phone') await cards(page).locator('img').click({ force: true })
         else await page.getByRole('link', { name: 'View Rail Links Brutix' }).click()
-        await page.locator('dialog.fitting-view').getByRole('tab', { name: 'Fitting' }).waitFor()
+        const viewer = page.locator('dialog.fitting-view')
+        await viewer.getByRole('tab', { name: 'Fitting' }).waitFor()
+        // Its page is an icon, sized for a thumb, beside the X.
+        const full_page = viewer.getByRole('link', { name: 'Open full page' })
+        assert.equal((await full_page.innerText()).trim(), '')
+        assert.match(await full_page.getAttribute('href'), /\/ships\/fittings\//)
+        const [icon, close] = [await full_page.boundingBox(), await viewer.getByRole('button', { name: 'Close' }).boundingBox()]
+        assert.ok(icon.x + icon.width <= close.x && Math.abs(icon.y + icon.height / 2 - close.y - close.height / 2) <= 1, 'the icon is not beside the X')
+        if (width === 'phone') assert.ok(icon.width >= 44 && icon.height >= 44, `the icon is ${icon.width} x ${icon.height}`)
         assert.equal(new URL(page.url()).pathname, '/ships/fittings/')
     }, SDE)
 }

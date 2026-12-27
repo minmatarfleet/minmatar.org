@@ -666,6 +666,11 @@
             "title": "Area",
             "type": "string"
           },
+          "by_pilot": {
+            "default": false,
+            "title": "By Pilot",
+            "type": "boolean"
+          },
           "key": {
             "title": "Key",
             "type": "string"
