@@ -2,7 +2,7 @@
 
 Status: approved and built ([#4029](https://github.com/minmatarfleet/minmatar.org/issues/4029)). The screens are the images in this folder, captured
 from a prototype on the site's own code. The six new drawings are in `sneaks/`; the site serves them from
-`public/images/sneak/values/`.
+`public/images/values/`.
 
 The page went from about 570 words to seven cards. Three looks were drawn: cards with Sneak, EVE posters, and type only. Sneak was
 the one taken further.
