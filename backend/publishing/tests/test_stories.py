@@ -312,6 +312,69 @@ class DueTests(StoryTestMixin, TestCase):
         told.assert_called_once()
 
 
+class ReminderTests(StoryTestMixin, TestCase):
+    """The daily DM counts only what waits for a person."""
+
+    def setUp(self):
+        super().setUp()
+        Submission.objects.all().delete()
+
+    def private_video(self, title, publish_at):
+        video = self.channel(
+            SubmissionKind.VIDEO,
+            status=SubmissionStatus.PRIVATE,
+            title=title,
+        )
+        YouTubePost.objects.create(
+            submission=video,
+            status=YouTubeStatus.PRIVATE,
+            title=title,
+            total_bytes=1000,
+            video_id=f"vid-{video.pk}",
+            publish_at=publish_at,
+        )
+        return video
+
+    def remind(self):
+        with mock.patch.object(service, "tell_approvers") as told:
+            sent = tasks.remind_superusers()
+        self.assertEqual(sent, told.called)
+        return told.call_args.args[1] if told.called else None
+
+    def test_only_scheduled_videos_send_no_reminder(self):
+        self.private_video("Slot one", timezone.now() + SOON)
+        self.private_video("Slot two", timezone.now() + 2 * SOON)
+        self.assertIsNone(self.remind())
+
+    def test_a_private_video_without_a_time_is_the_only_one_counted(self):
+        self.private_video("Scheduled", timezone.now() + SOON)
+        self.private_video("Kept private", None)
+        self.assertEqual(
+            self.remind(),
+            "1 private on YouTube, waiting to be made public.",
+        )
+
+    def test_a_scheduled_video_that_failed_to_go_public_is_counted(self):
+        video = self.private_video("Failed", timezone.now())
+        with mock.patch.object(
+            tasks.youtube,
+            "make_public",
+            side_effect=tasks.youtube.YouTubeError("quota"),
+        ), mock.patch.object(service, "tell_approvers"):
+            tasks.make_youtube_public(video.pk)
+        self.assertEqual(
+            self.remind(),
+            "1 private on YouTube, waiting to be made public.",
+        )
+
+    def test_other_waiting_media_still_reminds_beside_a_scheduled_video(self):
+        self.private_video("Scheduled", timezone.now() + SOON)
+        self.channel(SubmissionKind.VIDEO, title="Undecided")
+        summary = self.remind()
+        self.assertIn("1 waiting for a decision", summary)
+        self.assertNotIn("private on YouTube", summary)
+
+
 class MoveAndPullBackTests(StoryTestMixin, TestCase):
     def setUp(self):
         super().setUp()
