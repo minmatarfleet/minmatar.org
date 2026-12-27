@@ -1255,8 +1255,9 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/FittingBrowser**: `frontend/app/rust/stories/features/ships/FittingBrowser.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Area, First Visit, Many Fits, Search, No Match, Empty Area
 - **Ships/FittingCheck**: `frontend/app/rust/stories/features/ships/FittingCheck.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Over on CPU, two swaps away, Fits, Fits, but the skills are missing, Signed Out
 - **Ships/FittingCopy**: `frontend/app/rust/stories/features/ships/FittingCopy.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: With Swaps, Fits
-- **Ships/FittingDetails**: `frontend/app/rust/stories/features/ships/FittingDetails.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Opened, Signed out, nothing for sale known
+- **Ships/FittingDetails**: `frontend/app/rust/stories/features/ships/FittingDetails.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Opened, Signed out, nothing for sale known, never changed
 - **Ships/FittingDownload**: `frontend/app/rust/stories/features/ships/FittingDownload.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Area, First Visit
+- **Ships/FittingHistory**: `frontend/app/rust/stories/features/ships/FittingHistory.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Closed, Opened, Fit made after the history began
 - **Ships/FittingLink**: `frontend/app/rust/stories/features/ships/FittingLink.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Anchor, Without Name, As Button
 - **Ships/FittingPilots**: `frontend/app/rust/stories/features/ships/FittingPilots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Pilots, Nobody
 - **Ships/FittingSkillPlan**: `frontend/app/rust/stories/features/ships/FittingSkillPlan.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: What a pilot has left, Signed Out, A pilot with every skill

@@ -31503,6 +31503,167 @@
         "title": "FittingBuySwapSchema",
         "type": "object"
       },
+      "FittingChange": {
+        "description": "One person's changes on one day (EVE time).",
+        "properties": {
+          "cargo": {
+            "items": {
+              "$ref": "#/components/schemas/FittingChangeSwap"
+            },
+            "title": "Cargo",
+            "type": "array"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "enum": [
+                  "changed",
+                  "removed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/FittingChangeSwap"
+            },
+            "title": "Modules",
+            "type": "array"
+          },
+          "new_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Name"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "pilot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FittingChangePilot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refits": {
+            "items": {
+              "$ref": "#/components/schemas/FittingChangeRefit"
+            },
+            "title": "Refits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "notes",
+          "groups",
+          "modules",
+          "cargo",
+          "refits"
+        ],
+        "title": "FittingChange",
+        "type": "object"
+      },
+      "FittingChangeItem": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          }
+        },
+        "required": [
+          "name",
+          "count"
+        ],
+        "title": "FittingChangeItem",
+        "type": "object"
+      },
+      "FittingChangePilot": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "name"
+        ],
+        "title": "FittingChangePilot",
+        "type": "object"
+      },
+      "FittingChangeRefit": {
+        "properties": {
+          "change": {
+            "enum": [
+              "added",
+              "changed",
+              "removed"
+            ],
+            "title": "Change",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "change"
+        ],
+        "title": "FittingChangeRefit",
+        "type": "object"
+      },
       "FittingChangeRequest": {
         "properties": {
           "description": {
@@ -31541,6 +31702,67 @@
           "tags"
         ],
         "title": "FittingChangeRequest",
+        "type": "object"
+      },
+      "FittingChangeSwap": {
+        "properties": {
+          "in_slot": {
+            "title": "In Slot",
+            "type": "boolean"
+          },
+          "new": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FittingChangeItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "old": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FittingChangeItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "in_slot"
+        ],
+        "title": "FittingChangeSwap",
+        "type": "object"
+      },
+      "FittingChanges": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/FittingChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "kept_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kept Since"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "FittingChanges",
         "type": "object"
       },
       "FittingExpectationRow": {
@@ -106901,6 +107123,49 @@
           }
         ],
         "summary": "Post Fitting Change Request",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/fittings/{fitting_id}/changes": {
+      "get": {
+        "description": "One row per person and day, newest first, with each module from old to new. Public. The full versions are at /history, for proposers.",
+        "operationId": "fittings_endpoints_eve_fittings_get_fitting_changes_get_fitting_changes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FittingChanges"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "What changed in a fitting",
         "tags": [
           "Ships"
         ]
