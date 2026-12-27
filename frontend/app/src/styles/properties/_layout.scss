@@ -3,12 +3,26 @@
     --max-text-width: 60rem;
     --max-landing-width: 49rem;
     --max-video-description-width: 60rem;
-    --max-col-width: 70rem;
+    --max-col-width: 72rem;
 
     --neocom-width: 48px;
+
+    /* PageLayout (#4006): the space beside its column, its second column, and its rows and buttons. */
+    --page-gutter: var(--space-2xl-3xl);
+    --page-aside-width: 20rem;
+    --page-content-gap: 1.5rem;
+    --page-tab-height: 3rem;
+    --page-button-height: 3rem;
+    --page-bar-height: 4.5rem;
 
     --component-padding-block: var(--space-l);
     --component-block-gap: var(--component-padding-block);
 
     --sticky-top: 156px;
+}
+
+@media (max-width: 890px) {
+    :root {
+        --page-gutter: 1rem;
+    }
 }

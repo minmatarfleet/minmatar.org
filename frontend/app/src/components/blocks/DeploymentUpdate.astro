@@ -1,0 +1,108 @@
+---
+/**
+ * News of the alliance's deployment (#4006): a small tab on top of the bottom
+ * bar, or at the foot of the screen when there is none (it goes in PageBar's
+ * slot). It opens the campaign, or the station when the deployment serves no
+ * campaign, and shows that name when pointed at.
+ *
+ * It is lit, with a red dot, until the pilot opens it. Then it goes plain, and
+ * lights up again when a deployment changes: arriving on its page opens it, not
+ * the click, which would change the link under it. What was opened is kept
+ * in this browser as campaign and station. With several deployments it opens
+ * the first one not seen yet. A deployment is not shown on its own page.
+ *
+ * A campaign's stations come only to alliance members and the campaign's own
+ * members (the API leaves `locations` empty for everyone else). Renders
+ * nothing when there is nothing to show.
+ *
+ * Its styles are global (styles/components/_deployment-update.scss): the
+ * persisted tab outlives the stylesheet its partial injects.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { Stagings } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    stagings:   Stagings;
+    [propName: string]: any;
+}
+
+const { stagings, ...attributes } = Astro.props
+delete attributes.class
+
+const in_campaign = new Set(stagings.campaigns.flatMap((campaign) => campaign.locations.map((location) => location.location_id)))
+/** `key` changes whenever a deployment or its campaign does. */
+const deployments = [
+    ...stagings.campaigns.map((campaign) => ({
+        key: `${campaign.slug}:${campaign.locations[0]?.location_id ?? ''}`,
+        name: campaign.name,
+        href: translatePath(`/campaigns/${campaign.slug}/`),
+    })),
+    ...stagings.deployments
+        .filter((location) => !in_campaign.has(location.location_id))
+        .map((location) => ({
+            key: `:${location.location_id}`,
+            name: location.name,
+            href: translatePath(`/structures/${location.location_id}/`),
+        })),
+]
+---
+
+{deployments.length > 0 &&
+    <aside
+        {...attributes}
+        class:list={['[ deployment-update ]', Astro.props.class]}
+        aria-label={t('deployment_update.title')}
+        x-data={`{
+            deployments: ${JSON.stringify(deployments)},
+            opened: [],
+            path: window.location.pathname,
+            moved: null,
+            init() {
+                try { this.opened = JSON.parse(localStorage.getItem('deployment_update_opened')) || [] } catch (e) {}
+                this.moved = () => this.arrive()
+                document.addEventListener('astro:after-swap', this.moved)
+                this.arrive()
+            },
+            destroy() {
+                document.removeEventListener('astro:after-swap', this.moved)
+            },
+            get shown() {
+                const others = this.deployments.filter((item) => !this.is_here(item))
+                return others.find((item) => !this.opened.includes(item.key)) ?? others[0] ?? null
+            },
+            get lit() {
+                return Boolean(this.shown) && !this.opened.includes(this.shown.key)
+            },
+            is_here(item) {
+                return this.path.startsWith(item.href) || this.path + '/' === item.href
+            },
+            arrive() {
+                this.path = window.location.pathname
+                this.deployments.filter((item) => this.is_here(item)).forEach((item) => this.open(item))
+            },
+            open(item) {
+                if (this.opened.includes(item.key)) return
+                /* Only what is still deployed: the list does not grow for ever. */
+                this.opened = [...this.opened, item.key].filter((key) => this.deployments.some((other) => other.key === key))
+                try { localStorage.setItem('deployment_update_opened', JSON.stringify(this.opened)) } catch (e) {}
+            },
+        }`}
+        x-show="shown"
+        x-cloak
+    >
+        <a
+            class="[ deployment-update__tab ]"
+            href={deployments[0].href}
+            x-bind:href="shown?.href"
+            x-bind:class="{ 'is-lit': lit }"
+        >
+            <span class="[ deployment-update__face ]">
+                <span class="[ deployment-update__dot ]" aria-hidden="true"></span>
+                <span>{t('deployment_update.title')}</span>
+                <span class="[ deployment-update__name ]" x-text="shown?.name">{deployments[0].name}</span>
+            </span>
+        </a>
+    </aside>
+}

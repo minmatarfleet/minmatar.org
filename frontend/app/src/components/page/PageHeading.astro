@@ -1,19 +1,25 @@
 ---
 /**
- * One header for every page (#3619): the title with its count and a ? for help,
- * one primary action on the right, sibling pages as tabs under the title, and
- * search, filters and view toggles to the right of the tabs. An identifying
- * picture (the ship, the character, the system's sun) goes in the `media` slot,
- * left of the title.
+ * The one header of a page (#4006). `PageLayout` draws it for you; a page still
+ * on `PageWide` or `PageDefault` puts it in the `header` slot.
  *
- * Put it in a page layout's `header` slot. Below 1280px the primary moves into the
- * bottom bar, like PageActions; everything else keeps its place at full width.
+ * - The title, with share and then info attached to its end. An identifying
+ *   picture (the ship, the character, the system's sun) goes left of it.
+ * - One red button level with it (`primary`), at most one grey one beside it
+ *   (`secondary`). No icons in either.
+ * - Under it only the sibling pages, as tabs starting on the title's left edge.
+ *   Settings is the gear at their right end (`icon: 'cog'`).
+ * - `toolbar` is the first line of the list below the tabs: search on the left,
+ *   filters and sorting after it, the count at the right.
+ *
+ * The buttons are the page's bottom bar too (PageBar): they move into it on
+ * phones, and on desktop once they have scrolled away. The same nodes move, so
+ * a dialog button keeps its state and no button is on the screen twice.
  */
 import FlexInline from '@components/compositions/FlexInline.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
 import PageTitle from '@components/page/PageTitle.astro'
-import PageActions from '@components/page/PageActions.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
+import { PAGE_BAR_ID, PAGE_BAR_PHONE, page_bar_members } from '@helpers/page_bar'
 
 import type { PageHeadingTab } from '@dtypes/layout_components'
 
@@ -27,6 +33,8 @@ interface Props {
     active_tab?:        string;
     /** Passed to PageTitle: where the title links to. */
     title_path?:        string;
+    /** What the bottom bar calls this page, when the title is too long or too general. */
+    bar_title?:         string;
     [propName: string]: any;
 }
 
@@ -36,125 +44,244 @@ const {
     tabs_label = '',
     active_tab,
     title_path,
+    bar_title = title,
     ...attributes
 } = Astro.props
 
 delete attributes.class
 
-const has_media = Astro.slots.has('media')
-const has_count = Astro.slots.has('count')
-const has_help = Astro.slots.has('help')
-const has_primary = Astro.slots.has('primary')
-const has_toolbar = Astro.slots.has('toolbar')
-const has_nav = tabs.length > 0 || has_toolbar
+/** A slot's markup, or '' for none: a layout passes every slot on, so `has` alone says nothing. */
+const slot_of = async (name: string) => Astro.slots.has(name) ? (await Astro.slots.render(name)).trim() : ''
+
+const media = await slot_of('media')
+const share = await slot_of('share')
+const help = await slot_of('help')
+const count = await slot_of('count')
+const primary = await slot_of('primary')
+const secondary = await slot_of('secondary')
+const fact = await slot_of('fact')
+const toolbar = await slot_of('toolbar')
+
+const has_actions = Boolean(primary || secondary)
 ---
 
-<Flexblock
-    gap="var(--space-s)"
-    class:list={['[ page-heading ][ w-full ]', Astro.props.class]}
-    {...attributes}
->
-    <FlexInline justification="space-between" class="[ page-heading__top ][ items-end! ]" gap="var(--space-s)">
-        <FlexInline gap="var(--space-s)" class="[ page-heading__identity ][ items-center! ]">
-            {has_media && <div class="[ page-heading__media ]"><slot name="media" /></div>}
-            <Flexblock gap="var(--space-3xs)" class="[ page-heading__title ]">
-                <FlexInline gap="var(--space-xs)" class="[ items-center! ]">
-                    <PageTitle path={title_path}>{title}</PageTitle>
-                    {has_help && <slot name="help" />}
-                </FlexInline>
-                {has_count && <small class="[ page-heading__count ]"><slot name="count" /></small>}
-            </Flexblock>
-        </FlexInline>
+<div class:list={['[ page-heading ]', { 'page-heading--tabs': tabs.length > 0 }, Astro.props.class]} {...attributes}>
+    <div class="[ page-heading__top ]">
+        {media && <div class="[ page-heading__media ]" set:html={media} />}
 
-        {has_primary &&
-            <PageActions class="[ page-heading__primary ]">
-                <slot name="primary" />
-            </PageActions>
+        <div class="[ page-heading__title ]">
+            <PageTitle path={title_path}>
+                {title}
+                {(share || help) && <Fragment slot="marks"><Fragment set:html={share} /><Fragment set:html={help} /></Fragment>}
+            </PageTitle>
+        </div>
+
+        {has_actions &&
+            <div
+                class="[ page-heading__actions ]"
+                x-data={`{
+                    ${page_bar_members}
+                    in_bar: false,
+                    on_screen: true,
+                    phone: null,
+                    observer: null,
+                    place: null,
+                    buttons: null,
+                    fact: null,
+                    alone: false,
+                    init() {
+                        this.buttons = this.$root.querySelector('[data-page-heading-buttons]')
+                        this.fact = this.$root.querySelector('[data-page-heading-fact]')
+                        this.phone = window.matchMedia('${PAGE_BAR_PHONE}')
+                        this.place = () => this.update()
+                        this.$nextTick(() => {
+                            this.update()
+                            this.phone.addEventListener('change', this.place)
+                            if (typeof IntersectionObserver === 'undefined') return
+                            this.observer = new IntersectionObserver(([entry]) => {
+                                this.on_screen = entry.isIntersecting
+                                this.update()
+                            })
+                            this.observer.observe(this.$refs.home)
+                        })
+                    },
+                    destroy() {
+                        this.observer?.disconnect()
+                        this.phone.removeEventListener('change', this.place)
+                        if (this.in_bar) {
+                            this.buttons.remove()
+                            this.fact.remove()
+                        }
+                        this.bar_release()
+                    },
+                    update() {
+                        const bar = document.getElementById('${PAGE_BAR_ID}')
+                        /* A page without the bar keeps its buttons here, on phones too. */
+                        this.alone = !bar
+                        if (!bar) return
+                        const open = this.phone.matches || !this.on_screen
+                        if (open !== this.in_bar) this.move(bar, open)
+                        this.bar_send('page', { title: ${JSON.stringify(bar_title)}, open })
+                    },
+                    move(bar, open) {
+                        const { buttons, fact } = this
+                        const { home, fact_home } = this.$refs
+                        /* The space they leave, so nothing above the fold moves. */
+                        if (open && !this.phone.matches) home.style.minInlineSize = home.offsetWidth + 'px'
+                        else home.style.minInlineSize = ''
+                        const focused = buttons.contains(document.activeElement) ? document.activeElement : null
+                        /* htmx processes what it swaps in after a moment, still marked as added. Moved out before
+                           that, buttons with hx-* would do nothing. */
+                        const unprocessed = this.$root.closest('.htmx-added')
+                        ;(open ? bar.querySelector('[data-page-bar-buttons]') : home).appendChild(buttons)
+                        ;(open ? bar.querySelector('[data-page-bar-fact]') : fact_home).appendChild(fact)
+                        if (unprocessed) window.htmx.process(buttons)
+                        focused?.focus({ preventScroll: true })
+                        this.in_bar = open
+                    },
+                }`}
+                x-bind:class="{ 'page-heading__actions--alone': alone }"
+            >
+                <div class="[ page-heading__home ]" x-ref="home">
+                    <div class="[ page-heading__buttons ]" x-data="{}" data-page-heading-buttons>
+                        <Fragment set:html={secondary} />
+                        <Fragment set:html={primary} />
+                    </div>
+                </div>
+                {/* The fact is only ever shown in the bar. */}
+                <div hidden x-ref="fact_home">
+                    <div x-data="{}" data-page-heading-fact set:html={fact} />
+                </div>
+            </div>
         }
-    </FlexInline>
+    </div>
 
-    {has_nav &&
-        <div class:list={['[ page-heading__nav ]', { 'page-heading__nav--toolbar-only': tabs.length === 0 }]}>
-            {tabs.length > 0 &&
-                <SectionTabs
-                    tabs={tabs}
-                    aria_label={tabs_label}
-                    id_prefix="page-heading"
-                    active_tab={active_tab}
-                    class="[ page-heading__tabs ]"
-                />
-            }
-            {has_toolbar &&
-                <FlexInline gap="var(--space-2xs)" class="[ page-heading__toolbar ]">
-                    <slot name="toolbar" />
-                </FlexInline>
-            }
+    {tabs.length > 0 &&
+        <SectionTabs
+            tabs={tabs}
+            aria_label={tabs_label}
+            id_prefix="page-heading"
+            active_tab={active_tab}
+            class="[ page-heading__tabs ]"
+        />
+    }
+
+    {(toolbar || count) &&
+        <div class="[ page-heading__first-line ]">
+            {toolbar && <FlexInline gap="var(--space-2xs)" class="[ page-heading__toolbar ]"><Fragment set:html={toolbar} /></FlexInline>}
+            {count && <small class="[ page-heading__count ]" set:html={count} />}
         </div>
     }
-</Flexblock>
+</div>
 
 <style lang="scss">
+    .page-heading {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .page-heading__top {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        min-block-size: var(--page-button-height);
+    }
+
     .page-heading__media {
         flex: 0 0 auto;
         line-height: 0;
     }
 
-    .page-heading__count {
-        color: var(--highlight);
-    }
+    .page-heading__title {
+        flex: 1 1 auto;
+        min-width: 0;
 
-    /* Tabs on the left, search and filters on the right, one rule under both. */
-    .page-heading__nav {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: end;
-        gap: var(--space-xs) var(--space-s);
-        box-shadow: inset 0 -1px 0 var(--border-color-hover);
+        // Inline, so share and info follow the last word. PageTitle wraps its h1 in a row.
+        > :global(.page-title),
+        :global(h1) {
+            display: inline;
+        }
 
-        :global(.section-tabs-bar--overflow) {
-            box-shadow: none;
+        // Over PageHeader's own h1 size, for pages that still use that layout.
+        :global(h1) {
+            font-size: var(--step-3) !important;
+            line-height: 1.17;
         }
     }
 
-    .page-heading__nav--toolbar-only {
-        grid-template-columns: auto;
-        justify-content: end;
-        box-shadow: none;
+    .page-heading__actions {
+        flex: 0 0 auto;
+        min-block-size: var(--page-button-height);
     }
 
+    .page-heading__buttons {
+        display: flex;
+        gap: var(--space-2xs);
+
+        :global(.button) {
+            min-block-size: var(--page-button-height);
+            white-space: nowrap;
+        }
+    }
+
+    // Over the row it already has a line of its own; the tabs come right under it.
     .page-heading__tabs {
-        min-width: 0;
+        margin-block-start: var(--space-s);
+    }
+
+    .page-heading__first-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+        margin-block-start: var(--page-content-gap);
     }
 
     .page-heading__toolbar {
+        flex: 1 1 auto;
         flex-wrap: wrap;
-        justify-content: flex-end;
-        padding-bottom: var(--space-2xs);
     }
 
-    /* On phones the order stays the same at full width: tabs, then the toolbar. */
-    @media (max-width: 48rem) {
-        .page-heading__nav {
-            grid-template-columns: minmax(0, 1fr);
-            box-shadow: none;
+    .page-heading__count {
+        margin-inline-start: auto;
+        color: var(--foreground);
+    }
 
-            :global(.section-tabs-bar--overflow) {
-                box-shadow: inset 0 -1px 0 var(--border-color-hover);
+    /* Phones: the buttons are in the bar, and share its width. */
+    @media (max-width: 890px) {
+        @media (scripting: enabled) {
+            .page-heading__actions:not(.page-heading__actions--alone) {
+                display: none;
             }
         }
 
-        .page-heading__toolbar {
-            justify-content: stretch;
+        .page-heading__top {
+            flex-wrap: wrap;
+            min-block-size: 0;
+        }
 
-            > :global(*) {
-                flex: 1 1 auto;
-                min-width: 0;
-                max-width: none;
-            }
+        .page-heading__tabs {
+            margin-block-start: var(--space-s);
+        }
 
-            :global(input) {
-                max-width: none;
-            }
+        // Moved into the bar, a DialogButton's wrapper is the item, not its button.
+        .page-heading__buttons > :global(*) {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        .page-heading__buttons > :global(:not(.button) > .button) {
+            flex: 1 1 auto;
+        }
+
+        .page-heading__toolbar > :global(*) {
+            flex: 1 1 auto;
+            min-width: 0;
+            max-width: none;
+        }
+
+        .page-heading__toolbar :global(input) {
+            max-width: none;
         }
     }
 </style>

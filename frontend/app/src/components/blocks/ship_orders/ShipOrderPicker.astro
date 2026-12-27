@@ -506,7 +506,7 @@ const HIDDEN = 'display: none'
 
         .order-picker__dock {
             position: fixed;
-            inset-block-end: 0;
+            inset-block-end: var(--bottom-bar-height, 0px);
             inset-inline: 0;
             z-index: var(--sticky-z-index);
             display: grid;

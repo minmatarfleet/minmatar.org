@@ -1,0 +1,99 @@
+---
+/**
+ * The button that sends a form (#4006). Put it after the last question; it is
+ * red, and full width on phones. Its words are a verb naming the result, the
+ * same as the button that opened the form: Create, Add, Submit or Save.
+ *
+ * While it is off the screen, the page's bottom bar shows it; the bar's button
+ * presses this one. Once it scrolls into view the bar goes away, so the button
+ * is never on the screen twice. Cancel or another quiet choice goes in the
+ * default slot, after it.
+ */
+import { page_bar_members } from '@helpers/page_bar'
+
+import Button from '@components/blocks/Button.astro'
+
+interface Props {
+    label:              string;
+    /** What the bottom bar calls the form, usually the page's title. */
+    title:              string;
+    /** Alpine expression, in the form's scope, for one live fact in the bar: "Strategic, 20:00 EVE". */
+    fact?:              string;
+    /** Alpine expression that keeps the button off. */
+    disabled_when?:     string;
+    [propName: string]: any;
+}
+
+const {
+    label,
+    title,
+    fact = "''",
+    disabled_when,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+---
+
+<div
+    class:list={['[ page-form-button ]', Astro.props.class]}
+    x-data={`{
+        ${page_bar_members}
+        on_screen: true,
+        observer: null,
+        init() {
+            if (!this.bar_reachable() || typeof IntersectionObserver === 'undefined') return
+            this.observer = new IntersectionObserver(([entry]) => { this.on_screen = entry.isIntersecting })
+            this.observer.observe(this.$refs.button)
+        },
+        destroy() {
+            this.observer?.disconnect()
+            this.bar_release()
+        },
+        show(fact) {
+            if (!this.observer) return
+            this.bar_send('page', {
+                title: ${JSON.stringify(title)},
+                fact,
+                open: !this.on_screen,
+                primary: { label: ${JSON.stringify(label)}, run: () => this.press() },
+            })
+        },
+        /* An off button can't say why: go to it, where the form does. */
+        press() {
+            const button = this.$refs.button.querySelector('button')
+            if (button.disabled) return button.scrollIntoView({ block: 'center' })
+            button.click()
+        },
+    }`}
+    x-effect={`on_screen, show(${fact})`}
+>
+    <div class="[ page-form-button__button ]" x-ref="button">
+        <Button type="submit" variant="primary" size="sm" {...(disabled_when ? { 'x-bind:disabled': disabled_when } : {})} {...attributes}>{label}</Button>
+    </div>
+    <slot />
+</div>
+
+<style lang="scss">
+    .page-form-button {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+    }
+
+    .page-form-button__button > :global(.button) {
+        min-block-size: var(--page-button-height);
+        min-inline-size: 12rem;
+    }
+
+    @media (max-width: 890px) {
+        .page-form-button__button {
+            flex: 1 1 100%;
+
+            > :global(.button) {
+                inline-size: 100%;
+            }
+        }
+    }
+</style>

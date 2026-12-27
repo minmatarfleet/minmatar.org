@@ -28,7 +28,7 @@ const siblings_props = cta ? { 'min-shink-width': '250px', 'shrinkable-sibbling'
 
 {/* Hidden until the pilots are laid out: Marquee (4+ pilots) or the static row dispatches marquee-started. */}
 <div
-    class="[ bottom-bar ][ card component light-transparency hidden! animate-slide-in-bottom ]"
+    class="[ bottom-bar ranking-bar ][ card component light-transparency hidden! animate-slide-in-bottom ]"
     x-on:marquee-started="$el.classList.add('lg:block!')"
 >
     <Wrapper
@@ -73,6 +73,11 @@ const siblings_props = cta ? { 'min-shink-width': '250px', 'shrinkable-sibbling'
         bottom: 0;
         width: 100%;
         z-index: var(--sticky-z-index);
+    }
+
+    /* The page's own bar has the foot of the screen to itself (PageBar). */
+    :global(html[data-page-bar]) .bottom-bar {
+        display: none !important;
     }
 
     .ranking-reel {

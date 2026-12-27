@@ -294,7 +294,7 @@ const swap = { 'hx-target': 'closest .admin-request', 'hx-swap': 'outerHTML', 'h
         .admin-request__buttons {
             position: sticky;
             margin-block-start: auto;
-            inset-block-end: 0;
+            inset-block-end: var(--bottom-bar-height, 0px);
             padding-block: var(--space-2xs);
             border-block-start: 1px solid var(--border-color);
             background-color: var(--background);

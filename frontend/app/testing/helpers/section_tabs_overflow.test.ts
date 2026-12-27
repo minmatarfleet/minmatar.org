@@ -48,6 +48,15 @@ describe('section_tabs_overflow', () => {
         expect(section_tabs_overflow([100.4, 100.4], 200.5, 80, 0)).toEqual([])
     })
 
+    test('the gap between tabs counts, and so does the one before More', () => {
+        // 500 of tabs and four 20px gaps.
+        expect(section_tabs_overflow(five, 580, 80, 0, 20)).toEqual([])
+        expect(section_tabs_overflow(five, 579, 80, 0, 20)).toEqual([4])
+        // 440 - 80 leaves 360: exactly three tabs with a gap after each.
+        expect(section_tabs_overflow(five, 440, 80, 0, 20)).toEqual([3, 4])
+        expect(section_tabs_overflow(five, 439, 80, 0, 20)).toEqual([2, 3, 4])
+    })
+
     test('no tabs', () => {
         expect(section_tabs_overflow([], 300, 80, -1)).toEqual([])
     })

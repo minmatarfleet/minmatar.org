@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import Button from '@components/blocks/Button.astro'
+import PageFormButton from '@components/page/PageFormButton.astro'
 import Input from '@components/blocks/Input.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import Select from '@components/blocks/Select.astro'
@@ -113,9 +114,7 @@ const fight_count = Math.max(1, ...Array.from({ length: FIGHTS }, (_, fight) =>
             </Select>
         </label>
 
-        <FlexInline justification="flex-end">
-            <Button type="submit" color="green">{t('brs.form.create')}</Button>
-        </FlexInline>
+        <PageFormButton label={t('brs.form.create')} title={t('brs.new')} />
     </Flexblock>
 </form>
 

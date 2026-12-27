@@ -208,7 +208,9 @@ test('on a phone the filters open in a dialog, and a row is picked inside it @ph
     await has_rows(page, 2)
     await rows(page).first().locator('.seeding-row__line').click()
     await page.getByRole('button', { name: 'Add to your order' }).click()
-    await page.getByRole('button', { name: 'Set amounts for 1 item' }).waitFor()
+    const bar = page.getByRole('region', { name: 'Page actions' })
+    await bar.getByText('1 item picked').waitFor()
+    await bar.getByRole('button', { name: 'Set amounts' }).waitFor()
     await no_sideways_scroll(page)
 })
 
