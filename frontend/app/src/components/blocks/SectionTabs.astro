@@ -519,14 +519,12 @@ const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => req
         align-items: center;
         margin-inline-start: auto;
 
-        // Room to tap around the small gear.
+        // Room to tap the small gear: into the gap before it, not past the page's edge.
         &::after {
             content: '';
             position: absolute;
-            inset: 50% auto auto 50%;
-            inline-size: 2.75rem;
-            block-size: 2.75rem;
-            translate: -50% -50%;
+            inset-block: 0;
+            inset-inline: calc(-1 * var(--space-s)) 0;
         }
 
         .section-tab__icon {
