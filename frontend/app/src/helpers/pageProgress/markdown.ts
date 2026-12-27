@@ -39,8 +39,9 @@ export function parseMarkdownWithSections(markdown: string): string {
 /**
  * Wrap each tagged `##` block in a cruiser-guide-style panel section.
  * Moves `id` / `data-section-id` onto the `<section>` (matches ship guides).
+ * With `folds`, each section is a closed row on phones (`_phone-fold.scss`).
  */
-export function wrapMarkdownSectionsInPanels(html: string): string {
+export function wrapMarkdownSectionsInPanels(html: string, { folds = false } = {}): string {
     const chunks = html.split(/(?=<h2\b[^>]*\bdata-section-id=)/i)
     const out: string[] = []
 
@@ -64,10 +65,16 @@ export function wrapMarkdownSectionsInPanels(html: string): string {
         }
 
         out.push(
-            `<section id="${id}" data-section-id="${id}" class="guide-md-section guide-md-panel">` +
-                `<h2 class="guide-md-section__title">${title_html}</h2>` +
-                body_html +
-            `</section>`,
+            folds
+                ? `<section id="${id}" data-section-id="${id}" data-fold class="guide-md-section guide-md-panel">` +
+                    `<h2 class="guide-md-section__title" data-fold-title>${title_html}</h2>` +
+                    `<h2 class="phone-fold__head"><button type="button" data-fold-button aria-expanded="false" aria-controls="fold-${id}">${title_html.replace(/<[^>]+>/g, '')}</button></h2>` +
+                    `<div id="fold-${id}" data-fold-body>${body_html}</div>` +
+                `</section>`
+                : `<section id="${id}" data-section-id="${id}" class="guide-md-section guide-md-panel">` +
+                    `<h2 class="guide-md-section__title">${title_html}</h2>` +
+                    body_html +
+                `</section>`,
         )
     }
 

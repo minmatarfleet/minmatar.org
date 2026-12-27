@@ -31,7 +31,6 @@ for (const width of ['desktop', 'phone']) {
     test(`a search looks in every area and stays in the link @${width}`, async ({ visit }) => {
         const { page } = await visit('member', '/ships/fittings/?area=pve', { width, expect_status: 200 })
         await page.getByText('No fits here yet.').waitFor()
-        if (width === 'phone') await page.getByRole('button', { name: 'Search every fit' }).click()
         const search = page.getByRole('searchbox', { name: 'Search every fit' })
         await search.fill('battlecruiser BRUTIX')
         await page.getByRole('heading', { name: 'Rail Links Brutix' }).waitFor()
@@ -64,7 +63,6 @@ for (const width of ['desktop', 'phone']) {
         assert.match(shown, /<shipType value="Brutix Navy Issue" \/>/)
         assert.ok(fits_in(await download(/^Every fit/)).length > fits_in(shown).length)
 
-        if (width === 'phone') await page.getByRole('button', { name: 'Search every fit' }).click()
         const search = page.getByRole('searchbox', { name: 'Search every fit' })
         await search.fill('rifter')
         await page.getByRole('heading', { name: 'Rail Links Brutix' }).waitFor({ state: 'hidden' })
@@ -84,7 +82,15 @@ for (const width of ['desktop', 'phone']) {
         // On a phone the whole row is the link.
         if (width === 'phone') await cards(page).locator('img').click({ force: true })
         else await page.getByRole('link', { name: 'View Rail Links Brutix' }).click()
-        await page.locator('dialog.fitting-view').getByRole('tab', { name: 'Fitting' }).waitFor()
+        const viewer = page.locator('dialog.fitting-view')
+        await viewer.getByRole('tab', { name: 'Fitting' }).waitFor()
+        // Its page is an icon, sized for a thumb, beside the X.
+        const full_page = viewer.getByRole('link', { name: 'Open full page' })
+        assert.equal((await full_page.innerText()).trim(), '')
+        assert.match(await full_page.getAttribute('href'), /\/ships\/fittings\//)
+        const [icon, close] = [await full_page.boundingBox(), await viewer.getByRole('button', { name: 'Close' }).boundingBox()]
+        assert.ok(icon.x + icon.width <= close.x && Math.abs(icon.y + icon.height / 2 - close.y - close.height / 2) <= 1, 'the icon is not beside the X')
+        if (width === 'phone') assert.ok(icon.width >= 44 && icon.height >= 44, `the icon is ${icon.width} x ${icon.height}`)
         assert.equal(new URL(page.url()).pathname, '/ships/fittings/')
     }, SDE)
 }

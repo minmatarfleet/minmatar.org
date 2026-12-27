@@ -36,6 +36,32 @@ test('the five layouts share one header: same title, same tabs, same left edge @
     }
 })
 
+// One page of each kind from the sections that moved on (#4007).
+const MOVED = [
+    ['admin', '/industry/orders/'], ['member', '/industry/blueprints/'], ['member', '/industry/loyalty/'],
+    ['member', '/market/ops/'], ['member', '/market/freight/calculator/'], ['member', '/market/fitting_orders/'],
+    ['member', '/ships/doctrines/'], ['member', '/ships/fittings/'], ['member', '/ships/srp/'],
+    ['admin', '/alliance/corporations/members/'], ['admin', '/alliance/corporations/applications/'],
+]
+for (const width of ['desktop', 'phone'])
+    test(`the title of every moved section is in the same place @${width}`, async ({ visit }) => {
+        const [left, top] = width === 'desktop' ? [168, 92] : [16, 76]
+        for (const [who, path] of MOVED) {
+            const { page } = await visit(who, path, { width, expect_status: 200 })
+            const titles = page.locator('main h1')
+            assert.equal(await titles.count(), 1, `${path}: more than one title`)
+            const title = await box(titles)
+            near(title.left, left, `${path}: left edge of the title`)
+            near(title.top, top, `${path}: top of the title`)
+            await no_sideways_scroll(page)
+        }
+    })
+
+test('the front of Freight is its calculator', async ({ visit }) => {
+    const { page } = await visit('member', '/market/freight/')
+    await page.waitForURL('**/market/freight/calculator/')
+})
+
 test('on desktop the bar appears once the button beside the title has scrolled away @desktop', async ({ visit }) => {
     const { page } = await visit('admin', TIMERS, { expect_status: 200 })
     await page.setViewportSize({ width: 1280, height: 420 })

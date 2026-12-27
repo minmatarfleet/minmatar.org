@@ -1,0 +1,454 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+/** The Frontline report on a phone: five tabs, each one or two screens. Desktop is WarzoneReportIssue. */
+import type { WarzoneHolderId, WarzoneIssue } from '@/data/warzone/types'
+import { get_adjacent_issues } from '@/data/warzone'
+import { ISK_REPORT_MILLIONS, format_compact, number_thousand_separator } from '@helpers/numbers'
+
+import Button from '@components/blocks/Button.astro'
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import MilitiaEmblem from '@components/blocks/warzone/MilitiaEmblem.astro'
+import PhoneReport from '@components/blocks/reports/PhoneReport.astro'
+import PhoneReportChange from '@components/blocks/reports/PhoneReportChange.astro'
+import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+
+interface Props {
+    issue:              WarzoneIssue
+    /** The occupancy changes in date order. */
+    occupancy:          WarzoneIssue['occupancy']
+    holder_label:       (id: WarzoneHolderId) => string
+    group_logo:         (group: WarzoneIssue['groups']['rows'][number]) => string
+    all_reports_path:   string
+    in_viewer?:         boolean
+}
+
+const { issue, occupancy, holder_label, group_logo, all_reports_path, in_viewer = false } = Astro.props
+
+const ID_PREFIX = 'wz-phone'
+const SYSTEMS_SHOWN = 5
+
+const tabs = [
+    { id: 'overview', label: t('phone_report.overview') },
+    { id: 'systems', label: t('phone_report.systems') },
+    { id: 'pilots', label: t('phone_report.pilots') },
+    { id: 'ships', label: t('phone_report.ships') },
+    { id: 'groups', label: t('phone_report.groups') },
+]
+
+const { newer, older } = get_adjacent_issues(issue.slug)
+const [home, away] = issue.scoreboard
+const sides = [home, away]
+const total_systems = home.systems_held + away.systems_held
+const focus = issue.focus
+const engagement_total = focus?.engagement_mix.reduce((sum, slice) => sum + slice.value, 0) ?? 0
+const max_traffic = Math.max(...issue.traffic.map((row) => row.ships), 1)
+
+const show_deltas = issue.show_deltas !== false
+const vs_label = t('phone_report.versus').replace('{month}', issue.previous_period_label)
+const change = (value?: number) => show_deltas ? value : undefined
+
+const format_isk = (value: number) => format_compact(value, ISK_REPORT_MILLIONS)
+const signed = (value: number) => value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : '0'
+const percent = (part: number, total: number) => total === 0 ? 0 : Math.round((part / total) * 1000) / 10
+const is_external = (href: string) => /^https?:\/\//.test(href)
+const resolve_href = (href: string) => is_external(href) ? href : translatePath(href)
+const month_report = (other: WarzoneIssue) => t('phone_report.month_report')
+    .replace('{month}', other.published_at.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' }))
+
+// Older issues don't say who held a system; it was the other militia.
+const previous_owner = (row: WarzoneIssue['occupancy'][number]): WarzoneHolderId =>
+    row.previous_owner ?? (row.taken_by === home.militia ? away.militia : home.militia)
+
+const compare_rows = [
+    { label: t('phone_report.systems_gained'), values: sides.map((side) => signed(side.occupancy_net)) },
+    { label: t('phone_report.active_pilots'), values: sides.map((side) => side.active_pilots_label) },
+    { label: t('phone_report.kills'), values: sides.map((side) => number_thousand_separator(side.kills)) },
+]
+const story_href = focus ? resolve_href(focus.campaign_path) : ''
+---
+
+<PhoneReport tabs={tabs} aria_label={t('phone_report.tabs')} id_prefix={ID_PREFIX} in_viewer={in_viewer}>
+    <SectionTabPanel id="overview" id_prefix={ID_PREFIX} is_default={true} class="[ phone-report__panel ]">
+        <p class="[ wzp-headline ]">{issue.who_won}</p>
+
+        <dl class="[ phone-report__figures ]">
+            <div>
+                <dt>{t('phone_report.systems_flipped')}<br />{t('phone_report.of_total').replace('{total}', String(total_systems))}</dt>
+                <dd>{issue.systems_that_moved}</dd>
+            </div>
+            <div>
+                <dt>{t('phone_report.ships_destroyed')}</dt>
+                <dd>{number_thousand_separator(issue.sampled_ships)}</dd>
+                <PhoneReportChange change={change(issue.sampled_ships_vs)} label={number_thousand_separator(Math.abs(issue.sampled_ships_vs ?? 0))} vs_label={vs_label} />
+            </div>
+            <div>
+                <dt>{t('phone_report.isk_destroyed')}</dt>
+                <dd>{format_isk(issue.sampled_isk)}</dd>
+                <PhoneReportChange change={change(issue.sampled_isk_vs)} label={format_isk(Math.abs(issue.sampled_isk_vs ?? 0))} vs_label={vs_label} />
+            </div>
+        </dl>
+
+        <section class="[ phone-report__section ]" data-section="scoreboard">
+            <h3>{t('phone_report.scoreboard')}</h3>
+            <div class="[ wzp-versus ]">
+                <span class="[ wzp-side ]"><span class={`[ phone-report__mark wzp-mark--${home.militia} ]`} aria-hidden="true"><MilitiaEmblem holder={home.militia} /></span>{holder_label(home.militia)}</span>
+                <span class="[ phone-report__note ]">{t('phone_report.systems_held')}</span>
+                <span class="[ wzp-side ]">{holder_label(away.militia)}<span class={`[ phone-report__mark wzp-mark--${away.militia} ]`} aria-hidden="true"><MilitiaEmblem holder={away.militia} /></span></span>
+            </div>
+            <div class="[ wzp-held ]">
+                {sides.map((side) =>
+                    <b class={`[ wzp-fill--${side.militia} ]`} style={`flex-grow: ${side.systems_held}`}>{side.systems_held}</b>
+                )}
+            </div>
+            <ul class="[ wzp-compare ]">
+                {compare_rows.map((row) => <li><b>{row.values[0]}</b><span class="[ phone-report__note ]">{row.label}</span><b>{row.values[1]}</b></li>)}
+            </ul>
+        </section>
+
+        {focus &&
+            <section class="[ phone-report__section ]" data-section="focus">
+                <div class="[ wzp-cover ]">
+                    <img src={issue.cover_image} alt="" loading="lazy" />
+                    <div>
+                        <h3>{focus.title}</h3>
+                        <span class="[ phone-report__note ]">{focus.window_label}</span>
+                    </div>
+                </div>
+                {focus.dek.length > 0 && <p class="[ wzp-story ]">{focus.dek[0]}</p>}
+                <div class="[ phone-report__links ]">
+                    <details>
+                        <summary>{t('phone_report.rest_of_story')}</summary>
+                        <div class="[ phone-report__fold ]">
+                            {focus.dek.slice(1).map((paragraph) => <p>{paragraph}</p>)}
+                            <div class="[ wzp-mix ]" aria-hidden="true">
+                                {focus.engagement_mix.map((slice) => <span style={`flex-grow: ${slice.value}`}></span>)}
+                            </div>
+                            <ul class="[ wzp-mix-key ]">
+                                {focus.engagement_mix.map((slice) => <li><span>{slice.label}</span><b>{Math.round(percent(slice.value, engagement_total))}%</b></li>)}
+                            </ul>
+                        </div>
+                    </details>
+                    <a href={story_href} target={is_external(story_href) ? '_blank' : undefined} rel={is_external(story_href) ? 'noopener noreferrer' : undefined}>{focus.cta_label ?? focus.title}</a>
+                </div>
+            </section>
+        }
+
+        <section class="[ phone-report__section ]" data-section="get-involved">
+            <h3>{t('phone_report.get_involved')}</h3>
+            <div class="[ phone-report__links ]">
+                {issue.get_involved.steps.map((step) => <a href={translatePath(step.href)}>{step.title}</a>)}
+            </div>
+            {issue.get_involved.actions.slice(0, 1).map((action) =>
+                <Button class="[ phone-report__action ]" href={resolve_href(action.href)} color="fleet-red" new_tab={is_external(action.href)} external={is_external(action.href)}>{action.label}</Button>
+            )}
+        </section>
+
+        <section class="[ phone-report__links ]" data-section="about">
+            {newer && <a href={translatePath(newer.permalink_path)}>{month_report(newer)}</a>}
+            {older && <a href={translatePath(older.permalink_path)}>{month_report(older)}</a>}
+            <a href={translatePath(all_reports_path)}>{t('phone_report.all_reports')}</a>
+            <details>
+                <summary>{t('phone_report.about_numbers')}</summary>
+                <div class="[ phone-report__fold ]">
+                    {issue.methodology.map((entry) => <p><b>{entry.label}</b> {entry.text}</p>)}
+                </div>
+            </details>
+        </section>
+    </SectionTabPanel>
+
+    <SectionTabPanel id="systems" id_prefix={ID_PREFIX} class="[ phone-report__panel ]" data-section="systems">
+        <section class="[ phone-report__section ]">
+            <h3>{t('phone_report.changed_hands')}</h3>
+            {occupancy.length > 0 ?
+                <ul class="[ phone-report__rows ]">
+                    {occupancy.map((row) => {
+                        const from = previous_owner(row)
+                        return (
+                            <li>
+                                <span class="[ wzp-owners ]" role="img" aria-label={t('phone_report.from_to').replace('{from}', holder_label(from)).replace('{to}', holder_label(row.taken_by))}>
+                                    <span class={`[ phone-report__mark wzp-mark--${from} ]`}><MilitiaEmblem holder={from} /></span>
+                                    <span class="[ phone-report__note ]">→</span>
+                                    <span class={`[ phone-report__mark wzp-mark--${row.taken_by} ]`}><MilitiaEmblem holder={row.taken_by} /></span>
+                                </span>
+                                <a class="[ phone-report__name ]" href={row.dotlan_href} target="_blank" rel="nofollow noopener noreferrer">{row.system}</a>
+                                <span class="[ phone-report__note ]">{row.date_label}</span>
+                            </li>
+                        )
+                    })}
+                </ul>
+            :
+                <p class="[ phone-report__note ]">{t('phone_report.none_changed_hands')}</p>
+            }
+        </section>
+
+        <section class="[ phone-report__section ]" x-data="{ all: false }">
+            <div class="[ phone-report__head ]">
+                <h3>{t('phone_report.busiest_systems')}</h3>
+                <span class="[ phone-report__note ]">{t('phone_report.ships_destroyed')}</span>
+            </div>
+            <ul class="[ phone-report__rows ]">
+                {issue.traffic.map((row, index) =>
+                    <li hidden={index >= SYSTEMS_SHOWN} x-bind:hidden={index >= SYSTEMS_SHOWN ? '!all' : undefined}>
+                        <span class={`[ phone-report__mark wzp-mark--${row.holds_today} ]`} role="img" aria-label={holder_label(row.holds_today)}><MilitiaEmblem holder={row.holds_today} /></span>
+                        <span>
+                            {row.href ?
+                                <a class="[ phone-report__name ]" href={row.href} target="_blank" rel="nofollow noopener noreferrer">{row.system}</a>
+                            :
+                                <span class="[ phone-report__name ]">{row.system}</span>
+                            }
+                            <span class={`[ phone-report__bar wzp-bar--${row.holds_today} ]`}><span style={`width: ${percent(row.ships, max_traffic)}%`}></span></span>
+                        </span>
+                        <span class="[ phone-report__value ]">{number_thousand_separator(row.ships)}<small>{row.isk_label.replace(/\s*ISK$/, '')} ISK</small></span>
+                    </li>
+                )}
+            </ul>
+            {issue.traffic.length > SYSTEMS_SHOWN &&
+                <Button class="[ phone-report__action ]" type="button" size="sm" x-show="!all" x-on:click="all = true">{t('phone_report.show_all').replace('{count}', String(issue.traffic.length))}</Button>
+            }
+        </section>
+
+        <section class="[ phone-report__section ]" data-section="fronts">
+            <h3>{t('phone_report.two_fronts')}</h3>
+            <div class="[ phone-report__links ]">
+                {issue.fronts.map((front) =>
+                    <details>
+                        <summary>{front.name}<span class="[ phone-report__note ]">{t('phone_report.ship_count').replace('{count}', front.ships_label)}</span></summary>
+                        <div class="[ phone-report__fold ]"><p>{front.dek}</p></div>
+                    </details>
+                )}
+            </div>
+        </section>
+    </SectionTabPanel>
+
+    <SectionTabPanel id="pilots" id_prefix={ID_PREFIX} class="[ phone-report__panel ]" data-section="pilots">
+        {issue.pilots.boards.map((board) =>
+            <section class="[ phone-report__section ]">
+                <div class="[ phone-report__head ]">
+                    <h3>{board.title}</h3>
+                    <span class="[ phone-report__note ]">{t('phone_report.kills')}</span>
+                </div>
+                <div class="[ wzp-boards ]">
+                    {sides.map((side) => {
+                        const pilots = board[side.militia] ?? []
+                        return (
+                            <div>
+                                <span class="[ wzp-side phone-report__note ]"><span class={`[ phone-report__mark wzp-mark--${side.militia} ]`} aria-hidden="true"><MilitiaEmblem holder={side.militia} /></span>{holder_label(side.militia)}</span>
+                                {pilots.length > 0 ?
+                                    <ol>
+                                        {pilots.map((pilot) =>
+                                            <li>
+                                                <CharacterPicture character_id={pilot.characterId} character_name={pilot.name} size={32} icon_quality={64} />
+                                                <span>
+                                                    <a class="[ phone-report__name ]" href={`https://zkillboard.com/character/${pilot.characterId}/`} target="_blank" rel="nofollow noopener noreferrer">{pilot.name}</a>
+                                                    <span class="[ phone-report__note ]">{number_thousand_separator(pilot.killmails)}</span>
+                                                </span>
+                                            </li>
+                                        )}
+                                    </ol>
+                                :
+                                    <EmptyState title={t('phone_report.not_recorded')} />
+                                }
+                            </div>
+                        )
+                    })}
+                </div>
+            </section>
+        )}
+    </SectionTabPanel>
+
+    <SectionTabPanel id="ships" id_prefix={ID_PREFIX} class="[ phone-report__panel ]" data-section="ships">
+        {issue.top_ships.boards.map((board) => {
+            const most = Math.max(...board.ships.map((ship) => ship.count), 1)
+            return (
+                <section class="[ phone-report__section ]">
+                    <div class="[ phone-report__head ]">
+                        <h3>{board.title}</h3>
+                        <span class="[ phone-report__note ]">{t('phone_report.kills')}</span>
+                    </div>
+                    {board.ships.length > 0 ?
+                        <ol class="[ phone-report__rows ]">
+                            {board.ships.map((ship) =>
+                                <li>
+                                    <ItemPicture item_id={ship.typeId} item_name={ship.name} size={32} icon_quality={64} />
+                                    <span>
+                                        <a class="[ phone-report__name ]" href={`https://zkillboard.com/ship/${ship.typeId}/`} target="_blank" rel="nofollow noopener noreferrer">{ship.name}</a>
+                                        <span class="[ phone-report__bar ]"><span style={`width: ${percent(ship.count, most)}%`}></span></span>
+                                    </span>
+                                    <span class="[ phone-report__value ]">{number_thousand_separator(ship.count)}</span>
+                                </li>
+                            )}
+                        </ol>
+                    :
+                        <EmptyState title={t('phone_report.not_recorded')} />
+                    }
+                </section>
+            )
+        })}
+    </SectionTabPanel>
+
+    <SectionTabPanel id="groups" id_prefix={ID_PREFIX} class="[ phone-report__panel ]" data-section="groups">
+        <section class="[ phone-report__section ]">
+            <div class="[ phone-report__head phone-report__note ]">
+                <span class="[ phone-report__note ]">{t('phone_report.groups_scope')}</span>
+                <span>{t('phone_report.kills')}</span>
+            </div>
+            {issue.groups.rows.length > 0 ?
+                <ol class="[ phone-report__rows ]">
+                    {issue.groups.rows.map((group) =>
+                        <li>
+                            <img src={group_logo(group)} width="32" height="32" alt="" loading="lazy" />
+                            <span>
+                                <a class="[ phone-report__name ]" href={`https://zkillboard.com/${group.kind}/${group.id}/`} target="_blank" rel="nofollow noopener noreferrer">{group.name}</a>
+                                <span class="[ phone-report__note ]">{t('phone_report.group_isk').replace('{isk}', format_isk(group.isk_destroyed))}</span>
+                            </span>
+                            <span class="[ phone-report__value ]">{number_thousand_separator(group.killmails)}</span>
+                        </li>
+                    )}
+                </ol>
+            :
+                <EmptyState title={t('phone_report.not_recorded')} />
+            }
+        </section>
+    </SectionTabPanel>
+</PhoneReport>
+
+<style lang="scss">
+    // The colours come from WarzoneReportIssue, which wraps this.
+    .wzp-fill--minmatar { background: var(--wz-minmatar); }
+    .wzp-fill--amarr { background: var(--wz-amarr); }
+    .wzp-fill--gallente { background: var(--wz-gallente); }
+    .wzp-fill--caldari { background: var(--wz-caldari); }
+
+    .wzp-bar--minmatar { --bar-color: var(--wz-minmatar); }
+    .wzp-bar--amarr { --bar-color: var(--wz-amarr); }
+    .wzp-bar--gallente { --bar-color: var(--wz-gallente); }
+    .wzp-bar--caldari { --bar-color: var(--wz-caldari); }
+
+    .wzp-mark--gallente :global(path) { fill: var(--wz-gallente); }
+    .wzp-mark--caldari :global(path) { fill: var(--wz-caldari); }
+
+    .wzp-headline {
+        font-size: var(--step-0);
+        line-height: 1.4;
+        color: var(--highlight);
+    }
+
+    .wzp-versus {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: var(--step--1);
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    .wzp-side {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+    }
+
+    .wzp-held {
+        display: flex;
+        gap: 2px;
+
+        b {
+            min-inline-size: max-content;
+            padding: var(--space-3xs) var(--space-2xs);
+            font-size: var(--step--1);
+            color: var(--black);
+        }
+
+        b:last-child {
+            text-align: end;
+        }
+    }
+
+    .wzp-compare li {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        padding-block: var(--space-3xs);
+        font-size: var(--step--1);
+        font-variant-numeric: tabular-nums;
+
+        b {
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        b:last-child {
+            text-align: end;
+        }
+    }
+
+    // The story's picture runs to both edges and fades into the drawer.
+    .wzp-cover {
+        position: relative;
+        margin-inline: calc(-1 * var(--phone-bleed, 0px));
+
+        img {
+            display: block;
+            inline-size: 100%;
+            block-size: calc(var(--space-3xl) * 1.5);
+            object-fit: cover;
+            mask-image: linear-gradient(to bottom, var(--black) 40%, transparent);
+        }
+
+        > div {
+            position: absolute;
+            inset: auto var(--phone-bleed, 0px) 0;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+        }
+    }
+
+    .wzp-story {
+        font-size: var(--step--1);
+        line-height: 1.5;
+    }
+
+    .wzp-mix {
+        display: flex;
+        gap: 2px;
+        block-size: var(--space-3xs);
+
+        span {
+            background: var(--highlight);
+
+            &:nth-child(2) { opacity: 0.45; }
+            &:nth-child(3) { opacity: 0.2; }
+        }
+    }
+
+    .wzp-mix-key li {
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .wzp-owners {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+    }
+
+    .wzp-boards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-s);
+
+        li {
+            display: grid;
+            grid-template-columns: 2rem minmax(0, 1fr);
+            align-items: center;
+            gap: var(--space-2xs);
+            min-height: 2.75rem;
+            padding-block: var(--space-3xs);
+        }
+    }
+</style>
