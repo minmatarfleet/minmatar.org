@@ -38,6 +38,7 @@ from fleets.models import (
     EveFleetInstanceMember,
     EveFleetInvite,
     EveFleetInviteWave,
+    EveFleetMiningSegment,
 )
 from fleets.test_fleet_results_srp import row
 from fleets.test_group_fleets import GroupFleetTestBase
@@ -287,19 +288,63 @@ class AssociateVisibilityTests(GroupFleetTestBase):
             self.results(self.line, [own, other]), {own.id, other.id}
         )
 
+    def test_results_give_a_members_only_fleet_to_its_members_alone(self):
+        members_only = self.with_card(self.group_fleet(open_to_alliance=False))
+
+        for member in (self.member, self.associate):
+            self.assertEqual(
+                self.results(member, [members_only]), {members_only.id}
+            )
+        for outsider in (self.line, self.lone):
+            self.assertEqual(self.results(outsider, [members_only]), set())
+
+    def test_results_give_a_private_fleet_only_to_those_who_see_it(self):
+        private = self.with_card(
+            self.alliance_fleet(invite_only=True, created_by=self.member)
+        )
+
+        self.assertEqual(self.results(self.member, [private]), {private.id})
+        for outsider in (self.line, self.associate, self.lone):
+            self.assertEqual(self.results(outsider, [private]), set())
+
     def test_results_cost_a_limited_pilot_no_query_per_fleet(self):
+        def mined(fleet):
+            self.with_card(fleet)
+            member = EveFleetInstanceMember.objects.create(
+                eve_fleet_instance=EveFleetInstance.objects.get(
+                    eve_fleet=fleet
+                ),
+                character_id=2001,
+                character_name="Miner",
+                ship_type_id=32880,
+                ship_name="Venture",
+                solar_system_id=30002097,
+                solar_system_name="Dal",
+                squad_id=1,
+                wing_id=1,
+            )
+            EveFleetMiningSegment.objects.create(
+                member=member,
+                status=EveFleetMiningSegment.STATUS_CLOSED,
+                started_at=timezone.now(),
+                since_date=timezone.now().date(),
+                start_totals={},
+                latest_totals={"999999": 5},
+            )
+            return fleet
+
         def queries(fleets):
             with CaptureQueriesContext(connection) as context:
                 self.results(self.associate, fleets)
             return len(context)
 
-        fleets = [self.with_card(self.group_fleet(open_to_alliance=True))]
+        fleets = [mined(self.group_fleet(open_to_alliance=True))]
         queries(fleets)  # fills the feature cache
         one = queries(fleets)
         fleets += [
-            self.with_card(self.group_fleet(open_to_alliance=True)),
-            self.with_card(self.alliance_fleet()),
-            self.with_card(self.alliance_fleet(created_by=self.associate)),
+            mined(self.group_fleet(open_to_alliance=True)),
+            mined(self.alliance_fleet()),
+            mined(self.alliance_fleet(created_by=self.associate)),
         ]
         self.assertEqual(queries(fleets), one)
 

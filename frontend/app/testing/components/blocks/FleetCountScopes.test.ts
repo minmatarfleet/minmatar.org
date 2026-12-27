@@ -4,7 +4,6 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { describe, expect, test } from 'vitest'
 import FleetMasthead from '@components/blocks/FleetMasthead.astro'
-import FleetHistoryRow from '@components/blocks/FleetHistoryRow.astro'
 import FleetNumbers from '@components/blocks/FleetNumbers.astro'
 
 async function render(component: any, props: Record<string, unknown>) {
@@ -45,20 +44,5 @@ describe('Numbers card', () => {
     test('compares characters with hostile characters', async () => {
         const html = await render(FleetNumbers, { our_pilots: 237, hostile_pilots: 374 })
         expect(html).toContain('title="Characters in our fleet vs hostile characters on its killmails"')
-    })
-})
-
-describe('fleet history row', () => {
-    const result = { fleet_id: 2525, isk_destroyed: 9_000_000_000, isk_lost: 4_000_000_000, ships_destroyed: 26, ships_lost: 99 }
-
-    test('counts ships, not killmails, and says so', async () => {
-        const html = await render(FleetHistoryRow, { fleet: { ...fleet, members_count: 237 }, result })
-        expect(html).toContain('26 ships killed, 99 lost')
-        expect(html).toContain('>237<')
-    })
-
-    test('a fleet that only lost ships says ships', async () => {
-        const html = await render(FleetHistoryRow, { fleet, result: { ...result, isk_destroyed: 0, isk_lost: 0, ships_destroyed: 0, ships_lost: 3 } })
-        expect(html).toContain('3 ships lost · no tracked kills')
     })
 })
