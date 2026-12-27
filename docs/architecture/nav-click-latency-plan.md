@@ -153,7 +153,7 @@ Tests, using `testing/pages/*` with `AstroContainer` and `vi.mock` as in `corpor
 
 - `pages/campaigns/index.astro`: drop `get_campaigns` and render
   `<LazyPartial url={CAMPAIGNS_PARTIAL_URL}><CampaignListSkeleton /></LazyPartial>`.
-  - The shell keeps the login redirect, the `campaigns.view` 403, the cover, `FleetsHubTabs`, and the new and event-code buttons.
+  - The shell keeps the login redirect, the `campaigns.view` 403, the cover, the hub's tabs, and the new and event-code buttons.
   - Keep `CampaignList` rendered somewhere on the page (for example an empty hidden instance) only if the partial route's manifest styles turn out not to include it. Check `dist/server/manifest_*.mjs` after the build. `htmx_partial_styles` (#2897) should already cover it.
 - New `components/blocks/CampaignListSkeleton.astro`: same grid as `CampaignList`, fill from `@include skeleton.shimmer`, no keyframes.
 - `campaign_list_component` already renders `ErrorRefetch`, so it doesn't change.

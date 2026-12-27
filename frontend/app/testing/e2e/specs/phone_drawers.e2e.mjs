@@ -21,7 +21,7 @@ const box_of = async (locator) => {
 
 async function open_new_task(visit, width) {
     const { page } = await visit('admin', '/tasks/', { width, expect_status: 200 })
-    await page.getByRole('button', { name: 'New task' }).click()
+    await page.getByRole('button', { name: 'Create task' }).click()
     await open_drawer(page).waitFor({ state: 'visible' })
     return page
 }
@@ -35,12 +35,14 @@ test('on a phone a modal fills the width at the bottom, with its title beside th
     assert.ok(drawer.y >= 48, `the page shows only ${drawer.y}px above the drawer`)
 
     // One title: the form's own heading moved into the bar.
-    const title = open_drawer(page).getByRole('heading', { name: 'New task' })
+    const title = open_drawer(page).getByRole('heading', { name: 'Create task' })
     assert.equal(await title.count(), 1)
     const close = await box_of(open_drawer(page).getByRole('button', { name: 'Close' }))
     assert.ok(Math.abs((await box_of(title)).middle - close.middle) <= 2, 'the title and the X are on different lines')
     assert.ok(close.width >= 44 && close.height >= 44, `the X is ${close.width} x ${close.height}`)
 
+    await page.mouse.move(0, 0) // A button under the pointer grows.
+    await settled(page)
     const save = await box_of(open_drawer(page).getByRole('button', { name: 'Create task' }))
     const cancel = await box_of(open_drawer(page).getByRole('button', { name: 'Cancel' }))
     assert.equal(save.width, PHONE.width - 32, 'the main button is not full width')
@@ -151,6 +153,6 @@ test('on desktop a modal stays a panel near the top, with its own heading', asyn
     const drawer = await box_of(open_drawer(page))
     assert.ok(drawer.width < 800)
     assert.equal(await open_drawer(page).locator('.dialog-bar__title').isVisible(), false)
-    assert.equal(await open_drawer(page).getByRole('heading', { name: 'New task' }).count(), 1)
+    assert.equal(await open_drawer(page).getByRole('heading', { name: 'Create task' }).count(), 1)
     assert.equal(await page.locator('.dialog.open + .dialog-dim').isVisible(), false)
 })

@@ -87,7 +87,9 @@ for (const width of ['desktop', 'phone']) {
 
 test('Scouting: new reports show by themselves, but never over an open form', async ({ visit }) => {
     const { page } = await visit('fc', REPORTED, { width: 'desktop' })
+    // The tab is on the screen at once: load it again so its minute is counted on this clock.
     await page.clock.install()
+    await page.reload()
     await open_scouting(page)
     await scouting(page).getByRole('button', { name: 'Ask for more' }).waitFor()
     const refreshed = page.waitForResponse(/fleet_scouting_component/)

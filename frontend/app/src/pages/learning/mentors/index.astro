@@ -8,11 +8,14 @@ import { MENTORS_HOME_PARTIAL, mentors_url } from '@helpers/mentors'
 const partial_url = translatePath(mentors_url(MENTORS_HOME_PARTIAL, {}))
 const page_title = `${t('mentors.page_title')} · ${t('learning.center_title')}`
 
+import { LEARNING_HUB_PATH } from '@/data/guides/urls'
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
-import LearningHeader from '@components/blocks/LearningHeader.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
+import { learning_tabs } from '@helpers/page_tabs'
+import { get_learning_mentor } from '@helpers/learning_mentor'
+
+const mentor = await get_learning_mentor(Astro)
 ---
 
 <Viewport
@@ -20,22 +23,24 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
     meta_description={t('mentors.meta_description')}
     components={{ alert_dialog: true, confirm_dialog: true, modal: true }}
 >
-    <PageLanding
+    <PageLayout
+        layout="list"
+        title={t('learning.center_title')}
+        title_path={translatePath(LEARNING_HUB_PATH)}
+        tabs={learning_tabs(t, translatePath, mentor)}
+        tabs_label={t('learning.tabs.label')}
+        active_tab="mentors"
         cover={{
             image: '/images/guides-cover.jpg',
             image_990: '/images/guides-cover.jpg',
             overlay: true,
             scrollable: true,
         }}
-        wide={true}
     >
-        <Flexblock gap="var(--space-m)">
-            <LearningHeader active="mentors" />
-            <LazyPartial url={partial_url} swap="outerHTML">
-                <p class="[ mentors-loading ]">{t('loading')}</p>
-            </LazyPartial>
-        </Flexblock>
-    </PageLanding>
+        <LazyPartial url={partial_url} swap="outerHTML">
+            <p class="[ mentors-loading ]">{t('loading')}</p>
+        </LazyPartial>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

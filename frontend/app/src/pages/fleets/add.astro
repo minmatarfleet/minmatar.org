@@ -257,21 +257,15 @@ if ((host_groups.length > 0 || host_campaigns.length > 0) && !fetch_doctrines_er
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro'
 
-import TextBox from '@components/layout/TextBox.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import Button from '@components/blocks/Button.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import EmptyState from '@components/blocks/EmptyState.astro';
 
-import HistoryIcon from '@components/icons/buttons/HistoryIcon.astro';
-import FleetIcon from '@components/icons/buttons/FleetIcon.astro';
 import FleetForm from '@components/blocks/FleetForm.astro'
 
 const page_title = t('fleets.add.page_title');
@@ -291,7 +285,9 @@ const eve_time = posted?.eve_time || eve_clock(eve_datetime)
         alert_dialog: true
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="form"
+        title={page_title}
         cover={{
             image: "/images/fleets-cover.jpg",
             image_990: "/images/fleets-cover.jpg",
@@ -305,27 +301,7 @@ const eve_time = posted?.eve_time || eve_clock(eve_datetime)
             }
         }`}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <PageTitle>
-                    {page_title}
-                </PageTitle>
-            </FlexInline>
-            <PageActions>
-                <Button href={translatePath('/fleets/upcoming/')}>
-                    <FleetIcon slot="icon" />
-                    {t('upcoming_fleets')}
-                </Button>
-                <Button href={translatePath('/fleets/history/')}>
-                    <HistoryIcon slot="icon" />
-                    {t('fleet_history')}
-                </Button>
-            </PageActions>
-        </FlexInline>
-
         <Flexblock gap="var(--space-xl)">
-            {!no_main_character && <TextBox><p>{t('fleets.add.page_leading_text')}</p></TextBox>}
-
             {no_main_character ?
                 <EmptyState
                     title={t('no_main_character.title')}
@@ -370,5 +346,5 @@ const eve_time = posted?.eve_time || eve_clock(eve_datetime)
                 />
             }
         </Flexblock>
-	</PageDefault>
+	</PageLayout>
 </Viewport>

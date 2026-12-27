@@ -4,7 +4,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { FleetUI, FleetCombatLog, FleetCompositionUI, FleetRadarUI } from '@dtypes/layout_components'
 
-import type { FleetMetrics } from '@dtypes/api.minmatar.org'
+import type { FleetMetrics, TribeGroup } from '@dtypes/api.minmatar.org'
 import type { FleetAar, FleetKills as FleetKillsData, FleetFights as FleetFightsData, FleetMedia as FleetMediaData, FleetParticipants } from '@helpers/api.minmatar.org/fleets'
 import type { FleetSrpLoss, SRP } from '@dtypes/api.minmatar.org'
 
@@ -22,6 +22,8 @@ interface Props {
     fleet_composition?:         FleetCompositionUI[];
     fleet_radar?:               FleetRadarUI[];
     update_cover:               boolean;
+    /** The host group's member count and Discord role name; null when they failed to load. */
+    host_group_details?:        TribeGroup | null;
     /** A running fleet's head count. */
     fleet_metrics?:             FleetMetrics;
     /** The ships of an upcoming or running fleet and who is coming; null once it is over. */
@@ -53,6 +55,7 @@ const {
     fleet_composition,
     fleet_radar,
     update_cover,
+    host_group_details = null,
     fleet_metrics,
     ships = null,
     aar = null,
@@ -85,6 +88,7 @@ import FleetRoles from '@components/blocks/FleetRoles.astro';
 import FleetFightCard from '@components/blocks/FleetFightCard.astro';
 import FleetFights from '@components/blocks/FleetFights.astro';
 import FleetMedia from '@components/blocks/FleetMedia.astro';
+import FleetAbout from '@components/blocks/FleetAbout.astro';
 import FleetOverview from '@components/blocks/FleetOverview.astro';
 import FleetMasthead from '@components/blocks/FleetMasthead.astro';
 import FleetBriefing from '@components/blocks/FleetBriefing.astro';
@@ -248,25 +252,8 @@ const staging_id = !history && system_name ?
     @tracking_started="tracking_started = true"
     @is_fleet_time="document.getElementById('preping-button')?.remove()"
 >
-    <div class="[ fleet-top ]">
-        {history ?
-            <>
-                <FleetMasthead fleet={fleet} history={true} characters_count={participants?.characters} />
-                {srp_losses && <FleetSrpLosses losses={srp_losses} fleet_id={fleet.id} />}
-                {share.length > 0 && <FleetFightCard title={t('fleets.media.share')} tiles={share} short={true} />}
-            </> :
-            <>
-                <FleetMasthead fleet={fleet} staging_id={staging_id} />
-                {ships && <FleetComing view={ships} />}
-                {/* A failed change to the ships leaves its alert here; the pieces it changes swap out of band. */}
-                <div id={RESULT_ID} hidden></div>
-                {!cancelled && <FleetFightCard title={t('fleets.media.capture')} tiles={capture_tiles(t, translatePath)} notice={t('fleets.media.notice')} />}
-            </>
-        }
-    </div>
-
-    {still_private && <FleetPrivateBanner fleet={fleet} />}
-    {show_invite_banner && <FleetInviteBanner fleet={fleet} />}
+    {/* A failed change to the ships leaves its alert here; the pieces it changes swap out of band. */}
+    {!history && <div id={RESULT_ID} hidden></div>}
 
     {history &&
         <SectionTabs
@@ -276,13 +263,23 @@ const staging_id = !history && system_name ?
             hash_aliases={tab_aliases}
         >
             <SectionTabPanel id="overview" id_prefix="fleet" is_default={true}>
-                <FleetOverview
-                    fleet={fleet}
-                    fleet_kills={fleet_kills}
-                    fights={fights}
-                    aar={aar}
-                    can_edit_link={can_remove_fleet}
-                />
+                <BlockList gap="var(--space-l)">
+                    <FleetAbout fleet={fleet} host_group_details={host_group_details} />
+                    {still_private && <FleetPrivateBanner fleet={fleet} />}
+                    {show_invite_banner && <FleetInviteBanner fleet={fleet} />}
+                    <div class="[ fleet-top ]">
+                        <FleetMasthead fleet={fleet} history={true} characters_count={participants?.characters} />
+                        {srp_losses && <FleetSrpLosses losses={srp_losses} fleet_id={fleet.id} />}
+                        {share.length > 0 && <FleetFightCard title={t('fleets.media.share')} tiles={share} short={true} />}
+                    </div>
+                    <FleetOverview
+                        fleet={fleet}
+                        fleet_kills={fleet_kills}
+                        fights={fights}
+                        aar={aar}
+                        can_edit_link={can_remove_fleet}
+                    />
+                </BlockList>
             </SectionTabPanel>
 
             {participants &&
@@ -341,10 +338,20 @@ const staging_id = !history && system_name ?
             hash_aliases={tab_aliases}
         >
             <SectionTabPanel id="overview" id_prefix="fleet" is_default={default_tab === 'overview'}>
-                <div class="[ fleet-plan ]">
-                    <FleetBriefing fleet={fleet} titled={true} />
-                    {ships && <FleetBring view={ships} />}
-                </div>
+                <BlockList gap="var(--space-l)">
+                    <FleetAbout fleet={fleet} host_group_details={host_group_details} />
+                    {still_private && <FleetPrivateBanner fleet={fleet} />}
+                    {show_invite_banner && <FleetInviteBanner fleet={fleet} />}
+                    <div class="[ fleet-top ]">
+                        <FleetMasthead fleet={fleet} staging_id={staging_id} />
+                        {ships && <FleetComing view={ships} />}
+                        {!cancelled && <FleetFightCard title={t('fleets.media.capture')} tiles={capture_tiles(t, translatePath)} notice={t('fleets.media.notice')} />}
+                    </div>
+                    <div class="[ fleet-plan ]">
+                        <FleetBriefing fleet={fleet} titled={true} />
+                        {ships && <FleetBring view={ships} />}
+                    </div>
+                </BlockList>
             </SectionTabPanel>
 
             <SectionTabPanel id="participants" id_prefix="fleet">

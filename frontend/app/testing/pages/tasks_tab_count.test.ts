@@ -1,8 +1,7 @@
 // @vitest-environment node
 // (happy-dom drops the Cookie header from Request, and the page reads auth_token from it.)
 //
-// The /tasks/ subtitle counts the open rows the list shows, so it never says
-// "Nothing open" above suggestions or team work up for grabs (#3424).
+// The My tasks tab of /tasks/ carries the count of what needs the pilot; nothing goes under the title (#4007).
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
@@ -61,28 +60,7 @@ async function render() {
     return response.text()
 }
 
-test('the subtitle counts team work up for grabs instead of saying nothing is open', async () => {
-    get_my_tasks.mockResolvedValue(board({
-        minute: [task(1, 'Answer a question')],
-        up_for_grabs: [task(2, 'Review a fit'), task(3, 'Price a doctrine')],
-    }))
-
-    const html = await render()
-
-    expect(html).toContain('3 open, none need you')
-    expect(html).not.toContain('Nothing open')
-})
-
-test('the subtitle says one task is open when only one suggestion is listed', async () => {
-    get_my_tasks.mockResolvedValue(board({ minute: [task(1, 'Answer a question')] }))
-
-    const html = await render()
-
-    expect(html).toContain('1 open, nothing needs you')
-    expect(html).not.toContain('Nothing open')
-})
-
-test('the subtitle counts the tasks that need the pilot first', async () => {
+test('the My tasks tab counts the tasks that need the pilot, with no count under the title', async () => {
     get_my_tasks.mockResolvedValue(board({
         needs_you: 2,
         now: [task(1, 'Fix your token')],
@@ -92,16 +70,15 @@ test('the subtitle counts the tasks that need the pilot first', async () => {
 
     const html = await render()
 
-    expect(html).toContain('2 need you')
-    expect(html).not.toContain('none need you')
+    expect(html).toMatch(/My tasks\s*<span class="[^"]*section-tab__meta--attention[^"]*"[^>]*>2</)
+    expect(html).not.toContain('need you')
 })
 
-test('an empty list has no subtitle: the empty state says it', async () => {
+test('an empty list has no count: the empty state says it', async () => {
     get_my_tasks.mockResolvedValue(board())
 
     const html = await render()
 
-    expect(html).not.toContain('Nothing open')
     expect(html).toContain('Nothing waiting on you.')
     expect(html).toContain('/images/sneak/coffee.webp')
 })

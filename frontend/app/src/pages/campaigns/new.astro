@@ -8,8 +8,7 @@ import { get_gates, can } from '@helpers/gates'
 import { get_campaign_choices, type CampaignChoice } from '@helpers/api.minmatar.org/campaigns'
 
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import CampaignNewForm from '@components/blocks/CampaignNewForm.astro'
 
@@ -37,7 +36,9 @@ const breadcrumbs = [
 ---
 
 <Viewport title={page_title} meta_description={t('campaigns.new.meta_description')}>
-    <PageDefault
+    <PageLayout
+        layout="form"
+        title={page_title}
         cover={{
             image: '/images/warzone-cover.jpg',
             image_990: '/images/warzone-cover.jpg',
@@ -47,10 +48,8 @@ const breadcrumbs = [
         }}
         breadcrumbs={breadcrumbs}
     >
-        <PageTitle slot="header">{page_title}</PageTitle>
-
         <ComponentBlock>
             <CampaignNewForm kinds={kinds} errors={fetch_error ? { form: fetch_error } : {}} show_title={false} />
         </ComponentBlock>
-    </PageDefault>
+    </PageLayout>
 </Viewport>
