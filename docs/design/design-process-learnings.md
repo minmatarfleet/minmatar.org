@@ -194,6 +194,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   earlier one. Open each thread in full, because a second comment can sit under the first, and look once more before you answer.
   *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back. Another time a list was
   redrawn when the second comment in its thread asked for it to go.
+- **A full line typed in a comment is the text.** Use it as written, and fix only punctuation. When a comment gives the meaning instead,
+  offer one line and expect theirs back.
 - **Read the comments again just before you share, ask for sign-off or write the issue.** New ones arrive while you draw. List every
   open thread on the canvas, not only the one you were told about. "Good after those changes" means all of them.
   *Why:* a page was sent for sign-off with four unread comments on it. One of them chose a different layout. Another time the issue
@@ -204,6 +206,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   what you changed on it.
   *Why:* the old SRP cards were praised for sorting ships by fleet role. They came back as small tiles in a new style, and
   the whole round was rejected.
+- **New pictures for a set don't replace the ones already liked.** When asked for more that fit, keep each one nobody complained about
+  and add to it.
+  *Why:* the ask was for drawings that fit each value, and redrawing the one that already did was undone.
 - **Give "a way to see all of it" a place in the view they like.** Try a "Show all" on the card before you draw a second view of
   the same things.
   *Why:* a switch to a list of all ships was drawn beside the role cards and cut in the next round.
@@ -215,6 +220,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* "cut this" and "that label" were guesses. One was only confirmed hours later, and the other never was.
 - **Let people comment on a part, not only on the picture.** When a board is a screenshot, lay a labelled, see-through box over
   each part of it (tab, card, button, sentence), so a comment says what it is on.
+  Cover every line, the small print too, or a "remove this" on the bare spot says nothing about what to remove.
   *Why:* three "cut this" comments on one flat picture had to be guessed, and the first guess took out the wrong text.
 - **Render and measure each board before sharing it.** Size every board to its content. Check that nothing wraps,
   truncates or leaves an empty column.
@@ -554,6 +560,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw the picture for the page it is on.** Pick the prop by what is missing (a clock for timers, a wrench for
   orders), in the same style as the original. One pose may cover one meaning, such as every search with no match.
   *Why:* the first round reused three poses on eighteen pages, and new ones that fit were asked for.
+- **Keep a mascot drawing to one idea.** Thin line arms, a plain body, at most two props and nothing bulky, like the drawings already on
+  the site. Look at it at the size it is used, on a phone.
+  *Why:* one drawing took three rounds. Each round took away props, sleeves or outlines.
+- **A joke or a reference has to land at a glance.** Draw the one or two things everyone knows it by (the hair, the jacket, the walk),
+  not a scene that explains it.
+  *Why:* a version with sunglasses wasn't recognised, and one with a jukebox and a catchphrase was too much.
+- **The mascot stays on its own page.** Cards that lead to that page sit beside other cards, so they keep the EVE art of the set.
+  *Why:* a mascot on one of five Alliance cards was turned down at once.
 - **Say which place a location is.** Pick up, deliver to and refine in are three different places. Name the job in the label, and
   put the place the pilot has to go to first.
   *Why:* a form opened with "Location: Amamake", where the ore is refined, while the stock was in Amo.
