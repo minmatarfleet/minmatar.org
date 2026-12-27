@@ -102,6 +102,7 @@ again rather than updating them.
 | Does it fit me? | `GET /api/fittings/{id}/check` | Everyone. Signed out, or with no skills read yet, every skill is at V | `backend/fittings/helpers/pilot_fit.py`, rules in `backend/capabilities/engine/pilot_fit.py` |
 | Can I buy it? | `GET /api/fittings/{id}/supply` | Everyone, but a deployment only shows to those who may know about it (`backend/structures/stagings.py`) | `backend/fittings/helpers/fitting_supply.py` |
 | Who flies it? | `GET /api/fittings/{id}/pilots` | Alliance pilots | `backend/fittings/helpers/hull_pilots.py` |
+| What changed? | `GET /api/fittings/{id}/changes` | Everyone | `backend/fittings/helpers/fitting_history.py`, see "The History tab" |
 
 The `FittingView` and the fitting page show the same `FittingDetails`; each part that fails is left out and the fit still
 opens. Red is the button that works: Copy when it fits, "Copy with swaps" when only the swaps do. Picking another character
@@ -195,5 +196,25 @@ corrections are edited on their own. The page shows what a restore would change 
 
 ### API
 
+`GET /api/fittings/{id}/changes` is what everyone sees, signed out too: the History tab of a fit
+(`fittings/helpers/fitting_history.py`, `FittingHistory.astro`). See "The History tab" below. The rest is for proposers and
+fitting admins.
+
 `GET /api/fittings/{id}/history` and `GET /api/doctrines/{id}/history` return 50 versions, newest first;
 `?before=<number>` gives older ones. `POST .../history/{id}/restore` restores one.
+
+### The History tab
+
+The last tab of an opened fit, and a fold on the page for very wide screens. A fit that never changed has none.
+BearThatCares, 2026-12-27: "Anyone can see fit history, it's not really opsec."
+
+- A row is one person's changes in a row on one EVE day, from its start to its end. A day that ends as it began has no row.
+- Shown: the name, the description, modules, drones, cargo and refits. Changes to anything else (tags, aliases, pods, module
+  swaps, the catalog fields) have no row, and nor has a fit text whose lines only moved.
+- Modules pair inside a slot, first with one of the same EVE group. Another charge loaded in a module that stayed is listed
+  with the cargo.
+- Who is the proposer, else whoever made the change, by main character. A username is never shown: somebody without a main
+  character, and a change nobody was recorded for, has no name. The approver isn't told. For the older history the Django
+  admin's log names the person when it has an entry within ten seconds.
+- The older history began on Apr 5, 2026 (`HISTORY_BEGAN`); a fit made before that says so under the list.
+- Reading it writes nothing. Changes the site didn't see show after the hourly check.

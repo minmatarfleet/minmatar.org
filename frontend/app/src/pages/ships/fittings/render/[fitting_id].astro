@@ -48,6 +48,7 @@ import { get_item_icon } from '@helpers/eve_image';
 import { format_date_short } from '@helpers/date';
 import { parse_eft_for_render, parse_pod } from '@helpers/fit_parser.ts';
 import { format_fitting_tags_line } from '@helpers/fitting_tags'
+import { load_fitting_history } from '@helpers/fitting_details'
 import {
     buildFittingDetailJsonLd,
     buildFittingDetailMetaDescription,
@@ -61,6 +62,7 @@ if (!fitting_parsed)
     return HTTP_404_Not_Found()
 
 let turrets:string[] = []
+const history_promise = load_fitting_history(fitting.id)
 
 await Promise.all((fitting_parsed?.high_slots ?? []).map(async (module, index) => {
     const res = module?.id ? await get_module_model(module.id) : null
@@ -68,6 +70,7 @@ await Promise.all((fitting_parsed?.high_slots ?? []).map(async (module, index) =
         turrets.push(res)
 }))
 
+const history = await history_promise
 const minimum_pod:CargoItem[] = fitting?.minimum_pod ? await parse_pod(fitting?.minimum_pod) : []
 const recommended_pod:CargoItem[] = fitting?.minimum_pod ? await parse_pod(fitting?.recommended_pod) : []
 
@@ -121,12 +124,14 @@ import Grid from '@components/compositions/Grid.astro';
 import FittingCustom from '@components/blocks/FittingCustom.astro';
 import Button from '@components/blocks/Button.astro';
 import Cargohold from '@components/blocks/CargoHold.astro';
+import FittingHistory from '@components/blocks/FittingHistory.astro';
 import CollapsibleBlock from '@components/blocks/CollapsibleBlock.astro';
 import ClipboardButton from '@components/blocks/ClipboardButton.astro';
 import FittingShareButton from '@components/blocks/FittingShareButton.astro';
 
 import FitsEvEIcon from '@components/icons/FitsEvEIcon.astro';
 import CargoHoldEvEIcon from '@components/icons/CargoHoldEvEIcon.astro';
+import ManageEvEIcon from '@components/icons/ManageEvEIcon.astro';
 import DronesEvEIcon from '@components/icons/DronesEvEIcon.astro';
 import FleetCombatLogCard from '@components/blocks/FleetCombatLogCard.astro';
 import CopyPodButton from '@components/blocks/CopyPodButton.astro'
@@ -255,6 +260,16 @@ import FlexInlineSiblings from '@components/compositions/FlexInlineSiblings.astr
                                 <h3>{t('cargo_hold')}</h3>
                             </FlexInline>
                         </Cargohold>
+                    }
+
+                    {history &&
+                        <CollapsibleBlock padding_inline='var(--space-xl)'>
+                            <FlexInline slot="head" gap='var(--space-2xs)'>
+                                <ManageEvEIcon />
+                                <h3>{t('fitting_view.tab_history')}</h3>
+                            </FlexInline>
+                            <FittingHistory history={history} />
+                        </CollapsibleBlock>
                     }
 
                     {minimum_pod.length > 0 &&

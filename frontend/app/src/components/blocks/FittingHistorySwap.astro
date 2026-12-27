@@ -1,0 +1,119 @@
+---
+/** One line of FittingHistory: what was there, an arrow, what replaced it. On a phone, the new one with "was X" under it. */
+import type { FittingSwapText } from '@helpers/fitting_history'
+import { get_item_icon } from '@helpers/eve_image'
+
+interface Props {
+    swap:   FittingSwapText;
+    icons?: boolean;
+}
+
+const { swap, icons = false } = Astro.props
+---
+
+<li class:list={['[ history-swap ]', { 'history-swap--icons': icons }]}>
+    <span class="[ history-swap__old ]">
+        {icons && <span class="[ history-swap__icon ]">{swap.old_id && <img src={get_item_icon(swap.old_id, 64)} alt="" width="32" height="32" loading="lazy" />}</span>}
+        <span class="[ history-swap__wide ]">{swap.old}</span>
+        <span class="[ history-swap__narrow ]">{swap.was}</span>
+    </span>
+    <span class="[ history-swap__arrow ]" aria-hidden="true"></span>
+    <span class:list={['[ history-swap__new ]', { 'is-empty': swap.removed }]}>
+        {icons && <span class="[ history-swap__icon ]">{swap.new_id && <img src={get_item_icon(swap.new_id, 64)} alt="" width="32" height="32" loading="lazy" />}</span>}
+        <span>{swap.new}</span>
+    </span>
+    {swap.count > 1 && <small>×{swap.count}</small>}
+</li>
+
+<style lang="scss">
+    .history-swap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 1.25rem minmax(0, 1fr) 2.5rem;
+        align-items: center;
+        padding-block: var(--space-3xs);
+    }
+
+    .history-swap__old,
+    .history-swap__new {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .history-swap__new:not(.is-empty) {
+        color: var(--highlight);
+    }
+
+    .history-swap__icon {
+        flex: none;
+        inline-size: 32px;
+        block-size: 32px;
+    }
+
+    .history-swap__arrow {
+        inline-size: 0.45em;
+        block-size: 0.45em;
+        border: solid var(--fleet-yellow);
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+    }
+
+    .history-swap__narrow {
+        display: none;
+    }
+
+    small {
+        grid-column: 4;
+        justify-self: end;
+        color: var(--fleet-yellow);
+    }
+
+    @media (max-width: 60rem) {
+        .history-swap {
+            grid-template-columns: minmax(0, 1fr) auto;
+            column-gap: var(--space-2xs);
+        }
+
+        .history-swap__new {
+            grid-row: 1;
+            grid-column: 1;
+        }
+
+        .history-swap__old {
+            grid-row: 2;
+            grid-column: 1;
+
+            .history-swap__icon {
+                display: none;
+            }
+        }
+
+        .history-swap--icons {
+            position: relative;
+            min-height: 42px;
+            padding-inline-start: calc(32px + var(--space-2xs));
+
+            .history-swap__new .history-swap__icon {
+                position: absolute;
+                inset-inline-start: 0;
+                inset-block-start: var(--space-3xs);
+            }
+        }
+
+        .history-swap__arrow,
+        .history-swap__wide {
+            display: none;
+        }
+
+        .history-swap__narrow {
+            display: inline;
+        }
+
+        small {
+            grid-row: 1 / span 2;
+            grid-column: 2;
+        }
+    }
+</style>

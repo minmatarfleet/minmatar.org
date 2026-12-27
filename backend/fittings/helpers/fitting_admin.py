@@ -36,6 +36,7 @@ from fittings.models import (
     RevisionSource,
 )
 from fittings.revisions import (
+    ASSISTANT_NOTE,
     FITTING,
     before_change,
     changes_directly,
@@ -176,7 +177,7 @@ def change_fitting_tags(
 ) -> tuple[str, list[str]]:
     """(name, tags) after adding and removing tags. No review: tags place a
     fit on the site and don't change what pilots fly."""
-    note = "With an AI assistant" if assistant else ""
+    note = ASSISTANT_NOTE if assistant else ""
     with changing(user, RevisionSource.DIRECT, note=note):
         return _change_tags(user, fitting_id, add, remove, note)
 
