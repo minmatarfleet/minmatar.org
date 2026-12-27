@@ -47,6 +47,12 @@ def repair_window(structure_type: str, state: str) -> timedelta:
     return OTHER_REPAIR
 
 
+def repair_known(structure_type: str, state: str) -> bool:
+    """Whether the window is confirmed. When it isn't, a page must not count
+    down to `repair_ends`: that only says when the timer leaves the board."""
+    return structure_type in UPWELL_TYPES or state == "unanchoring"
+
+
 def repair_ends(structure_type: str, state: str, timer: datetime) -> datetime:
     """When the structure has repaired and the timer leaves the board."""
     return timer + repair_window(structure_type, state)

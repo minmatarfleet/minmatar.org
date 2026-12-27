@@ -13077,6 +13077,10 @@
             "title": "Repair Ends",
             "type": "string"
           },
+          "repair_known": {
+            "title": "Repair Known",
+            "type": "boolean"
+          },
           "stage": {
             "title": "Stage",
             "type": "integer"
@@ -13125,6 +13129,7 @@
           "final",
           "at",
           "repair_ends",
+          "repair_known",
           "outcome"
         ],
         "title": "CampaignTimerOut",
@@ -86840,6 +86845,10 @@
             "title": "Repair Ends",
             "type": "string"
           },
+          "repair_known": {
+            "title": "Repair Known",
+            "type": "boolean"
+          },
           "stage": {
             "title": "Stage",
             "type": "integer"
@@ -86882,7 +86891,8 @@
           "stage",
           "final",
           "at",
-          "repair_ends"
+          "repair_ends",
+          "repair_known"
         ],
         "title": "UniverseTimer",
         "type": "object"

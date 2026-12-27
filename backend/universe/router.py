@@ -47,7 +47,7 @@ from moons.parser import MoonParsingResult, process_moon_paste
 from moons.profit import profit_breakdown
 from moons.tasks import get_prices
 from structures.models import EveStructure, EveStructureTimer
-from structures.repair_window import repair_ends
+from structures.repair_window import repair_ends, repair_known
 from structures.reported import (
     REPORTABLE_TYPES,
     ReportDetails,
@@ -188,6 +188,8 @@ class UniverseTimer(Schema):
     # When the structure has repaired after the timer comes out. The timer is
     # active until then, and done after it.
     repair_ends: datetime
+    # False while we only guess how long it stays open: show no countdown.
+    repair_known: bool
     alliance_id: Optional[int] = None
     alliance_name: str = ""
     corporation_id: Optional[int] = None
@@ -691,6 +693,7 @@ def list_timers(request):
                 "repair_ends": repair_ends(
                     timer.type, timer.state, timer.timer
                 ),
+                "repair_known": repair_known(timer.type, timer.state),
                 "ours": owner.ours,
                 "alliance_id": owner.alliance_id,
                 "alliance_name": timer.alliance_name or "",

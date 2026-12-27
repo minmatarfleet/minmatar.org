@@ -23089,6 +23089,8 @@ export interface components {
              * Format: date-time
              */
             repair_ends: string;
+            /** Repair Known */
+            repair_known: boolean;
             /** Stage */
             stage: number;
             /** State */
@@ -52161,6 +52163,8 @@ export interface components {
              * Format: date-time
              */
             repair_ends: string;
+            /** Repair Known */
+            repair_known: boolean;
             /** Stage */
             stage: number;
             /** State */

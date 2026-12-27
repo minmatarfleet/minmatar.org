@@ -16,7 +16,7 @@ export default {
             description: {
                 component: [
                     'The structure timers of Universe > Timers and of a campaign\'s Timers tab: one row each, what is active on top, the rest by EVE day.',
-                    'Active rows count down to the repair. With nothing active, the next timer is the one tall gold row. Rows move to Active now and leave by themselves.',
+                    'Active rows count down to the repair, or say Unknown when it is only our guess. With nothing active, the next timer is the one tall gold row. Rows move to Active now and leave by themselves.',
                     'Scenarios: active and coming, a quiet week, a timer coming out and one repairing while you look, and none.',
                 ].join('\n\n'),
             },
@@ -32,11 +32,13 @@ export default {
 export const ActiveNow = {
     play: async ({ canvasElement }: Ctx) => {
         const active = section(canvasElement, 'Active now')
-        // Soonest to repair first, though it came out last.
+        // The one we know the repair of first, though it came out last.
         await expect(places(active)).toEqual(['Amamake', 'Auga II'])
         await expect(active.querySelectorAll('.is-lit')).toHaveLength(2)
         await expect(canvasElement.querySelectorAll('.is-lit')).toHaveLength(2)
         await waitFor(() => expect(active.querySelector('[data-count]')).toHaveTextContent(/^1m\d+s$/))
+        // How long a Skyhook stays open isn't confirmed: no countdown.
+        await expect(active.querySelector('#timer-803 [data-count]')).toHaveTextContent(/^Unknown$/)
     },
 }
 
@@ -84,6 +86,7 @@ export const WhileYouLook = {
         await waitFor(() => expect(section(canvasElement, 'Active now')).toContainElement(coming), { timeout: 6000 })
         await expect(coming).toHaveClass('is-lit')
         await expect(coming.open).toBe(true)
+        await waitFor(() => expect(coming.querySelector('[data-count]')).toHaveTextContent(/^Unknown$/))
         await expect(within(canvasElement).queryByRole('link', { name: 'Schedule fleet' })).toBeNull()
     },
 }

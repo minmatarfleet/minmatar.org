@@ -576,6 +576,7 @@ export const ui = {
         'structures.guide.timer_owner_3': "Under the corporation's name, \"Member of\" is the alliance.",
         'timers.board.active': 'Active now',
         'timers.board.repairs_in': 'Repairs in',
+        'timers.board.unknown': 'Unknown',
         'timers.board.today': 'Today',
         'timers.board.tomorrow': 'Tomorrow',
         'timers.board.empty': 'No timers coming up',

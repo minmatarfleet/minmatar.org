@@ -45,7 +45,7 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import TimerBoardRow from '@components/blocks/TimerBoardRow.astro'
 ---
 
-<div class:list={['[ timer-board ]', Astro.props.class]} x-data={`{ your_time: ${JSON.stringify(t('timers.board.your_time'))}, ${timer_board_members} }`} x-on:hashchange.window="show_linked()" {...attributes}>
+<div class:list={['[ timer-board ]', Astro.props.class]} x-data={`{ your_time: ${JSON.stringify(t('timers.board.your_time'))}, unknown: ${JSON.stringify(t('timers.board.unknown'))}, ${timer_board_members} }`} x-on:hashchange.window="show_linked()" {...attributes}>
     {sections.map(({ id, timers: rows }) =>
         <section
             class:list={['[ timer-board__section ]', { 'is-first': id === days[0]?.id }]}

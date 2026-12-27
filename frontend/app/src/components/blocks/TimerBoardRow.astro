@@ -7,7 +7,7 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { BoardTimer } from '@helpers/timer_board'
-import { countdown_units, timer_own_name, timer_place } from '@helpers/timer_board'
+import { countdown_units, repair_order, timer_own_name, timer_place } from '@helpers/timer_board'
 import { eve_clock } from '@helpers/date'
 import { get_structure_id } from '@helpers/eve'
 import { get_alliance_logo, get_corporation_logo, get_type_render } from '@helpers/eve_image'
@@ -41,6 +41,8 @@ const kind = timer.final ? t('timers.board.kind.final') : t(t_key('timers.board.
 const short_kind = timer.final ? '' : t(t_key('structure_timers_manage.state.', timer.state))
 
 const place = timer_place(timer)
+// We only guess when it repairs, so there is nothing to count down to.
+const unknown = active && !timer.repair_known
 const units = countdown_units(new Date(active ? timer.repair_ends : timer.at).getTime() - now, { active, seconds: lit })
 const copy_text = `${timer.at}: ${timer.type_name}${owner ? ` [${owner}]` : ''} [${timer.system} - ${timer.name.replace(/\s+/g, ' ')}]`
 const local_time = `local_time('${timer.at}')`
@@ -55,6 +57,8 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
     data-timer
     data-at={timer.at}
     data-repairs={timer.repair_ends}
+    data-order={repair_order(timer)}
+    data-known={timer.repair_known ? '' : undefined}
 >
     <summary class="[ timer-row__line ]">
         <span class:list={['[ timer-row__picture ]', { 'timer-row__picture--thin': thin }]}>
@@ -74,8 +78,8 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
             </span>
         </span>
         <time class="[ timer-row__time ]" datetime={timer.at}><span x-bind:data-tippy-content={local_time}>{eve_clock(timer.at)}</span></time>
-        <span class="[ timer-row__count ]" data-count>
-            {units.map(([number, unit]) => <span>{number}<small>{unit}</small></span>)}
+        <span class:list={['[ timer-row__count ]', { 'is-unknown': unknown }]} data-count>
+            {unknown ? t('timers.board.unknown') : units.map(([number, unit]) => <span>{number}<small>{unit}</small></span>)}
         </span>
         <svg class="[ timer-row__arrow ]" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12">
             <path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -253,6 +257,12 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
     .is-lit .timer-row__count {
         font-size: 2.25rem;
         color: var(--fleet-yellow);
+    }
+
+    .timer-row .timer-row__count.is-unknown {
+        font-family: inherit;
+        font-size: 1rem;
+        color: var(--faded);
     }
 
     .timer-row__arrow {

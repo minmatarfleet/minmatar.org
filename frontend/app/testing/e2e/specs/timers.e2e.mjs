@@ -25,7 +25,8 @@ for (const width of ['desktop', 'phone']) {
         const active = section(page, 'Active now')
         await active.getByText('Dital VI', { exact: true }).waitFor()
         assert.equal(await active.locator('[data-timer]').count(), 1)
-        assert.match(await active.locator('[data-count]').innerText(), /^\s*\d+\s*m\s*\d+\s*s\s*$/i)
+        // How long a Skyhook stays open isn't confirmed, so it has no countdown.
+        assert.equal((await active.locator('[data-count]').innerText()).trim(), 'Unknown')
 
         await row(page, 'Kourmonen').waitFor()
         assert.match(await row(page, 'Sosala V').innerText(), /Defend/)

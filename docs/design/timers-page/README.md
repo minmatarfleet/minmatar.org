@@ -67,7 +67,8 @@ A Skyhook is tall and thin, so its picture is a small sharp copy over a large bl
   them into sections, and its Alpine members tick, move a row to Active now when it comes out, and take it away once repaired.
 - **Two endpoints feed them:** `list_timers` in `backend/universe/router.py`, and the campaign's own in
   `backend/campaigns/endpoints/get_timers.py`. The order, the owner's logo and "ours" are shared in `backend/structures/timer_board.py`.
-- **When a structure repairs** is in `backend/structures/repair_window.py`. **One hour for a Skyhook isn't confirmed.** The code says so.
+- **When a structure repairs** is in `backend/structures/repair_window.py`. **One hour for a Skyhook isn't confirmed,** nor for the other types outside
+  `UPWELL_TYPES`. Such a row stays on top for that hour, but says "Unknown" under "Repairs in" (`repair_known`), after the rows with a countdown.
 - **The planet is only in a Skyhook's name,** and older timers don't have it. Those show the system.
 - **An owner has a logo only when the site knows the name.** A timer holds the name a pilot pasted, not an id.
 - **`/universe/#timer-12`** opens that timer's row. "Already reported" in Add timer links to it. A campaign's tab has the same.

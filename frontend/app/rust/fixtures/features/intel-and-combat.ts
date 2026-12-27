@@ -259,6 +259,7 @@ const board_timer = (id: number, minutes: number, over: Partial<BoardTimer> = {}
     final: true,
     at: new Date(Date.now() + minutes * MINUTE).toISOString(),
     repair_ends: new Date(Date.now() + minutes * MINUTE + HOUR).toISOString(),
+    repair_known: false,
     alliance_id: EVE.alliance_id,
     alliance_name: EVE.alliance_name,
     campaign_name: 'Autumn Campaign',
@@ -268,7 +269,7 @@ const board_timer = (id: number, minutes: number, over: Partial<BoardTimer> = {}
 /** Out a minute from its repair, and one that comes out later. */
 export const board_active: BoardTimer[] = [
     board_timer(803, -20, { name: 'Orbital Skyhook (Auga II)', system: 'Auga' }),
-    board_timer(802, -13, { name: 'Lucky Hammer Workshop', structure_type: 'raitaru', type_name: 'Raitaru', repair_ends: new Date(Date.now() + 2 * MINUTE).toISOString(), alliance_id: null, alliance_name: '' }),
+    board_timer(802, -13, { name: 'Lucky Hammer Workshop', structure_type: 'raitaru', type_name: 'Raitaru', repair_known: true, repair_ends: new Date(Date.now() + 2 * MINUTE).toISOString(), alliance_id: null, alliance_name: '' }),
 ]
 export const board_coming: BoardTimer[] = [
     board_timer(805, 26 * 60, { name: 'Old Forge', structure_type: 'athanor', type_name: 'Athanor', ours: true }),

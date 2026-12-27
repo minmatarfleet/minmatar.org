@@ -3,7 +3,7 @@ import { countdown_units, days_from_today, timer_own_name, timer_place, timer_se
 
 const NOW = Date.parse('2026-12-27T20:00:00Z')
 const timer = (id: number, at: string, repair_ends = at, over: Partial<BoardTimer> = {}): BoardTimer => ({
-    id, at, repair_ends, name: 'Rusty Anvil', structure_type: 'raitaru', type_name: 'Raitaru', system: 'Brannek', state: 'armor', ...over,
+    id, at, repair_ends, name: 'Rusty Anvil', structure_type: 'raitaru', type_name: 'Raitaru', system: 'Brannek', state: 'armor', repair_known: true, ...over,
 })
 const HOUR = 3_600_000
 
@@ -22,6 +22,14 @@ describe('timer_sections', () => {
             ['2026-12-27', [6, 5]],
             ['2026-12-28', [1]],
         ])
+    })
+
+    test('a repair time we only guess comes after the ones we know', () => {
+        const [active] = timer_sections([
+            timer(1, '2026-12-27T19:50:00Z', '2026-12-27T20:05:00Z', { repair_known: false }),
+            timer(2, '2026-12-27T19:50:00Z', '2026-12-27T20:20:00Z'),
+        ], NOW)
+        expect(active.timers.map(({ id }) => id)).toEqual([2, 1])
     })
 
     test('days are counted in EVE time', () => {

@@ -5,7 +5,7 @@
  */
 import type { CampaignTimer, UniverseTimer } from '@dtypes/api.minmatar.org'
 
-export type BoardTimer = Pick<UniverseTimer, 'id' | 'name' | 'structure_type' | 'type_name' | 'system' | 'state' | 'at' | 'repair_ends'>
+export type BoardTimer = Pick<UniverseTimer, 'id' | 'name' | 'structure_type' | 'type_name' | 'system' | 'state' | 'at' | 'repair_ends' | 'repair_known'>
     & Partial<Pick<UniverseTimer, 'type_id' | 'alliance_id' | 'alliance_name' | 'corporation_id' | 'corporation_name' | 'campaign_name' | 'campaign_slug' | 'final' | 'ours' | 'done'>>
     & Partial<Pick<CampaignTimer, 'alliance_ticker'>>
 
@@ -21,13 +21,19 @@ const DAY = 24 * HOUR
 /** From here on a countdown is in days. */
 const DAYS_FROM = 48 * HOUR
 
+/** Later than any date we show. */
+const UNKNOWN_LAST = 1e14
+
 const ms = (iso: string) => new Date(iso).getTime()
+
+/** Soonest to repair first, then the ones whose repair time is only our guess. */
+export const repair_order = (timer: BoardTimer) => ms(timer.repair_ends) + (timer.repair_known ? 0 : UNKNOWN_LAST)
 
 /** Active now, soonest to repair first; then a section for each EVE day. Repaired timers are left out. */
 export function timer_sections(timers: BoardTimer[], now: number = Date.now()): TimerSection[] {
     const active = timers
         .filter((timer) => ms(timer.at) <= now && ms(timer.repair_ends) > now)
-        .sort((a, b) => ms(a.repair_ends) - ms(b.repair_ends))
+        .sort((a, b) => repair_order(a) - repair_order(b))
     const days = new Map<string, BoardTimer[]>()
     timers
         .filter((timer) => ms(timer.at) > now)
@@ -127,10 +133,12 @@ export const timer_board_members = `
         return [...(h > 0 ? [[h, 'h']] : []), [m % 60, 'm'], ...(seconds ? [[s, 's']] : [])]
     },
     count(row, units) {
-        const text = units.map(([number, unit]) => number + unit).join(' ')
+        const text = units?.map(([number, unit]) => number + unit).join(' ') ?? this.unknown
         const place = row.querySelector('[data-count]')
         if (place.dataset.count === text) return
         place.dataset.count = text
+        place.classList.toggle('is-unknown', !units)
+        if (!units) return place.replaceChildren(this.unknown)
         place.replaceChildren(...units.map(([number, unit]) => {
             const part = document.createElement('span')
             const label = document.createElement('small')
@@ -150,7 +158,7 @@ export const timer_board_members = `
         rows().forEach((row) => {
             if (Date.parse(row.dataset.repairs) <= now && Date.parse(row.dataset.at) <= now) return row.remove()
             if (Date.parse(row.dataset.at) > now || active.contains(row)) return
-            const after = [...active.querySelectorAll('[data-timer]')].find((other) => Date.parse(other.dataset.repairs) > Date.parse(row.dataset.repairs))
+            const after = [...active.querySelectorAll('[data-timer]')].find((other) => Number(other.dataset.order) > Number(row.dataset.order))
             active.querySelector('[data-rows]').insertBefore(row, after ?? null)
         })
         const sections = [...this.$root.querySelectorAll('[data-section]')]
@@ -161,6 +169,7 @@ export const timer_board_members = `
         rows().forEach((row) => {
             const out = active.contains(row)
             row.classList.toggle('is-lit', out || row === next)
+            if (out && !('known' in row.dataset)) return this.count(row, null)
             this.count(row, this.units(Date.parse(out ? row.dataset.repairs : row.dataset.at) - now, out, row === next))
         })
         this.empty = active.hidden && !days.length

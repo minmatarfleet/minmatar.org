@@ -6,6 +6,7 @@ from structures.models import EveStructureTimer
 from structures.repair_window import (
     LONGEST_REPAIR,
     UPWELL_TYPES,
+    repair_known,
     repair_window,
 )
 
@@ -32,6 +33,12 @@ class RepairWindowTest(SimpleTestCase):
             self.assertEqual(
                 timedelta(hours=1), repair_window(structure_type, "hull")
             )
+
+    def test_only_confirmed_windows_are_known(self):
+        self.assertTrue(repair_known("fortizar", "armor"))
+        self.assertTrue(repair_known("orbital_skyhook", "unanchoring"))
+        self.assertFalse(repair_known("orbital_skyhook", "armor"))
+        self.assertFalse(repair_known("mercenary_den", "hull"))
 
     def test_unanchoring_leaves_nothing_to_shoot(self):
         self.assertEqual(
