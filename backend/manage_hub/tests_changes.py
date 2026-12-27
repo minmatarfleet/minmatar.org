@@ -67,6 +67,13 @@ class ChangesTestCase(ManageApiTestCase):
             **auth_headers(user or self.root),
         )
 
+    def test_mentor_changes_are_filed_under_mentors(self):
+        for model in ("MentorClass", "MentorProfile"):
+            with self.subTest(model=model):
+                self.assertEqual(
+                    "mentors", SETTINGS[f"learning.{model}"].screen
+                )
+
     def ship(self):
         category = EveCategory.objects.create(
             id=6, name="Ship", published=True

@@ -546,7 +546,7 @@ SETTINGS: dict[str, Setting] = {
         problem=_certificate_problem,
     ),
     "learning.MentorClass": Setting(
-        "guides",
+        "mentors",
         _under("Classes", "title"),
         (
             "title",
@@ -563,7 +563,7 @@ SETTINGS: dict[str, Setting] = {
         after_undo=_sync_class,
     ),
     "learning.MentorProfile": Setting(
-        "guides",
+        "mentors",
         _mentor_title,
         ("status",),
         kept_fields=frozenset({"status"}),

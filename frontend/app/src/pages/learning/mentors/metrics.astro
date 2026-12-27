@@ -5,5 +5,6 @@ const { translatePath } = i18n(Astro.url)
 import { mentor_program_path } from '@helpers/mentors'
 
 // Metrics is a tab of the mentor program in Admin now, which checks who may open it.
-return Astro.redirect(translatePath(mentor_program_path('metrics')))
+const period = Astro.url.searchParams.get('period')
+return Astro.redirect(translatePath(mentor_program_path('metrics') + (period ? `&period=${encodeURIComponent(period)}` : '')))
 ---

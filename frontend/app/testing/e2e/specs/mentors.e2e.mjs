@@ -132,8 +132,8 @@ test('approving someone who asked to mentor takes the count off People', async (
 test('old addresses lead to the new places', async ({ visit }) => {
     const { page } = await visit('admin', '/learning/mentors/mentees/')
     assert.equal(new URL(page.url()).pathname, '/learning/mentors/')
-    await page.goto(new URL('/learning/mentors/metrics/', page.url()).href)
-    assert.match(page.url(), /\/learning\/manage\/\?screen=mentors&section=metrics$/)
+    await page.goto(new URL('/learning/mentors/metrics/?period=365', page.url()).href)
+    assert.match(page.url(), /\/learning\/manage\/\?screen=mentors&section=metrics&period=365$/)
     await page.goto(new URL('/learning/mentors/admin/?section=reports', page.url()).href)
     assert.match(page.url(), /\/learning\/manage\/\?screen=mentors&section=reports$/)
 })
