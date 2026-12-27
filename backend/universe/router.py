@@ -671,38 +671,42 @@ def list_timers(request):
             campaign = recon.campaign
         owner = owners[timer.id]
         rows.append(
-            dict(
-                id=timer.id,
-                name=timer.structure.name if timer.structure else timer.name,
-                structure_type=timer.type,
-                type_name=TYPE_NAMES.get(timer.type, timer.type),
-                type_id=(
+            {
+                "id": timer.id,
+                "name": (
+                    timer.structure.name if timer.structure else timer.name
+                ),
+                "structure_type": timer.type,
+                "type_name": TYPE_NAMES.get(timer.type, timer.type),
+                "type_id": (
                     timer.structure.type_id
                     if timer.structure
                     else (recon.type_id if recon else None)
                 ),
-                system=timer.system_name,
-                state=timer.state,
-                stage=stage,
-                final=final,
-                at=timer.timer,
-                repair_ends=repair_ends(timer.type, timer.state, timer.timer),
-                ours=owner.ours,
-                alliance_id=owner.alliance_id,
-                alliance_name=timer.alliance_name or "",
-                corporation_id=owner.corporation_id,
-                corporation_name=timer.corporation_name or "",
-                campaign_name=(
+                "system": timer.system_name,
+                "state": timer.state,
+                "stage": stage,
+                "final": final,
+                "at": timer.timer,
+                "repair_ends": repair_ends(
+                    timer.type, timer.state, timer.timer
+                ),
+                "ours": owner.ours,
+                "alliance_id": owner.alliance_id,
+                "alliance_name": timer.alliance_name or "",
+                "corporation_id": owner.corporation_id,
+                "corporation_name": timer.corporation_name or "",
+                "campaign_name": (
                     disclosure.display_name(campaign, request.user)
                     if campaign
                     else ""
                 ),
-                campaign_slug=(
+                "campaign_slug": (
                     disclosure.address(campaign, request.user)
                     if campaign
                     else ""
                 ),
-            )
+            }
         )
     return UniverseTimerList(
         timers=board_order(rows, now),
