@@ -94,6 +94,8 @@ export type TribeQualifyingAssetType = ApiResponse<'QualifyingAssetTypeSchema'>
 export type TribeGroupExternalGuild = ApiResponse<'GroupExternalGuildResponse'>
 export type TribeGroupExternalGuildOptions = ApiResponse<'GuildOptionsResponse'>
 export type TribeGroupExternalGuildIn = ApiRequest<'ExternalGuildBindingIn'>
+export type MiningGoals = ApiResponse<'GoalsSchema'>
+export type MiningMonth = ApiResponse<'MiningMonthSchema'>
 export type TribeGroupRanks = ApiResponse<'TribeGroupRanksResponse'>
 export type TribeGroupRankEdit = ApiResponse<'RankOut'>
 export type TribeGroupRankIn = ApiRequest<'RankIn'>
@@ -1238,24 +1240,8 @@ export interface PostRequest {
     status?:            PostStates;
 }
 
-export interface ReferralLinkStats {
-    name:       string;
-    user_id:    number;
-    referrals:  number;
-}
-
-export interface ReferralLink {
-    name:       string;
-    link:       string;
-}
-
-export interface ExternalReferralLink {
-    name:       string;
-    slug:       string;
-    link:       string;
-    target:     string;
-    decription: string;
-}
+/** One page's views on Account > Referrals. */
+export type ReferralLinkStats = ApiResponse<'LinkStats'>
 
 export interface NotificationSubscription {
     id:             number;

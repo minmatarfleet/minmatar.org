@@ -38,6 +38,16 @@ export function timers_tabs(t: Translate, translatePath: TranslatePath, can_corr
     ]
 }
 
+/** The Fleets hub. Campaigns shows for pilots with the campaigns.view gate. */
+export function fleets_hub_tabs(t: Translate, translatePath: TranslatePath, can_view_campaigns: boolean): PageHeadingTab[] {
+    return [
+        { id: 'upcoming', label: t('fleets.hub.upcoming'), href: translatePath('/fleets/upcoming/') },
+        { id: 'history', label: t('fleets.hub.history'), href: translatePath('/fleets/history/') },
+        ...(can_view_campaigns ? [{ id: 'campaigns', label: t('fleets.hub.campaigns'), href: translatePath('/campaigns/') }] : []),
+        { id: 'brs', label: t('brs'), href: translatePath('/brs/') },
+    ]
+}
+
 export function posts_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
         { id: 'posts', label: t('page_tabs.posts'), href: translatePath('/posts/') },

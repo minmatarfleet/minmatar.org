@@ -48,6 +48,8 @@ const tabs = [
     ...(recommendations ? [{ id: 'recommendations', label: t('intel.standings.tab.recommendations') }] : []),
 ]
 
+import PageShare from '@components/page/PageShare.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
 import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ExternalLink from '@components/blocks/ExternalLink.astro'
@@ -70,7 +72,10 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
     <header class="[ standing-group__header ]">
         <img src={intel_entity_image(group.kind, group.id, 128)} alt="" width="120" height="120" />
         <div class="[ standing-group__name ]">
-            <h1>{group.name}</h1>
+            <FlexInline gap="var(--space-xs)" class="[ flex-nowrap! items-start! ]">
+                <h1>{group.name}</h1>
+                <PageShare path={`/intel/affiliations/${group.kind}/${group.id}/`} />
+            </FlexInline>
             <p>
                 <strong data-standing={standing}>{standing ? t(t_key('intel.standings.standing.', standing)) : t('intel.standings.no_standing')}</strong>
                 <ExternalLink class="[ standing-group__external ]" href={`https://zkillboard.com/${group.kind}/${group.id}/`}>zKillboard<ExternalPageIcon size={16} /></ExternalLink>

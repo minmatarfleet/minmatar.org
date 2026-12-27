@@ -24,6 +24,8 @@ try {
         get_gates(Astro).then(can_edit_doctrines),
     ])
 } catch (error) {
+    // Said with the page, so a shared link to a doctrine that isn't there counts for nothing.
+    if (error.cause === 404) Astro.response.status = 404
     fetch_doctrine_error = error
 }
 

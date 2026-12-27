@@ -1,10 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { lang, t } = i18n(Astro.url)
-
-import { get_request_user } from '@helpers/request_user'
-
-const { user } = get_request_user(Astro)
+const { t } = i18n(Astro.url)
 
 import { marked } from 'marked';
 
@@ -37,20 +33,11 @@ const {
     ...attributes
 } = Astro.props;
 
-import { is_referral_url } from '@helpers/fetching/referrals'
-const is_referral_page = user ? is_referral_url(Astro.url.pathname, lang) : false
-
 const subheader_content = await Astro.slots.render('subheader');
 
-import ReferralLink from '@components/blocks/ReferralLink.astro';
 ---
 
 <main id="content" class={subheader_content ? "[ pb-(--space-2xl) xl:pb-0 ]" : undefined} {...attributes}>
-    {is_referral_page && user &&
-        <div class="[ referral-wrapper ]">
-            <ReferralLink user_id={user.user_id} position='left' />
-        </div>
-    }
 
     {cover && <PageCover {...cover} /> }
 

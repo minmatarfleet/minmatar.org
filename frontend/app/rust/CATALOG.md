@@ -903,7 +903,7 @@ Search solar systems by name: staging and home systems, cyno spots, timer locati
 The layout of a page (#4006).
 
 - Import: `import PageLayout from '@components/page/PageLayout.astro'`
-- Slots: `media`, `share`, `help`, `count`, `secondary`, `primary`, `fact`, `toolbar`, `default`, `foot`
+- Slots: `media`, `help`, `count`, `secondary`, `primary`, `fact`, `toolbar`, `default`, `foot`
 - Stories (5): `frontend/app/rust/stories/page/PageLayout.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagelayout--docs: List, One thing, Form, Guide, Menu page
 
 ### PageTitle
@@ -912,8 +912,15 @@ The `<h1>` at the top of a page, linked to the page itself by default (so reload
 
 - Import: `import PageTitle from '@components/page/PageTitle.astro'`
 - Props: `is_landing?: boolean = false`, `no_link?: boolean = false`, `path?: string`
-- Slots: `default`
 - Stories (6): `frontend/app/rust/stories/page/PageTitle.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagetitle--docs: Default, No Link, Landing, Custom Path, Long Title, With Attributes
+
+### PageShare
+
+The share icon on the end of a page's title (#3979).
+
+- Import: `import PageShare from '@components/page/PageShare.astro'`
+- Props: `path?: string`
+- Stories (3): `frontend/app/rust/stories/page/PageShare.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pageshare--docs: Default, After a press, A page about one thing
 
 ### PageHeading
 
@@ -1267,6 +1274,8 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/TrainingCharacterRow**: `frontend/app/rust/stories/features/ships/TrainingCharacterRow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: In Training, Many Ready Ships, New Character, Not For Fleets, Long Names
 - **Ships/TrainingOverview**: `frontend/app/rust/stories/features/ships/TrainingOverview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Two Accounts And Unplaced, Unplaced Group Toggles, Single Seat No Accounts, No Characters
 - **Tasks/TaskRestockList**: `frontend/app/rust/stories/features/tasks/TaskRestockList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/tasks`. Scenarios: Running Low, Empty Slot
+- **Tribes/MiningMonth**: `frontend/app/rust/stories/features/tribes/MiningMonth.stories.ts`, fixtures `frontend/app/rust/fixtures/features/mining`. Scenarios: Member, Guest, First Of The Month, Goal Passed, No Mining Access, Character Not Counted, No Goal, Last Month, Warming, Goal Waiting, Last Month Without Goal, Roster Viewer Not In Group
+- **Tribes/TribeGroupGoalSettings**: `frontend/app/rust/stories/features/tribes/TribeGroupGoalSettings.stories.ts`, fixtures `frontend/app/rust/fixtures/features/mining`. Scenarios: Proposal Waiting, Nothing Proposed, Refused
 - **Universe/JumpCynoPilots**: `frontend/app/rust/stories/features/universe/JumpCynoPilots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/jump_planner`. Scenarios: Pilots, Nobody, Not Saved
 - **Universe/JumpPlanner**: `frontend/app/rust/stories/features/universe/JumpPlanner.stories.ts`, fixtures `frontend/app/rust/fixtures/features/jump_planner`. Scenarios: Route, Stop Opened, Change Stop, Already Open, Fatigue Unseen, Too Far, Cant Undock, No Keepstar, Ask For Cynos, Asked, Asked For Another Route, Nobody To Ask, Cant Ask, Ask Failed, Waiting To Undock, No Capital
 - **Voice/VoiceBackdrop**: `frontend/app/rust/stories/features/voice/VoiceBackdrop.stories.ts`. Scenarios: Default, Sparse

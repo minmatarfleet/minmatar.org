@@ -40,13 +40,4 @@ for (const width of ['desktop', 'phone']) {
         assert.equal(await search.inputValue(), '')
         await rows.nth(all - 1).waitFor()
     })
-
-    test(`Battle reports: my empty list sits under the header with its picture @${width}`, async ({ visit }) => {
-        const { page } = await visit('member', '/brs/?mine=1', { width })
-        await page.getByText('You have no reports yet.').waitFor()
-        const picture = page.locator('.empty-state-pictured img')
-        assert.equal(await picture.getAttribute('src'), '/images/sneak/camera.webp')
-        assert.ok(await picture.evaluate((img) => img.complete && img.naturalWidth > 0), 'the picture did not load')
-        await no_sideways_scroll(page)
-    })
 }

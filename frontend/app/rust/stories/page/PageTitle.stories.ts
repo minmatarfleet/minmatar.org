@@ -9,6 +9,7 @@ export default {
             description: {
                 component: [
                     'The `<h1>` at the top of a page, linked to the page itself by default (so reloading or copying the URL from the title works). Pages render it through `PageHeading`, with the count, help, primary action and tabs.',
+                    'On pages people can share it ends in the share icon (`PageShare`), and `PageHeading` adds the page\'s help after it.',
                     'Pass `path` to point the link somewhere other than the current URL, `no_link` for a plain heading (dialogs, partials) and `is_landing` for the large landing-page size.',
                     'Extra attributes are spread on the `<h1>`, not on the wrapper. In stories the current URL is fixed, so a `path` is passed to show a realistic link.',
                 ].join('\n\n'),

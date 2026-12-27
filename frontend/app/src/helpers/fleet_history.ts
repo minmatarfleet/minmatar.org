@@ -6,7 +6,7 @@
 import type { FleetResult, FleetResultOre } from '@helpers/api.minmatar.org/fleets'
 import type { FleetItem } from '@dtypes/layout_components'
 
-export const MINING_GROUP_CODE = 'supply.mining'
+import { MINING_GROUP_CODE } from './mining_month'
 
 export type RowResult =
     | { kind: 'mining', volume_m3: number, isk: number, ores: FleetResultOre[] }

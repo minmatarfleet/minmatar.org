@@ -6,7 +6,9 @@ import logging
 
 from app.links import site_url
 from discord.client import DiscordClient, mention_only_roles
-from discord.forum_threads import ForumThreadMirror, flagged_channel_row
+from discord.forum_threads import ForumThreadMirror
+from discord.forwarding.lookup import channel_for
+from discord.forwarding.matching import Event
 from eveonline.helpers.characters import user_primary_character
 from industry.helpers.lp_buyback_discord_buttons import (
     isk_sent_components,
@@ -38,7 +40,7 @@ def _close_task():
 
 MIRROR = ForumThreadMirror(
     label="LP buyback",
-    channel_flag="receive_lp_buyback",
+    event=Event.LP_BUYBACK,
     preferred_tags=frozenset(
         {"open", "buyback", "order", "new", "wts", "wtb"}
     ),
@@ -132,7 +134,7 @@ def lp_buyback_thread_url(order: IndustryLoyaltyPointMarketOrder) -> str:
 
 
 def lp_conversion_alert_channel_id() -> int | None:
-    row = flagged_channel_row("receive_lp_conversion_alerts")
+    row = channel_for(Event.LP_CONVERSION_ALERT)
     return row[0] if row else None
 
 

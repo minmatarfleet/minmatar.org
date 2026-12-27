@@ -12,6 +12,18 @@ receive is worked out when something is sent, never stored.
 | `timerboard` | One message with upcoming timers: a campaign's, or every timer for an alliance rule that names no campaign | board |
 | `structure_intel` | New structures of a campaign | one post each |
 | `timer_intel` | New timers of a campaign | one post each |
+| `capital_ping` | Capital kills near Amamake | one post each |
+| `amarr_fleet_ping` | Amarr fleets in the feed | one post each |
+| `lp_buyback`, `buyback` | Order threads | one forum |
+| `lp_conversion_alert` | The LP order digest | one channel |
+| `recruiter_alert` | Applicants with exit history | one channel |
+
+The last six are the alliance's own: no other owner and no filters. From
+`lp_buyback` down only one channel may have the event, so those rules' key is
+the event alone and picking another channel moves the rule
+(`SINGLE_CHANNEL_EVENTS`). Readers ask `backend/discord/forwarding/lookup.py`
+for the channel.
+Ship haul requests still read their `receive_ship_haul_requests` switch.
 
 ## Who owns a rule, and what it gets
 
@@ -24,7 +36,8 @@ receive is worked out when something is sent, never stored.
 
 Django admin also makes and changes corporation rules, and pauses any owner's
 rule. A campaign's rules follow the channels picked in its settings, so admin
-can only pause them. A pause belongs to the rule's channel: when the campaign or
+can only pause them. The six events a Discord channel switches on are changed
+by its switches there, not by their rules. A pause belongs to the rule's channel: when the campaign or
 corporation picks another one, the new rule isn't paused.
 
 The owner is the ceiling and the filters (campaign, audience, tribe group, own
@@ -38,11 +51,13 @@ the alliance. Tribe group channels and corporation follows keep their own settin
 ## Columns that are copied into rules
 
 Campaigns, their linked servers and fleet audiences still keep their channels
-in columns, and those are what people edit. Every save copies them into rules
+in columns, a Discord channel its `receive_*` switches, and those are what
+people edit. Every save copies them into rules
 (`backend/discord/forwarding/mirror.py`, called from
 `campaigns/services/forwarding_rules.py` and
-`fleets/helpers/audience_rules.py`). A campaign or linked-server save with
-`update_fields` copies only when it names a channel or server column. No coordination server id means our own
+`fleets/helpers/audience_rules.py`, and for the switches
+`backend/discord/forwarding/channel_switches.py`). A campaign or linked-server
+save with `update_fields` copies only when it names a channel or server column. No coordination server id means our own
 server. A queryset `update()` skips the signal, so save the instance; the
 15 minute beat also catches up any row that has a channel or a rule. The
 columns go once no release reads them.

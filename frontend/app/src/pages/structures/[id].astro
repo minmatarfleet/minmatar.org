@@ -54,6 +54,8 @@ const route_lines = detail.routes_here
 const day = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
 
 import Viewport from '@layouts/Viewport.astro'
+import PageShare from '@components/page/PageShare.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
 import PageLanding from '@components/page/PageLanding.astro'
 import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
@@ -83,7 +85,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 <span>{detail.type_name}</span>
                 <StructureFlags flags={structure_flags(detail)} />
             </div>
-            <h1>{page_title}</h1>
+            <FlexInline gap="var(--space-xs)" class="[ flex-nowrap! items-start! ]">
+                <h1>{page_title}</h1>
+                <PageShare />
+            </FlexInline>
             <div class="[ structure-hero__line ]">
                 <p class="[ structure-hero__sys ]">
                     {detail.security !== null && <b style={`color: ${security_colour(detail.security)}`}>{security_label(detail.security)}</b>}

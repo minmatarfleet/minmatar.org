@@ -90,8 +90,11 @@ export function sde_path(root) {
     })
 }
 
+/** The website proves itself to the backend with it (referral views). */
+const SHARED_SECRET = 'e2e'
+
 function backend_env(db, frontend_url = '') {
-    const env = { ...process.env, E2E_DB: db, E2E_FRONTEND_URL: frontend_url, PIPENV_VERBOSITY: '-1' }
+    const env = { ...process.env, E2E_DB: db, E2E_FRONTEND_URL: frontend_url, SHARED_SECRET, PIPENV_VERBOSITY: '-1' }
     delete env.SETUP_TEST_DATA
     delete env.DJANGO_SETTINGS_MODULE
     return env
@@ -245,7 +248,7 @@ export async function start_stack({ root, work_dir, backend_port = 8090, fronten
         API_PUBLIC_URL: api_url,
         APP_URL: base_url,
         EVE_API_URL: 'https://esi.evetech.net/latest',
-        SHARED_SECRET: 'e2e',
+        SHARED_SECRET,
         ...(sde ? { SDE_PATH: sde } : {}),
     }
     // Astro reads .env too; the explicit values above win over it.

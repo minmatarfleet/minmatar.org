@@ -97,6 +97,7 @@ from ._build_planner import seed_build_planner, seed_own, seed_refiners
 from ._ship_hauling import seed_ship_hauling
 from ._ship_orders import seed_ship_orders
 from ._sourcing import seed_sourcing
+from ._battle_reports import seed_battle_reports
 from ._buyback import seed_buyback
 from ._admin_leader import (
     seed_admin_leader,
@@ -110,6 +111,7 @@ from ._industry_order import (
     seed_order_with_navy_ship,
 )
 from ._lp_purchases import seed_lp_purchases
+from ._mining import seed_mining
 from ._affiliations import seed_standings
 from ._jump_planner import seed_jump_planner
 from ._membership_review import seed_membership_review
@@ -346,6 +348,7 @@ class Command(BaseCommand):
         for user in (admin, member, outsider, coordinator, fc):
             update_affiliation(user.id)
         join_fleet_commanders(fc, admin)
+        seed_mining(admin, [admin, member, fc])
         review_personas = seed_membership_review(admin)
         fitter = seed_opened_fit(corp)
         seed_ship_hauling(member, fc)
@@ -358,6 +361,7 @@ class Command(BaseCommand):
         joiner = seed_corporation_applying(
             EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
         )
+        seed_battle_reports(admin, member)
         seed_quiz_links()
         leader = seed_admin_leader(corp, TRIBE_ID)
         seed_assistant_requests(member)

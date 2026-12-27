@@ -8,6 +8,7 @@ from discord.forum_threads import (
     THREAD_ARCHIVE_DELAY_SECONDS,
     ForumThreadMirror,
 )
+from discord.forwarding.matching import Event
 from discord.models import DiscordChannel, DiscordGuild
 
 
@@ -17,7 +18,7 @@ class ForumThreadMirrorTestCase(TestCase):
         self.close_task = MagicMock()
         self.mirror = ForumThreadMirror(
             label="test orders",
-            channel_flag="receive_buyback",
+            event=Event.BUYBACK,
             preferred_tags=frozenset({"open"}),
             client=lambda: self.client,
             close_task=lambda: self.close_task,
