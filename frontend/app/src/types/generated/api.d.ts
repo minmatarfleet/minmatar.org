@@ -4719,6 +4719,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fittings/{fitting_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What changed in a fitting
+         * @description One row per person and day, newest first, with each module from old to new. Public. The full versions are at /history, for proposers.
+         */
+        get: operations["fittings_endpoints_eve_fittings_get_fitting_changes_get_fitting_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fittings/{fitting_id}/check": {
         parameters: {
             query?: never;
@@ -30325,6 +30345,58 @@ export interface components {
             /** Substitute Type Id */
             substitute_type_id: number;
         };
+        /**
+         * FittingChange
+         * @description One person's changes on one day (EVE time).
+         */
+        FittingChange: {
+            /** Cargo */
+            cargo: components["schemas"]["FittingChangeSwap"][];
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Description */
+            description?: ("changed" | "removed") | null;
+            /** Groups */
+            groups: string[];
+            /** Modules */
+            modules: components["schemas"]["FittingChangeSwap"][];
+            /** New Name */
+            new_name?: string | null;
+            /** Notes */
+            notes: string[];
+            pilot?: components["schemas"]["FittingChangePilot"] | null;
+            /** Refits */
+            refits: components["schemas"]["FittingChangeRefit"][];
+        };
+        /** FittingChangeItem */
+        FittingChangeItem: {
+            /** Count */
+            count: number;
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id?: number | null;
+        };
+        /** FittingChangePilot */
+        FittingChangePilot: {
+            /** Character Id */
+            character_id: number;
+            /** Name */
+            name: string;
+        };
+        /** FittingChangeRefit */
+        FittingChangeRefit: {
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "added" | "changed" | "removed";
+            /** Name */
+            name: string;
+        };
         /** FittingChangeRequest */
         FittingChangeRequest: {
             /** Description */
@@ -30343,6 +30415,20 @@ export interface components {
             preview?: boolean;
             /** Tags */
             tags: string[];
+        };
+        /** FittingChangeSwap */
+        FittingChangeSwap: {
+            /** In Slot */
+            in_slot: boolean;
+            new?: components["schemas"]["FittingChangeItem"] | null;
+            old?: components["schemas"]["FittingChangeItem"] | null;
+        };
+        /** FittingChanges */
+        FittingChanges: {
+            /** Changes */
+            changes: components["schemas"]["FittingChange"][];
+            /** Kept Since */
+            kept_since?: string | null;
         };
         /** FittingExpectationRow */
         FittingExpectationRow: {
@@ -64721,6 +64807,37 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_get_fitting_changes_get_fitting_changes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FittingChanges"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

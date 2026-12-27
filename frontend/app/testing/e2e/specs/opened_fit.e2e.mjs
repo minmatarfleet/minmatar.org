@@ -85,7 +85,7 @@ test('the viewer shows the same, with Copy and Share in its header', async ({ vi
     await dialog.locator('header').getByRole('button', { name: 'Copy' }).waitFor()
     await dialog.getByRole('region', { name: 'Buy it' }).waitFor()
     await dialog.getByRole('region', { name: 'Who flies it' }).waitFor()
-    assert.equal(await dialog.getByRole('tab').count(), 2)
+    assert.equal(await dialog.getByRole('tab').count(), 3)
 }, SDE)
 
 test('the viewer on a phone keeps Copy in reach and closes', async ({ visit }) => {
@@ -112,4 +112,46 @@ test('signed out it is every skill at V, with no pilots', async ({ visit }) => {
     await page.getByText('Every skill at V').waitFor()
     await page.getByRole('link', { name: 'Sign in to use your skills' }).waitFor()
     assert.equal(await page.getByRole('region', { name: 'Who flies it' }).count(), 0)
+}, SDE)
+
+for (const width of ['desktop', 'phone']) {
+    test(`signed out the history says what changed and who changed it @${width}`, async ({ visit }) => {
+        const { page } = await open_page(visit, 'anonymous', { width })
+        assert.equal(await page.getByRole('tab', { name: 'Buy' }).isVisible(), width === 'phone')
+        await page.getByRole('tab', { name: 'History' }).click()
+        const rows = page.locator('.fitting-history__change')
+        await rows.first().waitFor()
+        assert.equal(await rows.count(), 2)
+        const [newest, oldest] = [rows.nth(0), rows.nth(1)]
+        assert.match(await newest.innerText(), /Warp Scrambler[\s\S]*Fitter Main/)
+        assert.match(await oldest.innerText(), /Cargo/)
+        assert.doesNotMatch(await oldest.innerText(), /Fitter/)
+        await page.getByText('Changes before Apr 5, 2026 weren’t kept.').waitFor()
+        await newest.locator('summary').click()
+        await newest.getByText('Long point for the links.').waitFor()
+        await newest.getByText(width === 'phone' ? 'was Stasis Webifier II' : 'Stasis Webifier II', { exact: true }).waitFor()
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        assert.ok(overflow <= 0, `the page is ${overflow}px too wide`)
+    }, SDE)
+}
+
+test('all five tabs fit in the viewer on a phone', async ({ visit }) => {
+    const { dialog } = await open_viewer(visit, 'fitter', 'phone')
+    for (const name of ['Fitting', 'Skill plan', 'Buy', 'Pilots', 'History'])
+        assert.equal(await dialog.getByRole('tab', { name, exact: true }).isVisible(), true, name)
+    await dialog.getByRole('tab', { name: 'History' }).click()
+    await dialog.locator('.fitting-history__change').first().waitFor()
+    assert.equal(await dialog.getByRole('region', { name: 'Does it fit' }).isVisible(), false)
+}, SDE)
+
+test('the page for very wide screens has the history as a fold', async ({ visit, allow }) => {
+    // The 3D ship comes from another site, which a test can't reach.
+    allow(/Failed to fetch/)
+    const list = await visit('anonymous', '/ships/fittings/', { expect_status: 200 })
+    await list.page.setViewportSize({ width: 1920, height: 1080 })
+    const path = (await fit_path(list.page)).replace('/normal/', '/render/')
+    await list.page.goto(new URL(path, list.page.url()).href, { waitUntil: 'domcontentloaded' })
+    // Set once the page's script runs, so the click isn't lost.
+    await list.page.locator('button[aria-expanded="false"]', { hasText: 'History' }).click()
+    await list.page.locator('.fitting-history__change').first().waitFor()
 }, SDE)

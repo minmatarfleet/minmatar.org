@@ -1,0 +1,220 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+/**
+ * What changed in a fit: a row per person and day with the date, what and who,
+ * and the note, module swaps, refits and cargo behind a click. On a phone the
+ * date and the pilot share the first line, and a swap reads "new, was old".
+ */
+import type { FittingChanges } from '@dtypes/api.minmatar.org'
+import { eve_day_short } from '@helpers/date'
+import { get_player_icon } from '@helpers/eve_image'
+import { fitting_change_summary, fitting_swap_text } from '@helpers/fitting_history'
+
+import FittingHistorySwap from '@components/blocks/FittingHistorySwap.astro'
+
+interface Props {
+    history: FittingChanges;
+}
+
+const { history } = Astro.props
+const day = (date:string) => eve_day_short(lang, date, { year: true })
+---
+
+<div class="[ fitting-history ]">
+    {history.changes.map((change) =>
+        <details class="[ fitting-history__change ]">
+            <summary>
+                <span class="[ fitting-history__date ]">{day(change.date)}</span>
+                <span class="[ fitting-history__what ]">{fitting_change_summary(change, t)}</span>
+                {change.pilot &&
+                    <span class="[ fitting-history__who ]">
+                        <img src={get_player_icon(change.pilot.character_id, 64)} alt="" width="28" height="28" loading="lazy" />
+                        <span>{change.pilot.name}</span>
+                    </span>
+                }
+            </summary>
+            <div class="[ fitting-history__details ]">
+                {change.notes.map((note) => <p>{note}</p>)}
+                {change.new_name && <p>{t('fitting_history.new_name')} <b>{change.new_name}</b></p>}
+                {change.modules.length > 0 &&
+                    <ul role="list">
+                        {change.modules.map((swap) => <FittingHistorySwap swap={fitting_swap_text(swap, lang, t)} icons />)}
+                    </ul>
+                }
+                {change.refits.map((refit) =>
+                    <p>{t(t_key('fitting_history.refit_', refit.change))} <b>{refit.name}</b></p>
+                )}
+                {change.description && <p>{t(t_key('fitting_history.description_', change.description))}</p>}
+                {change.cargo.length > 0 &&
+                    <details class="[ fitting-history__cargo ]">
+                        <summary><span>{t('fitting_history.cargo')}</span><small>{change.cargo.length}</small></summary>
+                        <ul role="list">
+                            {change.cargo.map((swap) => <FittingHistorySwap swap={fitting_swap_text(swap, lang, t)} />)}
+                        </ul>
+                    </details>
+                }
+            </div>
+        </details>
+    )}
+    {history.kept_since && <p class="[ fitting-history__kept ]">{t('fitting_history.kept_since').replace('{date}', day(history.kept_since))}</p>}
+</div>
+
+<style lang="scss">
+    .fitting-history {
+        --history-indent: 1.5rem;
+
+        font-size: var(--step--1);
+    }
+
+    p {
+        margin: 0;
+        font-size: var(--step--1);
+        overflow-wrap: anywhere;
+    }
+
+    b {
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    details {
+        margin: 0;
+        padding: 0;
+    }
+
+    summary {
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::before {
+            content: '';
+            flex: none;
+            justify-self: start;
+            inline-size: 0.45em;
+            block-size: 0.45em;
+            margin-inline-start: 0.15em;
+            border: solid var(--fleet-yellow);
+            border-width: 2px 2px 0 0;
+            transform: rotate(45deg);
+        }
+    }
+
+    details[open] > summary::before {
+        transform: rotate(135deg);
+    }
+
+    .fitting-history__change {
+        border-bottom: 1px solid var(--border-color);
+
+        > summary {
+            display: grid;
+            grid-template-columns: var(--history-indent) 7rem minmax(0, 1fr) 9.5rem;
+            align-items: center;
+            min-height: 3.25rem;
+            padding-block: var(--space-3xs);
+        }
+
+        > summary::before {
+            grid-row: 1;
+        }
+    }
+
+    .fitting-history__date {
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .fitting-history__what {
+        padding-inline: var(--space-2xs);
+        color: var(--highlight);
+        overflow-wrap: anywhere;
+    }
+
+    .fitting-history__who {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+        color: var(--highlight);
+        font-weight: 600;
+
+        img {
+            flex: none;
+            border-radius: 50%;
+        }
+
+        > span {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .fitting-history__details {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding-inline-start: var(--history-indent);
+        padding-block-end: var(--space-s);
+    }
+
+    .fitting-history__cargo {
+        > summary {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            min-height: 2.75rem;
+        }
+
+        > ul {
+            padding-inline-start: var(--space-s);
+        }
+    }
+
+    small {
+        color: var(--fleet-yellow);
+    }
+
+    .fitting-history__kept {
+        padding-block: var(--space-s);
+    }
+
+    @media (max-width: 60rem) {
+        .fitting-history__change > summary {
+            grid-template-columns: var(--history-indent) auto minmax(0, 1fr);
+            row-gap: var(--space-3xs);
+            padding-block: var(--space-2xs);
+        }
+
+        .fitting-history__what {
+            grid-row: 2;
+            grid-column: 2 / -1;
+            padding-inline: 0;
+        }
+
+        .fitting-history__who {
+            grid-row: 1;
+            grid-column: 3;
+            justify-self: end;
+            padding-inline-start: var(--space-2xs);
+        }
+
+        .fitting-history__cargo > ul {
+            padding-inline-start: 0;
+        }
+    }
+</style>

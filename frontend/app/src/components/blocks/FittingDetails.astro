@@ -6,8 +6,8 @@ const { t, translatePath } = i18n(Astro.url)
  * One fit, opened: its modules and skill plan on the left, and on the right
  * the answers in the order a pilot asks them: does it fit, can I buy it, who
  * flies it. On a phone Buy and Pilots become tabs beside Fitting and Skill
- * plan, with the check above the modules. The viewer and the fit's own page
- * both use it.
+ * plan, with the check above the modules. History is the last tab, on a fit
+ * that has changed. The viewer and the fit's own page both use it.
  */
 import type { Fitting } from '@dtypes/api.minmatar.org'
 import type { FittingGroup } from '@dtypes/layout_components'
@@ -17,6 +17,7 @@ import { query_string } from '@helpers/string'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import FittingCheck from '@components/blocks/FittingCheck.astro'
+import FittingHistory from '@components/blocks/FittingHistory.astro'
 import FittingPilots from '@components/blocks/FittingPilots.astro'
 import FittingSkillPlan from '@components/blocks/FittingSkillPlan.astro'
 import FittingSlots from '@components/blocks/FittingSlots.astro'
@@ -38,7 +39,7 @@ interface Props {
 }
 
 const { fitting, fitting_groups, details, signed_in, is_structure = false, srp_amount = 0, view = 'fitting', page_url } = Astro.props
-const { check, check_error, supply, plan } = details
+const { check, check_error, supply, plan, history } = details
 
 // Nobody flies a structure, and none is sold on contract as a fit.
 const pilots = is_structure ? null : details.pilots
@@ -51,6 +52,7 @@ const tabs = [
     { id: 'skills', label: t('fitting_view.tab_skills') },
     ...(has_buy ? [{ id: 'buy', label: t('fitting_view.tab_buy') }] : []),
     ...(pilots ? [{ id: 'pilots', label: t('fitting_view.tab_pilots') }] : []),
+    ...(history ? [{ id: 'history', label: t('fitting_view.tab_history') }] : []),
 ]
 const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${query_string({ fitting_id: fitting.id })}`
 ---
@@ -77,6 +79,11 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
                 <EmptyState title={t('fitting_view.no_plan')} hint={t('fitting_view.no_plan_hint')} />
             )}
         </SectionTabPanel>
+        {history &&
+            <SectionTabPanel id="history" id_prefix={id_prefix}>
+                <FittingHistory history={history} />
+            </SectionTabPanel>
+        }
     </div>
     <div class="[ fitting-details__side ]">
         <div class="[ fitting-details__first ]" data-tab={view} x-bind:data-tab="tab">
@@ -163,7 +170,7 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
         }
 
         // Always beside the modules here.
-        .fitting-details > .section-tabs-bar :is([data-tab='buy'], [data-tab='pilots']) {
+        .fitting-details.section-tabs > .section-tabs-bar .section-tab:is([data-tab='buy'], [data-tab='pilots']) {
             display: none;
         }
     }

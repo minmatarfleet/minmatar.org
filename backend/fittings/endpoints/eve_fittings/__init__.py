@@ -14,6 +14,7 @@ from fittings.endpoints.eve_fittings import (
     post_fitting_retire_proposal,
     post_fitting_refit_proposal,
     post_fitting_substitution_proposal,
+    get_fitting_changes,
     get_fitting_history,
     post_fitting_history_restore,
     get_fitting_check,
@@ -143,6 +144,12 @@ _ROUTES = (
         post_fitting_substitution_proposal.PATH,
         post_fitting_substitution_proposal.ROUTE_SPEC,
         post_fitting_substitution_proposal.post_fitting_substitution_proposal,
+    ),
+    (
+        get_fitting_changes.METHOD,
+        get_fitting_changes.PATH,
+        get_fitting_changes.ROUTE_SPEC,
+        get_fitting_changes.get_fitting_changes,
     ),
     (
         get_fitting_history.METHOD,
