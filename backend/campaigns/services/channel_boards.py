@@ -39,7 +39,7 @@ def _alliance_timerboard() -> dict:
             discord_posts.timer_line(timer, owner=timer.alliance_name)
             for timer in timers
         ],
-        site_url("/intel/timers/active/"),
+        site_url("/universe/#timers"),
     )
 
 

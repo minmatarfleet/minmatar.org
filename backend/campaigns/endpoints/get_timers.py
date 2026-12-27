@@ -25,7 +25,8 @@ from campaigns.services import disclosure, timer_tokens, timers
     # pilot JWT check; then a pilot's login, or no login at all.
     auth=[TimerTokenAuth(), AuthOptional()],
     description=(
-        "The campaign timerboard: upcoming soonest first, then done. "
+        "The campaign timerboard: active now, then upcoming soonest "
+        "first, then done. "
         "Parties outside the alliance may read it with the campaign's "
         "timer API token (Authorization: Bearer mtt_...), "
         f"{timer_tokens.READ_RATE_LIMIT} reads an hour per token."
