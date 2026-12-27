@@ -35,6 +35,7 @@ Users today:
 | Product insights | `industry/helpers/product_insights.py` | queue | `refresh_product_insights_task`, every 2 hours (one lock for the whole pass) |
 | Tribe About page | `tribes/helpers/about.py` | queue | `warm_tribe_about_pages`, every 3 hours |
 | Tribe group Activity tab | `tribes/helpers/showcase.py` | queue | `warm_tribe_group_showcases`, twice an hour |
+| Mining group's month | `tribes/helpers/mining_month.py` | queue | `warm_tribe_mining_months`, twice an hour |
 | Inferred monthly sales and volume | `market/helpers/inferred_sales_monthly.py`, `market/helpers/inferred_sales_monthly_volume.py` | compute | On request |
 | Corporation timezone pilots (logo row order) | `eveonline/helpers/corporations/prime_timezones.py` | compute | On request |
 | Corporation quiz candidates | `recruitment/quiz_corporations.py` | compute, 5 minutes | On request |

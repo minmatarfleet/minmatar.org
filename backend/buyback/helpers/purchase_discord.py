@@ -13,6 +13,7 @@ from buyback.helpers.purchase_discord_buttons import (
 from buyback.models import BuybackPurchaseOrder, EveBuybackSettings
 from discord.client import DiscordClient
 from discord.forum_threads import ForumThreadMirror
+from discord.forwarding.matching import Event
 
 logger = logging.getLogger(__name__)
 discord = DiscordClient()
@@ -29,7 +30,7 @@ def _close_task():
 
 MIRROR = ForumThreadMirror(
     label="hangar buyback",
-    channel_flag="receive_buyback",
+    event=Event.BUYBACK,
     preferred_tags=frozenset(
         {"open", "purchase-order", "buyback", "order", "new"}
     ),
