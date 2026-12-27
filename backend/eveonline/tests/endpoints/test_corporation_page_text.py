@@ -144,7 +144,11 @@ class CorporationPageTextTestCase(TestCase):
         self.assertEqual("Old headline", self.corporation.introduction)
 
     def test_new_text_over_the_limit_is_refused(self):
-        response = self.call("put", body={"introduction": "x" * 501})
+        self.assertEqual(160, self.call("get").json()["introduction_max"])
+        self.assertEqual(
+            200, self.call("put", body={"introduction": "x" * 160}).status_code
+        )
+        response = self.call("put", body={"introduction": "x" * 161})
         self.assertEqual(400, response.status_code)
         self.assertEqual("too_long", response.json()["detail"])
         self.assertEqual("introduction", response.json()["field"])
@@ -158,6 +162,21 @@ class CorporationPageTextTestCase(TestCase):
         )
         self.assertEqual(200, response.status_code)
         self.assertEqual("New about", response.json()["biography"])
+
+    def test_a_long_headline_with_line_breaks_can_stay(self):
+        headline = "Live fast!\r\n\r\nJoin us. " + "x" * 160
+        self.corporation.introduction = headline
+        self.corporation.save()
+        # A one-line input sends the text back without its line breaks.
+        for sent in (headline, headline.replace("\r\n", "")):
+            response = self.call(
+                "put", body={"introduction": sent, "biography": "New about"}
+            )
+            self.assertEqual(200, response.status_code)
+            self.corporation.refresh_from_db()
+            self.assertEqual(headline, self.corporation.introduction)
+        response = self.call("put", body={"introduction": headline + "y"})
+        self.assertEqual(400, response.status_code)
 
     def test_public_page_shows_the_new_headline(self):
         self.call("put", body={"introduction": "Fly with Rattini"})

@@ -4,6 +4,8 @@ tagline, line for new pilots, headline, About us, Notable participation and How 
 
 from __future__ import annotations
 
+import re
+
 from app.profanity import find_profanity
 from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
@@ -20,13 +22,14 @@ FIELDS = (
 )
 ONE_LINE_FIELDS = ("tagline", "new_pilots_line", "introduction")
 
-# The tagline is a few words and the headline one or two sentences; the rest
-# are Markdown sections.
+# The tagline is a few words, and the headline what fits on the corporation's
+# slide (SLIDE_TEXT_MAX in the site's showcase.ts); the rest are Markdown
+# sections.
 TAGLINE_MAX = EveCorporation._meta.get_field("tagline").max_length
 NEW_PILOTS_LINE_MAX = EveCorporation._meta.get_field(
     "new_pilots_line"
 ).max_length
-INTRODUCTION_MAX = 500
+INTRODUCTION_MAX = 160
 TEXT_MAX = 10000
 
 
@@ -70,6 +73,15 @@ def _limit(field: str) -> int:
     }.get(field, TEXT_MAX)
 
 
+def _same_line(value: str, saved: str) -> bool:
+    """Whether a one-line field came back as it was saved. The form's input
+    drops the line breaks that older text has."""
+    return value in (
+        " ".join(saved.split()),
+        " ".join(re.sub(r"[\r\n]", "", saved).split()),
+    )
+
+
 def save_page_text(corporation: EveCorporation, changes: dict) -> list[str]:
     """Save the given fields (None leaves one alone) and return the names
     of those that changed. Nothing saves if any field is refused: too long
@@ -80,9 +92,11 @@ def save_page_text(corporation: EveCorporation, changes: dict) -> list[str]:
         if value is None:
             continue
         value = value.strip()
+        saved = getattr(corporation, field) or ""
+        changed = value != saved
         if field in ONE_LINE_FIELDS:
             value = " ".join(value.split())
-        changed = value != (getattr(corporation, field) or "")
+            changed = not _same_line(value, saved)
         # Text saved before the limit existed can stay as long as it is.
         if changed and len(value) > _limit(field):
             raise PageTextError("too_long", field)
