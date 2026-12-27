@@ -42,6 +42,7 @@ const MOVED = [
     ['member', '/market/ops/'], ['member', '/market/freight/calculator/'], ['member', '/market/fitting_orders/'],
     ['member', '/ships/doctrines/'], ['member', '/ships/fittings/'], ['member', '/ships/srp/'],
     ['admin', '/alliance/corporations/members/'], ['admin', '/alliance/corporations/applications/'],
+    ['member', '/alliance/tribes/'], ['member', '/alliance/tribes/901/'],
 ]
 for (const width of ['desktop', 'phone'])
     test(`the title of every moved section is in the same place @${width}`, async ({ visit }) => {
