@@ -35,19 +35,14 @@ const SKILLSETS_LIST_PARTIAL_URL = translatePath('/partials/skillsets_list_compo
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
-import FlexInline from '@components/compositions/FlexInline.astro';
-import Flexblock from '@components/compositions/Flexblock.astro';
 
 import SkillsetsList from '@components/blocks/SkillsetsList.astro';
 import Button from '@components/blocks/Button.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import CharacterPicture from '@components/blocks/CharacterPicture.astro';
 
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 
 const skillsets_count = character_skillsets?.skillsets.length ?? 0
 
@@ -61,7 +56,9 @@ const page_title = `${character_skillsets?.character_name ?? ''} ${t('skillsets'
         modal: true,
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="item"
+        title={page_title}
         cover={{
             image: "/images/skillsets-cover.jpg",
             image_990: "/images/skillsets-cover.jpg",
@@ -75,30 +72,16 @@ const page_title = `${character_skillsets?.character_name ?? ''} ${t('skillsets'
             skillsets_count: ${skillsets_count},
         }`}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <CharacterPicture
-                    character_id={character_skillsets?.character_id ?? 0}
-                    character_name={character_skillsets?.character_name ?? ''}
-                    x_character_id="character_id"
-                    x_character_name="character_id"
-                />
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        <span x-text="character_name" /> {page_title}
-                    </PageTitle>
-                    <small x-text={`\`\${skillsets_count} \${skillsets_count != 1 ? '${t('skillsets').toLowerCase()}' : '${t('skillset').toLowerCase()}'} ${t('in_progress').toLowerCase()}\``}>
-                        {skillsets_count} {skillsets_count != 1 ? t('skillsets').toLowerCase() : t('skillset').toLowerCase()} {t('in_progress').toLowerCase()}
-                    </small>
-                </Flexblock>
-            </FlexInline>
-            <PageActions>
-                <Button href={translatePath(`/character/assets?character_id=${character_id}`)}>
-                    <MagnifierIcon slot="icon" />
-                    {t('view_assets')}
-                </Button>
-            </PageActions>
-        </FlexInline>
+        <CharacterPicture
+            slot="media"
+            character_id={character_skillsets?.character_id ?? 0}
+            character_name={character_skillsets?.character_name ?? ''}
+            size={32}
+        />
+        <span slot="count" x-text={`\`\${skillsets_count} \${skillsets_count != 1 ? '${t('skillsets').toLowerCase()}' : '${t('skillset').toLowerCase()}'} ${t('in_progress').toLowerCase()}\``}>
+            {skillsets_count} {skillsets_count != 1 ? t('skillsets').toLowerCase() : t('skillset').toLowerCase()} {t('in_progress').toLowerCase()}
+        </span>
+        <Button slot="secondary" size="sm" href={translatePath(`/character/assets?character_id=${character_id}`)}>{t('view_assets')}</Button>
 
         {get_character_skillsets_error ?
             <ErrorRefetch
@@ -117,5 +100,5 @@ const page_title = `${character_skillsets?.character_name ?? ''} ${t('skillsets'
                 }}
             />
         }
-    </PageDefault>
+    </PageLayout>
 </Viewport>

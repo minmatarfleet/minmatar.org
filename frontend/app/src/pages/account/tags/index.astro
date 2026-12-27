@@ -31,15 +31,16 @@ const page_title = t('account.tags.page_title')
 
 import Viewport from '@layouts/Viewport.astro'
 
-import PageWide from '@components/page/PageWide.astro'
-import PageHeading from '@components/page/PageHeading.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 
 import CharacterRolesGrid from '@components/blocks/CharacterRolesGrid.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 ---
 
 <Viewport title={page_title}>
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={page_title}
         cover={{
             image: '/images/account-cover.jpg',
             image_990: '/images/account-cover-990.jpg',
@@ -47,16 +48,13 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
             overlay: true,
         }}
     >
-        <PageHeading slot="header" title={page_title}>
-            <small
-                slot="help"
-                role="status"
-                x-data={`{ saved: false, timer: null }`}
-                x-on:character-roles-saved.window="saved = true; clearTimeout(timer); timer = setTimeout(() => saved = false, 3000)"
-                x-text={`saved ? ${JSON.stringify(t('account.tags.saved'))} : ''`}
-            />
-        </PageHeading>
-
+        <small
+            slot="help"
+            role="status"
+            x-data={`{ saved: false, timer: null }`}
+            x-on:character-roles-saved.window="saved = true; clearTimeout(timer); timer = setTimeout(() => saved = false, 3000)"
+            x-text={`saved ? ${JSON.stringify(t('account.tags.saved'))} : ''`}
+        />
         {fetch_error
             ? <ErrorRefetch args={{
                 partial: translatePath(`/partials/character_roles_component${open_character ? `?character_id=${open_character}` : ''}`),
@@ -65,5 +63,5 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
             }} />
             : <CharacterRolesGrid characters={characters} tags={tags} open_character={open_character} />
         }
-    </PageWide>
+    </PageLayout>
 </Viewport>

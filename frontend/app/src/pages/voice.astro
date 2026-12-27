@@ -32,10 +32,8 @@ const sign_in_steps: VoiceProgressStep[] = [
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-import PageShare from '@components/page/PageShare.astro'
-import PageLanding from '@components/page/PageLanding.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import FluidFixed from '@components/compositions/FluidFixed.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import Button from '@components/blocks/Button.astro'
@@ -46,9 +44,10 @@ import VoiceProgress from '@components/blocks/VoiceProgress.astro'
 ---
 
 <Viewport title={page_title} meta_description={t('voice.meta_description')}>
-<PageLanding
+<PageLayout
+    layout="item"
+    title={page_title}
     lang={lang}
-    wide={true}
     cover={{
         image: '/images/fleets-cover.jpg',
         image_990: '/images/fleets-cover-900.jpg',
@@ -56,7 +55,7 @@ import VoiceProgress from '@components/blocks/VoiceProgress.astro'
         align: 'right',
     }}
 >
-    <VoiceBackdrop slot="cover" />
+    <VoiceBackdrop class="[ fixed! ]" />
 
     <FluidFixed
         class:list={['[ voice-page ]', { 'voice-page--flow': session }]}
@@ -65,18 +64,6 @@ import VoiceProgress from '@components/blocks/VoiceProgress.astro'
         breakpoint={layout_breakpoint}
     >
         <Flexblock gap="var(--space-xl)">
-            <Flexblock gap="var(--space-s)">
-                <FlexInline gap="var(--space-xs)">
-                    <img class="[ voice-mark ]" src="/images/fleet-logo-square.svg" alt="" width="36" height="36" />
-                    <span class="[ voice-brand ]">{t('voice.brand')}</span>
-                </FlexInline>
-                <FlexInline gap="var(--space-xs)" class="[ flex-nowrap! items-start! ]">
-                    <h1 class="[ voice-title ]">{page_title}</h1>
-                    <PageShare />
-                </FlexInline>
-                <p class="[ voice-lead ]">{returning ? t('voice.welcome_back') : t('voice.lead')}</p>
-            </Flexblock>
-
             {login_failed &&
                 <p class="[ voice-error ]" role="alert">{t('voice.login.failed')}</p>
             }
@@ -119,15 +106,12 @@ import VoiceProgress from '@components/blocks/VoiceProgress.astro'
             </ComponentBlock>
         }
     </FluidFixed>
-</PageLanding>
+</PageLayout>
 </Viewport>
 
 <style lang="scss">
     :global(.voice-page) {
-        align-items: center;
-        max-width: var(--max-col-width);
-        margin-inline: auto;
-        padding-block-end: var(--space-3xl);
+        align-items: start;
 
         :global(.voice-panel) {
             position: relative;
@@ -137,33 +121,6 @@ import VoiceProgress from '@components/blocks/VoiceProgress.astro'
 
     :global(.voice-page.voice-page--flow) {
         max-width: var(--max-text-width);
-    }
-
-    .voice-mark {
-        display: block;
-        width: var(--space-l);
-        height: var(--space-l);
-    }
-
-    .voice-brand {
-        font-family: var(--heading-font);
-        font-size: var(--step--1);
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        color: var(--faded);
-    }
-
-    .voice-title {
-        margin: 0;
-        max-width: 5ch;
-        font-size: clamp(var(--step-5), 10vw, calc(var(--step-5) * 1.75));
-        line-height: 0.88;
-        color: var(--highlight);
-    }
-
-    .voice-lead {
-        font-size: var(--step-1);
-        color: var(--foreground);
     }
 
     .voice-error {

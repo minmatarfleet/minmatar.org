@@ -61,8 +61,10 @@ for (const width of ['desktop', 'phone']) {
         for (const path of ['/learning/fleet-roles/', '/learning/skillplans/', '/learning/mentors/']) {
             await page.goto(new URL(path, page.url()).href)
             await settled(page)
-            // Four tabs and the gear, with nothing in a More menu.
-            assert.equal(await tabs(page).locator('.section-tab').filter({ visible: true }).count(), 5, path)
+            await tabs(page).getByRole('link', { name: 'Mentor settings' }).waitFor()
+            // On a phone the tabs that don't fit are in the More menu; the gear and Mentors never are.
+            if (width === 'desktop')
+                assert.equal(await tabs(page).locator('.section-tab').filter({ visible: true }).count(), 5, path)
         }
         await tabs(page).getByRole('link', { name: 'Mentor settings' }).click()
         await page.waitForURL(/\/learning\/mentors\/settings\/$/)

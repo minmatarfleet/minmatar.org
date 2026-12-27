@@ -70,6 +70,13 @@ export function fleets_hub_tabs(t: Translate, translatePath: TranslatePath, can_
     ]
 }
 
+export function legal_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'privacy', label: t('legal.privacy'), href: translatePath('/legal/privacy/') },
+        { id: 'terms', label: t('legal.terms'), href: translatePath('/legal/terms/') },
+    ]
+}
+
 export function posts_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
         { id: 'posts', label: t('page_tabs.posts'), href: translatePath('/posts/') },

@@ -66,7 +66,6 @@ import Textarea from '@components/blocks/Textarea.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Grid from '@components/compositions/Grid.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
-import LearningTabs from '@components/blocks/LearningTabs.astro'
 import MentorCard from '@components/blocks/mentors/MentorCard.astro'
 import MentorClassRow from '@components/blocks/mentors/MentorClassRow.astro'
 import MentorCalendarMenu from '@components/blocks/mentors/MentorCalendarMenu.astro'
@@ -200,7 +199,10 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
     </div>
 }
 
-{refresh && home && <LearningTabs active="mentors" me={home} oob={true} />}
+{/* The count on the page's Mentors tab, and on its copy in the More menu. */}
+{refresh && home?.is_mentor &&
+    <span hx-swap-oob={`${home.open_asks ? 'innerHTML' : 'delete'}:.page-heading__tabs [data-tab=mentors] .section-tab__meta`}>{home.open_asks || ''}</span>
+}
 
 <style lang="scss">
     .mentors-page {
