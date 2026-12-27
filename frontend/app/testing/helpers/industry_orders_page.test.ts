@@ -5,7 +5,7 @@ vi.mock('@helpers/fetching/industry', () => ({ fetch_orders_by_locations }))
 
 import { load_industry_orders_page } from '@helpers/fetching/industry_orders_page'
 
-beforeEach(() => fetch_orders_by_locations.mockReset())
+beforeEach(() => { fetch_orders_by_locations.mockReset() })
 
 test('the orders pages ask for the orders once, open or past', async () => {
     fetch_orders_by_locations.mockResolvedValue([{ location_name: 'Amamake' }])
