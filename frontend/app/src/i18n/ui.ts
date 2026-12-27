@@ -3619,15 +3619,6 @@ export const ui = {
         'industry.orders.contract.leading_text': 'Pick your items at the station below, right click and create the contract.',
         'industry.orders.contract.meta_description': 'Delivery contract for industry orders.',
 
-        'industry.orders.summary.page_title': 'Order summary',
-        'industry.orders.summary.leading_text':
-            'See expected profit for industry orders from each order’s stored build-cost and ask-price breakdown. Change dates or which orders to include.',
-        'industry.orders.summary.meta_title': 'Order summary | {site}',
-        'industry.orders.summary.meta_description':
-            'Order summary for Minmatar Fleet industry orders: stored build cost and ask revenue, with filters for needed-by date and included orders.',
-        'page_finder.orders.summary.description':
-            'Order summary with build cost, ask revenue, and filters for dates and included orders.',
-
         'industry.orders.detail.page_title': 'Order #{code}',
         'industry.orders.detail.meta_title': 'Order #{code} | {site}',
         'industry.orders.detail.meta_description':
@@ -9740,7 +9731,6 @@ export const ui = {
         'industry.orders.history.empty_hint': 'Sneak checked the box.',
         'industry.orders.history.empty_action': 'See open orders',
         'page_tabs.orders': 'Orders',
-        'page_tabs.summary': 'Summary',
         'page_tabs.history': 'History',
         'page_tabs.calculator': 'Calculator',
         'page_tabs.ships': 'Ships',
