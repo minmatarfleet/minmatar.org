@@ -114,6 +114,30 @@ def label_of_key(key: str) -> str:
 # Asking ------------------------------------------------------------------
 
 
+def _usually_right_away(tool, verb: str) -> bool:
+    """Whether it only waits because of manage_hub.assistant_safety: its
+    plan wasn't written for the approval page."""
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
+    from . import rules
+
+    return verb in tool.actions and (
+        tool.actions[verb].mode == rules.RIGHT_AWAY
+    )
+
+
+def _asked_for(tool, verb: str, plan) -> str:
+    """What the approver reads as the new value. A right-away plan may count
+    or shorten a text, so everything else the assistant sent follows it."""
+    if not _usually_right_away(tool, verb):
+        return plan.after
+    sent = [
+        f"{name.replace('_', ' ').capitalize()}: {value}"
+        for name, value in plan.args.items()
+        if name != tool.verb and str(value) not in plan.after
+    ]
+    return "\n".join([plan.after, *sent])
+
+
 def check_room(user, tool, verb: str, plan) -> None:
     """Refuse what couldn't be filed or approved."""
     drafts.check_requests_waiting(user, screen_of(tool))
@@ -124,7 +148,11 @@ def check_room(user, tool, verb: str, plan) -> None:
     )
     if plan.approver == THE_PILOT:
         same = same.filter(request__asked_by=user)
-    taken = same.values_list("request_id", flat=True).first()
+        if _usually_right_away(tool, verb):
+            # "A new fleet" names every one: only the same ask is a repeat.
+            wanted = _asked_for(tool, verb, plan)
+            same = [row for row in same if row.new == wanted]
+    taken = next((row.request_id for row in same), None)
     if taken:
         raise RuleRefused(
             REQUESTS_WAITING,
@@ -184,7 +212,7 @@ def file(tool, change: AgentChange, plan, principal, reason, answers) -> dict:
             title=plan.target[:255],
             field="",
             old=plan.before,
-            new=plan.after,
+            new=_asked_for(tool, change.action, plan),
             why={"reason": reason, "answers": answers},
         )
         if plan.approver != THE_PILOT:
@@ -212,7 +240,7 @@ def file(tool, change: AgentChange, plan, principal, reason, answers) -> dict:
 
 
 def _again(user, row: AssistantRequestChange):
-    """(the preview, its plan worked out now as this person)."""
+    """(its tool, the preview, its plan worked out now as this person)."""
     # Imported here: both import this module.
     # pylint: disable=import-outside-toplevel,cyclic-import
     from . import rules
@@ -234,13 +262,13 @@ def _again(user, row: AssistantRequestChange):
             f"This was asked for {row.title}, and what was typed now means "
             f"{plan.target}. Turn this down and ask again."
         )
-    return change, plan
+    return tool, change, plan
 
 
 def value_now(user, row: AssistantRequestChange) -> str:
     """What is saved now, for the page. ActionRefused: it can't be done."""
     try:
-        return _again(user, row)[1].before
+        return _again(user, row)[2].before
     except (*NOES, RequestRefused) as error:
         raise ActionRefused(_words(error)) from error
 
@@ -249,7 +277,7 @@ def checked(user, row: AssistantRequestChange, seen: str):
     """The change, ready to save. Refuses when anything moved since the page
     showed it."""
     try:
-        change, plan = _again(user, row)
+        tool, change, plan = _again(user, row)
     except NOES as error:
         raise RequestRefused(
             f"{row.title} can't be done: {_words(error)} Nothing was saved."
@@ -259,7 +287,9 @@ def checked(user, row: AssistantRequestChange, seen: str):
             f"{row.title} changed while you were looking. Nothing was "
             "saved: check what it is now and approve again."
         )
-    if plan.after != row.new:
+    # A right-away plan's words may have today's date or a count in them, which
+    # move on their own. The pilot's own ask is the arguments, and they don't.
+    if plan.after != row.new and not _usually_right_away(tool, change.action):
         raise RequestRefused(
             f"{row.title} would now be: {plan.after}. That isn't what was "
             "asked for, so nothing was saved. Turn this down and ask again."

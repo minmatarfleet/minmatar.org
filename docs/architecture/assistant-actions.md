@@ -185,13 +185,14 @@ add an approval.
 | Automatic stop | Three changes to one action are undone under Admin, Changes within a day | The action is set to Needs approval for everyone, and every superuser gets a message |
 
 - **Who approves.** An action in `ACTIONS` goes to its approver, on a draft. Any other goes to the pilot who asked, on the approval
-  page: it may be their own sign-up or setting, which only they can save, and they have the same right on the site.
+  page: it may be their own sign-up or setting, which only they can save, and they have the same right on the site. The page shows
+  everything the assistant sent, because a right-away plan may only count or shorten a text.
 - **Only a no counts.** Turning down your own request, withdrawing one, letting it expire and leaving out part of it don't. Neither do
   doctrine and fitting proposals, which have a review of their own.
 - **Changes that aren't a `ChangeTool`** can't wait, so `set_fitting_tags` and `review_change_request` are refused while trust is being
   earned, and the pilot does it on the site.
 - **Undone changes** are counted by `AuditEntry.assistant_action`, the key of what an assistant did right away. A change a person
-  approved has none. Undoing three items of one call counts as three.
+  approved has none, and what has no Undo there (fleets, timers, tasks, a fit's tags) is never counted. Undoing three items of one call counts as three.
 - A stopped action without a switch gets one under Admin, Site, Assistants. A superuser turns it back there, or with Undo, and what
   was undone before that no longer counts. The change log says "Automatic stop" made the change.
 - A superuser's admin tools (Discord, ESI, Reddit) are outside both rules, as they are outside this page.

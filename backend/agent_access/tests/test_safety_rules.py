@@ -3,12 +3,14 @@ make a pilot's assistant ask for everything, and three undone changes make
 an action need approval."""
 
 from datetime import timedelta
+from unittest import mock
 
 from django.contrib.auth.models import User
 from django.utils import timezone
 
 from agent_access import one_offs, pilot, rules
 from agent_access.models import AgentArea, AgentChange
+from agent_access.tests.test_change_tools import ChangeCase
 from agent_access.tests.test_market_tools import (
     TOOL as TRACKING,
     TrackingCase,
@@ -25,6 +27,7 @@ from manage_hub.models import AssistantActionMode, AssistantRequest
 from manage_hub.screens import SCREENS
 from market.models import EveMarketContractExpectation
 from notifications.models import NotificationDelivery
+from taskboard.models import TaskComment
 
 State = AssistantRequest.State
 TRACKS = "one_off.change_market_tracking.contracts"
@@ -124,6 +127,17 @@ class TrustTestCase(OneOffCase):
         self.assertEqual(200, self.answer(request, self.pilot).status_code)
         self.assertEqual("Hello", self.board["text"])
 
+    def test_the_pilot_reads_all_the_assistant_sent(self):
+        turned_down(self.pilot, 1, 2, 3)
+        self.ask("now", "Hello", details="Ping the whole team")
+        row = AssistantRequest.objects.latest("id").changes.get()
+        self.assertEqual("Hello\nDetails: Ping the whole team", row.new)
+        # Another about the same thing isn't a repeat; the same one is.
+        _, error = self.ask("now", "Hello", details="Ping the leads")
+        self.assertIsNone(error)
+        _, error = self.ask("now", "Hello", details="Ping the leads")
+        self.assertIn("Refused: requests waiting.", error)
+
     def test_who_decides_on_the_rest_stays_the_same(self):
         turned_down(self.pilot, 1, 2, 3)
         self.superuser()
@@ -153,6 +167,46 @@ class TrustTestCase(OneOffCase):
                 then["tools"]["say"]["now"]["approved_by"],
             ),
         )
+
+
+class OwnThingsTestCase(ChangeCase):
+    """Real right-away tools, approved by the pilot on the site."""
+
+    def file(self, tool, **args):
+        preview = self.preview(tool, **args)
+        data, result = self.result(tool, **args, **self.confirmed(preview))
+        self.assertFalse(result["isError"], result)
+        return data["request"]
+
+    def approve(self, request):
+        page = f"/api/manage/requests/{request}"
+        [change] = self.client.get(page, **auth_headers(self.pilot)).json()[
+            "changes"
+        ]
+        return self.client.post(
+            f"{page}/approve",
+            {"changes": [{"id": change["id"], "now": change["now"]}]},
+            content_type="application/json",
+            **auth_headers(self.pilot),
+        )
+
+    def test_a_comment_is_read_whole_and_a_date_may_move(self):
+        turned_down(self.pilot, 1, 2, 3)
+        task = self.task()
+        about = {"task_id": task.pk}
+        comment = self.file(
+            "act_on_task", action="comment", text="Moving on Friday", **about
+        )
+        row = AssistantRequest.objects.get(pk=comment).changes.get()
+        self.assertIn("Moving on Friday", row.new)
+        later = self.file("act_on_task", action="later", **about)
+
+        tomorrow = timezone.now() + timedelta(days=1)
+        with mock.patch("django.utils.timezone.now", return_value=tomorrow):
+            for request in (later, comment):
+                response = self.approve(request)
+                self.assertEqual(200, response.status_code, response.content)
+        self.assertEqual("Moving on Friday", TaskComment.objects.get().body)
 
 
 class SettingTrustTestCase(SettingCase):
