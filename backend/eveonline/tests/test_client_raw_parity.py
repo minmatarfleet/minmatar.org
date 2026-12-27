@@ -390,67 +390,6 @@ class CompatRouteParityTest(_Base):
         self.assertEqual(response.response_code, SUCCESS)
         self.assertIsNone(response.data)
 
-    def test_project_cursor_walk(self):
-        path = f"/corporations/{CORP}/projects"
-        first = make_response(
-            200, {"projects": [{"id": "a"}], "cursor": {"before": "c1"}}
-        )
-        second = make_response(
-            200, {"projects": [{"id": "b"}], "cursor": {"before": "c2"}}
-        )
-        third = make_response(200, {"projects": [], "cursor": {}})
-        responses = iter([first, second, third])
-
-        # Same path each page, distinguished by the before cursor.
-        original = self.fake.handle
-
-        def handle(prepared):
-            self.fake.routes[("GET", path, None)] = next(responses)
-            return original(prepared)
-
-        self.fake.handle = handle
-        response = EsiClient(CHAR).get_corporation_projects(CORP)
-        self.assertEqual(response.data, [{"id": "a"}, {"id": "b"}])
-        self.assertEqual(
-            [c["query"] for c in self.fake.calls],
-            [
-                {"state": "All", "limit": "100"},
-                {"state": "All", "limit": "100", "before": "c1"},
-                {"state": "All", "limit": "100", "before": "c2"},
-            ],
-        )
-        for c in self.fake.calls:
-            self.assertEqual(
-                c["headers"]["X-Compatibility-Date"], "2026-06-09"
-            )
-            # ESI answers 404 for project routes under /latest.
-            self.assertEqual(
-                c["url"],
-                f"https://esi.evetech.net/corporations/{CORP}/projects",
-            )
-
-    def test_project_detail(self):
-        path = f"/corporations/{CORP}/projects/p1"
-        self.fake.add("GET", path, make_response(200, {"id": "p1"}))
-        response = EsiClient(CHAR).get_corporation_project(CORP, "p1")
-        self.assertEqual(response.data, {"id": "p1"})
-        self.assertEqual(
-            self.fake.calls[0]["url"], f"https://esi.evetech.net{path}"
-        )
-
-    def test_project_contributors(self):
-        path = f"/corporations/{CORP}/projects/p1/contributors"
-        self.fake.add(
-            "GET", path, make_response(200, {"contributors": [{"id": 1}]})
-        )
-        response = EsiClient(CHAR).get_corporation_project_contributors(
-            CORP, "p1"
-        )
-        self.assertEqual(response.data, [{"id": 1}])
-        self.assertEqual(
-            self.fake.calls[0]["url"], f"https://esi.evetech.net{path}"
-        )
-
 
 class RegionOrdersParityTest(_Base):
     def test_yields_each_page(self):

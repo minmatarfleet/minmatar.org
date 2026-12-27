@@ -9,7 +9,9 @@ export const QUIZ_PATH = '/alliance/corporations/quiz/'
 export const QUIZ_RESULT_PATH = `${QUIZ_PATH}result/`
 
 export const QUIZ_ACTIVITIES = ['small_gangs', 'big_fleets', 'black_ops', 'capitals', 'mining', 'everything'] as const
-export const QUIZ_TIMES = ['daytime', 'evenings', 'late_nights', 'weekends'] as const
+/** Pilots pick any of these times, on weekdays and on weekends apart. */
+export const QUIZ_TIMES = ['mornings', 'afternoons', 'evenings', 'late_nights'] as const
+export const QUIZ_DAYS = ['weekday', 'weekend'] as const
 export const QUIZ_EXPERIENCES = ['new_to_eve', 'new_to_pvp', 'experienced'] as const
 /** What an experienced pilot brings; nobody else is asked. */
 export const QUIZ_CHARACTERS = ['main', 'alts', 'capital_alts'] as const
@@ -18,11 +20,13 @@ export const QUIZ_SIZES = ['small', 'big', 'either'] as const
 export const QUIZ_QUESTIONS = ['activity', 'when', 'experience', 'characters', 'size'] as const
 
 export type QuizTime = typeof QUIZ_TIMES[number]
-export type QuizRegion = 'US' | 'EU' | 'AU'
+export type QuizPick = `${typeof QUIZ_DAYS[number]}_${QuizTime}`
+
+const QUIZ_PICKS = QUIZ_TIMES.flatMap((time) => QUIZ_DAYS.map((days): QuizPick => `${days}_${time}`))
 
 export interface QuizAnswers {
     activity:   typeof QUIZ_ACTIVITIES[number]
-    when:       QuizTime
+    when:       QuizPick[]
     experience: typeof QUIZ_EXPERIENCES[number]
     size:       typeof QUIZ_SIZES[number]
     /** Null when they weren't asked. */
@@ -31,49 +35,54 @@ export interface QuizAnswers {
     offset:     number
 }
 
-/** The hours each answer means, on the pilot's own clock; weekends are days. */
-export const QUIZ_HOURS: Record<Exclude<QuizTime, 'weekends'>, { from: number, to: number }> = {
-    daytime: { from: 9, to: 17 },
+/** The hours each time means, on the pilot's own clock: the whole day, with no gaps. */
+export const QUIZ_HOURS: Record<QuizTime, { from: number, to: number }> = {
+    mornings: { from: 6, to: 12 },
+    afternoons: { from: 12, to: 18 },
     evenings: { from: 18, to: 23 },
-    late_nights: { from: 23, to: 4 },
+    late_nights: { from: 23, to: 6 },
 }
 
-/** Whether an hour of the day is inside a window that may pass midnight. */
-export function in_hours(hour: number, { from, to }: { from: number, to: number }): boolean {
-    return from < to ? hour >= from && hour < to : hour >= from || hour < to
-}
-
-// The middle of the hours meant, on the pilot's clock. A weekend's fleets are in its evenings.
-const MIDDLE: Record<QuizTime, number> = { daytime: 13, evenings: 20.5, late_nights: 1.5, weekends: 20.5 }
-// The middle of each region's evening (18:00 to 23:00 in New York, Berlin and Sydney) in EVE time.
-const REGION_MIDDLE: Record<QuizRegion, number> = { US: 1.5, EU: 19.5, AU: 9.5 }
-
-/** The region whose evening is closest to when the pilot plays. */
-export function quiz_region(when: QuizTime, offset: number): QuizRegion {
-    const played = MIDDLE[when] - offset / 60
-    const hours_from = (middle: number) => {
-        const apart = (((played - middle) % 24) + 24) % 24
-        return Math.min(apart, 24 - apart)
-    }
-    return (Object.keys(REGION_MIDDLE) as QuizRegion[])
-        .reduce((closest, region) => hours_from(REGION_MIDDLE[region]) < hours_from(REGION_MIDDLE[closest]) ? region : closest)
+/** A time's hours in both styles of clock; the browser knows which one the pilot uses. */
+export function quiz_hours_text(t: Translate, time: QuizTime): { h12: string, h24: string } {
+    const h12 = (hour: number) => hour === 12 ? t('corporations.quiz.noon') : `${hour % 12} ${hour < 12 ? 'AM' : 'PM'}`
+    const h24 = (hour: number) => `${String(hour).padStart(2, '0')}:00`
+    const text = (clock: (hour: number) => string) => t('corporations.quiz.hours')
+        .replace('~FROM', clock(QUIZ_HOURS[time].from))
+        .replace('~TO', clock(QUIZ_HOURS[time].to))
+    return { h12: text(h12), h24: text(h24) }
 }
 
 const one_of = <T extends string>(values: readonly T[], value: string | null): T | null =>
     values.find((known) => known === value) ?? null
+
+// Results shared before pilots could pick several times have one of these.
+const OLD_TIMES: Record<string, QuizPick[]> = {
+    daytime: ['weekday_mornings', 'weekend_mornings', 'weekday_afternoons', 'weekend_afternoons'],
+    evenings: ['weekday_evenings', 'weekend_evenings'],
+    late_nights: ['weekday_late_nights', 'weekend_late_nights'],
+    weekends: ['weekend_mornings', 'weekend_afternoons', 'weekend_evenings', 'weekend_late_nights'],
+}
+
+/** The times in an address, with commas between; unknown ones are left out. */
+function quiz_picks(value: string | null): QuizPick[] {
+    const picked = (value ?? '').split(',')
+    const old = picked.flatMap((time) => Object.hasOwn(OLD_TIMES, time) ? OLD_TIMES[time] : [])
+    return QUIZ_PICKS.filter((pick) => picked.includes(pick) || old.includes(pick))
+}
 
 const MAX_OFFSET = 14 * 60
 
 /** The answers in the result's address, or null when one is missing or unknown. */
 export function quiz_answers(params: URLSearchParams): QuizAnswers | null {
     const activity = one_of(QUIZ_ACTIVITIES, params.get('activity'))
-    const when = one_of(QUIZ_TIMES, params.get('when'))
+    const when = quiz_picks(params.get('when'))
     const experience = one_of(QUIZ_EXPERIENCES, params.get('experience'))
     const size = one_of(QUIZ_SIZES, params.get('size'))
     const offset = Number(params.get('offset') ?? 0)
-    if (!activity || !when || !experience || !size) return null
+    if (!activity || when.length === 0 || !experience || !size) return null
     const characters = experience === 'experienced' ? one_of(QUIZ_CHARACTERS, params.get('characters')) : null
-    return { activity, when, experience, characters, size, offset: Math.abs(offset) <= MAX_OFFSET ? offset : 0 }
+    return { activity, when, experience, characters, size, offset: Number.isInteger(offset) && Math.abs(offset) <= MAX_OFFSET ? offset : 0 }
 }
 
 /** The code of the recruitment link the pilot came through (/go/<code>/quiz), if any. */
@@ -118,22 +127,21 @@ const count = (t: Translate, key: UiKey, value: number) => t(key).replace('~COUN
 const need_text = (t: Translate, texts: Record<QuizNeed['kind'], UiKey>, need: QuizNeed) =>
     t(texts[need.kind]).replace('~AMOUNT', `${(need.amount ?? 0) / 1_000_000}M`)
 
-/** Evenings and weekends are the pilot's own region's; the middle of a day or a night is somebody else's evening. */
-const names_region = (when: QuizTime) => when === 'evenings' || when === 'weekends'
-
-function when_label(t: Translate, { when, offset }: QuizAnswers): string {
-    return names_region(when)
-        ? t(`corporations.quiz.region_${when as 'evenings' | 'weekends'}`).replace('~REGION', quiz_region(when, offset))
-        : t(`corporations.quiz.${when}`)
-}
+type QuizRegion = NonNullable<QuizOther['region']>
 
 const region_pilots = (t: Translate, pilots: number, region: QuizRegion) => pilots > 0
     ? count(t, pilots === 1 ? 'corporations.quiz.region_pilot' : 'corporations.quiz.region_pilots', pilots).replace('~REGION', region)
     : `${region}TZ`
 
+/** The share of its kills when the pilot plays or, with too few kills to say, the timezones it lists. */
+function when_detail(t: Translate, lang: string, { when_kills, region, region_pilots: pilots, regions }: QuizMatch['corporation']): string {
+    if (when_kills !== null) return count(t, 'corporations.quiz.kills_share', when_kills)
+    if (region && pilots > 0) return region_pilots(t, pilots, region)
+    return semantic_list(lang, regions.map((name) => `${name}TZ`))
+}
+
 /** A line for each answer that says something about the corporation: a miss is shown, never hidden. */
 export function quiz_lines(t: Translate, lang: string, answers: QuizAnswers, corporation: QuizMatch['corporation']): QuizLine[] {
-    const region = quiz_region(answers.when, answers.offset)
     const lines: QuizLine[] = []
 
     if (answers.activity !== 'everything') {
@@ -147,11 +155,9 @@ export function quiz_lines(t: Translate, lang: string, answers: QuizAnswers, cor
     }
 
     lines.push({
-        fits: corporation.fits_region,
-        label: when_label(t, answers),
-        detail: corporation.fits_region && corporation.region_pilots > 0
-            ? region_pilots(t, corporation.region_pilots, region)
-            : semantic_list(lang, corporation.regions.map((name) => `${name}TZ`)),
+        fits: corporation.fits_when,
+        label: t('corporations.quiz.when_you_play'),
+        detail: when_detail(t, lang, corporation),
     })
 
     if (answers.experience !== 'experienced') {
@@ -190,15 +196,17 @@ export function quiz_lines(t: Translate, lang: string, answers: QuizAnswers, cor
     return lines
 }
 
-/** Why another corporation is worth a look, and who plays when the pilot does. */
-export function quiz_other_text(t: Translate, answers: QuizAnswers, other: QuizOther): { reason: string, pilots: string } {
-    const region = quiz_region(answers.when, answers.offset)
+/** Why another corporation is worth a look, and how much it flies when the pilot plays. */
+export function quiz_other_text(t: Translate, other: QuizOther): { reason: string, when: string } {
     const reasons = {
         need: () => other.need ? need_text(t, ONCE, other.need) : t('corporations.quiz.also_fits'),
         after_academy: () => t('corporations.quiz.after_academy'),
         also_fits: () => t('corporations.quiz.also_fits'),
-        region: () => t(answers.when === 'weekends' ? 'corporations.quiz.flies_on' : 'corporations.quiz.flies_in')
-            .replace('~WHEN', names_region(answers.when) ? when_label(t, answers) : `${region}TZ`),
+        when: () => t('corporations.quiz.flies_when'),
     }
-    return { reason: reasons[other.reason](), pilots: region_pilots(t, other.region_pilots, region) }
+    const listed = other.region ? region_pilots(t, other.region_pilots, other.region) : ''
+    return {
+        reason: reasons[other.reason](),
+        when: other.when_kills === null ? listed : count(t, 'corporations.quiz.kills_when', other.when_kills),
+    }
 }

@@ -31,7 +31,6 @@ GROUP_LIMITS = {
     "killmail": 3600,
     "factional-warfare": 150,
     "fleet": 1800,
-    "corp-project": 600,
     # Regions' public market orders (client.get_region_market_orders_pages).
     "market-order": 12000,
     # No published bucket; bounded by the app-wide error limit only.

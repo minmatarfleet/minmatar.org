@@ -9,12 +9,15 @@ from django.utils import timezone
 from eveonline.models import EveCorporation
 from recruitment.link_results import outreach_for_code
 from recruitment.models import QuizResult
+from recruitment.quiz_times import WHEN_CHOICES, regions_played
 from recruitment.scout_links import hash_visitor, is_bot
 
 
 def record_quiz_result(
     *,
     answers: dict,
+    when: list[str],
+    offset: int,
     corporation_id: int | None,
     code: str,
     client_ip: str,
@@ -24,6 +27,8 @@ def record_quiz_result(
     the same result again within a day keeps the first one."""
     result = {
         **answers,
+        "when": ",".join(choice for choice in WHEN_CHOICES if choice in when),
+        "region": ",".join(regions_played(tuple(when), offset)),
         "outreach": outreach_for_code(code),
         "corporation": EveCorporation.objects.filter(
             corporation_id=corporation_id

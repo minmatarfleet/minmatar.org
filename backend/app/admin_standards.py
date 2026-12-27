@@ -80,7 +80,6 @@ ESI_MIRROR_MODELS = _labels(
     "eveonline.EveCorporationContract",
     "eveonline.EveCorporationIndustryJob",
     "eveonline.EveCorporationWalletJournalEntry",
-    "eveonline.EveCorporationProject",
     "eveonline.EveCorporationBlueprint",
     # Raw market data
     "market.EveMarketItemOrder",

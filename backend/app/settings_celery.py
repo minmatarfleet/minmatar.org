@@ -258,13 +258,6 @@ CELERYBEAT_CORPORATIONS = [
         },
     ),
     (
-        "[Corporations] Sync corporation projects",
-        {
-            "task": "eveonline.tasks.corporations.sync_corporations_projects",
-            "schedule": crontab(minute="5,35"),
-        },
-    ),
-    (
         "[Corporations] Check Discord invites",
         {
             "task": "eveonline.tasks.corporations.check_corporation_discord_invites",

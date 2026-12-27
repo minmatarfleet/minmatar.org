@@ -1,5 +1,5 @@
 import json
-from datetime import timedelta
+from datetime import date, timedelta
 from unittest.mock import patch
 
 import factory
@@ -39,7 +39,8 @@ from taskboard.rules import RULES
 
 CORP = 98726134
 OTHER_CORP = 98647659
-PROJECTS = "esi-corporations.read_projects.v1"
+# Stands in for a Director scope added after tokens were granted.
+MEDALS = "esi-corporations.read_medals.v1"
 STRUCTURE_SEARCH = "esi-search.search_structures.v1"
 DECEMBER = {
     "esi-wallet.read_character_wallet.v1",
@@ -89,6 +90,17 @@ def pilot(name, main_id, corporation_id=CORP, **fields):
     main = character(main_id, name, user, corporation_id, **fields)
     EvePlayer.objects.create(user=user, primary_character=main, nickname=name)
     return user, main
+
+
+def require_medals():
+    """A Director scope added after tokens were granted, asked for."""
+    return ScopeRollout.objects.create(
+        scope=MEDALS,
+        scope_group="Director",
+        label="corporation medals",
+        added_on=date(2026, 12, 1),
+        mode=ScopeRollout.MODE_REQUIRE,
+    )
 
 
 class NeedsReaddTestCase(TestCase):
@@ -268,7 +280,7 @@ class ScopeRolloutTestCase(TestCase):
     def test_director_scopes_stay_a_corporation_task(self):
         self.main.esi_token_level = "Director"
         self.main.token = token_with(
-            1001, UP_TO_DATE | (set(DIRECTOR_SCOPES) - {PROJECTS})
+            1001, UP_TO_DATE | (set(DIRECTOR_SCOPES) - {MEDALS})
         )
         self.main.save()
         self.assertIsNone(self._task())
@@ -307,12 +319,13 @@ class DirectorTokenTestCase(TestCase):
         corporation(CORP, "Rattini Tribe", "A-RAT")
         corporation(OTHER_CORP, "Soltech Armada", "SLTAR")
         corporation(98849119, "Wizards And Warlocks", "WZ.WL")
+        require_medals()
         self.ceo, ceo_main = pilot(
             "Sycamoria",
             2001,
             OTHER_CORP,
             esi_token_level="Director",
-            token=token_with(2001, set(DIRECTOR_SCOPES) - {PROJECTS}),
+            token=token_with(2001, set(DIRECTOR_SCOPES) - {MEDALS}),
         )
         EveCorporation.objects.filter(corporation_id=OTHER_CORP).update(
             ceo=ceo_main
@@ -329,11 +342,11 @@ class DirectorTokenTestCase(TestCase):
         statuses = services.director_statuses([CORP, OTHER_CORP, 98849119])
         self.assertEqual(statuses[CORP].state, services.DIRECTOR_OK)
         self.assertEqual(statuses[OTHER_CORP].state, services.DIRECTOR_UPDATE)
-        self.assertEqual(statuses[OTHER_CORP].missing_scopes, [PROJECTS])
+        self.assertEqual(statuses[OTHER_CORP].missing_scopes, [MEDALS])
         self.assertEqual(statuses[98849119].state, services.DIRECTOR_MISSING)
 
     def test_a_scope_nobody_requires_doesnt_count(self):
-        ScopeRollout.objects.filter(scope=PROJECTS).update(
+        ScopeRollout.objects.filter(scope=MEDALS).update(
             mode=ScopeRollout.MODE_NONE
         )
         statuses = services.director_statuses([OTHER_CORP])
@@ -349,6 +362,12 @@ class DirectorTokenTestCase(TestCase):
         statuses = services.director_statuses([CORP])
         self.assertEqual(statuses[CORP].state, services.DIRECTOR_OK)
 
+    def test_corporation_projects_are_not_asked_for(self):
+        # The site no longer reads them: a token without the scope is fine.
+        projects = "esi-corporations.read_projects.v1"
+        self.assertNotIn(projects, services.required_director_scopes())
+        self.assertFalse(ScopeRollout.objects.filter(scope=projects).exists())
+
     def test_corporation_tasks_for_leaders(self):
         sync.sync_rule(RULES["corp_director_token"])
         tasks = {
@@ -359,7 +378,7 @@ class DirectorTokenTestCase(TestCase):
         self.assertEqual(tasks[OTHER_CORP].team_kind, TeamKind.CORPORATION)
         self.assertEqual(tasks[OTHER_CORP].title, "Update the director token")
         self.assertEqual(
-            tasks[OTHER_CORP].detail, "Corporation projects can't be read"
+            tasks[OTHER_CORP].detail, "Corporation medals can't be read"
         )
         self.assertEqual(tasks[98849119].title, "Add a director token")
 
@@ -380,7 +399,7 @@ class DirectorTokenTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         body = response.json()
         self.assertEqual(body["state"], "update")
-        self.assertEqual(body["missing_labels"], ["corporation projects"])
+        self.assertEqual(body["missing_labels"], ["corporation medals"])
         self.assertTrue(body["holders"][0]["is_you"])
 
     def test_others_dont(self):
@@ -396,6 +415,7 @@ class ManageEsiHealthTestCase(TestCase):
     def setUp(self):
         super().setUp()
         corporation(CORP, "Rattini Tribe", "A-RAT")
+        require_medals()
         self.root = User.objects.create_superuser("root", "r@x", "pw")
         self.active, _ = pilot(
             "Fariius", 1001, esi_suspended=True, esi_token_level="Basic"
@@ -447,7 +467,7 @@ class ManageEsiHealthTestCase(TestCase):
     def test_scope_changes_list_and_change(self):
         rows = {row["scope"]: row for row in self.get("scopes").json()}
         self.assertEqual(rows[STRUCTURE_SEARCH]["mode"], "none")
-        self.assertEqual(rows[PROJECTS]["unit"], "corporations")
+        self.assertEqual(rows[MEDALS]["unit"], "corporations")
         with patch("taskboard.tasks.sync_task_rule.delay") as delay:
             response = self.client.patch(
                 f"/api/esi-health/scopes/{rows[STRUCTURE_SEARCH]['id']}",

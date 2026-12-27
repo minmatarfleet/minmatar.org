@@ -194,6 +194,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   earlier one. Open each thread in full, because a second comment can sit under the first, and look once more before you answer.
   *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back. Another time a list was
   redrawn when the second comment in its thread asked for it to go.
+- **A full line typed in a comment is the text.** Use it as written, and fix only punctuation. When a comment gives the meaning instead,
+  offer one line and expect theirs back.
 - **Read the comments again just before you share, ask for sign-off or write the issue.** New ones arrive while you draw. List every
   open thread on the canvas, not only the one you were told about. "Good after those changes" means all of them.
   *Why:* a page was sent for sign-off with four unread comments on it. One of them chose a different layout. Another time the issue
@@ -204,6 +206,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   what you changed on it.
   *Why:* the old SRP cards were praised for sorting ships by fleet role. They came back as small tiles in a new style, and
   the whole round was rejected.
+- **New pictures for a set don't replace the ones already liked.** When asked for more that fit, keep each one nobody complained about
+  and add to it.
+  *Why:* the ask was for drawings that fit each value, and redrawing the one that already did was undone.
 - **Give "a way to see all of it" a place in the view they like.** Try a "Show all" on the card before you draw a second view of
   the same things.
   *Why:* a switch to a list of all ships was drawn beside the role cards and cut in the next round.
@@ -215,6 +220,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* "cut this" and "that label" were guesses. One was only confirmed hours later, and the other never was.
 - **Let people comment on a part, not only on the picture.** When a board is a screenshot, lay a labelled, see-through box over
   each part of it (tab, card, button, sentence), so a comment says what it is on.
+  Cover every line, the small print too, or a "remove this" on the bare spot says nothing about what to remove.
   *Why:* three "cut this" comments on one flat picture had to be guessed, and the first guess took out the wrong text.
 - **Render and measure each board before sharing it.** Size every board to its content. Check that nothing wraps,
   truncates or leaves an empty column.
@@ -257,6 +263,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Answer each comment in its thread.** Leave the thread open when the answer contains a question, a judgment
   call or a warning. Resolve it only when the fix is exactly what was asked.
 
+- **When a yes comes without answers, keep what was drawn and say so.** Name each unanswered question in the issue, with what the boards
+  show, as the part that is easiest to change. Ask three at most, and never one that stops the build.
+  *Why:* a redesign was signed off with one word after three questions. Without a note, whoever builds it would take all three as decided.
 - **Put the screens in the issue.** Once a design is signed off, commit the screens to `docs/design/<name>/` and show
   them as images in the GitHub issue, with the decisions, the assumptions still to check, and what is out of scope.
   Use at most five images: one sheet of captioned screens per part of the flow, and one for phones. Every screen on the
@@ -447,6 +456,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Name a button by what it does, with the same words on the page and in its form.** Create something new, add what is already in
   EVE, submit what needs approval, save a change.
   *Why:* "New report" opened a form that ended in "Build report".
+- **A page that collects things opens on the newest, and its tabs are kinds.** Put the newest of the main kinds at the top, then give each
+  kind a tab. A series is a filter inside its kind, shown by its logo. Show posters whole, and give a report its headline.
+  *Why:* the content page had a sliding row for each of about 14 series, and the newest video was five screens down. The new order was
+  approved in the first round.
 - **Break up a second row of buttons by who uses each one.** Under the tabs, write down who needs each button and how often it is
   opened. What everyone needs is the page itself, what waits for an answer is a count on the tab, one person's settings are the
   gear, and what a manager runs goes in Admin.
@@ -554,6 +567,21 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw the picture for the page it is on.** Pick the prop by what is missing (a clock for timers, a wrench for
   orders), in the same style as the original. One pose may cover one meaning, such as every search with no match.
   *Why:* the first round reused three poses on eighteen pages, and new ones that fit were asked for.
+- **Look at every picture we have before you pick one.** Put all the site's post pictures on contact sheets
+  (`/api/blog/posts?page_size=300` lists them), and choose for how well each fits and how good it looks. Try the page's own picture first,
+  read the words on a poster, and check its size. Show the picks as a set.
+  *Why:* covers were taken from the posters a page already linked. The style was liked at once, and the covers were sent back for "the best
+  possible". A poster naming the very system, and the page's own drawing, had both been missed.
+- **Fit a poster to the frame without cutting its words.** Set each crop by hand. When a crop would cut the lettering, extend the
+  poster's own border. Don't show the same picture twice on one screen.
+- **Keep a mascot drawing to one idea.** Thin line arms, a plain body, at most two props and nothing bulky, like the drawings already on
+  the site. Look at it at the size it is used, on a phone.
+  *Why:* one drawing took three rounds. Each round took away props, sleeves or outlines.
+- **A joke or a reference has to land at a glance.** Draw the one or two things everyone knows it by (the hair, the jacket, the walk),
+  not a scene that explains it.
+  *Why:* a version with sunglasses wasn't recognised, and one with a jukebox and a catchphrase was too much.
+- **The mascot stays on its own page.** Cards that lead to that page sit beside other cards, so they keep the EVE art of the set.
+  *Why:* a mascot on one of five Alliance cards was turned down at once.
 - **Say which place a location is.** Pick up, deliver to and refine in are three different places. Name the job in the label, and
   put the place the pilot has to go to first.
   *Why:* a form opened with "Location: Amamake", where the ore is refined, while the stock was in Amo.
@@ -667,6 +695,18 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   decline reasons use the chiefs' own words ("Needs more alliance activity", "Still on trial").
 - **Prefill text, but let the chief edit it.** A chief sets the welcome note once in Settings, and each approval
   starts from it.
+- **A picture that stands for all of us says what we are proud of.** Ask what the alliance wants to be known for, look at how it already
+  describes itself, and show three headlines side by side in the first round.
+  *Why:* a home page picture went through "Faction warfare" and "The fleet never sleeps" before "Where the content is". We fight in faction
+  warfare, but that isn't who we are, and "content-driven alliance" was already on the live page.
+- **"What to expect" means words, not figures.** Before a click, one small line says what is on the page ("Four questions, then your
+  match"). Leave metrics out unless someone asks for them.
+  *Why:* live numbers were put on link pictures when a few plain words were wanted.
+- **Make a picture of a page from the page itself.** When something already has a look people like, such as a corporation's slide,
+  take the picture's art, order and words from it, so it can be made automatically for all of them.
+  *Why:* a corporation's picture was a ship and a name. The slide already had its people, ships, logo and tagline.
+- **Read the owner's rules before you use someone else's logo.** Say what they allow, and use the name in words when the logo isn't
+  allowed. CCP's are in `docs/desktop/ccp-third-party-guidelines.md`.
 
 ## Colour
 

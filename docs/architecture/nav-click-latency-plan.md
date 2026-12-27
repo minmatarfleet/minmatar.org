@@ -137,7 +137,7 @@ Only the order and overlap of calls change. Each result is unwrapped in the same
 - After `get_corporation_info`, run `get_user_corporation_id`, `get_corporation_list_by_id_auth` and `get_corporation_member_access` together. Each keeps its own `.catch`, and the 404 path makes no extra calls.
 - Before: 5 rounds. After: 3.
 
-Tests, using `testing/pages/*` with `AstroContainer` and `vi.mock` as in `corporation_projects_component.test.ts`:
+Tests, using `testing/pages/*` with `AstroContainer` and `vi.mock` as in `corporation_refresh_component.test.ts`:
 - `testing/helpers/fleet_schedule_parallel.test.ts`:
   - the v3 and metrics calls start before fc_metrics resolves
   - with `?host=mine`, doctrines are fetched for the filtered fleets only

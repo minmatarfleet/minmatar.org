@@ -151,5 +151,5 @@ Rollout:
 
 ## Follow-ups
 - **Two weeks after `scheduled`:** remove `fanout` and `shadow` modes, `update_alliance_characters` and `sync_industry_jobs_for_order_assignees`, with a migration deleting their `PeriodicTask` rows. Drop the public-data call from `update_character`, and move the remaining callers to `run_character_sync`.
-- **`update_corporation` and `sync_corporation_projects`** still use `rate_limit`. Move them to `esi_budget`.
+- **`update_corporation`** still uses `rate_limit`. Move it to `esi_budget`.
 - **ETags for character endpoints** (django-esi raises on 304) would make unchanged sections nearly free.

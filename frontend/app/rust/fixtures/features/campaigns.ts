@@ -227,7 +227,7 @@ export const campaign_detail = (over: Partial<CampaignDetail> = {}): CampaignDet
     // The faction_warfare preset (backend campaigns.models.FEATURE_PRESETS).
     features: {
         weekly_progress: true, structures: false, timers: false, theater: true,
-        fleets: true, destruction: false, pilots: true, projects: true,
+        fleets: true, destruction: false, pilots: true,
     },
     paused_at: null,
     ...over,

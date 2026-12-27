@@ -20,6 +20,7 @@ const { fit, hidden = false } = Astro.props
 <li
     class:list={['[ fitting-card ]', { 'fitting-card--new': fit.new_player }]}
     hidden={hidden}
+    data-id={fit.id}
     data-areas={fit.areas.join(' ')}
     data-size={fit.size ?? ''}
     data-search={fit.search}
