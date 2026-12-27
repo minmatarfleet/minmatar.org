@@ -171,6 +171,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* one round had all three somewhere else, and each cost a comment. Swapping a disliked badge for plain text
   didn't help either: it was still "ugly" until it used the site's own status style. In another round, a highlight was drawn
   with a key above the list, when the site already had an outline with its label set into the border.
+- **Check the boards against Rust before the first share, part by part.** For each part, name the component, and measure its size, colour,
+  hover and gaps against two live pages that use it. Using the right component isn't enough: what it sits in can change it.
+  *Why:* a caret was the shared icon, but gold and the wrong size, and "is this the same style as we normally do?" came back. The fix was
+  still 2px too small, because the button around it shrinks icons, and a full check had to be asked for.
 - **List the live card's icons and marks before you redraw it.** Keep each one, or say that you dropped it and why.
   *Why:* the doctrine type icons were replaced with words without a mention, and had to be asked for.
 - **Being live doesn't make a badge right.** Don't copy one onto a new tab, and expect the live one to be questioned as well.
@@ -476,7 +480,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* a chief learns one screen. Two layouts for "look at a pilot and act" doubled what they had to learn.
 - **One action on each item in a list.** It opens the item, and copy, share and the rest live there. When someone asks for
   another button on a card, draw the page it opens as well, and ask whether the button belongs there instead.
-  *Why:* fitting cards went from Copy, to Copy and Share, to a single View.
+  When opening it is the only action, make the whole card the link and leave the button out: a white caret at its right edge says it opens.
+  *Why:* fitting cards went from Copy, to Copy and Share, to a single View, and then to a caret.
+- **Tabs that fit can still be too many.** Keep about four in the row, the ones most pilots came for, and put the rest under More at
+  every width. Order the first-visit choices the same way.
+  *Why:* nine fittings tabs were measured, fitted in one row, and were drawn that way. The answer was four and a More menu, so that
+  pilots aren't faced with too many choices.
+- **A small tool for the whole page is an icon after share.** Download, for example: the same size and grey, on the end of the title,
+  with its words in the menu it opens. Look at the header's leftovers when you redraw what is under it.
+  *Why:* Download stayed between the title and the search for three rounds, on a line of its own on phones, until it was asked about.
 - **Open an item over its list.** Use the site's viewers (`FittingView`, `ContentViewer`), so Back returns the pilot to the same
   place. A shared link opens the full page. Draw both.
   *Why:* the page for one fitting was drawn on its own first, and the way back to the list had to be asked for.

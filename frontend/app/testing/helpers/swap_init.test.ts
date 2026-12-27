@@ -239,7 +239,6 @@ describe("one swap re-initialiser", () => {
       "components/blocks/FittingBuyOrderTool.astro",
       // Ends its loading state; no re-init.
       "components/blocks/FittingView.astro",
-      "components/blocks/industry/guide-order-summary/OpenOrdersProfitSummary.astro",
     ]);
   });
 });

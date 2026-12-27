@@ -1,0 +1,20 @@
+---
+/** The change against last month under a figure: an arrow and the amount. Renders nothing when there is none. */
+interface Props {
+    change?:    number | null
+    label:      string
+    /** What it is compared with, for the tooltip and screen readers. */
+    vs_label:   string
+}
+
+const { change, label, vs_label } = Astro.props
+const is_up = (change ?? 0) > 0
+---
+
+{change ?
+    <dd class:list={['[ phone-report__change ]', is_up ? 'is-up' : 'is-down']} title={vs_label}>
+        <span aria-hidden="true">{is_up ? '▲' : '▼'}</span>
+        <span class="[ visually-hidden ]">{is_up ? '+' : '-'}</span>{label}
+        <span class="[ visually-hidden ]">{vs_label}</span>
+    </dd>
+: null}

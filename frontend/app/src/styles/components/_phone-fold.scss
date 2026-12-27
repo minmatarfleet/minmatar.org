@@ -1,0 +1,104 @@
+@use '../mixins/drawer';
+
+// A section that is a closed row on phones and a plain section above 48rem
+// (helpers/page_sections.ts opens it). The section keeps its own heading for
+// wide screens; the row repeats it as a button.
+//
+//     <section data-fold>
+//         <h2 data-fold-title>…</h2>
+//         <h2 class="phone-fold__head"><button data-fold-button aria-expanded="false">…</button></h2>
+//         <div data-fold-body>…</div>
+//     </section>
+.phone-fold__head {
+    display: none;
+}
+
+@include drawer.phone {
+    // Without scripts nothing can open a row, so every section stays open.
+    @media (scripting: enabled) {
+        // Twice, to outrank the section's own panel styles.
+        [data-fold][data-fold] {
+            display: block;
+            margin: 0;
+            // The lines between rows run to the screen's edges.
+            margin-inline: calc(-1 * var(--phone-bleed, 0px));
+            padding: 0;
+            padding-inline: var(--phone-bleed, 0px);
+            border: 0;
+            border-block-start: 1px solid var(--border-color);
+            background: none;
+            // A link to the section stops under whatever is pinned above it.
+            scroll-margin-block-start: var(--phone-pinned-top, var(--phone-bar-offset, 0px));
+
+            &:last-of-type {
+                border-block-end: 1px solid var(--border-color);
+            }
+        }
+
+        [data-fold]:not(.is-open) > [data-fold-body],
+        [data-fold] > [data-fold-title] {
+            display: none;
+        }
+
+        [data-fold] > [data-fold-body] {
+            padding-block: var(--space-2xs) var(--space-l);
+        }
+
+        .phone-fold__head {
+            display: block;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            letter-spacing: normal;
+        }
+
+        // The open row's title stays in view while its section scrolls.
+        [data-fold].is-open > .phone-fold__head {
+            position: sticky;
+            top: var(--phone-pinned-top, var(--phone-bar-offset, 0px));
+            z-index: 1;
+            background: var(--component-background);
+        }
+
+        [data-fold-button] {
+            appearance: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-s);
+            width: 100%;
+            min-height: drawer.$button_height;
+            padding: var(--space-2xs) 0;
+            border: 0;
+            background: none;
+            font-family: var(--heading-font);
+            font-size: 1.25rem;
+            font-weight: normal;
+            line-height: 1.1;
+            text-align: start;
+            text-transform: uppercase;
+            color: var(--highlight);
+            cursor: pointer;
+
+            &::after {
+                content: '';
+                flex: none;
+                width: 0.5rem;
+                height: 0.5rem;
+                margin-inline-end: var(--space-3xs);
+                border: solid var(--fleet-yellow);
+                border-width: 0 1.5px 1.5px 0;
+                transform: translateY(-25%) rotate(45deg);
+            }
+
+            &[aria-expanded='true']::after {
+                transform: translateY(25%) rotate(225deg);
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--fleet-yellow);
+                outline-offset: -2px;
+            }
+        }
+    }
+}

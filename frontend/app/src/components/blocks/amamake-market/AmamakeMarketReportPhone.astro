@@ -1,0 +1,271 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+/** The economic report on a phone: three tabs. Desktop is AmamakeMarketReportIssue. */
+import type { AmamakeMarketIssue } from '@/data/amamake-market/types'
+import { ALL_REPORTS_PATH, SOLD_CLASS_ALL, get_adjacent_issues, get_sold_class_names, sold_class_label, sold_class_slug } from '@/data/amamake-market'
+import { day_label, format_isk, percent } from '@/data/amamake-market/format'
+import { number_thousand_separator } from '@helpers/numbers'
+import { query_string } from '@helpers/string'
+
+import Input from '@components/blocks/Input.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import PhoneReport from '@components/blocks/reports/PhoneReport.astro'
+import PhoneReportChange from '@components/blocks/reports/PhoneReportChange.astro'
+import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+import Select from '@components/blocks/Select.astro'
+
+interface StripDay {
+    dom:        number
+    isk:        number
+    empty:      boolean
+    loudest:    boolean
+}
+
+interface Props {
+    issue:          AmamakeMarketIssue
+    /** Every day of the month, sold on or not. */
+    days:           StripDay[]
+    in_viewer?:     boolean
+}
+
+const { issue, days, in_viewer = false } = Astro.props
+
+const ID_PREFIX = 'mk-phone'
+const tabs = [
+    { id: 'overview', label: t('phone_report.overview') },
+    { id: 'items', label: t('phone_report.items_sold') },
+    { id: 'lost', label: t('phone_report.sold_vs_lost') },
+]
+
+const { newer, older } = get_adjacent_issues(issue.slug)
+const month_report = (other: AmamakeMarketIssue) => t('phone_report.month_report')
+    .replace('{month}', other.published_at.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' }))
+const vs_label = t('phone_report.versus').replace('{month}', issue.previous_period_label)
+
+const best_day = issue.sales.loudest_day
+const best_day_label = best_day
+    ? t('phone_report.best_day').replace('{isk}', format_isk(best_day.isk)).replace('{day}', day_label(best_day.date))
+    : ''
+const max_day = Math.max(...days.map((day) => day.isk), 1)
+const max_class = Math.max(...issue.categories.map((row) => row.isk), 1)
+const max_hull = Math.max(...issue.hulls.rows.flatMap((row) => [row.sold, row.lost]), 1)
+const ships = issue.catchment.amamake
+
+const ITEMS_ID = 'mk-phone-items'
+const ITEMS_PARTIAL = `${translatePath('/partials/amamake_market_phone_items_component/')}?${query_string({ issue: issue.slug })}`
+// Both filters send both values.
+const filter = {
+    'hx-get': ITEMS_PARTIAL,
+    'hx-include': 'closest form',
+    'hx-target': `#${ITEMS_ID}`,
+    'hx-swap': 'innerHTML',
+    'hx-sync': 'closest form:replace',
+    'hx-indicator': `#${ITEMS_ID}`,
+}
+---
+
+<PhoneReport tabs={tabs} aria_label={t('phone_report.tabs')} id_prefix={ID_PREFIX} in_viewer={in_viewer}>
+    <SectionTabPanel id="overview" id_prefix={ID_PREFIX} is_default={true} class="[ phone-report__panel ]" data-section="book">
+        <dl class="[ phone-report__figures ]">
+            <div>
+                <dt>{t('phone_report.isk_sold')}</dt>
+                <dd>{issue.sales.isk_label}</dd>
+                <PhoneReportChange change={issue.sales_vs.isk_pct} label={`${Math.abs(issue.sales_vs.isk_pct ?? 0)}%`} vs_label={vs_label} />
+            </div>
+            <div>
+                <dt>{t('phone_report.profit')}</dt>
+                <dd>{issue.sales.profit_label}</dd>
+                <PhoneReportChange change={issue.sales_vs.profit} label={format_isk(Math.abs(issue.sales_vs.profit))} vs_label={vs_label} />
+            </div>
+            <div>
+                <dt>{t('phone_report.ships_destroyed')}</dt>
+                <dd>{number_thousand_separator(ships.ships)}</dd>
+                <PhoneReportChange change={ships.ships_vs} label={number_thousand_separator(Math.abs(ships.ships_vs))} vs_label={vs_label} />
+            </div>
+        </dl>
+
+        <section class="[ phone-report__section ]">
+            <div class="[ phone-report__head ]">
+                <h3>{t('phone_report.sold_by_day')}</h3>
+                <span class="[ phone-report__note ]">{best_day_label}</span>
+            </div>
+            <ol class="[ mkp-days ]" role="img" aria-label={`${t('phone_report.sold_by_day')}. ${best_day_label}`}>
+                {days.map((day) =>
+                    <li class:list={{ 'is-best': day.loudest }}>
+                        <span class="[ mkp-days__bar ]" style={`block-size: ${day.empty ? 0 : Math.max(2, percent(day.isk, max_day))}%`}></span>
+                        {(day.dom === 1 || day.dom === days.length || (day.dom % 7 === 1 && days.length - day.dom > 1)) &&
+                            <span class="[ mkp-days__label ]">{day.dom}</span>
+                        }
+                    </li>
+                )}
+            </ol>
+        </section>
+
+        <section class="[ phone-report__section ]">
+            <div class="[ phone-report__head ]">
+                <h3>{t('phone_report.by_class')}</h3>
+                <span class="[ phone-report__note ]">{t('phone_report.isk_sold')}</span>
+            </div>
+            <ul class="[ phone-report__rows ]">
+                {issue.categories.map((row) =>
+                    <li>
+                        <span>
+                            <span class="[ phone-report__name ]">{row.name}</span>
+                            <span class="[ phone-report__bar ]"><span style={`width: ${percent(row.isk, max_class)}%`}></span></span>
+                        </span>
+                        <span class="[ phone-report__value ]">{row.isk_label}</span>
+                    </li>
+                )}
+            </ul>
+        </section>
+
+        <section class="[ phone-report__section ]" data-section="get-involved">
+            <h3>{t('phone_report.get_involved')}</h3>
+            <div class="[ phone-report__links ]">
+                {issue.get_involved.steps.map((step) => <a href={step.href.startsWith('#') ? step.href : translatePath(step.href)}>{step.title}</a>)}
+            </div>
+        </section>
+
+        <section class="[ phone-report__links ]">
+            {newer && <a href={translatePath(newer.permalink_path)}>{month_report(newer)}</a>}
+            {older && <a href={translatePath(older.permalink_path)}>{month_report(older)}</a>}
+            <a href={translatePath(ALL_REPORTS_PATH)}>{t('phone_report.all_reports')}</a>
+            <details>
+                <summary>{t('phone_report.about_numbers')}</summary>
+                <div class="[ phone-report__fold ]">
+                    {issue.methodology.map((entry) => <p><b>{entry.label}</b> {entry.text}</p>)}
+                </div>
+            </details>
+        </section>
+    </SectionTabPanel>
+
+    <SectionTabPanel id="items" id_prefix={ID_PREFIX} class="[ phone-report__panel ]" data-section="sold volume">
+        <section class="[ phone-report__section ]">
+            <form class="[ mkp-filters ]" role="search" x-on:submit.prevent>
+                <Select name="sold_class" size="sm" aria-label={t('phone_report.class_filter')} hx-trigger="change" {...filter}>
+                    <option value={SOLD_CLASS_ALL}>{t('phone_report.all_items')}</option>
+                    {get_sold_class_names(issue).map((name) => <option value={sold_class_slug(name)}>{sold_class_label(name)}</option>)}
+                </Select>
+                <Input type="search" name="q" size="sm" width="100%" autocomplete="off" placeholder={t('phone_report.search')} aria-label={t('phone_report.search')} hx-trigger="input changed delay:400ms, search" {...filter} />
+            </form>
+            <div class="[ phone-report__head phone-report__note ]">
+                <span>{t('phone_report.items_caption')}</span>
+                <span>{t('phone_report.isk_sold')}</span>
+            </div>
+            <LazyPartial id={ITEMS_ID} class="[ mkp-items ]" url={ITEMS_PARTIAL} trigger="reveal" />
+        </section>
+    </SectionTabPanel>
+
+    <SectionTabPanel id="lost" id_prefix={ID_PREFIX} class="[ phone-report__panel ]" data-section="demand">
+        <section class="[ phone-report__section ]">
+            <div class="[ mkp-key phone-report__note ]">
+                <span class="[ mkp-key__sold ]">{t('phone_report.sold_in_amamake')}</span>
+                <span class="[ mkp-key__lost ]">{t('phone_report.lost_in_warzone')}</span>
+            </div>
+            <ul class="[ phone-report__rows ]">
+                {issue.hulls.rows.map((row) =>
+                    <li>
+                        <ItemPicture item_id={row.typeId} item_name={row.name} size={32} icon_quality={64} />
+                        <span>
+                            <span class="[ phone-report__name ]">{row.name}</span>
+                            <span class="[ phone-report__bar mkp-bar--sold ]"><span style={`width: ${percent(row.sold, max_hull)}%`}></span></span>
+                            <span class="[ phone-report__bar mkp-bar--lost ]"><span style={`width: ${percent(row.lost, max_hull)}%`}></span></span>
+                        </span>
+                        <span class="[ phone-report__value mkp-pair ]">
+                            <span><span class="[ visually-hidden ]">{t('phone_report.sold_in_amamake')}: </span>{number_thousand_separator(row.sold)}</span>
+                            <span><span class="[ visually-hidden ]">{t('phone_report.lost_in_warzone')}: </span>{number_thousand_separator(row.lost)}</span>
+                        </span>
+                    </li>
+                )}
+            </ul>
+        </section>
+    </SectionTabPanel>
+</PhoneReport>
+
+<style lang="scss">
+    .mkp-days {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        align-items: end;
+        gap: 2px;
+        block-size: calc(var(--space-3xl) * 1.5);
+        margin-block-end: var(--space-s) !important;
+
+        li {
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            block-size: 100%;
+        }
+    }
+
+    .mkp-days__bar {
+        inline-size: 100%;
+        background: color-mix(in srgb, var(--highlight) var(--tint-strong), transparent);
+
+        .is-best > & {
+            background: var(--fleet-yellow);
+        }
+    }
+
+    .mkp-days__label {
+        position: absolute;
+        inset: calc(100% + var(--space-3xs)) auto auto 0;
+        font-size: var(--step--2);
+        line-height: 1;
+        color: var(--faded);
+
+        li:last-child > & {
+            inset-inline: auto 0;
+        }
+    }
+
+    .mkp-filters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-2xs);
+    }
+
+    .mkp-items {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+
+        &:global(.htmx-request) {
+            opacity: 0.5;
+        }
+    }
+
+    .mkp-key {
+        display: flex;
+        gap: var(--space-s);
+
+        span::before {
+            content: '';
+            display: inline-block;
+            inline-size: 0.6em;
+            block-size: 0.6em;
+            margin-inline-end: var(--space-3xs);
+            background: var(--fleet-yellow);
+        }
+
+        .mkp-key__lost::before {
+            background: var(--fleet-red);
+        }
+    }
+
+    .mkp-bar--sold { --bar-color: var(--fleet-yellow); }
+    .mkp-bar--lost { --bar-color: var(--fleet-red); }
+
+    .mkp-pair {
+        display: grid;
+        line-height: 1.2;
+        font-weight: 500;
+        // The numbers sit beside the bars, under the name.
+        padding-block-start: var(--space-s);
+    }
+</style>

@@ -24,6 +24,23 @@ World.
         expect(wrapped).not.toMatch(/<h2[^>]*data-section-id=/)
     })
 
+    it('gives each section a closed row for phones when asked, and keeps its heading for wide screens', () => {
+        const html = parseMarkdownWithSections('Lead-in\n\n## Site *rewards*\n\nPoints.\n\n## Systems\n\nWorld.\n')
+        const doc = new DOMParser().parseFromString(wrapMarkdownSectionsInPanels(html, { folds: true }), 'text/html')
+        const folds = [...doc.querySelectorAll('section[data-fold]')]
+
+        expect(folds).toHaveLength(2)
+        const button = folds[0].querySelector('[data-fold-button]')!
+        const body = folds[0].querySelector('[data-fold-body]')!
+        expect(button.textContent).toBe('Site rewards')
+        expect(button.getAttribute('aria-expanded')).toBe('false')
+        expect(button.getAttribute('aria-controls')).toBe(body.id)
+        expect(body.textContent).toContain('Points.')
+        expect(folds[0].querySelector('[data-fold-title]')?.textContent).toBe('Site rewards')
+        expect(doc.querySelector('[data-fold] ~ p, [data-fold] .guide-md-preamble')).toBeNull()
+        expect(wrapMarkdownSectionsInPanels(html)).not.toContain('data-fold')
+    })
+
     it('preserves preamble before the first section', () => {
         const html = '<p>Lead-in</p>\n<h2 id="overview" data-section-id="overview">Overview</h2>\n<p>Body</p>\n'
         const wrapped = wrapMarkdownSectionsInPanels(html)

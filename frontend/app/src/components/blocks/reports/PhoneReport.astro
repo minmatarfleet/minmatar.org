@@ -1,0 +1,329 @@
+---
+/**
+ * A monthly report on a phone: tabs that stay under the title, each one or two
+ * screens (docs/design/phone-page-previews). The Frontline and economic reports
+ * render one beside their desktop sections, inside the ContentViewer and on
+ * their own page; it shows under 48rem, where `.report-desktop` hides.
+ *
+ * The slot holds a SectionTabPanel per tab, with `id_prefix`. This file also
+ * holds the look the reports' phone layouts share (`phone-report__*`).
+ */
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+
+interface Props {
+    tabs:       { id: string, label: string }[]
+    aria_label: string
+    id_prefix:  string
+    /** In the ContentViewer the address keeps the page underneath, so the open tab isn't put in it. */
+    in_viewer?: boolean
+}
+
+const { tabs, aria_label, id_prefix, in_viewer = false } = Astro.props
+
+// A tab opens at its top, not as far down as the last one was read.
+const to_top = `
+    const tabs = $el.querySelector('.section-tabs-bar')
+    if (tabs && $el.getClientRects().length && $el.getBoundingClientRect().top < tabs.getBoundingClientRect().top)
+        $el.scrollIntoView({ block: 'start' })
+`
+---
+
+<div class:list={['[ phone-report ]', { 'phone-report--viewer': in_viewer }]} x-data x-on:section-tabs:change={to_top}>
+    <SectionTabs tabs={tabs} aria_label={aria_label} id_prefix={id_prefix} sync_hash={!in_viewer}>
+        <slot />
+    </SectionTabs>
+</div>
+
+<style lang="scss" is:global>
+    @use '../../../styles/mixins/drawer';
+
+    .phone-report {
+        display: none;
+    }
+
+    @include drawer.phone {
+        .report-desktop {
+            display: none !important;
+        }
+
+        .phone-report {
+            display: block;
+            min-width: 0;
+            scroll-margin-block-start: var(--phone-pinned-top, var(--phone-bar-offset, 0px));
+            color: var(--foreground);
+
+            .section-tabs-bar {
+                position: sticky;
+                top: var(--phone-pinned-top, var(--phone-bar-offset, 0px));
+                z-index: 2;
+                margin-inline: calc(-1 * var(--phone-bleed, 0px));
+                padding-inline: var(--phone-bleed, 0px);
+                background: var(--component-background);
+            }
+
+            h3 {
+                margin: 0;
+                font-family: var(--heading-font);
+                font-size: 1.25rem;
+                font-weight: normal;
+                line-height: 1.1;
+                color: var(--highlight);
+            }
+
+            p {
+                margin: 0;
+            }
+
+            ol,
+            ul {
+                margin: 0;
+                padding: 0;
+                list-style: none;
+            }
+
+            a:not(.button) {
+                color: var(--highlight);
+                text-decoration: none;
+            }
+        }
+
+        // The viewer's own padding is above the tabs only until they stick.
+        .phone-report--viewer {
+            margin-block-start: calc(-1 * drawer.$edge);
+        }
+
+        .phone-report__panel {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-l);
+
+            &[hidden] {
+                display: none;
+            }
+        }
+
+        .phone-report__section {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            min-width: 0;
+            // Under the pinned tabs.
+            scroll-margin-block-start: calc(var(--phone-pinned-top, var(--phone-bar-offset, 0px)) + var(--space-2xl));
+        }
+
+        // The section's title, with what its numbers count at the end of the line.
+        .phone-report__head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: var(--space-s);
+
+            > span:last-child {
+                flex: none;
+            }
+        }
+
+        .phone-report__note {
+            font-size: var(--step--2);
+            color: var(--faded);
+        }
+
+        // Three figures in one line.
+        .phone-report__figures {
+            display: grid;
+            grid-template-columns: repeat(3, auto);
+            justify-content: space-between;
+            gap: var(--space-2xs);
+            margin: 0;
+
+            > div {
+                display: flex;
+                flex-direction: column;
+            }
+
+            dt {
+                order: 1;
+                font-size: var(--step--2);
+                color: var(--faded);
+            }
+
+            dd {
+                margin: 0;
+                font-size: var(--step-1);
+                font-weight: 600;
+                line-height: 1.2;
+                font-variant-numeric: tabular-nums;
+                color: var(--highlight);
+            }
+
+            dd.phone-report__change {
+                order: 2;
+                font-size: var(--step--2);
+                font-weight: 500;
+            }
+        }
+
+        .phone-report .phone-report__change.is-up {
+            color: var(--green);
+        }
+
+        .phone-report .phone-report__change.is-down {
+            color: var(--fleet-red);
+        }
+
+        // Rows with a line between them: a picture or mark, a name over a bar or a note, and a number.
+        .phone-report__rows > li {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            align-items: center;
+            column-gap: var(--space-2xs);
+            min-height: 2.75rem;
+            padding-block: var(--space-2xs);
+            border-block-end: 1px solid var(--border-color);
+
+            &[hidden] {
+                display: none;
+            }
+
+            > :only-child,
+            > :first-child:nth-last-child(2) {
+                grid-column: 1 / span 2;
+            }
+
+            img {
+                display: block;
+                inline-size: 2rem;
+                block-size: 2rem;
+                object-fit: contain;
+            }
+        }
+
+        .phone-report__name {
+            display: block;
+            font-size: var(--step--1);
+            font-weight: 600;
+            line-height: 1.25;
+            overflow-wrap: anywhere;
+            color: var(--highlight);
+        }
+
+        .phone-report__value {
+            font-size: var(--step--1);
+            font-weight: 600;
+            text-align: end;
+            font-variant-numeric: tabular-nums;
+            color: var(--highlight);
+
+            small {
+                display: block;
+                font-size: var(--step--2);
+                font-weight: 400;
+                color: var(--faded);
+            }
+        }
+
+        .phone-report__bar {
+            display: block;
+            block-size: 3px;
+            margin-block-start: var(--space-3xs);
+            background: var(--border-color);
+
+            > span {
+                display: block;
+                block-size: 100%;
+                background: var(--bar-color, var(--faded));
+            }
+        }
+
+        // A militia's mark.
+        .phone-report__mark {
+            display: inline-grid;
+            place-items: center;
+            flex: none;
+            inline-size: 1.25rem;
+            block-size: 1.25rem;
+
+            svg,
+            img {
+                inline-size: 100% !important;
+                block-size: 100% !important;
+            }
+        }
+
+        // Links and folded text: a row with an arrow, or a caret that turns.
+        .phone-report__links {
+            display: flex;
+            flex-direction: column;
+
+            > a,
+            > details > summary {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: var(--space-s);
+                min-height: 2.75rem;
+                font-size: var(--step--1);
+                cursor: pointer;
+
+                &::after {
+                    content: '';
+                    flex: none;
+                    inline-size: 0.5rem;
+                    block-size: 0.5rem;
+                    border: solid var(--fleet-yellow);
+                    border-width: 0 1.5px 1.5px 0;
+                    transform: rotate(-45deg);
+                }
+
+                &:focus-visible {
+                    outline: 2px solid var(--fleet-yellow);
+                    outline-offset: -2px;
+                }
+            }
+
+            > a,
+            > details {
+                border-block-end: 1px solid var(--border-color);
+            }
+
+            > details > summary {
+                list-style: none;
+                color: var(--highlight);
+
+                &::-webkit-details-marker {
+                    display: none;
+                }
+
+                &::after {
+                    transform: translateY(-25%) rotate(45deg);
+                }
+
+                > .phone-report__note {
+                    margin-inline-start: auto;
+                }
+            }
+
+            > details[open] > summary::after {
+                transform: translateY(25%) rotate(225deg);
+            }
+        }
+
+        .phone-report__fold {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-s);
+            padding-block: var(--space-3xs) var(--space-s);
+            font-size: var(--step--1);
+            line-height: 1.5;
+
+            b {
+                color: var(--highlight);
+            }
+        }
+
+        .phone-report__action {
+            margin-block-start: var(--space-2xs);
+            inline-size: 100%;
+        }
+    }
+</style>
