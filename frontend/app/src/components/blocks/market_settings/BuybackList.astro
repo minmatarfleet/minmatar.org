@@ -62,7 +62,13 @@ import SectionSummary from '@components/blocks/manage/SectionSummary.astro'
 // EVE's default portrait, for a pilot with no main character.
 const NO_PILOT = 1
 const body_id = `${id}-body`
-const swap = { 'hx-post': url, 'hx-target': `#${body_id}`, 'hx-swap': 'outerHTML' }
+const swap = {
+    'hx-post': url,
+    'hx-target': `#${body_id}`,
+    'hx-swap': 'outerHTML',
+    // One save at a time: the answer replaces every button here.
+    'hx-disabled-elt': `#${body_id} button, #${body_id} input[role=combobox]`,
+}
 const answered = saved || Boolean(error)
 ---
 

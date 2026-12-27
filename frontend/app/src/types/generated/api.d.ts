@@ -47669,11 +47669,6 @@ export interface components {
             add_coordinator_character_id?: number | null;
             /** Add Location Id */
             add_location_id?: number | null;
-            /**
-             * Clear Location
-             * @default false
-             */
-            clear_location?: boolean;
             /** Demand Jita Buy */
             demand_jita_buy?: number | null;
             /** Location Id */

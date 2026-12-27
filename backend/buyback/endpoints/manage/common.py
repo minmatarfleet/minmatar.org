@@ -75,9 +75,9 @@ class ManageSettings(BaseModel):
 
 class SettingsPatchRequest(BaseModel):
     active: Optional[bool] = None
+    # The main station: one already listed, once there is one.
     location_id: Optional[int] = None
-    clear_location: bool = False
-    # Further stations. The first one ever added becomes the main one.
+    # Further stations. With no main one yet, the added one becomes it.
     add_location_id: Optional[int] = None
     remove_location_id: Optional[int] = None
     # A character of the pilot to add; the user to remove.

@@ -75969,11 +75969,6 @@
             ],
             "title": "Add Location Id"
           },
-          "clear_location": {
-            "default": false,
-            "title": "Clear Location",
-            "type": "boolean"
-          },
           "demand_jita_buy": {
             "anyOf": [
               {

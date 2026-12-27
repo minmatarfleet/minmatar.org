@@ -64,22 +64,22 @@ def _plan_values(settings, payload):
 
 
 def _plan_main_station(settings, payload):
+    if payload.location_id is None:
+        return
     main, extras = settings.location, settings.extra_locations
-    if payload.location_id is not None:
-        location = _location(payload.location_id)
-        if location == main:
-            return
-        writes = [partial(setattr, settings, "location", location)]
-        if extras.filter(pk=location.pk).exists():
-            # A further station becomes the main one: the two swap.
-            writes.append(partial(extras.remove, location))
-            if main:
-                writes.append(partial(extras.add, main))
-        yield f"location -> {location.location_name}", writes
-    elif payload.clear_location and main:
-        yield "location cleared", [
-            partial(setattr, settings, "location", None)
-        ]
+    location = _location(payload.location_id)
+    if location == main:
+        return
+    writes = [
+        partial(setattr, settings, "location", location),
+        partial(extras.remove, location),
+    ]
+    if main:
+        # Someone else may have removed it since the page was opened.
+        if not extras.filter(pk=location.pk).exists():
+            raise Refused(400, "That station isn't on the list any more.")
+        writes.append(partial(extras.add, main))
+    yield f"location -> {location.location_name}", writes
 
 
 def _plan_stations(settings, payload):

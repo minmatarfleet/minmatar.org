@@ -145,6 +145,17 @@ def _station_names(settings) -> str:
     )
 
 
+def _station_problem(settings, fields) -> Optional[str]:
+    if not {"location", "extra_locations"} & fields:
+        return None
+    ids = _station_ids(settings)
+    if settings.location_id is None and ids:
+        return "Buyback needs a main station while it has further ones."
+    if settings.location_id in ids:
+        return "That is the main station now, so it stays."
+    return None
+
+
 def _coordinator_ids(settings) -> list[int]:
     return sorted(settings.coordinators.values_list("pk", flat=True))
 
@@ -475,6 +486,7 @@ SETTINGS: dict[str, Setting] = {
             "location": "main station",
             "extra_locations": "further stations",
         },
+        problem=_station_problem,
     ),
     "buyback.BuybackAcceptedItem": Setting(
         "buyback",

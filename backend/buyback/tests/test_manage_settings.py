@@ -17,7 +17,7 @@ from eveonline.models import EveCharacter, EveLocation, EvePlayer
 BASE = "/api/buyback/manage"
 
 
-class BuybackManageTestCase(TestCase):
+class ManageTestCase(TestCase):
     def setUp(self):
         super().setUp()
         self.client = Client()
@@ -52,6 +52,8 @@ class BuybackManageTestCase(TestCase):
             **auth_headers(user),
         )
 
+
+class BuybackManageTestCase(ManageTestCase):
     def test_plain_pilot_is_refused(self):
         for method, path, body in (
             ("get", "/settings", {}),
@@ -205,7 +207,7 @@ class BuybackManageTestCase(TestCase):
         self.assertEqual(picked.json()["category"], "p4")
 
 
-class StationsAndCoordinatorsTestCase(BuybackManageTestCase):
+class StationsAndCoordinatorsTestCase(ManageTestCase):
     def setUp(self):
         super().setUp()
         self.rens = self._place(43, "Rens")
@@ -278,6 +280,13 @@ class StationsAndCoordinatorsTestCase(BuybackManageTestCase):
         body = self._patch({"location_id": 43})
         self.assertEqual(
             [("Rens", True), ("BBH", False)], self._stations(body)
+        )
+
+    def test_a_station_removed_since_is_not_made_main(self):
+        self._patch({"location_id": 44}, status=400)
+        self.assertEqual(
+            [self.location, self.rens],
+            EveBuybackSettings.load().accepted_locations(),
         )
 
     def test_the_first_station_is_the_main_one(self):
