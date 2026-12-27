@@ -1063,7 +1063,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Content/FitCheck**: `frontend/app/rust/stories/features/content/FitCheck.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Fits, Runs Short
 - **Content/GuidePostCard**: `frontend/app/rust/stories/features/content/GuidePostCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Onboarding, Ship Guide, Capital Guide, Long Text, Custom Path
 - **Content/GuideSearch**: `frontend/app/rust/stories/features/content/GuideSearch.stories.ts`. Scenarios: Empty, Results, Nothing Found
-- **Content/GuideTile**: `frontend/app/rust/stories/features/content/GuideTile.stories.ts`. Scenarios: Cover, Ship, Fleet Role, Part Read
+- **Content/GuideTile**: `frontend/app/rust/stories/features/content/GuideTile.stories.ts`. Scenarios: Cover, Fleet Role, Part Read
 - **Content/HelpPanelPreview**: `frontend/app/rust/stories/features/content/HelpPanelPreview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Full Panel, No Active Options, No Channel, Unsynced Channel, Out Of Band
 - **Content/KeepReading**: `frontend/app/rust/stories/features/content/KeepReading.stories.ts`. Scenarios: Default, Long Names
 - **Content/LearningSkillsets**: `frontend/app/rust/stories/features/content/LearningSkillsets.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: With Progress, Filter By Category, No Skillsets, Signed Out

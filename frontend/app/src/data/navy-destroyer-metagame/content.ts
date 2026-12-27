@@ -7,9 +7,9 @@ export const guideMeta = {
     originalEdition: 'First Edition · YC 126',
     publisher: 'Minmatar Fleet Alliance Thinkspeak Editions',
     location: 'Sosala, The Bleak Lands',
-    coverImage: '/images/doctrines-cover.jpg',
+    coverImage: '/images/guides/covers/navy-destroyer-metagame.webp',
     seoImage: '/images/guides/seo/navy-destroyer-metagame.png',
-    coverAlt: 'EVE Online faction warfare destroyers fighting in a plex',
+    coverAlt: 'A Minmatar destroyer under an amber sky',
     firstEditionUrl: 'https://drive.google.com/file/d/1Vr3T2Z0pPlDkj8sqsS0EBhDcUbLnol2p/view',
     firstEditionRedditUrl: 'https://www.reddit.com/r/Eve/comments/1c7x1ps/the_navy_destroyer_metagame_guide_2024_edition/',
 }

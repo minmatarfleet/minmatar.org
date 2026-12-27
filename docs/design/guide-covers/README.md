@@ -1,9 +1,9 @@
 # Guide covers: what changed, and the rule they follow
 
-Status: approved design, not built yet ([#4048](https://github.com/minmatarfleet/minmatar.org/issues/4048)). The screens are the images in this
-folder. Sizes are measured on the boards at 1440 and 390, in pixels: use the nearest token, not the number.
+Status: built ([#4048](https://github.com/minmatarfleet/minmatar.org/issues/4048)). The screens are the images in this folder. Sizes are
+measured on the boards at 1440 and 390, in pixels: use the nearest token, not the number.
 
-## What production has today
+## What production had before
 
 - `src/data/guides/covers.ts` gives several guides the same picture. The six ship guides set theirs in `src/data/<guide>/content.ts`.
 - `GuideCard` draws every cover at 40% brightness with a dark layer on top. `GuideTile` darkens the whole tile.
@@ -43,6 +43,15 @@ Shrink the picture to fit 200 by 200 and read each pixel as hue, saturation and 
 72 of 85 of Mim's own covers pass, and all 48 new ones do. The first, brighter set failed 18 of 49. Older covers that fail go on a list
 that can only get shorter, like `type_check_baseline.json`. The check doesn't see composition, so the usability review asks about rule 2.
 
+The limits and the measuring are in `frontend/app/rust/foundations/cover_rule.ts`, which Foundations › Covers shows. The check is
+`testing/conventions/covers.test.ts` and its list `cover_baseline.json`. It reads every `-cover` picture in `public/images` and all of
+`public/images/guides/covers`, and skips the `-990` crops.
+
+## A cover for a new guide
+
+Save it as `public/images/guides/covers/<slug>.webp` and its small copy as `public/images/guides/tiles/<slug>.webp`. The build fails
+until both are there. Then draw the picture its link shows (`docs/link-previews.md`).
+
 ## Style
 
 | Element | Desktop | Phone |
@@ -56,13 +65,11 @@ that can only get shorter, like `type_check_baseline.json`. The check doesn't se
 
 A full row card can follow an odd number of cards. The grid flows densely, so the next card fills the gap.
 
-## What the site has to build on, and what it lacks
+## How it was built
 
-- **A prototype:** commit 2c2fd536a on `claude/project-thread-jbwjvc` has the pictures in `public/images/guides/covers` and `tiles`, and the
-  page changes in `GuideCard`, `GuideTile`, `GuidesCatalog` and `covers.ts`. It has no review or tests, so start from it and don't merge it.
 - **Full row:** a `full_row` field on the guide in `src/data/guides/index.ts`.
-- **Sharper art:** the Golem, Hawk, Nergal, Stormbringer and Rook covers use ship pictures captured at 800 wide. Draw them again from the
-  originals.
-- **Library page:** Covers sits beside Imagery under Foundations. `rust/foundations/imagery_collections.ts` already lists the cover files.
-- **The check:** `sharp` is already a dependency of the site, so it can run with the other conventions.
-- **Subcapital Basics:** remove its entry in `index.ts`. `sitemap_xml.test.ts` names its address as one that must not be listed, which stays true.
+- **Five covers are not the prototype's.** The Golem, Hawk, Nergal, Stormbringer and Rook covers were drawn again from the 1024 wide
+  ship renders on `images.evetech.net`, in the same colors. The prototype's Stormbringer was a Thunderchild.
+- **Ship guides use their covers on tiles** too, so `GuideTile` no longer has a version with a ship beside a dark half.
+  Fleet roles still show a ship render, shaded all over, because a render isn't drawn for a title.
+- **Subcapital Basics** is gone from `index.ts`. `sitemap_xml.test.ts` still names its address as one that must not be listed.

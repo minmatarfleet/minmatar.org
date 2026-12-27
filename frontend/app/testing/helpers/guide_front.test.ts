@@ -1,9 +1,10 @@
 // @vitest-environment node
 // What the Learning Center's front page lists, and what a guide leads to (#3804).
-import { existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { getPublishedGuides, guides } from '@/data/guides'
+import { getPublishedGuides, guideCategories, guides } from '@/data/guides'
 import { category_tile_image, cover_tile_image, getGuideCoverImage } from '@/data/guides/covers'
 import { MOST_READ_SLUGS, START_HERE_CATEGORY, most_read_guides, next_guides, open_categories, start_here_guides } from '@/data/guides/front'
 import { guide_category_path } from '@/data/guides/urls'
@@ -23,8 +24,40 @@ describe('the front page', () => {
         const categories = open_categories()
         expect(categories.length).toBeGreaterThan(3)
         for (const category of categories) expect(on_disk(category_tile_image(category)), category).toBe(true)
-        for (const guide of guides) expect(on_disk(cover_tile_image(getGuideCoverImage(guide))), guide.slug).toBe(true)
         expect(new Set(categories.map(guide_category_path)).size).toBe(categories.length)
+        expect(new Set(categories.map(category_tile_image)).size, 'a picture of its own').toBe(categories.length)
+    })
+
+    it('has a cover and a tile of its own for every guide', () => {
+        const digest = (path: string) => createHash('sha256').update(readFileSync(`public${path}`)).digest('hex')
+        const pictures = new Set<string>()
+        for (const guide of guides) {
+            const cover = getGuideCoverImage(guide)
+            expect(on_disk(cover), cover).toBe(true)
+            expect(on_disk(cover_tile_image(cover)), cover_tile_image(cover)).toBe(true)
+            pictures.add(digest(cover))
+        }
+        expect(pictures.size).toBe(guides.length)
+    })
+
+    it('still has a tile for a category no cover was drawn for', () => {
+        for (const category of guideCategories) expect(on_disk(category_tile_image(category)), category).toBe(true)
+    })
+
+    it('keeps no cover or tile a guide or category doesn’t use', () => {
+        const used = [...guides.map(getGuideCoverImage).map(cover_tile_image), ...guideCategories.map(category_tile_image)].map((path) => path.split('/').pop()!)
+        expect(readdirSync('public/images/guides/tiles').filter((name) => !used.includes(name))).toEqual([])
+        expect(readdirSync('public/images/guides/covers').filter((name) => !used.includes(name))).toEqual([])
+    })
+
+    it('gives the whole row to the overview of a category, one at most', () => {
+        const overviews = guides.filter(({ full_row }) => full_row)
+        expect(overviews.map(({ slug }) => slug)).toEqual(['faction-warfare-basics', 'isk-ladder'])
+        expect(new Set(overviews.map(({ category }) => category)).size).toBe(overviews.length)
+    })
+
+    it('lists no guide that was never written', () => {
+        expect(guides.some(({ slug }) => slug === 'subcapital-basics')).toBe(false)
     })
 })
 

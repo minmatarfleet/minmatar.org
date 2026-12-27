@@ -20,7 +20,7 @@ export default {
             next_part: 'Joining a fleet',
             path: '/learning/guides/new-player-fleet-guide/#joining-a-fleet',
             percent: 40,
-            image: '/images/guides/tiles/warzone-cover.webp',
+            image: '/images/guides/tiles/new-player-fleet-guide.webp',
         },
     },
 }
@@ -43,7 +43,7 @@ export const LongNames = {
             next_part: 'What the ship replacement program pays for, and what to do when it says no',
             path: '/learning/guides/onboarding-trial-srp-help/#srp',
             percent: 33,
-            image: '/images/guides/tiles/logistics-card.webp',
+            image: '/images/guides/tiles/onboarding-trial-srp-help.webp',
         },
     },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {

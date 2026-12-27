@@ -1,0 +1,178 @@
+---
+// The rule every cover follows: three skies, do and don't, and what the build
+// measures (testing/conventions/covers.test.ts).
+import { COVER_EXAMPLES, COVER_SKIES, COVER_TYPICAL } from '../../foundations/cover_rule'
+
+import Grid from '@components/compositions/Grid.astro'
+import XFadeScroll from '@components/compositions/XFadeScroll.astro'
+
+interface Props {
+    part?: 'all' | 'skies' | 'examples' | 'check';
+}
+
+const { part = 'all' } = Astro.props
+const shows = (name: Props['part']) => part === 'all' || part === name
+---
+
+<div class="cover-rule">
+    {shows('skies') && (
+        <section data-part="skies">
+            <h3>1. Three skies</h3>
+            <Grid min_item_width="20rem" gap="var(--space-s)" class="[ grid-fill ]">
+                {COVER_SKIES.map(({ name, sky, covers }) => (
+                    <figure class="sky" data-sky={name}>
+                        <img src={sky} alt={`The ${name.toLowerCase()} sky`} loading="lazy" />
+                        <figcaption>{name}</figcaption>
+                        <div class="covers">
+                            {covers.map((cover) => <img src={cover} alt="" loading="lazy" />)}
+                        </div>
+                    </figure>
+                ))}
+            </Grid>
+            <p>The large pictures are Mim's skies, and the small ones are Mim's covers. No purple, green or pink skies.</p>
+        </section>
+    )}
+
+    {shows('examples') && (
+        <section data-part="examples">
+            <h3>2. The subject makes it different, not the color</h3>
+            <Grid min_item_width="20rem" gap="var(--space-s)" class="[ grid-fill ]">
+                {COVER_EXAMPLES.map(({ title, line, wrong, right }) => (
+                    <div class="example" data-example={title}>
+                        <h4>{title}</h4>
+                        <p>{line}</p>
+                        <div class="pair">
+                            <figure><img src={wrong} alt="" loading="lazy" /><figcaption class="dont">Don't</figcaption></figure>
+                            <figure><img src={right} alt="" loading="lazy" /><figcaption>Do</figcaption></figure>
+                        </div>
+                    </div>
+                ))}
+            </Grid>
+        </section>
+    )}
+
+    {shows('check') && (
+        <section data-part="check">
+            <h3>3. Checked on every pull request</h3>
+            <XFadeScroll>
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">What is measured</th>
+                            <th scope="col">Limit</th>
+                            <th scope="col">Mim's covers, typical</th>
+                            <th scope="col">Bright round</th>
+                            <th scope="col">Guide covers</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {COVER_TYPICAL.map(({ name, limit, mim, bright, now }) => (
+                            <tr>
+                                <th scope="row">{name}</th>
+                                <td>{limit === null ? '' : `${Math.round(limit * 100)}%`}</td>
+                                <td>{mim}</td>
+                                <td>{bright}</td>
+                                <td><strong>{now}</strong></td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </XFadeScroll>
+            <p>Older covers that fail stay on a list that can only get shorter. The check can't judge composition, so the review does.</p>
+        </section>
+    )}
+</div>
+
+<style lang="scss">
+    .cover-rule,
+    section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .cover-rule {
+        max-inline-size: 72rem;
+        gap: var(--space-l);
+    }
+
+    h3,
+    h4,
+    p,
+    figure {
+        margin: 0;
+    }
+
+    h3 {
+        font-size: var(--step-1);
+    }
+
+    h4,
+    .sky figcaption {
+        color: var(--fleet-yellow);
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        text-transform: uppercase;
+    }
+
+    p {
+        color: var(--highlight);
+        font-size: var(--step--1);
+    }
+
+    img {
+        display: block;
+        inline-size: 100%;
+        aspect-ratio: 2 / 1;
+        object-fit: cover;
+        object-position: 66% 42%;
+    }
+
+    .sky,
+    .example {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+    }
+
+    .covers,
+    .pair {
+        display: grid;
+        grid-auto-columns: 1fr;
+        grid-auto-flow: column;
+        gap: var(--space-2xs);
+    }
+
+    .pair figcaption {
+        margin-block-start: var(--space-3xs);
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        font-weight: 600;
+
+        &.dont {
+            color: var(--fleet-red-text);
+        }
+    }
+
+    table {
+        inline-size: 100%;
+        border-collapse: collapse;
+        background: var(--component-background);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        text-align: start;
+        white-space: nowrap;
+    }
+
+    th,
+    td {
+        padding: var(--space-2xs) var(--space-s);
+        font-weight: 400;
+        text-align: start;
+    }
+
+    thead th {
+        color: var(--fleet-yellow);
+        font-weight: 600;
+    }
+</style>

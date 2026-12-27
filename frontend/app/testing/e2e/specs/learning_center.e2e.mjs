@@ -146,3 +146,42 @@ test('a category tile opens the list on that category', async ({ visit }) => {
     assert.ok(shown > 0 && shown < await items.count())
     await shoot(page, 'category-desktop')
 })
+
+for (const width of ['desktop', 'phone']) {
+    test(`All guides gives an overview the whole row on desktop only, and every guide its cover @${width}`, async ({ visit }) => {
+        const { page } = await visit('anonymous', '/learning/guides/', { width, expect_status: 200 })
+        const seen = await page.evaluate(async () => {
+            const box = (element) => element.getBoundingClientRect()
+            const images = [...document.querySelectorAll('.guide-card__cover img')]
+            for (const image of images) image.loading = 'eager'
+            await Promise.all(images.map((image) => image.decode().catch(() => {})))
+            const items = [...document.querySelectorAll('.guides-catalog__item')]
+            const wide = document.querySelector('.guides-catalog__item--full-row')
+            const card = wide.querySelector('.guide-card')
+            return {
+                broken: images.filter((image) => !image.naturalWidth).map((image) => image.src),
+                sources: new Set(images.map((image) => image.src)).size,
+                cards: images.length,
+                row: box(items[0].parentElement).width,
+                wide: box(wide).width,
+                normal: box(items[0]).width,
+                words_end: box(card.querySelector('.guide-card__body')).right,
+                cover_top: box(card.querySelector('.guide-card__cover')).top,
+                body_top: box(card.querySelector('.guide-card__body')).top,
+                card_middle: box(card).left + box(card).width / 2,
+            }
+        })
+        assert.deepEqual(seen.broken, [])
+        assert.equal(seen.sources, seen.cards)
+        if (width === 'desktop') {
+            assert.ok(Math.abs(seen.wide - seen.row) < 2, `the overview is ${seen.wide} of ${seen.row}`)
+            assert.ok(seen.normal < seen.row / 1.9)
+            assert.ok(seen.words_end < seen.card_middle, 'the words stay left of the picture')
+        } else {
+            assert.ok(Math.abs(seen.wide - seen.normal) < 2, 'a normal card on phones')
+            assert.ok(seen.body_top > seen.cover_top, 'the words are under the picture')
+        }
+        await no_sideways_scroll(page)
+        await shoot(page, `all-guides-${width}`)
+    })
+}
