@@ -1,0 +1,65 @@
+---
+/**
+ * The fits as one XML file for pyfa and EVE: those FittingBrowser shows, or
+ * every fit. The browser's `fittings-shown` event says which it shows now.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { browse_shows, browse_sizes, download_ids, fittings_xml_url, type BrowseFit, type FittingArea } from '@helpers/fitting_browse'
+
+import ActionMenu from '@components/blocks/ActionMenu.astro'
+import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+
+interface Props {
+    /** The same as FittingBrowser's, so both start with the same fits. */
+    fits:   BrowseFit[];
+    area:   FittingArea | null;
+    query?: string;
+}
+
+const { fits, area, query = '' } = Astro.props
+
+const size = browse_sizes(fits, area)[0]?.size ?? null
+const all = download_ids(fits)
+const shown = download_ids(fits.filter((fit) => browse_shows(fit, { area, size, query })))
+
+const state = `{
+    all: ${JSON.stringify(all)},
+    shown: ${JSON.stringify(shown)},
+    get url() {
+        return ${JSON.stringify(fittings_xml_url())} + '?' + new URLSearchParams(this.shown.map((id) => ['ids', id]))
+    },
+}`
+---
+
+{all.length > 0 &&
+    <div
+        class="[ fitting-download ]"
+        x-data={state}
+        x-on:fittings-shown.window="shown = $event.detail.filter((id) => all.includes(id))"
+    >
+        <ActionMenu label={t('fittings.download')}>
+            <ActionMenuItem text_only variant="muted">{t('fittings.download_for')}</ActionMenuItem>
+            <ActionMenuItem
+                href={fittings_xml_url(shown)}
+                x-bind:href="url"
+                x-show="shown.length > 0"
+                x-on:click="close()"
+            >
+                <span x-text={`${JSON.stringify(t('fittings.download_shown'))}.replace('{count}', shown.length)`}>{t('fittings.download_shown').replace('{count}', String(shown.length))}</span>
+            </ActionMenuItem>
+            <ActionMenuItem href={fittings_xml_url()} x-on:click="close()">
+                {t('fittings.download_all').replace('{count}', String(all.length))}
+            </ActionMenuItem>
+        </ActionMenu>
+    </div>
+}
+
+<style lang="scss">
+    @media (max-width: 48rem) {
+        .fitting-download :global(button) {
+            min-block-size: 2.75rem;
+        }
+    }
+</style>

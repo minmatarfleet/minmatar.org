@@ -1,6 +1,8 @@
 // The fittings list (#3802): pick what you do once, search across everything, open a fit.
 // The list names each hull from the SDE, so these need the snapshot.
 
+import { readFile } from 'node:fs/promises'
+
 import { assert, test } from '../harness.mjs'
 
 const SDE = { needs_sde: true }
@@ -44,6 +46,37 @@ for (const width of ['desktop', 'phone']) {
         await search.fill('')
         await page.getByText('No fits here yet.').waitFor()
         assert.equal(new URL(page.url()).searchParams.has('q'), false)
+    }, SDE)
+
+    test(`the fits shown, or all of them, download as one file @${width}`, async ({ visit }) => {
+        const { page } = await visit('member', '/ships/fittings/?area=small_gang', { width, expect_status: 200 })
+        const download = async (name) => {
+            await page.getByRole('button', { name: 'Download' }).click()
+            await no_overflow(page)
+            const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name }).click()])
+            assert.match(file.suggestedFilename(), /^minmatar-fleet-fits-\d{8}\.xml$/)
+            return await readFile(await file.path(), 'utf8')
+        }
+        const fits_in = (xml) => [...xml.matchAll(/<fitting name="([^"]*)"/g)].map(([, name]) => name)
+
+        const shown = await download('Shown here (1)')
+        assert.ok(fits_in(shown)[0].includes('Rail Links Brutix'), shown)
+        assert.match(shown, /<shipType value="Brutix Navy Issue" \/>/)
+        assert.ok(fits_in(await download(/^Every fit/)).length > fits_in(shown).length)
+
+        if (width === 'phone') await page.getByRole('button', { name: 'Search every fit' }).click()
+        const search = page.getByRole('searchbox', { name: 'Search every fit' })
+        await search.fill('rifter')
+        await page.getByRole('heading', { name: 'Rail Links Brutix' }).waitFor({ state: 'hidden' })
+        const found = fits_in(await download(/^Shown here/))
+        assert.ok(found.length > 0 && found.every((name) => name.includes('Rifter')), found.join())
+
+        await search.fill('no such ship')
+        await page.getByText('No fits match “no such ship”.').waitFor()
+        await page.getByRole('button', { name: 'Download' }).click()
+        await page.getByRole('link', { name: /^Every fit/ }).waitFor()
+        assert.equal(await page.getByRole('link', { name: /^Shown here/ }).count(), 0)
+        await no_overflow(page)
     }, SDE)
 
     test(`View opens the fit over the list @${width}`, async ({ visit }) => {
