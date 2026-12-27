@@ -1,6 +1,6 @@
 // Fixtures for the Features/Ships stories: fittings, doctrines, skillsets, the Training tab and SRP killmail analysis.
 // Ship and module ids and names come from rust/fixtures/sde.json; pilots and corps from rust/stories/_controls.ts.
-import type { FittingCheck, FittingSkillPlan, FittingSupplyPlace, HullPilot } from '@dtypes/api.minmatar.org'
+import type { FittingChange, FittingChanges, FittingCheck, FittingSkillPlan, FittingSupplyPlace, HullPilot } from '@dtypes/api.minmatar.org'
 import type {
     CargoItem,
     Damage,
@@ -900,6 +900,36 @@ export const fit_supply: FittingSupplyPlace[] = [
     { location_id: 1, name: 'Amamake', kind: 'home', for_sale: 22, lowest_price: 33_000_000, market: { for_sale: 14, lowest_price: 29_400_000, items_listed: 14, items_total: 14 } },
     { location_id: 2, name: 'Forward base', kind: 'deployed', for_sale: 0, lowest_price: null, market: { for_sale: 0, lowest_price: null, items_listed: 2, items_total: 14 } },
 ]
+const history_item = (type_id: number, name: string, count = 1) => ({ type_id, name, count })
+const no_change: FittingChange = { date: '2026-12-14', pilot: null, notes: [], new_name: null, description: null, groups: [], modules: [], cargo: [], refits: [] }
+export const fit_history: FittingChanges = {
+    kept_since: '2026-04-05',
+    changes: [
+        { ...no_change, groups: ['Sensor Booster', 'Damage Control'], modules: [
+            { in_slot: true, old: null, new: history_item(1952, 'Sensor Booster II') },
+            { in_slot: true, old: history_item(2048, 'Damage Control II'), new: null },
+        ] },
+        {
+            ...no_change, date: '2026-10-03', pilot: { character_id: 634915984, name: 'Senna Vakir' },
+            notes: ['Matches what’s for sale in Amamake, and the lasers we keep meeting.'],
+            groups: ['Weapon Disruptor', 'Warp Scrambler', 'Energized Armor Membrane'],
+            modules: [
+                { in_slot: true, old: history_item(2108, 'Tracking Disruptor II', 2), new: history_item(5320, 'DDO Scoped Tracking Disruptor I', 2) },
+                { in_slot: true, old: history_item(5282, 'Signature Radius Suppressor I'), new: history_item(3244, 'Warp Disruptor II') },
+                { in_slot: true, old: history_item(11646, 'Explosive Armor Hardener II'), new: history_item(18881, 'Corpum C-Type Explosive Energized Membrane') },
+            ],
+            cargo: [
+                { in_slot: false, old: history_item(12608, 'Hail S', 2000), new: history_item(12608, 'Hail S', 1500) },
+                { in_slot: false, old: null, new: history_item(28668, 'Nanite Repair Paste', 50) },
+            ],
+        },
+        {
+            ...no_change, date: '2026-08-28', pilot: { character_id: 2112625428, name: 'Ryl Aldent' },
+            new_name: '[FL33T] Brawl Rifter', description: 'changed',
+            refits: [{ name: 'Omni', change: 'added' }, { name: 'Long point', change: 'changed' }, { name: 'Anti-Laser', change: 'removed' }],
+        },
+    ],
+}
 export const hull_pilots: HullPilot[] = [
     { character_id: 634915984, name: 'Senna Vakir', kills: 62, losses: 11 },
     { character_id: 2112625428, name: 'Ryl Aldent', kills: 48, losses: 17 },

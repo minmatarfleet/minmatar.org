@@ -1,4 +1,4 @@
-import type { Fitting, FittingCheck, FittingSkillPlan, FittingSupplyPlace, HullPilot } from '@dtypes/api.minmatar.org'
+import type { Fitting, FittingChanges, FittingCheck, FittingSkillPlan, FittingSupplyPlace, HullPilot } from '@dtypes/api.minmatar.org'
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/fittings`
@@ -50,6 +50,14 @@ export async function get_fitting_supply(id:number, token?:ApiToken, signal?:Abo
 }
 
 /** The alliance's top five in the hull; 403 (thrown) outside the alliance. */
+/** What changed in the fit, newest first. Public. */
+export async function get_fitting_changes(id:number, signal?:AbortSignal) {
+    return await api_request<FittingChanges>(`${API_ENDPOINT}/${id}/changes`, {
+        signal,
+        error: 'Error fetching fitting changes',
+    })
+}
+
 export async function get_fitting_pilots(id:number, token:string, signal?:AbortSignal) {
     return await api_request<HullPilot[]>(`${API_ENDPOINT}/${id}/pilots`, {
         token,

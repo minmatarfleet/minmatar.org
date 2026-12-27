@@ -28,7 +28,7 @@ Run it on an empty, migrated database; it refuses one that has users.
 import json
 import sys
 from contextlib import contextmanager, redirect_stdout
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 
 from django.contrib.auth.models import Group, User
 from django.db.models import signals
@@ -1141,7 +1141,10 @@ def seed_opened_fit(corp: EveCorporation) -> User:
         name="[NVY] Rail Links Brutix",
         ship_id=ship_id,
         description="Flies behind the fleet and keeps its links running.",
-        eft_format=fixture_eft("links_brutix_navy"),
+        # What it was before seed_fit_history changes it.
+        eft_format=fixture_eft("links_brutix_navy")
+        .replace("Warp Disruptor II", "Stasis Webifier II")
+        .replace("Paste x150", "Paste x100"),
     )
     fitting.set_tag_slugs(
         ["fleet_composition", "small_gang", "command_bursts"]
@@ -1225,7 +1228,40 @@ def seed_opened_fit(corp: EveCorporation) -> User:
             ship_type_id=ship_id,
         )
     update_affiliation(user.id)
+    seed_fit_history(fitting, user, fixture_eft("links_brutix_navy"))
     return user
+
+
+def seed_fit_history(fitting: EveFitting, user: User, eft_format: str):
+    """Two changes today, cargo by nobody we know and then a module by the
+    pilot, to a fit from before the history was kept (#3993)."""
+    # pylint: disable=import-outside-toplevel
+    from eveuniverse.models import EveCategory, EveGroup, EveType
+    from fittings.revisions import changing
+
+    category, _ = EveCategory.objects.get_or_create(
+        id=7, defaults={"name": "Module", "published": True}
+    )
+    group, _ = EveGroup.objects.get_or_create(
+        id=52,
+        defaults={
+            "name": "Warp Scrambler",
+            "published": True,
+            "eve_category": category,
+        },
+    )
+    EveType.objects.filter(name="Warp Disruptor II").update(eve_group=group)
+    with changing(None, "system"):
+        fitting.eft_format = eft_format.replace(
+            "Warp Disruptor II", "Stasis Webifier II"
+        )
+        fitting.save()
+    with changing(user, "direct", note="Long point for the links."):
+        fitting.eft_format = eft_format
+        fitting.save()
+    EveFitting.objects.filter(pk=fitting.pk).update(
+        created_at=datetime(2026, 1, 1, tzinfo=dt_timezone.utc)
+    )
 
 
 def seed_change_requests(submitter):
