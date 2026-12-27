@@ -1,4 +1,4 @@
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import PageShare from '@components/page/PageShare.astro'
 
 export default {
@@ -30,10 +30,22 @@ export const Default = {
     },
 }
 
-export const PrivatePage = {
-    name: 'A page only you can use',
-    args: { path: '/account/' },
+export const Copied = {
+    name: 'After a press',
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        await expect(within(canvasElement).queryByRole('button')).toBeNull()
+        let copied = ''
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => { copied = text } } })
+        const canvas = within(canvasElement)
+        await userEvent.click(canvas.getByRole('button', { name: 'Share this page' }))
+        await waitFor(() => expect(canvas.getByText('Link copied')).toBeVisible())
+        await expect(copied).not.toContain('ref=')
+    },
+}
+
+export const OneThing = {
+    name: 'A page about one thing',
+    args: { path: '/ships/fittings/normal/12-ac-rifter/' },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await expect(within(canvasElement).getByRole('button', { name: 'Share this page' })).toBeVisible()
     },
 }

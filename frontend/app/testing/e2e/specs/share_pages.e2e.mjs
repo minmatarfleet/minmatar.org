@@ -91,3 +91,27 @@ test('Universe on a phone: the bar goes with its button on the other tabs @phone
     await page.getByRole('tab', { name: 'Locations' }).click()
     await bar.getByRole('button', { name: 'Add a structure' }).waitFor()
 })
+
+const ADMIN_REPORT = '/brs/e2ebradm/'
+
+test('battle reports list yours first, then everyone else\'s', async ({ visit }) => {
+    const { page } = await visit('member', '/brs/', { expect_status: 200 })
+    const sections = await page.locator('main section').filter({ has: page.locator('.brs-list') }).allInnerTexts()
+    assert.match(sections[0], /^Yours\s[\s\S]*Siseide roam/i)
+    assert.match(sections[1], /^Everyone else's\s[\s\S]*Rifters on the Amamake gate/i)
+    assert.doesNotMatch(sections[1], /Siseide roam/i)
+    await page.locator('.page-heading').getByRole('link', { name: 'Create report' }).waitFor()
+}, { read_only: true })
+
+test('renaming a battle report from the foot of its page changes the title', async ({ visit }) => {
+    const { page } = await visit('admin', ADMIN_REPORT, { expect_status: 200 })
+    const title = page.getByRole('heading', { level: 1 })
+    assert.match(await title.innerText(), /Rifters on the Amamake gate/i)
+
+    await page.locator('.page-foot').getByRole('button', { name: 'Edit' }).click()
+    const dialog = page.getByRole('dialog').filter({ visible: true })
+    await dialog.getByLabel('Title').fill('Rifters at the Dal gate')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await title.filter({ hasText: 'Rifters at the Dal gate' }).waitFor()
+    assert.equal(await share(page).count(), 1)
+})

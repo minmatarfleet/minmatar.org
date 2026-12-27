@@ -9181,6 +9181,7 @@ export const ui = {
         'referrals.kind.moons': 'Moons',
         'referrals.kind.order': 'Order',
         'referrals.kind.news': 'News',
+        'referrals.kind.more': 'Other pages',
         'no_referrals': 'No views yet',
         'troubleshooting': 'Troubleshooting',
         'convert_countdown': 'Convert countdown',

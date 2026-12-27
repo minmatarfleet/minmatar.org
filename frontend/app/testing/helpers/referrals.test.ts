@@ -53,6 +53,10 @@ describe('Account > Referrals', () => {
         ])
     })
 
+    test('counts the least viewed pages together', async () => {
+        expect(await rows({ name: '', kind: 'more', title: null, referrals: 12 })).toMatchObject([{ title: 'Other pages', count: 12 }])
+    })
+
     test('names the pages of the site, the guides and the pages it only knows by address', async () => {
         const guide = guides.find((entry) => !entry.comingSoon)!
         const result = await rows(

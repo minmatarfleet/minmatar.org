@@ -23,6 +23,10 @@ router = Router(tags=["Referral Links"])
 log = logging.getLogger(__name__)
 
 
+# How many pages /stats names; the rest are counted together.
+MAX_LISTED_PAGES = 100
+
+
 class LinkInfo(BaseModel):
     name: str
     link: str = ""
@@ -37,7 +41,8 @@ class LinkStats(BaseModel):
     name: str
     user_id: int = 0
     referrals: int = 0
-    # Such as "fit" or "fleet"; null for a page the website names itself.
+    # Such as "fit" or "fleet"; null for a page the website names itself;
+    # "more" for the pages past the most viewed, counted together.
     kind: str | None = None
     title: str | None = None
 
@@ -195,12 +200,14 @@ def get_user_links(request) -> List[LinkInfo]:
     auth=AuthBearer(),
 )
 def get_link_stats(request) -> List[LinkStats]:
-    views = dict(
+    counts = list(
         ReferralClick.objects.filter(user_id=request.user.id)
         .values_list("page")
         .annotate(views=Count("id"))
         .order_by("-views", "page")
     )
+    views = dict(counts[:MAX_LISTED_PAGES])
+    more = sum(count for _, count in counts[MAX_LISTED_PAGES:])
     described = describe(request, views)
     stats = []
     for page, count in views.items():
@@ -214,4 +221,6 @@ def get_link_stats(request) -> List[LinkStats]:
                 title=shared.name or None,
             )
         )
+    if more:
+        stats.append(LinkStats(name="", referrals=more, kind="more"))
     return stats

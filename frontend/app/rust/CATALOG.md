@@ -912,7 +912,6 @@ The `<h1>` at the top of a page, linked to the page itself by default (so reload
 
 - Import: `import PageTitle from '@components/page/PageTitle.astro'`
 - Props: `is_landing?: boolean = false`, `no_link?: boolean = false`, `path?: string`
-- Slots: `default`
 - Stories (6): `frontend/app/rust/stories/page/PageTitle.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagetitle--docs: Default, No Link, Landing, Custom Path, Long Title, With Attributes
 
 ### PageShare
@@ -921,7 +920,7 @@ The share icon on the end of a page's title (#3979).
 
 - Import: `import PageShare from '@components/page/PageShare.astro'`
 - Props: `path?: string`
-- Stories (2): `frontend/app/rust/stories/page/PageShare.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pageshare--docs: Default, A page only you can use
+- Stories (3): `frontend/app/rust/stories/page/PageShare.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pageshare--docs: Default, After a press, A page about one thing
 
 ### PageHeading
 

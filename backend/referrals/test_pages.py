@@ -1,7 +1,11 @@
 """Account > Referrals: each shared page by name, for those who may see it."""
 
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import Client, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.test import TestCase
@@ -57,6 +61,28 @@ class SharedPagesTestCase(TestCase):
             [("fit", fits[1].name, 3), ("fit", fits[0].name, 1)],
             [(r["kind"], r["title"], r["referrals"]) for r in self.stats()],
         )
+
+    def test_the_least_viewed_pages_are_counted_together(self):
+        with patch("referrals.router.MAX_LISTED_PAGES", 1):
+            self.click("fitting.list", visitors=3)
+            self.click("market", visitors=2)
+            self.click("/dscan/gone/", visitors=1)
+            rows = self.stats()
+        self.assertEqual(
+            [("fitting.list", None, 3), ("", "more", 3)],
+            [(r["name"], r["kind"], r["referrals"]) for r in rows],
+        )
+
+    def test_naming_fits_and_reports_costs_one_query_a_kind(self):
+        def queries(first, count):
+            for number in range(first, first + count):
+                self.click(f"/ships/fittings/normal/{number + 1}/")
+                self.click(f"/brs/report-{number}/")
+            with CaptureQueriesContext(connection) as captured:
+                self.stats()
+            return len(captured)
+
+        self.assertEqual(queries(0, 2), queries(2, 6))
 
     def test_old_counts_keep_their_page_name(self):
         self.click("fitting.list", 2)
