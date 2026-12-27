@@ -100,7 +100,7 @@ test('a chapter shows one part at a time, and the bar turns them @phone', async 
     await drawer.getByRole('button').filter({ hasText: new RegExp(`^\\s*${count}\\s`) }).click()
 
     await bar(page).getByRole('button', { name: `Part ${count} of ${count}` }).waitFor()
-    assert.equal(await bar(page).getByRole('link', { name: 'Next part' }).isVisible(), false)
+    await bar(page).getByRole('link', { name: 'Next part' }).waitFor({ state: 'hidden' })
     assert.equal(await page.locator('.rat-chronicle__end').isVisible(), true)
     await no_sideways_scroll(page)
     await shoot(page, 'end-phone')
@@ -113,7 +113,8 @@ test('the last chapter ends with an invitation for visitors, and no next chapter
     const count = await page.locator('.rat-chronicle__part').count()
     for (let part = 1; part < count; part++) await bar(page).getByRole('link', { name: 'Next part' }).click()
     await heading(page, 'Be in the next chapter').waitFor()
-    assert.equal(await bar(page).getByRole('link').filter({ visible: true }).count(), 0)
+    // Alpine hides it a moment after the part turns.
+    await bar(page).getByRole('link').filter({ visible: true }).waitFor({ state: 'hidden' })
     await shoot(page, 'last-phone')
 })
 
