@@ -124,6 +124,10 @@ class CampaignStructureOut(Schema):
     killmail_id: int | None = None
 
 
+class CampaignAddress(Schema):
+    slug: str
+
+
 class CampaignListItem(Schema):
     id: int
     slug: str

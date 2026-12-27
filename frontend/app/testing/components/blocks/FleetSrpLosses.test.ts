@@ -11,12 +11,10 @@ const render = async (component: typeof FleetSrpLosses, losses: SrpLoss[]) =>
   (await AstroContainer.create()).renderToString(component, { props: { losses, fleet_id: 3788 } });
 
 it("opens one loss's form directly, and a list to pick from for several", async () => {
-  const one = await render(FleetSrpLosses, [guardian_loss]);
-  expect(one).toContain("You lost a Guardian");
-  expect(one).toContain("killmail_id=131000001");
-  const three = await render(FleetSrpLosses, three_losses);
-  expect(three).toContain("You lost 3 ships");
-  expect(three).not.toContain("killmail_id=");
+  expect(await render(FleetSrpLosses, [guardian_loss])).toContain("You lost a Guardian");
+  expect(await render(FleetSrpAction, [guardian_loss])).toContain("killmail_id=131000001");
+  expect(await render(FleetSrpLosses, three_losses)).toContain("You lost 3 ships");
+  expect(await render(FleetSrpAction, three_losses)).not.toContain("killmail_id=");
 });
 
 it("counts down to the first loss that expires", async () => {
@@ -36,7 +34,7 @@ it("is there but hidden without losses, so a claim made by link still shows up",
   expect(html).toContain("srp-claimed from:body");
 });
 
-it("puts Submit killmail in the phone's bar only while every loss is open", async () => {
+it("puts Submit killmail in the page's button only while every loss is open", async () => {
   expect(await render(FleetSrpAction, three_losses)).toContain("Submit killmail");
   for (const losses of [[], every_answer])
     expect(await render(FleetSrpAction, losses)).not.toContain("Submit killmail");

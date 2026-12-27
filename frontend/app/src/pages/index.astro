@@ -7,6 +7,8 @@ import type { LandingPulse, LandingMoment, LandingWeek } from '@dtypes/api.minma
 import type { PostListUI, ContentFeatureItem } from '@dtypes/layout_components'
 import { get_landing_pulse, get_landing_week } from '@helpers/api.minmatar.org/landing'
 import { fetch_latest_published_posts, fetch_published_posts_tagged } from '@helpers/fetching/posts'
+import { get_corporations_list } from '@helpers/fetching/corporations'
+import { corporation_logo_items, showcase_corporations } from '@helpers/corporations/showcase'
 import { dedupe_posts, drop_shown_posts, format_number, pick_premium_posts, week_last_column, WEEK_GRID, WEEK_LAST_LABELS } from '@helpers/landing'
 import { get_latest_issue as get_latest_market_issue } from '@/data/amamake-market'
 import { get_latest_issue as get_latest_warzone_issue } from '@/data/warzone'
@@ -15,7 +17,7 @@ import { post_page_path } from '@helpers/content_viewer'
 
 // The pulse, the week's tab counts (the rows load through the partial) and
 // the news don't depend on each other, so fetch them together.
-const [pulse_result, week_result, posts_result, videos_result, cope_result] = await Promise.allSettled([
+const [pulse_result, week_result, posts_result, videos_result, cope_result, corporations_result] = await Promise.allSettled([
     get_landing_pulse(),
     get_landing_week('fights', 1),
     fetch_latest_published_posts(16),
@@ -23,7 +25,13 @@ const [pulse_result, week_result, posts_result, videos_result, cope_result] = aw
     // Cope episodes sit under their own tag.
     fetch_published_posts_tagged('Videos', 50),
     fetch_published_posts_tagged('The Cope', 10),
+    get_corporations_list('alliance'),
 ])
+
+// Without the list the page ends without its logos.
+const corporations = corporations_result.status === 'fulfilled'
+    ? corporation_logo_items(showcase_corporations(corporations_result.value), translatePath)
+    : []
 
 const pulse: LandingPulse | null = pulse_result.status === 'fulfilled' ? pulse_result.value : null
 const pulse_error: string | null = pulse_result.status === 'rejected'
@@ -313,6 +321,19 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
                             <span>EUTZ</span>
                         </div>
                     </div>
+                }
+                {corporations.length > 0 &&
+                    <nav class="landing-join__corporations" aria-label={t('landing_new.join_corporations')}>
+                        <ul role="list">
+                            {corporations.map((corporation) =>
+                                <li>
+                                    <a href={corporation.href} data-tippy-content={corporation.name}>
+                                        <img src={corporation.logo} width="128" height="128" alt={corporation.name} loading="lazy" />
+                                    </a>
+                                </li>
+                            )}
+                        </ul>
+                    </nav>
                 }
             </Wrapper>
         </section>
@@ -765,6 +786,55 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         font-family: var(--heading-font);
         font-size: var(--step-1);
         text-align: center;
+    }
+
+    .landing-join__corporations {
+        grid-column: 1 / -1;
+
+        ul {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-s);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            flex: 0 1 var(--space-2xl);
+            margin: 0;
+        }
+
+        a {
+            display: block;
+        }
+
+        a:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+
+        img {
+            display: block;
+            width: 100%;
+            height: auto;
+            transition: transform var(--fast-transition);
+        }
+
+        @media (hover: hover) {
+            a:hover img {
+                transform: scale(1.15);
+            }
+        }
+
+        // Phones: four to a row, all of them in view.
+        @media (max-width: 48rem) {
+            ul {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: var(--space-m);
+            }
+        }
     }
 
     @media (max-width: 64rem) {

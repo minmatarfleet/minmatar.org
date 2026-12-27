@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro'
 
 import {
     buildUrlsetXml,
+    get_item_paths,
     getPublicSitemapPagePaths,
     getSitemapOrigin,
     XML_RESPONSE_HEADERS,
@@ -9,9 +10,9 @@ import {
 
 export const prerender = false
 
-export const GET: APIRoute = ({ request }) => {
+export const GET: APIRoute = async ({ request }) => {
     const origin = getSitemapOrigin(request)
-    const entries = getPublicSitemapPagePaths().map((path) => ({
+    const entries = [...getPublicSitemapPagePaths(), ...await get_item_paths()].map((path) => ({
         loc: new URL(path, `${origin}/`).href,
     }))
 

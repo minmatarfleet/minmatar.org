@@ -49,6 +49,7 @@ export const OurValues = { name: 'Our values', args: { collection: 'values' }, p
 export const Favicons = { name: 'Favicon', args: { collection: 'favicons', background: 'var(--fleet-red)' }, play: shows('favicons') }
 export const Brand = { name: 'Brand marks', args: { collection: 'brand' }, play: shows('brand') }
 export const Corporations = { name: 'Corporation art', args: { collection: 'corporations' }, play: shows('corporations') }
+export const LinkPreviews = { name: 'Link previews', args: { collection: 'link-previews' }, play: shows('link-previews') }
 export const UiIcons = { name: 'EVE UI icons', args: { collection: 'ui-icons' }, play: shows('ui-icons') }
 export const Guides = { name: 'Guides', args: { collection: 'guides' }, play: shows('guides') }
 export const RoleIcons = { name: 'Character roles', args: { collection: 'role-icons' }, play: shows('role-icons') }

@@ -116,6 +116,7 @@ import Grid from '@components/compositions/Grid.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import Button from '@components/blocks/Button.astro'
 import CampaignOrdersHero from '@components/blocks/CampaignOrdersHero.astro'
+import CampaignIntro from '@components/blocks/CampaignIntro.astro'
 import CampaignPausedBanner from '@components/blocks/CampaignPausedBanner.astro'
 import CampaignStatBar from '@components/blocks/CampaignStatBar.astro'
 import CampaignSystemCard from '@components/blocks/CampaignSystemCard.astro'
@@ -146,27 +147,22 @@ const { auth_token } = get_request_user(Astro)
 <Flexblock
     gap='var(--space-l)'
     class:list={['[ campaign-detail ]', Astro.props.class]}
-    x-data="{ tab: location.hash.slice(1) }"
-    {...{ 'x-on:section-tabs:change': 'tab = $event.detail.tab' }}
     {...attributes}
 >
-    {campaign.status === 'paused' && !is_public && <CampaignPausedBanner campaign={campaign} can_manage={can_manage} />}
-
-    {/* Settings is a page of its own: the week's progress steps aside so the tabs sit under the title. */}
-    <div x-show="tab !== 'settings'">
-        {/* Fittings are not shown on the campaign page; doctrines live under Settings › Doctrines. */}
-        {!before_start && !is_public && !totals_in_overview(campaign) && <CampaignOrdersHero campaign={campaign} week={week} />}
-    </div>
-
     <SectionTabs
-        tabs={TABS.map((tab) => ({ id: tab, label: tab_label(tab) }))}
+        tabs={TABS.map((tab) => ({ id: tab, label: tab_label(tab), ...(tab === 'settings' && { icon: 'cog' as const }) }))}
         aria_label={t('campaigns.tabs.label')}
         id_prefix="campaign"
         hash_aliases={{ 'campaign-system-': 'systems', 'battles-': 'battles' }}
     >
         {TABS.includes('overview') &&
             <SectionTabPanel id="overview" id_prefix="campaign" is_default={default_tab === 'overview'}>
-                <CampaignOverview campaign={campaign} auth_token={auth_token || null} />
+                <Flexblock gap='var(--space-m)'>
+                    <CampaignIntro campaign={campaign} can_manage={can_manage} />
+                    {campaign.status === 'paused' && !is_public && <CampaignPausedBanner campaign={campaign} can_manage={can_manage} />}
+                    {!before_start && !is_public && !totals_in_overview(campaign) && <CampaignOrdersHero campaign={campaign} week={week} />}
+                    <CampaignOverview campaign={campaign} auth_token={auth_token || null} />
+                </Flexblock>
             </SectionTabPanel>
         }
         {show_systems_tab &&

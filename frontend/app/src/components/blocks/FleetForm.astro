@@ -323,7 +323,6 @@ import Context from '@components/layout/Context.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 import FixedFluid from '@components/compositions/FixedFluid.astro';
-import Wrapper from '@components/compositions/Wrapper.astro';
 import Grid from '@components/compositions/Grid.astro';
 
 import Button from '@components/blocks/Button.astro';
@@ -340,6 +339,7 @@ import MarkdownTextArea from '@components/blocks/MarkdownTextArea.astro'
 import DoctrineBadge from '@components/blocks/DoctrineBadge.astro'
 import PilotBadge from '@components/blocks/PilotBadge.astro'
 import HostPicker from '@components/blocks/HostPicker.astro'
+import PageFormButton from '@components/page/PageFormButton.astro'
 import FleetPingPreview from '@components/blocks/FleetPingPreview.astro'
 
 import FlagIcon from '@components/icons/FlagIcon.astro';
@@ -400,392 +400,392 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
         }`}
         x-on:submit="submitted = true;"
     >
-        <Wrapper max_width="var(--max-col-width)" padding_inline="0" padding_block="0">
-            <Flexblock gap='var(--space-3xs)'>
-                <ComponentBlock width='narrow'>
-                    <Flexblock class="[ w-full ]" gap='var(--space-m)'>
-                        <h2>{t('fleet_information')} (1/3)</h2>
+        <div class="[ fleet-form ]">
+            <ComponentBlock>
+                <Flexblock class="[ w-full ]" gap='var(--space-m)'>
+                    <h2>{t('fleet_information')}</h2>
 
-                        <p>{t('fleets.add.form_info')}</p>
+                    <p>{t('fleets.add.form_info')}</p>
 
-                        {show_host_row && <>
-                            {fixed_host ?
-                                <Flexblock gap="var(--space-3xs)">
-                                    <b>{t('fleets.host.legend')}</b>
-                                    <input type="hidden" name="host" value={fixed_host.value} />
-                                    <div class="[ fleet-host-fixed ]">
-                                        <img src={fixed_host.image_url} alt="" width="40" height="40" loading="lazy" />
-                                        <Flexblock gap="0">
-                                            <span>{fixed_host.label}</span>
-                                            {fixed_host.sub && <small>{fixed_host.sub}</small>}
-                                        </Flexblock>
-                                    </div>
-                                    <small>{t('fleets.host.campaign_fixed')}</small>
-                                </Flexblock>
-                                :
-                                <HostPicker
-                                    name="host"
-                                    hosts={host_options}
-                                    selected={selected_host}
-                                    legend={t('fleets.host.legend')}
-                                    input_attributes={{ 'x-model': 'host', 'x-on:change': 'pick_host()' }}
-                                />
-                            }
-                            <input type="hidden" name="host_tribe_id" value={initial_group?.tribe_id ?? ''} x-bind:value="group?.tribe_id ?? ''" />
-                        </>}
-
-                        {can_invite_only &&
-                            <div {...(show_host_row ? { 'x-show': 'is_alliance', style: initial_not_alliance ? 'display: none' : undefined } : {})}>
-                            <Flexblock
-                                gap="var(--space-xs)"
-                                x-data="{ invite_only: false }"
-                            >
-                                <Switch shape="square"
-                                    class="[ w-full ]"
-                                    name="invite_only"
-                                    label={t('fleets.private.form_private')}
-                                    description={t('fleets.private.form_private_hint')}
-                                    x-on:change="invite_only = $event.target.checked"
-                                />
-                                <div class="[ fleet-private-changes ]" x-show="invite_only" x-cloak>
-                                    <b>{t('fleets.private.form_changes')}</b>
-                                    <ul>
-                                        <li>{t('fleets.private.form_change_lists')}</li>
-                                        <li>{t('fleets.private.form_change_waves')}</li>
-                                        <li>{t('fleets.private.form_change_thread')}</li>
-                                        <li>{t('fleets.private.form_change_after')}</li>
-                                    </ul>
+                    {show_host_row && <>
+                        {fixed_host ?
+                            <Flexblock gap="var(--space-3xs)">
+                                <b>{t('fleets.host.legend')}</b>
+                                <input type="hidden" name="host" value={fixed_host.value} />
+                                <div class="[ fleet-host-fixed ]">
+                                    <img src={fixed_host.image_url} alt="" width="40" height="40" loading="lazy" />
+                                    <Flexblock gap="0">
+                                        <span>{fixed_host.label}</span>
+                                        {fixed_host.sub && <small>{fixed_host.sub}</small>}
+                                    </Flexblock>
                                 </div>
+                                <small>{t('fleets.host.campaign_fixed')}</small>
                             </Flexblock>
+                            :
+                            <HostPicker
+                                name="host"
+                                hosts={host_options}
+                                selected={selected_host}
+                                legend={t('fleets.host.legend')}
+                                input_attributes={{ 'x-model': 'host', 'x-on:change': 'pick_host()' }}
+                            />
+                        }
+                        <input type="hidden" name="host_tribe_id" value={initial_group?.tribe_id ?? ''} x-bind:value="group?.tribe_id ?? ''" />
+                    </>}
+
+                    {can_invite_only &&
+                        <div {...(show_host_row ? { 'x-show': 'is_alliance', style: initial_not_alliance ? 'display: none' : undefined } : {})}>
+                        <Flexblock
+                            gap="var(--space-xs)"
+                            x-data="{ invite_only: false }"
+                        >
+                            <Switch shape="square"
+                                class="[ w-full ]"
+                                name="invite_only"
+                                label={t('fleets.private.form_private')}
+                                description={t('fleets.private.form_private_hint')}
+                                x-on:change="invite_only = $event.target.checked"
+                            />
+                            <div class="[ fleet-private-changes ]" x-show="invite_only" x-cloak>
+                                <b>{t('fleets.private.form_changes')}</b>
+                                <ul>
+                                    <li>{t('fleets.private.form_change_lists')}</li>
+                                    <li>{t('fleets.private.form_change_waves')}</li>
+                                    <li>{t('fleets.private.form_change_thread')}</li>
+                                    <li>{t('fleets.private.form_change_after')}</li>
+                                </ul>
                             </div>
+                        </Flexblock>
+                        </div>
+                    }
+
+                    <Flexblock>
+                        {show_audience_picker ?
+                            <div {...audience_host_attributes}>
+                            <FixedFluid class="[ w-full items-center ]" gap='0' width="250px" breakpoint="60%">
+                                <label>{t('select_audience')}</label>
+                                <FlexInline class="[ audiences !justify-center ]">
+                                    {audiences.map((option) =>
+                                        <StylessButton
+                                            x-on:click={`audience = ${JSON.stringify(String(option.id))}`}
+                                            type="button"
+                                            data-tippy-content={option.display_name}
+                                        >
+                                            <img
+                                                class:list={{ selected: String(option.id) === default_audience_value }}
+                                                x-bind:class={`{ 'selected': audience === ${JSON.stringify(String(option.id))} }`}
+                                                src={option.image_url ?? '/images/fleet-logo.svg'}
+                                                height="256"
+                                                width="256"
+                                                alt={option.display_name}
+                                            />
+                                        </StylessButton>
+                                    )}
+                                    <div class="[ visually-hidden ]">
+                                        <Select
+                                            class="[ pointer-events-none ]"
+                                            id="audience"
+                                            name="audience_id"
+                                            x-model="audience"
+                                            tabindex="-1"
+                                            required
+                                            {...audience_input_attributes}
+                                        >
+                                            {audiences_select_options.map((option) => 
+                                                <option value={option.value} selected={String(option.value) === default_audience_value}>
+                                                    {option.label}
+                                                </option>
+                                            )}
+                                        </Select>
+                                    </div>
+                                </FlexInline>
+                            </FixedFluid>
+                            </div>
+                            :
+                            <input type="hidden" name="audience_id" value={default_audience_value} {...audience_input_attributes} />
                         }
 
-                        <Flexblock>
-                            {show_audience_picker ?
-                                <div {...audience_host_attributes}>
-                                <FixedFluid class="[ w-full items-center ]" gap='0' width="250px" breakpoint="60%">
-                                    <label>{t('select_audience')}</label>
-                                    <FlexInline class="[ audiences !justify-center ]">
-                                        {audiences.map((option) =>
-                                            <StylessButton
-                                                x-on:click={`audience = ${JSON.stringify(String(option.id))}`}
-                                                type="button"
-                                                data-tippy-content={option.display_name}
-                                            >
-                                                <img
-                                                    class:list={{ selected: String(option.id) === default_audience_value }}
-                                                    x-bind:class={`{ 'selected': audience === ${JSON.stringify(String(option.id))} }`}
-                                                    src={option.image_url ?? '/images/fleet-logo.svg'}
-                                                    height="256"
-                                                    width="256"
-                                                    alt={option.display_name}
-                                                />
-                                            </StylessButton>
-                                        )}
-                                        <div class="[ visually-hidden ]">
-                                            <Select
-                                                class="[ pointer-events-none ]"
-                                                id="audience"
-                                                name="audience_id"
-                                                x-model="audience"
-                                                tabindex="-1"
-                                                required
-                                                {...audience_input_attributes}
-                                            >
-                                                {audiences_select_options.map((option) => 
-                                                    <option value={option.value} selected={String(option.value) === default_audience_value}>
-                                                        {option.label}
-                                                    </option>
-                                                )}
-                                            </Select>
-                                        </div>
-                                    </FlexInline>
-                                </FixedFluid>
-                                </div>
-                                :
-                                <input type="hidden" name="audience_id" value={default_audience_value} {...audience_input_attributes} />
-                            }
+                        <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
+                            <label for="location_id">{t('location')}</label>
+                            <Select
+                                id="location_id"
+                                name="location_id"
+                                x-model="location_id"
+                                required
+                                hx-get={translatePath('/partials/fleet_cover')}
+                                hx-target="#viewport-cover-oob"
+                                hx-trigger="change"
+                                hx-swap="outerHTML transition:true"
+                                hx-indicator=".loader"
+                                hx-vals="js:{location_name: document.querySelector('#location_id option:checked')?.textContent?.trim() ?? ''}"
+                            >
+                                {locations_select_options.map((option) =>
+                                    <option
+                                        value={option.value}
+                                        selected={String(option.value) === default_location_value}
+                                    >
+                                        {option.label}
+                                    </option>
+                                )}
+                            </Select>
+                        </FixedFluid>
 
+                        <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
+                            <label for="doctrine">{t('doctrine')}</label>
+                            <Select
+                                id="doctrine"
+                                name="doctrine_id"
+                                x-model="doctrine_id"
+                                hx-validate="true"
+                                hx-get={translatePath('/partials/doctrine_badge_component')}
+                                hx-target="#doctrine-badge"
+                                hx-on--after-request="this.removeAttribute('disabled')"
+                                hx-trigger="load, change"
+                                hx-swap="outerHTML transition:true"
+                                hx-indicator=".loader"
+                            >
+                                {doctrines_select_options.map((option) => 
+                                    option.value === default_doctrine ?
+                                    <option value={option.value} selected>{option.label}</option> :
+                                    <option value={option.value}>{option.label}</option>
+                                )}
+                            </Select>
+                        </FixedFluid>
+
+                        {voice_options.length > 0 &&
+                            <Flexblock gap="var(--space-s)" x-data={`{ voice: ${JSON.stringify(String(default_voice_option ?? ''))} }`}>
+                                {show_voice_picker &&
+                                    <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
+                                        <label for="voice_option" data-tippy-content={t('fleets.voice.hint')}>{t('fleets.voice.label')}</label>
+                                        <Select id="voice_option" name="voice_option_id" x-model="voice">
+                                            {voice_options.map((option) =>
+                                                <option value={option.id} selected={option.id === default_voice_option}>
+                                                    {option.name}
+                                                </option>
+                                            )}
+                                        </Select>
+                                    </FixedFluid>
+                                }
+
+                                {voice_channel_pickers.map((picker) =>
+                                    <FixedFluid
+                                        class="[ w-full items-center ]"
+                                        gap="var(--space-3xs)"
+                                        width="250px"
+                                        breakpoint="60%"
+                                        x-show={`voice === '${picker.option_id}'`}
+                                        {...(picker.option_id === String(default_voice_option) ? {} : { 'x-cloak': true })}
+                                    >
+                                        <label for={`voice_channel_${picker.option_id}`}>{t('fleets.voice.channel')}</label>
+                                        <Select
+                                            id={`voice_channel_${picker.option_id}`}
+                                            name="voice_channel_id"
+                                            disabled={picker.option_id !== String(default_voice_option)}
+                                            x-bind:disabled={`voice !== '${picker.option_id}'`}
+                                        >
+                                            {picker.groups.map((group) =>
+                                                group.category
+                                                    ? <optgroup label={group.category}>
+                                                        {group.channels.map((channel) =>
+                                                            <option value={channel.id} selected={channel.id === picker.selected}>{channel.name}</option>
+                                                        )}
+                                                    </optgroup>
+                                                    : group.channels.map((channel) =>
+                                                        <option value={channel.id} selected={channel.id === picker.selected}>{channel.name}</option>
+                                                    )
+                                            )}
+                                        </Select>
+                                    </FixedFluid>
+                                )}
+
+                                {mumble_option &&
+                                    <fieldset
+                                        class="[ fleet-mumble-access ]"
+                                        x-show={`voice === '${mumble_option.id}'`}
+                                        {...(mumble_option.id === default_voice_option ? {} : { 'x-cloak': true })}
+                                        disabled={mumble_option.id !== default_voice_option}
+                                        x-bind:disabled={`voice !== '${mumble_option.id}'`}
+                                    >
+                                        <legend>{t('fleets.voice.mumble_channel')}</legend>
+                                        <Flexblock gap="var(--space-2xs)">
+                                            <OptionCard name="mumble_open" value="open" checked={initial_mumble_open}>
+                                                <Flexblock gap="var(--space-3xs)">
+                                                    <b>{t('fleets.voice.mumble_open')}</b>
+                                                    <small>{t('fleets.voice.mumble_open_hint')}</small>
+                                                </Flexblock>
+                                            </OptionCard>
+                                            <OptionCard name="mumble_open" value="restricted" checked={!initial_mumble_open}>
+                                                <Flexblock gap="var(--space-3xs)">
+                                                    <b>{t('fleets.voice.mumble_restricted')}</b>
+                                                    <small>{t('fleets.voice.mumble_restricted_hint')}</small>
+                                                </Flexblock>
+                                            </OptionCard>
+                                        </Flexblock>
+                                    </fieldset>
+                                }
+                            </Flexblock>
+                        }
+
+                        {show_campaign_picker &&
+                            <div {...(show_host_row ? { 'x-show': '!is_campaign', style: initial_is_campaign ? 'display: none' : undefined } : {})}>
                             <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
-                                <label for="location_id">{t('location')}</label>
+                                <label for="campaign">{t('campaign')}</label>
                                 <Select
-                                    id="location_id"
-                                    name="location_id"
-                                    x-model="location_id"
-                                    required
-                                    hx-get={translatePath('/partials/fleet_cover')}
-                                    hx-target="#viewport-cover-oob"
-                                    hx-trigger="change"
-                                    hx-swap="outerHTML transition:true"
-                                    hx-indicator=".loader"
-                                    hx-vals="js:{location_name: document.querySelector('#location_id option:checked')?.textContent?.trim() ?? ''}"
+                                    id="campaign"
+                                    name="campaign_id"
+                                    x-model="campaign_id"
+                                    {...(show_host_row ? { 'x-bind:disabled': 'is_campaign', disabled: initial_is_campaign ? true : undefined } : {})}
                                 >
-                                    {locations_select_options.map((option) =>
+                                    {campaigns_select_options.map((option) =>
                                         <option
                                             value={option.value}
-                                            selected={String(option.value) === default_location_value}
+                                            selected={String(option.value) === String(default_campaign)}
                                         >
                                             {option.label}
                                         </option>
                                     )}
                                 </Select>
                             </FixedFluid>
+                            </div>
+                        }
 
-                            <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
-                                <label for="doctrine">{t('doctrine')}</label>
-                                <Select
-                                    id="doctrine"
-                                    name="doctrine_id"
-                                    x-model="doctrine_id"
-                                    hx-validate="true"
-                                    hx-get={translatePath('/partials/doctrine_badge_component')}
-                                    hx-target="#doctrine-badge"
-                                    hx-on--after-request="this.removeAttribute('disabled')"
-                                    hx-trigger="load, change"
-                                    hx-swap="outerHTML transition:true"
-                                    hx-indicator=".loader"
+                        <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
+                            <FlexInline class="[ !items-center ]" gap='var(--space-3xs)'>
+                                <label for="timfleet_dateer_date">{t('fleet_date_and_time')}</label>
+                                <StylessButton
+                                    class="[ flex ]"
+                                    type="button"
+                                    data-tippy-content={t('set_fleet_in')}
+                                    x-on:click="document.getElementById('countdown-converter-button').click()"
                                 >
-                                    {doctrines_select_options.map((option) => 
-                                        option.value === default_doctrine ?
-                                        <option value={option.value} selected>{option.label}</option> :
-                                        <option value={option.value}>{option.label}</option>
-                                    )}
-                                </Select>
-                            </FixedFluid>
-
-                            {voice_options.length > 0 &&
-                                <Flexblock gap="var(--space-s)" x-data={`{ voice: ${JSON.stringify(String(default_voice_option ?? ''))} }`}>
-                                    {show_voice_picker &&
-                                        <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
-                                            <label for="voice_option" data-tippy-content={t('fleets.voice.hint')}>{t('fleets.voice.label')}</label>
-                                            <Select id="voice_option" name="voice_option_id" x-model="voice">
-                                                {voice_options.map((option) =>
-                                                    <option value={option.id} selected={option.id === default_voice_option}>
-                                                        {option.name}
-                                                    </option>
-                                                )}
-                                            </Select>
-                                        </FixedFluid>
-                                    }
-
-                                    {voice_channel_pickers.map((picker) =>
-                                        <FixedFluid
-                                            class="[ w-full items-center ]"
-                                            gap="var(--space-3xs)"
-                                            width="250px"
-                                            breakpoint="60%"
-                                            x-show={`voice === '${picker.option_id}'`}
-                                            {...(picker.option_id === String(default_voice_option) ? {} : { 'x-cloak': true })}
-                                        >
-                                            <label for={`voice_channel_${picker.option_id}`}>{t('fleets.voice.channel')}</label>
-                                            <Select
-                                                id={`voice_channel_${picker.option_id}`}
-                                                name="voice_channel_id"
-                                                disabled={picker.option_id !== String(default_voice_option)}
-                                                x-bind:disabled={`voice !== '${picker.option_id}'`}
-                                            >
-                                                {picker.groups.map((group) =>
-                                                    group.category
-                                                        ? <optgroup label={group.category}>
-                                                            {group.channels.map((channel) =>
-                                                                <option value={channel.id} selected={channel.id === picker.selected}>{channel.name}</option>
-                                                            )}
-                                                        </optgroup>
-                                                        : group.channels.map((channel) =>
-                                                            <option value={channel.id} selected={channel.id === picker.selected}>{channel.name}</option>
-                                                        )
-                                                )}
-                                            </Select>
-                                        </FixedFluid>
-                                    )}
-
-                                    {mumble_option &&
-                                        <fieldset
-                                            class="[ fleet-mumble-access ]"
-                                            x-show={`voice === '${mumble_option.id}'`}
-                                            {...(mumble_option.id === default_voice_option ? {} : { 'x-cloak': true })}
-                                            disabled={mumble_option.id !== default_voice_option}
-                                            x-bind:disabled={`voice !== '${mumble_option.id}'`}
-                                        >
-                                            <legend>{t('fleets.voice.mumble_channel')}</legend>
-                                            <Flexblock gap="var(--space-2xs)">
-                                                <OptionCard name="mumble_open" value="open" checked={initial_mumble_open}>
-                                                    <Flexblock gap="var(--space-3xs)">
-                                                        <b>{t('fleets.voice.mumble_open')}</b>
-                                                        <small>{t('fleets.voice.mumble_open_hint')}</small>
-                                                    </Flexblock>
-                                                </OptionCard>
-                                                <OptionCard name="mumble_open" value="restricted" checked={!initial_mumble_open}>
-                                                    <Flexblock gap="var(--space-3xs)">
-                                                        <b>{t('fleets.voice.mumble_restricted')}</b>
-                                                        <small>{t('fleets.voice.mumble_restricted_hint')}</small>
-                                                    </Flexblock>
-                                                </OptionCard>
-                                            </Flexblock>
-                                        </fieldset>
-                                    }
-                                </Flexblock>
-                            }
-
-                            {show_campaign_picker &&
-                                <div {...(show_host_row ? { 'x-show': '!is_campaign', style: initial_is_campaign ? 'display: none' : undefined } : {})}>
-                                <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
-                                    <label for="campaign">{t('campaign')}</label>
-                                    <Select
-                                        id="campaign"
-                                        name="campaign_id"
-                                        x-model="campaign_id"
-                                        {...(show_host_row ? { 'x-bind:disabled': 'is_campaign', disabled: initial_is_campaign ? true : undefined } : {})}
-                                    >
-                                        {campaigns_select_options.map((option) =>
-                                            <option
-                                                value={option.value}
-                                                selected={String(option.value) === String(default_campaign)}
-                                            >
-                                                {option.label}
-                                            </option>
-                                        )}
-                                    </Select>
-                                </FixedFluid>
-                                </div>
-                            }
-
-                            <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
-                                <FlexInline class="[ !items-center ]" gap='var(--space-3xs)'>
-                                    <label for="timfleet_dateer_date">{t('fleet_date_and_time')}</label>
-                                    <StylessButton
-                                        class="[ flex ]"
-                                        type="button"
-                                        data-tippy-content={t('set_fleet_in')}
-                                        x-on:click="document.getElementById('countdown-converter-button').click()"
-                                    >
-                                        <TimerIcon />
-                                    </StylessButton>
-                                </FlexInline>
-                                <Grid>
-                                    <FlatPicker
-                                        id="fleet_date"
-                                        type="date"
-                                        x-model="eve_date"
-                                        name="eve_date"
-                                        required
-                                        value={eve_date}
-                                        options={{
-                                            minDate: "today",
-                                        } as any}
-                                    />
-                                    <FlatPicker
-                                        id="fleet_time"
-                                        x-model="eve_time"
-                                        name="eve_time"
-                                        value={eve_time}
-                                        required
-                                        options={{
-                                            enableTime: true,
-                                            noCalendar: true,
-                                            dateFormat: "H:i",
-                                            time_24hr: true,
-                                        } as any}
-                                    />
-                                </Grid>
-                            </FixedFluid>
-
-                            <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
-                                <label for="type">{t('type')}</label>
-                                <Select id="type" x-model="fleet_type" name="fleet_type">
-                                    {fleet_types_select_options.map((option) => 
-                                        <option
-                                            value={option.value}
-                                            selected={option.value === default_fleet_type}
-                                            {...(option.value === 'strategic' ? strategic_option_attributes : {})}
-                                            {...(option.value === 'npsi' ? npsi_option_attributes : {})}
-                                        >{option.label}</option>
-                                    )}
-                                </Select>
-                            </FixedFluid>
-                            {show_host_row &&
-                                <small x-show="is_group" style={initial_is_group ? undefined : 'display: none'}>{t('fleets.host.strategic_note')}</small>
-                            }
-
-                            <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
-                                <label for="objective">{t('objective')}</label>
-                                <Input
-                                    id="objective"
-                                    name="objective"
-                                    rows="5"
-                                    value={initial_objective || undefined}
-                                    maxlength={FLEET_OBJECTIVE_MAX_LENGTH}
+                                    <TimerIcon />
+                                </StylessButton>
+                            </FlexInline>
+                            <Grid>
+                                <FlatPicker
+                                    id="fleet_date"
+                                    type="date"
+                                    x-model="eve_date"
+                                    name="eve_date"
                                     required
-                                    x-model="objective"
+                                    value={eve_date}
+                                    options={{
+                                        minDate: "today",
+                                    } as any}
                                 />
-                            </FixedFluid>
+                                <FlatPicker
+                                    id="fleet_time"
+                                    x-model="eve_time"
+                                    name="eve_time"
+                                    value={eve_time}
+                                    required
+                                    options={{
+                                        enableTime: true,
+                                        noCalendar: true,
+                                        dateFormat: "H:i",
+                                        time_24hr: true,
+                                    } as any}
+                                />
+                            </Grid>
+                        </FixedFluid>
 
-                            <Context>
-                                <Flexblock class="[ w-full ]" gap="var(--space-3xs)">
-                                    <label for="description">{t('description')}</label>
-                                    <MarkdownTextArea
-                                        id="description"
-                                        name="description"
-                                        rows="5"
-                                        required
-                                        placeholder={t('fleet_description_placeholder')}
-                                    >{initial_description}</MarkdownTextArea>
-                                </Flexblock>
-                            </Context>
+                        <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
+                            <label for="type">{t('type')}</label>
+                            <Select id="type" x-model="fleet_type" name="fleet_type">
+                                {fleet_types_select_options.map((option) => 
+                                    <option
+                                        value={option.value}
+                                        selected={option.value === default_fleet_type}
+                                        {...(option.value === 'strategic' ? strategic_option_attributes : {})}
+                                        {...(option.value === 'npsi' ? npsi_option_attributes : {})}
+                                    >{option.label}</option>
+                                )}
+                            </Select>
+                        </FixedFluid>
+                        {show_host_row &&
+                            <small x-show="is_group" style={initial_is_group ? undefined : 'display: none'}>{t('fleets.host.strategic_note')}</small>
+                        }
 
-                            {show_host_row &&
-                                <Flexblock
-                                    class="[ fleet-host-switches ]"
-                                    gap="var(--space-s)"
-                                    x-show="is_group"
-                                    style={initial_is_group ? undefined : 'display: none'}
-                                >
-                                    <Flexblock gap="var(--space-s)" x-show="group?.allow_open" style={initial_group?.allow_open_fleets ? undefined : 'display: none'}>
-                                        <Switch shape="square"
-                                            class="[ w-full ]"
-                                            name="open_to_alliance"
-                                            label={t('fleets.host.open_label')}
-                                            description={t('fleets.host.open_description')}
-                                            checked={initial_open}
-                                            x-bind:checked="open"
-                                            x-on:change="open = $event.target.checked; if (open) sched = true"
-                                        />
-                                        <Switch shape="square"
-                                            class="[ w-full ]"
-                                            name="on_schedule"
-                                            label={t('fleets.host.schedule_label')}
-                                            description={t('fleets.host.schedule_description')}
-                                            checked={initial_open && initial_schedule}
-                                            disabled={!initial_open}
-                                            x-bind:checked="open && sched"
-                                            x-bind:disabled="!open"
-                                            x-on:change="sched = $event.target.checked"
-                                        />
-                                        <small x-show="!open" style={initial_open ? 'display: none' : undefined}>{t('fleets.host.schedule_disabled')}</small>
-                                    </Flexblock>
-                                    <small
-                                        x-show="!group?.allow_open"
-                                        style={initial_group && !initial_group.allow_open_fleets ? undefined : 'display: none'}
-                                        x-text="members_only_note.replace('{group}', group?.name ?? '')"
-                                    >{t('fleets.host.members_only_note').replace('{group}', initial_group?.name ?? '')}</small>
-                                    {!fleet?.id &&
-                                        <Switch shape="square"
-                                            class="[ w-full ]"
-                                            name="immediate_ping"
-                                            label={t('fleets.host.preping_label')}
-                                            description={t('fleets.host.preping_description')}
-                                        />
-                                    }
-                                    <small class="[ fleet-host-ping-steps ]">{t('fleets.host.ping_steps')}</small>
+                        <FixedFluid class="[ w-full items-center ]" gap="var(--space-3xs)" width="250px" breakpoint="60%">
+                            <label for="objective">{t('objective')}</label>
+                            <Input
+                                id="objective"
+                                name="objective"
+                                rows="5"
+                                value={initial_objective || undefined}
+                                maxlength={FLEET_OBJECTIVE_MAX_LENGTH}
+                                required
+                                x-model="objective"
+                            />
+                        </FixedFluid>
+
+                        <Context>
+                            <Flexblock class="[ w-full ]" gap="var(--space-3xs)">
+                                <label for="description">{t('description')}</label>
+                                <MarkdownTextArea
+                                    id="description"
+                                    name="description"
+                                    rows="5"
+                                    required
+                                    placeholder={t('fleet_description_placeholder')}
+                                >{initial_description}</MarkdownTextArea>
+                            </Flexblock>
+                        </Context>
+
+                        {show_host_row &&
+                            <Flexblock
+                                class="[ fleet-host-switches ]"
+                                gap="var(--space-s)"
+                                x-show="is_group"
+                                style={initial_is_group ? undefined : 'display: none'}
+                            >
+                                <Flexblock gap="var(--space-s)" x-show="group?.allow_open" style={initial_group?.allow_open_fleets ? undefined : 'display: none'}>
+                                    <Switch shape="square"
+                                        class="[ w-full ]"
+                                        name="open_to_alliance"
+                                        label={t('fleets.host.open_label')}
+                                        description={t('fleets.host.open_description')}
+                                        checked={initial_open}
+                                        x-bind:checked="open"
+                                        x-on:change="open = $event.target.checked; if (open) sched = true"
+                                    />
+                                    <Switch shape="square"
+                                        class="[ w-full ]"
+                                        name="on_schedule"
+                                        label={t('fleets.host.schedule_label')}
+                                        description={t('fleets.host.schedule_description')}
+                                        checked={initial_open && initial_schedule}
+                                        disabled={!initial_open}
+                                        x-bind:checked="open && sched"
+                                        x-bind:disabled="!open"
+                                        x-on:change="sched = $event.target.checked"
+                                    />
+                                    <small x-show="!open" style={initial_open ? 'display: none' : undefined}>{t('fleets.host.schedule_disabled')}</small>
                                 </Flexblock>
-                            }
-                        </Flexblock>
+                                <small
+                                    x-show="!group?.allow_open"
+                                    style={initial_group && !initial_group.allow_open_fleets ? undefined : 'display: none'}
+                                    x-text="members_only_note.replace('{group}', group?.name ?? '')"
+                                >{t('fleets.host.members_only_note').replace('{group}', initial_group?.name ?? '')}</small>
+                                {!fleet?.id &&
+                                    <Switch shape="square"
+                                        class="[ w-full ]"
+                                        name="immediate_ping"
+                                        label={t('fleets.host.preping_label')}
+                                        description={t('fleets.host.preping_description')}
+                                    />
+                                }
+                                <small class="[ fleet-host-ping-steps ]">{t('fleets.host.ping_steps')}</small>
+                            </Flexblock>
+                        }
                     </Flexblock>
-                </ComponentBlock>
+                </Flexblock>
+            </ComponentBlock>
 
-                <ComponentBlock width='narrow'>
+            <aside class="[ fleet-form__preview ]" aria-label={t('fleets.add.preview')}>
+                <ComponentBlock>
                     <Flexblock gap='var(--space-m)'>
-                        <h2>{t('confirm')} (2/3)</h2>
+                        <h2>{t('fleets.add.preview')}</h2>
 
                         <FlexInline class="[ items-center! ]" gap='var(--space-l)'>
                             <PilotBadge
@@ -868,7 +868,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                 </ComponentBlock>
 
                 {show_host_row &&
-                    <ComponentBlock width='narrow'>
+                    <ComponentBlock>
                         <div
                             class="[ fleet-ping-preview ]"
                             aria-live="polite"
@@ -881,90 +881,135 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                         </div>
                     </ComponentBlock>
                 }
+            </aside>
 
-                <ComponentBlock width='narrow'>
+            <ComponentBlock>
+                <Flexblock
+                    class="[ w-full ]"
+                    gap='var(--space-m)'
+                    x-data={`{
+                        show: false,
+                        is_last_minute_fleet() {
+                            const fleet_time = new Date(\`\${eve_date}T\${eve_time}Z\`).getTime()
+                            const now = new Date().getTime();
+                            const distance = fleet_time - now;
+                            const DISTANCE_30_MINUTES = 30*60*1000
+
+                            this.show = (distance <= DISTANCE_30_MINUTES && distance > 0)
+                        }
+                    }`}
+                    x-effect="eve_date && eve_time && is_last_minute_fleet()"
+                >
+                    <h2>{t('fleets.add.options')}</h2>
+
                     <Flexblock
-                        class="[ w-full ]"
-                        gap='var(--space-m)'
-                        x-data={`{
-                            show: false,
-                            is_last_minute_fleet() {
-                                const fleet_time = new Date(\`\${eve_date}T\${eve_time}Z\`).getTime()
-                                const now = new Date().getTime();
-                                const distance = fleet_time - now;
-                                const DISTANCE_30_MINUTES = 30*60*1000
-
-                                this.show = (distance <= DISTANCE_30_MINUTES && distance > 0)
-                            }
-                        }`}
-                        x-effect="eve_date && eve_time && is_last_minute_fleet()"
+                        x-show="show"
+                        style="display: none"
                     >
-                        <h2>{t('fleet_submit')} (3/3)</h2>
+                        <p>{t('fleet_starting_soon')}</p>
+                        <Switch shape="square"
+                            class="[ w-full ]"
+                            name="start_tracking"
+                            label={t('ping_fleet')}
+                            description={t('start_fleet_tracking_description')}
+                        />
+                    </Flexblock>
 
-                        <Flexblock
-                            x-show="show"
-                            style="display: none"
-                        >
-                            <p>{t('fleet_starting_soon')}</p>
+                    {/*!fleet?.id &&
+                        <div x-show="!show">
                             <Switch shape="square"
                                 class="[ w-full ]"
-                                name="start_tracking"
-                                label={t('ping_fleet')}
-                                description={t('start_fleet_tracking_description')}
+                                name="immediate_ping"
+                                label={t('preping')}
+                                description={t('preping_description')}
+                                x-bind:checked="audience > 2"
+                                x-bind:disabled="audience > 2"
                             />
-                        </Flexblock>
+                        </div>
+                    */}
 
-                        {/*!fleet?.id &&
-                            <div x-show="!show">
-                                <Switch shape="square"
-                                    class="[ w-full ]"
-                                    name="immediate_ping"
-                                    label={t('preping')}
-                                    description={t('preping_description')}
-                                    x-bind:checked="audience > 2"
-                                    x-bind:disabled="audience > 2"
-                                />
-                            </div>
-                        */}
+                    <Switch shape="square"
+                        class="[ w-full ]"
+                        name="disable_motd"
+                        label={t('disable_motd')}
+                        description={t('disable_motd_description')}
+                        checked={disable_motd}
+                    />
 
-                        <Switch shape="square"
-                            class="[ w-full ]"
-                            name="disable_motd"
-                            label={t('disable_motd')}
-                            description={t('disable_motd_description')}
-                            checked={disable_motd}
-                        />
+                    <Switch shape="square"
+                        class="[ w-full ]"
+                        name="hide_volunteers"
+                        label={t('hide_volunteers')}
+                        description={t('hide_volunteers_description')}
+                        checked={hide_volunteers}
+                    />
 
-                        <Switch shape="square"
-                            class="[ w-full ]"
-                            name="hide_volunteers"
-                            label={t('hide_volunteers')}
-                            description={t('hide_volunteers_description')}
-                            checked={hide_volunteers}
-                        />
-
-                        <Switch shape="square"
-                            class="[ w-full ]"
-                            name="track_mining"
-                            label={t('track_mining')}
-                            description={t('track_mining_description')}
-                            checked={initial_track_mining}
-                            x-bind:checked="track_mining"
-                            x-on:change="track_mining = $event.target.checked"
-                        />
-                        
-                        <Button variant="primary" x-bind:disabled="submitted" type="submit" class="[ w-full ]">{t('push_button')}</Button>
+                    <Switch shape="square"
+                        class="[ w-full ]"
+                        name="track_mining"
+                        label={t('track_mining')}
+                        description={t('track_mining_description')}
+                        checked={initial_track_mining}
+                        x-bind:checked="track_mining"
+                        x-on:change="track_mining = $event.target.checked"
+                    />
+                    
+                    <PageFormButton
+                        label={fleet ? t('save') : t('fleets.add.page_title')}
+                        title={fleet ? t('fleets.edit.title') : t('fleets.add.page_title')}
+                        fact="`${fleet_types[fleet_type] ?? ''}, ${eve_time} EVE`"
+                        disabled_when="submitted"
+                    >
                         {cancel_href &&
-                            <Button href={cancel_href} color="transparent" class="[ w-full ]">{t('fleets.host.cancel')}</Button>
+                            <Button href={cancel_href} color="transparent" size="sm">{t('fleets.host.cancel')}</Button>
                         }
-                    </Flexblock>
-                </ComponentBlock>
-            </Flexblock>
-        </Wrapper>
+                    </PageFormButton>
+                </Flexblock>
+            </ComponentBlock>
+        </div>
     </form>
 </div>
 
 <style lang="scss">
+    /* What the fleet will look like stays beside the questions; on phones it comes before the button. */
+    .fleet-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--page-aside-width);
+        grid-template-rows: auto 1fr;
+        align-items: start;
+        gap: var(--space-m);
+    }
+
+    /* The preview is this form's own second column. */
+    :global(.page-layout.page-layout--form .page-layout__body .page-layout__main:has(.fleet-form)) {
+        max-inline-size: none;
+    }
+
+    .fleet-form__preview {
+        position: sticky;
+        inset-block-start: var(--space-s);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+        grid-row: 1 / span 2;
+        grid-column: 2;
+        max-block-size: calc(100vh - var(--space-s) - var(--bottom-bar-height, 0px));
+        overflow-y: auto;
+    }
+
+    @media (max-width: 1100px) {
+        .fleet-form {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: none;
+        }
+
+        .fleet-form__preview {
+            position: static;
+            grid-area: auto;
+            max-block-size: none;
+        }
+    }
+
     /* Hidden until Alpine starts; x-show takes over after. */
     [x-cloak] {
         display: none !important;

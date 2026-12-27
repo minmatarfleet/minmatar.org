@@ -8,9 +8,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
 
 import Commanders from '@/pages/fleets/commanders.astro'
-import FleetsHubTabs from '@components/blocks/FleetsHubTabs.astro'
 import sitemap from '@json/sitemap.json'
 import { clear_gates_cache } from '@helpers/gates'
+import { fleets_hub_tabs } from '@helpers/page_tabs'
 
 const AUTH = `auth_token=${new jose.UnsecuredJWT({ user_id: 1, username: 'pilot', is_superuser: false }).encode()}`
 
@@ -74,14 +74,10 @@ describe('/fleets/commanders/', () => {
     })
 })
 
-test('the Fleets hub has no Commanders tab', async () => {
-    const container = await AstroContainer.create()
-    const html = await container.renderToString(FleetsHubTabs, {
-        props: { active: 'upcoming' },
-        request: new Request('http://localhost:4321/fleets/upcoming/', { headers: { cookie: AUTH } }),
-    })
-    expect(html).toContain('/fleets/history/')
-    expect(html).not.toContain('/fleets/commanders/')
+test('the Fleets hub has no Commanders tab', () => {
+    const hrefs = fleets_hub_tabs((key) => key, (path) => path, true).map((tab) => tab.href)
+    expect(hrefs).toContain('/fleets/history/')
+    expect(hrefs.join()).not.toContain('commanders')
 })
 
 test('the page finder no longer lists the old address', () => {

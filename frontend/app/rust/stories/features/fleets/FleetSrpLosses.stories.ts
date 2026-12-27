@@ -8,7 +8,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'What the viewer lost on a finished fleet: a card with Submit killmail while every loss can be claimed (on phones the button is in the bottom bar, FleetSrpAction), then a list of what became of each.',
+                component: 'What the viewer lost on a finished fleet: a card while every loss can be claimed (Submit killmail is beside the title, FleetSrpAction), then a list of what became of each.',
             },
         },
     },

@@ -1,9 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+const api = vi.hoisted(() => ({ corporations: vi.fn(), doctrines: vi.fn(), campaigns: vi.fn() }))
+vi.mock('@helpers/fetching/corporations', async (original) => ({ ...(await original<object>()), get_corporations_list: api.corporations }))
+vi.mock('@helpers/api.minmatar.org/doctrines', async (original) => ({ ...(await original<object>()), get_doctrines: api.doctrines }))
+vi.mock('@helpers/api.minmatar.org/campaigns', async (original) => ({ ...(await original<object>()), get_disclosed_campaigns: api.campaigns }))
 
 import {
     buildSitemapIndexXml,
     buildUrlsetXml,
     escapeXml,
+    get_item_paths,
     getPublicSitemapPagePaths,
     isPublicCrawlablePage,
 } from '@helpers/sitemap_xml'
@@ -114,5 +120,33 @@ describe('sitemap_xml', () => {
         ])
         expect(index).toContain('<sitemapindex')
         expect(index).toContain('<loc>https://my.minmatar.org/sitemap-pages.xml</loc>')
+    })
+})
+
+describe('pages that list themselves (#4025)', () => {
+    it('has the pages Google was missing, and not the hidden or moved ones', () => {
+        const paths = getPublicSitemapPagePaths()
+        for (const path of ['/alliance/corporations/quiz/', '/industry/loyalty/', '/voice/', '/learning/guides/', '/learning/mentors/', '/newsletter/yc128-12/'])
+            expect(paths).toContain(path)
+        for (const path of ['/structures/', '/alliance/corporations/associates/bring/', '/market/fitting_orders/sourcing/'])
+            expect(paths).not.toContain(path)
+    })
+
+    it('adds every corporation, doctrine and campaign', async () => {
+        api.corporations.mockResolvedValue([
+            { corporation_id: 1, corporation_name: 'Rattini Tribe' },
+            { corporation_id: 98735318, corporation_name: 'Minmatar Fleet Holdings' },
+        ])
+        api.doctrines.mockResolvedValue([{ id: 59, name: 'Plexing' }])
+        api.campaigns.mockResolvedValue([{ slug: 'second-providence-war' }])
+        expect(await get_item_paths()).toEqual(['/alliance/corporations/rattini-tribe/', '/ships/doctrines/59-plexing/', '/campaigns/second-providence-war/'])
+    })
+
+    it('keeps the rest when one list fails', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        api.corporations.mockRejectedValue(new Error('down'))
+        api.doctrines.mockResolvedValue([{ id: 59, name: 'Plexing' }])
+        api.campaigns.mockRejectedValue(new Error('down'))
+        expect(await get_item_paths()).toEqual(['/ships/doctrines/59-plexing/'])
     })
 })

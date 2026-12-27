@@ -2261,6 +2261,8 @@ export interface CampaignStructure {
     killmail_id:        number | null;
 }
 
+export type CampaignAddress = ApiResponse<'CampaignAddress'>
+
 export interface CampaignListItem {
     id:                     number;
     slug:                   string;

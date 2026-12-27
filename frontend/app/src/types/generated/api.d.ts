@@ -1119,6 +1119,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/disclosed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Disclosed Campaigns
+         * @description Where the campaigns anyone may open are, newest first, for the
+         *     website's sitemap. Drafts and undisclosed campaigns are never here.
+         */
+        get: operations["campaigns_endpoints_public_list_disclosed_campaigns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/discord/report": {
         parameters: {
             query?: never;
@@ -20877,6 +20898,11 @@ export interface components {
              * @default 0
              */
             third_party?: number;
+        };
+        /** CampaignAddress */
+        CampaignAddress: {
+            /** Slug */
+            slug: string;
         };
         /** CampaignAreaCreateRequest */
         CampaignAreaCreateRequest: {
@@ -55771,6 +55797,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampaignChoicesOut"];
+                };
+            };
+        };
+    };
+    campaigns_endpoints_public_list_disclosed_campaigns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignAddress"][];
                 };
             };
         };

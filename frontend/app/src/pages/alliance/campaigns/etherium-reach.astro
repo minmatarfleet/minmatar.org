@@ -8,8 +8,7 @@ import { buildEtheriumReachCampaignJsonLd } from '@/data/campaigns/etherium-reac
 import { get_site_origin } from '@helpers/seo'
 
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import TextBox from '@components/layout/TextBox.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import EtheriumReachCampaign from '@components/blocks/campaigns/etherium-reach/EtheriumReachCampaign.astro'
@@ -55,8 +54,9 @@ const structured_data = buildEtheriumReachCampaignJsonLd({
 >
     <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
 
-    <PageLanding
-        wide={true}
+    <PageLayout
+        layout="guide"
+        title={page_title}
         cover={{
             video: get_location_video_cover('R-6KYM - Casper Anchored It') ?? undefined,
 			video_thumb: get_location_video_cover_thumb('R-6KYM - Casper Anchored It') ?? undefined,
@@ -70,18 +70,15 @@ const structured_data = buildEtheriumReachCampaignJsonLd({
     >
         <Flexblock gap="var(--space-2xl)">
             <TextBox>
-                <Flexblock gap="var(--space-xl)">
-                    <Flexblock gap="var(--space-3xs)">
-                        <PageTitle is_landing={true}>{page_title}</PageTitle>
-                        <Tag text={campaign_period} color='fleet-yellow' />
-                    </Flexblock>
+                <Flexblock gap="var(--space-s)">
+                    <Tag text={campaign_period} color='fleet-yellow' />
                     <p class="[ excerpt ]">{page_description}</p>
                 </Flexblock>
             </TextBox>
 
             <EtheriumReachCampaign />
         </Flexblock>
-    </PageLanding>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">
