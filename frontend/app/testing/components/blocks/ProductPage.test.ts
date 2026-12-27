@@ -50,9 +50,10 @@ test("a visitor sees the recipe and a way to sign in, and no figures or help", a
     const words = text(page);
     expect(words).toContain("How much ISK does it move?");
     expect(words).toContain("Sign in with your main character");
+    expect(words).not.toContain("Plan a build");
     expect(words).toContain("540,000");
     expect(words).not.toContain("Every number is a month");
-    expect(page).not.toContain('id="product-aside"');
+    expect(words).not.toContain("Who builds it");
 });
 
 test("a pilot who isn't a member isn't asked to sign in again", async () => {

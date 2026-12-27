@@ -32,6 +32,8 @@ const primary = material
     : product.blueprint_or_reaction_type_id
         ? { path: `${BUILD_PLANNER_PATH}?type_id=${product.type_id}`, label: t('industry.product.plan_build') }
         : null
+// A visitor has one thing to do here: sign in.
+const signed_out = state.status === 'signed_out'
 const has_figures = !['signed_out', 'hidden'].includes(state.status)
 ---
 
@@ -53,15 +55,15 @@ const has_figures = !['signed_out', 'hidden'].includes(state.status)
             {t('industry.product.order_this')}
         </Button>
     }
-    {primary &&
+    {primary && !signed_out &&
         <Button slot="primary" size="sm" variant="primary" href={translatePath(primary.path)}>{primary.label}</Button>
     }
 
     <ProductMain product={product} state={state} />
 
-    {has_figures && <ProductAside slot="aside" insights={state.status === 'ready' ? state.insights : null} />}
+    <ProductAside slot="aside" insights={state.status === 'ready' ? state.insights : null} />
 
-    {product.tab === 'ships' &&
+    {product.tab === 'ships' && !signed_out &&
         <a slot="foot" href={`https://zkillboard.com/ship/${product.type_id}/losses/`} target="_blank" rel="noopener noreferrer">{t('industry.product.losses')}</a>
     }
 </PageLayout>
