@@ -96,6 +96,8 @@ const to_top = `
             display: flex;
             flex-direction: column;
             gap: var(--space-l);
+            // A link to a tab lands under the pinned tabs, not behind them.
+            scroll-margin-block-start: calc(var(--phone-pinned-top, var(--phone-bar-offset, 0px)) + var(--space-2xl));
 
             &[hidden] {
                 display: none;
