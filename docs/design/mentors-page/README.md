@@ -1,6 +1,6 @@
 # Mentors page: what changed, and how it is built up
 
-Status: approved design, not built yet ([#4002](https://github.com/minmatarfleet/minmatar.org/issues/4002)). The screens are
+Status: approved design, built ([#4002](https://github.com/minmatarfleet/minmatar.org/issues/4002), [how it works](../../learning/mentors.md)). The screens are
 the images in this folder, with made-up pilots and numbers. They are captures of a prototype on the site's own code.
 
 It was approved in the first round. The ask was "something better than these buttons": five buttons under the tabs, on three
@@ -58,3 +58,10 @@ A state that needs an answer is `--fleet-yellow`. A date is `--highlight`.
 - **`Flexblock gap="24px"` does nothing.** It wants a token such as `var(--space-s)`. The learning pages have no gap under their
   tabs because of it.
 - **Not drawn:** an open booked row (Message on Discord, Add to calendar, Change time, Cancel) and a mentor with nothing waiting.
+
+## Settled while building
+
+- An open booked row has every action it had: Message on Discord, Add to calendar, Change time (mentors) and Cancel.
+- A mentor with nothing waiting sees their booked rows, all closed. With no classes the section isn't there.
+- A pilot's own request that waits for a mentor comes last.
+- The page edge on phones stays 9 until the Learning Center moves to the shared page layout (#4007), which has 16.

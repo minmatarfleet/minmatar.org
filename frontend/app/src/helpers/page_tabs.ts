@@ -3,13 +3,34 @@
  * once here, so every page in the group shows the same tabs in the same order.
  */
 import { EXPORTS_PATH } from '@helpers/exports'
-import { MENTORS_PATH } from '@helpers/mentors'
-import { FLEET_ROLES_PATH, LEARNING_HUB_PATH } from '@/data/guides/urls'
+import type { MentorsMe } from '@dtypes/api.minmatar.org'
 import type { PageHeadingTab } from '@dtypes/layout_components'
+import { FLEET_ROLES_PATH, LEARNING_HUB_PATH } from '@/data/guides/urls'
+import { MENTORS_PATH, MENTOR_SETTINGS_PATH, has_mentor_settings } from '@helpers/mentors'
 import { PRICES_PARAM } from '@helpers/loyalty_prices'
 
 type Translate = (key: any) => string
 type TranslatePath = (path: string) => string
+
+/** The Learning Center. Mentors counts the pilots asking this mentor, who also gets the gear: Mentor settings. */
+export function learning_tabs(
+    t: Translate,
+    translatePath: TranslatePath,
+    me: Pick<MentorsMe, 'is_mentor' | 'mentor_status' | 'open_asks'> | null = null,
+): PageHeadingTab[] {
+    return [
+        { id: 'guides', label: t('learning.tabs.guides'), href: translatePath(LEARNING_HUB_PATH) },
+        { id: 'roles', label: t('learning.tabs.roles'), href: translatePath(FLEET_ROLES_PATH) },
+        {
+            id: 'mentors',
+            label: t('learning.tabs.mentors'),
+            href: translatePath(MENTORS_PATH),
+            ...(me?.open_asks ? { meta: String(me.open_asks), flag: 'attention' as const } : {}),
+        },
+        { id: 'skillplans', label: t('learning.tabs.skillplans'), href: translatePath('/learning/skillplans/') },
+        ...(has_mentor_settings(me) ? [{ id: 'settings', label: t('mentors.nav.settings'), href: translatePath(MENTOR_SETTINGS_PATH), icon: 'cog' as const }] : []),
+    ]
+}
 
 export function orders_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
@@ -46,15 +67,6 @@ export function fleets_hub_tabs(t: Translate, translatePath: TranslatePath, can_
         { id: 'history', label: t('fleets.hub.history'), href: translatePath('/fleets/history/') },
         ...(can_view_campaigns ? [{ id: 'campaigns', label: t('fleets.hub.campaigns'), href: translatePath('/campaigns/') }] : []),
         { id: 'brs', label: t('brs'), href: translatePath('/brs/') },
-    ]
-}
-
-export function learning_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
-    return [
-        { id: 'guides', label: t('learning.tabs.guides'), href: translatePath(LEARNING_HUB_PATH) },
-        { id: 'roles', label: t('learning.tabs.roles'), href: translatePath(FLEET_ROLES_PATH) },
-        { id: 'mentors', label: t('learning.tabs.mentors'), href: translatePath(MENTORS_PATH) },
-        { id: 'skillplans', label: t('learning.tabs.skillplans'), href: translatePath('/learning/skillplans/') },
     ]
 }
 

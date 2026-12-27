@@ -17,7 +17,7 @@ export type ManageScreenKey =
     | 'campaigns' | 'payout_codes' | 'npsi_feeds' | 'structure_timers'
     | 'market_hubs' | 'buyback' | 'freight_routes' | 'lp_desk'
     | 'help_tickets' | 'post_tags' | 'reddit' | 'creators'
-    | 'guides' | 'certificates' | 'onboarding' | 'skillsets'
+    | 'guides' | 'certificates' | 'onboarding' | 'skillsets' | 'mentors'
     | 'doctrines' | 'srp_amounts'
     | 'tribes' | 'surveys' | 'esi_health' | 'media'
     | 'affiliation_types' | 'industry_settings' | 'assistants'

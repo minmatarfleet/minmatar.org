@@ -149,6 +149,7 @@ SCREENS: tuple[Screen, ...] = (
     Screen("certificates", "learning", gate="learning.manage"),
     Screen("onboarding", "learning", gate="learning.manage"),
     Screen("skillsets", "learning", gate="skillsets.manage"),
+    Screen("mentors", "learning", gate="learning.manage"),
     Screen("help_tickets", "content", gate="help_tickets.manage"),
     Screen("post_tags", "content", gate="posts.tags.manage"),
     Screen("reddit", "content", gate="reddit.approvals.manage"),

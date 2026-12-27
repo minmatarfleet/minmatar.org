@@ -10,8 +10,8 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user)
     return HTTP_403_Forbidden()
 
-import type { MentorSettings, MentorsMe } from '@dtypes/api.minmatar.org'
-import { get_mentor_settings, get_mentors_me } from '@helpers/api.minmatar.org/mentors'
+import type { MentorSettings } from '@dtypes/api.minmatar.org'
+import { get_mentor_settings } from '@helpers/api.minmatar.org/mentors'
 import {
     MENTORS_SETTINGS_PARTIAL,
     mentor_class_path,
@@ -25,12 +25,11 @@ const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 const result = await handle_mentor_post(Astro.request, Astro.url, token)
 const saved = result?.ok && Astro.url.searchParams.get('mode') === 'save_settings'
 
-let me: MentorsMe | null = null
 let settings: MentorSettings | null = null
 let fetch_error: Error | false = false
 
 try {
-    ;[me, settings] = await Promise.all([get_mentors_me(token), get_mentor_settings(token)])
+    settings = await get_mentor_settings(token)
 } catch (error) {
     fetch_error = error as Error
 }
@@ -50,16 +49,14 @@ import SettingsGroup from '@components/blocks/SettingsGroup.astro'
 import Switch from '@components/blocks/Switch.astro'
 import Tag from '@components/blocks/Tag.astro'
 import MentorChips from '@components/blocks/mentors/MentorChips.astro'
-import MentorsNav from '@components/blocks/mentors/MentorsNav.astro'
 import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
 ---
 
 <div id="mentors-settings" class="[ mentors-page ]">
-    {fetch_error || !me || !settings ?
+    {fetch_error || !settings ?
         <ErrorRefetch args={{ partial: self_url, error: fetch_error || new Error(''), delay, target: '#mentors-settings' }} />
         :
         <>
-            <MentorsNav active="settings" me={me} />
             <MentorsNotice result={saved ? { ok: true, message: t('mentors.settings.saved') } : result} />
 
             {!profile ?
