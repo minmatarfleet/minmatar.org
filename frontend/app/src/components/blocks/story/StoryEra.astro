@@ -1,0 +1,179 @@
+---
+/** One era on the front page of Our story: its name and one line, then a cover for each chapter, over that system's sky. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { chronicle_cover } from '@/data/rat-chronicle'
+import type { ChronicleChapter, ChronicleEra } from '@/data/rat-chronicle'
+
+import StoryJoin from '@components/blocks/story/StoryJoin.astro'
+import StorySky from '@components/blocks/story/StorySky.astro'
+import XFadeScroll from '@components/compositions/XFadeScroll.astro'
+
+interface Props {
+    era:        ChronicleEra;
+    chapters:   ChronicleChapter[];
+    /** "Be in the next chapter" in the space after the covers: the last era, for visitors who aren't signed in. */
+    join?:      boolean;
+}
+
+const { era, chapters, join = false } = Astro.props
+const heading_id = `story-era-${era.id}`
+---
+
+<section class="[ story-era ]" aria-labelledby={heading_id}>
+    <StorySky sky={era.sky} />
+    <div class="[ story-era__column ]">
+        <header class="[ story-era__about ]">
+            <h2 class="[ story-era__name ]" id={heading_id}>{era.name}</h2>
+            <p class="[ story-era__years ]">{era.yc}</p>
+            <p class="[ story-era__line ]">{era.line}</p>
+        </header>
+        <XFadeScroll class="[ story-era__scroller ]" below="891px" fade_size="var(--page-gutter)">
+            <ol class="[ story-era__covers ]">
+                {chapters.map((chapter) =>
+                    <li class="[ story-era__item ]">
+                        <a class="[ story-era__chapter ]" href={translatePath(`/alliance/story/${chapter.id}/`)}>
+                            <img class="[ story-era__cover ]" src={chronicle_cover(chapter)} alt="" width="640" height="896" loading="lazy" decoding="async" />
+                            <span class="[ story-era__title ]"><span class="[ story-era__number ]">{chapter.number}</span> <span>{chapter.title}</span></span>
+                        </a>
+                    </li>
+                )}
+                {join && <li class="[ story-era__join ]"><StoryJoin /></li>}
+            </ol>
+        </XFadeScroll>
+    </div>
+</section>
+
+<style lang="scss">
+    .story-era {
+        position: relative;
+        padding-block: var(--space-2xl);
+    }
+
+    .story-era__column {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+        gap: var(--story-gap);
+        max-inline-size: calc(var(--max-col-width) + 2 * var(--page-gutter) + var(--neocom-width));
+        margin-inline: auto;
+        padding-inline: calc(var(--page-gutter) + var(--neocom-width)) var(--page-gutter);
+    }
+
+    .story-era__name {
+        margin: 0;
+        color: var(--highlight);
+        font-size: var(--step-2);
+        line-height: 1.1;
+        text-transform: uppercase;
+    }
+
+    .story-era__years {
+        margin: var(--space-2xs) 0 0;
+        color: var(--foreground);
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+    }
+
+    .story-era__line {
+        margin: var(--space-xs) 0 0;
+        color: var(--highlight);
+        font-size: var(--step--1);
+        line-height: 1.65;
+    }
+
+    .story-era__covers {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--story-gap);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .story-era__join {
+        display: flex;
+        grid-column: span 2;
+    }
+
+    .story-era__chapter {
+        display: block;
+        text-decoration: none;
+    }
+
+    .story-era__cover {
+        display: block;
+        inline-size: 100%;
+        block-size: auto;
+        aspect-ratio: 5 / 7;
+        object-fit: cover;
+        transition: filter var(--fast-transition);
+    }
+
+    .story-era__title {
+        display: flex;
+        gap: 0.5ch;
+        margin-block-start: var(--space-xs);
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        line-height: 1.15;
+        text-transform: uppercase;
+    }
+
+    .story-era__number {
+        color: var(--foreground);
+    }
+
+    @media (hover: hover) {
+        .story-era__chapter:hover .story-era__cover {
+            filter: brightness(1.12);
+        }
+    }
+
+    /* Phones: a row that slides sideways, to the screen's edge. */
+    @media (max-width: 890px) {
+        .story-era {
+            padding-block: var(--space-l);
+        }
+
+        .story-era__column {
+            display: block;
+            padding-inline: 0;
+        }
+
+        .story-era__about {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: var(--space-s);
+            margin-block-end: var(--space-xs);
+            padding-inline: var(--page-gutter);
+        }
+
+        .story-era__years {
+            margin: 0;
+            white-space: nowrap;
+        }
+
+        .story-era__line {
+            display: none;
+        }
+
+        .story-era__covers {
+            display: flex;
+            gap: var(--space-xs);
+            inline-size: max-content;
+            padding-inline: var(--page-gutter);
+        }
+
+        .story-era__item {
+            inline-size: var(--story-cover-phone);
+        }
+
+        .story-era__join {
+            inline-size: calc(100vw - 2 * var(--page-gutter) - var(--space-xs) - var(--story-cover-phone));
+        }
+    }
+</style>

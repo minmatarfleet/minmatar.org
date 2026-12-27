@@ -7,6 +7,7 @@ export const rat_genesis: ChronicleChapterSource = {
     dateRange: 'January – March',
     yc: 'YC125',
     realYear: '2023',
+    cover_in_text: true,
     epigraph: {
         citation: 'Rat Genesis 1:1',
         text: 'In the beginning, Rat created the holes and the cheese.',
@@ -176,7 +177,7 @@ export const rat_genesis: ChronicleChapterSource = {
                     type: 'pieces',
                     label: 'How the alliance told it',
                     items: [
-                        { title: 'Enemy at the Gates', post_id: 11, post_slug: 'enemy-at-the-gates', kind: 'Poster' },
+                        { title: 'Enemy at the Gates', post_id: 11, post_slug: 'enemy-at-the-gates', kind: 'Poster', picture: '/images/rat-chronicle/pieces/11.webp' },
                     ],
                 },
             ],

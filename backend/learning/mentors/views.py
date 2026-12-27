@@ -296,7 +296,11 @@ def guest_home(now=None) -> dict:
 
 def home(user, now=None) -> dict:
     if is_guest(user):
-        return guest_home(now)
+        page = guest_home(now)
+        # A mentor who lost community access still answers who asked them.
+        if user is not None and user.is_authenticated:
+            page.update(me(user), can_request=False)
+        return page
     base = me(user)
     viewer = service.default_pilot_availability(user)
     mentors = _approved_mentors()

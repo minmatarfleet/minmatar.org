@@ -21,6 +21,8 @@ class Extra:
 
     read: Callable[[Any], Any]
     write: Callable[[Any, Any], None]
+    # What a person calls the value, when it is kept as ids.
+    text: Optional[Callable[[Any], str]] = None
 
 
 @dataclass(frozen=True)
@@ -115,6 +117,61 @@ def _srp_amount(program) -> Optional[int]:
 def _set_srp_amount(program, value) -> None:
     if value is not None:
         program.amounts.create(srp_value=value)
+
+
+# --- Buyback ----------------------------------------------------------------
+
+
+def _station_ids(settings) -> list[int]:
+    return sorted(
+        settings.extra_locations.values_list("location_id", flat=True)
+    )
+
+
+def _set_stations(settings, ids) -> None:
+    # pylint: disable=import-outside-toplevel
+    from eveonline.models import EveLocation
+
+    settings.extra_locations.set(
+        EveLocation.objects.filter(location_id__in=ids or [])
+    )
+
+
+def _station_names(settings) -> str:
+    return ", ".join(
+        settings.extra_locations.order_by("location_name").values_list(
+            "location_name", flat=True
+        )
+    )
+
+
+def _station_problem(settings, fields) -> Optional[str]:
+    if not {"location", "extra_locations"} & fields:
+        return None
+    ids = _station_ids(settings)
+    if settings.location_id is None and ids:
+        return "Buyback needs a main station while it has further ones."
+    if settings.location_id in ids:
+        return "That is the main station now, so it stays."
+    return None
+
+
+def _coordinator_ids(settings) -> list[int]:
+    return sorted(settings.coordinators.values_list("pk", flat=True))
+
+
+def _set_coordinators(settings, ids) -> None:
+    # pylint: disable=import-outside-toplevel
+    from django.contrib.auth.models import User
+
+    settings.coordinators.set(User.objects.filter(pk__in=ids or []))
+
+
+def _coordinator_names(settings) -> str:
+    # pylint: disable=import-outside-toplevel
+    from buyback.endpoints.manage.common import coordinator_rows
+
+    return ", ".join(row.name for row in coordinator_rows(settings))
 
 
 # --- Loyalty points ---------------------------------------------------------
@@ -414,7 +471,22 @@ SETTINGS: dict[str, Setting] = {
             "demand_jita_buy",
             "surplus_jita_buy",
             "ore_refine",
+            "extra_locations",
+            "coordinators",
         ),
+        extras={
+            "extra_locations": Extra(
+                _station_ids, _set_stations, _station_names
+            ),
+            "coordinators": Extra(
+                _coordinator_ids, _set_coordinators, _coordinator_names
+            ),
+        },
+        labels={
+            "location": "main station",
+            "extra_locations": "further stations",
+        },
+        problem=_station_problem,
     ),
     "buyback.BuybackAcceptedItem": Setting(
         "buyback",
@@ -546,7 +618,7 @@ SETTINGS: dict[str, Setting] = {
         problem=_certificate_problem,
     ),
     "learning.MentorClass": Setting(
-        "guides",
+        "mentors",
         _under("Classes", "title"),
         (
             "title",
@@ -563,7 +635,7 @@ SETTINGS: dict[str, Setting] = {
         after_undo=_sync_class,
     ),
     "learning.MentorProfile": Setting(
-        "guides",
+        "mentors",
         _mentor_title,
         ("status",),
         kept_fields=frozenset({"status"}),

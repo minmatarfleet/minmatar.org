@@ -82,7 +82,8 @@ def read_values(obj, setting: Setting, fields) -> dict:
 def _text(obj, setting: Setting, name: str) -> Optional[str]:
     """What a person calls the value, when the stored one is an id or a code."""
     if name in setting.extras:
-        return None
+        text = setting.extras[name].text
+        return text(obj) if text else None
     field = obj._meta.get_field(name)
     if field.is_relation:
         related = getattr(obj, name)

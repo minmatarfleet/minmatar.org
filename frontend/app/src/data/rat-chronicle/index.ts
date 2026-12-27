@@ -72,9 +72,16 @@ export function get_chronicle_eras_with_chapters(): { era: ChronicleEra; chapter
         .filter((group) => group.chapters.length > 0)
 }
 
-/** True when the chapter is the first of its era, which is where the era's intro is shown. */
-export function is_first_chapter_of_era(chapter: ChronicleChapter): boolean {
-    return ratChronicleChapters.find((entry) => entry.era === chapter.era)?.id === chapter.id
+/** The chapter's cover, 5 by 7: made from a poster of the time by hand, so no crop cuts a word. */
+export function chronicle_cover(chapter: ChronicleChapter): string {
+    return `/images/rat-chronicle/covers/${chapter.id}.webp`
+}
+
+/** When it happened, in words: "June to August YC127", "November YC127 to July YC128". */
+export function chronicle_dates(chapter: ChronicleChapter): string {
+    const [first_month, last_month] = chapter.dateRange.split(' – ')
+    const [first_year, last_year] = chapter.yc.split('–')
+    return last_year ? `${first_month} ${first_year} to ${last_month} ${last_year}` : `${first_month} to ${last_month} ${first_year}`
 }
 
 export const defaultChronicleChapterId = ratChronicleChapters[0]?.id ?? 'chapter-1'
@@ -120,4 +127,4 @@ export type {
     ChroniclePiece,
     ChronicleSection,
 } from './types'
-export { formatChronicleDescription, formatChronicleText } from './format-text'
+export { formatChronicleText, split_chronicle_description } from './format-text'

@@ -67,6 +67,13 @@ class ChangesTestCase(ManageApiTestCase):
             **auth_headers(user or self.root),
         )
 
+    def test_mentor_changes_are_filed_under_mentors(self):
+        for model in ("MentorClass", "MentorProfile"):
+            with self.subTest(model=model):
+                self.assertEqual(
+                    "mentors", SETTINGS[f"learning.{model}"].screen
+                )
+
     def ship(self):
         category = EveCategory.objects.create(
             id=6, name="Ship", published=True
@@ -195,6 +202,62 @@ class ChangesTestCase(ManageApiTestCase):
         self.patch("/buyback/manage/settings", {"demand_jita_buy": 0.77})
         self.assertEqual(200, self.undo(row["id"]).status_code)
         self.assertEqual(0.77, EveBuybackSettings.load().demand_jita_buy)
+
+    def test_undo_of_buyback_stations_and_coordinators(self):
+        settings = EveBuybackSettings.load()
+        settings.extra_locations.clear()
+        settings.coordinators.clear()
+        places = [
+            EveLocation.objects.create(
+                location_id=number,
+                location_name=f"Station {number}",
+                solar_system_id=number,
+                solar_system_name="Somewhere",
+            )
+            for number in (71, 72)
+        ]
+        settings.location = places[0]
+        settings.save()
+        settings.extra_locations.add(places[1])
+        settings.coordinators.add(self.user)
+        self.patch("/buyback/manage/settings", {"location_id": 72})
+        self.patch(
+            "/buyback/manage/settings",
+            {"remove_coordinator_user_id": self.user.pk},
+        )
+        removed_row, swapped = self.changes()
+        self.assertEqual(200, self.undo(removed_row["id"]).status_code)
+        self.assertEqual(200, self.undo(swapped["id"]).status_code)
+        settings = EveBuybackSettings.load()
+        self.assertEqual([self.user], list(settings.coordinators.all()))
+        self.assertEqual(places, settings.accepted_locations())
+
+    def test_undo_keeps_one_main_buyback_station(self):
+        settings = EveBuybackSettings.load()
+        settings.location = None
+        settings.save()
+        settings.extra_locations.clear()
+        for number in (71, 72):
+            EveLocation.objects.create(
+                location_id=number,
+                location_name=f"Station {number}",
+                solar_system_id=number,
+                solar_system_name="Somewhere",
+            )
+        path = "/buyback/manage/settings"
+        self.patch(path, {"add_location_id": 71})
+        self.patch(path, {"add_location_id": 72})
+        first = self.changes()[-1]
+        self.assertEqual(409, self.undo(first["id"]).status_code)
+        self.patch(path, {"remove_location_id": 72})
+        removed_row = self.changes()[0]
+        self.patch(path, {"add_location_id": 72})
+        self.patch(path, {"location_id": 72})
+        self.patch(path, {"remove_location_id": 71})
+        self.assertEqual(409, self.undo(removed_row["id"]).status_code)
+        settings = EveBuybackSettings.load()
+        self.assertEqual(72, settings.location_id)
+        self.assertFalse(settings.extra_locations.exists())
 
     def test_undo_of_a_removed_row_brings_it_back(self):
         ship = self.ship()

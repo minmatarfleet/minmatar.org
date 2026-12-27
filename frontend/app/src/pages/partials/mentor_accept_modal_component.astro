@@ -13,7 +13,7 @@ if (!user)
 import type { MentorSlots } from '@dtypes/api.minmatar.org'
 import { get_mentor_slots } from '@helpers/api.minmatar.org/mentors'
 import { get_player_icon } from '@helpers/eve_image'
-import { MENTORS_MENTEES_PARTIAL, MENTOR_ACCEPT_MODAL, brackets_text, class_time, mentors_url } from '@helpers/mentors'
+import { MENTORS_HOME_PARTIAL, MENTOR_ACCEPT_MODAL, brackets_text, class_time, mentors_url } from '@helpers/mentors'
 
 const request_id = parseInt(Astro.url.searchParams.get('request_id') ?? '0') || 0
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
@@ -66,8 +66,8 @@ import MentorModalStyles from '@components/blocks/mentors/MentorModalStyles.astr
     :
     <form
         class="[ mentor-modal ]"
-        hx-post={translatePath(mentors_url(MENTORS_MENTEES_PARTIAL, { mode: post_mode, request_id }))}
-        hx-target="#mentors-mentees"
+        hx-post={translatePath(mentors_url(MENTORS_HOME_PARTIAL, { mode: post_mode, request_id }))}
+        hx-target="#mentors-home"
         hx-swap="outerHTML"
         x-data={JSON.stringify({ slot: initial_slot })}
     >

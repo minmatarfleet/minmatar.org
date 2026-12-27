@@ -1,7 +1,7 @@
 export type ChronicleCharacterOfTheAge = {
     character_id: number
     character_name: string
-    role?: string
+    /** "One line about them — then a few words on what they did here." */
     description?: string
 }
 
@@ -23,6 +23,10 @@ export type ChroniclePiece = {
     href?: string
     /** A short label for what it is: "Frontlines", "Comic", "Battle report". */
     kind?: string
+    /** Its picture, our own copy: at the end of a chapter the piece shows as this. */
+    picture?: string
+    /** The picture is wider than tall (a video's still). */
+    wide?: boolean
 }
 
 export type ChronicleBlock =
@@ -45,12 +49,11 @@ export type ChronicleEraId = 'auga' | 'sosala' | 'vard' | 'amamake'
 export type ChronicleEra = {
     id: ChronicleEraId
     name: string
-    /** The home, as a pilot would say it. */
-    home: string
-    date_range: string
     yc: string
-    /** A few paragraphs shown before the era's first chapter. */
-    intro: ChronicleBlock[]
+    /** One line about it, on the front page. */
+    line: string
+    /** That system's sky, behind the era and its chapters. */
+    sky: string
 }
 
 export type ChronicleSection = {
@@ -78,6 +81,8 @@ export type ChronicleChapter = {
     }
     sections: ChronicleSection[]
     charactersOfTheAge?: ChronicleCharactersOfTheAge
+    /** The cover is part of a picture in the text, so the chapter doesn't show it a second time. */
+    cover_in_text?: boolean
 }
 
 /** A chapter as its file writes it. Its number comes from its place in the book. */

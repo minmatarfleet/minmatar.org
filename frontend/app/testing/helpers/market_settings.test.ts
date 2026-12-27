@@ -1,3 +1,5 @@
+import { buyback_summaries, type BuybackEditorSettings } from '@helpers/market_settings'
+import { i18n } from '@helpers/i18n'
 import { describe, expect, it } from 'vitest'
 import {
     freight_freeform_above,
@@ -234,5 +236,24 @@ describe('read_freight_pricing_settings', () => {
 describe('freight_system_names', () => {
     it('splits pasted names on lines and commas', () => {
         expect(freight_system_names('Amamake\nHuola, Assah\n\n  Auga ')).toEqual(['Amamake', 'Huola', 'Assah', 'Auga'])
+    })
+})
+
+describe('buyback_summaries', () => {
+    const t = i18n(new URL('https://my.minmatar.org/market/buyback/settings/')).t
+    const station = (short_name: string, main: boolean) => ({ location_id: 1, name: short_name, short_name, main })
+    const settings = (overrides: Partial<BuybackEditorSettings>) =>
+        ({ active: true, items: [], stations: [], coordinators: [], ...overrides }) as unknown as BuybackEditorSettings
+
+    it('says the main station and how many more', () => {
+        const summary = (...stations: ReturnType<typeof station>[]) => buyback_summaries(settings({ stations }), t).stations
+        expect(summary()).toBe('Not set')
+        expect(summary(station('Amo', true))).toBe('Amo')
+        expect(summary(station('Amo', true), station('Auner', false), station('Gukarla', false))).toBe('Amo + 2')
+    })
+
+    it('counts coordinators', () => {
+        const coordinators = [{ user_id: 1, character_id: null, name: 'Tovi Karsk' }]
+        expect(buyback_summaries(settings({ coordinators }), t).coordinators).toBe('1')
     })
 })
