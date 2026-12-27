@@ -124,25 +124,34 @@ test('the newsletter page on a phone opens the row its address names', async ({ 
     const id = await row.getAttribute('id')
     await page.evaluate((id) => { location.hash = id }, id)
     const button = row.locator('[data-fold-button]')
-    // Its title goes to the top of the screen, and stays there further down.
-    const title_on_top = () => page.waitForFunction((id) => {
-        const row = document.getElementById(id)
-        // Under the phone's top bar, when that is showing.
-        const pinned_at = parseFloat(getComputedStyle(row.querySelector('.phone-fold__head')).top)
-        return row.classList.contains('is-open') && Math.abs(row.querySelector('[data-fold-button]').getBoundingClientRect().top - pinned_at) <= 2
+    // The page scrolls smoothly to it. It lands at the top, or under the phone's bar if that was showing.
+    const scroll_ended = () => page.evaluate(() => new Promise((resolve) => {
+        let [last, still] = [scrollY, 0]
+        const look = () => {
+            still = scrollY === last ? still + 1 : 0
+            last = scrollY
+            if (still < 15) requestAnimationFrame(look); else resolve()
+        }
+        look()
+    }))
+    await page.waitForFunction((id) => {
+        const top = document.getElementById(id).getBoundingClientRect().top
+        return document.getElementById(id).classList.contains('is-open') && top >= -1 && top <= 60
     }, id)
-    await title_on_top()
-    const start = await page.evaluate(() => scrollY)
-    await page.mouse.move(100, 400)
-    await page.mouse.wheel(0, 200)
-    await page.waitForFunction((start) => scrollY >= start + 150, start)
-    await title_on_top()
-    assert.equal(await is_uncovered(button), true, 'the page covers the open title')
-    // Scrolling back up brings the phone's bar over the page: the title moves under it.
-    await page.mouse.wheel(0, -80)
-    await page.waitForTimeout(500)
-    await title_on_top()
-    assert.equal(await is_uncovered(button), true, 'the page covers the open title')
+    await scroll_ended()
+    assert.equal(await is_uncovered(button), true, 'the page covers the title the link opened')
+
+    // Further down the title stays at the top; back up, it moves under the bar that returns.
+    const title_is_pinned = () => page.waitForFunction((id) => {
+        const head = document.querySelector(`#${CSS.escape(id)} .phone-fold__head`)
+        return Math.abs(head.getBoundingClientRect().top - parseFloat(getComputedStyle(head).top)) <= 2
+    }, id)
+    for (const distance of [300, -80]) {
+        await page.evaluate((top) => window.scrollBy({ top, behavior: 'instant' }), distance)
+        await scroll_ended()
+        await title_is_pinned()
+        assert.equal(await is_uncovered(button), true, `the page covers the open title after scrolling ${distance}px`)
+    }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
 })
 
