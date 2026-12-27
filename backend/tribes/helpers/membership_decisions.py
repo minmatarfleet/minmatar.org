@@ -35,6 +35,16 @@ COOLDOWN_DAYS = (0, 7, 14, 30, 90)
 MESSAGE_MAX = 1000
 
 
+def locked_membership(tribe_group, membership_id: int):
+    """The membership row, locked until the transaction ends, so two people
+    can't decide it at once. Call inside atomic()."""
+    return (
+        TribeGroupMembership.objects.select_for_update()
+        .filter(pk=membership_id, tribe_group=tribe_group)
+        .first()
+    )
+
+
 def reason_label(code: str) -> str:
     return DECISION_REASONS.get(code or "", "")
 

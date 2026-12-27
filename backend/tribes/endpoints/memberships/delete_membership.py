@@ -1,10 +1,12 @@
 """DELETE "/{tribe_id}/groups/{group_id}/memberships/{membership_id}" - leave or remove."""
 
+from django.db import transaction
 from django.utils import timezone
 from ninja import Router
 
 from authentication import AuthBearer
 from tribes.helpers import user_can_manage_group
+from tribes.helpers.membership_decisions import locked_membership
 from tribes.models import (
     TribeGroup,
     TribeGroupMembership,
@@ -22,20 +24,11 @@ ROUTE_SPEC = {
 router = Router(tags=["Tribes - Memberships"])
 
 
-def delete_membership(
-    request,
-    tribe_id: int,
-    group_id: int,
-    membership_id: int,
-    inactive: bool = False,
-):
-    tg = TribeGroup.objects.filter(pk=group_id, tribe_id=tribe_id).first()
-    if not tg:
-        return 404, {"detail": "TribeGroup not found."}
-
-    membership = TribeGroupMembership.objects.filter(
-        pk=membership_id, tribe_group=tg
-    ).first()
+def _end_membership(request, tg, membership_id: int, inactive: bool):
+    """End the membership. Call inside atomic(): the row stays locked, so a
+    chief's decision landing now can't undo this one, and a Discord failure
+    (docs/auth/discord-groups.md) leaves the membership whole."""
+    membership = locked_membership(tg, membership_id)
     if not membership:
         return 404, {"detail": "Membership not found."}
 
@@ -88,6 +81,23 @@ def delete_membership(
     membership.save()
 
     return 200, {"detail": "Membership ended."}
+
+
+def delete_membership(
+    request,
+    tribe_id: int,
+    group_id: int,
+    membership_id: int,
+    inactive: bool = False,
+):
+    tg = TribeGroup.objects.filter(pk=group_id, tribe_id=tribe_id).first()
+    if not tg:
+        return 404, {"detail": "TribeGroup not found."}
+
+    # The lock is the transaction's first read, so what follows sees any
+    # decision that landed while it waited.
+    with transaction.atomic():
+        return _end_membership(request, tg, membership_id, inactive)
 
 
 router.delete(PATH, **ROUTE_SPEC)(delete_membership)
