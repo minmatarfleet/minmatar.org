@@ -6,9 +6,9 @@ export const guideMeta = {
     yc: 'YC 128',
     publisher: 'Minmatar Fleet Alliance Thinkspeak Editions',
     location: 'Sosala, The Bleak Lands',
-    coverImage: '/images/warzone-cover.jpg',
+    coverImage: '/images/guides/covers/faction-warfare-cruiser-guide.webp',
     seoImage: '/images/guides/seo/faction-warfare-cruiser-guide.png',
-    coverAlt: 'Cruisers engaged in faction warfare',
+    coverAlt: 'A Minmatar cruiser under a rust sky',
 }
 
 export const credits = {

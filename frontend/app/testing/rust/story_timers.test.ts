@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { apply_decorators, render_story } from './render_story'
 import { mount_story, unmount_story } from './story_dom'
-import * as structure_timer_list from '../../rust/stories/features/intel-and-combat/StructureTimerList.stories'
+import * as timer_board from '../../rust/stories/features/intel-and-combat/TimerBoard.stories'
 import * as countdown from '../../rust/stories/components/feedback/Countdown.stories'
 import * as error_refetch from '../../rust/stories/components/feedback/ErrorRefetch.stories'
 import * as fleet_status from '../../rust/stories/features/fleets/FleetStatus.stories'
@@ -29,8 +29,8 @@ afterEach(() => {
 })
 
 describe('story timers', () => {
-    test('StructureTimerList clears its tick interval on destroy', async () => {
-        expect(await intervals_left_by(structure_timer_list, 'Busy')).toEqual([])
+    test('TimerBoard clears its tick interval on destroy', async () => {
+        expect(await intervals_left_by(timer_board, 'ActiveNow')).toEqual([])
     })
 
     test('Countdown clears its interval on destroy before it expires', async () => {

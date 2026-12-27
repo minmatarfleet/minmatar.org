@@ -182,14 +182,11 @@ describe('nothing on the page', () => {
         expect(html.split('href="/market/fitting_orders/new/"').length - 1).toBe(1)
     })
 
-    test('Universe timers: past timers and Add timer, with no filters or search', async () => {
+    test('Universe timers: none coming up, with no filters or search', async () => {
         const html = await render(TimersPartial, '/partials/universe_timers_component/')
-        const block = empty(html, 'clock')
-        expect(block).toContain('No timers this week.')
-        expect(block).toContain('href="/intel/timers/history/"')
-        expect(html).toContain('Add timer')
-        expect(html).not.toContain('universe-timers-search')
-        expect(html).not.toContain('universe-timers-view')
+        expect(empty(html, 'clock')).toContain('No timers coming up')
+        expect(html).not.toContain('type="search"')
+        expect(html).not.toContain('type="radio"')
     })
 
     test('Combat logs: the page and its partial say the same', async () => {

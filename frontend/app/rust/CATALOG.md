@@ -1047,7 +1047,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Content/FitCheck**: `frontend/app/rust/stories/features/content/FitCheck.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Fits, Runs Short
 - **Content/GuidePostCard**: `frontend/app/rust/stories/features/content/GuidePostCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Onboarding, Ship Guide, Capital Guide, Long Text, Custom Path
 - **Content/GuideSearch**: `frontend/app/rust/stories/features/content/GuideSearch.stories.ts`. Scenarios: Empty, Results, Nothing Found
-- **Content/GuideTile**: `frontend/app/rust/stories/features/content/GuideTile.stories.ts`. Scenarios: Cover, Ship, Fleet Role, Part Read
+- **Content/GuideTile**: `frontend/app/rust/stories/features/content/GuideTile.stories.ts`. Scenarios: Cover, Fleet Role, Part Read
 - **Content/HelpPanelPreview**: `frontend/app/rust/stories/features/content/HelpPanelPreview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Full Panel, No Active Options, No Channel, Unsynced Channel, Out Of Band
 - **Content/KeepReading**: `frontend/app/rust/stories/features/content/KeepReading.stories.ts`. Scenarios: Default, Long Names
 - **Content/LearningSkillsets**: `frontend/app/rust/stories/features/content/LearningSkillsets.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: With Progress, Filter By Category, No Skillsets, Signed Out
@@ -1125,6 +1125,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Fleets/FleetFightRow**: `frontend/app/rust/stories/features/fleets/FleetFightRow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/after_action`. Scenarios: Default, Nothing Lost, Stacked
 - **Fleets/FleetFlying**: `frontend/app/rust/stories/features/fleets/FleetFlying.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: One Character, Not Answered
 - **Fleets/FleetFlyingGrid**: `frontend/app/rust/stories/features/fleets/FleetFlyingGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Three Characters, Not Answered
+- **Fleets/FleetHistoryList**: `frontend/app/rust/stories/features/fleets/FleetHistoryList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: All fleets, A mining group's list, A campaign's list, Empty
 - **Fleets/FleetHostStrip**: `frontend/app/rust/stories/features/fleets/FleetHostStrip.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Members Only, Members Only With Count, Open To Alliance, Open And On Schedule, No Ping Role
 - **Fleets/FleetInviteBanner**: `frontend/app/rust/stories/features/fleets/FleetInviteBanner.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Pending, Sitting Out, New Pilot Gets The Guide, Fleet Already Started, Save Error
 - **Fleets/FleetLargestKills**: `frontend/app/rust/stories/features/fleets/FleetLargestKills.stories.ts`, fixtures `frontend/app/rust/fixtures/features/after_action`. Scenarios: Default, One Kill
@@ -1220,8 +1221,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Intel and combat/StandingList**: `frontend/app/rust/stories/features/intel-and-combat/StandingList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/affiliations`. Scenarios: Every Standing, First Day, Nothing Yet
 - **Intel and combat/StructurePingsPanel**: `frontend/app/rust/stories/features/intel-and-combat/StructurePingsPanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: All Pings, Failed View, Nothing Failed, No Pings, Busy History
 - **Intel and combat/StructureTimerHistoryGrid**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerHistoryGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Typical, Empty
-- **Intel and combat/StructureTimerList**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Typical, Expired Timer, Repairing, Verifier View, Unknown Owner, Long Name, Busy, Empty
-- **Intel and combat/StructureTimerTools**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerTools.stories.ts`. Scenarios: Duplicates, Duplicates Shown, No Duplicates, Copy
+- **Intel and combat/TimerBoard**: `frontend/app/rust/stories/features/intel-and-combat/TimerBoard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Active Now, Quiet Week, Row Opened, While You Look, None Coming Up
 - **Market/BuybackList**: `frontend/app/rust/stories/features/market/BuybackList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/buyback-settings`. Scenarios: Stations, Coordinators, Empty, Refused
 - **Market/BuybackRates**: `frontend/app/rust/stories/features/market/BuybackRates.stories.ts`. Scenarios: One Number Changed, Discarded, Refused
 - **Market/ShipOrderCard**: `frontend/app/rust/stories/features/market/ShipOrderCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ship-orders`. Scenarios: Ordered, Buying Parts, Ready

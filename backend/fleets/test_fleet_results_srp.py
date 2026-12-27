@@ -8,7 +8,11 @@ from eveuniverse.models import EveCategory, EveGroup, EveType
 from app.test import TestCase
 from eveonline.models import EveCharacter
 from feed.models import FeedEvent, FeedEventFleetLink
-from fleets.models import EveFleetInstance
+from fleets.models import (
+    EveFleetInstance,
+    EveFleetInstanceMember,
+    EveFleetMiningSegment,
+)
 from fleets.tests import (
     BASE_URL,
     disconnect_fleet_signals,
@@ -101,9 +105,61 @@ class FleetResultsSrpTestCase(TestCase):
                     "pods_destroyed": 1,
                     "ships_lost": 1,
                     "pods_lost": 0,
+                    "characters": 0,
+                    "mining": None,
                 }
             ],
             response.json(),
+        )
+
+    def test_results_count_each_character_once_without_a_card(self):
+        second = EveFleetInstance.objects.create(
+            id=1260612315064, eve_fleet=self.fleet
+        )
+        for instance, character_id in (
+            (self.instance, PILOT),
+            (second, PILOT),
+            (second, ALT),
+        ):
+            self.member(instance, character_id)
+
+        [fleet] = self.get(f"/results?fleet_ids={self.fleet.id}").json()
+
+        self.assertEqual(fleet["characters"], 2)
+        self.assertEqual(fleet["isk_destroyed"], 0)
+
+    def test_results_carry_mining_totals(self):
+        EveFleetMiningSegment.objects.create(
+            member=self.member(self.instance, PILOT),
+            status=EveFleetMiningSegment.STATUS_CLOSED,
+            started_at=timezone.now(),
+            since_date=timezone.now().date(),
+            start_totals={},
+            latest_totals={"999999": 5},
+        )
+
+        [fleet] = self.get(f"/results?fleet_ids={self.fleet.id}").json()
+
+        self.assertEqual(
+            fleet["mining"],
+            {
+                "volume_m3": 0,
+                "isk_estimate": 0,
+                "ores": [{"type_id": 999999, "name": "999999"}],
+            },
+        )
+
+    def member(self, instance, character_id):
+        return EveFleetInstanceMember.objects.create(
+            eve_fleet_instance=instance,
+            character_id=character_id,
+            character_name=f"Pilot {character_id}",
+            ship_type_id=TYPHOON,
+            ship_name="Typhoon",
+            solar_system_id=30002097,
+            solar_system_name="Dal",
+            squad_id=1,
+            wing_id=1,
         )
 
     def test_results_leave_out_fleets_without_a_card(self):

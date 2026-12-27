@@ -38,11 +38,6 @@ const from_entry = (entry: LinkPreview, t: Translate): ReadyMadePicture => ({
     art_width: entry.art_width,
 })
 
-/** The alliance cover's pilot loses their head in this shape: Amamake instead. */
-const guide_art = (cover: string) => cover === '/images/alliance-cover.jpg'
-    ? 'home-amamake-cover.jpg'
-    : cover.replace(/^\/images\//, '')
-
 /** Every picture that is a file: the pages', then one for each guide and each past campaign. */
 export function ready_made_pictures(t: Translate): ReadyMadePicture[] {
     const pages = LINK_PREVIEWS.map((entry) => from_entry(entry, t))
@@ -56,7 +51,7 @@ export function ready_made_pictures(t: Translate): ReadyMadePicture[] {
                 file: `guides/${guide.slug}`,
                 name: guide.short_title ?? guide.title,
                 line: t('link_preview.guide.line'),
-                art: guide_art(getGuideCoverImage(guide)),
+                art: getGuideCoverImage(guide).replace(/^\/images\//, ''),
             })),
         ...campaigns
             .filter((campaign) => campaign.kind !== 'warzone')

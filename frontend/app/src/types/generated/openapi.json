@@ -13077,6 +13077,10 @@
             "title": "Repair Ends",
             "type": "string"
           },
+          "repair_known": {
+            "title": "Repair Known",
+            "type": "boolean"
+          },
           "stage": {
             "title": "Stage",
             "type": "integer"
@@ -13125,6 +13129,7 @@
           "final",
           "at",
           "repair_ends",
+          "repair_known",
           "outcome"
         ],
         "title": "CampaignTimerOut",
@@ -27116,9 +27121,58 @@
         "title": "EveFleetResponse",
         "type": "object"
       },
-      "EveFleetResultResponse": {
-        "description": "Stored kill totals for one fleet; pods count towards ISK, not ships.",
+      "EveFleetResultMining": {
+        "description": "A fleet's mining totals, and its largest ores by volume.",
         "properties": {
+          "isk_estimate": {
+            "title": "Isk Estimate",
+            "type": "number"
+          },
+          "ores": {
+            "items": {
+              "$ref": "#/components/schemas/EveFleetResultOre"
+            },
+            "title": "Ores",
+            "type": "array"
+          },
+          "volume_m3": {
+            "title": "Volume M3",
+            "type": "number"
+          }
+        },
+        "required": [
+          "volume_m3",
+          "isk_estimate",
+          "ores"
+        ],
+        "title": "EveFleetResultMining",
+        "type": "object"
+      },
+      "EveFleetResultOre": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name"
+        ],
+        "title": "EveFleetResultOre",
+        "type": "object"
+      },
+      "EveFleetResultResponse": {
+        "description": "One fleet's stored kill totals (pods count towards ISK, not ships), its\ndistinct characters and its mining totals (null with no ore).",
+        "properties": {
+          "characters": {
+            "title": "Characters",
+            "type": "integer"
+          },
           "fleet_id": {
             "title": "Fleet Id",
             "type": "integer"
@@ -27130,6 +27184,16 @@
           "isk_lost": {
             "title": "Isk Lost",
             "type": "integer"
+          },
+          "mining": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EveFleetResultMining"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "pods_destroyed": {
             "title": "Pods Destroyed",
@@ -27155,7 +27219,9 @@
           "ships_destroyed",
           "pods_destroyed",
           "ships_lost",
-          "pods_lost"
+          "pods_lost",
+          "characters",
+          "mining"
         ],
         "title": "EveFleetResultResponse",
         "type": "object"
@@ -86862,6 +86928,10 @@
             "title": "Repair Ends",
             "type": "string"
           },
+          "repair_known": {
+            "title": "Repair Known",
+            "type": "boolean"
+          },
           "stage": {
             "title": "Stage",
             "type": "integer"
@@ -86904,7 +86974,8 @@
           "stage",
           "final",
           "at",
-          "repair_ends"
+          "repair_ends",
+          "repair_known"
         ],
         "title": "UniverseTimer",
         "type": "object"
@@ -110296,7 +110367,7 @@
     },
     "/api/fleets/results": {
       "get": {
-        "description": "ISK and ships destroyed and lost per fleet, read from the stored fleet_kills cards only. Fleets without a stored card are left out, so this never matches killmails live. fleet_ids is a comma-separated list of up to 100 ids.",
+        "description": "Per fleet: ISK and ships destroyed and lost, read from the stored fleet_kills cards only (never matching killmails live), its distinct characters and its mining totals. A fleet with none of these, or one the caller can't see, is left out. fleet_ids is a comma-separated list of up to 100 ids.",
         "operationId": "fleets_endpoints_metrics_get_fleet_results_get_fleet_results",
         "parameters": [
           {

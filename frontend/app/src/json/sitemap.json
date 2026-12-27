@@ -1225,7 +1225,7 @@
     {
         "slug": "intel.timers",
         "alt": "icon.timers.alt",
-        "path": "/intel/timers/active/",
+        "path": "/universe/#timers",
         "publish": true,
         "icon": "/images/icons/48px-Calendaricon.png",
         "description": "page_finder.intel.timers.active.description",

@@ -1,6 +1,6 @@
 # Fleet history: what changed, and how it is built up
 
-Status: approved design, not built yet ([#4017](https://github.com/minmatarfleet/minmatar.org/issues/4017)). The screens are
+Status: built ([#4017](https://github.com/minmatarfleet/minmatar.org/issues/4017)). The screens are
 the images in this folder, with made-up pilots, fleets and numbers. They are captures of a prototype on the site's own code.
 
 It was approved in the first round. The ask was to clean up the list, and to stop showing ISK destroyed on fleets that only mine.
@@ -44,7 +44,7 @@ ISK value, and its rows don't repeat the group's name.
 The result column is 272 wide so that "ISK destroyed" and "ISK lost" can't run into the characters column, as their headings do
 today. The title, tabs and page edge follow [the standard layouts](../page-layouts/README.md).
 
-## What the site has to build on, and what it lacks
+## What the site had to build on, and what it lacked
 
 - **The mining numbers exist** for each fleet's Mining tab (`fleet_mining_results` in `backend/fleets/helpers/mining.py`).
   `backend/fleets/endpoints/metrics/get_fleet_results.py` returns kills only. It needs the same numbers as the tab, loaded for

@@ -1,6 +1,6 @@
 ---
 /**
- * The open row of a structure timer: correct its time, state, type, name,
+ * The open row of a structure timer: verify it, or correct its time, state, type, name,
  * system and owner, with a reason for the audit log; or delete it. Saving
  * posts to structure_timers_manage_component, which answers with the whole
  * row (summary cells refreshed) inside a <table>.
@@ -96,6 +96,13 @@ import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
     <div class="[ manage-actions ]">
         <Button type="submit" size="sm">{t('manage.timers.save')}</Button>
         <Button type="reset" size="sm" color="transparent" x-on:click="open = false">{t('cancel')}</Button>
+        {timer.updated_at ?
+            <span class="[ manage-muted ]">{t('manage.timers.verified')}</span>
+            :
+            <Button type="button" size="sm" color="transparent" hx-post={row_url} hx-vals={JSON.stringify({ action: 'verify' })} hx-params="action" hx-target={`#${row_id}`} hx-select={`#${row_id}`} hx-swap="outerHTML">
+                {t('verify_timer')}
+            </Button>
+        }
         {saved && <span class="[ manage-saved ]" role="status">{t('manage.timers.saved')}</span>}
         <span class="[ manage-actions__end ]">
             <ConfirmAction

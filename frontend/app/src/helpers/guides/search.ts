@@ -1,5 +1,5 @@
 import { guide_name } from '@/data/guides/front'
-import { getGuideCoverImage, cover_tile_image, guide_tile_ship } from '@/data/guides/covers'
+import { getGuideCoverImage, cover_tile_image } from '@/data/guides/covers'
 import { guide_parts, type GuidePart, type GuideParts } from '@/data/guides/parts'
 import { guidePath } from '@/data/guides/urls'
 import { get_type_render } from '@helpers/eve_image'
@@ -72,7 +72,7 @@ export function search_guides(raw: string): GuideSearchResult[] {
     const found: (GuideSearchResult & { rank: number })[] = []
     for (const { source: { guide }, names, name, text, parts } of index()) {
         const path = guidePath(guide.slug)
-        const guide_image = (ship_id = guide_tile_ship(guide.slug)) =>
+        const guide_image = (ship_id?: number) =>
             ship_id ? get_type_render(ship_id, 256) : cover_tile_image(getGuideCoverImage(guide))
         const whole = (rank: number) => ({ rank, title: guide_name(guide), subtitle: guide.category, path, image: guide_image() })
         const at = ({ part }: IndexedPart, rank: number) =>

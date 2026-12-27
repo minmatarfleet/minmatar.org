@@ -1,17 +1,17 @@
 ---
 /**
- * The Timers tab of /intel/timers/manage/: Upcoming and Past 7 days chips,
+ * The Timers tab of /intel/timers/manage/: Upcoming and Past 7 days chips (and Duplicates, when a coming timer was reported twice),
  * a search across system, structure and owner, and a table whose rows open
  * in place to correct or delete a timer. structure_timers_manage_component
  * renders it again for every chip, search and page.
  */
-import { i18n } from '@helpers/i18n'
+import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { StructureTimer } from '@dtypes/api.minmatar.org'
 import type { ManageColumn } from '@dtypes/layout_components'
 import type { TimerView } from '@helpers/manage_intel'
-import { sort_timers, timer_in_view, timer_matches } from '@helpers/manage_intel'
+import { duplicate_timers, sort_timers, timer_in_view, timer_matches } from '@helpers/manage_intel'
 import { query_string } from '@helpers/string'
 
 interface Props {
@@ -32,7 +32,8 @@ const list_url = (values: Record<string, string> = {}) =>
 const searched = timers.filter((timer) => timer_matches(timer, query))
 const upcoming = searched.filter((timer) => timer_in_view(timer, 'upcoming', now))
 const past = searched.filter((timer) => timer_in_view(timer, 'past', now))
-const rows = sort_timers(view === 'past' ? past : upcoming, view)
+const duplicates = duplicate_timers(upcoming)
+const rows = sort_timers({ upcoming, past, duplicates }[view], view)
 const total_pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
 const current_page = Math.min(Math.max(1, page), total_pages)
 const page_rows = rows.slice((current_page - 1) * PAGE_SIZE, current_page * PAGE_SIZE)
@@ -45,7 +46,7 @@ const COLUMNS: ManageColumn[] = [
 ]
 
 const empty_title = query ? t('manage.timers.empty_search') :
-    view === 'past' ? t('manage.timers.empty_past') : t('manage.timers.empty_upcoming')
+    t(t_key('manage.timers.empty_', view))
 
 import EmptyState from '@components/blocks/EmptyState.astro'
 import HtmxPager from '@components/blocks/HtmxPager.astro'
@@ -66,6 +67,7 @@ import StructureTimerRow from '@components/blocks/manage_intel/StructureTimerRow
         views={[
             { value: 'upcoming', label: t('manage.timers.upcoming'), count: upcoming.length },
             { value: 'past', label: t('manage.timers.past_week'), count: past.length },
+            ...(duplicates.length > 0 || view === 'duplicates' ? [{ value: 'duplicates', label: t('manage.timers.duplicates'), count: duplicates.length }] : []),
         ]}
     >
         <div class="[ manage-toolbar ]">

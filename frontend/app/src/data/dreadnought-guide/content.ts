@@ -5,9 +5,9 @@ export const guideMeta = {
     edition: 'Web Edition',
     yc: 'YC 128',
     publisher: 'Minmatar Fleet Alliance',
-    coverImage: '/images/dreads-cover.webp',
+    coverImage: '/images/guides/covers/dreadnought-guide.webp',
     seoImage: '/images/dreads-cover.webp',
-    coverAlt: 'Dreadnoughts on grid in capital warfare',
+    coverAlt: 'A dreadnought in an amber haze',
 }
 
 export const credits = {

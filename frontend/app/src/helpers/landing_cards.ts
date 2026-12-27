@@ -65,7 +65,7 @@ export const tools_cards = (
     { can_view_timers = false, can_view_moons = false, can_view_capitals = false, can_view_affiliations = false } = {},
 ): LandingCardData[] => [
     ...(can_view_timers ? [
-        { title: t('structure_timers'), line: t('landing.timers.line'), href: path('/intel/timers/active/'), picture: '/images/timers-tile-background.webp', brightness: 0.75 },
+        { title: t('structure_timers'), line: t('landing.timers.line'), href: path('/universe/#timers'), picture: '/images/timers-tile-background.webp', brightness: 0.75 },
     ] : []),
     ...(can_view_moons ? [
         { title: t('intel.moon_tracking.page_title'), line: t('landing.moons.line'), href: path('/intel/moons/'), picture: '/images/moon-tracking-tile-background.webp', brightness: 0.65 },

@@ -10,7 +10,7 @@ const { translatePath } = i18n(Astro.url)
 const campaign_slug = Astro.url.searchParams.get('campaign_slug')
 const target = campaign_slug
     ? `/campaigns/${encodeURIComponent(campaign_slug)}/#timers`
-    : '/intel/timers/active/'
+    : '/universe/#timers'
 
 return Astro.redirect(translatePath(target), 301)
 ---
