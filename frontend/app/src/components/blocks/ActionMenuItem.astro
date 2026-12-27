@@ -39,8 +39,8 @@ const item_class = [
 ]
 
 // x-show reveals the confirm button in an animation frame, after $nextTick: a hidden button can't take focus, so wait
-// for that frame too (unless it was disarmed meanwhile).
-const arm = 'confirming = true; $nextTick(() => requestAnimationFrame(() => confirming && $refs.confirm.focus()))'
+// for that frame too (unless it was disarmed, or the menu left the page, meanwhile).
+const arm = 'confirming = true; $nextTick(() => requestAnimationFrame(() => confirming && $refs.confirm?.focus()))'
 ---
 
 {text_only ? (
