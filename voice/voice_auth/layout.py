@@ -3,7 +3,7 @@
 Minmatar Fleet (root)
 ├─ Lobby          default channel; community members not in a fleet
 ├─ Open 1, Open 2 informal fleets: any community member
-└─ Fleet 1..3     Command; Mainline, Logistics, Auxiliary A-C and Quiet
+└─ Fleet 1..3     Command; Mainline, Logistics, Scouts and Quiet
                   below. Fleet 1 is open: any community member may enter
                   its subchannels; Fleet 2 and 3 are for their fleet only.
 
@@ -12,6 +12,9 @@ it hears only what commanders broadcast from Command (Whisper/Shout to the
 current channel with subchannels, which reaches every subchannel). Pilots
 move in themselves; placement never sends anyone there, so Django and the
 wing mapping don't know it (it is not in BRANCH_SUBCHANNELS).
+
+Scouts is for pilots who scout or tackle away from Mainline. They move in
+themselves; only an FC's wing mapping places anyone there (issue #3953).
 
 Nobody gets Ban or Write: Ban shows pilots' IP addresses. Text is off.
 """
@@ -26,11 +29,13 @@ OPEN_CHANNELS = ("Open 1", "Open 2")
 COMMAND = "Command"
 MAINLINE = "Mainline"
 LOGISTICS = "Logistics"
-AUXILIARY = ("Auxiliary A", "Auxiliary B", "Auxiliary C")
-BRANCH_SUBCHANNELS = (MAINLINE, LOGISTICS, *AUXILIARY)
+SCOUTS = "Scouts"
+BRANCH_SUBCHANNELS = (MAINLINE, LOGISTICS, SCOUTS)
 QUIET = "Quiet"
 # Every channel below Command, as created in each branch.
 BRANCH_CHILDREN = (*BRANCH_SUBCHANNELS, QUIET)
+# Channels each branch used to have (issue #3953): removed when found.
+RETIRED_SUBCHANNELS = ("Auxiliary A", "Auxiliary B", "Auxiliary C")
 BRANCH_COUNT = 3
 OPEN_BRANCH = 1
 
@@ -170,10 +175,12 @@ class ChannelIds:
 
 
 class Layout:
-    """Creates missing channels and rewrites their ACLs.
+    """Creates missing channels, removes retired ones and rewrites ACLs.
 
     ``ice`` is a small adapter over the Murmur server proxy (see main.py
-    and tests/fakes.py): channels(), add_channel(name, parent),
+    and tests/fakes.py): channels(), users(),
+    add_channel(name, parent), remove_channel(channel_id), move(session,
+    channel_id),
     set_acl(channel_id, rules, groups, inherit).
     """
 
@@ -187,6 +194,23 @@ class Layout:
         cid = self.ice.add_channel(name, parent)
         existing[cid] = (name, parent)
         return cid
+
+    def _remove_retired(self, existing, command, mainline):
+        """Remove a branch's retired channels, moving whoever is in one to
+        Mainline first: Murmur would drop them out of the branch."""
+        retired = {
+            cid
+            for cid, (name, parent) in existing.items()
+            if parent == command and name in RETIRED_SUBCHANNELS
+        }
+        if not retired:
+            return
+        for user in self.ice.users().values():
+            if user.channel in retired:
+                self.ice.move(user.session, mainline)
+        for cid in sorted(retired):
+            self.ice.remove_channel(cid)
+            del existing[cid]
 
     def ensure(self) -> ChannelIds:
         existing = self.ice.channels()  # id -> (name, parent)
@@ -208,6 +232,7 @@ class Layout:
                 name: self._child(existing, name, command)
                 for name in BRANCH_CHILDREN
             }
+            self._remove_retired(existing, command, subchannels[branch][MAINLINE])
             self.reset_branch(command, subchannels[branch], branch=branch)
         return ChannelIds(root, lobby, opened, branches, subchannels)
 

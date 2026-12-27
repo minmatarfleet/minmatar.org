@@ -253,7 +253,7 @@ class FleetAccessTest(VoiceTestCase):
 
     def test_placement_logistics_then_wing_mapping_then_mainline(self):
         lease = self.lease(self.fleet_)
-        lease.wing_channels = {"55": channels.AUXILIARY[0]}
+        lease.wing_channels = {"55": channels.SCOUTS}
         lease.save()
         _, logi = self.pilot("logi", user=False)
         _, scout = self.pilot("scout", user=False)
@@ -269,7 +269,7 @@ class FleetAccessTest(VoiceTestCase):
         )
         self.assertEqual(
             voice_record(scout.character_id).branches["1"].placement,
-            channels.AUXILIARY[0],
+            channels.SCOUTS,
         )
         self.assertEqual(
             voice_record(line.character_id).branches["1"].placement,
