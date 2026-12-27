@@ -40,7 +40,7 @@ test('the five layouts share one header: same title, same tabs, same left edge @
 const MOVED = [
     ['admin', '/industry/orders/'], ['member', '/industry/blueprints/'], ['member', '/industry/loyalty/'],
     ['member', '/market/ops/'], ['member', '/market/freight/calculator/'], ['member', '/market/fitting_orders/'],
-    ['member', '/ships/doctrines/'], ['member', '/ships/fittings/'], ['member', '/ships/srp/'],
+    ['member', '/ships/doctrines/mine/'], ['member', '/ships/fittings/'], ['member', '/ships/srp/'],
     ['admin', '/alliance/corporations/members/'], ['admin', '/alliance/corporations/applications/'],
 ]
 for (const width of ['desktop', 'phone'])

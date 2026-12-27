@@ -12,9 +12,12 @@ const NOT_MOVED = ['ships/fittings/render/[fitting_id].astro']
 
 const OLD_LAYOUT = /@components\/page\/(PageWide|PageDefault|PageLanding|PageHeading)\.astro/
 
-test.each(SECTIONS)('no page in %s has a layout or a header of its own', (section) => {
-    const files = globSync(`${section}{.astro,/**/*.astro}`, { cwd: PAGES })
-    expect(files.length).toBeGreaterThan(0)
+test('no page of the moved sections has a layout or a header of its own', () => {
+    const files = SECTIONS.flatMap((section) => {
+        const pages = globSync(`${section}{.astro,/**/*.astro}`, { cwd: PAGES })
+        expect(pages.length, section).toBeGreaterThan(0)
+        return pages
+    })
     const old = files.filter((file) => !NOT_MOVED.includes(file) && OLD_LAYOUT.test(readFileSync(resolve(PAGES, file), 'utf8')))
     expect(old).toEqual([])
 })
