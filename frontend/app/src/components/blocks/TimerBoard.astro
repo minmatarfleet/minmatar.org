@@ -1,0 +1,197 @@
+---
+/**
+ * A timer board: one plain row for each structure timer (Universe > Timers,
+ * and a campaign's Timers tab). What is active now comes first and counts down
+ * to the repair; the rest is by EVE day. When nothing is active, the next
+ * timer is the one tall gold row. A row opens to Schedule fleet, Copy timer,
+ * the owner and the campaign.
+ *
+ * Rows move to Active now, and leave once the structure has repaired, without
+ * a reload (helpers/timer_board.ts). `#timer-<id>` in the address opens a row.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { BoardTimer } from '@helpers/timer_board'
+import { days_from_today, timer_board_members, timer_sections } from '@helpers/timer_board'
+import { eve_day_short } from '@helpers/date'
+import { sneak_picture } from '@helpers/sneak'
+
+interface Props {
+    /** Done ones are left out: they belong to Past timers. */
+    timers:         BoardTimer[];
+    /** Opened rows offer Schedule fleet. */
+    can_schedule?:  boolean;
+    [propName: string]: any;
+}
+
+const { timers, can_schedule = false, ...attributes } = Astro.props
+
+delete attributes.class
+
+const now = Date.now()
+const sections = timer_sections(timers.filter((timer) => !timer.done), now)
+const [active, ...days] = sections
+const next_id = active.timers.length === 0 ? days[0]?.timers[0].id : undefined
+
+const day_title = (day: string) => {
+    const away = days_from_today(day, now)
+    if (away === 0) return t('timers.board.today')
+    if (away === 1) return t('timers.board.tomorrow')
+    return new Date(`${day}T00:00:00Z`).toLocaleDateString(lang, { weekday: 'long', timeZone: 'UTC' })
+}
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import TimerBoardRow from '@components/blocks/TimerBoardRow.astro'
+---
+
+<div class:list={['[ timer-board ]', Astro.props.class]} x-data={`{ your_time: ${JSON.stringify(t('timers.board.your_time'))}, ${timer_board_members} }`} x-on:hashchange.window="show_linked()" {...attributes}>
+    {sections.map(({ id, timers: rows }) =>
+        <section
+            class:list={['[ timer-board__section ]', { 'is-first': id === days[0]?.id }]}
+            data-section={id}
+            hidden={rows.length === 0}
+            aria-labelledby={`timer-section-${id}`}
+        >
+            <header class="[ timer-board__heading ]">
+                <h2 id={`timer-section-${id}`}>
+                    {id === 'active' ?
+                        t('timers.board.active')
+                        :
+                        <>{day_title(id)} <small>{eve_day_short(lang, id)}</small></>
+                    }
+                </h2>
+                <span class="[ timer-board__eve ]">{t('eve_time')}</span>
+                {id === 'active' && <span class="[ timer-board__repairs ]">{t('timers.board.repairs_in')}</span>}
+            </header>
+            <div class="[ timer-board__rows ]" data-rows>
+                {rows.map((timer) =>
+                    <TimerBoardRow
+                        timer={timer}
+                        active={id === 'active'}
+                        lit={id === 'active' || timer.id === next_id}
+                        now={now}
+                        can_schedule={can_schedule}
+                    />
+                )}
+            </div>
+        </section>
+    )}
+
+    <div x-show="empty" x-cloak={active.timers.length + days.length > 0}>
+        <EmptyState title={t('timers.board.empty')} hint={t('universe.timers.empty_hint')}>
+            <img slot="picture" {...sneak_picture('clock')} />
+        </EmptyState>
+    </div>
+</div>
+
+<style lang="scss">
+    .timer-board {
+        --timer-picture: 9.5rem;
+        --timer-time: 5rem;
+        --timer-count: 10.75rem;
+        --timer-gap: var(--space-m);
+
+        display: flex;
+        flex-direction: column;
+        gap: 2.5rem;
+    }
+
+    .timer-board__section[hidden] {
+        display: none;
+    }
+
+    .timer-board__heading {
+        display: flex;
+        align-items: baseline;
+        gap: var(--timer-gap);
+        /* The row's arrow and its right padding, so the labels sit on their columns. */
+        padding-inline-end: calc(1.5rem + 0.75rem + var(--timer-gap));
+        padding-block-end: 0.75rem;
+
+        h2 {
+            flex: 1 1 auto;
+            min-inline-size: 0;
+            font-family: var(--heading-font);
+            font-size: 1.25rem;
+            line-height: 1.25;
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+
+        small {
+            margin-inline-start: var(--space-3xs);
+            font-family: var(--content-font);
+            font-size: 0.8125rem;
+            text-transform: none;
+            color: var(--faded);
+        }
+
+        > span {
+            flex: 0 0 auto;
+            font-size: 0.75rem;
+            color: var(--faded);
+        }
+    }
+
+    .timer-board__eve {
+        inline-size: var(--timer-time);
+        text-align: center;
+    }
+
+    /* Said once for the days, on the first of them. */
+    .timer-board__section:not([data-section="active"], .is-first) .timer-board__eve {
+        display: none;
+    }
+
+    .timer-board__section.is-first:not([data-section="active"]) .timer-board__eve {
+        margin-inline-end: calc(var(--timer-count) + var(--timer-gap));
+    }
+
+    .timer-board__repairs {
+        inline-size: var(--timer-count);
+        text-align: end;
+    }
+
+    .timer-board__rows {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    @media (max-width: 48rem) {
+        .timer-board {
+            --timer-picture: 5.25rem;
+            --timer-gap: 0.75rem;
+
+            gap: var(--space-m);
+        }
+
+        .timer-board__heading {
+            padding-inline-end: 0;
+
+            h2 {
+                font-size: 1.125rem;
+            }
+        }
+
+        .timer-board__section[data-section="active"] .timer-board__eve {
+            display: none;
+        }
+
+        .timer-board__section.is-first:not([data-section="active"]) .timer-board__eve {
+            inline-size: auto;
+            margin-inline-end: 0;
+        }
+
+        .timer-board__repairs {
+            inline-size: auto;
+        }
+
+        /* Edge to edge. */
+        .timer-board__rows {
+            gap: 0.125rem;
+            margin-inline: calc(-1 * var(--page-gutter));
+        }
+    }
+</style>

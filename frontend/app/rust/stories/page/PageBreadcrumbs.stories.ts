@@ -119,15 +119,15 @@ export const RepeatedTitleShownOnce = {
     args: {
         breadcrumbs: [
             { accumulated_path: '/intel/', page_title: 'Tools' },
-            { accumulated_path: '/intel/timers/', page_title: 'Active structure timers' },
-            { accumulated_path: '/intel/timers/active/', page_title: 'Active structure timers' },
+            { accumulated_path: '/intel/timers/', page_title: 'Structure timers history' },
+            { accumulated_path: '/intel/timers/history/', page_title: 'Structure timers history' },
         ],
     },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const labels = Array.from(canvasElement.querySelectorAll('.breadcrumbs a small')).map(el => el.textContent?.trim())
-        await expect(labels).toEqual(['Tools', 'Active structure timers'])
-        const current = within(canvasElement).getByRole('link', { name: 'Active structure timers' })
-        await expect(current).toHaveAttribute('href', '/intel/timers/active/')
+        await expect(labels).toEqual(['Tools', 'Structure timers history'])
+        const current = within(canvasElement).getByRole('link', { name: 'Structure timers history' })
+        await expect(current).toHaveAttribute('href', '/intel/timers/history/')
         await expect(current).toHaveAttribute('aria-current', 'page')
     },
 }

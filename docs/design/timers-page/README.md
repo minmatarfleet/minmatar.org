@@ -1,6 +1,6 @@
 # Timers page: what changed, and how it is built up
 
-Status: approved design, not built yet ([#4050](https://github.com/minmatarfleet/minmatar.org/issues/4050)). The screens are
+Status: approved and built ([#4050](https://github.com/minmatarfleet/minmatar.org/issues/4050)). The screens are
 the images in this folder. They are captures of a prototype on the site's own code. Every system, structure, owner, campaign and
 time in them is made up, because the live timers are for members only.
 
@@ -61,15 +61,16 @@ It stays, and has the same rows, sections and countdowns (`campaign.webp`). What
 
 A Skyhook is tall and thin, so its picture is a small sharp copy over a large blurred one. The other renders fill the space.
 
-## What the site has to build on, and what it lacks
+## How it is built
 
-- **When a structure repairs** is in `backend/structures/repair_window.py`, and only the older list uses it. `list_timers` in `backend/universe/router.py`
-  needs `repair_ends` too.
-- **One hour for a Skyhook isn't confirmed.** The code says so. Check it before the page counts down to it.
-- **The planet is only in a Skyhook's name,** and older timers don't have it.
-- **`CampaignTimersTable` draws both pages.** Change it once, and check both.
-- **Two endpoints feed the rows:** `list_timers`, and the campaign's own in `backend/campaigns/endpoints/get_timers.py`. Both need
-  `repair_ends`.
-- **Not drawn:** verify a timer, show duplicates and copy every timer, which are only on the page this replaces. The issue says
-  where they could go.
-- **The title, tabs and bottom bar** follow [the standard layouts](../page-layouts/README.md).
+- **The rows:** `TimerBoard.astro` and `TimerBoardRow.astro` in `frontend/app/src/components/blocks/`. `src/helpers/timer_board.ts` sorts
+  them into sections, and its Alpine members tick, move a row to Active now when it comes out, and take it away once repaired.
+- **Two endpoints feed them:** `list_timers` in `backend/universe/router.py`, and the campaign's own in
+  `backend/campaigns/endpoints/get_timers.py`. The order, the owner's logo and "ours" are shared in `backend/structures/timer_board.py`.
+- **When a structure repairs** is in `backend/structures/repair_window.py`. **One hour for a Skyhook isn't confirmed.** The code says so.
+- **The planet is only in a Skyhook's name,** and older timers don't have it. Those show the system.
+- **An owner has a logo only when the site knows the name.** A timer holds the name a pilot pasted, not an id.
+- **`/universe/#timer-12`** opens that timer's row. "Already reported" in Add timer links to it. A campaign's tab has the same.
+- **Verify and duplicates** are in Manage timers. Copy every timer is gone: each row has Copy timer.
+- **The title, tabs and bottom bar** follow [the standard layouts](../page-layouts/README.md). Add timer follows its tab with
+  `src/helpers/tab_button.ts`.

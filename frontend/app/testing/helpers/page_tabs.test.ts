@@ -39,7 +39,7 @@ describe('page tab groups', () => {
                 expect(tab.label.startsWith('t:')).toBe(true)
             }
         }
-        expect(groups.timers.map((tab) => tab.href)).toEqual(['/en/intel/timers/active/', '/en/intel/timers/history/'])
+        expect(groups.timers.map((tab) => tab.href)).toEqual(['/en/universe/#timers', '/en/intel/timers/history/'])
         expect(assets_tabs(t, translatePath).map((tab) => tab.id)).toEqual(['mine'])
         expect(groups.assets.map((tab) => tab.id)).toEqual(['mine', 'corporation', 'alliance', 'settings'])
         expect(groups.propaganda[0].href).toBe('/en/alliance/content/')

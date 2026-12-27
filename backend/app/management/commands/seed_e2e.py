@@ -122,6 +122,7 @@ from ._fleet_media import seed_fleet_media
 from ._quiz_links import seed_quiz_links
 from ._scouting import seed_scouting
 from ._srp_losses import seed_srp_losses
+from structures.models import EveStructureTimer
 from users.jwt_auth import encode_jwt
 
 # EveTag description -> title, as in production.
@@ -248,6 +249,71 @@ def seed_campaign() -> Campaign:
     return campaign
 
 
+def seed_timers(campaign: Campaign):
+    """The timer board's cases: one out now, one of ours, a named structure in
+    the campaign, one days away and one past."""
+    now = timezone.now()
+    cva = "Curatores Veritatis Alliance"
+    ours = EveAlliance.objects.get(alliance_id=ALLIANCE_ID).name
+    skyhook = "orbital_skyhook"
+    for name, kind, state, system, owner, at, for_campaign in (
+        (
+            "Orbital Skyhook (Dital VI)",
+            skyhook,
+            "armor",
+            "Dital",
+            cva,
+            now - timedelta(minutes=10),
+            True,
+        ),
+        (
+            "Orbital Skyhook (Sosala V)",
+            skyhook,
+            "armor",
+            "Sosala",
+            ours,
+            now + timedelta(hours=3),
+            False,
+        ),
+        (
+            "Kourmonen - Gate Keep",
+            "fortizar",
+            "hull",
+            "Kourmonen",
+            cva,
+            now + timedelta(hours=30),
+            True,
+        ),
+        (
+            "Orbital Skyhook (Huola III)",
+            skyhook,
+            "armor",
+            "Huola",
+            cva,
+            now + timedelta(days=4),
+            False,
+        ),
+        (
+            "Orbital Skyhook (Kamela II)",
+            skyhook,
+            "armor",
+            "Kamela",
+            cva,
+            now - timedelta(days=2),
+            True,
+        ),
+    ):
+        EveStructureTimer.objects.create(
+            name=name,
+            type=kind,
+            state=state,
+            system_name=system,
+            alliance_name=owner,
+            timer=at,
+            campaign=campaign if for_campaign else None,
+        )
+
+
 def _token(user: User) -> str:
     """The claims a Discord login signs (users.jwt_auth)."""
     return encode_jwt(
@@ -285,6 +351,7 @@ class Command(BaseCommand):
         seed_structure_fit()
         seed_change_requests(User.objects.get(id=MEMBER_ID))
         campaign = seed_campaign()
+        seed_timers(campaign)
         # The Battles tab's cases: mixed sides, a pre-start report, unknown sides, a third party next to ours.
         call_command(
             "seed_campaign_battles",

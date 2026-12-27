@@ -54,7 +54,7 @@ export function order_tabs(t: Translate, translatePath: TranslatePath, order_id:
 /** The gear is for those who correct timers. */
 export function timers_tabs(t: Translate, translatePath: TranslatePath, can_correct = false): PageHeadingTab[] {
     return [
-        { id: 'active', label: t('page_tabs.active'), href: translatePath('/intel/timers/active/') },
+        { id: 'active', label: t('page_tabs.active'), href: translatePath('/universe/#timers') },
         { id: 'history', label: t('page_tabs.history'), href: translatePath('/intel/timers/history/') },
         ...(can_correct ? [{ id: 'manage', label: t('structure_timers_manage.link'), href: translatePath('/intel/timers/manage/'), icon: 'cog' as const }] : []),
     ]

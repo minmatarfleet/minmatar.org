@@ -12,6 +12,7 @@ import type {
     MoonProfit,
     StructurePing,
 } from '@dtypes/api.minmatar.org'
+import type { BoardTimer } from '@helpers/timer_board'
 import type { FleetCombatLog, RepairsUI, StructureTimerUI } from '@dtypes/layout_components'
 import type { SavedCombatLog } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
@@ -223,7 +224,7 @@ export const recent_items: IntelRecentItem[] = [
     },
 ]
 
-// ---- StructureTimerList / StructurePingsPanel ---------------------------------------
+// ---- StructureTimerHistoryGrid / TimerBoard / StructurePingsPanel ---------------------------------------
 const timer = (id: number, over: Partial<StructureTimerUI>): StructureTimerUI => ({
     id,
     name: 'Rattini Hold',
@@ -240,29 +241,40 @@ const timer = (id: number, over: Partial<StructureTimerUI>): StructureTimerUI =>
     repair_ends: null,
     ...over,
 })
-export const timer_verified = timer(501, {})
-export const timer_unverified = timer(502, { name: 'Forward Docking', structure_type: 'Astrahus', structure_type_id: 35832, system_name: 'Auga', state: 'hull', timer: hours_from_now(27), verified: false })
-export const timer_expired = timer(503, { name: 'Old Anchor', structure_type: 'Athanor', structure_type_id: 35835, system_name: 'Rens', state: 'anchoring', timer: hours_ago(3), verified: false })
-// Came out 10 minutes ago; an Upwell armor timer repairs 15 minutes after it ends.
-export const timer_repairing = timer(506, { name: 'Gate Camp Keep', system_name: 'Amamake', state: 'armor', timer: minutes_ago(10), repair_ends: new Date(Date.now() + 5 * MINUTE).toISOString(), verified: true })
-export const timer_unknown_owner = timer(504, { name: 'Unscanned Citadel', structure_type: 'Raitaru', structure_type_id: 35825, system_name: 'Old Man Star', alliance_name: null, corporation_name: null, structure_id: null, verified: false, timer: hours_from_now(52) })
-export const timer_long_name = timer(505, { name: 'The Imperial Fedo Navy Reserve Auxiliary Logistics Staging Citadel Alpha', system_name: 'Egbinger', timer: hours_from_now(13) })
-export const timers_typical: StructureTimerUI[] = [timer_verified, timer_unverified, timer_expired]
-export const timers_busy: StructureTimerUI[] = Array.from({ length: 12 }, (_, i) =>
-    timer(600 + i, {
-        name: ['Rattini Hold', 'Forward Docking', 'Hek Market Hub', 'Auga Refinery', 'Rens Trade Post', 'Uedama Gate Tower'][i % 6],
-        system_name: ['Amamake', 'Auga', 'Hek', 'Auga', 'Rens', 'Uedama'][i % 6],
-        structure_type: ['Fortizar', 'Astrahus', 'Keepstar', 'Tatara', 'Azbel', 'Sotiyo'][i % 6],
-        structure_type_id: [35833, 35832, 35834, 35836, 35826, 35827][i % 6],
-        state: ['armor', 'hull', 'anchoring', 'unanchoring'][i % 4],
-        timer: i % 5 === 4 ? hours_ago(i) : hours_from_now(2 + i * 5),
-        verified: i % 3 !== 0,
-    }))
+const timer_expired = timer(503, { name: 'Old Anchor', structure_type: 'Athanor', structure_type_id: 35835, system_name: 'Rens', state: 'anchoring', timer: hours_ago(3), verified: false })
 // Past timers, newest first, as /intel/timers/history/ lists them.
 export const timers_history: StructureTimerUI[] = [
     timer_expired,
     timer(701, { name: 'Forward Docking', structure_type: 'Astrahus', structure_type_id: 35832, system_name: 'Auga', state: 'hull', timer: hours_ago(20), verified: true }),
     timer(702, { name: 'Unscanned Citadel', structure_type: 'Raitaru', structure_type_id: 35825, system_name: 'Old Man Star', corporation_name: null, state: 'armor', timer: hours_ago(50), verified: false }),
+]
+
+const board_timer = (id: number, minutes: number, over: Partial<BoardTimer> = {}): BoardTimer => ({
+    id,
+    name: 'Orbital Skyhook (Amamake VI)',
+    structure_type: 'orbital_skyhook',
+    type_name: 'Orbital Skyhook',
+    system: 'Amamake',
+    state: 'armor',
+    final: true,
+    at: new Date(Date.now() + minutes * MINUTE).toISOString(),
+    repair_ends: new Date(Date.now() + minutes * MINUTE + HOUR).toISOString(),
+    alliance_id: EVE.alliance_id,
+    alliance_name: EVE.alliance_name,
+    campaign_name: 'Autumn Campaign',
+    campaign_slug: 'autumn-campaign',
+    ...over,
+})
+/** Out a minute from its repair, and one that comes out later. */
+export const board_active: BoardTimer[] = [
+    board_timer(803, -20, { name: 'Orbital Skyhook (Auga II)', system: 'Auga' }),
+    board_timer(802, -13, { name: 'Lucky Hammer Workshop', structure_type: 'raitaru', type_name: 'Raitaru', repair_ends: new Date(Date.now() + 2 * MINUTE).toISOString(), alliance_id: null, alliance_name: '' }),
+]
+export const board_coming: BoardTimer[] = [
+    board_timer(805, 26 * 60, { name: 'Old Forge', structure_type: 'athanor', type_name: 'Athanor', ours: true }),
+    board_timer(804, 25 * 60),
+    board_timer(806, 74 * 60, { name: 'Quiet Harbour', structure_type: 'fortizar', type_name: 'Fortizar', final: false }),
+    board_timer(807, 98 * 60, { name: 'The Imperial Fedo Navy Reserve Auxiliary Logistics Staging Citadel Alpha', structure_type: 'keepstar', type_name: 'Keepstar', state: 'anchoring', final: false }),
 ]
 
 const ping = (id: number, minutes: number, notification_type: string, summary: string, discord_success = true): StructurePing => ({

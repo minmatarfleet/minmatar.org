@@ -82,9 +82,9 @@ const selected_campaign = campaigns.find((campaign) => campaign.slug === state.c
 const reported_url = !already_reported
     ? ''
     : campaign_required && state.campaign_slug
-        ? translatePath(`/campaigns/${encodeURIComponent(state.campaign_slug)}/#timers`)
+        ? translatePath(`/campaigns/${encodeURIComponent(state.campaign_slug)}/#${already_reported.id !== null ? `timer-${already_reported.id}` : 'timers'}`)
         : already_reported.id !== null
-            ? translatePath(`/intel/timers/active/#structure-timer-${already_reported.id}`)
+            ? translatePath(`/universe/#timer-${already_reported.id}`)
             : ''
 
 import Button from '@components/blocks/Button.astro'
@@ -118,7 +118,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     {already_reported &&
         <p class="[ manage-field__error ]" role="alert">
             <b>{t('timers.add.already_reported')}</b>
-            {reported_url && <a href={reported_url}>{t('timers.add.already_reported_link')}</a>}
+            {reported_url && <a href={reported_url} x-on:click="close_dialog()">{t('timers.add.already_reported_link')}</a>}
         </p>
     }
 
