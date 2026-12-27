@@ -31,7 +31,7 @@ const cover = getGuideCoverImage(guide)
 <article
     class:list={[
         '[ guide-card card component border light-transparency ]',
-        { 'guide-card--coming-soon': coming_soon },
+        { 'guide-card--coming-soon': coming_soon, 'guide-card--full-row': guide.full_row },
     ]}
 >
     <div class="[ guide-card__cover ]" aria-hidden="true">
@@ -138,20 +138,37 @@ const cover = getGuideCoverImage(guide)
             height: 100%;
             object-fit: cover;
             display: block;
-            // Quiet the cover so it reads as atmosphere, not the focal point
-            filter: brightness(0.4) saturate(0.75);
+            // A cover's subject is on the right, so it stays when the card is narrow.
+            object-position: 66% 42%;
         }
+    }
 
-        &::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background: linear-gradient(
-                to bottom,
-                rgb(0 0 0 / 35%) 0%,
-                rgb(0 0 0 / 55%) 100%
-            );
+    // The picture sits on the right and fades into the panel, so the words get the dark side.
+    @media (width >= 64rem) {
+        .guide-card--full-row {
+            min-height: 20rem;
+
+            .guide-card__cover {
+                position: absolute;
+                inset-block: 0;
+                inset-inline-end: 0;
+                width: 64%;
+                aspect-ratio: auto;
+                mask-image: linear-gradient(to right, transparent, black 55%);
+            }
+
+            .guide-card__body {
+                position: relative;
+                width: 44%;
+            }
+
+            .guide-card__title {
+                font-size: var(--step-2);
+            }
+
+            .guide-card__actions {
+                justify-content: flex-start;
+            }
         }
     }
 

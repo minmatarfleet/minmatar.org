@@ -114,7 +114,7 @@ const filters_json = JSON.stringify(filters)
         >
             {ordered_guides.map((guide) => (
                 <div
-                    class="[ guides-catalog__item ]"
+                    class:list={['[ guides-catalog__item ]', guide.full_row && 'guides-catalog__item--full-row']}
                     data-category={guide.category}
                     x-show="matches($el)"
                     style={first_category === 'all' || guide.category === first_category ? undefined : 'display: none'}
@@ -129,6 +129,18 @@ const filters_json = JSON.stringify(filters)
 <style lang="scss">
     .guides-catalog__title {
         font-size: var(--step-2);
+    }
+
+    // A full row card can follow an odd number of cards, so the next one fills the gap.
+    .guides-catalog :global(.grid) {
+        grid-auto-flow: dense;
+    }
+
+    // The same width as the wide card in GuideCard.
+    @media (width >= 64rem) {
+        .guides-catalog__item--full-row {
+            grid-column: 1 / -1;
+        }
     }
 
     .guides-catalog__item {

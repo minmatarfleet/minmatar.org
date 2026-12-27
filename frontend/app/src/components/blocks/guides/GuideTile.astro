@@ -1,8 +1,8 @@
 ---
 /**
  * One picture tile that opens a guide, a category or a fleet role: its name at
- * the bottom left over a cover, or beside a ship on a dark left half. `percent`
- * draws how far it has been read as a line on the bottom edge.
+ * the bottom left over a cover, or over a ship. `percent` draws how far it
+ * has been read as a line on the bottom edge.
  * Goes in a GuideTiles grid, which sets its height.
  */
 import { i18n } from '@helpers/i18n'
@@ -15,19 +15,17 @@ interface Props {
     name:       string;
     line?:      string;
     image?:     string;
-    /** Shows this hull on the right instead of a cover. */
+    /** Shows this hull instead of a cover, as the fleet roles do. */
     ship_id?:   number;
-    /** Fills the tile with the hull, as the fleet roles do. */
-    fill?:      boolean;
     /** 0 to 100. Nothing is drawn at 0. */
     percent?:   number;
 }
 
-const { href, name, line, image, ship_id, fill = false, percent = 0 } = Astro.props
+const { href, name, line, image, ship_id, percent = 0 } = Astro.props
 const src = ship_id ? get_type_render(ship_id, 512) : image
 ---
 
-<a class:list={['[ guide-tile ]', { 'guide-tile--ship': ship_id && !fill }]} href={href}>
+<a class="[ guide-tile ]" href={href}>
     <img src={src} alt="" loading="lazy" />
     <span class="[ guide-tile__body ]">
         <span class="[ guide-tile__name ]">{name}</span>
@@ -55,16 +53,17 @@ const src = ship_id ? get_type_render(ship_id, 512) : image
             width: 100%;
             height: 100%;
             object-fit: cover;
-            object-position: center 40%;
+            // A cover's subject is on the right, so it stays in a narrow tile.
+            object-position: 66% 42%;
             transition: var(--slow-transition);
         }
 
-        // Darkens the cover, most at the bottom, so the name always reads.
+        // Shades only behind the name; the rest of the cover shows as drawn.
         &::after {
             content: '';
             position: absolute;
             inset: 0;
-            background: linear-gradient(to top, color-mix(in srgb, var(--background) var(--tint-dense), transparent), color-mix(in srgb, var(--background) var(--tint-medium), transparent) 75%);
+            background: linear-gradient(to top, color-mix(in srgb, var(--background) var(--tint-dense), transparent), color-mix(in srgb, var(--background) var(--tint-bold), transparent) 28%, transparent 68%);
         }
 
         @media (hover: hover) {
@@ -80,17 +79,6 @@ const src = ship_id ? get_type_render(ship_id, 512) : image
         &:focus-visible {
             outline: 2px solid var(--fleet-yellow);
             outline-offset: 2px;
-        }
-    }
-
-    .guide-tile--ship {
-        img {
-            left: 40%;
-            width: 60%;
-        }
-
-        &::after {
-            background: linear-gradient(to right, var(--background) 40%, color-mix(in srgb, var(--background) var(--tint-soft), transparent));
         }
     }
 

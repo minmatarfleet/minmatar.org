@@ -65,7 +65,7 @@ describe('sitemap_xml', () => {
     it('lists pages, not the paths that redirect to them', () => {
         const paths = getPublicSitemapPagePaths()
 
-        // Coming-soon guides have a catalog card but no page (404).
+        // A guide that was never written has no page (404).
         expect(paths).not.toContain('/learning/guides/subcapital-basics/')
 
         // /campaigns/<slug>/ redirects; the pages live here.

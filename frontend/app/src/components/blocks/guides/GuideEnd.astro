@@ -8,7 +8,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { guides } from '@/data/guides'
-import { cover_tile_image, getGuideCoverImage, guide_tile_ship } from '@/data/guides/covers'
+import { cover_tile_image, getGuideCoverImage } from '@/data/guides/covers'
 import { guide_name, next_guides } from '@/data/guides/front'
 import { guidePath } from '@/data/guides/urls'
 import { get_gates, can } from '@helpers/gates'
@@ -44,7 +44,6 @@ import GuideTile from '@components/blocks/guides/GuideTile.astro'
                     href={translatePath(guidePath(entry.slug))}
                     name={guide_name(entry)}
                     image={cover_tile_image(getGuideCoverImage(entry))}
-                    ship_id={guide_tile_ship(entry.slug)}
                 />
             ))}
         </div>
