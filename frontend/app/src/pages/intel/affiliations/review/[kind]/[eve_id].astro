@@ -81,8 +81,7 @@ const breadcrumbs = [
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-import PageWide from '@components/page/PageWide.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -97,7 +96,9 @@ import IntelPartnersTable from '@components/blocks/IntelPartnersTable.astro'
 ---
 
 <Viewport title={page_title} meta_description={t('page_finder.intel.affiliations.description')}>
-    <PageWide
+    <PageLayout
+        layout="item"
+        title={page_title}
         cover={{
             image: '/images/intel-cover.jpg',
             image_990: '/images/intel-cover-990.jpg',
@@ -108,28 +109,7 @@ import IntelPartnersTable from '@components/blocks/IntelPartnersTable.astro'
         }}
         breadcrumbs={breadcrumbs}
     >
-        <FlexInline slot="header" justification="space-between" class="[ w-full ]">
-            <FlexInline gap="var(--space-s)" class="[ intel-entity__header ]">
-                <img src={intel_entity_image(kind, eve_id, 128)} alt="" width="64" height="64" />
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>{page_title}</PageTitle>
-                    <FlexInline gap="var(--space-2xs)" class="[ intel-entity__subtitle ]">
-                        <span>{t(t_key('intel.affiliations.kind.', kind))}</span>
-                        {profile &&
-                            <Fragment>
-                                <span>·</span>
-                                <span class={`[ intel-entity__status intel-entity__status--${profile.status} ]`}>{t(t_key('intel.affiliations.entity_status.', profile.status)) ?? profile.status}</span>
-                                <span>·</span>
-                                {profile.bloc ?
-                                    <IntelBlocTag bloc={profile.bloc} href={translatePath(intel_bloc_path(profile.bloc.id))} /> :
-                                    <span>{t('intel.affiliations.entity.no_bloc')}</span>
-                                }
-                            </Fragment>
-                        }
-                    </FlexInline>
-                </Flexblock>
-            </FlexInline>
-        </FlexInline>
+        <img slot="media" src={intel_entity_image(kind, eve_id, 128)} alt="" width="48" height="48" />
 
         {error_message || !profile ?
             <Flexblock gap="var(--space-s)">
@@ -142,6 +122,20 @@ import IntelPartnersTable from '@components/blocks/IntelPartnersTable.astro'
             </Flexblock>
             :
             <Flexblock gap="var(--space-l)" class="[ intel-entity ]">
+                <FlexInline gap="var(--space-2xs)" class="[ intel-entity__subtitle ]">
+                    <span>{t(t_key('intel.affiliations.kind.', kind))}</span>
+                    {profile &&
+                        <Fragment>
+                            <span>·</span>
+                            <span class={`[ intel-entity__status intel-entity__status--${profile.status} ]`}>{t(t_key('intel.affiliations.entity_status.', profile.status)) ?? profile.status}</span>
+                            <span>·</span>
+                            {profile.bloc ?
+                                <IntelBlocTag bloc={profile.bloc} href={translatePath(intel_bloc_path(profile.bloc.id))} /> :
+                                <span>{t('intel.affiliations.entity.no_bloc')}</span>
+                            }
+                        </Fragment>
+                    }
+                </FlexInline>
                 <small class="[ intel-entity__sensitive ]">{t('intel.affiliations.sensitive')}</small>
 
                 <FlexInline gap="var(--space-m)" class="[ intel-entity__facts-row ]">
@@ -231,22 +225,10 @@ import IntelPartnersTable from '@components/blocks/IntelPartnersTable.astro'
                 }
             </Flexblock>
         }
-    </PageWide>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">
-    .intel-entity__header {
-        flex-wrap: nowrap;
-
-        img {
-            flex: none;
-            width: var(--space-2xl);
-            height: var(--space-2xl);
-            outline: 1px solid var(--border-color-hover);
-            outline-offset: -1px;
-        }
-    }
-
     .intel-entity__subtitle {
         align-items: center;
         font-size: var(--step--1);

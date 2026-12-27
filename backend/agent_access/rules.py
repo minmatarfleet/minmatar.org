@@ -28,6 +28,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from app.profanity import find_profanity
+from audit.helpers import with_assistant
 from manage_hub.assistant_actions import (
     SUPERUSERS,
     ActionRefused,
@@ -38,6 +39,14 @@ from manage_hub.assistant_requests import (
     Ask,
     change_settings,
     would_save,
+)
+from manage_hub.assistant_safety import (
+    ASKS_FOR,
+    TURNED_DOWN_LIMIT,
+    TURNED_DOWN_WITHIN,
+    UNDONE_LIMIT,
+    asks_until,
+    stopped,
 )
 
 from . import drafts, oauth, one_offs
@@ -53,6 +62,7 @@ from .refusals import (
     PREVIEW_FIRST,
     REASON,
     SITE,
+    TRUST,
     RuleRefused,
 )
 from .site_calls import SiteRefused
@@ -310,11 +320,32 @@ def guarded(name: str, about: tuple[str, ...], user, answer: Callable):
         )
 
 
-def planned(tool: ChangeTool, user, args: dict) -> tuple[Action, Plan]:
+def waits_for_approval(tool: ChangeTool, verb: str, user) -> bool:
+    """Whether this change waits for a person: by its mode, because too many
+    changes like it were undone, or because this pilot's assistant has to
+    earn trust again (manage_hub.assistant_safety)."""
+    action = tool.actions.get(verb) or Action(())
+    return (
+        action.mode != RIGHT_AWAY
+        or one_offs.key_of(tool, verb) in stopped()
+        or asks_until(user) is not None
+    )
+
+
+def planned(
+    tool: ChangeTool, user, args: dict, waits: bool | None = None
+) -> tuple[Action, Plan]:
+    """The action and its change, worked out as this person. ``waits``:
+    whether it waits for approval, when the caller knows."""
     verb = args[tool.verb]
     action = tool.actions.get(verb) or Action(())
-    one_off = action.mode != RIGHT_AWAY and not action.setting
-    if one_off and action.approver is None:
+    if waits is None:
+        waits = waits_for_approval(tool, verb, user)
+    one_off = waits and not action.setting
+    # Only waits because of the safety rules: the pilot presses the button,
+    # as it may be a thing only they can save.
+    theirs = one_off and action.mode == RIGHT_AWAY
+    if one_off and not theirs and action.approver is None:
         raise RuleRefused(
             APPROVAL,
             f"{tool.name} with {tool.verb} {verb} needs a person's approval, "
@@ -332,6 +363,8 @@ def planned(tool: ChangeTool, user, args: dict) -> tuple[Action, Plan]:
         check_text(plan.text, "text")
     if one_off:
         approver = action.approver if plan.approver is None else plan.approver
+        if theirs:
+            approver = THE_PILOT
         if approver == PLAN_SAYS:
             raise ValueError(f"{tool.name} {verb}: its plan names no approver")
         plan = replace(plan, approver=approver, args=_change_args(args))
@@ -347,8 +380,8 @@ def _hash(code: str) -> str:
 
 
 def _preview(tool: ChangeTool, principal, args: dict) -> dict:
-    action, plan = planned(tool, principal.user, args)
-    waits = action.mode != RIGHT_AWAY
+    waits = waits_for_approval(tool, args[tool.verb], principal.user)
+    action, plan = planned(tool, principal.user, args, waits)
     if waits and not plan.ask:
         one_offs.check_room(principal.user, tool, args[tool.verb], plan)
     elif waits:
@@ -356,7 +389,7 @@ def _preview(tool: ChangeTool, principal, args: dict) -> dict:
     else:
         check_left_today(principal.user)
     if plan.ask:
-        would_save(principal.user, plan.ask)
+        would_save(principal.user, plan.ask, ask_first=waits)
     code = secrets.token_urlsafe(9)
     AgentChange.objects.create(
         user=principal.user,
@@ -379,6 +412,7 @@ def _preview(tool: ChangeTool, principal, args: dict) -> dict:
         "after": plan.after,
         **plan.about,
         **({"mode": NEEDS_APPROVAL} if waits else {}),
+        **why_it_waits(principal.user, waits and action.mode == RIGHT_AWAY),
         "questions": list(action.questions),
         "code": code,
         "next": f"Nothing is saved yet. If this is what the pilot asked for, "
@@ -401,7 +435,8 @@ def _preview(tool: ChangeTool, principal, args: dict) -> dict:
 def _save(tool: ChangeTool, principal, args: dict, offered: Callable) -> dict:
     user = principal.user
     change = _previewed(tool, user, args)
-    action, plan = planned(tool, user, args)
+    waits = waits_for_approval(tool, args[tool.verb], user)
+    action, plan = planned(tool, user, args, waits)
     current = args.get("current", "")
     if " ".join(current.split()) != " ".join(plan.before.split()):
         raise RuleRefused(
@@ -437,19 +472,21 @@ def _save(tool: ChangeTool, principal, args: dict, offered: Callable) -> dict:
     check_text(reason, "reason")
     answers = _answers(action, args.get("answers", ""))
     check_text(args.get("answers", ""), "answers")
-    if action.mode != RIGHT_AWAY and not plan.ask:
+    if waits and not plan.ask:
         return one_offs.file(tool, change, plan, principal, reason, answers)
-    if action.mode != RIGHT_AWAY:
+    if waits:
         drafts.keep(change, plan, user, reason, answers)
         return _drafted(plan, user, offered())
     _claim(change, plan, user, reason, answers)
+    app = oauth.client_app_name(principal.grant.client)
     try:
         if plan.ask:
-            change_settings(
-                user, oauth.client_app_name(principal.grant.client), [plan.ask]
-            )
+            change_settings(user, app, [plan.ask])
         else:
-            plan.save()
+            with with_assistant(
+                app, action=one_offs.key_of(tool, change.action)
+            ):
+                plan.save()
     except (SiteRefused, ActionRefused) as e:
         _finish(change, AgentChange.Status.REFUSED, error=str(e))
         raise
@@ -471,6 +508,39 @@ def _save(tool: ChangeTool, principal, args: dict, offered: Callable) -> dict:
             "now instead."
         ),
     }
+
+
+def why_it_waits(user, usually_right_away: bool) -> dict:
+    """What to tell the pilot when a safety rule makes a change wait."""
+    if not usually_right_away:
+        return {}
+    until = asks_until(user)
+    if until:
+        return {"why_it_waits": trust_words(until)}
+    return {
+        "why_it_waits": f"{UNDONE_LIMIT} changes like this were undone in a "
+        "day, so each needs approval until a superuser says otherwise."
+    }
+
+
+def trust_words(until) -> str:
+    return (
+        f"{TURNED_DOWN_LIMIT} of this pilot's requests were turned down in "
+        f"{TURNED_DOWN_WITHIN.days} days, so everything their assistant "
+        f"changes needs approval until {until:%Y-%m-%d %H:%M} EVE time."
+    )
+
+
+def check_trust(user) -> None:
+    """Refuse a change that can't be filed for approval, while everything
+    this pilot's assistant changes needs it."""
+    until = asks_until(user)
+    if until:
+        raise RuleRefused(
+            TRUST,
+            trust_words(until),
+            "tell the pilot to do this one on the site.",
+        )
 
 
 def _drafted(plan: Plan, user, offered) -> dict:
@@ -618,10 +688,37 @@ def paused_until(name: str, about: tuple[str, ...], user):
 # What the rules are ------------------------------------------------------
 
 
-def described(tools: list[ChangeTool]) -> dict:
+def described(tools: list[ChangeTool], user) -> dict:
     """The limits and each action's mode and questions, for `get_rules`."""
     settings = AgentPilotSettings.get()
+    until = asks_until(user)
+    asks_first = stopped()
+
+    def mode_of(tool: ChangeTool, verb: str) -> dict:
+        action = tool.actions[verb]
+        usual = action.mode
+        waits = (
+            usual != RIGHT_AWAY
+            or until is not None
+            or one_offs.key_of(tool, verb) in asks_first
+        )
+        return {
+            "mode": NEEDS_APPROVAL if waits else RIGHT_AWAY,
+            "questions": list(action.questions),
+            **(
+                {
+                    "approved_by": _WHO_APPROVES.get(
+                        THE_PILOT if usual == RIGHT_AWAY else action.approver,
+                        "the group's chiefs",
+                    )
+                }
+                if waits and not action.setting
+                else {}
+            ),
+        }
+
     return {
+        **({"now": trust_words(until)} if until else {}),
         "how": "Call a change tool once to preview: nothing is saved. Read "
         "the preview, then call it again with the same arguments plus code, "
         "current, reason and answers. A change that needs approval waits "
@@ -641,25 +738,15 @@ def described(tools: list[ChangeTool]) -> dict:
             "pilot and area, and one for each item",
             "same_mistake": f"{SAME_MISTAKES} times pauses that tool for "
             f"{int(PAUSE.total_seconds() // 60)} minutes",
+            "turned_down": f"{TURNED_DOWN_LIMIT} requests in "
+            f"{TURNED_DOWN_WITHIN.days} days, and everything needs approval "
+            f"for {ASKS_FOR.days} days",
+            "undone": f"{UNDONE_LIMIT} undone changes to one action in a "
+            "day, and it needs approval",
             "links_may_go_to": list(LINK_SITES),
         },
         "tools": {
-            tool.name: {
-                verb: {
-                    "mode": action.mode,
-                    "questions": list(action.questions),
-                    **(
-                        {
-                            "approved_by": _WHO_APPROVES.get(
-                                action.approver, "the group's chiefs"
-                            )
-                        }
-                        if action.mode != RIGHT_AWAY and not action.setting
-                        else {}
-                    ),
-                }
-                for verb, action in tool.actions.items()
-            }
+            tool.name: {verb: mode_of(tool, verb) for verb in tool.actions}
             for tool in tools
         },
     }
