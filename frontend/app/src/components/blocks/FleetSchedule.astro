@@ -145,7 +145,7 @@ import Select from '@components/blocks/Select.astro'
     }
 
     {rest.length > 0 &&
-        <Flexblock gap='var(--space-s-m)'>
+        <Flexblock gap='var(--space-s)'>
             {show_filters &&
                 <ChipGroup
                     wrap={true}
@@ -247,6 +247,7 @@ import Select from '@components/blocks/Select.astro'
         /* The height above sets the box; the select's own padding would clip its text. */
         .fleet-schedule__select {
             padding-block: 0;
+            font-size: var(--step--1);
         }
     }
 
