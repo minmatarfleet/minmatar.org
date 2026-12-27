@@ -197,9 +197,11 @@ def list_campaigns(request, status: str = ""):
 def list_disclosed_campaigns(request):
     """Where the campaigns anyone may open are, newest first, for the
     website's sitemap. Drafts and undisclosed campaigns are never here."""
-    return Campaign.objects.filter(undisclosed=False).exclude(
-        status=CampaignStatus.DRAFT
-    ).order_by("-start_at")
+    return (
+        Campaign.objects.filter(undisclosed=False)
+        .exclude(status=CampaignStatus.DRAFT)
+        .order_by("-start_at")
+    )
 
 
 @router.get(

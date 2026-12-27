@@ -144,6 +144,11 @@ class PublicCampaignTests(TestCase):
             name="Drafted",
             status=CampaignStatus.DRAFT,
         )
-        response = self.client.get(f"{BASE}/disclosed")
+        make_campaign(slug="open-war", short_code="OPE", name="Open")
+        with self.assertNumQueries(1):
+            response = self.client.get(f"{BASE}/disclosed")
         self.assertEqual(200, response.status_code)
-        self.assertEqual([{"slug": self.campaign.slug}], response.json())
+        self.assertCountEqual(
+            [{"slug": self.campaign.slug}, {"slug": "open-war"}],
+            response.json(),
+        )
