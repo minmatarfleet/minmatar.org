@@ -100,6 +100,11 @@ const progress = pageProgressFromSections({
     <ContentViewer />
 </Viewport>
 
+<script>
+    import { start_page_sections } from '@helpers/page_sections'
+    start_page_sections()
+</script>
+
 <style lang="scss">
     .nl-page {
         max-width: var(--max-col-width);

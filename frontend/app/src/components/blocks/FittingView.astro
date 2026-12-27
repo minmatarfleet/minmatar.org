@@ -15,9 +15,9 @@ const { t } = i18n(Astro.url)
  * entry, so Back closes it without leaving the page; closing empties the body.
  *
  * The header starts with the link's title; the partial fills the picture, the
- * line under the title and Copy and Share out of band (`#fitting-view-media`,
+ * line under the title, Copy, Share and the full page icon out of band (`#fitting-view-media`,
  * `#fitting-view-lead`, `#fitting-view-actions`). On a phone it is a
- * tall drawer: the header is the title, Share and the X, and the partial shows a large picture.
+ * tall drawer: the header is the title, Share, the full page icon and the X, and the partial shows a large picture.
  */
 interface Props {
     [propName: string]: any;
@@ -212,7 +212,14 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
     .fitting-view__actions {
         flex: none;
         display: flex;
+        align-items: center;
         gap: var(--space-2xs);
+    }
+
+    .fitting-view__open {
+        display: flex;
+        padding: var(--space-2xs);
+        color: var(--highlight);
     }
 
     .fitting-view__close {
@@ -286,6 +293,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
             line-height: 1.1;
         }
 
+        .fitting-view__open,
         .fitting-view__close {
             @include drawer.bar_button;
         }
