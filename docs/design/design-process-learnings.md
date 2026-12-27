@@ -334,6 +334,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   It opens the comparison, and the pilot still decides. Show one suggestion at a time, and none when nothing is better.
 - **Work the example out before you draw it.** Run the real numbers for the case the person gave.
   *Why:* the example was 24 instead of 20. The numbers showed 24 still wasted nearly as much, and 25 was better.
+- **Ask whether a number leads to what people will do.** Before you rank a page by it, say in one sentence why a high number means a pilot
+  should act, and look for a case where it doesn't.
+  *Why:* ships were ranked by how many we lose, and a lost ship isn't always one that someone would buy or fly.
+- **When pilots weigh it differently, show the facts and leave out the verdict.** A verdict fits a check with one right answer, such as
+  whether a ship fits. What to build or sell depends on the pilot, so show the amount and where it comes from.
+  *Why:* two rounds sorted ships into groups such as "Running out". What was wanted was how much ISK moves, and how.
 - **Run a matching rule on every set of answers.** Before you draw a result, count how often each option comes first, and list
   the ones that never do and what they are missing. Show a miss on the result as plainly as a match.
   *Why:* in a quiz that picks a corporation, three could never win because their profiles were empty. No board would have shown it.
@@ -408,6 +414,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Keep the row for what decides.** Three numbers at most, in the full version too, and each one ranks the list. Amounts,
   quantities and costs go in the breakdown that opens on click.
   *Why:* the advanced version of a market list had ten columns, "death by columns", when only the simple one had been kept to three.
+- **A list longer than one screen has filters, sorting and a way to load more from the first round.** Take the controls from the live
+  list pilots already filter. When a filter names the chart's colors, it can be the color key as well.
+  *Why:* a list of 37 ships was drawn with search alone, and filters, scrolling and better columns each took a comment.
 - **A list of events is one row each: when, what, who.** Everything else opens on a click, on desktop too. "What" names the thing that
   changed, not how many things did.
   *Why:* a fit's change history was drawn with every module swap open on desktop, and closed rows only on the phone. The
@@ -632,6 +641,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   coming), and keep the other's content off it.
 - **Round in the simple version, exact in the full one.** 890K in Basic, 894,000 in Advanced.
   *Why:* exact figures looked like a live ticker to pilots who only needed the size of it.
+- **Set the unit letter apart from the amount.** One decimal, a small gap, and the letter lighter: 79.5 B. Look at it at the size and in
+  the font it is used.
+  *Why:* "80B" read as 808.
 - **Use the trade's own term for a measure.** Look up what traders or the industry call it: "Days of supply", not "Runs out in".
 - **Put the live figures and the archive in one place.** The current month opens the page, and the past reports are listed under it.
   *Why:* a tab of sales and the monthly reports told the same story in two places.
@@ -641,6 +653,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   same source.
   *Why:* a board said 78 US pilots where the corporation's own page said 84, and the numbers had to be corrected after
   they were shared.
+- **When you add up sources, look for one event in two of them.** Pull the largest items and follow a few by hand. Write the rule that
+  counts each once in the issue.
+  *Why:* a ship order handed over by contract was in both totals, and one contract of 500 battleships put its hull at the top.
 - **Work out every choice with a script before you draw it.** When a page offers plans to compare, calculate all of them with the
   real formula, the awkward cases as well, and check that the advice still holds.
   *Why:* a plan to rest on the way was drawn for a pilot who already had jump fatigue. The sums showed that waiting before the
@@ -718,6 +733,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Colour the number that ranks a list.** In a table of profits, colour the profit by how good it is, so the best and
   worst stand out without reading. Colour only that number and its margin, and put the cut-offs in the `?` modal. The
   build planner uses orange for a thin margin, which is an exception to the orange rule above.
+- **Colours that tell kinds apart have to look different at a glance.** Check them side by side, as thin as they are drawn, with a colour
+  blindness checker. Two pale tints of the site's colours aren't enough.
+  *Why:* pale blue, pale gold and grey ran together in a 12px bar.
 
 ## Messages to pilots
 
