@@ -33,18 +33,27 @@ const breadcrumbs = [
 
 import { pilot_cover } from '@/data/achievements/stamps'
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import AchievementSheets from '@components/blocks/achievements/AchievementSheets.astro'
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
 import PilotMasthead from '@components/blocks/achievements/PilotMasthead.astro'
 ---
 
 <Viewport title={page_title}>
-    <PageDefault cover={{ image: cover, image_990: cover, scrollable: true, overlay: true }} breadcrumbs={breadcrumbs}>
-        <PilotMasthead slot="header" character_id={character_id} name={page_title} profile={profile} corporation />
-        {profile
-            ? <AchievementSheets profile={profile} />
-            : <ErrorRefetch args={{ partial: `${translatePath('/partials/achievements_component/')}?character_id=${character_id}`, error: fetch_error as Error, delay: 0 }} />
-        }
-    </PageDefault>
+    <PageLayout
+        layout="item"
+        title={page_title}
+        cover={{ image: cover, image_990: cover, scrollable: true, overlay: true }} breadcrumbs={breadcrumbs}>
+        <CharacterPicture slot="media" character_id={character_id} character_name={page_title} size={32} />
+
+        <Flexblock gap="var(--space-m)">
+            <PilotMasthead profile={profile} corporation />
+            {profile
+                ? <AchievementSheets profile={profile} />
+                : <ErrorRefetch args={{ partial: `${translatePath('/partials/achievements_component/')}?character_id=${character_id}`, error: fetch_error as Error, delay: 0 }} />
+            }
+        </Flexblock>
+    </PageLayout>
 </Viewport>

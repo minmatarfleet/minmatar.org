@@ -33,38 +33,47 @@ if (auth_token) {
     }
 }
 
+import { LEARNING_HUB_PATH } from '@/data/guides/urls'
+import { learning_tabs } from '@helpers/page_tabs'
+import { get_learning_mentor } from '@helpers/learning_mentor'
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import LearningHeader from '@components/blocks/LearningHeader.astro'
 import LearningSkillsets from '@components/blocks/LearningSkillsets.astro'
 
 const page_title = `${t('learning.skillplans_page_title')} · ${t('learning.center_title')}`
+
+const mentor = await get_learning_mentor(Astro)
 ---
 
 <Viewport title={page_title} meta_description={t('learning_center.skillsets_lead')}>
-    <PageLanding
+    <PageLayout
+        layout="list"
+        title={t('learning.center_title')}
+        title_path={translatePath(LEARNING_HUB_PATH)}
+        tabs={learning_tabs(t, translatePath, mentor)}
+        tabs_label={t('learning.tabs.label')}
+        active_tab="skillplans"
         cover={{
             image: '/images/guides-cover.jpg',
             image_990: '/images/guides-cover.jpg',
             overlay: true,
             scrollable: true,
         }}
-        wide={true}
     >
         <Flexblock gap="var(--space-2xl)">
-            <LearningHeader active="skillplans" />
             <LearningSkillsets
-                heading={t('learning_center.skillsets_heading')}
-                lead={t('learning_center.skillsets_lead')}
+                label={t('learning_center.skillsets_heading')}
                 empty_text={t('learning_center.skillsets_empty')}
                 skillsets={skillsets}
                 character={character}
                 login_href={auth_token ? null : login_url(Astro)}
                 login_label={t('learning_center.skillsets_login')}
-                admin_href={admin_href}
-                admin_label={t('learning_center.skillsets_edit_admin')}
             />
         </Flexblock>
-    </PageLanding>
+
+        <Fragment slot="foot">
+            {admin_href && <a href={admin_href}>{t('learning_center.skillsets_edit_admin')}</a>}
+        </Fragment>
+    </PageLayout>
 </Viewport>

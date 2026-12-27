@@ -130,3 +130,25 @@ class PublicCampaignTests(TestCase):
         for path in ("", "/war", "/battles", "/battles/stats"):
             response = self.client.get(f"{BASE}/{self.campaign.slug}{path}")
             self.assertEqual(response.status_code, 404, path)
+
+    def test_the_addresses_anyone_may_open(self):
+        make_campaign(
+            slug="hidden-war",
+            short_code="HID",
+            name="Hidden",
+            undisclosed=True,
+        )
+        make_campaign(
+            slug="drafted-war",
+            short_code="DRA",
+            name="Drafted",
+            status=CampaignStatus.DRAFT,
+        )
+        make_campaign(slug="open-war", short_code="OPE", name="Open")
+        with self.assertNumQueries(1):
+            response = self.client.get(f"{BASE}/disclosed")
+        self.assertEqual(200, response.status_code)
+        self.assertCountEqual(
+            [{"slug": self.campaign.slug}, {"slug": "open-war"}],
+            response.json(),
+        )

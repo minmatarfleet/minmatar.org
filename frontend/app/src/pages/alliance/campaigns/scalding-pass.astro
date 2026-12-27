@@ -8,8 +8,7 @@ import { buildScaldingPassCampaignJsonLd } from '@/data/campaigns/scalding-pass-
 import { get_site_origin } from '@helpers/seo'
 
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import TextBox from '@components/layout/TextBox.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import ScaldingPassCampaign from '@components/blocks/campaigns/scalding-pass/ScaldingPassCampaign.astro'
@@ -55,8 +54,9 @@ const structured_data = buildScaldingPassCampaignJsonLd({
 >
     <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
 
-    <PageLanding
-        wide={true}
+    <PageLayout
+        layout="guide"
+        title={page_title}
         cover={{
             video: get_location_video_cover('watermellon') ?? undefined,
 			video_thumb: get_location_video_cover_thumb('watermellon') ?? undefined,
@@ -70,18 +70,15 @@ const structured_data = buildScaldingPassCampaignJsonLd({
     >
         <Flexblock gap="var(--space-2xl)" class="sp-page">
             <TextBox>
-                <Flexblock gap="var(--space-xl)">
-                    <Flexblock gap="var(--space-3xs)">
-                        <PageTitle is_landing={true}>{page_title}</PageTitle>
-                        <Tag text={campaign_period} color='fleet-yellow' />
-                    </Flexblock>
+                <Flexblock gap="var(--space-s)">
+                    <Tag text={campaign_period} color='fleet-yellow' />
                     <p class="[ excerpt ]">{page_description}</p>
                 </Flexblock>
             </TextBox>
 
             <ScaldingPassCampaign />
         </Flexblock>
-    </PageLanding>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

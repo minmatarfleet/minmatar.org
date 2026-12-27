@@ -35,6 +35,10 @@ const [title_kicker, title_period] = page_title.includes(' · ')
     : [page_title, '']
 const meta_title = t(t_key('', i18n_prefix, '.meta_title')).replace('{site}', t('index.page_title'))
 const meta_description = t(t_key('', i18n_prefix, '.meta_description'))
+// "November YC128" is November to whoever reads the link.
+const share_description = title_period
+    ? t('link_preview.amamake.issue_description').replace('~MONTH', title_period.split(' ')[0])
+    : meta_description
 const site_origin = get_site_origin(Astro.url.origin)
 const canonical_url = new URL(translatePath(canonical_path), site_origin).href
 const meta_image = new URL(issue.cover_image, site_origin).href
@@ -51,7 +55,7 @@ const structured_data = build_amamake_market_json_ld({
 
 <Viewport
     title={meta_title}
-    meta_description={meta_description}
+    meta_description={share_description}
     meta_image={meta_image}
     canonical_url={canonical_url}
     og_type="article"

@@ -1,0 +1,52 @@
+---
+/**
+ * The first line of a fleet's Overview: whose fleet it is when it isn't a plain
+ * alliance fleet (an allied fleet, a campaign's, a tribe group's). Nothing for the rest.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { FleetUI } from '@dtypes/layout_components'
+import type { TribeGroup } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    fleet:                  FleetUI;
+    /** Its member count and Discord role name; the strip renders without them. */
+    host_group_details?:    TribeGroup | null;
+}
+
+const { fleet, host_group_details = null } = Astro.props
+
+import FlexInline from '@components/compositions/FlexInline.astro'
+import FleetHostStrip from '@components/blocks/FleetHostStrip.astro'
+import Tag from '@components/blocks/Tag.astro'
+---
+
+{(fleet.ally_fleet || fleet.campaign_slug || fleet.host_group) &&
+    <FlexInline gap="var(--space-2xs)" class="[ items-center ]">
+        {fleet.ally_fleet &&
+            <>
+                <Tag
+                    text={t('fleets.ally.tag')}
+                    color="alliance-blue"
+                    title={t('fleets.ally.tag_hint').replace('{campaign}', fleet.campaign_name ?? '')}
+                />
+                {!fleet.srp_covered && <Tag text={t('fleets.ally.no_srp')} variant="outline" />}
+            </>
+        }
+        {fleet.campaign_slug &&
+            <a href={translatePath(`/campaigns/${fleet.campaign_slug}/`)}>
+                <Tag color="militia-purple" text={fleet.campaign_name ?? fleet.campaign_slug} />
+            </a>
+        }
+        {fleet.host_group &&
+            <FleetHostStrip
+                group={fleet.host_group}
+                open_to_alliance={Boolean(fleet.open_to_alliance)}
+                on_schedule={Boolean(fleet.on_schedule)}
+                member_count={host_group_details?.member_count ?? null}
+                role_name={host_group_details?.discord_role_name ?? null}
+            />
+        }
+    </FlexInline>
+}

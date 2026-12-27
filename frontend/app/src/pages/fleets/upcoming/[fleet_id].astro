@@ -179,24 +179,19 @@ import {
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageWide from '@components/page/PageWide.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro'
 
-import FlexInline from '@components/compositions/FlexInline.astro';
-import Tag from '@components/blocks/Tag.astro';
 
-import Flexblock from '@components/compositions/Flexblock.astro';
 
 import FleetComingAction from '@components/blocks/FleetComingAction.astro';
 import FleetDetails from '@components/blocks/FleetDetails.astro';
-import Button from '@components/blocks/Button.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-import FleetHostStrip from '@components/blocks/FleetHostStrip.astro';
 import FleetMembersOnlyGate from '@components/blocks/FleetMembersOnlyGate.astro';
 
 // The gate names neither the fleet nor its number.
 const page_title = restricted ? t('fleets.host.gate_breadcrumb') : fleet?.objective ? fleet.objective : `${t('fleet')} ${fleet_id}`;
+// The gate's own heading is the page's; above it stands the section.
+const heading = restricted ? t('fleets') : page_title
 const breadcrumbs = [
     { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
     { page_title: t('upcoming_fleets_short'), accumulated_path: '/fleets/upcoming/' },
@@ -211,7 +206,9 @@ const breadcrumbs = [
         confirm_dialog: true,
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="item"
+        title={heading}
         cover={{
             video: get_location_video_cover(fleet?.location ?? '') ?? undefined,
             video_thumb: get_location_video_cover_thumb(fleet?.location ?? '') ?? undefined,
@@ -230,43 +227,9 @@ const breadcrumbs = [
         data-clean-url={page_alert ? translatePath(`/fleets/upcoming/${fleet_id}`) : undefined}
         breadcrumbs={breadcrumbs}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <Flexblock gap="var(--space-3xs)">
-                {!restricted &&
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                }
-                {fleet?.ally_fleet &&
-                    <FlexInline gap="var(--space-3xs)">
-                        <Tag
-                            text={t('fleets.ally.tag')}
-                            color="alliance-blue"
-                            title={t('fleets.ally.tag_hint').replace('{campaign}', fleet.campaign_name ?? '')}
-                        />
-                        {!fleet.srp_covered && <Tag text={t('fleets.ally.no_srp')} variant="outline" />}
-                    </FlexInline>
-                }
-                {fleet?.campaign_slug &&
-                    <a href={translatePath(`/campaigns/${fleet.campaign_slug}/`)}>
-                        <Tag color="militia-purple" text={fleet.campaign_name ?? fleet.campaign_slug} />
-                    </a>
-                }
-                {fleet?.host_group &&
-                    <FleetHostStrip
-                        group={fleet.host_group}
-                        open_to_alliance={Boolean(fleet.open_to_alliance)}
-                        on_schedule={Boolean(fleet.on_schedule)}
-                        member_count={host_group_details?.member_count ?? null}
-                        role_name={host_group_details?.discord_role_name ?? null}
-                    />
-                }
-            </Flexblock>
-            <PageActions>
-                {ships && <FleetComingAction view={ships} />}
-            </PageActions>
-        </FlexInline>
-
+        <Fragment slot="primary">
+            {ships && <FleetComingAction view={ships} />}
+        </Fragment>
 
         {restricted?.host_group ?
             <FleetMembersOnlyGate host_group={restricted.host_group} /> :
@@ -288,9 +251,10 @@ const breadcrumbs = [
                 fleet_radar={fleet_radar}
                 ships={ships}
                 update_cover={false}
+                host_group_details={host_group_details}
                 fleet_metrics={fleet_metrics}
                 fights={fights}
             />
         }
-    </PageWide>
+    </PageLayout>
 </Viewport>

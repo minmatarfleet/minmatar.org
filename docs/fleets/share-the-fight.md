@@ -6,7 +6,7 @@ Every fleet asks its pilots for a video, their combat logs and screenshots (issu
 
 - **Before and during the fleet** the page has **Capture the fight**: how to record ([Record a Fight](https://my.minmatar.org/learning/guides/record-a-fight/)) and how to take a screenshot. Both Discord pings have a `CAPTURE` line.
 - **"Fleet comms may be recorded and posted publicly."** is on that card, on both pings, and on `/voice` before anyone connects.
-- **After the fleet** the page has **Share the fight** above the tabs. Each picture opens its form. What the pilot has shared gets a tick, and the card goes away once they shared all three.
+- **After the fleet** the page has **Share the fight** on its Overview. Each picture opens its form. What the pilot has shared gets a tick, and the card goes away once they shared all three.
 - **Media** is a tab that appears with the first thing shared: videos, screenshots, and how many combat logs.
 - **"Fleet over. Share the fight."** goes to the channel of the start ping, ten minutes after the fleet ends (or 35, when no killmail had reached us by then), with a button for each form (`/fleets/history/<id>/?share=video`, `log` or `screenshots`).
 

@@ -16,7 +16,8 @@ from discord.models import DiscordChannelForwardingRule, DiscordGuild
 
 BASE = "/api/campaigns"
 OURS = 1
-OTHER = 222
+# As long as a real one: "222" also turns up in a time's milliseconds.
+OTHER = 222222222222222222
 
 
 def _channels(server_id):

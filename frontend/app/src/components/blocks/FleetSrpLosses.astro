@@ -3,13 +3,11 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_item_icon } from '@helpers/eve_image'
-import { opens_modal } from '@helpers/fleet_coming'
-import { claim_url, expires_text, is_available, losses_url, LOSSES_ID, lost_title, SRP_CLAIMED, type SrpLoss } from '@helpers/srp_claim'
+import { expires_text, is_available, losses_url, LOSSES_ID, lost_title, SRP_CLAIMED, type SrpLoss } from '@helpers/srp_claim'
 
 /**
  * What the viewer lost on this fleet. While every loss can still be claimed
- * it is one card with Submit killmail (in the bottom bar on phones,
- * FleetSrpAction); after that a list of what became of each. It loads again
+ * it is one card, and FleetSrpAction has Submit killmail; after that a list of what became of each. It loads again
  * when a claim is saved.
  */
 interface Props {
@@ -49,16 +47,8 @@ import SrpLosses from '@components/blocks/SrpLosses.astro'
             <div class="[ fleet-losses__text ]">
                 <h2 id="srp-losses-title">{several ? t('srp.loss.you_lost_ships').replace('{count}', String(losses.length)) : lost_title(t, first.ship_name)}</h2>
                 <p>{waiting ? t('srp.loss.pending') : [t(several ? 'srp.loss.they_are_available' : 'srp.loss.this_is_available'), expires_at ? expires_text(t, expires_at) : ''].join(' ')}</p>
-                {open ?
-                    <Button
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        class="[ fleet-losses__submit ]"
-                        {...opens_modal(claim_url(translatePath, { fleet_id, ...(!several && { killmail_id: first.killmail_id }) }))}
-                    >{t('srp.loss.submit')}</Button> :
-                    <Button href={translatePath('/ships/srp/losses/')} size="sm">{t('srp.loss.see_all')}</Button>
-                }
+                {/* Submit killmail is the page's button, beside the title (FleetSrpAction). */}
+                {!open && <Button href={translatePath('/ships/srp/losses/')} size="sm">{t('srp.loss.see_all')}</Button>}
             </div>
         </> :
         losses.length > 0 &&
@@ -127,12 +117,6 @@ import SrpLosses from '@components/blocks/SrpLosses.astro'
     }
 
     // It is in the bottom bar there.
-    @media (max-width: 1279px) {
-        .fleet-losses :global(.fleet-losses__submit) {
-            display: none;
-        }
-    }
-
     @media (max-width: 48rem) {
         .fleet-losses--card {
             padding: 0;
