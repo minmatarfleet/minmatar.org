@@ -1,6 +1,7 @@
 # Fitting history: what changes, and what it builds on
 
-Status: approved design, not built yet ([#3993](https://github.com/minmatarfleet/minmatar.org/issues/3993)). The screens are the
+Status: approved design, built for [#3993](https://github.com/minmatarfleet/minmatar.org/issues/3993) as `FittingHistory.astro` (rules in
+[fittings.md](../../fittings.md), "The History tab"). The screens are the
 images in this folder: the site's own pages with a prototype on top. The changes, pilots and numbers are made up.
 
 A History tab on every fit: one row per change with the date, what changed and who changed it. A click opens the details.
@@ -19,7 +20,7 @@ rows. The answer was "a row of changes": date, what, who, and more details as a 
 - Left out: changes to tags, other names and catalog fields only, who approved, and "Restore this version", which stays on the edit page.
 - No tab for a fit that never changed. No name on a change nobody was recorded for.
 - Pages for very wide screens (`pages/ships/fittings/render/`) have no tabs, so History is a fold after Cargo hold.
-- Drawn for signed-in alliance pilots only, because it names people. The issue asks to confirm that.
+- Drawn for signed-in alliance pilots only. BearThatCares opened it to everyone on 2026-12-27: "it's not really opsec".
 
 ## Style
 

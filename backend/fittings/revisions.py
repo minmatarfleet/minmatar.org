@@ -53,6 +53,9 @@ LIVE, RETIRED, DELETED = "live", "retired", "deleted"
 # An older history row and the approval that wrote it are this close.
 LEGACY_MATCH = timedelta(seconds=10)
 
+# The note of a direct change made through an assistant: how, not why.
+ASSISTANT_NOTE = "With an AI assistant"
+
 
 # Snapshots ----------------------------------------------------------------
 
