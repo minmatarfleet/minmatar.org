@@ -122,12 +122,12 @@ import LocalTime from '@components/blocks/LocalTime.astro'
         <div class="[ public-kills ]">
             <p class="[ public-kills__meta ]">
                 {report.fc_character_id && <img src={get_player_icon(report.fc_character_id, 64)} alt="" width="32" height="32" />}
-<span>
-    {[report.fc_name ? t('fleets.public.fc').replace('{name}', report.fc_name) : '', when].filter(Boolean).join(' · ')}
-    {report.start && <small>(<LocalTime eve_time={new Date(report.start)} format="time" show_label={true} />)</small>}
-    {report.systems.length > 0 && <span>· {report.systems.join(', ')}</span>}
-</span>
-</p>
+                <span>
+                    {[report.fc_name ? t('fleets.public.fc').replace('{name}', report.fc_name) : '', when].filter(Boolean).join(' · ')}
+                    {report.start && <small>(<LocalTime eve_time={new Date(report.start)} format="time" show_label={true} />)</small>}
+                    {report.systems.length > 0 && <span>· {report.systems.join(', ')}</span>}
+                </span>
+            </p>
 
             <dl class="[ public-kills__cards ]">
                 <div>
