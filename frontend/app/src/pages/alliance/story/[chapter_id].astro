@@ -1,104 +1,189 @@
 ---
 import * as page from '@markdown/story.md'
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
-import { marked } from 'marked'
-import { renderer } from '@helpers/marked'
-import { strip_markdown } from '@helpers/string'
-import { pageProgressFromSections } from '@helpers/pageProgress'
 import {
-    defaultChronicleChapterId,
+    chronicle_cover,
     getChronicleChapterById,
     getChronicleProgressSections,
+    get_chronicle_era_by_id,
+    ratChronicleChapters,
     resolve_chronicle_chapter_id,
 } from '@/data/rat-chronicle'
-
-import Viewport from '@layouts/Viewport.astro'
-
-import PageLanding from '@components/page/PageLanding.astro'
-import PageTitle from '@components/page/PageTitle.astro'
-
-import Wrapper from '@components/compositions/Wrapper.astro'
-
-import Flexblock from '@components/compositions/Flexblock.astro'
-
-import RatChronicle from '@components/blocks/RatChronicle.astro'
-import PageProgress from '@components/blocks/guides/PageProgress.astro'
-import ContentViewer from '@components/blocks/ContentViewer.astro'
+import { story_parts } from '@helpers/story_parts'
+import { story_progress } from '@helpers/story_reading'
 
 const chapter_id = Astro.params.chapter_id ?? ''
 const current_id = resolve_chronicle_chapter_id(chapter_id)
 
 // An address from before the chronicle was regrouped moves for good to the
-// chapter that holds its content now; anything else goes to the first chapter.
+// chapter that holds its content now; anything else goes to the front page.
 if (current_id && current_id !== chapter_id) {
-    return Astro.redirect(`/alliance/story/${current_id}/`, 301)
+    return Astro.redirect(translatePath(`/alliance/story/${current_id}/`), 301)
 }
 
 const chapter = current_id ? getChronicleChapterById(current_id) : undefined
 
 if (!chapter) {
-    return Astro.redirect(`/alliance/story/${defaultChronicleChapterId}/`)
+    return Astro.redirect(translatePath('/alliance/story/'))
 }
 
 const page_title = page.frontmatter.title
-const page_description = page.frontmatter.excerpt
 const viewport_title = `${page_title} · Chapter ${chapter.number}: ${chapter.title}`
+const next_chapter = ratChronicleChapters[chapter.number]
+const sky = get_chronicle_era_by_id(chapter.era).sky
 
-const progress_sections = getChronicleProgressSections()
-const progress = pageProgressFromSections({
-    page_key: 'alliance/story',
-    page_title,
-    sections: progress_sections,
-    version_source: JSON.stringify(progress_sections),
-})
+const parts = getChronicleProgressSections().filter((section) => section.chapterId === chapter.id)
+const last_part = parts.length - 1
+const [part_before, part_after] = t('alliance.story.part_of').replace('~COUNT', String(parts.length)).split('~PART')
+
+import Viewport from '@layouts/Viewport.astro'
+
+import PageLayout from '@components/page/PageLayout.astro'
+
+import Button from '@components/blocks/Button.astro'
+import ContentViewer from '@components/blocks/ContentViewer.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import PageProgress from '@components/blocks/guides/PageProgress.astro'
+import RatChronicle from '@components/blocks/RatChronicle.astro'
+import StorySky from '@components/blocks/story/StorySky.astro'
 ---
 
-<Viewport
-    title={viewport_title}
-    meta_description={await strip_markdown(page_description)}
-    components={{
-        alert_dialog: true,
-        confirm_dialog: true,
-    }}
->
-    <PageLanding
-        wide={true}
-        cover={{
-            image: "/images/alliance-cover.jpg",
-            image_990: "/images/alliance-cover.jpg",
-            scrollable: true,
-            overlay: true
-        }}
-    >
-        <Flexblock gap='var(--space-2xl)' class="story-page" data-page-progress-root>
-            <Wrapper
-                max_width="var(--max-content-width)"
-                padding_inline="0"
-                padding_block="0"
-            >
-                <Flexblock gap='var(--space-xl)'>
-                    <PageTitle is_landing={true}>{page_title}</PageTitle>
-                    <p class="[ excerpt ]" set:html={marked.parseInline(page_description as string, { renderer })} />
-                    <PageProgress {...progress} progress_label={t('page_progress.story_read')} />
-                </Flexblock>
-            </Wrapper>
+<Viewport title={viewport_title} meta_description={chapter.epigraph.text}>
+    <div class="[ story-chapter__sky ]"><StorySky sky={sky} top={true} /></div>
 
-            <RatChronicle activeChapterId={chapter.id} />
-        </Flexblock>
-    </PageLanding>
+    <PageLayout
+        layout="guide"
+        title={chapter.title}
+        class="[ story-chapter ]"
+        data-page-progress-root
+        x-data={story_parts(parts.map((part) => part.id))}
+        x-on:scroll.window.throttle.100ms="follow()"
+        x-on:hashchange.window="from_address()"
+        x-bind:data-part="part"
+        data-part="0"
+    >
+        {!chapter.cover_in_text &&
+            <img slot="media" class="[ story-chapter__cover ]" src={chronicle_cover(chapter)} alt="" width="640" height="896" />
+        }
+        {/* Phones only: the bar pages through the parts. */}
+        <DialogButton slot="secondary" size="sm" variant="secondary" x-show="on_phone" x-cloak dialog_title={t('alliance.story.parts')}>
+            <span>{part_before}<span x-text="part + 1">1</span>{part_after}</span>
+            <Fragment slot="dialog">
+                <ol class="[ story-parts ]">
+                    {chapter.sections.map((section, index) =>
+                        <li>
+                            <button
+                                type="button"
+                                class="[ story-parts__part ]"
+                                x-bind:aria-current={`part === ${index} ? 'true' : null`}
+                                x-on:click={`close_dialog(); show(${index})`}
+                            >
+                                <span class="[ story-parts__number ]">{index + 1}</span> <span>{section.title}</span>
+                            </button>
+                        </li>
+                    )}
+                    <li><a class="[ story-parts__part ]" href={translatePath('/alliance/story/')}>{t('alliance.story.all_chapters')}</a></li>
+                </ol>
+            </Fragment>
+        </DialogButton>
+        <Fragment slot="primary">
+            <Button type="button" size="sm" variant="primary" x-show={`on_phone && part < ${last_part}`} x-cloak x-on:click="show(part + 1)">{t('alliance.story.next_part')}</Button>
+            {next_chapter &&
+                <Button
+                    variant="primary"
+                    size="sm"
+                    href={translatePath(`/alliance/story/${next_chapter.id}/`)}
+                    x-show={`on_phone && part === ${last_part}`}
+                    x-cloak
+                >
+                    {t('alliance.story.read_chapter').replace('~NUMBER', String(next_chapter.number))}
+                </Button>
+            }
+        </Fragment>
+
+        <RatChronicle chapter_id={chapter.id} paged={true} />
+
+        <div hidden><PageProgress {...story_progress(page_title)} require_ack={false} /></div>
+    </PageLayout>
 
     <ContentViewer />
 </Viewport>
 
 <style lang="scss">
-    .story-page {
-        width: 100%;
+    .story-chapter__sky {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: 0;
+        block-size: 60rem;
+        max-block-size: 100%;
+        pointer-events: none;
     }
 
-    .excerpt,
-    :global(.excerpt p) {
-        font-size: var(--step-1);
+    :global(.story-chapter) {
+        overflow-x: clip;
+    }
+
+    /* When it happened reads as part of the title. */
+    :global(.story-chapter .page-layout__body) {
+        margin-block-start: var(--space-3xs);
+    }
+
+    /* On desktop the cover is beside the text; on phones beside the title, on the first part. */
+    :global(.story-chapter .page-heading__media) {
+        display: none;
+    }
+
+    .story-chapter__cover {
+        display: block;
+        inline-size: 5rem;
+        block-size: 7rem;
+        object-fit: cover;
+    }
+
+    @media (max-width: 890px) {
+        :global(.story-chapter[data-part='0'] .page-heading__media) {
+            display: block;
+        }
+
+        :global(.story-chapter .page-heading__top) {
+            flex-wrap: nowrap;
+        }
+    }
+
+    .story-parts {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        > li + li {
+            border-block-start: 1px solid var(--border-color-hover);
+        }
+    }
+
+    .story-parts__part {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        inline-size: 100%;
+        min-block-size: 3rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--neutral-300);
+        font: inherit;
+        text-align: start;
+        text-decoration: none;
+
+        &[aria-current] {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+    }
+
+    .story-parts__number {
+        color: var(--foreground);
+        font-family: var(--heading-font);
     }
 </style>

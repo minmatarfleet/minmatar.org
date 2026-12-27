@@ -141,9 +141,9 @@ export const the_siege_of_aldodan: ChronicleChapterSource = {
                     type: 'pieces',
                     label: 'How the alliance told it',
                     items: [
-                        { title: 'Matari brothers!!! Fight for Aldodan!!!', post_id: 121, post_slug: 'matari-brothers!!!-fight-for-aldodan!!!', kind: 'Poster' },
-                        { title: 'MINMIL dunked KHESH so hard FRT is kicking them', post_id: 125, post_slug: 'minmil-dunked-khesh-so-hard-frt-is-kicking-them', kind: 'Poster' },
-                        { title: 'FL33T moves staging to Vard! Aldodan victory parade!', post_id: 129, post_slug: 'extra!!!-fl33t-moves-staging-to-vard!!!-aldodan-victory-parade!!!-frt-new-push-and-more!!!', kind: 'Frontlines' },
+                        { title: 'Matari brothers!!! Fight for Aldodan!!!', post_id: 121, post_slug: 'matari-brothers!!!-fight-for-aldodan!!!', kind: 'Poster', picture: '/images/rat-chronicle/pieces/121.webp' },
+                        { title: 'MINMIL dunked KHESH so hard FRT is kicking them', post_id: 125, post_slug: 'minmil-dunked-khesh-so-hard-frt-is-kicking-them', kind: 'Poster', picture: '/images/rat-chronicle/pieces/125.webp', wide: true },
+                        { title: 'FL33T moves staging to Vard! Aldodan victory parade!', post_id: 129, post_slug: 'extra!!!-fl33t-moves-staging-to-vard!!!-aldodan-victory-parade!!!-frt-new-push-and-more!!!', kind: 'Frontlines', picture: '/images/rat-chronicle/pieces/129.webp' },
                     ],
                 },
             ],

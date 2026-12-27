@@ -979,6 +979,16 @@ export const ui = {
         'alliance.description': 'Browse our corporations, teams and special interest groups portfolio and submit your application. Read about our recent events.',
 
         'alliance.story.page_title': 'Our story',
+        'alliance.story.start_reading': 'Start reading',
+        'alliance.story.continue': 'Continue chapter ~NUMBER',
+        'alliance.story.chapter': 'Chapter ~NUMBER',
+        'alliance.story.read_chapter': 'Read chapter ~NUMBER',
+        'alliance.story.next_part': 'Next part',
+        'alliance.story.part_of': 'Part ~PART of ~COUNT',
+        'alliance.story.parts': 'Parts',
+        'alliance.story.all_chapters': 'All chapters',
+        'alliance.story.join': 'Be in the next chapter',
+        'alliance.story.find_corporation': 'Find a corporation',
         'alliance.values.page_title': 'Our values',
         'alliance.playstyle.page_title': 'Our playstyle',
 
@@ -1133,7 +1143,6 @@ export const ui = {
 
         'guides.page_title': 'Guides',
         'page_progress.progress': 'Read',
-        'page_progress.story_read': 'Story read, all chapters',
         'page_progress.mark_as_read': 'Mark as read',
         'guides.multiple_authors': 'Multiple Authors',
         'guides.coming_soon': 'Coming soon',

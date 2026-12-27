@@ -31,7 +31,6 @@ import type { NewsletterIssue } from '@/data/newsletter/types'
 import {
     ratChronicleChapters,
     getChronicleChapterById,
-    defaultChronicleChapterId,
     legacy_chronicle_chapter_ids,
 } from '@/data/rat-chronicle'
 import * as values_page from '@markdown/values.md'
@@ -119,7 +118,7 @@ export function viewer_path_table(): Map<string, ViewerTarget> {
 
     add('/alliance/values/', 'values', '')
 
-    add('/alliance/story/', 'story', defaultChronicleChapterId)
+    // The front page is a page of its own; only the chapters open over another page.
     for (const chapter of ratChronicleChapters) add(`/alliance/story/${chapter.id}/`, 'story', chapter.id)
     // Addresses from before the chronicle was regrouped open the chapter their content moved to.
     for (const [retired, current] of Object.entries(legacy_chronicle_chapter_ids)) {

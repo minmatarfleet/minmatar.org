@@ -1,0 +1,30 @@
+---
+/** For visitors who aren't signed in, where the story stops: come and be in it. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import Button from '@components/blocks/Button.astro'
+---
+
+<div class="[ story-join ]">
+    <h2 class="[ story-join__title ]">{t('alliance.story.join')}</h2>
+    <Button size="sm" href={translatePath('/alliance/corporations/')}>{t('alliance.story.find_corporation')}</Button>
+</div>
+
+<style lang="scss">
+    .story-join {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: var(--space-s);
+    }
+
+    .story-join__title {
+        margin: 0;
+        color: var(--highlight);
+        font-size: var(--step-2);
+        line-height: 1.1;
+        text-transform: uppercase;
+    }
+</style>
