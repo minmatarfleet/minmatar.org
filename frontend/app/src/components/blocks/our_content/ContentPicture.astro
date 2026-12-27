@@ -1,0 +1,41 @@
+---
+/**
+ * A post's picture at the size it is drawn, made smaller on our server: many
+ * posters are PNGs of several megabytes. `width` and `height` are the
+ * picture's own shape, so its space is there before it loads.
+ */
+import { Image } from 'astro:assets'
+
+interface Props {
+    src:                string;
+    alt:                string;
+    width:              number;
+    height:             number;
+    /** The first picture on the screen: loaded at once. */
+    eager?:             boolean;
+    [propName: string]: any;
+}
+
+const { src: raw_src, alt, width, height, eager = false, ...attributes } = Astro.props
+
+delete attributes.class
+
+const RESIZED_HOSTS = ['preview.redd.it', 'external-preview.redd.it', 'i.redd.it']
+
+const src = raw_src.replaceAll('amp;', '')
+const resized = URL.canParse(src) && RESIZED_HOSTS.includes(new URL(src).hostname)
+const shared = {
+    alt,
+    width: Math.round(width),
+    height: Math.round(height),
+    loading: eager ? 'eager' as const : 'lazy' as const,
+    decoding: 'async' as const,
+    ...(eager ? { fetchpriority: 'high' as const } : {}),
+}
+---
+
+{resized ?
+    <Image src={src} {...shared} format="webp" quality={75} class:list={[Astro.props.class]} {...attributes} />
+    :
+    <img src={src} {...shared} class:list={[Astro.props.class]} {...attributes} />
+}

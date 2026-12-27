@@ -26,6 +26,7 @@ export const YC128_12: NewsletterIssue = {
     share_image: `${IMG}/share.jpg`,
     eyebrow: "What's new on my.minmatar.org",
     period_label: 'December YC 128',
+    headline: 'We went to war in Providence, and moved fleets to our own voice server',
     dek: 'We went to war in Providence, shuffled the tribes, and moved fleets to our own voice server. Plus 17 chief seats looking for pilots.',
     lead_video: {
         kicker: 'Watch first',
@@ -158,7 +159,7 @@ export const YC128_12: NewsletterIssue = {
                         { title: 'Universe', text: 'Alliance structures, timers and moons.', href: '/universe/' },
                         { title: 'Mentors', text: 'Book a one-to-one class in the Learning Center.', href: '/learning/mentors/' },
                         { title: 'Tasks', text: 'Everything waiting on you, in one list.', href: '/tasks/' },
-                        { title: 'Freight 2.0', text: 'New prices, Express contracts and discount codes.', href: '/market/freight/' },
+                        { title: 'Freight 2.0', text: 'New prices, Express contracts and discount codes.', href: '/market/freight/calculator/' },
                         { title: 'Corp tools', text: 'Bulk member changes, exit surveys and Alumni status.', href: '/alliance/corporations/members/' },
                         { title: 'Invention', text: 'The build planner now does T2 and T3.', href: '/industry/orders/planner/' },
                         { title: 'Faster and safer', text: 'Quicker pages, and every page checked by hand.' },

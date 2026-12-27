@@ -29,7 +29,7 @@ for (const width of ['desktop', 'phone']) {
 test('Apply on a corporation page asks to sign in to apply to it', async ({ visit }) => {
     const { page } = await visit('anonymous', '/alliance/corporations/23456/', { expect_status: 200 })
     const name = (await page.locator('main h1').first().innerText()).trim()
-    await page.locator('.corporation-apply-link').click()
+    await page.getByRole('link', { name: 'Apply', exact: true }).filter({ visible: true }).first().click()
     await page.getByRole('link', { name: 'Sign in with your main character' }).click()
     await page.waitForURL(/\/redirects\/auth_init/)
     const title = await page.locator('main h1').innerText()

@@ -120,6 +120,7 @@ from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
 from ._fleet_media import seed_fleet_media
 from ._quiz_links import seed_quiz_links
+from ._site_posts import seed_site_posts
 from ._scouting import seed_scouting
 from ._srp_losses import seed_srp_losses
 from structures.models import EveStructureTimer
@@ -413,6 +414,7 @@ class Command(BaseCommand):
         seed_capital_intel()
         seed_media()
         seed_channel_posts()
+        seed_site_posts(admin)
 
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
         for user in (admin, member, outsider, coordinator, fc):

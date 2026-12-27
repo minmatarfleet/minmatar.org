@@ -59,7 +59,7 @@ const open = async (cookie = '') => (await AstroContainer.create()).renderToResp
 })
 const read = async (response: Response) => {
     const html = await response.text()
-    const main = html.slice(html.indexOf('application-page'))
+    const main = html.slice(html.indexOf('data-layout="form"'))
     return main.slice(0, main.indexOf('</main>')).replace(/<(style|script)[\s\S]*?<\/\1>/g, '')
 }
 

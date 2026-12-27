@@ -2,7 +2,9 @@
  * Sibling pages shown as tabs under a PageHeading (#3619). Each group is defined
  * once here, so every page in the group shows the same tabs in the same order.
  */
+import { content_tab_path } from '@helpers/content_hub'
 import { EXPORTS_PATH } from '@helpers/exports'
+import { CONTENT_TABS } from '@helpers/our_content'
 import type { MentorsMe } from '@dtypes/api.minmatar.org'
 import type { PageHeadingTab } from '@dtypes/layout_components'
 import { FLEET_ROLES_PATH, LEARNING_HUB_PATH } from '@/data/guides/urls'
@@ -85,12 +87,9 @@ export function posts_tabs(t: Translate, translatePath: TranslatePath): PageHead
 }
 
 /** "All posts" is the published propaganda on the content page, which the old "Back to our content" button opened. */
-export function propaganda_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
-    return [
-        { id: 'all_posts', label: t('page_tabs.all_posts'), href: translatePath('/alliance/content/') },
-        { id: 'my_posts', label: t('my_posts'), href: translatePath('/alliance/propaganda/my_posts/') },
-        { id: 'trash', label: t('trash'), href: translatePath('/alliance/propaganda/trash/') },
-    ]
+/** Our content: a tab for each kind (#4019). My posts and Trash show them too, with none active. */
+export function content_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return CONTENT_TABS.map((tab) => ({ id: tab, label: t(`our_content.tab.${tab}`), href: translatePath(content_tab_path(tab)) }))
 }
 
 export function blueprints_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
@@ -114,6 +113,15 @@ export function products_tabs(
         { id: 'produced', label: t('produced'), href: translatePath('/industry/products/'), meta: meta(counts?.produced) },
         { id: 'harvested', label: t('harvested'), href: translatePath('/industry/products?strategy=harvested'), meta: meta(counts?.harvested) },
         { id: 'imported', label: t('imported'), href: translatePath('/industry/products?strategy=imported'), meta: meta(counts?.imported) },
+    ]
+}
+
+/** One product. Only one with a blueprint has a Build tab. */
+export function product_tabs(t: Translate, translatePath: TranslatePath, product_id: number): PageHeadingTab[] {
+    const path = `/industry/products/${product_id}`
+    return [
+        { id: 'overview', label: t('industry.product.view_overview'), href: translatePath(`${path}/`) },
+        { id: 'build', label: t('industry.product.view_build'), href: translatePath(`${path}/build/`) },
     ]
 }
 
@@ -217,5 +225,42 @@ export function market_seeding_tabs(t: Translate, translatePath: TranslatePath):
         { id: 'items', label: t('seeding.tab.items'), href: translatePath('/market/ops/') },
         { id: 'fits', label: t('seeding.tab.fits'), href: translatePath('/market/ops/contracts/') },
         { id: 'report', label: t('seeding.tab.report'), href: translatePath('/market/ops/report/') },
+    ]
+}
+
+/** The alliance's member lists. Unregistered pilots are the ones to act on, so their count stands out. */
+export function alliance_members_tabs(
+    t: Translate,
+    translatePath: TranslatePath,
+    counts: { members: number; unregistered: number; mains: number },
+): PageHeadingTab[] {
+    return [
+        { id: 'members', label: t('members'), href: translatePath('/alliance/corporations/members/'), meta: String(counts.members) },
+        {
+            id: 'unregistered',
+            label: t('unregistered'),
+            href: translatePath('/alliance/corporations/members/unregistered/'),
+            meta: String(counts.unregistered),
+            ...(counts.unregistered > 0 ? { flag: 'attention' as const } : {}),
+        },
+        { id: 'mains', label: t('mains'), href: translatePath('/alliance/corporations/members/mains/'), meta: String(counts.mains) },
+    ]
+}
+
+/** All tribe groups, then one tab per tribe. The gear is the tribes admin page, for `tribes.configure` only. */
+export function tribes_tabs(
+    t: Translate,
+    translatePath: TranslatePath,
+    tribes: { slug: string; name: string }[],
+    can_configure: boolean,
+): PageHeadingTab[] {
+    return [
+        { id: 'all', label: t('content.filter.all'), href: translatePath('/alliance/tribes/') },
+        ...tribes.map(({ slug, name }) => ({
+            id: slug,
+            label: name,
+            href: translatePath(`/alliance/tribes/?tribe=${encodeURIComponent(slug)}`),
+        })),
+        ...(can_configure ? [{ id: 'admin', label: t('tribes.admin.link'), href: translatePath('/alliance/tribes/admin/'), icon: 'cog' as const }] : []),
     ]
 }

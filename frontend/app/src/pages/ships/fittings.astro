@@ -35,8 +35,7 @@ if (area && Astro.url.searchParams.has('area'))
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import EmptyState from '@components/blocks/EmptyState.astro';
 import FittingBrowser from '@components/blocks/FittingBrowser.astro';
@@ -81,7 +80,9 @@ const structured_data = buildFittingsListJsonLd(
 >
     <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
 
-    <PageDefault
+    <PageLayout
+        layout="list"
+        title={page_title}
         cover={{
             image: "/images/fits-cover.jpg",
             image_990: "/images/fits-cover.jpg",
@@ -92,57 +93,13 @@ const structured_data = buildFittingsListJsonLd(
         }}
         breadcrumb_page_title={page_title}
     >
-        <div slot="header" class="[ fittings-header ]">
-            <PageTitle>{page_title}</PageTitle>
-            {!get_fittings_error &&
-                <div class="[ fittings-header__tools ]">
-                    <FittingDownload fits={fits} area={area} query={query} />
-                    <FittingSearch query={query} />
-                </div>
-            }
-        </div>
+        {!get_fittings_error && <FittingSearch slot="toolbar" query={query} />}
+        {!get_fittings_error && <FittingDownload slot="toolbar" fits={fits} area={area} query={query} />}
 
         {get_fittings_error ?
             <EmptyState title={t('error_fetching_fittings')} /> :
             <FittingBrowser fits={fits} area={area} query={query} />
         }
-    </PageDefault>
+    </PageLayout>
     <FittingView />
 </Viewport>
-
-<style lang="scss">
-    .fittings-header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-s);
-        width: 100%;
-        max-width: 70.25rem;
-    }
-
-    .fittings-header__tools {
-        display: flex;
-        align-items: center;
-        gap: var(--space-s);
-    }
-
-    @media (max-width: 48rem) {
-        // Keeps the title, the download and the search icon on one line.
-        .fittings-header,
-        .fittings-header__tools {
-            gap: var(--space-2xs);
-        }
-
-        // The open search needs the whole width: its field, then the download.
-        .fittings-header__tools:has(:global(.fitting-search.is-open)) {
-            flex-wrap: wrap-reverse;
-            width: 100%;
-        }
-
-        // The open search takes the title's place.
-        .fittings-header:has(:global(.fitting-search.is-open)) > :global(:first-child) {
-            display: none;
-        }
-    }
-</style>

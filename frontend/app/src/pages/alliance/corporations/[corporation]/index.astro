@@ -1,28 +1,29 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t, translatePath, lang } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import type { CorporationInfo, MyCorporationApplication } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
 import { get_corporation_id_by_slug, get_corporation_info, get_corporation_member_access } from '@helpers/api.minmatar.org/corporations'
 import { get_corporation_requirements, get_my_corporation_application } from '@helpers/api.minmatar.org/applications'
-import { CORPORATION_MEMBERS_SLOT_ID, corporation_apply_path, corporation_members_partial_url, corporation_path, corporation_slug, member_view_focus } from '@helpers/corporations/detail'
+import { CORPORATION_MEMBERS_SLOT_ID, corporation_apply_path, corporation_members_partial_url, corporation_path, member_view_focus } from '@helpers/corporations/detail'
 import { link_code, with_link_code } from '@helpers/corporations/quiz'
+import { get_corporation_logo } from '@helpers/eve_image'
+import { safe_href } from '@helpers/safe_html'
 import { get_corporations_list, get_user_corporation_id } from '@helpers/fetching/corporations'
 import { corporation_share } from '@helpers/item_share'
 import { corporation_logo_items, showcase_corporations } from '@helpers/corporations/showcase'
 
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import TextBox from '@components/layout/TextBox.astro'
 import Markdown from '@components/blocks/Markdown.astro'
-import CorporationDetailHero from '@components/blocks/CorporationDetailHero.astro'
+import CorporationFacts from '@components/blocks/CorporationFacts.astro'
 import CorporationLogoRow from '@components/blocks/CorporationLogoRow.astro'
 import CorporationApplicationDraft from '@components/blocks/CorporationApplicationDraft.astro'
 import CorporationApplicationPanel from '@components/blocks/CorporationApplicationPanel.astro'
-import CorporationApplyLink from '@components/blocks/CorporationApplyLink.astro'
+import Button from '@components/blocks/Button.astro'
 import CorporationMediaGallery from '@components/blocks/CorporationMediaGallery.astro'
 import CorporationAboutIntro from '@components/blocks/CorporationAboutIntro.astro'
 import CorporationFlyHeatmap from '@components/blocks/CorporationFlyHeatmap.astro'
@@ -151,8 +152,6 @@ const tabs: CorporationTab[] = [
     ...(can_edit_settings ? ['settings' as const] : []),
 ]
 const default_tab = tabs[0]
-// With this few, the row stays together at the left, or shares a phone's width.
-const FEW_TABS = 4
 
 function tab_label(tab: CorporationTab) {
     switch (tab) {
@@ -204,15 +203,35 @@ const breadcrumbs = [
         modal: true,
     }}
 >
-<PageLanding wide={true} lang={lang} fullscreen={true}>
-    <Flexblock gap="var(--space-s)" class:list={['[ corporation-page ]', { 'has-logo-row': logo_items.length > 0 }]}>
-        <Flexblock gap="var(--space-s)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            <CorporationDetailHero
-                corporation={corporation}
-                application_href={elsewhere_href}
-            />
-        </Flexblock>
+<PageLayout
+    layout="item"
+    class:list={['corporation-page', { 'has-logo-row': logo_items.length > 0 }]}
+    title={corporation.corporation_name}
+    breadcrumbs={breadcrumbs}
+>
+    <img slot="media" class="[ corporation-logo ]" src={get_corporation_logo(corporation_id, 128)} alt="" width="56" height="56" />
+    {safe_href(corporation.discord_invite_url) &&
+        <Button slot="secondary" size="sm" href={safe_href(corporation.discord_invite_url) as string} external={true} new_tab={true}>
+            {t('corporations.detail.discord')}
+        </Button>
+    }
+    {(elsewhere_href || can_apply) &&
+        <Button
+            slot="primary"
+            size="sm"
+            variant="primary"
+            href={elsewhere_href || apply_href}
+            data-apply-link={elsewhere_href ? undefined : true}
+        >
+            {elsewhere_href ? t('corporations.application.see_yours') : t('corporations.detail.application_process')}
+        </Button>
+    }
+
+    {/* Applying used to be a tab here. */}
+    {can_apply && <div hidden x-data x-init={`if (location.hash === '#apply') location.replace(${JSON.stringify(apply_href)})`} />}
+
+    <Flexblock gap="var(--space-s)">
+        <CorporationFacts corporation={corporation} />
 
         {user && can_apply &&
             <CorporationApplicationDraft corporation_id={corporation_id} user_id={user.user_id} href={`${apply_href}#about-you`} />
@@ -233,10 +252,8 @@ const breadcrumbs = [
                 id_prefix="corporation"
                 tabs={tabs.map((tab) => ({ id: tab, label: tab_label(tab) }))}
                 hash_aliases={{ leadership: 'people' }}
-                class={tabs.length <= FEW_TABS ? 'corporation-tabs has-few' : 'corporation-tabs'}
                 x-on:resize.window="more_fit()"
             >
-                {can_apply && <CorporationApplyLink href={apply_href} />}
                 {has_about &&
                     <SectionTabPanel id="about" id_prefix="corporation" is_default={default_tab === 'about'}>
                         <Flexblock gap="var(--space-2xl)">
@@ -337,7 +354,7 @@ const breadcrumbs = [
             <CorporationLogoRow items={logo_items} selected={selected_logo} />
         </div>
     }
-</PageLanding>
+</PageLayout>
 </Viewport>
 
 <style lang="scss">
@@ -346,75 +363,30 @@ const breadcrumbs = [
         color: var(--faded);
     }
 
-    .corporation-page {
-        width: 100%;
-        max-width: 72rem;
-        margin-inline: auto;
-        padding-block: 0 var(--space-2xl);
+    .corporation-logo {
+        inline-size: 3.5rem;
+        block-size: 3.5rem;
 
-        // A kept draft has its own button: no other way to apply beside it.
-        &:has(> :global(.application-draft[data-kept='true'])) :global([data-apply-link]) {
-            display: none;
+        @media (max-width: 48rem) {
+            inline-size: 2.5rem;
+            block-size: 2.5rem;
         }
     }
 
-    // Apply sits at the end of the tab row, though it isn't a tab.
-    .corporation-page :global(.corporation-tabs) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        column-gap: 0;
-
-        > :global(*) {
-            grid-column: 1 / -1;
-        }
-
-        > :global(.section-tabs-bar) {
-            grid-column: 1;
-        }
-
-        > :global(.corporation-apply-link) {
-            grid-column: 2;
-        }
-    }
-
-    @media (min-width: 768px) {
-        .corporation-page :global(.corporation-tabs.has-few) {
-            grid-template-columns: max-content minmax(0, 1fr);
-        }
-
-        .corporation-page :global(.corporation-tabs:not(:has(> .corporation-apply-link))) {
-            grid-template-columns: minmax(0, 1fr);
-        }
-    }
-
-    // On a phone the tabs share the width with Apply; without it they stay left.
-    @media (max-width: 767px) {
-        .corporation-page :global(.corporation-tabs.has-few:not(:has(> .corporation-apply-link)) .section-tab),
-        .corporation-page:has(> :global(.application-draft[data-kept='true'])) :global(.corporation-tabs.has-few .section-tab) {
-            flex-grow: 0;
-            padding-inline: var(--space-s);
-        }
-    }
-
-    // The members table has more columns than the page is wide: it takes the
-    // room beside the page.
-    @media (min-width: 80rem) {
-        .corporation-page :global(#corporation-panel-members) {
-            --room: calc((100vw - var(--neocom-width) - 72rem) / 2 - var(--space-l));
-
-            margin-inline: calc(-1 * max(0rem, var(--room)));
-        }
+    // A kept draft has its own button: no other way to apply beside it.
+    :global(body:has(.application-draft[data-kept='true']) [data-apply-link]) {
+        display: none;
     }
 
     // The last section clears the logo row fixed over it.
-    .has-logo-row {
+    :global(.has-logo-row) {
         padding-block-end: calc(var(--space-3xl) + var(--space-l));
     }
 
     .corporation-dock {
         position: fixed;
         inset-inline: var(--neocom-width) 0;
-        inset-block-end: 0;
+        inset-block-end: var(--bottom-bar-height, 0px);
         z-index: var(--sticky-z-index);
         padding-inline: var(--space-m);
         background: var(--background);
@@ -422,11 +394,6 @@ const breadcrumbs = [
     }
 
     @media (max-width: 890px) {
-        // Room for the bar with the logo and menu at the top.
-        .corporation-page {
-            padding-block-start: var(--space-xl);
-        }
-
         .corporation-dock {
             inset-inline-start: 0;
             padding-inline: 0;

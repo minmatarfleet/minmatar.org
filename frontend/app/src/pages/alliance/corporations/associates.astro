@@ -31,8 +31,7 @@ const CORPORATIONS_LIST_PARTIAL_URL = `${translatePath('/partials/corporations_l
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageHeading from '@components/page/PageHeading.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import BlockList from '@components/compositions/BlockList.astro'
 
@@ -58,7 +57,9 @@ const page_description = t('corporations.associates.leading_text');
         confirm_dialog: true,
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="list"
+        title={page_title}
         wide={true}
         cover={{
             image: "/images/alliance-cover.jpg",
@@ -90,14 +91,12 @@ const page_description = t('corporations.associates.leading_text');
             },
         }`}
     >
-        <PageHeading slot="header" title={page_title}>
-            <span
-                slot="count"
-                x-show="corporations_count === 0 || shown_count > 0"
-                x-text={`\`\${shown_count} \${shown_count != 1 ? '${t('corporations').toLowerCase()}' : '${t('corporation').toLowerCase()}'}\``}
-            >{corporations.length} {corporations.length != 1 ? t('corporations').toLowerCase() : t('corporation').toLowerCase()}</span>
-            <Button slot="primary" size="sm" href={translatePath(BRING_PATH)} variant="primary">{t('corporations.associates.bring.page_title')}</Button>
-        </PageHeading>
+        <span
+            slot="count"
+            x-show="corporations_count === 0 || shown_count > 0"
+            x-text={`\`\${shown_count} \${shown_count != 1 ? '${t('corporations').toLowerCase()}' : '${t('corporation').toLowerCase()}'}\``}
+        >{corporations.length} {corporations.length != 1 ? t('corporations').toLowerCase() : t('corporation').toLowerCase()}</span>
+        <Button slot="primary" size="sm" href={translatePath(BRING_PATH)} variant="primary">{t('corporations.associates.bring.page_title')}</Button>
 
         <BlockList gap="var(--space-2xs)">
             {corporations.length > 0 &&
@@ -147,7 +146,7 @@ const page_description = t('corporations.associates.leading_text');
                 </>
             }
         </BlockList>
-	</PageDefault>
+	</PageLayout>
 </Viewport>
 
 <style lang="scss">

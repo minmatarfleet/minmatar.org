@@ -268,6 +268,9 @@ class EvePostListResponse(BaseModel):
     seo_description: str
     slug: str
     image: str  # Changed from 'content' to 'image'
+    # The picture's size in pixels; null until posts.tasks has read it.
+    image_width: int | None = None
+    image_height: int | None = None
     date_posted: datetime
     user_id: int
     author_character_id: int
@@ -417,6 +420,8 @@ def get_posts(
             mains.get(post.user_id)
         )
 
+        measured = bool(image_link) and post.cover_url == image_link
+
         response.append(
             EvePostListResponse(
                 post_id=post.id,
@@ -425,6 +430,8 @@ def get_posts(
                 title=post.title,
                 slug=post.slug,
                 image=image_link,  # Use the extracted image link with the new field name 'image'
+                image_width=post.cover_width if measured else None,
+                image_height=post.cover_height if measured else None,
                 date_posted=post.date_posted,
                 user_id=post.user.id,
                 author_character_id=author_character_id,

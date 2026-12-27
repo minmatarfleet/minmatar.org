@@ -22,8 +22,7 @@ import { forwarded_for } from '@helpers/forwarded_for'
 import { number_thousand_separator } from '@helpers/numbers.ts'
 
 import Viewport from '@layouts/Viewport.astro'
-import PageWide from '@components/page/PageWide.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -148,7 +147,9 @@ const contract_where = contract_location
         tippy: true,
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="item"
+        title={page_title}
         cover={{
             image: '/images/buyback-cover.jpg',
             image_990: '/images/buyback-cover.jpg',
@@ -158,12 +159,6 @@ const contract_where = contract_location
         }}
         breadcrumbs={breadcrumbs}
     >
-        <Flexblock slot="header" gap="var(--space-s)">
-            <PageTitle>
-                {page_title}
-            </PageTitle>
-        </Flexblock>
-
         <Flexblock gap="var(--space-xl)">
             {placed &&
                 <ComponentBlock>
@@ -371,7 +366,7 @@ const contract_where = contract_location
                 </ComponentBlock>
             }
         </Flexblock>
-    </PageWide>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

@@ -19,6 +19,8 @@ interface Entry<T> {
 
 export interface MemoCache<T> {
     get(key: string, ttl_ms: number, load: () => Promise<T>): Promise<T>;
+    /** The value if it is there and still good; never loads. */
+    peek(key: string): T | undefined;
     clear(): void;
     readonly size: number;
 }
@@ -61,6 +63,10 @@ export function create_memo_cache<T>(max_entries: number = 5000, now: () => numb
             )
             in_flight.set(key, promise)
             return promise
+        },
+        peek(key) {
+            const hit = entries.get(key)
+            return hit && hit.expires > now() ? hit.value : undefined
         },
         clear() {
             entries.clear()

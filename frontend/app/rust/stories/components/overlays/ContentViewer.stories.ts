@@ -22,6 +22,7 @@ export default {
                     'Reads, plays or shows a page without leaving the one you are on: a post, a guide, a Warzone or Amamake Market report, a newsletter, Our values or a chapter of Our story. Put one `ContentViewer` on a page and wrap each card or link in a `ContentViewerLink`: a plain click opens the viewer and htmx loads `/partials/content_viewer_component` into it; a ctrl/cmd/middle click still opens the full page.',
                     'Each viewable page is a source in `@helpers/content_viewer_sources`: its page route renders its frame around a body component, and the partial renders the same body here. A video post plays inline (YouTube, privacy mode, autoplay since it was clicked), a propaganda poster is shown whole and zooms on click, an article, a guide or a report reads like its page. A members-only or missing page shows a message and the "Open full page" link.',
                     'Inside the viewer, a link to another viewable page (the next chapter, an older issue) opens in the viewer, and a section link (`#pilots`) scrolls the viewer to it; other links leave as usual.',
+                    'Put `data-viewer-list` on the element around a set of links to let readers go through them: on desktop an arrow on each side, and the arrow keys, open the previous or next link in page order. Phones and links outside a list have no arrows.',
                     'Every image in the body zooms: a click opens it full screen inside the dialog, where it can be pinched, wheeled, dragged and double-tapped (up to 600%), with − / + / Fit buttons. Escape leaves the zoom before the viewer. Posters, gallery pages and comic panels are made to be read this way.',
                     'It is a native `<dialog>`: top layer, focus trap, Escape. On desktop it is a panel sized by the width its source sets (wide for a video or a report, a reading column for text); at 48rem and below it is a tall drawer from the bottom edge, with the page showing above it. An icon beside the X opens the full page. Opening adds a history entry, so Back closes it instead of leaving the page. Closing empties the body, which stops a video.',
                 ].join('\n\n'),
@@ -127,5 +128,33 @@ export const ZoomsAnImage = {
         await expect(alpine.is_open).toBe(true)
         alpine.escape()
         await waitFor(() => expect(alpine.is_open).toBe(false))
+    },
+}
+
+export const ArrowsThroughAList = {
+    name: 'Arrows go through a data-viewer-list',
+    play: async ({ canvasElement }: Ctx) => {
+        const viewer = dialog(canvasElement)
+        const list = document.createElement('div')
+        list.setAttribute('data-viewer-list', '')
+        list.innerHTML = ['One', 'Two'].map((title) => `<a class="content-viewer-link" hx-get="#" href="#${title}">${title}</a>`).join('')
+        canvasElement.append(list)
+        const [one, two] = Array.from(list.querySelectorAll('a'))
+        for (const link of [one, two]) {
+            link.getClientRects = () => [{}] as unknown as DOMRectList // happy-dom lays nothing out.
+            link.addEventListener('click', (event) => {
+                event.preventDefault()
+                link.dispatchEvent(new CustomEvent('content-viewer-open', { bubbles: true, detail: { title: link.textContent, href: link.href } }))
+            })
+        }
+        const alpine = (window as any).Alpine.$data(viewer)
+        one.click()
+        await waitFor(() => expect(alpine.title).toBe('One'))
+        await expect([alpine.previous, alpine.next]).toEqual([null, two])
+        ;(viewer.querySelector('.content-viewer__arrow--next') as HTMLElement).click()
+        await waitFor(() => expect(alpine.title).toBe('Two'))
+        await expect([alpine.previous, alpine.next]).toEqual([one, null])
+        list.remove()
+        alpine.close()
     },
 }

@@ -1,7 +1,7 @@
 ---
 import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n, t_key } from '@helpers/i18n'
-const { t, lang, translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import type { StructureLocationManage } from '@dtypes/api.minmatar.org'
 import { tax_change_text } from '@helpers/structure_taxes'
@@ -40,136 +40,129 @@ const retire_blocked = (row: StructureLocationManage['locations'][number]) => {
 }
 
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Button from '@components/blocks/Button.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 ---
 
 <Viewport title={page_title} meta_description={t('structures.description')}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            <ManageHero title={page_title} fact={overview ? t('structures.manage_fact').replace('~COUNT', String(overview.submissions.length + overview.tax_requests.length)) : undefined} />
+    <PageLayout layout="list" title={page_title} breadcrumbs={breadcrumbs} breadcrumb_page_title={page_title}>
+        <Flexblock gap="var(--space-xl)">
+            {overview_error && <EmptyState title={t('structures.load_error')} hint={overview_error.message} />}
+
+            {overview &&
+                <>
+                    {(overview.submissions.length > 0 || overview.tax_requests.length === 0) &&
+                        <section class="[ structures-manage__section ]" aria-labelledby="structures-waiting">
+                            <h2 id="structures-waiting">{t('structures.waiting')}</h2>
+                            {overview.submissions.length === 0
+                                ? <EmptyState title={t('structures.waiting_empty')} />
+                                : (
+                                    <ul class="[ structures-manage__list ]">
+                                        {overview.submissions.map((row) => (
+                                            <li id={`structure-submission-${row.id}`}>
+                                                <div>
+                                                    <b>{row.name}</b>
+                                                    {!row.location_id && <span class="[ structures-manage__warn ]">{t('structures.no_id_yet')}</span>}
+                                                    <small>{[row.type_name, row.location_id ? `ID ${row.location_id}` : '', t('structures.rig_count').replace('~COUNT', String(row.rig_count)), t(t_key('structures.audience.', row.audience)), row.submitted_by].filter(Boolean).join(' · ')}</small>
+                                                </div>
+                                                <div class="[ manage-actions ]">
+                                                    <Button type="button" size="sm" color="green" hx-post={REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'approve' })} hx-target={`#structure-submission-${row.id}`} hx-swap="outerHTML" disabled={!row.location_id}>{t('structures.approve')}</Button>
+                                                    <Button type="button" size="sm" color="transparent" hx-post={REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'decline' })} hx-target={`#structure-submission-${row.id}`} hx-swap="outerHTML">{t('structures.decline')}</Button>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )
+                            }
+                        </section>
+                    }
+
+                    {overview.tax_requests.length > 0 &&
+                        <section class="[ structures-manage__section ]" aria-labelledby="structures-taxes">
+                            <h2 id="structures-taxes">{t('structures.tax.queue')}</h2>
+                            <ul class="[ structures-manage__list ]">
+                                {overview.tax_requests.map((row) => (
+                                    <li id={`structure-tax-${row.id}`}>
+                                        <div>
+                                            <a href={translatePath(`/structures/${row.location_id}/`)}>{row.location_name}</a>
+                                            {row.changes.map((change) => <span class="[ structures-manage__change ]">{tax_change_text(t, change, row.solar_system_name)}</span>)}
+                                            <small>{[row.submitted_by, row.note].filter(Boolean).join(' · ')}</small>
+                                        </div>
+                                        <div class="[ manage-actions ]">
+                                            <Button type="button" size="sm" color="green" hx-post={TAX_REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'approve' })} hx-target={`#structure-tax-${row.id}`} hx-swap="outerHTML" hx-disabled-elt="this">{t('structures.approve')}</Button>
+                                            <Button type="button" size="sm" color="transparent" hx-post={TAX_REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'decline' })} hx-target={`#structure-tax-${row.id}`} hx-swap="outerHTML" hx-disabled-elt="this">{t('structures.decline')}</Button>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    }
+
+                    {overview.attention.length > 0 &&
+                        <section class="[ structures-manage__section ]" aria-labelledby="structures-attention">
+                            <h2 id="structures-attention">{t('structures.attention')}</h2>
+                            <ul class="[ structures-manage__list ]">
+                                {overview.attention.map((item) => (
+                                    <li>
+                                        <div><b>{item.title}</b><small>{item.detail}</small></div>
+                                        {item.location_id && <a href={translatePath(`/structures/${item.location_id}/#${item.kind === 'same_fitting' ? 'fitting' : 'settings'}`)}>{t('structures.fix_it')}</a>}
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    }
+
+                    <section class="[ structures-manage__section ]" aria-labelledby="structures-all">
+                        <h2 id="structures-all">{t('structures.all_locations')}</h2>
+                        <ManageTable
+                            caption={t('structures.all_locations')}
+                            columns={[
+                                { label: t('structures.col.location') },
+                                { label: t('structures.settings.flag_freight_active'), align: 'num' },
+                                { label: t('structures.settings.flag_fleets_active'), align: 'num' },
+                                { label: t('structures.settings.flag_market_active'), align: 'num' },
+                                { label: t('structures.settings.flag_prices_active'), align: 'num' },
+                                { label: t('structures.flag.staging'), align: 'num' },
+                                { label: t('structures.flag.deployment'), align: 'num' },
+                                { label: t('structures.col.audience') },
+                                { label: t('structures.col.retire'), align: 'act' },
+                            ]}
+                        >
+                            {overview.locations.map((row) => (
+                                <tr id={`structure-location-${row.location_id}`}>
+                                    <td><a href={translatePath(`/structures/${row.location_id}/`)}>{row.short_name}</a><small class="[ manage-muted ]"> {row.type_name}{row.price_baseline ? ` · ${t('structures.price_baseline')}` : ''}</small></td>
+                                    <td class="num">{tick(row.freight)}</td>
+                                    <td class="num">{tick(row.fleets)}</td>
+                                    <td class="num">{tick(row.market)}</td>
+                                    <td class="num">{tick(row.prices)}</td>
+                                    <td class="num">{tick(row.staging)}</td>
+                                    <td class="num">{tick(row.deployment)}</td>
+                                    <td>{row.audience === 'groups' ? row.audience_groups.join(', ') : t(t_key('structures.audience.', row.audience))}</td>
+                                    <td class="act">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            color="transparent"
+                                            hx-post={RETIRE}
+                                            hx-vals={JSON.stringify({ id: row.location_id })}
+                                            {...destructive_confirm_attributes({ action_label: t('structures.retire_action'), target: row.short_name, consequence: t('structures.retire_confirm') })}
+                                            hx-target={`#structure-location-${row.location_id}`}
+                                            hx-swap="outerHTML"
+                                            disabled={retire_blocked(row) !== undefined}
+                                            title={retire_blocked(row)}
+                                        >{t('structures.retire')}</Button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </ManageTable>
+                    </section>
+                </>
+            }
         </Flexblock>
-
-        {overview_error && <EmptyState title={t('structures.load_error')} hint={overview_error.message} />}
-
-        {overview &&
-            <>
-                {(overview.submissions.length > 0 || overview.tax_requests.length === 0) &&
-                    <section class="[ structures-manage__section ]" aria-labelledby="structures-waiting">
-                        <h2 id="structures-waiting">{t('structures.waiting')}</h2>
-                        {overview.submissions.length === 0
-                            ? <EmptyState title={t('structures.waiting_empty')} />
-                            : (
-                                <ul class="[ structures-manage__list ]">
-                                    {overview.submissions.map((row) => (
-                                        <li id={`structure-submission-${row.id}`}>
-                                            <div>
-                                                <b>{row.name}</b>
-                                                {!row.location_id && <span class="[ structures-manage__warn ]">{t('structures.no_id_yet')}</span>}
-                                                <small>{[row.type_name, row.location_id ? `ID ${row.location_id}` : '', t('structures.rig_count').replace('~COUNT', String(row.rig_count)), t(t_key('structures.audience.', row.audience)), row.submitted_by].filter(Boolean).join(' · ')}</small>
-                                            </div>
-                                            <div class="[ manage-actions ]">
-                                                <Button type="button" size="sm" color="green" hx-post={REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'approve' })} hx-target={`#structure-submission-${row.id}`} hx-swap="outerHTML" disabled={!row.location_id}>{t('structures.approve')}</Button>
-                                                <Button type="button" size="sm" color="transparent" hx-post={REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'decline' })} hx-target={`#structure-submission-${row.id}`} hx-swap="outerHTML">{t('structures.decline')}</Button>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )
-                        }
-                    </section>
-                }
-
-                {overview.tax_requests.length > 0 &&
-                    <section class="[ structures-manage__section ]" aria-labelledby="structures-taxes">
-                        <h2 id="structures-taxes">{t('structures.tax.queue')}</h2>
-                        <ul class="[ structures-manage__list ]">
-                            {overview.tax_requests.map((row) => (
-                                <li id={`structure-tax-${row.id}`}>
-                                    <div>
-                                        <a href={translatePath(`/structures/${row.location_id}/`)}>{row.location_name}</a>
-                                        {row.changes.map((change) => <span class="[ structures-manage__change ]">{tax_change_text(t, change, row.solar_system_name)}</span>)}
-                                        <small>{[row.submitted_by, row.note].filter(Boolean).join(' · ')}</small>
-                                    </div>
-                                    <div class="[ manage-actions ]">
-                                        <Button type="button" size="sm" color="green" hx-post={TAX_REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'approve' })} hx-target={`#structure-tax-${row.id}`} hx-swap="outerHTML" hx-disabled-elt="this">{t('structures.approve')}</Button>
-                                        <Button type="button" size="sm" color="transparent" hx-post={TAX_REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'decline' })} hx-target={`#structure-tax-${row.id}`} hx-swap="outerHTML" hx-disabled-elt="this">{t('structures.decline')}</Button>
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                }
-
-                {overview.attention.length > 0 &&
-                    <section class="[ structures-manage__section ]" aria-labelledby="structures-attention">
-                        <h2 id="structures-attention">{t('structures.attention')}</h2>
-                        <ul class="[ structures-manage__list ]">
-                            {overview.attention.map((item) => (
-                                <li>
-                                    <div><b>{item.title}</b><small>{item.detail}</small></div>
-                                    {item.location_id && <a href={translatePath(`/structures/${item.location_id}/#${item.kind === 'same_fitting' ? 'fitting' : 'settings'}`)}>{t('structures.fix_it')}</a>}
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                }
-
-                <section class="[ structures-manage__section ]" aria-labelledby="structures-all">
-                    <h2 id="structures-all">{t('structures.all_locations')}</h2>
-                    <ManageTable
-                        caption={t('structures.all_locations')}
-                        columns={[
-                            { label: t('structures.col.location') },
-                            { label: t('structures.settings.flag_freight_active'), align: 'num' },
-                            { label: t('structures.settings.flag_fleets_active'), align: 'num' },
-                            { label: t('structures.settings.flag_market_active'), align: 'num' },
-                            { label: t('structures.settings.flag_prices_active'), align: 'num' },
-                            { label: t('structures.flag.staging'), align: 'num' },
-                            { label: t('structures.flag.deployment'), align: 'num' },
-                            { label: t('structures.col.audience') },
-                            { label: t('structures.col.retire'), align: 'act' },
-                        ]}
-                    >
-                        {overview.locations.map((row) => (
-                            <tr id={`structure-location-${row.location_id}`}>
-                                <td><a href={translatePath(`/structures/${row.location_id}/`)}>{row.short_name}</a><small class="[ manage-muted ]"> {row.type_name}{row.price_baseline ? ` · ${t('structures.price_baseline')}` : ''}</small></td>
-                                <td class="num">{tick(row.freight)}</td>
-                                <td class="num">{tick(row.fleets)}</td>
-                                <td class="num">{tick(row.market)}</td>
-                                <td class="num">{tick(row.prices)}</td>
-                                <td class="num">{tick(row.staging)}</td>
-                                <td class="num">{tick(row.deployment)}</td>
-                                <td>{row.audience === 'groups' ? row.audience_groups.join(', ') : t(t_key('structures.audience.', row.audience))}</td>
-                                <td class="act">
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        color="transparent"
-                                        hx-post={RETIRE}
-                                        hx-vals={JSON.stringify({ id: row.location_id })}
-                                        {...destructive_confirm_attributes({ action_label: t('structures.retire_action'), target: row.short_name, consequence: t('structures.retire_confirm') })}
-                                        hx-target={`#structure-location-${row.location_id}`}
-                                        hx-swap="outerHTML"
-                                        disabled={retire_blocked(row) !== undefined}
-                                        title={retire_blocked(row)}
-                                    >{t('structures.retire')}</Button>
-                                </td>
-                            </tr>
-                        ))}
-                    </ManageTable>
-                </section>
-            </>
-        }
-    </Flexblock>
-</PageLanding>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

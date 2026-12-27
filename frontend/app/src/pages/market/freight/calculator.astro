@@ -55,8 +55,7 @@ if (Astro.cookies.has('contract_error')) {
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageHeading from '@components/page/PageHeading.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
@@ -79,7 +78,12 @@ const breadcrumbs = [
         alert_dialog: true
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="form"
+        title={t('freight.title')}
+        tabs={freight_tabs(t, translatePath, can_manage, can_see_ships)}
+        tabs_label={t('page_tabs.freight_label')}
+        active_tab="calculator"
         cover={{
             image: "/images/freight-service-cover.jpg",
             image_990: "/images/freight-service-cover.jpg",
@@ -94,14 +98,6 @@ const breadcrumbs = [
             }
         }`}
     >
-        <PageHeading
-            slot="header"
-            title={t('freight.title')}
-            tabs={freight_tabs(t, translatePath, can_manage, can_see_ships)}
-            tabs_label={t('page_tabs.freight_label')}
-            active_tab="calculator"
-        />
-
         <Flexblock>
             <Flexblock gap='var(--space-m)'>
                 {fetch_calculator_error || !calculator_data ?
@@ -121,7 +117,7 @@ const breadcrumbs = [
                 </ComponentBlock>
             </Flexblock>
         </Flexblock>
-    </PageDefault>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

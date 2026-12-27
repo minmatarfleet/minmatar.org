@@ -1,12 +1,11 @@
 ---
-/** The top of a saved plan: what it builds, what it earns and costs, and when it is ready. Changing a step swaps it too (`oob`). */
+/** The top of a saved plan, under its name: what it earns and costs, and when it is ready. Changing a step swaps it too (`oob`). */
 import { i18n } from '@helpers/i18n'
 const { lang, t } = i18n(Astro.url)
 
 import type { SavedPlan } from '@dtypes/api.minmatar.org'
-import { PLAN_HEADER_ID, duration_text, plan_name } from '@helpers/build_plan'
+import { PLAN_HEADER_ID, duration_text } from '@helpers/build_plan'
 import { sell_time, short_isk } from '@helpers/build_profit'
-import { get_type_icon, get_type_render } from '@helpers/eve_image'
 
 interface Props {
     plan:   SavedPlan;
@@ -14,7 +13,6 @@ interface Props {
 }
 
 const { plan, oob = false } = Astro.props
-const [first] = plan.items
 const selling = plan.stages[plan.stage].kind === 'sell'
 // Nothing takes long to sell in Jita.
 const local = plan.items.filter(({ sells_in }) => sells_in !== 'Jita')
@@ -24,18 +22,9 @@ const market = { key: local.length ? undefined : plan.items[0]?.market, system_n
 import BuildFigures from '@components/blocks/build_planner/BuildFigures.astro'
 import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
 import ProfitHelp from '@components/blocks/build_planner/ProfitHelp.astro'
-import PageTitle from '@components/page/PageTitle.astro'
 ---
 
-<div id={PLAN_HEADER_ID} class="[ plan-header ]" hx-swap-oob={oob ? 'true' : undefined}>
-    <img
-        src={first.is_ship ? get_type_render(first.type_id, 256) : get_type_icon(first.type_id, 64)}
-        data-icon={first.is_ship ? undefined : ''}
-        alt=""
-        width="112"
-        height="112"
-    />
-    <PageTitle no_link={true}>{plan_name(plan, t)}</PageTitle>
+<div id={PLAN_HEADER_ID} hx-swap-oob={oob ? 'true' : undefined}>
     <BuildFigures>
         <div>
             <dt>{t('industry.planner.profit')} <ProfitHelp market={market} own="own_stock" /></dt>
@@ -58,47 +47,3 @@ import PageTitle from '@components/page/PageTitle.astro'
         }
     </BuildFigures>
 </div>
-
-<style lang="scss">
-    .plan-header {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        grid-template-areas: 'art name' 'art figures';
-        align-items: center;
-        gap: var(--space-xs) var(--space-s);
-        width: 100%;
-
-        > :global(.build-figures) {
-            grid-area: figures;
-        }
-
-        img {
-            grid-area: art;
-            width: 7rem;
-            height: 7rem;
-            border: 1px solid var(--border-color-hover);
-            background-color: var(--background);
-            object-fit: cover;
-
-            &[data-icon] {
-                padding: var(--space-m);
-                object-fit: contain;
-            }
-        }
-    }
-
-    @media (max-width: 48rem) {
-        .plan-header {
-            grid-template-areas: 'art name' 'figures figures';
-
-            img {
-                width: 5rem;
-                height: 5rem;
-
-                &[data-icon] {
-                    padding: var(--space-xs);
-                }
-            }
-        }
-    }
-</style>

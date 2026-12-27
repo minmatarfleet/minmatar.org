@@ -21,8 +21,7 @@ try {
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import DoctrineSearch from '@components/blocks/DoctrineSearch.astro';
 import DoctrinesList from '@components/blocks/DoctrinesList.astro';
@@ -35,7 +34,9 @@ const page_title = t('doctrines.page_title');
     title={page_title}
     meta_description={t('doctrines.alliance.meta_description')}
 >
-    <PageDefault
+    <PageLayout
+        layout="list"
+        title={page_title}
         cover={{
             video: get_location_video_cover(AMAMAKE_LOCATION_ID) ?? undefined,
             video_thumb: get_location_video_cover_thumb(AMAMAKE_LOCATION_ID) ?? undefined,
@@ -47,10 +48,7 @@ const page_title = t('doctrines.page_title');
             align: 'right',
         }}
     >
-        <div slot="header" class="[ doctrines-header ]">
-            <PageTitle>{page_title}</PageTitle>
-            {!fetch_doctrines_error && <DoctrineSearch />}
-        </div>
+        {!fetch_doctrines_error && <DoctrineSearch slot="toolbar" />}
 
         {fetch_doctrines_error ?
             <ErrorRefetch
@@ -63,17 +61,5 @@ const page_title = t('doctrines.page_title');
             :
             <DoctrinesList places={places} />
         }
-    </PageDefault>
+    </PageLayout>
 </Viewport>
-
-<style lang="scss">
-    .doctrines-header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-s);
-        width: 100%;
-        max-width: var(--max-col-width);
-    }
-</style>

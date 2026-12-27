@@ -25,8 +25,7 @@ if (auth_token) {
 }
 
 import Viewport from '@layouts/Viewport.astro'
-import PageHeading from '@components/page/PageHeading.astro'
-import PageWide from '@components/page/PageWide.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import OpenPrices from '@components/blocks/loyalty/OpenPrices.astro'
 
 const title = t('industry.loyalty.page_title')
@@ -39,7 +38,12 @@ const cover = '/images/loyalty-points-cover.webp'
     components={{ alert_dialog: true, modal: true }}
 >
     <OpenPrices can_edit={rights.can_edit_settings} />
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={title}
+        tabs={loyalty_tabs(t, translatePath, Astro.url.pathname, rights)}
+        tabs_label={t('page_tabs.loyalty_label')}
+        active_tab={active_tab}
         cover={{ image: cover, image_990: cover, overlay: true, scrollable: true }}
         breadcrumbs={[
             { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
@@ -47,13 +51,6 @@ const cover = '/images/loyalty-points-cover.webp'
         ]}
         breadcrumb_page_title={title}
     >
-        <PageHeading
-            slot="header"
-            title={title}
-            tabs={loyalty_tabs(t, translatePath, Astro.url.pathname, rights)}
-            tabs_label={t('page_tabs.loyalty_label')}
-            active_tab={active_tab}
-        />
         <slot />
-    </PageWide>
+    </PageLayout>
 </Viewport>

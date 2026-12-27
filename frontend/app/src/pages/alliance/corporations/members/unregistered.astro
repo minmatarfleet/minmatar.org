@@ -43,20 +43,18 @@ const {
 
 const CORPORATIONS_MEMBERS_PARTIAL_URL = `${translatePath('/partials/corporations_members_component')}?status=unregistered`
 
+import { alliance_members_tabs } from '@helpers/page_tabs'
+
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
-import FlexInline from '@components/compositions/FlexInline.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';
 
 import CorporationMembersList from '@components/blocks/CorporationMembersList.astro';
 import Input from '@components/blocks/Input.astro';
-import SelectFinder from '@components/blocks/SelectFinder.astro';
+import Select from '@components/blocks/Select.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-import AllianceMembersTabs from '@components/blocks/AllianceMembersTabs.astro';
 
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 
@@ -70,7 +68,13 @@ const page_title = t('corporations.members.unregistered.page_title')
         confirm_dialog: true,
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="list"
+        title={t('corporations.members.page_title')}
+        bar_title={page_title}
+        tabs={alliance_members_tabs(t, translatePath, { members: alliance_members_count, unregistered: unregistered_count, mains: main_count })}
+        tabs_label={t('corporations.members.tabs_label')}
+        active_tab="unregistered"
         cover={{
             image: "/images/alliance-cover.jpg",
             image_990: "/images/alliance-cover.jpg",
@@ -78,7 +82,6 @@ const page_title = t('corporations.members.unregistered.page_title')
             scrollable: true,
             overlay: true
         }}
-        sticky={true}
         x-data={`{
             main_count: ${main_count},
             alliance_members_count: ${alliance_members_count},
@@ -122,39 +125,27 @@ const page_title = t('corporations.members.unregistered.page_title')
                 })
             },
         }`}
-        x-effect="corporation_filter && filter()"
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <PageTitle>
-                {page_title}
-            </PageTitle>
-            <PageActions>
-                <Input type="text"
-                    placeholder={t('search')}
-                    x-model="character_name"
-                    x-on:keyup="filter()"
-                    width='250px'
-                >
-                    <MagnifierIcon slot="icon" />
-                </Input>
-                
-                <SelectFinder
-                    size={32}
-                    placeholder={t('corporations')}
-                    options="corporations_options"
-                    model="corporation_filter"
-                    width='280px'
-                />
-            </PageActions>
-        </FlexInline>
-
-
-        <AllianceMembersTabs
-            active="unregistered"
-            members_count={alliance_members_count}
-            unregistered_count={unregistered_count}
-            mains_count={main_count}
-        />
+        <Input slot="toolbar" type="search" size="sm"
+            placeholder={t('search')}
+            x-model="character_name"
+            x-on:input="filter()"
+            width="250px"
+        >
+            <MagnifierIcon slot="icon" />
+        </Input>
+        <Select
+            slot="toolbar"
+            x-model="corporation_filter"
+            size="sm"
+            width='280px'
+            x-on:change="filter()"
+        >
+            <option selected value="-1">{t('corporations')}</option>
+            <template x-for="corporation in corporations_options">
+                <option x-bind:value="corporation.value" x-text="corporation.label" />
+            </template>
+        </Select>
 
         <Flexblock gap="var(--space-xl)">
             {data_fetching_error ?
@@ -169,5 +160,5 @@ const page_title = t('corporations.members.unregistered.page_title')
                 <CorporationMembersList corporations={corporations_members} show_unregistered_tag={false} />
             }
         </Flexblock>
-    </PageDefault>
+    </PageLayout>
 </Viewport>
