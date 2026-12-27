@@ -8,46 +8,56 @@ import { get_gates, can } from '@helpers/gates'
 const { auth_token, user } = get_request_user(Astro)
 const gates = await get_gates(Astro)
 const can_create = !!user && can(gates, 'fleets.view')
-const mine = !!user && Astro.url.searchParams.get('mine') === '1'
 
 import type { BattleReportListItem } from '@dtypes/api.minmatar.org'
 import { get_battle_reports } from '@helpers/api.minmatar.org/brs'
 import { format_isk } from '@helpers/numbers'
 import { report_title } from '@helpers/brs'
+import { fleets_hub_tabs } from '@helpers/page_tabs'
+import { sneak_picture } from '@helpers/sneak'
 
-let reports: BattleReportListItem[] = []
+let mine: BattleReportListItem[] = []
+let others: BattleReportListItem[] = []
 let fetch_error: string | false = false
 try {
-    reports = await get_battle_reports(auth_token || null, mine)
+    const [recent, own] = await Promise.all([
+        get_battle_reports(auth_token || null, false),
+        user ? get_battle_reports(auth_token || null, true) : [],
+    ])
+    const own_slugs = new Set(own.map(({ slug }) => slug))
+    mine = own
+    others = recent.filter(({ slug }) => !own_slugs.has(slug))
 } catch (error) {
     fetch_error = error.message
 }
 
-const page_title = t('brs')
+const sections = [
+    { id: 'yours', title: t('brs.yours'), reports: mine },
+    // Without reports of one's own there is nothing to tell them from.
+    { id: 'others', title: mine.length > 0 ? t('brs.others') : null, reports: others },
+].filter(({ reports }) => reports.length > 0)
+
+const page_title = t('fleets')
 const breadcrumbs = [
-    { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
-    { page_title, accumulated_path: '/brs/' },
-]
-const tabs = [
-    { id: 'recent', label: t('brs.recent'), href: translatePath('/brs/') },
-    ...(user ? [{ id: 'mine', label: t('brs.mine'), href: translatePath('/brs/?mine=1') }] : []),
+    { page_title, accumulated_path: '/fleets/upcoming/' },
+    { page_title: t('brs'), accumulated_path: '/brs/' },
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
-import { sneak_picture } from '@helpers/sneak'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Button from '@components/blocks/Button.astro'
-import SectionTabs from '@components/blocks/SectionTabs.astro'
-import FleetsHubTabs from '@components/blocks/FleetsHubTabs.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 ---
 
-<Viewport title={page_title}>
-    <PageDefault
+<Viewport title={t('brs')}>
+    <PageLayout
+        layout="list"
+        title={page_title}
+        tabs={fleets_hub_tabs(t, translatePath, can(gates, 'campaigns.view'))}
+        tabs_label={t('fleets.hub.label')}
+        active_tab="brs"
         cover={{
             image: '/images/fleets-cover.jpg',
             image_990: '/images/fleets-cover.jpg',
@@ -57,54 +67,57 @@ import FlexInline from '@components/compositions/FlexInline.astro'
         }}
         breadcrumbs={breadcrumbs}
     >
-        <PageTitle slot="header">{page_title}</PageTitle>
-        <FleetsHubTabs active="brs" />
-        <ComponentBlock>
-            <Flexblock gap="var(--space-m)">
-                <FlexInline justification="space-between">
-                    <SectionTabs tabs={tabs} aria_label={page_title} id_prefix="brs-list" active_tab={mine ? 'mine' : 'recent'} variant="pills" />
-                    {can_create && <Button size="sm" color="green" href={translatePath('/brs/new/')}>{t('brs.new')}</Button>}
-                </FlexInline>
+        <Fragment slot="primary">
+            {can_create && <Button variant="primary" size="sm" href={translatePath('/brs/new/')}>{t('brs.new')}</Button>}
+        </Fragment>
 
-                {fetch_error ?
-                    <EmptyState title={fetch_error} />
-                    : reports.length === 0 && mine ?
-                        <EmptyState title={t('brs.empty_mine')} hint={t('brs.empty_mine_hint')}>
-                            <img slot="picture" {...sneak_picture('camera')} />
-                        </EmptyState>
-                    : reports.length === 0 ?
-                        <EmptyState title={t('brs.empty')}>
-                            {can_create && <Button slot="action" size="sm" href={translatePath('/brs/new/')}>{t('brs.new')}</Button>}
-                        </EmptyState>
-                        :
-                        <ol class="[ brs-list ]">
-                            {reports.map(report => (
-                                <li>
-                                    <a href={translatePath(`/brs/${report.slug}`)}>
-                                        <span class="[ brs-list__title ]">{report_title(report, t('brs.untitled'), t('brs.report'))}</span>
-                                        <span class="[ brs-list__meta ]">
-                                            {[
-                                                report.started_at?.slice(0, 10),
-                                                report.created_by_name,
-                                                report.visibility === 'members' ? t('brs.members_only') : null,
-                                            ].filter(Boolean).join(' · ')}
-                                        </span>
-                                        <span class="[ brs-list__value ]">
-                                            {report.status === 'ready' ?
-                                                format_isk(report.isk_destroyed) :
-                                                t(report.status === 'failed' ? 'brs.status.failed' : 'brs.status.pending')}
-                                        </span>
-                                    </a>
-                                </li>
-                            ))}
-                        </ol>
-                }
-            </Flexblock>
+        <ComponentBlock>
+            {fetch_error ?
+                <EmptyState title={fetch_error} />
+                : sections.length === 0 ?
+                    <EmptyState title={t('brs.empty')}>
+                        <img slot="picture" {...sneak_picture('camera')} />
+                    </EmptyState>
+                    :
+                    <Flexblock gap="var(--space-l)">
+                        {sections.map(({ id, title, reports }) => (
+                            <section aria-labelledby={title ? `brs-${id}` : undefined}>
+                                {title && <h2 id={`brs-${id}`} class="[ brs-list__heading ]">{title}</h2>}
+                                <ol class="[ brs-list ]">
+                                    {reports.map(report => (
+                                        <li>
+                                            <a href={translatePath(`/brs/${report.slug}`)}>
+                                                <span class="[ brs-list__title ]">{report_title(report, t('brs.untitled'), t('brs.report'))}</span>
+                                                <span class="[ brs-list__meta ]">
+                                                    {[
+                                                        report.started_at?.slice(0, 10),
+                                                        report.created_by_name,
+                                                        report.visibility === 'members' ? t('brs.members_only') : null,
+                                                    ].filter(Boolean).join(' · ')}
+                                                </span>
+                                                <span class="[ brs-list__value ]">
+                                                    {report.status === 'ready' ?
+                                                        format_isk(report.isk_destroyed) :
+                                                        t(report.status === 'failed' ? 'brs.status.failed' : 'brs.status.pending')}
+                                                </span>
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ol>
+                            </section>
+                        ))}
+                    </Flexblock>
+            }
         </ComponentBlock>
-    </PageDefault>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">
+    .brs-list__heading {
+        margin: 0;
+        font-size: var(--step-1);
+    }
+
     .brs-list {
         list-style: none;
         margin: 0;

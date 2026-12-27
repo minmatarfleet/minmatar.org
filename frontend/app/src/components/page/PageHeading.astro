@@ -3,7 +3,7 @@
  * The one header of a page (#4006). `PageLayout` draws it for you; a page still
  * on `PageWide` or `PageDefault` puts it in the `header` slot.
  *
- * - The title, with share and then info attached to its end. An identifying
+ * - The title, with share (PageTitle draws it) and then info attached to its end. An identifying
  *   picture (the ship, the character, the system's sun) goes left of it.
  * - One red button level with it (`primary`), at most one grey one beside it
  *   (`secondary`). No icons in either.
@@ -54,7 +54,6 @@ delete attributes.class
 const slot_of = async (name: string) => Astro.slots.has(name) ? (await Astro.slots.render(name)).trim() : ''
 
 const media = await slot_of('media')
-const share = await slot_of('share')
 const help = await slot_of('help')
 const count = await slot_of('count')
 const primary = await slot_of('primary')
@@ -72,7 +71,7 @@ const has_actions = Boolean(primary || secondary)
         <div class="[ page-heading__title ]">
             <PageTitle path={title_path}>
                 {title}
-                {(share || help) && <Fragment slot="marks"><Fragment set:html={share} /><Fragment set:html={help} /></Fragment>}
+                {help && <Fragment slot="marks" set:html={help} />}
             </PageTitle>
         </div>
 

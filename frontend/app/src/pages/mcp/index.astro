@@ -3,6 +3,7 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import Viewport from '@layouts/Viewport.astro'
+import PageShare from '@components/page/PageShare.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Wrapper from '@components/compositions/Wrapper.astro'
 import Grid from '@components/compositions/Grid.astro'
@@ -115,7 +116,10 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
             <img class="mcp-hero__cover" src="/images/fleets-cover.jpg" alt="" />
             <Wrapper padding_inline="var(--mcp-gutter)" padding_block="0" max_width="var(--mcp-width)" centered={true} class="[ mcp-hero__inner ]">
                 <div class="mcp-hero__pitch">
-                    <h1>{t('mcp.hero.title')}</h1>
+                    <FlexInline gap="var(--space-xs)" class="[ flex-nowrap! items-start! ]">
+                        <h1>{t('mcp.hero.title')}</h1>
+                        <PageShare />
+                    </FlexInline>
                     <p class="mcp-hero__lead">{t('mcp.hero.lead')}</p>
                     <FlexInline gap="var(--space-l)" class="[ mcp-actions ]">
                         <Button variant="primary" href="#connect" class="[ mcp-cta__button ]">{t('mcp.hero.connect')}</Button>

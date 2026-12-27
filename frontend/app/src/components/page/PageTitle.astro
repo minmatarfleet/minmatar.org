@@ -16,10 +16,11 @@ const {
 
 const current_page = path ? path : `${Astro.url.pathname}${Astro.url.search}${Astro.url.hash}`
 
-/** Share and info (PageHeading passes them): attached to the end of the title. */
-const marks = Astro.slots.has('marks') ? (await Astro.slots.render('marks')).trim() : ''
-
 import FlexInline from '@components/compositions/FlexInline.astro';
+import PageShare from '@components/page/PageShare.astro'
+
+/** The page's help (PageHeading passes it): after share, on the end of the title. */
+const marks = Astro.slots.has('marks') ? (await Astro.slots.render('marks')).trim() : ''
 ---
 
 <FlexInline class="[ page-title ][ !items-center relative ]" gap='var(--space-xs)'>
@@ -28,7 +29,7 @@ import FlexInline from '@components/compositions/FlexInline.astro';
             <slot /> :
             <a href={translatePath(current_page)}><slot /></a>
         }
-    </h1>{marks && <Fragment>&#x2060;<span class="[ page-title__marks ]" set:html={marks} /></Fragment>}{/* U+2060 joins them to the last word, so a title that wraps never leaves them alone on a line. */}
+    </h1>&#x2060;<span class:list={['[ page-title__marks ]', { 'page-title__marks--landing': is_landing }]}><PageShare /><Fragment set:html={marks} /></span>{/* U+2060 joins them to the last word, so a title that wraps never leaves them alone on a line. */}
 </FlexInline>
 
 <style lang="scss">
@@ -41,6 +42,19 @@ import FlexInline from '@components/compositions/FlexInline.astro';
         }
     }
 
+    // Inline, so the marks follow the last word. The title is a row without them.
+    :global(.page-title:has(> .page-title__marks > *)) {
+        display: block;
+
+        h1 {
+            display: inline;
+        }
+    }
+
+    .page-title__marks:not(:has(*)) {
+        display: none;
+    }
+
     .page-title__marks {
         display: inline-flex;
         align-items: center;
@@ -49,6 +63,10 @@ import FlexInline from '@components/compositions/FlexInline.astro';
         // Raised to the top of the letters.
         vertical-align: 0.9em;
         white-space: nowrap;
+    }
+
+    .page-title__marks--landing {
+        vertical-align: calc(var(--step-5) * 0.55);
     }
 
     @media (max-width: 890px) {

@@ -11,6 +11,7 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user) return login_redirect(Astro)
 
 import { get_gates, can } from '@helpers/gates'
+import { fleets_hub_tabs } from '@helpers/page_tabs'
 const gates = await get_gates(Astro)
 
 import { can_schedule_fleets } from '@helpers/fetching/fleet_scheduling'
@@ -61,20 +62,15 @@ const count_text = t(fleets.length !== 1 ? 'fleets_in_the_past_30_days_plural' :
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageWide from '@components/page/PageWide.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-import FleetsHubTabs from '@components/blocks/FleetsHubTabs.astro';
-import PageActions from '@components/page/PageActions.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import FleetHistoryList from '@components/blocks/FleetHistoryList.astro';
 import Button from '@components/blocks/Button.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import FleetHistoryGroupFilter from '@components/blocks/FleetHistoryGroupFilter.astro';
 
-import AddIcon from '@components/icons/buttons/AddIcon.astro';
 
 
 const page_title = t('fleets.history.page_title');
@@ -82,7 +78,12 @@ const page_description = t('page_finder.fleets.history.description');
 ---
 
 <Viewport title={page_title} meta_description={page_description}>
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={page_title}
+        tabs={fleets_hub_tabs(t, translatePath, can(gates, 'campaigns.view'))}
+        tabs_label={t('fleets.hub.label')}
+        active_tab="history"
         cover={{
             image: "/images/fleets-cover.jpg",
             image_990: "/images/fleets-cover.jpg",
@@ -98,26 +99,10 @@ const page_description = t('page_finder.fleets.history.description');
             page_title: page_title
         }]}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                    <small id="count-text-oob">{count_text}</small>
-                </Flexblock>
-            </FlexInline>
-            <PageActions>
-                {can_schedule &&
-                    <Button variant="primary" href={translatePath('/fleets/add/')}>
-                        <AddIcon slot="icon" />
-                        {t('schedule_fleet')}
-                    </Button>
-                }
-            </PageActions>
-        </FlexInline>
-
-        <FleetsHubTabs active="history" />        
+        <Fragment slot="primary">
+            {can_schedule && <Button variant="primary" size="sm" href={translatePath('/fleets/add/')}>{t('schedule_fleet')}</Button>}
+        </Fragment>
+        <span slot="count" id="count-text-oob">{count_text}</span>
         
         <Flexblock gap='var(--space-xl)'>
             {host_group_id !== null &&
@@ -142,5 +127,5 @@ const page_description = t('page_finder.fleets.history.description');
                 />
             }
         </Flexblock>
-	</PageWide>
+	</PageLayout>
 </Viewport>

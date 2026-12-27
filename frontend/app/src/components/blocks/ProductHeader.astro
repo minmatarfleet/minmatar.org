@@ -34,6 +34,7 @@ const views = [
     ...(has_blueprint ? [{ id: 'build', label: t('industry.product.view_build'), href: build_path }] : []),
 ]
 
+import PageShare from '@components/page/PageShare.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 
@@ -55,7 +56,10 @@ import IndustryIcon from '@components/icons/IndustryIcon.astro'
                 alt=""
             />
             <Flexblock gap="var(--space-2xs)" class="[ min-w-0 ]">
-                <h1 class="[ product-name ]">{product.name}</h1>
+                <FlexInline gap="var(--space-xs)" class="[ flex-nowrap! items-start! ]">
+                    <h1 class="[ product-name ]">{product.name}</h1>
+                    <PageShare />
+                </FlexInline>
                 <FlexInline gap="var(--space-3xs) var(--space-s)" class="[ product-meta ]">
                     <Tag
                         color={product.strategy === 'imported' ? 'fleet-red' : product.strategy === 'harvested' ? 'fleet-yellow' : 'alliance-blue'}

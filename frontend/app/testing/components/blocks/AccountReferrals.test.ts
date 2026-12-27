@@ -2,27 +2,27 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { expect, test } from "vitest";
 import AccountReferrals from "@components/blocks/AccountReferrals.astro";
 
-const links = [
-  { name: "Bookmarks", slug: "wiki_bookmarks", target: "https://example.com/bookmarks", link: "/external/wiki_bookmarks?ref=7", decription: "Guide" },
-  { name: "Faction Warfare Complexes", slug: "wiki_fw_plexing", target: "https://example.com/plexing", link: "/external/wiki_fw_plexing?ref=7", decription: "Guide" },
-];
-
-test("AccountReferrals joins clicks onto guides, most clicked first, and lists other pages", async () => {
+async function render(stats: object[]) {
   const container = await AstroContainer.create();
-  const result = await container.renderToString(AccountReferrals, {
-    props: {
-      links,
-      ref_code: "?ref=7",
-      stats: [
-        { name: "wiki_fw_plexing", title: "Faction Warfare Complexes", count: 9 },
-        { name: "fleets", title: "Fleets", count: 2, target: "/fleets/" },
-      ],
-    },
-  });
+  return new DOMParser().parseFromString(await container.renderToString(AccountReferrals, { props: { stats } }), "text/html");
+}
 
-  expect(result).toContain("?ref=7");
-  expect(result.indexOf("Faction Warfare Complexes")).toBeLessThan(result.indexOf("Bookmarks"));
-  expect(result).toContain("Fleets");
-  // Total is every click, guides and other pages.
-  expect(result).toMatch(/account-referrals__total-number[^>]*>11</);
+test("lists each page with its type and views, and the total", async () => {
+  const doc = await render([
+    { title: "AC Rifter", type: "Fit", count: 9, target: "/ships/fittings/normal/12/" },
+    { title: "Fleet", count: 2 },
+  ]);
+  const rows = [...doc.querySelectorAll('[role="listitem"]')];
+
+  expect(rows.map((row) => row.textContent!.replace(/\s+/g, " ").trim())).toEqual(["AC Rifter Fit 9 views", "Fleet 2 views"]);
+  expect(rows[0].querySelector("a")!.getAttribute("href")).toBe("/ships/fittings/normal/12/");
+  expect(rows[1].querySelector("a")).toBeNull();
+  expect(doc.querySelector(".account-referrals__total-number")!.textContent).toBe("11");
+});
+
+test("the code to copy is gone; without views it says so", async () => {
+  const doc = await render([]);
+
+  expect(doc.querySelector("button")).toBeNull();
+  expect(doc.body?.textContent ?? doc.textContent).toContain("No views yet");
 });

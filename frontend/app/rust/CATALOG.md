@@ -903,7 +903,7 @@ Search solar systems by name: staging and home systems, cyno spots, timer locati
 The layout of a page (#4006).
 
 - Import: `import PageLayout from '@components/page/PageLayout.astro'`
-- Slots: `media`, `share`, `help`, `count`, `secondary`, `primary`, `fact`, `toolbar`, `default`, `foot`
+- Slots: `media`, `help`, `count`, `secondary`, `primary`, `fact`, `toolbar`, `default`, `foot`
 - Stories (5): `frontend/app/rust/stories/page/PageLayout.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagelayout--docs: List, One thing, Form, Guide, Menu page
 
 ### PageTitle
@@ -914,6 +914,14 @@ The `<h1>` at the top of a page, linked to the page itself by default (so reload
 - Props: `is_landing?: boolean = false`, `no_link?: boolean = false`, `path?: string`
 - Slots: `default`
 - Stories (6): `frontend/app/rust/stories/page/PageTitle.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagetitle--docs: Default, No Link, Landing, Custom Path, Long Title, With Attributes
+
+### PageShare
+
+The share icon on the end of a page's title (#3979).
+
+- Import: `import PageShare from '@components/page/PageShare.astro'`
+- Props: `path?: string`
+- Stories (2): `frontend/app/rust/stories/page/PageShare.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pageshare--docs: Default, A page only you can use
 
 ### PageHeading
 

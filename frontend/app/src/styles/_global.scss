@@ -369,14 +369,6 @@ label {
     }
 }
 
-.referral-wrapper {
-    position: fixed;
-    z-index: var(--neocom-z-index);
-    /* On phones, below the top bar and its Menu button. */
-    top: calc(var(--phone-bar-height, 0px) + var(--space-2xs));
-    right: var(--space-2xs);
-}
-
 .text-step-0 {
     font-size: var(--step-0);
 }

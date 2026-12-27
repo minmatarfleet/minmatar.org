@@ -13,6 +13,7 @@
     },
     {
         "slug": "account",
+        "share": false,
         "path": "/account/",
         "publish": true,
         "description": "page_finder.account.description",
@@ -22,6 +23,7 @@
     },
     {
         "slug": "account.referral",
+        "share": false,
         "path": "/account/referrals/",
         "publish": true,
         "description": "page_finder.account.referral.description",
@@ -57,6 +59,7 @@
     },
     {
         "slug": "learning.manage",
+        "share": false,
         "alt": "icon.skills.alt",
         "path": "/learning/manage/",
         "publish": false,
@@ -76,6 +79,7 @@
     },
     {
         "slug": "creators.manage",
+        "share": false,
         "alt": "icon.intel.alt",
         "path": "/creators/manage/",
         "publish": false,
@@ -407,12 +411,14 @@
     },
     {
         "slug": "corporations.associates.bring",
+        "share": false,
         "path": "/alliance/corporations/associates/bring/",
         "description": "page_finder.corporations.associates.bring.description",
         "publish": true
     },
     {
         "slug": "corporations.applications",
+        "share": false,
         "path": "/alliance/corporations/applications/",
         "description": "page_finder.corporations.applications.description",
         "publish": true,
@@ -422,6 +428,7 @@
     },
     {
         "slug": "corporations.applications.records",
+        "share": false,
         "path": "/alliance/corporations/applications/records/",
         "description": "page_finder.corporations.applications.records.description",
         "publish": true,
@@ -431,6 +438,7 @@
     },
     {
         "slug": "corporations.applications.links",
+        "share": false,
         "path": "/alliance/corporations/applications/links/",
         "description": "page_finder.corporations.applications.links.description",
         "publish": true,
@@ -440,6 +448,7 @@
     },
     {
         "slug": "corporations.members",
+        "share": false,
         "path": "/alliance/corporations/members/",
         "description": "page_finder.corporations.members.description",
         "publish": true,
@@ -452,6 +461,7 @@
     },
     {
         "slug": "alliance.affiliation_types",
+        "share": false,
         "path": "/alliance/affiliation-types/",
         "description": "page_finder.alliance.affiliation_types.description",
         "publish": true,
@@ -465,6 +475,7 @@
     },
     {
         "slug": "corporations.members.unregistered",
+        "share": false,
         "path": "/alliance/corporations/members/unregistered/",
         "description": "page_finder.corporations.members.unregistered.description",
         "publish": true,
@@ -477,6 +488,7 @@
     },
     {
         "slug": "corporations.members.mains",
+        "share": false,
         "path": "/alliance/corporations/members/mains/",
         "description": "page_finder.corporations.members.mains.description",
         "publish": true,
@@ -628,6 +640,7 @@
     },
     {
         "slug": "posts_create",
+        "share": false,
         "alt": "icon.notepad.alt",
         "path": "/alliance/propaganda/new/editor",
         "publish": true,
@@ -642,6 +655,7 @@
     },
     {
         "slug": "propaganda.my_posts",
+        "share": false,
         "path": "/alliance/propaganda/my_posts/",
         "publish": true,
         "keywords": [
@@ -654,6 +668,7 @@
     },
     {
         "slug": "propaganda.tags",
+        "share": false,
         "path": "/alliance/propaganda/tags/",
         "publish": true,
         "description": "page_finder.propaganda.tags.description",
@@ -663,6 +678,7 @@
     },
     {
         "slug": "propaganda.trash",
+        "share": false,
         "path": "/alliance/propaganda/trash/",
         "publish": true,
         "description": "page_finder.propaganda.trash.description",
@@ -672,6 +688,7 @@
     },
     {
         "slug": "reddit_review",
+        "share": false,
         "path": "/alliance/reddit-review/",
         "publish": true,
         "description": "page_finder.reddit_review.description",
@@ -681,6 +698,7 @@
     },
     {
         "slug": "media_submit",
+        "share": false,
         "path": "/media/submit/",
         "publish": true,
         "description": "page_finder.media_submit.description",
@@ -691,6 +709,7 @@
     },
     {
         "slug": "media_submissions",
+        "share": false,
         "path": "/media/submissions/",
         "publish": true,
         "description": "page_finder.media_submissions.description",
@@ -700,6 +719,7 @@
     },
     {
         "slug": "media_approvals",
+        "share": false,
         "path": "/media/approvals/",
         "publish": true,
         "description": "page_finder.media_approvals.description",
@@ -710,6 +730,7 @@
     },
     {
         "slug": "media_setup",
+        "share": false,
         "path": "/media/setup/",
         "publish": true,
         "description": "page_finder.media_setup.description",
@@ -744,6 +765,7 @@
     },
     {
         "slug": "structures.manage",
+        "share": false,
         "path": "/structures/manage/",
         "publish": true,
         "description": "page_finder.structures.manage.description",
@@ -753,6 +775,7 @@
     },
     {
         "slug": "intel.timers.manage",
+        "share": false,
         "path": "/intel/timers/manage/",
         "publish": true,
         "description": "page_finder.intel.timers.manage.description",
@@ -762,6 +785,7 @@
     },
     {
         "slug": "fleets.npsi_sources",
+        "share": false,
         "path": "/fleets/npsi-sources/",
         "publish": true,
         "description": "page_finder.fleets.npsi_sources.description",
@@ -771,6 +795,7 @@
     },
     {
         "slug": "help_tickets",
+        "share": false,
         "path": "/alliance/help-tickets/",
         "publish": true,
         "description": "page_finder.help_tickets.description",
@@ -821,6 +846,7 @@
     },
     {
         "slug": "ships.srp.losses",
+        "share": false,
         "path": "/ships/srp/losses/",
         "publish": true,
         "description": "page_finder.ships.srp.losses.description",
@@ -850,6 +876,7 @@
     },
     {
         "slug": "ships.srp.programs",
+        "share": false,
         "path": "/ships/srp/programs/",
         "publish": true,
         "description": "page_finder.ships.srp.programs.description",
@@ -895,6 +922,7 @@
     },
     {
         "slug": "fleets.add",
+        "share": false,
         "path": "/fleets/add/",
         "publish": true,
         "description": "page_finder.fleets.add.description",
@@ -934,6 +962,7 @@
     },
     {
         "slug": "ship_orders_yours",
+        "share": false,
         "path": "/market/ship-orders/yours/",
         "publish": false,
         "description": "page_finder.ship_orders_yours.description",
@@ -1225,6 +1254,7 @@
     },
     {
         "slug": "intel.timers.add",
+        "share": false,
         "path": "/intel/timers/add/",
         "publish": true,
         "description": "page_finder.intel.timers.add.description",

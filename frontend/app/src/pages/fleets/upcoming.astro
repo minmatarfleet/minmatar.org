@@ -11,6 +11,7 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user) return login_redirect(Astro)
 
 import { get_gates, can } from '@helpers/gates'
+import { fleets_hub_tabs } from '@helpers/page_tabs'
 const gates = await get_gates(Astro)
 
 const can_add_fleets = can(gates, 'fleets.create')
@@ -73,13 +74,8 @@ const DEFAULT_COVER = '/images/fleets-cover.jpg'
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageWide from '@components/page/PageWide.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-import FleetsHubTabs from '@components/blocks/FleetsHubTabs.astro';
-import PageActions from '@components/page/PageActions.astro'
+import PageLayout from '@components/page/PageLayout.astro';
 
-import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import LazyPartial from '@components/blocks/LazyPartial.astro';
 import FleetScheduleSkeleton from '@components/blocks/FleetScheduleSkeleton.astro';
@@ -88,7 +84,6 @@ import ShowAlert from '@components/blocks/ShowAlert.astro';
 import FlashFormButton from '@components/blocks/FlashFormButton.astro'
 import UpcomingFleetsUpdater from '@components/blocks/UpcomingFleetsUpdater.astro'
 
-import AddIcon from '@components/icons/buttons/AddIcon.astro';
 
 const page_title = t('fleets.upcoming.page_title');
 ---
@@ -103,7 +98,12 @@ const page_title = t('fleets.upcoming.page_title');
         confirm_dialog: true
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={page_title}
+        tabs={fleets_hub_tabs(t, translatePath, can(gates, 'campaigns.view'))}
+        tabs_label={t('fleets.hub.label')}
+        active_tab="upcoming"
         cover={{
             video: undefined,
             video_thumb: undefined,
@@ -123,27 +123,12 @@ const page_title = t('fleets.upcoming.page_title');
             page_title: page_title
         }]}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                </Flexblock>
-            </FlexInline>
-            <PageActions>
-                {can_schedule &&
-                    <Button variant="primary" href={translatePath('/fleets/add/')}>
-                        <AddIcon slot="icon" />
-                        {t('schedule_fleet')}
-                    </Button>
-                }
-                {can_add_fleets && !fetch_audiences_error && <FlashFormButton audiences={audiences} />}
-            </PageActions>
-        </FlexInline>
-
-
-        <FleetsHubTabs active="upcoming" />
+        <Fragment slot="primary">
+            {can_schedule && <Button variant="primary" size="sm" href={translatePath('/fleets/add/')}>{t('schedule_fleet')}</Button>}
+        </Fragment>
+        <Fragment slot="secondary">
+            {can_add_fleets && !fetch_audiences_error && <FlashFormButton audiences={audiences} size="sm" />}
+        </Fragment>
 
         {user &&
             <LazyPartial url={translatePath('/partials/main_esi_banner_component/')} swap="outerHTML" indicator={false} />
@@ -158,5 +143,5 @@ const page_title = t('fleets.upcoming.page_title');
                 <FleetScheduleSkeleton />
             </LazyPartial>
         </UpcomingFleetsUpdater>
-	</PageWide>
+	</PageLayout>
 </Viewport>

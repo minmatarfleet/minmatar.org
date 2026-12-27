@@ -242,8 +242,13 @@ the monthly reports keep their own. Pages still on `PageWide` or `PageDefault` a
 Where everything goes, as `PageLayout` props and slots:
 
 - **Title**, with an identifying picture before it when the page is about one thing (`media`: the ship, the character, the
-  system's sun), then share (`share`) and the page's help as a `?` (`help`, a `PageHelp`; `ButtonOrdersLearnMore` and
+  system's sun), then share and the page's help as a `?` (`help`, a `PageHelp`; `ButtonOrdersLearnMore` and
   `ButtonSRPLearnMore` take `help={true}`) attached to its end. No "Learn more" button.
+- **Share** is drawn by `PageTitle` on every page people can share, so pages add no share or copy link button of their own;
+  a page with its own `<h1>` puts a `PageShare` beside it. `src/helpers/share_pages.ts` says which pages those are and what a
+  visit through a shared link is recorded as: a page in `sitemap.json` has the icon unless it says `"share": false` (pages
+  only you can use, and forms), and a page about one thing (a fit, a fleet) needs an entry in `ITEM_PAGES`, a
+  `referrals.kind.*` label and, for its name in Account > Referrals, a kind in `backend/referrals/pages.py`.
 - **One main action**, red and level with the title (`primary`, a `Button variant="primary"`), hidden when the pilot can't
   do it, with at most one grey button beside it (`secondary`). No icons in either.
 - **Only sibling pages are tabs** (`tabs`), defined once per group in `src/helpers/page_tabs.ts` so every page of the group

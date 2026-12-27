@@ -34,22 +34,32 @@ const tabs = [
     { id: 'wormholes', label: t('universe.tab.wormholes'), meta: t('universe.soon') },
 ]
 
+// Add a structure belongs to Locations. Tabs inside a tab send the same event, so only this page's tabs count.
+const on_locations = `{
+    tabs: ${JSON.stringify(tabs.map(({ id }) => id))},
+    shown: true,
+    init() { this.follow(window.location.hash.slice(1)) },
+    follow(tab) { if (this.tabs.includes(tab)) this.shown = tab === 'locations' },
+}`
+
 const page_title = t('universe.page_title')
 
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
-import PageTitle from '@components/page/PageTitle.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
+import Button from '@components/blocks/Button.astro'
+import StructureAddDialog from '@components/blocks/structures/StructureAddDialog.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro'
 ---
 
 <Viewport title={page_title} meta_description={t('universe.description')} components={{ modal: true, confirm_dialog: true }}>
-    <PageDefault
+    <PageLayout
+        layout="list"
+        title={page_title}
         cover={{
             image: '/images/intel-cover.jpg',
             image_990: '/images/intel-cover.jpg',
@@ -57,10 +67,13 @@ import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro
             overlay: true,
         }}
     >
-        <Flexblock slot="header" gap="var(--space-2xs)">
-            <PageTitle>{page_title}</PageTitle>
-            <small>{t('universe.lead')}</small>
-        </Flexblock>
+        <Fragment slot="primary">
+            {show_structures &&
+                <div x-data={on_locations} x-show="shown" x-on:section-tabs:change.window="follow($event.detail.tab)">
+                    <StructureAddDialog />
+                </div>
+            }
+        </Fragment>
 
         <SectionTabs aria_label={t('universe.tabs_label')} id_prefix="universe" tabs={tabs}>
             <SectionTabPanel id="locations" id_prefix="universe" is_default={true}>
@@ -107,5 +120,9 @@ import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro
                 </ComponentBlock>
             </SectionTabPanel>
         </SectionTabs>
-    </PageDefault>
+
+        <Fragment slot="foot">
+            {can(gates, 'structures.locations.manage') && <Button size="sm" color="transparent" href={translatePath('/structures/manage/')}>{t('structures.manage')}</Button>}
+        </Fragment>
+    </PageLayout>
 </Viewport>
