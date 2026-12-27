@@ -53,7 +53,7 @@ export const RUST_LIBRARY = {
         'blocks/sde/SolarSystemSearch',
     ],
     'Page': [
-        'page/PageLayout', 'page/PageTitle', 'page/PageHeading', 'page/PageBar', 'page/PageFormButton', 'page/PageHelp', 'page/PageFoot', 'blocks/Hero',
+        'page/PageLayout', 'page/PageTitle', 'page/PageShare', 'page/PageHeading', 'page/PageBar', 'page/PageFormButton', 'page/PageHelp', 'page/PageFoot', 'blocks/Hero',
         'page/PageActions', 'page/PageBreadcrumbs',
         'layout/TextBox', 'layout/Context',
     ],

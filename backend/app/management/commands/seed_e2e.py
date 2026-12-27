@@ -97,6 +97,7 @@ from ._build_planner import seed_build_planner, seed_own, seed_refiners
 from ._ship_hauling import seed_ship_hauling
 from ._ship_orders import seed_ship_orders
 from ._sourcing import seed_sourcing
+from ._battle_reports import seed_battle_reports
 from ._buyback import seed_buyback
 from ._admin_leader import (
     seed_admin_leader,
@@ -360,6 +361,7 @@ class Command(BaseCommand):
         joiner = seed_corporation_applying(
             EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
         )
+        seed_battle_reports(admin, member)
         seed_quiz_links()
         leader = seed_admin_leader(corp, TRIBE_ID)
         seed_assistant_requests(member)

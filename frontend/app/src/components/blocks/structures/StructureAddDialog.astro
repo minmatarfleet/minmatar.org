@@ -6,13 +6,16 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+/** Any attribute goes on the button. */
+const attributes = Astro.props
+
 const URL = translatePath('/partials/structures_add_component/')
 
 import DialogButton from '@components/blocks/DialogButton.astro'
 import StructureAddSteps from '@components/blocks/structures/StructureAddSteps.astro'
 ---
 
-<DialogButton size="sm" color="fleet-red" max_width="52rem" id="structure-add-button">
+<DialogButton size="sm" variant="primary" max_width="52rem" id="structure-add-button" {...attributes}>
     {t('structures.add.title')}
 
     <form

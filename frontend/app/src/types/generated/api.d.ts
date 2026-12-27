@@ -35895,8 +35895,15 @@ export interface components {
             /** Pilots */
             pilots: number;
         };
-        /** LinkStats */
+        /**
+         * LinkStats
+         * @description One page's views. ``name`` is the page as it was recorded: its address,
+         *     or a short name the website knows. It is empty when the pilot can't open
+         *     the page any more, since the address of a campaign can say its name.
+         */
         LinkStats: {
+            /** Kind */
+            kind?: string | null;
             /** Name */
             name: string;
             /**
@@ -35904,6 +35911,8 @@ export interface components {
              * @default 0
              */
             referrals?: number;
+            /** Title */
+            title?: string | null;
             /**
              * User Id
              * @default 0

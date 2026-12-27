@@ -3,14 +3,15 @@ import { i18n } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
 
 import type { BattleReport } from '@dtypes/api.minmatar.org'
+import { query_string } from '@helpers/string'
 import { format_isk } from '@helpers/numbers'
 import { eve_clock } from '@helpers/fleet_fights'
 import { get_ships_type } from '@helpers/sde/ships'
 import { is_fighter_group, report_title, side_color, side_letter } from '@helpers/brs'
 import { eve_day_short } from '@helpers/date'
 
+import PageFoot from '@components/page/PageFoot.astro'
 import Button from '@components/blocks/Button.astro'
-import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ExternalLink from '@components/blocks/ExternalLink.astro'
@@ -19,7 +20,6 @@ import FilterChip from '@components/blocks/FilterChip.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import BrsPilots from '@components/blocks/brs/BrsPilots.astro'
 import BrsShips from '@components/blocks/brs/BrsShips.astro'
 import BrsComposition from '@components/blocks/brs/BrsComposition.astro'
@@ -27,10 +27,8 @@ import BrsTimeline from '@components/blocks/brs/BrsTimeline.astro'
 import BrsEditDialog from '@components/blocks/brs/BrsEditDialog.astro'
 
 /**
- * A battle report at /brs/<slug>, laid out like br.evetools: "Battle in
- * {place}" with the fight's facts (where, when, how long, ISK destroyed,
- * pilots) and links to the same fight on br.evetools and zKillboard,
- * then the tabs: Involved, Summary, Timeline, Damage and Composition.
+ * A battle report at /brs/<slug>, laid out like br.evetools: the fight's
+ * facts (where, when, how long, ISK destroyed, pilots), then the tabs: Involved, Summary, Timeline, Damage and Composition.
  * Every tab starts with the same block per team (its pilot count, stats
  * and groups, BrsSideColumn), side by side in equal columns, then the
  * view's rows; with more than two teams the A B C… picker chooses which.
@@ -39,7 +37,9 @@ import BrsEditDialog from '@components/blocks/brs/BrsEditDialog.astro'
  * the next team with « » (saved at once), rebuilds and deletes it,
  * through brs_report_component, which re-renders this block. While the
  * report builds the block polls the same partial, and Edit, Rebuild and
- * the moves are hidden so a poll never drops an open dialog.
+ * the moves are hidden so a poll never drops an open dialog. Those tools and
+ * the links to br.evetools and zKillboard are at the foot. The title is the
+ * page's: an edit or a finished build that changes it reloads the page.
  */
 interface Props {
     report:             BattleReport;
@@ -49,10 +49,10 @@ interface Props {
 const { report } = Astro.props
 
 const ROOT_ID = 'brs-report'
-const PARTIAL_URL = `${translatePath('/partials/brs_report_component')}?slug=${encodeURIComponent(report.slug)}`
-const page_url = new URL(translatePath(`/brs/${report.slug}`), Astro.url).toString()
 
 const title = report_title(report, t('brs.untitled'), t('brs.report'), t('brs.multiple_locations'))
+// The partial reloads the page when the title it shows is no longer the report's.
+const PARTIAL_URL = `${translatePath('/partials/brs_report_component')}?${query_string({ slug: report.slug, shown: title })}`
 const pending = report.status === 'pending'
 const has_mails = report.killmails.length > 0
 const may_move = report.can_manage && !pending && report.sides.length > 1
@@ -100,7 +100,6 @@ const tabs = [
 >
     <Flexblock gap="var(--space-l)">
         <header class="[ brs-report__header ]">
-            <h2>{title}</h2>
             {facts.length > 0 &&
                 <dl class="[ brs-report__facts ]">
                     {facts.map(fact => (
@@ -112,33 +111,7 @@ const tabs = [
                 </dl>
             }
             {report.description && <p class="[ brs-report__description ]">{report.description}</p>}
-            <FlexInline gap="var(--space-xs)" class="[ brs-report__actions ]">
-                {(report.brtools_url || report.zkill_url) &&
-                    <nav class="[ brs-report__exits ]" aria-label={t('brs.elsewhere')}>
-                        {report.brtools_url && <ExternalLink href={report.brtools_url}>{t('brs.on_brtools')} ↗</ExternalLink>}
-                        {report.zkill_url && <ExternalLink href={report.zkill_url}>{t('brs.on_zkill')} ↗</ExternalLink>}
-                    </nav>
-                }
-                {report.visibility === 'members' && <span class="[ brs-report__tag ]">{t('brs.members_only')}</span>}
-                <ClipboardButton id="brs-link" text={t('brs.copy_link')} narrow={true}>{page_url}</ClipboardButton>
-                {report.can_manage && !pending && <BrsEditDialog report={report} action_url={PARTIAL_URL} target={ROOT_ID} />}
-                {report.can_manage && !pending &&
-                    <Button size="sm" color="transparent" narrow={true} hx-post={`${PARTIAL_URL}&action=rebuild`} hx-target={`#${ROOT_ID}`} hx-swap="outerHTML">
-                        {t('brs.rebuild')}
-                    </Button>
-                }
-                {report.can_manage &&
-                    <DestructiveConfirm
-                        action_label={t('brs.delete')}
-                        target={title}
-                        consequence={t('brs.delete_text')}
-                        narrow={true}
-                        outline={true}
-                        hx-post={`${PARTIAL_URL}&action=delete`}
-                        hx-target={`#${ROOT_ID}`}
-                    />
-                }
-            </FlexInline>
+            {report.visibility === 'members' && <span class="[ brs-report__tag ]">{t('brs.members_only')}</span>}
         </header>
 
         {pending && has_mails && <p class="[ brs-report__notice ]" role="status">{t('brs.rebuilding')}</p>}
@@ -186,37 +159,44 @@ const tabs = [
                         </SectionTabPanel>
                     </SectionTabs>
         }
+
+        <PageFoot label={t('page_foot.more')} label_hidden={true}>
+            {report.can_manage && !pending && <BrsEditDialog report={report} action_url={PARTIAL_URL} target={ROOT_ID} />}
+            {report.can_manage && !pending &&
+                <Button size="sm" color="transparent" narrow={true} hx-post={`${PARTIAL_URL}&action=rebuild`} hx-target={`#${ROOT_ID}`} hx-swap="outerHTML">
+                    {t('brs.rebuild')}
+                </Button>
+            }
+            {report.can_manage &&
+                <DestructiveConfirm
+                    action_label={t('brs.delete')}
+                    target={title}
+                    consequence={t('brs.delete_text')}
+                    narrow={true}
+                    outline={true}
+                    hx-post={`${PARTIAL_URL}&action=delete`}
+                    hx-target={`#${ROOT_ID}`}
+                />
+            }
+            {report.brtools_url && <ExternalLink href={report.brtools_url}>{t('brs.on_brtools')} ↗</ExternalLink>}
+            {report.zkill_url && <ExternalLink href={report.zkill_url}>{t('brs.on_zkill')} ↗</ExternalLink>}
+        </PageFoot>
     </Flexblock>
 </article>
 
 <style lang="scss">
-    // Title and actions share the first row; the facts and description
-    // take the full width under them. Narrow screens stack everything.
     .brs-report__header {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas:
-            "title actions"
-            "facts facts"
-            "description description";
-        align-items: start;
-        gap: var(--space-s) var(--space-l);
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-s);
 
-        h2 {
-            grid-area: title;
-            margin: 0;
-            font-size: var(--step-4);
-            line-height: 1;
-        }
-
-        @media (max-width: 60rem) {
-            grid-template-columns: minmax(0, 1fr);
-            grid-template-areas: "title" "facts" "description" "actions";
+        &:not(:has(*)) {
+            display: none;
         }
     }
 
     .brs-report__facts {
-        grid-area: facts;
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-s) var(--space-xl);
@@ -237,33 +217,8 @@ const tabs = [
     }
 
     .brs-report__description {
-        grid-area: description;
         margin: 0;
         max-width: 70ch;
-    }
-
-    .brs-report__actions {
-        grid-area: actions;
-        align-items: center;
-    }
-
-    .brs-report__exits {
-        display: flex;
-        gap: var(--space-s);
-        margin-inline-end: var(--space-2xs);
-        font-size: var(--step--2);
-
-        a {
-            color: var(--faded);
-            text-decoration: none;
-            white-space: nowrap;
-
-            @media (hover: hover) {
-                &:hover {
-                    color: var(--fleet-yellow);
-                }
-            }
-        }
     }
 
     .brs-report__tag {

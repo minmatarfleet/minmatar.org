@@ -449,6 +449,8 @@ export interface PageFinderUI {
     publish:        boolean;
     /** `false` keeps a path that only redirects out of sitemap.xml. */
     sitemap?:       boolean;
+    /** `false` for a page only you can use, or a management page: no share icon beside its title. */
+    share?:         boolean;
     permissions?:   Permissions;
 }
 
@@ -916,10 +918,11 @@ export interface Posts {
     chunk:      PostListUI[];
 }
 
+/** A page on Account > Referrals. */
 export interface ReferralLinkStatsUI {
-    /** The referral page key (an external-referrals.json name or a sitemap slug). */
-    name?:      string;
     title:      string;
+    /** What it is ("Fit"); left out when the title already is that. */
+    type?:      string;
     count:      number;
     target?:    string;
 }

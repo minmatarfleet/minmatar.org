@@ -1,10 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { lang, t } = i18n(Astro.url)
-
-import { get_request_user } from '@helpers/request_user'
-
-const { user } = get_request_user(Astro)
+const { t } = i18n(Astro.url)
 
 import type { PageCoverOptions, PageVideoOptions } from '@dtypes/layout_components'
 
@@ -24,23 +20,14 @@ const {
     ...attributes
 } = Astro.props;
 
-import { is_referral_url } from '@helpers/fetching/referrals'
-const is_referral_page = user ? is_referral_url(Astro.url.pathname, lang) : false
-
 import PageCover from '@components/page/partials/PageCover.astro';
 import FluidFixed from '@components/compositions/FluidFixed.astro';
 import Wrapper from '@components/compositions/Wrapper.astro';
 
 import VideoWidget from '@components/blocks/VideoWidget.astro';
-import ReferralLink from '@components/blocks/ReferralLink.astro';
 ---
 
 <main id="content" {...attributes}>
-    {is_referral_page && user &&
-        <div class="[ referral-wrapper ]">
-            <ReferralLink user_id={user.user_id} position='left' />
-        </div>
-    }
 
     {cover && <PageCover {...cover} /> }
 

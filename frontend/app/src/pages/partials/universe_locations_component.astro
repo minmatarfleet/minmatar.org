@@ -5,14 +5,11 @@ const { t, lang, translatePath } = i18n(Astro.url)
 
 import type { StructureLocationList } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
-import { get_gates, can } from '@helpers/gates'
 import { get_structure_locations } from '@helpers/api.minmatar.org/structure_locations'
 import { get_item_icon } from '@helpers/eve_image'
 import { in_view, has_rig_group, parse_rig_groups, parse_structure_view, rig_groups_of, RIG_GROUP_SECTIONS, STRUCTURE_VIEWS, type StructureView } from '@helpers/structure_locations'
 
 const { auth_token } = get_request_user(Astro)
-const gates = await get_gates(Astro)
-const can_manage = can(gates, 'structures.locations.manage')
 
 const view = parse_structure_view(Astro.url.searchParams.get('view'))
 const picked_rigs = parse_rig_groups(Astro.url.searchParams.getAll('rigs'))
@@ -54,7 +51,6 @@ import Input from '@components/blocks/Input.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import StructureCard from '@components/blocks/structures/StructureCard.astro'
-import StructureAddDialog from '@components/blocks/structures/StructureAddDialog.astro'
 ---
 
 <Flexblock gap="var(--space-l)" class="[ universe-locations ]">
@@ -103,12 +99,6 @@ import StructureAddDialog from '@components/blocks/structures/StructureAddDialog
                         ))}
                     </ChipGroup>
                 </nav>
-                {(can_manage || list?.can_add) &&
-                    <div class="[ structures-controls__acts ]">
-                        {can_manage && <Button size="sm" color="transparent" href={translatePath('/structures/manage/')}>{t('structures.manage')}</Button>}
-                        {list?.can_add && <StructureAddDialog />}
-                    </div>
-                }
             </div>
             {picked_rigs.length > 0 &&
                 <ul class="[ structures-picked ]" aria-label={t('structures.rigs.label')}>
@@ -187,13 +177,6 @@ import StructureAddDialog from '@components/blocks/structures/StructureAddDialog
         align-items: center;
         justify-content: space-between;
         gap: var(--space-s);
-    }
-
-    .structures-controls__acts {
-        display: flex;
-        align-items: center;
-        gap: var(--space-s);
-        margin-inline-start: auto;
     }
 
     .structures-controls {

@@ -1,6 +1,6 @@
 ---
 import { i18n, dynamic_key, t_key } from '@helpers/i18n'
-const { lang, t, translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import { is_prod_mode } from '@helpers/env'
 
@@ -14,7 +14,6 @@ const gates = await get_gates(Astro)
 import type { PageFinderUI } from '@dtypes/layout_components'
 import sitemap from '@json/sitemap.json'
 
-import { is_referral_url } from '@helpers/fetching/referrals'
 
 interface Props {
     [propName: string]: any;
@@ -53,13 +52,11 @@ const filter_pages = pages.map( (page) => {
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
-import FluidFixed from '@components/compositions/FluidFixed.astro';
 import FixedFluid from '@components/compositions/FixedFluid.astro'
 
 import Dialog from '@components/blocks/Dialog.astro';
 import Kbd from '@components/blocks/Kbd.astro';
 import Input from '@components/blocks/Input.astro';
-import ReferralLink from '@components/blocks/ReferralLink.astro';
 
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 ---
@@ -174,26 +171,18 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
                                             <img loading="lazy" src={page.icon} height="48" width="48" alt={t(dynamic_key(page.alt)) ?? page.alt} />
                                         }
                                     </picture>
-                                    <FluidFixed width='32px' class="[ items-center grow ]">
-                                        <Flexblock gap='0' class="[ items-start ]">
-                                            <span class="[ truncate ]">
-                                                {t(t_key('', page.slug, '.page_title')) ?? page.slug}
-                                                <div class="[ visually-hidden ]">{page.keywords && page.keywords.join(' ')}</div>
-                                            </span>
-                                            {page?.description &&
-                                                <small>{t(dynamic_key(page.description)) ?? page.description}</small>
-                                            }
-                                            {page.path && page.path !== '/' &&
-                                                <small><code class="[ p-0 ]">{page.path}</code></small>
-                                            }
-                                        </Flexblock>
-                                        
-                                        {user && is_referral_url(page.path, lang) &&
-                                            <div>
-                                                <ReferralLink id={`referral-link-${page.slug.replaceAll('.', '-')}`} user_id={user.user_id} pathname={page.path} position='left' />
-                                            </div>
+                                    <Flexblock gap='0' class="[ items-start ]">
+                                        <span class="[ truncate ]">
+                                            {t(t_key('', page.slug, '.page_title')) ?? page.slug}
+                                            <div class="[ visually-hidden ]">{page.keywords && page.keywords.join(' ')}</div>
+                                        </span>
+                                        {page?.description &&
+                                            <small>{t(dynamic_key(page.description)) ?? page.description}</small>
                                         }
-                                    </FluidFixed>
+                                        {page.path && page.path !== '/' &&
+                                            <small><code class="[ p-0 ]">{page.path}</code></small>
+                                        }
+                                    </Flexblock>
                                 </FixedFluid>
                             </a>
                         )}

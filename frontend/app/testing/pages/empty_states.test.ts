@@ -197,9 +197,9 @@ describe('nothing on the page', () => {
             expect(empty(await render(component, path), 'lens')).toContain('No combat logs yet.')
     })
 
-    test('My battle reports: New report stays the only button', async () => {
-        const html = await render(BattleReportsPage, '/brs/?mine=1')
-        expect(empty(html, 'camera')).toContain('You have no reports yet.')
+    test('Battle reports: Create report stays the only button', async () => {
+        const html = await render(BattleReportsPage, '/brs/')
+        expect(empty(html, 'camera')).toContain('No battle reports yet')
         expect(html.split('href="/brs/new/"').length - 1).toBe(1)
     })
 

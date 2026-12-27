@@ -4,9 +4,10 @@ import hmac
 
 from typing import List
 from ninja import Router
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.db.models import Count
 from django.shortcuts import redirect
 
 from app.client_ip import client_ip as client_ip_of
@@ -14,11 +15,16 @@ from app.errors import ErrorResponse
 from app.links import site_url
 from authentication import AuthBearer
 
-from .models import ReferralClick
+from .models import PAGE_MAX_LENGTH, ReferralClick
+from .pages import describe
 
 router = Router(tags=["Referral Links"])
 
 log = logging.getLogger(__name__)
+
+
+# How many pages /stats names; the rest are counted together.
+MAX_LISTED_PAGES = 100
 
 
 class LinkInfo(BaseModel):
@@ -28,13 +34,21 @@ class LinkInfo(BaseModel):
 
 
 class LinkStats(BaseModel):
+    """One page's views. ``name`` is the page as it was recorded: its address,
+    or a short name the website knows. It is empty when the pilot can't open
+    the page any more, since the address of a campaign can say its name."""
+
     name: str
     user_id: int = 0
     referrals: int = 0
+    # Such as "fit" or "fleet"; null for a page the website names itself;
+    # "more" for the pages past the most viewed, counted together.
+    kind: str | None = None
+    title: str | None = None
 
 
 class ReferralRecord(BaseModel):
-    page: str
+    page: str = Field(max_length=PAGE_MAX_LENGTH)
     user_id: int
     client_ip: str
 
@@ -186,17 +200,27 @@ def get_user_links(request) -> List[LinkInfo]:
     auth=AuthBearer(),
 )
 def get_link_stats(request) -> List[LinkStats]:
-    stats_map = {}
-
-    for referral in ReferralClick.objects.filter(user_id=request.user.id):
-        if referral.page not in stats_map:
-            stats_map[referral.page] = LinkStats(
-                name=referral.page, referrals=0
-            )
-        stats_map[referral.page].referrals += 1
-
+    counts = list(
+        ReferralClick.objects.filter(user_id=request.user.id)
+        .values_list("page")
+        .annotate(views=Count("id"))
+        .order_by("-views", "page")
+    )
+    views = dict(counts[:MAX_LISTED_PAGES])
+    more = sum(count for _, count in counts[MAX_LISTED_PAGES:])
+    described = describe(request, views)
     stats = []
-    for stat in stats_map.values():
-        stats.append(stat)
-
+    for page, count in views.items():
+        shared = described[page]
+        hidden = shared.kind is not None and shared.name is None
+        stats.append(
+            LinkStats(
+                name="" if hidden else page,
+                referrals=count,
+                kind=shared.kind,
+                title=shared.name or None,
+            )
+        )
+    if more:
+        stats.append(LinkStats(name="", referrals=more, kind="more"))
     return stats

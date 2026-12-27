@@ -3,10 +3,11 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_gates, can } from '@helpers/gates'
+import { fleets_hub_tabs } from '@helpers/page_tabs'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 
 /**
- * The Fleets hub tabs. Each is its own URL (/fleets/upcoming/,
+ * The Fleets hub tabs, on the pages that aren't on PageLayout yet. Each is its own URL (/fleets/upcoming/,
  * /fleets/history/, /campaigns/, /brs/), so the tabs are links and old links
  * keep working. Campaigns only shows to pilots with the campaigns.view gate.
  */
@@ -16,16 +17,7 @@ interface Props {
 
 const { active } = Astro.props
 
-const can_view_campaigns = can(await get_gates(Astro), 'campaigns.view')
-
-const tabs = [
-    { id: 'upcoming', label: t('fleets.hub.upcoming'), href: translatePath('/fleets/upcoming/') },
-    { id: 'history', label: t('fleets.hub.history'), href: translatePath('/fleets/history/') },
-    ...(can_view_campaigns ?
-        [{ id: 'campaigns', label: t('fleets.hub.campaigns'), href: translatePath('/campaigns/') }] :
-        []),
-    { id: 'brs', label: t('brs'), href: translatePath('/brs/') },
-]
+const tabs = fleets_hub_tabs(t, translatePath, can(await get_gates(Astro), 'campaigns.view'))
 ---
 
 <SectionTabs tabs={tabs} aria_label={t('fleets.hub.label')} id_prefix="fleets-hub" active_tab={active} />
