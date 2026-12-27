@@ -149,9 +149,9 @@ export const letting_them_go: ChronicleChapterSource = {
                     type: 'pieces',
                     label: 'How the alliance told it',
                     items: [
-                        { title: 'The Cope: BIGAB/SEDIT/BUSA evict FL33T from Vard', post_id: 195, post_slug: 'eve-online-–-the-cope-–-bigab/sedit/busa-evict-fl33t-from-vard', kind: 'The Cope' },
-                        { title: 'The Cope: FL33T Fortizar destroyed in Vard', post_id: 196, post_slug: 'eve-online-–-the-cope-–-fl33t-fortizar-destroyed-in-vard', kind: 'The Cope' },
-                        { title: 'The Tourism Bureau recommends Vard for a relaxing vacation away from nullsec', post_id: 171, post_slug: 'the-minmatar-republic-tourism-bureau-recommends-vard-for-a-relaxing-vacation-away-from-nullsec!', kind: 'Poster' },
+                        { title: 'The Cope: BIGAB/SEDIT/BUSA evict FL33T from Vard', post_id: 195, post_slug: 'eve-online-–-the-cope-–-bigab/sedit/busa-evict-fl33t-from-vard', kind: 'The Cope', picture: '/images/rat-chronicle/pieces/195.webp', wide: true },
+                        { title: 'The Cope: FL33T Fortizar destroyed in Vard', post_id: 196, post_slug: 'eve-online-–-the-cope-–-fl33t-fortizar-destroyed-in-vard', kind: 'The Cope', picture: '/images/rat-chronicle/pieces/196.webp', wide: true },
+                        { title: 'The Tourism Bureau recommends Vard for a relaxing vacation away from nullsec', post_id: 171, post_slug: 'the-minmatar-republic-tourism-bureau-recommends-vard-for-a-relaxing-vacation-away-from-nullsec!', kind: 'Poster', picture: '/images/rat-chronicle/pieces/171.webp' },
                     ],
                 },
                 {

@@ -33,7 +33,6 @@ const summaries = settings ? buyback_summaries(settings, t) : null
 const partial_url = (values: Record<string, string>) => translatePath(`/partials/buyback_settings_component/?${query_string(values)}`)
 
 import AdminPage from '@components/blocks/admin/AdminPage.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
 import BuybackRates from '@components/blocks/market_settings/BuybackRates.astro'
 import SettingsSection from '@components/blocks/manage/SettingsSection.astro'
 import ManageSwitch from '@components/blocks/manage/ManageSwitch.astro'
@@ -49,10 +48,11 @@ const page_title = t('buyback.settings.page_title')
     {fetching_error !== false || !settings || !summaries
         ? <p class="[ manage-warn ]" role="alert">{fetching_error ? fetching_error.message : t('manage.kit.confirm_failed')}</p>
         : (
-            <Flexblock gap="var(--space-s)">
+            <div class="[ buyback-settings ]">
                 <BuybackRates settings={settings} url={partial_url({ part: 'rates' })} />
                 <SettingsSection id="bb-items" title={t('manage.buyback.section_items')} summary={summaries.items} url={partial_url({ part: 'items' })} load="open" />
-                <SettingsSection id="bb-location" title={t('manage.buyback.section_location')} summary={summaries.location} url={partial_url({ part: 'location' })} load="open" />
+                <SettingsSection id="bb-stations" title={t('manage.buyback.section_stations')} summary={summaries.stations} url={partial_url({ part: 'stations' })} load="open" />
+                <SettingsSection id="bb-coordinators" title={t('manage.buyback.section_coordinators')} summary={summaries.coordinators} url={partial_url({ part: 'coordinators' })} load="open" />
                 <SettingsSection id="bb-open" title={t('manage.buyback.section_open')} summary={summaries.open}>
                     <ManageSwitch
                         slot="switch"
@@ -65,7 +65,56 @@ const page_title = t('buyback.settings.page_title')
                         hx-swap="none"
                     />
                 </SettingsSection>
-            </Flexblock>
+            </div>
         )
     }
 </AdminPage>
+
+<style lang="scss">
+    // One list with the rates above it: each section is a row with its value
+    // at the end, and opens in place.
+    .buyback-settings :global(.manage-section) {
+        padding: 0;
+        border-width: 0 0 1px;
+    }
+
+    // The whole row opens it, with the arrow at the very end.
+    .buyback-settings :global(.manage-section button[aria-expanded]:has(.manage-section__head)) {
+        display: block;
+        width: 100%;
+    }
+
+    .buyback-settings :global(.manage-section button[aria-expanded] > .fluid-fixed) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 20px;
+    }
+
+    .buyback-settings :global(.manage-section__head) {
+        flex: 1 1 auto;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 3.5rem;
+    }
+
+    .buyback-settings :global(.manage-section__title) {
+        font-family: inherit;
+        font-size: inherit;
+        font-weight: 600;
+        text-transform: none;
+    }
+
+    .buyback-settings :global(.manage-section__body) {
+        padding-block: 0 var(--space-m);
+    }
+
+    .buyback-settings :global(.manage-section.is-static .manage-section__switch) {
+        inset-block: 0;
+        inset-inline-end: 0;
+        display: flex;
+        align-items: center;
+    }
+
+    .buyback-settings :global(.manage-section.is-static .manage-section__head) {
+        padding-inline-end: var(--space-2xl);
+    }
+</style>

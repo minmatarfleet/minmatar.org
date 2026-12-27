@@ -18,6 +18,8 @@
         { "path": "/ships/srp/queue/", "expect": { "member": 200, "admin": 200 }, "phone": "member" },
         { "path": "/ships/", "expect": { "anonymous": 200, "member": 200 } },
         { "path": "/guides/", "expect": { "anonymous": 200, "member": 200 } },
+        { "path": "/alliance/story/", "expect": { "anonymous": 200, "member": 200 }, "phone": "anonymous" },
+        { "path": "/alliance/story/the-waifu-wars/", "expect": { "anonymous": 200, "member": 200 }, "phone": "member" },
         { "path": "/learning/", "expect": { "anonymous": 200, "outsider": 200, "member": 200 } },
         { "path": "/learning/?q=thrasher", "expect": { "anonymous": 200, "member": 200 } },
         { "path": "/learning/fleet-roles/", "expect": { "anonymous": 200, "member": 200 } },

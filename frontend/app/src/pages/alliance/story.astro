@@ -1,5 +1,159 @@
 ---
-import { defaultChronicleChapterId } from '@/data/rat-chronicle';
+import * as page from '@markdown/story.md'
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
 
-return Astro.redirect(`/alliance/story/${defaultChronicleChapterId}/`)
+import { get_chronicle_eras_with_chapters, ratChronicleChapters } from '@/data/rat-chronicle'
+import { get_my_page_progress } from '@helpers/api.minmatar.org/page_progress'
+import { LOCAL_STORE_KEY } from '@helpers/pageProgress/localStore'
+import { get_request_user } from '@helpers/request_user'
+import { STORY_PAGE_KEY, furthest_step, story_parts_read, story_progress, story_steps } from '@helpers/story_reading'
+
+const { auth_token, user } = get_request_user(Astro)
+
+const page_title = page.frontmatter.title
+const eras = get_chronicle_eras_with_chapters()
+
+const steps = story_steps()
+const { version } = story_progress(page_title)
+// Without their progress a pilot can still start reading.
+const pages = auth_token
+    ? await get_my_page_progress(auth_token, STORY_PAGE_KEY).catch((error) => {
+        console.error('our story: could not read the pilot\'s progress', error)
+        return []
+    })
+    : []
+const next = furthest_step(steps, story_parts_read(pages, version))?.next ?? null
+
+const chapter_path = (id: string) => translatePath(`/alliance/story/${id}/`)
+const label_of = (number: number) => t('alliance.story.continue').replace('~NUMBER', String(number))
+
+// A visitor's progress is only in their browser, so there the button works it out itself.
+const step_choices = auth_token ? [] : steps.map(({ part, next }) => ({
+    part,
+    ...(next && { path: chapter_path(next.id), label: label_of(next.number) }),
+}))
+
+import Viewport from '@layouts/Viewport.astro'
+
+import Button from '@components/blocks/Button.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import StoryEra from '@components/blocks/story/StoryEra.astro'
 ---
+
+<Viewport title={page_title} meta_description={page.frontmatter.excerpt}>
+    <main id="content" class="[ story-front ]">
+        <header class="[ story-front__hero ]">
+            <img class="[ story-front__picture ]" src="/images/rat-chronicle/front.webp" alt="" width="1200" height="650" />
+            <div class="[ story-front__words ]">
+                <PageHeading title={page_title}>
+                    <Button
+                        slot="primary"
+                        variant="primary"
+                        size="sm"
+                        href={next ? chapter_path(next.id) : chapter_path(ratChronicleChapters[0].id)}
+                        x-data={`{
+                            label: ${JSON.stringify(next ? label_of(next.number) : t('alliance.story.start_reading'))},
+                            init() {
+                                const steps = ${JSON.stringify(step_choices)}
+                                if (!steps.length) return
+                                try {
+                                    const kept = JSON.parse(localStorage.getItem('${LOCAL_STORE_KEY}') ?? '{}')['${STORY_PAGE_KEY}']
+                                    if (kept?.version !== '${version}') return
+                                    const step = steps.filter(({ part }) => kept.read_sections.includes(part)).at(-1)
+                                    if (!step?.path) return
+                                    this.label = step.label
+                                    this.$root.href = step.path
+                                } catch {}
+                            },
+                        }`}
+                    >
+                        <span x-text="label">{next ? label_of(next.number) : t('alliance.story.start_reading')}</span>
+                    </Button>
+                </PageHeading>
+                <p class="[ story-front__lead ]">{page.frontmatter.excerpt}</p>
+            </div>
+        </header>
+
+        {eras.map(({ era, chapters }, index) =>
+            <StoryEra era={era} chapters={chapters} join={!user && index === eras.length - 1} />
+        )}
+    </main>
+</Viewport>
+
+<style lang="scss">
+    .story-front {
+        --story-gap: var(--space-m);
+        --story-cover-phone: 9.25rem;
+        overflow-x: clip;
+        background-color: var(--black);
+    }
+
+    .story-front__hero {
+        position: relative;
+    }
+
+    /* The picture is 1200 wide: at its own size beside the words, faded into the black on every side. */
+    .story-front__picture {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: max(0px, (100% - 90rem) / 2);
+        block-size: 100%;
+        inline-size: auto;
+        max-inline-size: none;
+        object-fit: cover;
+        object-position: top;
+        mask-image: linear-gradient(to right, transparent 5%, black 45%, black 92%, transparent), linear-gradient(black 75%, transparent);
+        mask-composite: intersect;
+    }
+
+    /* PageHeading's title and button are items of this grid, so the lead goes between them. */
+    .story-front__words {
+        position: relative;
+        display: grid;
+        align-content: center;
+        justify-items: start;
+        gap: var(--space-m);
+        min-block-size: 38rem;
+        max-inline-size: calc(var(--max-col-width) + 2 * var(--page-gutter) + var(--neocom-width));
+        margin-inline: auto;
+        padding: var(--space-xl) var(--page-gutter) var(--space-xl) calc(var(--page-gutter) + var(--neocom-width));
+
+        :global(.page-heading),
+        :global(.page-heading__top) {
+            display: contents;
+        }
+
+        :global(.page-heading .page-heading__title h1) {
+            font-size: var(--step-5) !important;
+            line-height: 1;
+        }
+
+        :global(.page-heading__actions) {
+            order: 1;
+        }
+    }
+
+    .story-front__lead {
+        margin: 0;
+        max-inline-size: 28rem;
+        font-size: var(--step-0);
+        line-height: 1.6;
+    }
+
+    @media (max-width: 890px) {
+        .story-front__picture {
+            inset-inline: 0;
+            inline-size: 100%;
+            block-size: auto;
+            mask-image: linear-gradient(black 60%, transparent);
+        }
+
+        .story-front__words {
+            align-content: start;
+            gap: var(--space-2xs);
+            min-block-size: 0;
+            padding: 46vw var(--page-gutter) var(--space-s);
+        }
+    }
+</style>
