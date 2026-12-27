@@ -102,6 +102,7 @@ again rather than updating them.
 | Does it fit me? | `GET /api/fittings/{id}/check` | Everyone. Signed out, or with no skills read yet, every skill is at V | `backend/fittings/helpers/pilot_fit.py`, rules in `backend/capabilities/engine/pilot_fit.py` |
 | Can I buy it? | `GET /api/fittings/{id}/supply` | Everyone, but a deployment only shows to those who may know about it (`backend/structures/stagings.py`) | `backend/fittings/helpers/fitting_supply.py` |
 | Who flies it? | `GET /api/fittings/{id}/pilots` | Alliance pilots | `backend/fittings/helpers/hull_pilots.py` |
+| What changed? | `GET /api/fittings/{id}/changes` | Everyone | `backend/fittings/helpers/fitting_history.py`, see "The History tab" |
 
 The `FittingView` and the fitting page show the same `FittingDetails`; each part that fails is left out and the fit still
 opens. Red is the button that works: Copy when it fits, "Copy with swaps" when only the swaps do. Picking another character

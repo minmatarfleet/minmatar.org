@@ -222,6 +222,19 @@ class FittingChangesTestCase(TestCase):
             [swap(item) for item in row["modules"]],
         )
 
+    def test_a_note_is_given_once_and_only_when_somebody_wrote_it(self):
+        for minute, note in enumerate(
+            ("With an AI assistant", "For Amamake.", "For Amamake.")
+        ):
+            self.edit(
+                self.tamsin,
+                DAY + timedelta(minutes=minute),
+                note=note,
+                description=f"Step {minute}",
+            )
+        [row] = self.rows()
+        self.assertEqual(["For Amamake."], row["notes"])
+
     def test_another_person_or_eve_day_is_another_row(self):
         midnight = datetime(2026, 10, 4, tzinfo=timezone.utc)
         second = timedelta(seconds=1)

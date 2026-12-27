@@ -20,7 +20,7 @@ from eveuniverse.models import EveType
 from eveonline.helpers.characters.identity import primary_refs_for_users
 from fittings.eft import EftItem, parse_eft_items
 from fittings.models import ChangeRevision, EveFitting, RevisionSource
-from fittings.revisions import FITTING, LEGACY_MATCH
+from fittings.revisions import ASSISTANT_NOTE, FITTING, LEGACY_MATCH
 from fleets.helpers.eft_items import module_slots_for
 
 # The first day an edit kept the state it replaced.
@@ -333,7 +333,7 @@ def _runs(fitting_id: int, revisions) -> list[_Run]:
             runs.append(last)
         last.after = after
         note = revision.note.strip()
-        if note and note not in last.notes:
+        if note and note not in (ASSISTANT_NOTE, *last.notes):
             last.notes.append(note)
     return runs
 
