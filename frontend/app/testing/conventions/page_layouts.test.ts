@@ -7,8 +7,8 @@ import { expect, test } from 'vitest'
 const PAGES = resolve(__dirname, '../../src/pages')
 const SECTIONS = ['structures', 'industry', 'market', 'ships']
 
-// The order summary is being taken out, and the 3D view fills the screen.
-const NOT_MOVED = ['industry/orders/summary.astro', 'ships/fittings/render/[fitting_id].astro']
+// The 3D view fills the screen.
+const NOT_MOVED = ['ships/fittings/render/[fitting_id].astro']
 
 const OLD_LAYOUT = /@components\/page\/(PageWide|PageDefault|PageLanding|PageHeading)\.astro/
 
