@@ -609,6 +609,8 @@ export interface FleetItem {
     host_group?:                    TribeGroupRefUI | null;
     open_to_alliance?:              boolean;
     on_schedule?:                   boolean;
+    /** Whether the fleet tracked its pilots' mining. */
+    track_mining?:                  boolean;
 }
 
 import type { TrackingStatus } from '@dtypes/api.minmatar.org'

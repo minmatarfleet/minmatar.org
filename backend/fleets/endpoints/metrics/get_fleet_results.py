@@ -1,8 +1,8 @@
-"""GET /results — stored kill totals for a set of finished fleets."""
+"""GET /results — what a set of finished fleets killed, lost and mined."""
 
 from typing import List
 
-from django.db.models import Q
+from django.db.models import Count, Q
 
 from authentication import AuthBearer
 from feed.helpers.fleet_kills import stored_killmail_rows, summary_totals
@@ -10,12 +10,16 @@ from feed.models import FeedEventFleetLink
 
 from fleets.endpoints.helpers import _fleet_authorized
 from fleets.endpoints.schemas import EveFleetResultResponse
+from fleets.helpers.mining import fleet_mining_totals
 from fleets.helpers.visibility import (
-    alliance_fleets_q,
     limited_to_own_groups,
     visible_fleets_q,
 )
-from fleets.models import EveFleet, EveFleetInstance
+from fleets.models import (
+    EveFleet,
+    EveFleetInstance,
+    EveFleetInstanceMember,
+)
 from groups.helpers.feature_access import (
     can_use_feature,
     feature_batch,
@@ -28,10 +32,11 @@ ROUTE_SPEC = {
     "auth": AuthBearer(),
     "response": {200: List[EveFleetResultResponse]},
     "description": (
-        "ISK and ships destroyed and lost per fleet, read from the stored "
-        "fleet_kills cards only. Fleets without a stored card are left out, "
-        "so this never matches killmails live. fleet_ids is a comma-separated "
-        "list of up to 100 ids."
+        "Per fleet: ISK and ships destroyed and lost, read from the stored "
+        "fleet_kills cards only (never matching killmails live), its "
+        "distinct characters and its mining totals. A fleet with none of "
+        "these, or one the caller can't see, is left out. fleet_ids is a "
+        "comma-separated list of up to 100 ids."
     ),
 }
 
@@ -53,9 +58,7 @@ def _viewable_fleets(request, fleets) -> list:
     )
     if audience:  # an empty Q means every audience
         fleets = fleets.filter(audience | own)
-    # A subquery, so the visibility joins can't repeat a fleet.
-    seen = EveFleet.objects.filter(visible_fleets_q(user))
-    return list(fleets.filter(pk__in=seen.values("pk")))
+    return list(fleets)
 
 
 def get_fleet_results(request, fleet_ids: str = ""):
@@ -67,12 +70,14 @@ def get_fleet_results(request, fleet_ids: str = ""):
     if not ids:
         return []
 
+    # The fleets the list shows this viewer, members-only ones included. A
+    # subquery, so the visibility joins can't repeat a fleet.
+    seen = EveFleet.objects.filter(visible_fleets_q(request.user))
     with feature_batch(request.user):
         fleets = _viewable_fleets(
             request,
-            # Members-only tribe group fleets are left out.
             EveFleet.objects.filter(
-                alliance_fleets_q(), id__in=ids
+                id__in=ids, pk__in=seen.values("pk")
             ).select_related(
                 "audience",
                 "host_group__tribe",
@@ -94,9 +99,25 @@ def get_fleet_results(request, fleet_ids: str = ""):
         )
         rows.update(stored_killmail_rows(link.feed_event))
 
+    characters = dict(
+        EveFleetInstanceMember.objects.filter(
+            eve_fleet_instance__eve_fleet__in=fleets
+        )
+        .values_list("eve_fleet_instance__eve_fleet_id")
+        .annotate(Count("character_id", distinct=True))
+        .order_by()
+    )
+    mining = fleet_mining_totals([fleet.id for fleet in fleets])
+
     return [
         EveFleetResultResponse(
-            fleet_id=fleet_id, **summary_totals(list(rows.values()))
+            fleet_id=fleet.id,
+            characters=characters.get(fleet.id, 0),
+            mining=mining.get(fleet.id),
+            **summary_totals(list(rows_by_fleet.get(fleet.id, {}).values())),
         )
-        for fleet_id, rows in rows_by_fleet.items()
+        for fleet in fleets
+        if fleet.id in rows_by_fleet
+        or fleet.id in characters
+        or fleet.id in mining
     ]

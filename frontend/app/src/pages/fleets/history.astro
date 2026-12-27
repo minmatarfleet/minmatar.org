@@ -56,9 +56,6 @@ const AUTH_FLEET_SUBHINT = (marked.parseInline(t('authenticate_fleet_subhint')) 
         'AUTH_LINK', AUTH_REDIRECT_URL
     )
 
-const count_text = t(fleets.length !== 1 ? 'fleets_in_the_past_30_days_plural' : 'fleets_in_the_past_30_days_singular')
-    .replace('{count}', String(fleets.length))
-
 import Viewport from '@layouts/Viewport.astro';
 
 import PageWide from '@components/page/PageWide.astro';
@@ -100,12 +97,9 @@ const page_description = t('page_finder.fleets.history.description');
     >
         <FlexInline slot="header" justification='space-between' class="[ w-full ]">
             <FlexInline>
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                    <small id="count-text-oob">{count_text}</small>
-                </Flexblock>
+                <PageTitle>
+                    {page_title}
+                </PageTitle>
             </FlexInline>
             <PageActions>
                 {can_schedule &&
@@ -139,6 +133,7 @@ const page_description = t('page_finder.fleets.history.description');
                 :
                 <FleetHistoryList
                     history={history as FleetHistory}
+                    host_group_id={host_group_id}
                 />
             }
         </Flexblock>

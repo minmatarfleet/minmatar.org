@@ -287,6 +287,16 @@ class AssociateVisibilityTests(GroupFleetTestBase):
             self.results(self.line, [own, other]), {own.id, other.id}
         )
 
+    def test_results_give_a_members_only_fleet_to_its_members_alone(self):
+        members_only = self.with_card(self.group_fleet(open_to_alliance=False))
+
+        for member in (self.member, self.associate):
+            self.assertEqual(
+                self.results(member, [members_only]), {members_only.id}
+            )
+        for outsider in (self.line, self.lone):
+            self.assertEqual(self.results(outsider, [members_only]), set())
+
     def test_results_cost_a_limited_pilot_no_query_per_fleet(self):
         def queries(fleets):
             with CaptureQueriesContext(connection) as context:

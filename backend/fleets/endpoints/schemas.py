@@ -975,8 +975,24 @@ class CurrentFleetWindowResponse(BaseModel):
     window: Optional[FleetWindowResponse] = None
 
 
+class EveFleetResultOre(BaseModel):
+    type_id: int
+    name: str
+
+
+class EveFleetResultMining(BaseModel):
+    """A fleet's mining totals, and its largest ores by volume."""
+
+    volume_m3: float
+    isk_estimate: float
+    ores: List[EveFleetResultOre]
+
+
 class EveFleetResultResponse(BaseModel):
-    """Stored kill totals for one fleet; pods count towards ISK, not ships."""
+    """
+    One fleet's stored kill totals (pods count towards ISK, not ships), its
+    distinct characters and its mining totals (null with no ore).
+    """
 
     fleet_id: int
     isk_destroyed: int
@@ -985,6 +1001,8 @@ class EveFleetResultResponse(BaseModel):
     pods_destroyed: int
     ships_lost: int
     pods_lost: int
+    characters: int
+    mining: Optional[EveFleetResultMining]
 
 
 class EveFleetSrpLossResponse(BaseModel):

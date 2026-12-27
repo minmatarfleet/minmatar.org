@@ -105,6 +105,7 @@ export function add_fleet_info(
         host_group: host_group_ref(fleet.host_group),
         open_to_alliance: fleet.open_to_alliance ?? false,
         on_schedule: fleet.on_schedule ?? false,
+        track_mining: fleet.track_mining ?? false,
     } as FleetItem
 }
 

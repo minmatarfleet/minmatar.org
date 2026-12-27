@@ -884,3 +884,55 @@ export const coming_before_ships: FleetShipsView = {
     coming: { ...fleet_ships_view.coming!, coming: true, plan: [], counts: {}, waiting_count: 1, waiting: [MY_CHARACTERS[0]] },
 }
 export const fleet_ships_managed: FleetShipsView = { ...fleet_ships_view, can_manage: true }
+
+const history_fleet = (id: number, objective: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    objective,
+    type: 'strategic',
+    start_time: `2026-12-${String(id).padStart(2, '0')}T20:00:00Z`,
+    fleet_commander_id: 2112000001,
+    fleet_commander_name: 'Torvald Ironside',
+    tracking: { id, start_time: `2026-12-${String(id).padStart(2, '0')}T20:00:00Z`, end_time: `2026-12-${String(id).padStart(2, '0')}T23:00:00Z` },
+    doctrine_id: null,
+    track_mining: false,
+    host_group: null,
+    ...extra,
+})
+
+const mining_group = { id: 7, code: 'supply.mining', name: 'Mining', tribe_id: 3, tribe_name: 'Supply' }
+
+const history_result = (fleet_id: number, extra: Record<string, unknown> = {}) => ({
+    fleet_id, isk_destroyed: 0, isk_lost: 0, ships_destroyed: 0, pods_destroyed: 0, ships_lost: 0, pods_lost: 0,
+    characters: 20, mining: null, ...extra,
+})
+
+const history_ores = [ { type_id: 1230, name: 'Veldspar' }, { type_id: 1228, name: 'Scordite' }, { type_id: 1224, name: 'Pyroxeres' } ]
+
+const belt_night = history_fleet(26, 'Belt night', { track_mining: true, host_group: mining_group })
+const moon_pull = history_fleet(24, 'Moon pull', { track_mining: true, host_group: mining_group })
+
+/** A mining fleet, a fight, losses only, nothing to show, and one that never started. */
+export const fleet_history = {
+    tracked: [
+        belt_night,
+        history_fleet(25, 'Warzone roam'),
+        moon_pull,
+        history_fleet(23, 'Late night brawl, all ships welcome, form up early and bring a friend'),
+        history_fleet(16, 'Freighter escort'),
+    ],
+    untracked: [ history_fleet(12, 'Cancelled sweep', { tracking: undefined }) ],
+    doctrines: {},
+    fc_metrics: [],
+    results: {
+        26: history_result(26, { mining: { volume_m3: 4_000_000, isk_estimate: 800_000_000, ores: history_ores } }),
+        25: history_result(25, { isk_destroyed: 2_000_000_000, isk_lost: 1_000_000_000, characters: 25 }),
+        24: history_result(24, { mining: { volume_m3: 600_000, isk_estimate: 100_000_000, ores: history_ores.slice(0, 1) }, characters: 15 }),
+        23: history_result(23, { isk_lost: 1_000_000_000 }),
+    },
+}
+
+export const mining_group_history = {
+    ...fleet_history,
+    tracked: [ belt_night, moon_pull ],
+    untracked: [],
+}

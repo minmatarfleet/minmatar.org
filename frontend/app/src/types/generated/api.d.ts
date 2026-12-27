@@ -5403,7 +5403,7 @@ export interface paths {
         };
         /**
          * Get Fleet Results
-         * @description ISK and ships destroyed and lost per fleet, read from the stored fleet_kills cards only. Fleets without a stored card are left out, so this never matches killmails live. fleet_ids is a comma-separated list of up to 100 ids.
+         * @description Per fleet: ISK and ships destroyed and lost, read from the stored fleet_kills cards only (never matching killmails live), its distinct characters and its mining totals. A fleet with none of these, or one the caller can't see, is left out. fleet_ids is a comma-separated list of up to 100 ids.
          */
         get: operations["fleets_endpoints_metrics_get_fleet_results_get_fleet_results"];
         put?: never;
@@ -28589,16 +28589,39 @@ export interface components {
             voice_option_id?: number | null;
         };
         /**
+         * EveFleetResultMining
+         * @description A fleet's mining totals, and its largest ores by volume.
+         */
+        EveFleetResultMining: {
+            /** Isk Estimate */
+            isk_estimate: number;
+            /** Ores */
+            ores: components["schemas"]["EveFleetResultOre"][];
+            /** Volume M3 */
+            volume_m3: number;
+        };
+        /** EveFleetResultOre */
+        EveFleetResultOre: {
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
+        };
+        /**
          * EveFleetResultResponse
-         * @description Stored kill totals for one fleet; pods count towards ISK, not ships.
+         * @description One fleet's stored kill totals (pods count towards ISK, not ships), its
+         *     distinct characters and its mining totals (null with no ore).
          */
         EveFleetResultResponse: {
+            /** Characters */
+            characters: number;
             /** Fleet Id */
             fleet_id: number;
             /** Isk Destroyed */
             isk_destroyed: number;
             /** Isk Lost */
             isk_lost: number;
+            mining: components["schemas"]["EveFleetResultMining"] | null;
             /** Pods Destroyed */
             pods_destroyed: number;
             /** Pods Lost */

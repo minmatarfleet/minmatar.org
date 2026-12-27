@@ -575,6 +575,51 @@ def fleet_mining_results(fleet: EveFleet, name_pilot: Namer) -> dict:
     }
 
 
+# The ores a list shows for each fleet, by volume.
+TOTAL_ORES = 3
+
+
+def fleet_mining_totals(fleet_ids: list[int]) -> dict[int, dict]:
+    """
+    Each fleet's ore, volume and value, and its largest ores: the totals of
+    ``fleet_mining_results`` without the pilots, in the same three queries
+    however many fleets are asked for. Fleets with no ore are left out.
+    """
+    segments = (
+        Segment.objects.filter(
+            member__eve_fleet_instance__eve_fleet_id__in=fleet_ids
+        )
+        .select_related("member__eve_fleet_instance")
+        .only(
+            "start_totals",
+            "latest_totals",
+            "member__eve_fleet_instance__eve_fleet_id",
+        )
+    )
+    ore: dict[int, dict[int, int]] = defaultdict(lambda: defaultdict(int))
+    for segment in segments:
+        fleet_id = segment.member.eve_fleet_instance.eve_fleet_id
+        for type_id, quantity in _segment_ore(segment).items():
+            ore[fleet_id][type_id] += quantity
+
+    type_ids = list({t for per_fleet in ore.values() for t in per_fleet})
+    types = EveType.objects.in_bulk(type_ids)
+    prices = get_history_averages_by_type_id(type_ids)
+
+    totals = {}
+    for fleet_id, quantities in ore.items():
+        lines = _ore_lines(dict(quantities), types, prices)
+        totals[fleet_id] = {
+            "volume_m3": round(sum(x["volume_m3"] for x in lines), 2),
+            "isk_estimate": round(sum(x["isk_estimate"] for x in lines), 2),
+            "ores": [
+                {"type_id": line["type_id"], "name": line["name"]}
+                for line in lines[:TOTAL_ORES]
+            ],
+        }
+    return totals
+
+
 # ---------------------------------------------------------------- timeline
 #
 # The dispatch view: ore per pilot per time bucket. It reads the ledger
