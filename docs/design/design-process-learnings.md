@@ -36,7 +36,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 9. **Colours:** blue is friendly and red is hostile, never green for our side. No decorative bars or gradient headers.
 10. **Extremes drawn:** nothing, a normal amount, a very large amount, and the limit reached. Also what we don't know (no
     ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles. The longest looks as calm as
-    the shortest.
+    the shortest. For anything that fills the screen, the shortest window too: 1280 by 700.
 11. **What it replaces:** name the live pages, and where each of their actions goes. For a form, list every question it asks
     today, text fields included, and tick each one off on the board.
 12. **The page before and the next page:** draw how the pilot gets here. Open what the main button leads to, and draw it if it
@@ -161,7 +161,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   real page.
 - **Draw real alliances with their real logos.** Make up the pilots and the numbers, not the groups, and say so beside the
   screens.
-  *Why:* made-up alliances with made-up logos were sent back.
+  Check that each one is still with us. A picture or a name left in the code doesn't mean that they are.
+  *Why:* made-up alliances with made-up logos were sent back. So was a corporation that had left, picked for its long name.
 - **When the subject is sensitive, make a second set for GitHub.** Where we stand with a real group, or where it lives, stays on the
   private canvas. Swap every name, logo, system and pilot for an invented one with a script, then search the visible text, the
   search fields and the quotes for the old ones, and look at each sheet.
@@ -238,6 +239,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   screens to.
   *Why:* a fifth tab fitted on a fit's page and fell into "More" in the narrower viewer over the list. Very wide screens open a
   third page for the same fit, with no tabs at all.
+- **Limit the space as well as the text.** When something runs into its neighbour, measure every item in the set in a short laptop
+  window (1280 by 700), with the tabs and bars pinned over the page. Then set how tall each part may be, not only how long the words are.
+  *Why:* the ask was to shorten a slide's description. All 13 slides ran under the row below them, even those with no description.
+- **When a limit cuts what people wrote, say what goes.** Give the limit in sentences beside the characters, name the lines that are
+  lost and whether they show anywhere else, and put the same limit in the form so the writer picks what stays.
+  *Why:* "how many sentences is 160 characters?" was the only question before the yes.
 - **Check the lines around your change, not only your change.** Look at the whole panel for text that wraps or doesn't line
   up, even when the live page already does it, and fix it on the board.
   *Why:* two savings lines beside a new note broke differently. The live page did it too, and it still cost a comment.
