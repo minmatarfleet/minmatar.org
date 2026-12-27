@@ -454,7 +454,6 @@ class CampaignSettingsTab(AdminTab, admin.ModelAdmin):
                     "fleets_enabled",
                     "destruction_enabled",
                     "pilots_enabled",
-                    "projects_enabled",
                 ),
                 "description": (
                     "Each switch shows or hides one part of the campaign "

@@ -11,7 +11,6 @@ const ALL_TODAY: CampaignFeatures = {
     fleets: true,
     destruction: false,
     pilots: true,
-    projects: true,
 }
 
 describe('campaign tabs', () => {
@@ -29,13 +28,13 @@ describe('campaign tabs', () => {
 
     it('keeps the tabs an existing faction warfare campaign shows today', () => {
         expect(campaign_tabs({ kind: 'faction_warfare', features: ALL_TODAY, has_systems: true, can_manage: false }))
-            .toEqual(['overview', 'systems', 'fleets', 'people', 'activity', 'pilots', 'projects'])
+            .toEqual(['overview', 'systems', 'fleets', 'people', 'activity', 'pilots'])
     })
 
     it('keeps the tabs an existing strategic campaign shows today', () => {
         const features = { ...ALL_TODAY, structures: true }
         expect(campaign_tabs({ kind: 'strategic', features, has_systems: false, can_manage: true }))
-            .toEqual(['overview', 'structures', 'fleets', 'people', 'activity', 'pilots', 'projects', 'settings'])
+            .toEqual(['overview', 'structures', 'fleets', 'people', 'activity', 'pilots', 'settings'])
     })
 
     it('gives the strategic preset its structure campaign tabs', () => {
@@ -47,7 +46,6 @@ describe('campaign tabs', () => {
             fleets: true,
             destruction: true,
             pilots: false,
-            projects: false,
         }
         expect(campaign_tabs({ kind: 'strategic', features, has_systems: true, can_manage: true }))
             .toEqual(['overview', 'structures', 'timers', 'fleets', 'people', 'battles', 'settings'])
@@ -85,7 +83,7 @@ describe('campaign structure order', () => {
 })
 
 describe('campaign roles tab', () => {
-    const features = { structures: true, timers: true, fleets: true, theater: false, destruction: true, pilots: false, projects: false }
+    const features = { structures: true, timers: true, fleets: true, theater: false, destruction: true, pilots: false }
 
     it('gives a role holder in the coordinator view the public base, their shared tabs and Roles', () => {
         expect(campaign_tabs({ kind: 'strategic', features: features as never, has_systems: false, can_manage: false, coordinator_scopes: ['fleets'], has_roles: true }))
@@ -110,7 +108,7 @@ describe('campaign roles tab', () => {
 
     it('keeps the member tabs for an alliance member who holds a campaign role', () => {
         const fc = campaign_tabs({ kind: 'faction_warfare', features: ALL_TODAY, has_systems: true, can_manage: false, coordinator_scopes: ['structures', 'timers', 'fleets', 'fittings'], reads_as_member: true, has_roles: true })
-        expect(fc).toEqual(['overview', 'systems', 'fleets', 'people', 'activity', 'pilots', 'projects', 'roles'])
+        expect(fc).toEqual(['overview', 'systems', 'fleets', 'people', 'activity', 'pilots', 'roles'])
     })
 
     it('adds Roles and Discord to the member tabs of a role holder in the alliance', () => {
@@ -124,7 +122,7 @@ describe('campaign roles tab', () => {
 })
 
 describe('campaign You tab', () => {
-    const features = { structures: true, timers: false, fleets: false, theater: false, destruction: false, pilots: false, projects: false }
+    const features = { structures: true, timers: false, fleets: false, theater: false, destruction: false, pilots: false }
 
     it('has no You tab on either kind: nobody enlists, so there is nothing to manage', () => {
         for (const kind of ['faction_warfare', 'strategic'] as const)

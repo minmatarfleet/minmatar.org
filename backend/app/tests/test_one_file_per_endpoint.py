@@ -20,10 +20,8 @@ ROUTE_METHODS = {"get", "post", "put", "patch", "delete", "api_operation"}
 GROUPED_MODULES = {
     "campaigns/endpoints/manage.py",
     "campaigns/endpoints/member.py",
-    "campaigns/endpoints/projects.py",
     "campaigns/endpoints/public.py",
     "eveonline/endpoints/corporations/get_corp_member_details.py",
-    "eveonline/endpoints/corporations/get_corporation_projects.py",
     "surveys/endpoints/manage.py",
     "surveys/endpoints/member.py",
 }

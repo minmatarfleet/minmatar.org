@@ -555,10 +555,6 @@ class CorporationRouterTestCase(TestCase):
                 "can_view_members": True,
                 "can_view_characters": False,
                 "can_edit_settings": False,
-                # People team sees the Projects tab; only CEO and
-                # directors put projects toward campaigns.
-                "can_view_projects": True,
-                "can_manage_projects": False,
                 "can_view_departures": False,
                 "can_view_graduation": False,
                 "can_promote_trials": True,
@@ -596,8 +592,6 @@ class CorporationRouterTestCase(TestCase):
                 "can_view_members": True,
                 "can_view_characters": True,
                 "can_edit_settings": True,
-                "can_view_projects": True,
-                "can_manage_projects": True,
                 "can_view_departures": False,
                 "can_view_graduation": False,
                 "can_promote_trials": True,

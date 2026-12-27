@@ -195,7 +195,6 @@
  "eveonline.tests.helpers.test_corporation_history": 0.04,
  "eveonline.tests.helpers.test_corporation_members_roles": 0.09,
  "eveonline.tests.helpers.test_corporation_mining_activity": 0.05,
- "eveonline.tests.helpers.test_corporation_projects": 0.05,
  "eveonline.tests.helpers.test_corporation_public_summary": 0.19,
  "eveonline.tests.helpers.test_corporation_slugs": 0.01,
  "eveonline.tests.helpers.test_corporation_stats_cache": 0.03,

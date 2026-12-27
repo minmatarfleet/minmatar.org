@@ -62,7 +62,6 @@ SILENT_BASELINE = {
     "discord/live_verify.py::LiveVerifyRunner.case_h3": 1,
     "discord/live_verify.py::LiveVerifyRunner.run_case": 1,
     "eveonline/client.py::EsiClient._authenticated_esi_request": 1,
-    "eveonline/client.py::EsiClient._cursor_walk": 1,
     "eveonline/client.py::EsiClient._paginated_corporation_get": 2,
     "eveonline/client.py::EsiClient._valid_token": 1,
     "eveonline/client.py::EsiClient.get_character_assets": 1,

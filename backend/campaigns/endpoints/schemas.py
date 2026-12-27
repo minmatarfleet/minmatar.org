@@ -175,7 +175,6 @@ class CampaignFeatures(Schema):
     fleets: bool = True
     destruction: bool = False
     pilots: bool = True
-    projects: bool = True
 
 
 class CampaignFeaturesPatch(Schema):
@@ -186,7 +185,6 @@ class CampaignFeaturesPatch(Schema):
     fleets: bool | None = None
     destruction: bool | None = None
     pilots: bool | None = None
-    projects: bool | None = None
 
 
 class CampaignDetail(Schema):
