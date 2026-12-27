@@ -54,7 +54,7 @@ export const RUST_LIBRARY = {
     ],
     'Page': [
         'page/PageLayout', 'page/PageTitle', 'page/PageShare', 'page/PageHeading', 'page/PageBar', 'page/PageFormButton', 'page/PageHelp', 'page/PageFoot', 'blocks/Hero',
-        'page/PageActions', 'page/PageBreadcrumbs',
+        'page/PageBreadcrumbs',
         'layout/TextBox', 'layout/Context',
     ],
 } as const

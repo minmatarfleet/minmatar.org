@@ -8214,8 +8214,6 @@ export const ui = {
         'danger_zone': 'Danger zone',
         'unknown_pilot': 'Unknown pilot',
         'unknown_corporation': 'Unknown corporation',
-        'missing_header_slot': '⚠️&nbsp;<b>Header slot missing:</b>&nbsp;Add&nbsp;`slot="header"`&nbsp;attribute on the element meant to be on the header. Otherwise use PageLanding layout.',
-        'missing_aside_slot': '⚠️&nbsp;<b>Aside slot missing:</b>&nbsp;Add&nbsp;`slot="aside"`&nbsp;attribute on the element meant to be on the aside. Otherwise use PageDefault layout.',
         'group_available': 'Group available',
         'group_logo': 'Team logo',
         'view_group_description': 'View group description',

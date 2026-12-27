@@ -591,7 +591,6 @@ const RULE_DEFINITIONS: ConventionRule[] = [
         kind: 'absolute',
         why: 'Fonts load once from src/styles/_fonts.scss and are used through the font tokens (var(--heading-font), var(--default-font), var(--button-font)); a Google Fonts link or a literal font-family bypasses them.',
         exempt: {
-            'src/components/blocks/FleetList.astro': "swiper's own icon font (swiper-icons) for the carousel arrow glyph; it is an icon font, not a text face",
             'src/pages/list_data.astro': 'in-flight landing work (owner: keep untouched)',
         },
         find: (file) => {

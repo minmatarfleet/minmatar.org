@@ -16,7 +16,7 @@ export interface ImageryCollection {
 }
 
 export const IMAGERY_COLLECTIONS: ImageryCollection[] = [
-    { id: 'covers', title: 'Page covers', description: 'Full-bleed page backgrounds (PageLanding, PageWide covers). The -990 file is the narrow-screen crop.', root: 'public', dir: 'images', match: '-cover', layout: 'wide' },
+    { id: 'covers', title: 'Page covers', description: 'Full-bleed page backgrounds (PageLanding and PageLayout covers). The -990 file is the narrow-screen crop.', root: 'public', dir: 'images', match: '-cover', layout: 'wide' },
     { id: 'cards', title: 'Cards', description: 'Card and tile art for guides, tribes and services.', root: 'public', dir: 'images', match: '-card', layout: 'wide' },
     { id: 'site-images', title: 'Other site images', description: 'Everything else at the top of /images: logos, posters, thumbnails, seasonal art, app icons.', root: 'public', dir: 'images', exclude: '-cover|-card', layout: 'grid' },
     { id: 'sneak', title: 'Sneak poses', description: 'Sneak for whole-page empty states, cropped to the drawing (helpers/sneak.ts).', root: 'public', dir: 'images/sneak', recursive: true, layout: 'grid' },

@@ -178,10 +178,10 @@ const on_admin = on_admin_page(page, translatePath)
                 display: none !important;
             }
 
-            /* Sit above the fixed page-actions bar instead of on top of its first control. */
+            /* Above the bottom bar, not on its buttons. */
             .loader-wrapper-mobile {
                 display: flex;
-                bottom: var(--subheader-bar-height, 0px);
+                bottom: var(--bottom-bar-height, 0px);
             }
         }
     }
