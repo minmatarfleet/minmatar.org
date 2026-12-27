@@ -13,6 +13,7 @@ from .models import (
     DiscordRole,
     DiscordUser,
 )
+from .forwarding.channel_switches import SWITCH_EVENTS
 from .forwarding.matching import CAMPAIGN_OWNERS, Event, Owner
 
 
@@ -164,8 +165,10 @@ class DiscordChannelAdmin(admin.ModelAdmin):
 class ForwardingRuleForm(forms.ModelForm):
     """Alliance and corporation rules are made and changed here, and any
     owner's rules paused. A campaign's rules follow the channels picked in
-    its settings (``campaigns.services.forwarding_rules``), which would undo
-    a change made here. The model says which rules can exist."""
+    its settings (``campaigns.services.forwarding_rules``), and the events a
+    Discord channel switches on follow its switches
+    (``discord.forwarding.channel_switches``): either would undo a change
+    made here. The model says which rules can exist."""
 
     def clean(self):
         data = super().clean()
@@ -177,6 +180,11 @@ class ForwardingRuleForm(forms.ModelForm):
             raise forms.ValidationError(
                 "Pick a campaign's channels in its settings; "
                 "its rules can only be paused here."
+            )
+        switches = set(SWITCH_EVENTS.values())
+        if switches & {data.get("event"), self.initial.get("event")}:
+            raise forms.ValidationError(
+                "Switch this on for the Discord channel instead."
             )
         channel = data.get("channel")
         if (
@@ -239,6 +247,13 @@ class DiscordChannelForwardingRuleAdmin(admin.ModelAdmin):
         "registered_by",
     )
     readonly_fields = ("registered_by", "last_posted_at", "last_error")
+
+    def has_delete_permission(self, request, obj=None):
+        # The channel's switch is the setting, and the catch-up would
+        # only make the rule again.
+        if obj is not None and obj.event in SWITCH_EVENTS.values():
+            return False
+        return super().has_delete_permission(request, obj)
 
     def save_model(self, request, obj, form, change):
         obj.registered_by = obj.registered_by or request.user

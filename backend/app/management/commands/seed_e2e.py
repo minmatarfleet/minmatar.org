@@ -111,8 +111,10 @@ from ._industry_order import (
     seed_order_with_navy_ship,
 )
 from ._lp_purchases import seed_lp_purchases
+from ._mining import seed_mining
 from ._affiliations import seed_standings
 from ._jump_planner import seed_jump_planner
+from ._market_report import seed_market_report
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
 from ._fleet_media import seed_fleet_media
@@ -334,6 +336,7 @@ class Command(BaseCommand):
         seed_freight(user_primary_character(admin).character_id)
         seed_lp_store()
         seed_market_restock(fc)
+        seed_market_report()
         seed_industry_structure()
         seed_build_planner()
         seed_refiners(member, fc)
@@ -347,6 +350,7 @@ class Command(BaseCommand):
         for user in (admin, member, outsider, coordinator, fc):
             update_affiliation(user.id)
         join_fleet_commanders(fc, admin)
+        seed_mining(admin, [admin, member, fc])
         review_personas = seed_membership_review(admin)
         fitter = seed_opened_fit(corp)
         seed_ship_hauling(member, fc)

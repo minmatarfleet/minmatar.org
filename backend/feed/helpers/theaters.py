@@ -5,7 +5,7 @@ one or more campaign deployments (``FeedDeploymentSystem``), or both.
 
 | Theater | Alerts go to | Capital range from |
 | --- | --- | --- |
-| Home | channels with ``receive_capital_pings`` / ``receive_amarr_fleet_pings`` | Amamake |
+| Home | channels with a ``capital_ping`` / ``amarr_fleet_ping`` forwarding rule | Amamake |
 | Deployment | the campaign's coordination intel channel | the campaign's staging system |
 
 A system in both gets an alert in each place. Deployments come from
