@@ -7,7 +7,7 @@ from authentication import AuthBearer
 from groups.helpers.feature_access import community_denied
 from market.endpoints.seeding.schemas import Haul, SeedingQuoteResponse
 from market.helpers.seeding.markets import (
-    MARKET_HOME,
+    MARKET_STAGING,
     MarketKey,
     seeding_location_or_404,
 )
@@ -47,7 +47,7 @@ ROUTE_SPEC = {
 }
 
 
-def get_seeding_orders(request, market: MarketKey = MARKET_HOME):
+def get_seeding_orders(request, market: MarketKey = MARKET_STAGING):
     denied = community_denied(request.user)
     if denied:
         return denied

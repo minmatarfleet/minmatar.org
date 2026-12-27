@@ -4,7 +4,7 @@ from ninja import Router, Schema
 
 from authentication import AuthLenient
 from market.helpers.seeding.markets import (
-    MARKET_HOME,
+    MARKET_STAGING,
     MarketKey,
     seeding_location_or_404,
 )
@@ -46,5 +46,5 @@ class SeedingReportResponse(Schema):
     auth=AuthLenient(),
     response=SeedingReportResponse,
 )
-def get_seeding_report(request, market: MarketKey = MARKET_HOME):
+def get_seeding_report(request, market: MarketKey = MARKET_STAGING):
     return seeding_report(seeding_location_or_404(market, request.user))

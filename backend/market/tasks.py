@@ -20,6 +20,7 @@ from market.helpers import (
     fetch_and_update_market_location_prices,
     get_character_with_structure_markets_scope,
     known_contract_issuer_ids,
+    name_finished_contracts,
     process_structure_sell_orders_page,
     update_completed_contracts,
     update_expired_contracts,
@@ -513,6 +514,7 @@ def fetch_eve_market_contracts():
     update_completed_contracts(start_time)
     logger.info("Updating expired contract statuses (since %s)", start_time)
     update_expired_contracts(start_time)
+    name_finished_contracts()
 
     outstanding_without_items = list(
         EveMarketContract.objects.filter(

@@ -7,7 +7,7 @@ from authentication import AuthLenient
 from market.endpoints.seeding.schemas import Chance, SeedingItem
 from market.helpers.seeding.items import seeding_item_detail
 from market.helpers.seeding.markets import (
-    MARKET_HOME,
+    MARKET_STAGING,
     MarketKey,
     seeding_location_or_404,
 )
@@ -49,7 +49,9 @@ class SeedingItemDetail(SeedingItem):
     auth=AuthLenient(),
     response=SeedingItemDetail,
 )
-def get_seeding_item(request, type_id: int, market: MarketKey = MARKET_HOME):
+def get_seeding_item(
+    request, type_id: int, market: MarketKey = MARKET_STAGING
+):
     location = seeding_location_or_404(market, request.user)
     detail = seeding_item_detail(location, type_id)
     if detail is None:

@@ -14,7 +14,7 @@ Components are in `frontend/app/src/components/blocks/market_seeding/`, with the
 | --- | --- |
 | `view=advanced` | Every item with filters and exact numbers. Basic is the default |
 | `item=<type id>` | With Advanced: finds the item, also one no fit uses, and opens it. The report links here |
-| `market=staging` | The deployment. The switch only shows while there is one, to pilots who may know where |
+| `market=deployment` | The deployment. The switch only shows while there is one, to pilots who may know where |
 
 What is ticked lives in the browser until the order is saved. A pilot who already has an order gets the new picks added to
 it. Signed-out visitors see the lists, without the ticks and the orders. An order that uses alliance freight links to
@@ -22,14 +22,14 @@ it. Signed-out visitors see the lists, without the ticks and the orders. An orde
 
 ## Which market
 
-The switch names the two systems, home and the deployment ("Amamake", "Assah"). The names come from the locations set
-as staging and deployment, so the next deployment needs no code change.
+The switch names the two systems, our staging and the deployment ("Amamake", "Assah"). The names come from the locations
+set as staging and deployment, so when either one moves the pages follow without a code change.
 
-`market=home` is the home staging. `market=staging` is the location with `deployment_active`: it answers 404 until that
-location is also `market_active` (tracked), which "Add a hub" on `/market/ops/hubs/` turns on. Only a viewer who may know
-where we are deployed (`structures/stagings.py`: the alliance and the campaign's members) gets it. For everyone else it
-is a 404 and the switch isn't there. The caches hold no viewer's answer, only the market's. `market=home` never falls
-back to the deployment.
+`market=staging`, the default, is the location with `staging_active`. `market=deployment` is the location with
+`deployment_active`: it answers 404 until that location is also `market_active` (tracked), which "Add a hub" on
+`/market/ops/hubs/` turns on. Only a viewer who may know where we are deployed (`structures/stagings.py`: the alliance
+and the campaign's members) gets it. For everyone else it is a 404 and the switch isn't there. The caches hold no
+viewer's answer, only the market's. `market=staging` never falls back to the deployment.
 
 The other market endpoints that need no sign-in answer only for markets a signed-out visitor may be told about, and for
 the home staging (`market/helpers/public_markets.py`, on `structures/stagings.py`'s rule).
@@ -44,8 +44,10 @@ Each tracked fit or item has a `quantity` (`EveMarketContractExpectation`, `EveM
 while fewer are on contract, an item is to bring while fewer units are listed, whatever its sales, and the row says "12 of
 45 in stock". A contract named after a fit (its name or an alias) counts whatever is in it; when under 80% of the fit's hull
 and modules are inside, the fit's row warns "13 differ from the fit: 57% to 72% match". Only a contract whose name is no
-fit's goes by its contents, and it needs that 80%. Items asked for that no fit uses are listed too. The suggested amount stays a day of sales. Readiness and
-market health still only check that there is at least one.
+fit's goes by its contents, and it needs that 80%. Sales go by name too: the hourly read
+gives sold contracts the fit their title names (`name_finished_contracts`), so an alias added later counts past sales.
+Items asked for that no fit uses are listed too. The suggested amount stays a day of sales. Readiness and market health
+still only check that there is at least one.
 
 ## The numbers (`advice.py`)
 

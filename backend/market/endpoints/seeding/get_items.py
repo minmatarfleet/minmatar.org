@@ -6,7 +6,7 @@ from authentication import AuthLenient
 from market.endpoints.seeding.schemas import SeedingItem
 from market.helpers.seeding.items import rows_for_types, seeding_items
 from market.helpers.seeding.markets import (
-    MARKET_HOME,
+    MARKET_STAGING,
     MarketKey,
     seeding_location_or_404,
 )
@@ -30,7 +30,7 @@ class SeedingItemsResponse(Schema):
     response=SeedingItemsResponse,
 )
 def get_seeding_items(
-    request, market: MarketKey = MARKET_HOME, item: int | None = None
+    request, market: MarketKey = MARKET_STAGING, item: int | None = None
 ):
     location = seeding_location_or_404(market, request.user)
     payload = seeding_items(location)

@@ -11,7 +11,7 @@ router = Router(tags=["Market"])
 
 
 class SeedingMarket(Schema):
-    key: Literal["home", "staging"]
+    key: Literal["staging", "deployment"]
     # The system: "Amamake".
     name: str
     tracked: bool
@@ -20,7 +20,7 @@ class SeedingMarket(Schema):
 @router.get(
     "/seeding/markets",
     description=(
-        "The markets to seed: home, and the deployment while there is one, "
+        "The markets to seed: our staging, and the deployment while there is one, "
         "for a pilot who may know where it is."
     ),
     auth=AuthLenient(),

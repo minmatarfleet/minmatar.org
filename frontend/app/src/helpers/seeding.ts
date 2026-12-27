@@ -41,8 +41,8 @@ export const SEEDING_VISIBLE_ROWS = 16
 const MANY_DAYS = 90
 const MAX_LINES = 100
 
-/** When the switch can't be loaded, the page still works for the home market. */
-export const HOME_ONLY: SeedingMarket[] = [{ key: 'home', name: 'Amamake', tracked: true }]
+/** When the switch can't be loaded, the page still works for our staging. */
+export const STAGING_ONLY: SeedingMarket[] = [{ key: 'staging', name: '', tracked: true }]
 
 export interface SeedingParams {
     market: SeedingMarketKey
@@ -53,7 +53,7 @@ export interface SeedingParams {
 
 export function read_seeding_params(params: URLSearchParams): SeedingParams {
     return {
-        market: params.get('market') === 'staging' ? 'staging' : 'home',
+        market: params.get('market') === 'deployment' ? 'deployment' : 'staging',
         view: params.get('view') === 'advanced' ? 'advanced' : 'basic',
         item: parseInt(params.get('item') ?? '') || 0,
     }
@@ -62,7 +62,7 @@ export function read_seeding_params(params: URLSearchParams): SeedingParams {
 /** A page or partial with its market and view, leaving the defaults out. */
 export function seeding_url(path: string, params: Partial<SeedingParams>, extra: Record<string, string | number> = {}): string {
     const query = query_string({
-        ...(params.market === 'staging' ? { market: 'staging' } : {}),
+        ...(params.market === 'deployment' ? { market: 'deployment' } : {}),
         ...(params.view === 'advanced' ? { view: 'advanced' } : {}),
         ...(params.item ? { item: params.item } : {}),
         ...extra,
@@ -290,4 +290,4 @@ export const orders_for_tab = (orders: SeedingOrder[], tab: 'items' | 'fits'): S
 
 /** The system a sentence names: "Amamake". */
 export const market_name = (t: Translate, market: SeedingMarket): string =>
-    market.name || t(market.key === 'staging' ? 'seeding.deployment' : 'seeding.home')
+    market.name || t(market.key === 'deployment' ? 'seeding.deployment' : 'seeding.staging')

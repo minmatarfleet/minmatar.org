@@ -248,9 +248,10 @@ test('a member switches from Amamake to Assah, and sees how many are wanted @pho
         const markets = page.locator('.seeding-switches .chip-group').first()
         assert.deepEqual(await markets.getByRole('link').allInnerTexts(), ['Amamake', 'Assah'])
         await markets.getByRole('link', { name: 'Assah' }).click()
-        await page.waitForURL('**/market/ops/contracts/?market=staging')
+        await page.waitForURL('**/market/ops/contracts/?market=deployment')
         await page.getByText('Assah needs more of these on contract.').waitFor()
         await row(page, 'Arty Maelstrom').getByText('2 of 45 in stock').waitFor()
+        await page.getByRole('link', { name: 'See every fit' }).waitFor()
         await row(page, 'Arty Maelstrom').getByText('1 differs from the fit: 57% match').waitFor()
         await no_sideways_scroll(page)
 
@@ -281,7 +282,7 @@ test('a manager sets how many of a fit to keep, and sees how many are up', async
 
 test('nobody outside the alliance learns of Assah', async ({ visit }) => {
     for (const persona of ['anonymous', 'outsider']) {
-        const { page } = await visit(persona, `${PATH}?market=staging`, { expect_status: 200 })
+        const { page } = await visit(persona, `${PATH}?market=deployment`, { expect_status: 200 })
         await row(page, 'Heat Sink II').waitFor()
         assert.equal(await page.locator('.seeding-switches .chip-group').count(), 1, 'only Basic or Advanced')
         assert.doesNotMatch(await page.content(), /Assah/)
