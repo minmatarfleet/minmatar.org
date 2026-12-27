@@ -10,6 +10,8 @@ from django.utils import timezone
 from discord.models import DiscordChannelForwardingRule
 
 BEFORE = [("discord", "0034_boards_pings_exposure")]
+# The state of that time has a campaign column that campaigns 0058 drops.
+WITH_OLD_COLUMN = [("campaigns", "0057_forget_corporation_projects")]
 AFTER = [("discord", "0035_copy_channels_to_rules")]
 ALLIANCE_GUILD = 900_355_610
 
@@ -21,7 +23,7 @@ ALLIANCE_GUILD = 900_355_610
 class CopyChannelsMigrationTest(TransactionTestCase):
     def setUp(self):
         executor = MigrationExecutor(connection)
-        executor.migrate(BEFORE)
+        executor.migrate(BEFORE + WITH_OLD_COLUMN)
         apps = executor.loader.project_state(BEFORE).apps
         guild = apps.get_model("discord", "DiscordGuild")
         campaign = apps.get_model("campaigns", "Campaign")
