@@ -28,7 +28,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 6. **Their words:** the live page's names and the pilots' names for things, not new ones. A tab gets the shortest that is clear
    ("Fittings", not "Fitting orders"). Does any button promise that someone else will do the work?
 7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. A column
-   counts the same thing in every row, and doesn't repeat what a map or chart beside it already shows. For each
+   counts the same thing in every row (a result column can differ by kind, see "Fleets and doctrines"), and doesn't repeat
+   what a map or chart beside it already shows. For each
    amount in ISK, can you say who should see it?
 8. **Real EVE art:** the right in-game icon for each ship class, role and item. Logos instead of names, Minmatar Fleet
    first, and never full names mixed with tickers.
@@ -765,6 +766,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* the first version asked for a ship per character, one dropdown at a time.
 - **Count the columns on the largest case.** A grid of characters by ship worked for a small doctrine and ran out of room on
   an armor doctrine. A grid by role has at most six columns.
+- **Show the result each fleet was run for.** When a list mixes kinds, name what each kind is for, and show that in its row and
+  in the totals. Look for the number on the thing's own page first: the site may already have it.
+  *Why:* mining fleets were listed with ISK destroyed and an efficiency of 0%, while the ore they mined was one page away.
+- **Once it is over, drop what was there to help people join.** Who may come and what kind of fleet it is matter before a
+  fleet. After it, the list needs when, who led it and how it went.
+  *Why:* past fleets still carried "Open to the alliance" and "Members only" tags, and they crowded the title.
 - **Follow the format they already write in.** For reports, read recent ones, compare them with how the job is done elsewhere,
   and keep their headings. Fill in the times and numbers, and leave the story to the writer.
 
