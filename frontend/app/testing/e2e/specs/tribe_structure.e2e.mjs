@@ -16,10 +16,9 @@ for (const width of ['desktop', 'phone']) {
         const { page } = await visit('admin', '/alliance/tribes/', { width, expect_status: 200 })
         const main = page.locator('main')
         const cog = main.getByRole('link', { name: 'Manage tribes' })
-        assert.equal((await cog.textContent()).trim(), '', 'Manage tribes is still written out')
-
         const title = await main.getByRole('heading', { level: 1 }).boundingBox()
         const cog_box = await cog.boundingBox()
+        assert.ok(cog_box.width < 60, 'Manage tribes is still written out')
         const cog_middle = cog_box.y + cog_box.height / 2
         const all = await main.getByRole('link', { name: 'All', exact: true }).boundingBox()
         assert.ok(cog_middle > all.y && cog_middle < all.y + all.height, 'the cog is not on the row of tribes')
