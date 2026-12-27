@@ -59,12 +59,41 @@ export function corporation_logo_items(
 }
 
 // A biography longer than this is a page section, not a slide's text.
-const SLIDE_TEXT_MAX = 400
+const BIOGRAPHY_MAX = 400
 
-/** The slide's text: the headline, or a short biography when there is none. */
+/** What fits on a slide, in characters. The headline's own limit is the same (INTRODUCTION_MAX in page_text.py). */
+export const SLIDE_TEXT_MAX = 160
+
+const text_length = (text: string) => [...text].length
+
+/** The whole sentences that fit. An ellipsis only when not even the first one does. */
+export function fit_slide_text(text: string): string {
+    if (text_length(text) <= SLIDE_TEXT_MAX) return text
+
+    let kept = ''
+    for (const { segment } of new Intl.Segmenter('en', { granularity: 'sentence' }).segment(text)) {
+        if (text_length((kept + segment).trimEnd()) > SLIDE_TEXT_MAX) break
+        kept += segment
+    }
+    if (kept.trim()) return kept.trimEnd()
+
+    const start = [...text].slice(0, SLIDE_TEXT_MAX).join('')
+    const words = start.replace(/\s+\S*$/, '')
+    const cut = words === start ? [...start].slice(0, -1).join('') : words
+    return `${cut.replace(/[\s,;:.–—-]+$/, '')}…`
+}
+
+/** The slide's text: the headline, or a short biography when there is none, cut to what fits. */
 export function slide_text(corporation: Pick<CorporationObject, 'introduction' | 'biography'>): string {
     const introduction = corporation.introduction?.trim()
-    if (introduction) return introduction
+    if (introduction) return fit_slide_text(introduction)
     const biography = corporation.biography?.trim() ?? ''
-    return biography.length <= SLIDE_TEXT_MAX ? biography : ''
+    return biography.length <= BIOGRAPHY_MAX ? fit_slide_text(biography) : ''
+}
+
+/** The characters in the longer line of a name set on two lines, as evenly as its words allow. */
+export function name_line_length(name: string): number {
+    const words = name.trim().split(/\s+/)
+    const lines = (at: number) => [words.slice(0, at), words.slice(at)].map((line) => text_length(line.join(' ')))
+    return Math.min(...words.map((_, index) => Math.max(...lines(index + 1))))
 }

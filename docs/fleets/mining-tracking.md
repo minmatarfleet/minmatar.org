@@ -120,6 +120,13 @@ seconds while `measuring` is true):
 | Live | The **Mining** tab |
 | Over | The **After Action Report** tab, above the fights. The fights stay when the fleet also had a fight. There is no Mining tab. |
 
+`GET /api/fleets/results?fleet_ids=…` (fleet history) gives many fleets'
+totals at once: m³, the ISK estimate and the three largest ores by volume,
+from `fleets.helpers.mining.fleet_mining_totals`. They are the same numbers as
+the tab's, without pilots, so the naming rules don't apply. A mining fleet's
+row shows them in place of kills; with no ore yet it shows a dash, and the
+numbers can grow until the last end reading.
+
 ## Known limits
 
 - ESI caches the ledger for 10 minutes (`Expires` is 10 minutes after

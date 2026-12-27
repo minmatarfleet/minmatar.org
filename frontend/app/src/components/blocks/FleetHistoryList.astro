@@ -3,31 +3,44 @@ import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import type { FleetHistory } from '@helpers/fetching/fleet_schedule'
-import { format_isk } from '@helpers/numbers'
+import { format_isk, format_volume_m3 } from '@helpers/numbers'
+import { history_totals, is_mining_list } from '@helpers/fleet_history'
 
 /**
  * Fleet history: totals for the period, then one row per tracked fleet.
- * Scheduled fleets that never started tracking are folded away.
+ * Scheduled fleets that never started tracking are behind a link at the foot.
  */
 interface Props {
     history:        FleetHistory;
+    /** The one tribe group the list is narrowed to. */
+    host_group_id?: number | null;
+    /** Off where the list covers more than the last 30 days (a campaign). */
+    past_30_days?:  boolean;
 }
 
 const {
     history,
+    host_group_id = null,
+    past_30_days = true,
 } = Astro.props
 
 const { tracked, untracked, doctrines, results } = history
 
-const destroyed = Object.values(results).reduce((sum, result) => sum + result.isk_destroyed, 0)
-const lost = Object.values(results).reduce((sum, result) => sum + result.isk_lost, 0)
-const efficiency = destroyed + lost > 0 ? Math.round(100 * destroyed / (destroyed + lost)) : null
+const totals = history_totals(tracked, results)
+const mining_list = is_mining_list(host_group_id, tracked)
+const fleets_label = !past_30_days ? 'fleets.history.total_fleets' :
+    mining_list ? 'fleets.history.total_fleets_group' : 'fleets.history.total_fleets_30_days'
 
 const stats = [
-    { value: tracked.length.toString(), label: t('fleets.history.tracked_fleets') },
-    { value: format_isk(destroyed), label: t('fleets.kills.isk_destroyed') },
-    { value: format_isk(lost), label: t('fleets.kills.isk_lost') },
-    ...(efficiency === null ? [] : [{ value: `${efficiency}%`, label: t('fleets.history.isk_efficiency') }]),
+    { value: totals.fleets.toString(), label: t(fleets_label) },
+    ...(mining_list ? [
+        { value: format_volume_m3(totals.mined_m3), label: t('fleets.history.mined_m3') },
+        { value: format_isk(totals.mined_isk), label: t('fleets.history.isk_value') },
+    ] : [
+        { value: format_isk(totals.destroyed), label: t('fleets.kills.isk_destroyed'), tone: 'destroyed' },
+        { value: format_isk(totals.lost), label: t('fleets.kills.isk_lost'), tone: 'lost' },
+        { value: format_volume_m3(totals.mined_m3), label: t('fleets.history.mined_m3') },
+    ]),
 ]
 
 import Flexblock from '@components/compositions/Flexblock.astro'
@@ -37,9 +50,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
 <Flexblock gap='var(--space-l)'>
     {tracked.length > 0 &&
-        <dl class="[ fleet-history-stats ]">
+        <dl class:list={['[ fleet-history-stats ]', { 'fleet-history-stats--group': mining_list }]}>
             {stats.map(stat =>
-                <div>
+                <div class={stat.tone && `fleet-history-stats__${stat.tone}`}>
                     <dt>{stat.label}</dt>
                     <dd>{stat.value}</dd>
                 </div>
@@ -51,6 +64,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         <div class="[ fleet-history-table ]">
             <div class="[ fleet-history-head ]" aria-hidden="true">
                 <span>{t('fleets.history.column_when')}</span>
+                <span />
                 <span>{t('fleet')}</span>
                 <span>{t('fleets.history.column_length')}</span>
                 <span>{t('fleets.history.column_pilots')}</span>
@@ -63,6 +77,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         fleet={fleet}
                         doctrine={fleet.doctrine_id ? doctrines[fleet.doctrine_id] : null}
                         result={results[fleet.id] ?? null}
+                        show_group={!mining_list}
                     />
                 )}
             </div>
@@ -79,8 +94,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 x-bind:aria-expanded="show_untracked"
                 x-on:click="show_untracked = !show_untracked"
             >
-                <span>{t('fleets.history.untracked').replace('{count}', untracked.length.toString())}</span>
-                <span x-text={`show_untracked ? '${t('fleets.history.hide')}' : '${t('fleets.history.show')}'`}>{t('fleets.history.show')}</span>
+                {untracked.length === 1 ? t('fleets.history.untracked_one') : t('fleets.history.untracked').replace('{count}', untracked.length.toString())}
             </StylessButton>
             <div role="list" x-show="show_untracked" x-cloak>
                 {untracked.map(fleet =>
@@ -88,6 +102,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         role="listitem"
                         fleet={fleet}
                         doctrine={fleet.doctrine_id ? doctrines[fleet.doctrine_id] : null}
+                        result={results[fleet.id] ?? null}
+                        show_group={!mining_list}
                     />
                 )}
             </div>
@@ -98,23 +114,23 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 <style lang="scss">
     .fleet-history-stats {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-        gap: 1px;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: var(--space-s);
         margin: 0;
-        background-color: var(--border-color);
-        border: 1px solid var(--border-color);
+        padding: var(--space-s) var(--space-m);
+        background-color: var(--component-background);
 
         div {
             display: flex;
             flex-direction: column-reverse;
+            /* Numbers stay level when one label wraps. */
+            justify-content: flex-end;
             gap: var(--space-3xs);
-            padding: var(--space-s) var(--space-m);
-            background-color: var(--component-background);
         }
 
         dt {
             font-size: var(--step--1);
-            opacity: 0.8;
         }
 
         dd {
@@ -124,37 +140,47 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             line-height: 1.1;
             color: var(--highlight);
         }
+
+        .fleet-history-stats__destroyed dd {
+            color: var(--alliance-blue-300);
+        }
+
+        .fleet-history-stats__lost dd {
+            color: var(--fleet-red-text);
+        }
     }
 
     .fleet-history-head {
         display: grid;
-        grid-template-columns: 7.5rem minmax(0, 1fr) 5rem 4rem 13rem;
+        grid-template-columns: 7rem 2.5rem minmax(0, 1fr) 5rem 6.5rem 17rem;
         gap: var(--space-s);
-        padding: 0 var(--space-s) var(--space-2xs);
-        font-size: var(--step--2);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        opacity: 0.7;
+        padding: 0 var(--space-m) var(--space-2xs);
+        font-size: var(--step--1);
     }
 
     .fleet-history-untracked {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        width: 100%;
-        min-height: 3rem;
-        padding: 0 var(--space-s);
+        padding: 0;
         background: transparent;
-        border: 1px dashed var(--border-color);
+        border: 0;
         color: var(--foreground);
         font: inherit;
-        text-align: left;
+        text-decoration: underline;
         cursor: pointer;
+    }
+
+    [role="list"] + div,
+    .fleet-history-untracked + [role="list"] {
+        margin-top: var(--space-s);
     }
 
     @media (max-width: 48rem) {
         .fleet-history-head {
             display: none;
+        }
+
+        .fleet-history-stats:not(.fleet-history-stats--group) {
+            grid-auto-flow: row;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
 </style>

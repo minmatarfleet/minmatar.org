@@ -367,6 +367,15 @@ class Command(BaseCommand):
         member.username = "MemberPilot"
         member.save()
         corp = EveCorporation.objects.get(corporation_id=23456)
+        # A headline from before it had a limit: its slide shows what fits.
+        corp.tagline = "Small gang PvP"
+        corp.introduction = (
+            "MegaCorp is a place to develop your skills, build your wealth, "
+            "and grow alongside people who want to see you succeed. "
+            "We believe in learning through experience, sharing knowledge "
+            "freely, and helping every member become more self-sufficient."
+        )
+        corp.save(update_fields=["tagline", "introduction"])
         character = EveCharacter.objects.create(
             character_id=MEMBER_CHARACTER_ID, character_name="Member Pilot"
         )
