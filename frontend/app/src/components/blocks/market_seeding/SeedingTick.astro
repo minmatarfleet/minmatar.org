@@ -20,6 +20,8 @@ const attributes = Astro.props
 </span>
 
 <style lang="scss" is:global>
+    @use '../../../styles/mixins/tick';
+
     .seeding-tick {
         display: flex;
 
@@ -34,26 +36,10 @@ const attributes = Astro.props
     }
 
     .seeding-tick__box {
-        flex: none;
-        display: grid;
-        place-items: center;
-        width: var(--space-xs);
-        height: var(--space-xs);
-        border: 1px solid var(--foreground);
+        @include tick.box;
 
         :checked ~ & {
-            border-color: var(--fleet-yellow);
-            background-color: var(--fleet-yellow);
-
-            &::before {
-                content: '';
-                width: 30%;
-                height: 60%;
-                margin-top: -15%;
-                border: solid var(--background);
-                border-width: 0 2px 2px 0;
-                transform: rotate(45deg);
-            }
+            @include tick.ticked;
         }
 
         :focus-visible ~ & {

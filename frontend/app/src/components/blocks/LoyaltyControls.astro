@@ -16,6 +16,7 @@ import DialogButton from '@components/blocks/DialogButton.astro'
 import Input from '@components/blocks/Input.astro'
 import LoyaltyOffersFilters from '@components/blocks/LoyaltyOffersFilters.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
 ---
 
 <form
@@ -90,6 +91,7 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
         />
         <DialogButton variant="secondary" narrow max_width="48rem" non_centered={false}>
             {t('industry.loyalty.offers.filters')}
+            <StylessButton slot="bar" type="reset" form="loyalty-filters">{t('industry.loyalty.offers.filters.reset_short')}</StylessButton>
             <LoyaltyOffersFilters slot="dialog" />
         </DialogButton>
     </div>

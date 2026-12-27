@@ -53,7 +53,8 @@ The rule: on a phone, every modal slides up from the bottom edge.
 - **The keyboard:** `helpers/drawer.ts` measures it into `--keyboard-height`, and the drawer sits on that.
 - `ContentViewer` and `FittingView` are native `<dialog>` elements and use the mixin themselves, at full height. `FittingView` is a
   drawer up to 60rem, where its phone layout starts.
-- The Filters sheet ([#3981](https://github.com/minmatarfleet/minmatar.org/issues/3981)) adds a fixed foot to the same drawer.
+- The Filters sheet ([#3981](https://github.com/minmatarfleet/minmatar.org/issues/3981)) adds a fixed foot (`dialog-foot`) and an action
+  beside the X (the `bar` slot) to the same drawer.
 
 ## Settled while building
 
