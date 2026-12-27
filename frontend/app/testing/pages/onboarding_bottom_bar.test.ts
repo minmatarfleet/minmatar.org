@@ -9,9 +9,11 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 describe("onboarding accept buttons", () => {
-  it.each(["industry/orders/onboarding", "ships/srp/onboarding"])("%s uses the shared bottom bar", (page) => {
-    const source = readFileSync(resolve(__dirname, "../../src/pages", `${page}.astro`), "utf8");
-    expect(source).toContain("<PageFormButton");
-    expect(source).not.toContain("position: fixed");
+  it("both onboarding pages use the shared bottom bar", () => {
+    for (const page of ["industry/orders/onboarding", "ships/srp/onboarding"]) {
+      const source = readFileSync(resolve(__dirname, "../../src/pages", `${page}.astro`), "utf8");
+      expect(source).toContain("<PageFormButton");
+      expect(source).not.toContain("position: fixed");
+    }
   });
 });
