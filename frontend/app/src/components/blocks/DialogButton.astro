@@ -121,6 +121,7 @@ import StylessButton from '@components/blocks/StylessButton.astro';
             x-init="if (typeof htmx !== 'undefined') htmx.process($el); $watch('button_dialog_open', v => { if(v) $nextTick(() => $el.focus()) })"
             tabindex="-1"
         >
+            <slot name="bar" slot="bar" />
             <slot name="header" slot="header" />
             <slot name="dialog">
                 <DebugTag set:html={marked.parse(t('missing_dialog_slot'))} />

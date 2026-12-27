@@ -644,7 +644,7 @@ The dialog surface: panel, padding, close button and header/body/footer slots.
 
 - Import: `import Dialog from '@components/blocks/Dialog.astro'`
 - Props: `breakout?: boolean = false`, `fixed?: boolean = true`, `thin?: boolean = false`, `non_centered?: boolean = true`, `body_full_h?: boolean = false`, `full_screen?: boolean = false`, `close_button?: boolean = true`, `transparent?: boolean = false`, `dialog_title?: string`
-- Slots: `header`, `default`, `footer`
+- Slots: `bar`, `header`, `default`, `footer`
 - Stories (11): `frontend/app/rust/stories/components/overlays/Dialog.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-dialog--docs: Default, Close button has an accessible name, Without Close Button, Thin, Fixed, Transparent, Full Screen, Centered, Announced as a modal, Thin keeps header and footer, dialog_title names a dialog without a heading on a phone
 
 ### DialogBase
@@ -662,8 +662,8 @@ A button that opens its own dialog.
 
 - Import: `import DialogButton from '@components/blocks/DialogButton.astro'`
 - Props: `size?: ButtonSizes = 'lg'`, `color?: ButtonColors = 'green'`, `hidden?: boolean = false`, `narrow?: boolean = false`, `id?: string`, `max_width?: string = '700px'`, `inside_swiper?: boolean = false`, `thin_dialog?: boolean = false`, `disable_when_open?: boolean = false`, `non_centered?: boolean = true`, `close_button?: boolean = true`, `full_screen?: boolean = false`, `body_full_h?: boolean = false`, `styless?: boolean = false`, `transparent?: boolean = false`, `dialog_title?: string`
-- Slots: `default`, `icon`, `header`, `dialog`, `footer`
-- Stories (12): `frontend/app/rust/stories/components/overlays/DialogButton.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-dialogbutton--docs: Default, Corner button closes, Escape closes, Without Close Button, Header And Footer, Thin Dialog, Disable When Open, Styless, Small Narrow Trigger, Missing dialog slot shows a debug message, Content loaded with htmx on open, non_centered is passed once and follows the prop
+- Slots: `default`, `icon`, `bar`, `header`, `dialog`, `footer`
+- Stories (13): `frontend/app/rust/stories/components/overlays/DialogButton.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-dialogbutton--docs: Default, Corner button closes, Escape closes, Without Close Button, Header And Footer, Thin Dialog, Disable When Open, Styless, Small Narrow Trigger, Phone: an action in the bar and a fixed foot, Missing dialog slot shows a debug message, Content loaded with htmx on open, non_centered is passed once and follows the prop
 
 ### AlertDialog
 

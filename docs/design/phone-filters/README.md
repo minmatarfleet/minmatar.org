@@ -1,13 +1,13 @@
 # Filters on phones: what changed, and what it builds on
 
-Status: approved design, not built yet ([#3981](https://github.com/minmatarfleet/minmatar.org/issues/3981)). The screens are the images in this folder, taken from the real pages with a
+Status: built ([#3981](https://github.com/minmatarfleet/minmatar.org/issues/3981)). The screens are the images in this folder, taken from the real pages with a
 prototype change and made-up numbers. Desktop stays as it is.
 
 It covers the Filters panel of Market orders and Contracts (Market seeding, Advanced) and of Loyalty Points (Advanced).
 
-## What is wrong today
+## What was wrong
 
-| Part | Today, at 393 x 695 |
+| Part | Before, at 393 x 695 |
 | --- | --- |
 | Panel | Taller than its 88vh limit, so "Show 392 items" is cut off. It floats over the middle of a page that isn't dimmed |
 | Title row | "Filters", Clear and the X sit at three heights |
@@ -43,11 +43,15 @@ choices and roomy rows. The build used the shared desktop dialog.
 | Tick boxes | 44px rows, 20px box, 14px label, columns 46% and 54% so "Ammo and charges" fits at 360px |
 | Foot | 1px line above, 12px over the button and 16px under it, full-width primary button |
 
-## What it builds on
+## How it is built
 
-- `market_seeding/SeedingFilters` and `LoyaltyOffersFilters` hold the two sets of filters. Both open in `DialogButton`.
-- `market_seeding/SeedingTick` is the tick box. Loyalty Points uses `RadioCheckInput`, whose ticks are green.
-- `market_seeding/SeedingList` keeps one tech in `group`. It needs a list, as `types` is.
-- `DialogButton` has no dimmed page behind it, no fixed foot and no bottom position. Many other pages use it, so the sheet is better as
-  its own shared part than as a change to it. Adding a shared component needs a person's justification.
-- The sheet has to clear the phone's home bar: add `env(safe-area-inset-bottom)` under the button.
+- The sheet is the phone drawer every modal uses (`docs/design/phone-drawers/README.md`), so both sets of filters stay in
+  `DialogButton`. No component of its own was needed.
+- `DialogButton`'s `bar` slot puts Clear or Reset beside the X. The class `dialog-foot` keeps the Show button at the bottom edge,
+  clear of the phone's home bar. Both work for any drawer, and neither changes the desktop dialog (`styles/components/_drawer.scss`).
+- `styles/components/_filter-sheet.scss` draws what is inside: the one-line choices and the two columns of tick boxes. The tick itself is
+  `styles/mixins/_tick.scss`, shared with `market_seeding/SeedingTick`.
+- `market_seeding/SeedingList` keeps the techs in `groups`. The desktop menu still picks one, and says "2 tech levels" when a phone
+  that is turned sideways had two ticked.
+- Loyalty Points uses the same form on desktop and phones. Its phone look is CSS over the desktop radios and ticks, and its Show button
+  has no number, because the list is fetched after it is pressed.

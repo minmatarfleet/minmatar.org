@@ -218,6 +218,11 @@ its title and the X in a row that stays put (#3987; `docs/design/phone-drawers/`
 drawer's title. Without a heading, pass `dialog_title`. End a form with a `FlexInline` or `manage-actions` row: the submit button goes full width with Cancel under it. Don't
 position a dialog for phones yourself. A native `<dialog>` uses the `styles/mixins/_drawer.scss` mixins.
 
+Give content that can be taller than the phone a wrapper with the class `dialog-foot` around its button: it stays in view while the
+rest scrolls. `DialogButton`'s `bar` slot puts an action such as Clear beside the X, on phones only. Filters use both, with
+`filter-sheet` on the content for one-line choices and two columns of tick boxes (`styles/components/_filter-sheet.scss`; #3981,
+`docs/design/phone-filters/`).
+
 ### The page header
 
 Every page header follows one rule (#3619; design in `docs/design/page-header/`). Build it with `PageHeading`

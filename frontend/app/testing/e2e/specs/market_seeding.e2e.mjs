@@ -9,6 +9,13 @@ const no_sideways_scroll = async (page) => {
     const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     assert.ok(extra <= 1, `the page scrolls ${extra}px sideways`)
 }
+const shot = async (page, name) => {
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/seeding-${name}.png` })
+}
+const drawer_settled = (page) => page.waitForFunction(() => {
+    const drawer = document.querySelector('.dialog.open')
+    return drawer?.getAnimations().length === 0 && Math.round(drawer.getBoundingClientRect().bottom) === innerHeight
+}, null, { timeout: 5_000 })
 /** The headless browser has no clipboard permission, so keep what the page copies. */
 const catch_copies = (page) => page.evaluate(() => {
     window.copied_texts = []
@@ -203,6 +210,95 @@ test('on a phone the filters open in a dialog, and a row is picked inside it @ph
     await page.getByRole('button', { name: 'Add to your order' }).click()
     await page.getByRole('button', { name: 'Set amounts for 1 item' }).waitFor()
     await no_sideways_scroll(page)
+})
+
+const open_filters = async (page, size) => {
+    await page.setViewportSize(size)
+    await page.getByRole('button', { name: 'Filters' }).click()
+    const sheet = page.locator('.button-dialog.open')
+    // A button under the pointer grows.
+    await page.mouse.move(0, 0)
+    await drawer_settled(page)
+    return sheet
+}
+
+test('on a small phone the title and the Show button stay put while the filters scroll @phone', async ({ visit }) => {
+    const { page } = await visit('member', `${PATH}?view=advanced`, { width: 'phone', expect_status: 200 })
+    await row(page, 'Sensor Booster II').waitFor()
+    const sheet = await open_filters(page, { width: 360, height: 380 })
+    const show = sheet.getByRole('button', { name: /^Show \d+ items$/ })
+    const title = sheet.getByRole('heading', { name: 'Filters' })
+    const places = async () => [await show.boundingBox(), await title.boundingBox()]
+
+    const before = await places()
+    assert.ok(before[0].y + before[0].height <= 380, 'the Show button is cut off')
+    assert.equal(before[0].width, 360 - 32)
+    assert.ok(await sheet.evaluate((el) => el.scrollHeight > el.clientHeight), 'nothing scrolls, so this shows nothing')
+    await sheet.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    assert.deepEqual(await places(), before)
+    // Scrolled to the end, the last filter is above the button, not under it.
+    const sort = await sheet.getByRole('combobox', { name: 'Sort by' }).boundingBox()
+    assert.ok(sort.y + sort.height <= before[0].y, 'the button covers the last filter')
+    await shot(page, 'filters-small')
+
+    const choices = await sheet.locator('.filter-chip').evaluateAll((chips) => chips.map((chip) => chip.getBoundingClientRect().top))
+    assert.equal(new Set(choices).size, 1, 'the stock choices wrap')
+    assert.ok(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the filters scroll sideways')
+    for (const box of await sheet.locator('.seeding-tick label').evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect().height)))
+        assert.ok(box >= 44, `a tick box row is ${box}px tall`)
+})
+
+test('on a phone several techs can be ticked, Clear shows only then, and no match turns the button off @phone', async ({ visit }) => {
+    const { page } = await visit('member', `${PATH}?view=advanced`, { width: 'phone', expect_status: 200 })
+    await row(page, 'Sensor Booster II').waitFor()
+    const all = await rows(page).count()
+    const sheet = await open_filters(page, { width: 390, height: 844 })
+    const show = sheet.getByRole('button', { name: /^(Show \d+ items?|No items match)$/ })
+    const count = async () => Number((await show.innerText()).match(/\d+/)?.[0] ?? 0)
+    const clear = sheet.getByRole('button', { name: 'Clear' })
+    assert.equal(await clear.count(), 0)
+    await shot(page, 'filters')
+
+    const techs = sheet.getByRole('group', { name: 'Tech' }).locator('label')
+    assert.ok(await techs.count() >= 2, 'the seed has one tech only')
+    await techs.nth(0).click()
+    await clear.waitFor()
+    const one = await count()
+    await techs.nth(1).click()
+    await page.waitForTimeout(100)
+    const both = await count()
+    assert.ok(one > 0 && both > one, `one tech shows ${one}, two show ${both}`)
+    await shot(page, 'filters-picked')
+
+    // Wider, as when the phone is turned, the menu says how many are ticked.
+    await page.setViewportSize({ width: 1280, height: 800 })
+    assert.equal(await page.getByRole('combobox', { name: 'Tech' }).evaluate((el) => el.selectedOptions[0].textContent), '2 tech levels')
+    await page.setViewportSize({ width: 390, height: 844 })
+
+    await clear.click()
+    await clear.waitFor({ state: 'hidden' })
+    assert.equal(await count(), all)
+
+    // The one ship here is Tech I.
+    await sheet.getByText('Ships', { exact: true }).click()
+    await sheet.getByText('Tech II', { exact: true }).click()
+    await sheet.getByRole('button', { name: 'No items match' }).waitFor()
+    assert.equal(await show.innerText(), 'No items match')
+    assert.ok(await show.isDisabled())
+    await shot(page, 'filters-none')
+})
+
+test('on a phone Contracts keeps its doctrine menu in the same drawer @phone', async ({ visit }) => {
+    const { page } = await visit('member', `${PATH}contracts/?view=advanced`, { width: 'phone', expect_status: 200 })
+    await row(page, 'Tackle Slasher').waitFor()
+    const sheet = await open_filters(page, { width: 390, height: 844 })
+    const doctrine = sheet.getByRole('combobox', { name: 'Doctrine' })
+    await doctrine.selectOption({ index: 1 })
+    await sheet.getByRole('button', { name: 'Clear' }).click()
+    assert.equal(await doctrine.inputValue(), '')
+    await shot(page, 'filters-contracts')
+    await sheet.getByRole('button', { name: /^Show \d+ fits?$/ }).click()
+    await sheet.waitFor({ state: 'detached' })
 })
 
 test('a link to an item finds and opens it', async ({ visit }) => {

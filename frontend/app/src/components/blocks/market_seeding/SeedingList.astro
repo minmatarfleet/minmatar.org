@@ -75,7 +75,9 @@ const x_data = `{
     search: ${JSON.stringify(opened_row?.name ?? '')},
     stock: '',
     types: [],
-    group: '',
+    groups: [],
+    get group() { return this.groups.length > 1 ? 'many' : this.groups[0] ?? '' },
+    set group(value) { this.groups = value ? [value] : [] },
     sort: 'volume',
     descending: true,
     matching: ${rows.length},
@@ -91,7 +93,7 @@ const x_data = `{
             const { name, type, groups, states } = row.dataset
             const found = name.includes(needle)
                 && (!this.types.length || this.types.includes(type))
-                && (!this.group || JSON.parse(groups).includes(this.group))
+                && (!this.groups.length || JSON.parse(groups).some((group) => this.groups.includes(group)))
             const states_of = found ? states.split(' ').filter(Boolean) : []
             if (found) ['', ...states_of].forEach((state) => counts[state] = (counts[state] ?? 0) + 1)
             row.hidden = true
@@ -125,7 +127,7 @@ const x_data = `{
         const others = this.picks.filter((key) => !this.shown_keys.includes(key))
         this.set_picks(this.all_ticked() ? others : [...others, ...this.shown_keys])
     },
-    clear_filters() { this.search = ''; this.stock = ''; this.types = []; this.group = '' },
+    clear_filters() { this.search = ''; this.stock = ''; this.types = []; this.groups = [] },
 }`
 ---
 

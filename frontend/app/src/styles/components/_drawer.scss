@@ -11,6 +11,7 @@ $closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-pos
 }
 
 .dialog-bar__title,
+.dialog-bar__action,
 .dialog-bar__close--phone,
 .dialog-dim:not(.transparent-dialog) {
     display: none;
@@ -48,6 +49,19 @@ $closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-pos
             @include drawer.foot_room;
         }
 
+        /* What stays in view under the scrolling content: usually the one button. */
+        &:has(.dialog-foot) {
+            scroll-padding-block: drawer.$bar_height drawer.$foot_height;
+
+            > .wrapper {
+                padding-bottom: 0 !important;
+            }
+        }
+
+        .dialog-foot {
+            @include drawer.foot;
+        }
+
         .dialog-bar {
             @include drawer.bar;
 
@@ -62,6 +76,15 @@ $closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-pos
             font-size: 1.75rem;
             line-height: 1.1;
             overflow-wrap: anywhere;
+        }
+
+        /* An action beside the X, such as Clear. */
+        .dialog-bar__action {
+            display: contents;
+
+            > * {
+                @include drawer.bar_action;
+            }
         }
 
         .dialog-bar .dialog-close {

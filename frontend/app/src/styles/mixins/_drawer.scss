@@ -12,6 +12,7 @@ $edge: 1rem;
 $bar_height: 3.25rem;
 $target: 2.75rem;
 $button_height: 3rem;
+$foot_height: 5rem;
 $page_showing: 3rem;
 $slide: 250ms ease-out;
 $tallest: calc(100dvh - #{$page_showing} - var(--keyboard-height, 0px));
@@ -30,8 +31,8 @@ $tallest: calc(100dvh - #{$page_showing} - var(--keyboard-height, 0px));
     max-width: none !important;
     max-height: $tallest !important;
     margin: 0 !important;
-    border: none;
-    border-top: 1px solid var(--border-color-hover);
+    border: solid var(--border-color-hover) !important;
+    border-width: 1px 0 0 !important;
     background: var(--component-background) !important;
     overscroll-behavior: contain;
 }
@@ -66,6 +67,31 @@ $tallest: calc(100dvh - #{$page_showing} - var(--keyboard-height, 0px));
     height: $target;
     padding: 0;
     color: var(--highlight);
+}
+
+// A text action in the bar, left of the X.
+@mixin bar_action {
+    flex: none;
+    min-width: $target;
+    min-height: $target;
+    font-size: var(--step--1);
+    font-weight: 600;
+    text-align: center;
+    color: var(--highlight);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+// The row at the bottom edge, which stays put while the content scrolls.
+@mixin foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-inline: -$edge;
+    padding: var(--space-2xs) $edge;
+    border-top: 1px solid var(--border-color);
+    background: var(--component-background);
+    @include foot_room;
 }
 
 // Room for the phone's home bar under the last thing in the drawer.

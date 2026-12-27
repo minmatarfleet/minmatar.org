@@ -12,8 +12,8 @@ import Button from '@components/blocks/Button.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 
 const sides = [
-    { value: 'buy', label: t('industry.loyalty.offers.side.buy'), checked: true },
-    { value: 'sell', label: t('industry.loyalty.offers.side.sell') },
+    { value: 'buy', label: t('industry.loyalty.offers.side.buy'), short: t('industry.loyalty.offers.side.buy_short'), checked: true },
+    { value: 'sell', label: t('industry.loyalty.offers.side.sell'), short: t('industry.loyalty.offers.side.sell_short') },
     { value: 'avg_7d', label: t('industry.loyalty.offers.side.avg_7d') },
 ]
 const costs = [
@@ -34,40 +34,48 @@ const hides = [
     {/* Tells the partial an unticked box was left out on purpose. */}
     <input type="hidden" name="filters" value="1" />
 
-    <Flexblock gap="var(--space-m)">
+    <Flexblock gap="var(--space-m)" class="[ filter-sheet ]">
         <h2 class="[ loyalty-offers-filters__title ]">{t('industry.loyalty.offers.filters')}</h2>
 
         <div class="[ loyalty-offers-filters__groups ]">
             <fieldset class="[ loyalty-offers-filters__group ]">
                 <legend class="[ loyalty-offers-filters__legend ]">{t('industry.loyalty.offers.filters.sell_to')}</legend>
-                {sides.map((side) => (
-                    <RadioCheckInput type="radio" name="side" value={side.value} checked={side.checked} label={side.label} />
-                ))}
+                <div class="[ loyalty-offers-filters__options filter-sheet__choices ]">
+                    {sides.map((side) => (
+                        <RadioCheckInput type="radio" name="side" value={side.value} checked={side.checked}>
+                            <small>{side.short ? <><span class="[ loyalty-offers-filters__wide ]">{side.label}</span><span class="[ loyalty-offers-filters__short ]">{side.short}</span></> : side.label}</small>
+                        </RadioCheckInput>
+                    ))}
+                </div>
             </fieldset>
 
             <fieldset class="[ loyalty-offers-filters__group ]">
                 <legend class="[ loyalty-offers-filters__legend ]">{t('industry.loyalty.offers.filters.take_off')}</legend>
-                {costs.map((cost) => (
-                    <RadioCheckInput type="checkbox" name={cost.name} value="1" checked label={cost.label} />
-                ))}
+                <div class="[ loyalty-offers-filters__options filter-sheet__ticks ]">
+                    {costs.map((cost) => (
+                        <RadioCheckInput type="checkbox" name={cost.name} value="1" checked label={cost.label} />
+                    ))}
+                </div>
             </fieldset>
 
             <fieldset class="[ loyalty-offers-filters__group ]">
                 <legend class="[ loyalty-offers-filters__legend ]">{t('industry.loyalty.offers.filters.hide')}</legend>
-                {hides.map((hide) => (
-                    <RadioCheckInput type="checkbox" name={hide.name} value="1" checked label={hide.label} />
-                ))}
-                {/* The rate comes with the offers (it differs by militia). */}
-                <div x-show="set_rate > 0">
-                    <RadioCheckInput type="checkbox" name="exclude_below_set_lp_price" value="1">
-                        <small x-text={`${JSON.stringify(t('industry.loyalty.offers.hide.below_rate'))}.replace('{rate}', set_rate.toLocaleString('en-US'))`}></small>
-                    </RadioCheckInput>
+                <div class="[ loyalty-offers-filters__options filter-sheet__ticks ]" style="--rows: 2">
+                    {hides.map((hide) => (
+                        <RadioCheckInput type="checkbox" name={hide.name} value="1" checked label={hide.label} />
+                    ))}
+                    {/* The rate comes with the offers (it differs by militia). */}
+                    <div x-show="set_rate > 0">
+                        <RadioCheckInput type="checkbox" name="exclude_below_set_lp_price" value="1">
+                            <small x-text={`${JSON.stringify(t('industry.loyalty.offers.hide.below_rate'))}.replace('{rate}', set_rate.toLocaleString('en-US'))`}></small>
+                        </RadioCheckInput>
+                    </div>
                 </div>
             </fieldset>
         </div>
 
-        <FlexInline justification="space-between">
-            <Button type="reset" size="sm" variant="tertiary" narrow>{t('industry.loyalty.offers.filters.reset')}</Button>
+        <FlexInline justification="space-between" class="[ dialog-foot ]">
+            <Button class="[ loyalty-offers-filters__reset ]" type="reset" size="sm" variant="tertiary" narrow>{t('industry.loyalty.offers.filters.reset')}</Button>
             <Button type="submit" size="sm" variant="primary">{t('industry.loyalty.offers.filters.apply')}</Button>
         </FlexInline>
     </Flexblock>
@@ -86,10 +94,13 @@ const hides = [
         gap: var(--space-m) var(--space-l);
     }
 
-    .loyalty-offers-filters__group {
+    .loyalty-offers-filters__options {
         display: flex;
         flex-direction: column;
         gap: var(--space-xs);
+    }
+
+    .loyalty-offers-filters__group {
         margin: 0;
         padding: 0;
         border: 0;
@@ -101,5 +112,26 @@ const hides = [
         font-size: var(--step--1);
         font-weight: 600;
         color: var(--highlight);
+    }
+
+    .loyalty-offers-filters__short {
+        display: none;
+    }
+
+    /* On a phone Reset is beside the X (LoyaltyControls). */
+    @media (max-width: 48rem) {
+        .loyalty-offers-filters__groups {
+            flex-direction: column;
+            gap: var(--space-xs);
+        }
+
+        .loyalty-offers-filters__wide,
+        .loyalty-offers-filters__reset {
+            display: none;
+        }
+
+        .loyalty-offers-filters__short {
+            display: inline;
+        }
     }
 </style>

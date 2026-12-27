@@ -1,0 +1,26 @@
+// The site's square tick box: outlined, then filled yellow with a tick.
+
+@mixin box {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--space-xs);
+    height: var(--space-xs);
+    border: 1px solid var(--foreground);
+    background-color: transparent;
+}
+
+@mixin ticked {
+    border: 1px solid var(--fleet-yellow);
+    background-color: var(--fleet-yellow);
+
+    &::before {
+        content: '';
+        width: 30%;
+        height: 60%;
+        margin-top: -15%;
+        border: solid var(--background);
+        border-width: 0 2px 2px 0;
+        transform: rotate(45deg);
+    }
+}
