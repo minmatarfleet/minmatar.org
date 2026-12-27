@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test'
 import AdminAssistantAction from '@components/blocks/admin/AdminAssistantAction.astro'
-import { admin_assistant_actions } from '../../../fixtures/features/admin'
+import { admin_assistant_actions, admin_assistant_stopped } from '../../../fixtures/features/admin'
 
 type PlayArgs = { canvasElement: HTMLElement }
 
@@ -24,6 +24,15 @@ export default {
 export const Default = {
     play: async ({ canvasElement }: PlayArgs) => {
         await expect(within(canvasElement).getByText('Freighters chiefs')).toBeInTheDocument()
+    },
+}
+
+/** Stopped after three undone changes: the pilot who asked approves each one. */
+export const Stopped = {
+    args: { action: admin_assistant_stopped },
+    play: async ({ canvasElement }: PlayArgs) => {
+        await expect(within(canvasElement).getByText('The pilot who asked')).toBeInTheDocument()
+        await expect(within(canvasElement).queryByText('Superusers')).toBeNull()
     },
 }
 

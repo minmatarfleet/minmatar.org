@@ -8,6 +8,7 @@ from notifications.registry import NotificationType, register
 
 ASSISTANT_REQUEST_WAITS = "assistants.request_waits"
 ASSISTANT_REQUEST_ANSWERED = "assistants.request_answered"
+ASSISTANT_ACTION_STOPPED = "assistants.action_stopped"
 # How many left-out changes a message names.
 NAMED = 5
 
@@ -51,6 +52,16 @@ def render_request_answered(ctx: dict) -> dict:
     return _payload(f"Your {area} changes", body, ctx["url"], "See them")
 
 
+def render_action_stopped(ctx: dict) -> dict:
+    body = (
+        f"{ctx['count']} changes assistants made were undone in a day, so "
+        f"this needs approval from now on: {ctx['action']}."
+    )
+    return _payload(
+        "An assistant action was stopped", body, ctx["url"], "See the switches"
+    )
+
+
 def _type(key, label, description, render) -> NotificationType:
     return register(
         NotificationType(
@@ -83,4 +94,11 @@ _type(
     "Tell me when changes I asked an assistant for are approved, turned "
     "down or expire.",
     render_request_answered,
+)
+_type(
+    ASSISTANT_ACTION_STOPPED,
+    "When an assistant action is stopped",
+    "Tell superusers when changes assistants made keep being undone, and the "
+    "action was set to need approval.",
+    render_action_stopped,
 )

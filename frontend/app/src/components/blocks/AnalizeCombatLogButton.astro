@@ -6,11 +6,13 @@ import { get_request_user } from '@helpers/request_user'
 
 const { user } = get_request_user(Astro)
 
-import type { ButtonColors, ButtonSizes, SelectOptions } from '@dtypes/layout_components';
+import type { ButtonColors, ButtonSizes, ButtonVariants, SelectOptions } from '@dtypes/layout_components';
 
 interface Props {
     size?:              ButtonSizes;
     color?:             ButtonColors;
+    /** Wins over `color`. */
+    variant?:           ButtonVariants;
     target:             string;
     fitting_options?:   SelectOptions[];
     fleets_options?:    SelectOptions[];
@@ -22,6 +24,7 @@ interface Props {
 const {
     size = 'lg',
     color = 'green',
+    variant,
     target,
     fitting_options,
     fleets_options,
@@ -101,6 +104,7 @@ import Markdown from './Markdown.astro'
         size={size}
         type="button"
         color={color}
+        variant={variant}
         x-on:click.stop.prevent="open_dialog()"
         type="button"
         id="analize-combatlog-button"

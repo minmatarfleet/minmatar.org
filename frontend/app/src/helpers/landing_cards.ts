@@ -1,4 +1,4 @@
-/** The cards on the Market, Ships, Industry and Alliance landing pages (#3762). */
+/** The cards on the Market, Ships, Industry, Alliance and Tools landing pages (#3762). */
 import type { LandingCardData } from '@dtypes/layout_components'
 import type { RestockCount } from '@dtypes/api.minmatar.org'
 import { BUILD_PLANNER_PATH } from '@helpers/build_profit'
@@ -56,4 +56,26 @@ export const alliance_cards = (t: Translate, path: TranslatePath): LandingCardDa
     { title: t('content.page_title'), line: t('landing.content.line'), href: path('/alliance/content/'), picture: '/images/propaganda-card.webp', brightness: 0.5 },
     { title: t('alliance.values.page_title'), line: t('landing.values.line'), href: path('/alliance/values/'), picture: '/images/warzone-cover.jpg', brightness: 0.9 },
     { title: t('alliance.story.page_title'), line: t('landing.story.line'), href: path('/alliance/story/'), picture: '/images/readiness-cover.jpg', brightness: 0.65 },
+]
+
+/** A card shows only to who can open its page. */
+export const tools_cards = (
+    t: Translate,
+    path: TranslatePath,
+    { can_view_timers = false, can_view_moons = false, can_view_capitals = false, can_view_affiliations = false } = {},
+): LandingCardData[] => [
+    ...(can_view_timers ? [
+        { title: t('structure_timers'), line: t('landing.timers.line'), href: path('/intel/timers/active/'), picture: '/images/timers-tile-background.webp', brightness: 0.75 },
+    ] : []),
+    ...(can_view_moons ? [
+        { title: t('intel.moon_tracking.page_title'), line: t('landing.moons.line'), href: path('/intel/moons/'), picture: '/images/moon-tracking-tile-background.webp', brightness: 0.65 },
+    ] : []),
+    ...(can_view_capitals ? [
+        { title: t('capital_intel.page_title'), line: t('landing.capitals.line'), href: path('/intel/capitals/'), picture: '/images/capital-production-cover.webp', brightness: 0.65 },
+    ] : []),
+    ...(can_view_affiliations ? [
+        { title: t('intel.affiliations.page_title'), line: t('landing.affiliations.line'), href: path('/intel/affiliations/'), picture: '/images/sigs-tile-background.webp', brightness: 0.45 },
+    ] : []),
+    { title: t('intel.combatlog.page_title'), line: t('landing.combatlog.line'), href: path('/intel/combatlog/'), picture: '/images/combatlog-tile-background.webp', brightness: 0.65 },
+    { title: t('fitting_buy.page_title'), line: t('landing.fitting_orders.line'), href: path('/market/fitting_orders/'), picture: '/images/fittings-tile-background.webp', brightness: 0.75 },
 ]

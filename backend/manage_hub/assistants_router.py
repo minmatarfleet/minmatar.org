@@ -11,10 +11,12 @@ from typing import Any, Optional
 
 from ninja import Router, Schema
 
+from agent_access import one_offs
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.models import EvePlayer
 from manage_hub.assistant_actions import ACTIONS, needs_approval
+from manage_hub.assistant_safety import label_of
 from manage_hub.assistant_requests import (
     RequestRefused,
     approve,
@@ -123,6 +125,9 @@ class ActionModeResponse(Schema):
     needs_approval: bool
     # The group whose chiefs approve; blank for superusers.
     approver: str
+    # The pilot who asked approves: an action that only has a switch because
+    # too many of its changes were undone (manage_hub.assistant_safety).
+    by_pilot: bool = False
 
 
 class ActionModeBody(Schema):
@@ -327,6 +332,17 @@ def _modes() -> list[ActionModeResponse]:
             ),
         )
         for action in ACTIONS.values()
+    ] + [
+        ActionModeResponse(
+            key=key,
+            label=label_of(key),
+            area=area,
+            needs_approval=chosen[key],
+            approver="",
+            by_pilot=True,
+        )
+        for key, area in one_offs.right_away_areas().items()
+        if key in chosen
     ]
 
 
@@ -357,7 +373,7 @@ def patch_assistant_action(request, action: str, payload: ActionModeBody):
         return 403, ErrorResponse(detail=WEBSITE_ONLY)
     if not request.user.is_superuser:
         return 403, ErrorResponse(detail="Superusers only.")
-    if action not in ACTIONS:
+    if action not in {mode.key for mode in _modes()}:
         return 404, ErrorResponse(detail="There is no such action.")
     mode, _ = AssistantActionMode.objects.get_or_create(
         action=action, defaults={"needs_approval": needs_approval(action)}
