@@ -1,6 +1,7 @@
 import type { StructureTimerUI } from '@dtypes/layout_components'
 import type { StructureTimer } from '@dtypes/api.minmatar.org'
 import { get_structure_timers } from '@helpers/api.minmatar.org/structures'
+import { get_unique_by_key } from '@helpers/array'
 import { get_structure_id } from '@helpers/eve'
 
 /** The UI shape of one timer from the API. Both fetchers use it, so the board and a swapped-in card agree. */
@@ -29,8 +30,13 @@ export async function fetch_structure_timers(access_token:string, active:boolean
     return api_structure_timers.map(to_structure_timer_ui)
 }
 
-export async function fetch_structure_timer_by_id(access_token:string, timer_id:number, active:boolean = true) {
-    const api_structure_timer = (await get_structure_timers(access_token, active)).find((timer) => timer.id === timer_id)
+const PAST_TIMERS_COUNT = 50
 
-    return api_structure_timer !== undefined ? to_structure_timer_ui(api_structure_timer) : null
+/** The latest timers whose structure has repaired, newest first; one reported twice is there once. */
+export async function fetch_past_structure_timers(access_token:string) {
+    const timers = (await fetch_structure_timers(access_token, false))
+        .filter((timer) => new Date(timer.repair_ends ?? timer.timer) < new Date())
+        .sort((a, b) => new Date(b.timer).getTime() - new Date(a.timer).getTime())
+
+    return get_unique_by_key(timers, 'timer').slice(0, PAST_TIMERS_COUNT)
 }
