@@ -117,6 +117,7 @@ test('signed out it is every skill at V, with no pilots', async ({ visit }) => {
 for (const width of ['desktop', 'phone']) {
     test(`signed out the history says what changed and who changed it @${width}`, async ({ visit }) => {
         const { page } = await open_page(visit, 'anonymous', { width })
+        assert.equal(await page.getByRole('tab', { name: 'Buy' }).isVisible(), width === 'phone')
         await page.getByRole('tab', { name: 'History' }).click()
         const rows = page.locator('.fitting-history__change')
         await rows.first().waitFor()

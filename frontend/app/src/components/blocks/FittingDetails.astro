@@ -170,15 +170,8 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
         }
 
         // Always beside the modules here.
-        .fitting-details > .section-tabs-bar :is([data-tab='buy'], [data-tab='pilots']) {
+        .fitting-details.section-tabs > .section-tabs-bar .section-tab:is([data-tab='buy'], [data-tab='pilots']) {
             display: none;
-        }
-    }
-
-    // Five tabs in one row on a phone.
-    @media (max-width: 30rem) {
-        .fitting-details > .section-tabs-bar .section-tab {
-            padding-inline: var(--space-3xs);
         }
     }
 
