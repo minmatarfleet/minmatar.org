@@ -231,24 +231,17 @@ if (show_host_row && fleet && !fetch_doctrines_error) {
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro'
 
-import TextBox from '@components/layout/TextBox.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 
-import Button from '@components/blocks/Button.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 
-import HistoryIcon from '@components/icons/buttons/HistoryIcon.astro';
-import FleetIcon from '@components/icons/buttons/FleetIcon.astro';
 import FleetForm from '@components/blocks/FleetForm.astro'
 import DebugTag from '@components/blocks/DebugTag.astro'
 
-const page_title = `${t('fleet')} ${fleet?.id ?? ''}`;
+const page_title = t('fleets.edit.title')
 
 const timer = fleet?.start_time
 const eve_datetime = timer ? new Date(timer) : new Date()
@@ -265,7 +258,9 @@ const eve_time = posted?.eve_time || eve_clock(eve_datetime)
         alert_dialog: true
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="form"
+        title={page_title}
         cover={{
             image: "/images/fleets-cover.jpg",
             image_990: "/images/fleets-cover.jpg",
@@ -280,27 +275,7 @@ const eve_time = posted?.eve_time || eve_clock(eve_datetime)
         }`}
     >
 
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <PageTitle>
-                    {page_title}
-                </PageTitle>
-            </FlexInline>
-            <PageActions>
-                <Button href={translatePath('/fleets/upcoming/')}>
-                    <FleetIcon slot="icon" />
-                    {t('upcoming_fleets')}
-                </Button>
-                <Button href={translatePath('/fleets/history/')}>
-                    <HistoryIcon slot="icon" />
-                    {t('fleet_history')}
-                </Button>
-            </PageActions>
-        </FlexInline>
-
         <Flexblock gap="var(--space-xl)">
-            <TextBox><p>{t('fleets.add.page_leading_text')}</p></TextBox>
-
             {fetch_doctrines_error ?
                 <ErrorRefetch
                     args={{
@@ -339,5 +314,5 @@ const eve_time = posted?.eve_time || eve_clock(eve_datetime)
                 }</>
             }
         </Flexblock>
-	</PageDefault>
+	</PageLayout>
 </Viewport>

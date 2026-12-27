@@ -73,6 +73,7 @@ import FilterChip from '@components/blocks/FilterChip.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import EntityPicker from '@components/blocks/manage/EntityPicker.astro'
 import EveTimeInput from '@components/blocks/manage/EveTimeInput.astro'
+import PageFormButton from '@components/page/PageFormButton.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 ---
 
@@ -207,10 +208,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     </div>
 
     <div class="[ manage-actions ]">
-        <Button type="submit" size="sm">{t('campaigns.manage.create_draft')}</Button>
         {in_dialog
-            ? <Button type="button" color="transparent" size="sm" x-on:click="close_dialog()">{t('campaigns.manage.cancel')}</Button>
-            : <Button color="transparent" size="sm" href={translatePath('/campaigns/')}>{t('campaigns.manage.cancel')}</Button>
+            ? <>
+                <Button type="submit" variant="primary" size="sm">{t('campaigns.manage.new')}</Button>
+                <Button type="button" color="transparent" size="sm" x-on:click="close_dialog()">{t('campaigns.manage.cancel')}</Button>
+            </>
+            : <PageFormButton label={t('campaigns.manage.new')} title={t('campaigns.manage.new')}>
+                <Button color="transparent" size="sm" href={translatePath('/campaigns/')}>{t('campaigns.manage.cancel')}</Button>
+            </PageFormButton>
         }
     </div>
 </form>

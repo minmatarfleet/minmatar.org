@@ -50,7 +50,6 @@ const lead =
     ships.length > 1 && same_as_last(view) && fleet.doctrine ? t('fleets.coming.same_as_last').replace('{doctrine}', fleet.doctrine.name) :
     null
 
-import Button from '@components/blocks/Button.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import FleetShipTile from '@components/blocks/FleetShipTile.astro'
 ---
@@ -88,20 +87,18 @@ import FleetShipTile from '@components/blocks/FleetShipTile.astro'
                     )}
                 </ul>
             }
-            <div class="[ fleet-coming__actions ]">
-                {composition.length > 0 &&
-                    <Button type="button" class="[ fleet-coming__change ]" size="sm" {...opens_modal(ships_modal_url(translatePath, view, { view: 'flying' }))}>
-                        {t(ships.length > 1 ? 'fleets.coming.change' : only ? 'fleets.coming.change_ship' : 'fleets.coming.pick_button')}
-                    </Button>
-                }
-                <StylessButton
-                    type="button"
-                    class:list={['[ fleet-coming__cancel ]', { 'fleet-coming__cancel--in-bar': composition.length === 0 }]}
-                    {...ships_action(translatePath, view, { action: 'cant_make_it' })}
-                >
-                    {t('fleets.coming.cant_make_it')}
-                </StylessButton>
-            </div>
+            {/* Changing the ship is the page's button, beside the title (FleetComingAction). */}
+            {composition.length > 0 &&
+                <div class="[ fleet-coming__actions ]">
+                    <StylessButton
+                        type="button"
+                        class="[ fleet-coming__cancel ]"
+                        {...ships_action(translatePath, view, { action: 'cant_make_it' })}
+                    >
+                        {t('fleets.coming.cant_make_it')}
+                    </StylessButton>
+                </div>
+            }
         </>
     }
 </section>
@@ -247,13 +244,6 @@ import FleetShipTile from '@components/blocks/FleetShipTile.astro'
     }
 
     // Change is in the bottom bar there.
-    @media (max-width: 1279px) {
-        .fleet-coming :global(.fleet-coming__change),
-        .fleet-coming :global(.fleet-coming__cancel--in-bar) {
-            display: none;
-        }
-    }
-
     @media (max-width: 48rem) {
         .fleet-coming,
         .fleet-coming--many {
