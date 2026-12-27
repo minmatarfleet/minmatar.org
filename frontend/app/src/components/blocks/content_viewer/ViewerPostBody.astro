@@ -109,6 +109,8 @@ const source = safe_href(post_source_url(post.content ?? ''))
 }
 
 <style lang="scss">
+    @use '../../../styles/mixins/drawer';
+
     // 16:9, as wide as the panel, never taller than the screen.
     .viewer-post__video {
         position: relative;
@@ -188,5 +190,22 @@ const source = safe_href(post_source_url(post.content ?? ''))
         margin: 0;
         font-size: var(--step--1);
         color: var(--faded);
+    }
+
+    // Phones: a video, poster or an article's pictures run to both edges, under the title.
+    @include drawer.phone {
+        .viewer-post__video,
+        .viewer-post__poster,
+        .viewer-post__gallery {
+            width: auto;
+            margin: calc(-1 * var(--phone-bleed, 0px)) calc(-1 * var(--phone-bleed, 0px)) 0;
+            background: var(--surface-sunken);
+        }
+
+        .viewer-post__article :global(.prose p > img:only-child) {
+            width: calc(100% + 2 * var(--phone-bleed, 0px));
+            max-width: none;
+            margin-inline: calc(-1 * var(--phone-bleed, 0px));
+        }
     }
 </style>
