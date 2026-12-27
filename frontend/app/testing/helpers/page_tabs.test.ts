@@ -46,6 +46,10 @@ describe('page tab groups', () => {
         expect(groups.applications[1].href).toBe('/en/alliance/corporations/applications/records/')
     })
 
+    it('orders are the open ones and the history, with no summary over all of them', () => {
+        expect(orders_tabs(t, translatePath).map((tab) => tab.href)).toEqual(['/en/industry/orders/', '/en/industry/orders/history/'])
+    })
+
     it('buyback settings is a gear at the end, for buyback managers only', () => {
         expect(buyback_tabs(t, translatePath, false).map((tab) => tab.id)).toEqual(['sell', 'buy', 'history'])
         expect(buyback_tabs(t, translatePath, true).at(-1)).toMatchObject({ id: 'settings', icon: 'cog' })
