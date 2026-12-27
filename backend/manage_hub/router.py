@@ -11,6 +11,7 @@ from authentication import AuthBearer
 from eveonline.models import EvePlayer
 from manage_hub import changes
 from manage_hub import search as entity_search
+from manage_hub.assistant_safety import STOPPED_BY
 from manage_hub.assistants_router import WEBSITE_ONLY
 from manage_hub.assistants_router import router as assistants_router
 from manage_hub.find import find_settings
@@ -134,7 +135,12 @@ def _change_responses(entries, user) -> list[ChangeResponse]:
                 summary=entry.summary,
                 action=entry.action,
                 changes=entry.changes or [],
-                user_name=name_of(asker),
+                user_name=name_of(asker)
+                or (
+                    STOPPED_BY
+                    if entry.summary.startswith(f"{STOPPED_BY}: ")
+                    else ""
+                ),
                 character_id=main.character_id if main else None,
                 assistant=entry.assistant,
                 approved_by=name_of(entry.user) if approved else "",
