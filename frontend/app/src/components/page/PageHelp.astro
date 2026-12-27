@@ -1,7 +1,7 @@
 ---
 /**
  * The ? beside a page title (#3619). It opens the page's help in a dialog, the
- * way a "Learn more" button did. Pass the dialog's content in the `dialog` slot
+ * way a "Learn more" button did. It follows share, at the same size. Pass the dialog's content in the `dialog` slot
  * and its buttons in `footer`, as with DialogButton.
  */
 import { i18n } from '@helpers/i18n'
@@ -41,19 +41,30 @@ delete attributes.class
 </DialogButton>
 
 <style lang="scss">
+    // As small as the share icon beside it, with room around it to tap.
     :global(.page-help) {
+        position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: var(--space-l);
-        height: var(--space-l);
-        border: 1px solid var(--highlight);
+        inline-size: var(--space-s);
+        block-size: var(--space-s);
+        border: 1px solid currentColor;
         border-radius: 50%;
-        color: var(--highlight);
+        color: var(--tab-color);
         font-family: var(--button-font);
-        font-size: var(--step--1);
+        font-size: var(--step--2);
         line-height: 1;
         transition: var(--fast-transition);
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 50% auto auto 50%;
+            inline-size: 2.75rem;
+            block-size: 2.75rem;
+            translate: -50% -50%;
+        }
 
         &:focus-visible {
             outline: solid 2px var(--fleet-yellow);
@@ -63,8 +74,7 @@ delete attributes.class
 
     @media (hover: hover) {
         :global(.page-help:hover) {
-            color: var(--foreground);
-            border-color: var(--foreground);
+            color: var(--highlight);
         }
     }
 </style>

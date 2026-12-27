@@ -54,12 +54,12 @@ function page_probe() {
 }
 
 /**
- * The seeded deployment (Assah) puts a banner over the foot of every member's
- * page, on top of the buttons there. Start as a pilot who has hidden it; the
- * value is DeploymentBanner.astro's `signature` for that one location.
+ * The seeded deployment (Assah) lights a tab at the foot of every member's
+ * page. Start as a pilot who has opened it; the value is
+ * DeploymentUpdate.astro's `key` for that one location.
  */
-function hide_deployment_banner() {
-    try { localStorage.setItem('deployment_banner_hidden', ':60015176') } catch {}
+function open_deployment_update() {
+    try { localStorage.getItem('deployment_update_opened') ?? localStorage.setItem('deployment_update_opened', '[":60015176"]') } catch {}
 }
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost'])
@@ -131,7 +131,7 @@ export function make_fixture({ browser, stack, shots_dir, shoot }) {
         }
         await context.route('**/*', serve_offsite)
         await context.addInitScript(page_probe)
-        await context.addInitScript(hide_deployment_banner)
+        await context.addInitScript(open_deployment_update)
 
         const page = await context.newPage()
         const page_url = new URL(path, stack.base_url).href

@@ -211,12 +211,12 @@
     display: none;
 }
 
-/* Wide screens: the margin is spare, so the list lives there, unboxed. */
-@media (min-width: 100rem) {
+/* The list in the right margin, unboxed. */
+@mixin rail {
     .guide-contents {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 13rem;
-        gap: var(--space-xl);
+        grid-template-columns: minmax(0, 1fr) var(--guide-contents-rail);
+        gap: var(--guide-contents-gap);
         align-items: start;
     }
 
@@ -279,6 +279,28 @@
         &.is-active {
             background: none;
         }
+    }
+}
+
+/* Wide screens: the margin is spare, so the list lives there. */
+.guide-contents {
+    --guide-contents-rail: 13rem;
+    --guide-contents-gap: var(--space-xl);
+}
+
+@media (min-width: 100rem) {
+    @include rail;
+}
+
+/* In PageLayout the list is the page's second column, which shows from 1100px. */
+.page-layout--guide .guide-contents {
+    --guide-contents-rail: var(--page-aside-width);
+    --guide-contents-gap: var(--space-m);
+}
+
+@media (min-width: 1101px) {
+    .page-layout--guide {
+        @include rail;
     }
 }
 

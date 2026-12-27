@@ -33,7 +33,8 @@ interface Props {
     default_tab?: string
     /**
      * `pills` for sub-tabs inside a tab panel; `compact` for small in-card toggles.
-     * The default `tabs` row keeps the tabs that fit and puts the rest in a "More" menu.
+     * The default `tabs` row keeps the tabs that fit and puts the rest in a "More" menu, except an
+     * `icon` tab (Settings), which stays at the right end.
      */
     variant?: 'tabs' | 'pills' | 'compact'
     /** Link mode: the id of the active tab. Otherwise the tab whose `href` is the longest prefix of the page path. */
@@ -340,19 +341,21 @@ const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => req
     // The default row, priority+: the tabs that fit stay in one row and the
     // rest go into the "More" menu (section_tabs_overflow). Until the script
     // has measured the row (`is-measured`) it wraps, so without JS every tab
-    // stays reachable.
+    // stays reachable. The tabs, More and the gear share one flex row, set
+    // apart by one gap, over one line.
     .section-tabs-bar--overflow {
         display: flex;
+        flex-wrap: wrap;
+        column-gap: var(--space-m);
         min-width: 0;
-        box-shadow: inset 0 -1px 0 var(--border-color-hover);
+        box-shadow: inset 0 -1px 0 var(--neutral-800);
 
         > .section-tabs-list {
-            flex: 1 1 auto;
-            min-width: 0;
+            display: contents;
         }
 
-        &.is-measured > .section-tabs-list,
-        &.is-measuring > .section-tabs-list {
+        &.is-measured,
+        &.is-measuring {
             flex-wrap: nowrap;
         }
 
@@ -361,12 +364,16 @@ const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => req
         }
 
         // Measuring reads every tab's natural width, the More button's too.
-        &.is-measuring .section-tab {
-            flex: 0 0 auto;
-        }
-
         &.is-measuring > .section-tabs-more {
             display: flex !important;
+        }
+
+        > .section-tabs-more {
+            order: 1;
+        }
+
+        .section-tab--icon {
+            order: 2;
         }
     }
 
@@ -375,12 +382,9 @@ const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => req
     // measures it, it wraps after a moment.
     @media (scripting: enabled) {
         .section-tabs-bar--overflow:not(.is-measured) {
+            flex-wrap: nowrap;
             overflow: clip;
-
-            > .section-tabs-list {
-                flex-wrap: nowrap;
-                animation: section-tabs-unmeasured 0s linear 2s forwards;
-            }
+            animation: section-tabs-unmeasured 0s linear 2s forwards;
         }
     }
 
@@ -404,14 +408,15 @@ const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => req
             box-sizing: border-box;
             display: inline-flex;
             align-items: center;
-            padding: var(--space-2xs) var(--space-s);
-            border-bottom: 3px solid transparent;
+            min-block-size: var(--page-tab-height);
+            padding: 0;
+            border-block: 3px solid transparent;
             font-family: var(--heading-font);
-            font-size: var(--step-1);
+            font-size: var(--step-0);
             text-transform: uppercase;
             letter-spacing: 0.02em;
             white-space: nowrap;
-            color: var(--foreground);
+            color: var(--tab-color);
             cursor: pointer;
         }
 
@@ -488,6 +493,25 @@ const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => req
         }
     }
 
+    // The page's tabs: quiet grey, starting on the title's left edge, with the
+    // open one white over a red line. The row draws the line under them all.
+    .section-tabs-bar--overflow .section-tab {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: var(--page-tab-height);
+        padding: 0;
+        // As much above the label as the line below it, so the label sits in the middle.
+        border-block: 3px solid transparent;
+        box-shadow: none;
+        font-size: var(--step-0);
+        color: var(--tab-color);
+
+        &.is-active {
+            color: var(--highlight);
+            border-block-end-color: var(--fleet-red);
+        }
+    }
+
     // Rare tabs such as Settings: a gear pushed to the end of the row.
     .section-tab--icon {
         display: inline-flex;
@@ -499,8 +523,8 @@ const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => req
         }
 
         :global(svg) {
-            inline-size: 1em;
-            block-size: 1em;
+            inline-size: var(--space-s);
+            block-size: var(--space-s);
         }
     }
 
@@ -584,37 +608,52 @@ const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => req
 
     @media (hover: hover) {
         .section-tab:hover,
+        .section-tabs-bar--overflow .section-tab:hover,
         .section-tabs-more :global(.section-tabs-more-menu > button:hover) {
             color: var(--highlight);
         }
     }
 
-    // Wide screens: More sits right after the last tab that fits.
-    @media screen and (min-width: 768px) {
-        .section-tabs-bar--overflow.has-more > .section-tabs-list {
-            flex: 0 1 auto;
+    // Phones: a smaller row, set closer, with More at its end, before the gear.
+    @media (max-width: 890px) {
+        .section-tabs-bar--overflow {
+            column-gap: var(--space-s);
+
+            .section-tab,
+            > .section-tabs-more :global(.section-tabs-more-menu > button) {
+                font-size: var(--step--1);
+            }
+
+            > .section-tabs-more {
+                margin-inline-start: auto;
+            }
+
+            &.has-more .section-tab--icon {
+                margin-inline-start: 0;
+            }
         }
     }
 
     @media screen and (max-width: 767px) {
-        // Phones: the tabs that fit share the row, More at its end.
-        .section-tabs-more :global(.section-tabs-more-menu > button) {
-            padding-inline: var(--space-2xs);
-            font-size: var(--step-0);
-        }
 
         // Tabs share the width of each row.
         .section-tabs--pills > .section-tabs-bar > .section-tabs-list {
             gap: var(--space-2xs);
         }
 
-        .section-tab {
+        .section-tabs-list > .section-tab {
             flex: 1 0 auto;
             text-align: center;
             white-space: nowrap;
             padding-inline: var(--space-2xs);
             font-size: var(--step-0);
             margin-block-end: 0;
+        }
+
+        .section-tabs-bar--overflow .section-tab {
+            flex: 0 0 auto;
+            padding-inline: 0;
+            font-size: var(--step--1);
         }
 
         .section-tab--icon {

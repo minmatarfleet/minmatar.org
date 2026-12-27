@@ -16,6 +16,9 @@ const {
 
 const current_page = path ? path : `${Astro.url.pathname}${Astro.url.search}${Astro.url.hash}`
 
+/** Share and info (PageHeading passes them): attached to the end of the title. */
+const marks = Astro.slots.has('marks') ? (await Astro.slots.render('marks')).trim() : ''
+
 import FlexInline from '@components/compositions/FlexInline.astro';
 ---
 
@@ -25,7 +28,7 @@ import FlexInline from '@components/compositions/FlexInline.astro';
             <slot /> :
             <a href={translatePath(current_page)}><slot /></a>
         }
-    </h1>
+    </h1>{marks && <Fragment>&#x2060;<span class="[ page-title__marks ]" set:html={marks} /></Fragment>}{/* U+2060 joins them to the last word, so a title that wraps never leaves them alone on a line. */}
 </FlexInline>
 
 <style lang="scss">
@@ -35,6 +38,22 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 
         &.is-landing {
             font-size: var(--step-5);
+        }
+    }
+
+    .page-title__marks {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        margin-inline-start: var(--space-xs);
+        // Raised to the top of the letters.
+        vertical-align: 0.9em;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 890px) {
+        .page-title__marks {
+            margin-inline-start: var(--space-2xs);
         }
     }
 </style>
