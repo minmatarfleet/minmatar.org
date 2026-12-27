@@ -265,6 +265,8 @@ class CampaignTimerOut(Schema):
     # When the structure has repaired after the timer comes out. The timer is
     # active until then, and done after it.
     repair_ends: datetime
+    # False while we only guess how long it stays open: show no countdown.
+    repair_known: bool
     alliance_id: int | None = None
     alliance_ticker: str = ""
     corporation_id: int | None = None

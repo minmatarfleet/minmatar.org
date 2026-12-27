@@ -61,7 +61,7 @@ GET https://api.minmatar.org/api/campaigns/<campaign-slug>/timers
 Authorization: Bearer mtt_...
 ```
 
-Each row has `id`, `name`, `structure_type`, `type_name`, `type_id` (null when unknown), `system`, `state`, `at` (EVE time), `repair_ends` (when the structure has repaired; the timer is active from `at` until then), `stage`, `final`, `alliance_id` (null when unknown), `alliance_ticker`, `corporation_id` (null when unknown), `corporation_name`, `ours` (one of Minmatar Fleet's own structures), `done` (true once it has repaired), `outcome` and `submitted_by` (the party that sent it; empty for the alliance's own).
+Each row has `id`, `name`, `structure_type`, `type_name`, `type_id` (null when unknown), `system`, `state`, `at` (EVE time), `repair_ends` (when the structure has repaired; the timer is active from `at` until then), `repair_known` (false when how long it stays open is our guess, so don't count down to it), `stage`, `final`, `alliance_id` (null when unknown), `alliance_ticker`, `corporation_id` (null when unknown), `corporation_name`, `ours` (one of Minmatar Fleet's own structures), `done` (true once it has repaired), `outcome` and `submitted_by` (the party that sent it; empty for the alliance's own).
 
 | Answer | Meaning |
 |---|---|

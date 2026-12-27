@@ -42,14 +42,14 @@ test('a breadcrumb parent named like the current page is dropped', async () => {
         props: {
             breadcrumbs: [
                 { accumulated_path: '/intel/', page_title: 'Tools' },
-                { accumulated_path: '/intel/timers/', page_title: 'Active structure timers' },
-                { accumulated_path: '/intel/timers/active/', page_title: 'Active structure timers' },
+                { accumulated_path: '/intel/timers/', page_title: 'Structure timers history' },
+                { accumulated_path: '/intel/timers/history/', page_title: 'Structure timers history' },
             ],
         },
-        request: new Request('http://localhost:4321/intel/timers/active/'),
+        request: new Request('http://localhost:4321/intel/timers/history/'),
     })
-    expect(html.match(/Active structure timers/g)).toHaveLength(1)
-    expect(html).toContain('/intel/timers/active/')
+    expect(html.match(/Structure timers history/g)).toHaveLength(1)
+    expect(html).toContain('/intel/timers/history/')
     expect(html).not.toContain('href="/intel/timers/"')
 })
 

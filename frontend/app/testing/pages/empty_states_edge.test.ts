@@ -257,12 +257,13 @@ describe('empty state edges', () => {
     })
 
     test('one timer, combat log or report leaves out the empty state', async () => {
-        mocks.timers = [{ id: 1, at: '2026-12-25T12:00:00Z', done: false, alliance_name: 'A', corporation_name: 'C', campaign_name: null, system_name: 'Amamake', structure_name: 'Keep', name: 'Keep', type: 'astrahus', state: 'armor' }]
+        mocks.timers = [{ id: 1, at: new Date(Date.now() + 3_600_000).toISOString(), done: false, alliance_name: 'A', corporation_name: 'C', campaign_name: null, system_name: 'Amamake', structure_name: 'Keep', name: 'Keep', type: 'astrahus', state: 'armor' }]
         mocks.logs = [{ id: 1, fitting_id: 0, fleet_id: 0, uploaded_at: '2026-12-01T00:00:00Z' }]
         mocks.reports = [{ slug: 'x', title: 'Brawl', started_at: null, created_by_name: 'Rat', visibility: 'public', status: 'ready', isk_destroyed: 1 }]
         const timers = await render(TimersPartial, '/partials/universe_timers_component/')
-        expect(timers).not.toContain('/images/sneak/')
-        expect(timers).toContain('universe-timers-search')
+        // The board keeps its empty state hidden: rows can leave while the page is open.
+        expect(timers).toMatch(/<div x-show="empty" x-cloak/)
+        expect(timers).toContain('id="timer-1"')
         for (const [component, path] of [[CombatLogPartial, '/partials/combatlog_list_component/'], [BattleReportsPage, '/brs/?mine=1']] as const)
             expect(await render(component, path), path).not.toContain('/images/sneak/')
     })

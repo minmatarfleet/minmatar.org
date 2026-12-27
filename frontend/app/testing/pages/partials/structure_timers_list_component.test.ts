@@ -1,52 +1,33 @@
-/**
- * Refreshing the active timers also refreshes the page's two tools, by id: the
- * duplicates button over the list and Copy all timers at the foot.
- */
-import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { expect, test, vi } from "vitest";
+/** Past timers: newest first, only once repaired, and one reported twice is listed once. */
+import { experimental_AstroContainer as AstroContainer } from 'astro/container'
+import { expect, test, vi } from 'vitest'
 
-vi.mock("@helpers/request_user", () => ({
-  get_request_user: () => ({ auth_token: "token", user: { user_id: 1 } }),
-}));
-vi.mock("@helpers/gates", async (original) => ({
-  ...(await original<typeof import("@helpers/gates")>()),
-  get_gates: async () => ({}),
-  can: () => false,
-}));
-vi.mock("@helpers/fetching/structures", () => ({
-  fetch_structure_timers: vi.fn(async () => {
-    const timer = new Date(Date.now() + 36e5).toISOString();
-    const one = { timer, structure_type: "fortizar", corporation_name: "Sebiestor Tribe", system_name: "Amamake", name: "Home" };
-    return [{ ...one, id: 1 }, { ...one, id: 2 }];
-  }),
-}));
-vi.mock("@components/blocks/StructureTimerList.astro", async () => ({
-  default: (await import("@components/compositions/Flexblock.astro")).default,
-}));
+const hours = (count: number) => new Date(Date.UTC(2026, 11, 20) + count * 36e5).toISOString()
 
-import Partial from "../../../src/pages/partials/structure_timers_list_component.astro";
+vi.mock('@helpers/request_user', () => ({
+    get_request_user: () => ({ auth_token: 'token', user: { user_id: 1 } }),
+}))
+vi.mock('@helpers/api.minmatar.org/structures', () => ({
+    get_structure_timers: vi.fn(async () => {
+        const one = (id: number, name: string, timer: string, repair_ends = timer) => ({
+            id, name, timer, repair_ends, type: 'fortizar', state: 'armor', system_name: 'Amamake', corporation_name: null, alliance_name: null, updated_at: null, structure_id: null,
+        })
+        return [
+            one(1, 'Older', hours(1)),
+            one(2, 'Newer', hours(5)),
+            one(3, 'Newer again', hours(5)),
+            one(4, 'Still open', hours(6), new Date(Date.now() + 36e5).toISOString()),
+        ]
+    }),
+}))
 
-const get = async (query: string) => {
-  const container = await AstroContainer.create();
-  return container.renderToString(Partial, {
-    request: new Request(`http://localhost/partials/structure_timers_list_component?${query}`),
-  });
-};
-const tool = (html: string, name: string) =>
-  html.match(new RegExp(`<div id="timers-${name}"[^>]*hx-swap-oob="true"[^>]*>[\\s\\S]*?</div>`))?.[0] ?? "";
+import Partial from '../../../src/pages/partials/structure_timers_list_component.astro'
 
-test("hiding duplicates sends back a live Show duplicated button and the text to copy", async () => {
-  const html = await get("active=true&duplicated=false");
-  expect(tool(html, "duplicates")).toContain("duplicated=true");
-  expect(html).toContain('id="timers-copy"');
-  expect(html).toContain("[Amamake - Home]");
-});
-
-test("showing duplicates sends back Hide duplicated", async () => {
-  const html = await get("active=true&duplicated=true");
-  expect(tool(html, "duplicates")).toContain("duplicated=false");
-});
-
-test("the history list has neither tool", async () => {
-  expect(await get("active=false&duplicated=false")).not.toContain("timers-duplicates");
-});
+test('lists repaired timers, newest first, without duplicates', async () => {
+    const container = await AstroContainer.create()
+    const html = await container.renderToString(Partial, { request: new Request('http://localhost/partials/structure_timers_list_component/') })
+    expect(html.indexOf('Newer')).toBeGreaterThan(-1)
+    expect(html.indexOf('Newer')).toBeLessThan(html.indexOf('Older'))
+    expect(html).not.toContain('Newer again')
+    expect(html).not.toContain('Still open')
+})

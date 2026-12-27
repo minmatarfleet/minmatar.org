@@ -37,6 +37,9 @@ import Button from '@components/blocks/Button.astro'
 import ContentViewer from '@components/blocks/ContentViewer.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import CampaignDetailBody from '@components/blocks/CampaignDetail.astro'
+import { campaign_page_tabs, CAMPAIGN_HASH_ALIASES } from '@helpers/campaign_features'
+import { tab_button } from '@helpers/tab_button'
+import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
 import CampaignComingSoon from '@components/blocks/CampaignComingSoon.astro'
 
 const { auth_token, user } = get_request_user(Astro)
@@ -107,6 +110,10 @@ if (campaign && !is_redacted) {
 
 const CAMPAIGN_DETAIL_PARTIAL_URL = translatePath(`/partials/campaign_detail_component?slug=${slug}`)
 
+const tabs = campaign && !is_coming_soon ? campaign_page_tabs(campaign, { can_manage: can_manage_campaign, before_start, can_view_campaigns }) : []
+/** Every participant adds timers to the campaign, allies too; the alliance-wide feature adds them anywhere. */
+const can_add_timer = tabs.includes('timers') && (campaign?.can_add_timer === true || can(gates, 'structures.timers.manage'))
+
 const page_title = campaign ? campaign.name : t('campaigns.page_title')
 
 /** What a shared link says. An undisclosed campaign says nothing of itself. */
@@ -146,6 +153,18 @@ const breadcrumbs = [
         }}
         breadcrumbs={breadcrumbs}
     >
+        <Fragment slot="primary">
+            {can_add_timer &&
+                <TimerAddDialog
+                    campaign_slug={slug}
+                    label={t('universe.timers.add')}
+                    x-data={tab_button('timers', tabs, CAMPAIGN_HASH_ALIASES)}
+                    x-show="shown"
+                    x-on:section-tabs:change.window="follow($event.detail.tab)"
+                />
+            }
+        </Fragment>
+
         {campaign && is_coming_soon ?
             <CampaignComingSoon />
             :
