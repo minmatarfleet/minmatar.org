@@ -50,7 +50,7 @@ The limits and the measuring are in `frontend/app/rust/foundations/cover_rule.ts
 ## A cover for a new guide
 
 Save it as `public/images/guides/covers/<slug>.webp` and its small copy as `public/images/guides/tiles/<slug>.webp`. The build fails
-until both are there.
+until both are there. Then draw the picture its link shows (`docs/link-previews.md`).
 
 ## Style
 
