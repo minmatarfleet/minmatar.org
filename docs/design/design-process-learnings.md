@@ -242,8 +242,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* a tab nobody drew gets no review, and it is usually the one that was wrong.
 - **Name the live pages a design replaces.** List what each one does today and where it goes in the new design, or say
   that the page stays as it is.
+  List every other page with the same list too, and say for each one: replaced, kept in the new look, or left alone. Draw the ones
+  that change.
   *Why:* the character roles grid was drawn on the tab that holds ESI access, set main and remove, without any of
-  them, and the reviewer had to ask what happened to those.
+  them, and the reviewer had to ask what happened to those. A timers design went to sign-off with
+  one page. The older one was to go and the campaign's own was to match, and both had to be said afterwards.
 - **Update boards in place.** Never fork a v2.
   *Why:* comments are anchored to boards, and a second copy splits the discussion.
 - **Draw where the flow really starts.** Look at how people reach it today, in Discord too, and at what our automatic replies

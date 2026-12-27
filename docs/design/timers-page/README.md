@@ -23,6 +23,18 @@ only, the owner's logo on the picture and smaller, and the timers that are activ
 **Active now** is a section above the days, soonest to repair first, and counts down to the repair. It is hidden when nothing is
 active. Then the next timer is the one tall gold row, so the page always has one thing to look at first.
 
+## The Timers tab of a campaign
+
+It stays, and has the same rows, sections and countdowns (`campaign.webp`). What differs:
+
+- An opened row doesn't name the campaign.
+- Search, the three filters, the Upcoming, Past and All switch, sorting and pages are gone. Past timers is the link at the foot, for
+  this campaign only.
+- The heading, the line under it and the count are gone. The tab is the heading.
+- Add timer is level with the campaign's title, only while this tab is open, and in the bottom bar on phones. The campaign's dates
+  step aside for it, because a longer name wouldn't fit beside both.
+- Everyone in the campaign can add a timer here, allies too, as today.
+
 ## Where the rest went
 
 | Today | In the design |
@@ -51,10 +63,13 @@ A Skyhook is tall and thin, so its picture is a small sharp copy over a large bl
 
 ## What the site has to build on, and what it lacks
 
-- **When a structure repairs** is in `backend/structures/repair_window.py`, and only the older list uses it. `list_timers` in `backend/universe/router.py` needs `repair_ends` too.
+- **When a structure repairs** is in `backend/structures/repair_window.py`, and only the older list uses it. `list_timers` in `backend/universe/router.py`
+  needs `repair_ends` too.
 - **One hour for a Skyhook isn't confirmed.** The code says so. Check it before the page counts down to it.
 - **The planet is only in a Skyhook's name,** and older timers don't have it.
-- **Another page uses the table:** `CampaignTimersTable` is also on a campaign's own page.
+- **`CampaignTimersTable` draws both pages.** Change it once, and check both.
+- **Two endpoints feed the rows:** `list_timers`, and the campaign's own in `backend/campaigns/endpoints/get_timers.py`. Both need
+  `repair_ends`.
 - **Not drawn:** verify a timer, show duplicates and copy every timer, which are only on the page this replaces. The issue says
   where they could go.
 - **The title, tabs and bottom bar** follow [the standard layouts](../page-layouts/README.md).
