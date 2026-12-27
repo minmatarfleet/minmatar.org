@@ -55,7 +55,14 @@ def get_fleet_voice(request, fleet_id: int):
         can_ban=is_voice_admin(request.user),
         branch=lease.branch if lease else None,
         branch_name=channels.branch_name(lease.branch) if lease else None,
-        wing_channels=(lease.wing_channels or {}) if lease else {},
+        # A channel the layout no longer has can't be saved again: leave it out.
+        wing_channels={
+            wing: channel
+            for wing, channel in (
+                (lease.wing_channels or {}) if lease else {}
+            ).items()
+            if channel in channels.BRANCH_SUBCHANNELS
+        },
         channel_choices=list(channels.BRANCH_SUBCHANNELS),
         co_fcs=co_fcs,
     )
