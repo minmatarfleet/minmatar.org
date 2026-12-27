@@ -16,7 +16,7 @@ const { t, translatePath } = i18n(Astro.url)
 import { get_seeding_markets } from '@helpers/api.minmatar.org/seeding'
 import { market_seeding_tabs } from '@helpers/page_tabs'
 import {
-    HOME_ONLY,
+    STAGING_ONLY,
     SEEDING_CHANGED,
     SEEDING_ORDER_PARTIAL,
     SEEDING_PARTIALS,
@@ -51,10 +51,10 @@ const { auth_token } = get_request_user(Astro)
 const params = read_seeding_params(Astro.url.searchParams)
 
 const [loaded_markets, can_manage] = await Promise.all([
-    get_seeding_markets(auth_token).catch((): SeedingMarket[] => HOME_ONLY),
+    get_seeding_markets(auth_token).catch((): SeedingMarket[] => STAGING_ONLY),
     get_gates(Astro).then((gates) => can(gates, 'market.manage')).catch(() => false),
 ])
-const markets = loaded_markets.length ? loaded_markets : HOME_ONLY
+const markets = loaded_markets.length ? loaded_markets : STAGING_ONLY
 const market = markets.find(({ key }) => key === params.market) ?? markets[0]
 const view = tab === 'report' ? params.view : market.tracked ? params.view : 'basic'
 const place = { market: market.key, view }
@@ -149,7 +149,7 @@ const x_data = `{
         <div class="[ compensate-bottom-bar ]">
             {market.tracked ?
                 <LazyPartial id={SEEDING_SLOT} url={partial}>
-                    {tab === 'report' ? <SeedingReportSkeleton monthly={market.key === 'home'} /> : <SeedingSkeleton />}
+                    {tab === 'report' ? <SeedingReportSkeleton monthly={market.key === 'staging'} /> : <SeedingSkeleton />}
                 </LazyPartial> :
                 <EmptyState
                     prominent={true}
@@ -166,7 +166,7 @@ const x_data = `{
                     {can_manage && <a href={translatePath('/market/ops/hubs/')}>{t('edit_targets')}</a>}
                 </PageFoot>
             }
-            {tab === 'report' && market.key === 'home' &&
+            {tab === 'report' && market.key === 'staging' &&
                 <PageFoot label={t('seeding.more')}>
                     <a href={translatePath('/market/ops/history/')}>{t('market_ops.history.page_title')}</a>
                 </PageFoot>

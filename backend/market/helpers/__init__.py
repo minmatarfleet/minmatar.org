@@ -21,6 +21,7 @@ from market.helpers.contracts import (
     get_historical_quantity,
     get_historical_quantity_for_fitting,
     unstocked_pct_by_fitting,
+    name_finished_contracts,
     update_completed_contracts,
     update_expired_contracts,
 )
@@ -55,6 +56,7 @@ __all__ = [
     "known_contract_issuer_ids",
     "process_structure_sell_orders_page",
     "unstocked_pct_by_fitting",
+    "name_finished_contracts",
     "update_completed_contracts",
     "update_expired_contracts",
     "update_region_market_history_for_type",

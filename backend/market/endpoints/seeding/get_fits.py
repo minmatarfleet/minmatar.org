@@ -6,7 +6,7 @@ from authentication import AuthLenient
 from market.endpoints.seeding.schemas import SeedingFit
 from market.helpers.seeding.fits import seeding_fits
 from market.helpers.seeding.markets import (
-    MARKET_HOME,
+    MARKET_STAGING,
     MarketKey,
     seeding_location_or_404,
 )
@@ -29,5 +29,5 @@ class SeedingFitsResponse(Schema):
     auth=AuthLenient(),
     response=SeedingFitsResponse,
 )
-def get_seeding_fits(request, market: MarketKey = MARKET_HOME):
+def get_seeding_fits(request, market: MarketKey = MARKET_STAGING):
     return seeding_fits(seeding_location_or_404(market, request.user))

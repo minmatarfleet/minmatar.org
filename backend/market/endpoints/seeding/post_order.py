@@ -7,7 +7,7 @@ from authentication import AuthBearer
 from groups.helpers.feature_access import community_denied
 from market.endpoints.seeding.schemas import Haul, SeedingLine
 from market.helpers.seeding.markets import (
-    MARKET_HOME,
+    MARKET_STAGING,
     MarketKey,
     seeding_location_or_404,
 )
@@ -15,7 +15,7 @@ from market.helpers.seeding.orders import save_seeding_order
 
 
 class SaveSeedingOrderRequest(Schema):
-    market: MarketKey = MARKET_HOME
+    market: MarketKey = MARKET_STAGING
     haul: Haul = "freight"
     lines: list[SeedingLine]
 

@@ -1,4 +1,5 @@
 import logging
+from collections import defaultdict
 from datetime import datetime, timedelta
 from statistics import median
 from typing import Iterable, List
@@ -321,6 +322,37 @@ def finished_contract_burst_size_by_fitting(
 fitting_cache = {}
 
 
+class FittingTitles:
+    """Which of some fits a contract title names: a name, then an alias, then
+    a name without its tag when only one live fit has it."""
+
+    def __init__(self, fittings):
+        self._exact: dict[str, EveFitting] = {}
+        self._bare: dict[str, EveFitting | None] = {}
+        for fitting in fittings:
+            self._exact.setdefault(self._key(fitting.name), fitting)
+            if fitting.deleted is None:
+                # "Buffer Apostle" -> "[FL33T] Buffer Apostle"; None: two have it.
+                bare = strip_fitting_tag(fitting.name)
+                self._bare[bare] = None if bare in self._bare else fitting
+        for fitting in fittings:
+            aliases = normalize_fitting_aliases(fitting.aliases) or ""
+            for alias in filter(None, aliases.split(",")):
+                self._exact.setdefault(self._key(alias), fitting)
+
+    @staticmethod
+    def _key(title: str) -> str:
+        return title.lower().strip()
+
+    def find(self, title: str | None) -> EveFitting | None:
+        if not title or not title.strip():
+            return None
+        title = title.replace("[FLEET]", "[FL33T]")
+        return self._exact.get(self._key(title)) or self._bare.get(
+            strip_fitting_tag(title)
+        )
+
+
 def get_fitting_for_contract(contract_summary: str) -> EveFitting | None:
     if contract_summary is None or contract_summary.strip() == "":
         return None
@@ -328,43 +360,39 @@ def get_fitting_for_contract(contract_summary: str) -> EveFitting | None:
     if contract_summary in fitting_cache:
         return fitting_cache[contract_summary]
 
-    contract_summary = contract_summary.replace("[FLEET]", "[FL33T]")
-    normalized_title = contract_summary.lower().strip()
-
     # A live fit wins over a deleted one that had the same name.
-    live_first = EveFitting.all_objects.order_by(
-        F("deleted").asc(nulls_first=True), "pk"
-    )
-    fitting = live_first.filter(name__iexact=contract_summary).first()
+    fitting = FittingTitles(
+        EveFitting.all_objects.order_by(
+            F("deleted").asc(nulls_first=True), "pk"
+        )
+    ).find(contract_summary)
     if fitting:
         fitting_cache[contract_summary] = fitting
-        return fitting
+    return fitting
 
-    for candidate in live_first.exclude(aliases__isnull=True).exclude(
-        aliases=""
-    ):
-        aliases = normalize_fitting_aliases(candidate.aliases)
-        if not aliases:
-            continue
-        for alias in aliases.split(","):
-            if alias.strip().lower() == normalized_title:
-                fitting_cache[contract_summary] = candidate
-                return candidate
 
-    # Unique tag-stripped match: "Buffer Apostle" -> "[FL33T] Buffer Apostle"
-    bare_title = strip_fitting_tag(contract_summary)
-    if not bare_title:
-        return None
-    matches = [
-        candidate
-        for candidate in EveFitting.all_objects.filter(deleted__isnull=True)
-        if strip_fitting_tag(candidate.name) == bare_title
-    ]
-    if len(matches) == 1:
-        fitting_cache[contract_summary] = matches[0]
-        return matches[0]
+def name_finished_contracts() -> int:
+    """
+    Give sold contracts without a fit the live fit their title names.
 
-    return None
+    Finished private contracts aren't read again, so without this a name or
+    alias added after a sale would never count it.
+    """
+    unnamed = EveMarketContract.objects.filter(
+        status="finished", fitting__isnull=True
+    ).exclude(title="")
+    titles = FittingTitles(EveFitting.objects.order_by("pk"))
+    titles_by_fitting = defaultdict(list)
+    for title in unnamed.order_by().values_list("title", flat=True).distinct():
+        fitting = titles.find(title)
+        if fitting is not None:
+            titles_by_fitting[fitting.pk].append(title)
+    updated = sum(
+        unnamed.filter(title__in=names).update(fitting_id=fitting_id)
+        for fitting_id, names in titles_by_fitting.items()
+    )
+    logger.info("Matched %d finished contracts to a fit by name", updated)
+    return updated
 
 
 # Terminal ESI statuses that are not a completed sale — do not count as stock.

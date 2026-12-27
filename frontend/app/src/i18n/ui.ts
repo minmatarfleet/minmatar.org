@@ -2890,7 +2890,7 @@ export const ui = {
         'seeding.tab.fits': 'Contracts',
         'seeding.tab.report': 'Market Report',
         'seeding.market_label': 'Market',
-        'seeding.home': 'Amamake',
+        'seeding.staging': 'Staging',
         'seeding.deployment': 'Deployment',
         'seeding.view_label': 'View',
         'seeding.view.basic': 'Basic',

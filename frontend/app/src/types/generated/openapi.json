@@ -72708,10 +72708,10 @@
             "type": "array"
           },
           "market": {
-            "default": "home",
+            "default": "staging",
             "enum": [
-              "home",
-              "staging"
+              "staging",
+              "deployment"
             ],
             "title": "Market",
             "type": "string"
@@ -74367,8 +74367,8 @@
         "properties": {
           "key": {
             "enum": [
-              "home",
-              "staging"
+              "staging",
+              "deployment"
             ],
             "title": "Key",
             "type": "string"
@@ -74606,10 +74606,10 @@
             "type": "array"
           },
           "market": {
-            "default": "home",
+            "default": "staging",
             "enum": [
-              "home",
-              "staging"
+              "staging",
+              "deployment"
             ],
             "title": "Market",
             "type": "string"
@@ -134978,10 +134978,10 @@
             "name": "market",
             "required": false,
             "schema": {
-              "default": "home",
+              "default": "staging",
               "enum": [
-                "home",
-                "staging"
+                "staging",
+                "deployment"
               ],
               "title": "Market",
               "type": "string"
@@ -135031,10 +135031,10 @@
             "name": "market",
             "required": false,
             "schema": {
-              "default": "home",
+              "default": "staging",
               "enum": [
-                "home",
-                "staging"
+                "staging",
+                "deployment"
               ],
               "title": "Market",
               "type": "string"
@@ -135075,10 +135075,10 @@
             "name": "market",
             "required": false,
             "schema": {
-              "default": "home",
+              "default": "staging",
               "enum": [
-                "home",
-                "staging"
+                "staging",
+                "deployment"
               ],
               "title": "Market",
               "type": "string"
@@ -135144,10 +135144,10 @@
             "name": "market",
             "required": false,
             "schema": {
-              "default": "home",
+              "default": "staging",
               "enum": [
-                "home",
-                "staging"
+                "staging",
+                "deployment"
               ],
               "title": "Market",
               "type": "string"
@@ -135180,7 +135180,7 @@
     },
     "/api/market/seeding/markets": {
       "get": {
-        "description": "The markets to seed: home, and the deployment while there is one, for a pilot who may know where it is.",
+        "description": "The markets to seed: our staging, and the deployment while there is one, for a pilot who may know where it is.",
         "operationId": "market_endpoints_seeding_get_markets_get_seeding_markets",
         "parameters": [],
         "responses": {
@@ -135221,10 +135221,10 @@
             "name": "market",
             "required": false,
             "schema": {
-              "default": "home",
+              "default": "staging",
               "enum": [
-                "home",
-                "staging"
+                "staging",
+                "deployment"
               ],
               "title": "Market",
               "type": "string"
@@ -135417,10 +135417,10 @@
             "name": "market",
             "required": false,
             "schema": {
-              "default": "home",
+              "default": "staging",
               "enum": [
-                "home",
-                "staging"
+                "staging",
+                "deployment"
               ],
               "title": "Market",
               "type": "string"

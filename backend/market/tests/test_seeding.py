@@ -325,7 +325,7 @@ class SeedingMarketsTestCase(SeedingFixtures):
     def test_home_only_when_we_are_not_deployed(self):
         self.assertEqual(
             self._markets(),
-            [{"key": "home", "name": "Amamake", "tracked": True}],
+            [{"key": "staging", "name": "Amamake", "tracked": True}],
         )
 
     def _deploy(self, **fields):
@@ -362,39 +362,68 @@ class SeedingMarketsTestCase(SeedingFixtures):
         self.assertEqual(
             markets,
             [
-                {"key": "home", "name": "Amamake", "tracked": True},
-                {"key": "staging", "name": "Assah", "tracked": False},
+                {"key": "staging", "name": "Amamake", "tracked": True},
+                {"key": "deployment", "name": "Assah", "tracked": False},
             ],
         )
         paths = ("items", "items/519", "fits", "report")
         for path in paths:
-            url = f"{BASE_URL}/{path}?market=staging"
+            url = f"{BASE_URL}/{path}?market=deployment"
             self.assertEqual(
                 self.client.get(url, **member).status_code, 404, path
             )
 
         EveLocation.objects.filter(pk=staging.pk).update(market_active=True)
         for path in ("items", "fits", "report"):
-            url = f"{BASE_URL}/{path}?market=staging"
+            url = f"{BASE_URL}/{path}?market=deployment"
             self.assertEqual(
                 self.client.get(url, **member).json()["location_name"],
                 "Assah",
             )
+
+    def test_the_markets_follow_our_locations_when_they_move(self):
+        """Assah becomes our staging and Amamake the deployment."""
+        assah = self._deploy(market_active=True)
+        member = self._member()
+        EveLocation.objects.filter(pk=self.loc.pk).update(
+            staging_active=False,
+            deployment_active=True,
+            audience=EveLocation.AUDIENCE_ALLIANCE,
+        )
+        EveLocation.objects.filter(pk=assah.pk).update(
+            staging_active=True,
+            deployment_active=False,
+            audience=EveLocation.AUDIENCE_PUBLIC,
+        )
+        cache.clear()
+        markets = self.client.get(f"{BASE_URL}/markets", **member).json()
+        self.assertEqual(
+            markets,
+            [
+                {"key": "staging", "name": "Assah", "tracked": True},
+                {"key": "deployment", "name": "Amamake", "tracked": True},
+            ],
+        )
+        for market, name in (("staging", "Assah"), ("deployment", "Amamake")):
+            fits = self.client.get(
+                f"{BASE_URL}/fits?market={market}", **member
+            ).json()
+            self.assertEqual(fits["location_name"], name)
 
     def test_nobody_else_learns_of_the_deployment(self):
         self._deploy(market_active=True)
         member = self._member()
         # A member's look must not be cached for the next visitor.
         for path in ("items", "fits", "report"):
-            url = f"{BASE_URL}/{path}?market=staging"
+            url = f"{BASE_URL}/{path}?market=deployment"
             self.assertEqual(self.client.get(url, **member).status_code, 200)
             self.assertEqual(self.client.get(url).status_code, 404)
         self.assertEqual(
             self._markets(),
-            [{"key": "home", "name": "Amamake", "tracked": True}],
+            [{"key": "staging", "name": "Amamake", "tracked": True}],
         )
         for path in ("items/519", f"fits/{self.fit.pk}"):
-            url = f"{BASE_URL}/{path}?market=staging"
+            url = f"{BASE_URL}/{path}?market=deployment"
             self.assertEqual(
                 self.client.get(url).json()["detail"],
                 "We don't track this market.",
@@ -419,7 +448,8 @@ class SeedingMarketsTestCase(SeedingFixtures):
             market_active=True,
         )
         self.assertEqual(
-            self._markets()[0], {"key": "home", "name": "", "tracked": False}
+            self._markets()[0],
+            {"key": "staging", "name": "", "tracked": False},
         )
         for url in (f"{BASE_URL}/items", "/api/market/restock/items"):
             self.assertEqual(self.client.get(url).status_code, 404)

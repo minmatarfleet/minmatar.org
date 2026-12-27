@@ -12200,7 +12200,7 @@ export interface paths {
         };
         /**
          * Get Seeding Markets
-         * @description The markets to seed: home, and the deployment while there is one, for a pilot who may know where it is.
+         * @description The markets to seed: our staging, and the deployment while there is one, for a pilot who may know where it is.
          */
         get: operations["market_endpoints_seeding_get_markets_get_seeding_markets"];
         put?: never;
@@ -46580,10 +46580,10 @@ export interface components {
             lines: components["schemas"]["SeedingLine"][];
             /**
              * Market
-             * @default home
+             * @default staging
              * @enum {string}
              */
-            market?: "home" | "staging";
+            market?: "staging" | "deployment";
         };
         /** SaveSeedingOrderResponse */
         SaveSeedingOrderResponse: {
@@ -47199,7 +47199,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "home" | "staging";
+            key: "staging" | "deployment";
             /** Name */
             name: string;
             /** Tracked */
@@ -47271,10 +47271,10 @@ export interface components {
             lines: components["schemas"]["SeedingLine"][];
             /**
              * Market
-             * @default home
+             * @default staging
              * @enum {string}
              */
-            market?: "home" | "staging";
+            market?: "staging" | "deployment";
         };
         /** SeedingQuoteResponse */
         SeedingQuoteResponse: {
@@ -83573,7 +83573,7 @@ export interface operations {
     market_endpoints_seeding_get_fits_get_seeding_fits: {
         parameters: {
             query?: {
-                market?: "home" | "staging";
+                market?: "staging" | "deployment";
             };
             header?: never;
             path?: never;
@@ -83595,7 +83595,7 @@ export interface operations {
     market_endpoints_seeding_get_fit_get_seeding_fit: {
         parameters: {
             query?: {
-                market?: "home" | "staging";
+                market?: "staging" | "deployment";
             };
             header?: never;
             path: {
@@ -83619,7 +83619,7 @@ export interface operations {
     market_endpoints_seeding_get_items_get_seeding_items: {
         parameters: {
             query?: {
-                market?: "home" | "staging";
+                market?: "staging" | "deployment";
                 item?: number | null;
             };
             header?: never;
@@ -83642,7 +83642,7 @@ export interface operations {
     market_endpoints_seeding_get_item_get_seeding_item: {
         parameters: {
             query?: {
-                market?: "home" | "staging";
+                market?: "staging" | "deployment";
             };
             header?: never;
             path: {
@@ -83686,7 +83686,7 @@ export interface operations {
     market_endpoints_seeding_get_orders_get_seeding_orders: {
         parameters: {
             query?: {
-                market?: "home" | "staging";
+                market?: "staging" | "deployment";
             };
             header?: never;
             path?: never;
@@ -83807,7 +83807,7 @@ export interface operations {
     market_endpoints_seeding_get_report_get_seeding_report: {
         parameters: {
             query?: {
-                market?: "home" | "staging";
+                market?: "staging" | "deployment";
             };
             header?: never;
             path?: never;

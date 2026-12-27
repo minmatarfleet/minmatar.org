@@ -33,7 +33,7 @@ export default {
         kind: 'items',
         rows: seeding_items.map(item_row),
         orders: seeding_orders,
-        params: { market: 'home', view: 'basic', item: 0 },
+        params: { market: 'staging', view: 'basic', item: 0 },
         market_name: 'Amamake',
         note: 'Stock checked at 19:15 EVE',
     },
@@ -62,7 +62,7 @@ export const SignedOut = {
 }
 
 export const Advanced = {
-    args: { params: { market: 'home', view: 'advanced', item: 0 } },
+    args: { params: { market: 'staging', view: 'advanced', item: 0 } },
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         const names = () => Array.from(canvasElement.querySelectorAll<HTMLElement>('[data-seeding-row]:not([hidden])')).map((row) => row.dataset.seedingRow)
@@ -104,7 +104,7 @@ export const Amounts = {
         kind: 'fits',
         rows: seeding_fits.slice(0, 2).map((fit) => fit_row({ ...fit, listed: 12, wanted: 45, sold_30d: 0 })),
         orders: [],
-        params: { market: 'staging', view: 'basic', item: 0 },
+        params: { market: 'deployment', view: 'basic', item: 0 },
         market_name: 'Assah',
         note: undefined,
     },

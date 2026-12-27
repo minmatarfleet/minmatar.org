@@ -7,7 +7,7 @@ from authentication import AuthBearer
 from groups.helpers.feature_access import community_denied
 from market.endpoints.seeding.schemas import SeedingLine, SeedingQuoteResponse
 from market.helpers.seeding.markets import (
-    MARKET_HOME,
+    MARKET_STAGING,
     MarketKey,
     seeding_location_or_404,
 )
@@ -17,7 +17,7 @@ router = Router(tags=["Market"])
 
 
 class SeedingQuoteRequest(Schema):
-    market: MarketKey = MARKET_HOME
+    market: MarketKey = MARKET_STAGING
     lines: list[SeedingLine]
 
 

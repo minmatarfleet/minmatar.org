@@ -30,18 +30,18 @@ describe('the seeding API', () => {
         answer([])
         await api.get_seeding_markets('token')
         expect(last_call().call).toBe('GET /markets')
-        await api.get_seeding_items('token', 'home')
-        expect(last_call().call).toBe('GET /items?market=home')
-        await api.get_seeding_items('token', 'home', 40520)
-        expect(last_call().call).toBe('GET /items?market=home&item=40520')
-        await api.get_seeding_item('token', 'home', 519)
-        expect(last_call().call).toBe('GET /items/519?market=home')
-        await api.get_seeding_fits('token', 'staging')
-        expect(last_call().call).toBe('GET /fits?market=staging')
-        await api.get_seeding_fit('token', 'staging', 12)
-        expect(last_call().call).toBe('GET /fits/12?market=staging')
-        await api.get_seeding_report('token', 'home')
-        expect(last_call().call).toBe('GET /report?market=home')
+        await api.get_seeding_items('token', 'staging')
+        expect(last_call().call).toBe('GET /items?market=staging')
+        await api.get_seeding_items('token', 'staging', 40520)
+        expect(last_call().call).toBe('GET /items?market=staging&item=40520')
+        await api.get_seeding_item('token', 'staging', 519)
+        expect(last_call().call).toBe('GET /items/519?market=staging')
+        await api.get_seeding_fits('token', 'deployment')
+        expect(last_call().call).toBe('GET /fits?market=deployment')
+        await api.get_seeding_fit('token', 'deployment', 12)
+        expect(last_call().call).toBe('GET /fits/12?market=deployment')
+        await api.get_seeding_report('token', 'staging')
+        expect(last_call().call).toBe('GET /report?market=staging')
     })
 
     it('says who is asking, so a member gets the deployment, and works signed out', async () => {
@@ -49,11 +49,11 @@ describe('the seeding API', () => {
         const sent = () => new Headers(fetch_mock.mock.calls.at(-1)![1]?.headers).get('Authorization')
         const reads = [
             (token: string | false) => api.get_seeding_markets(token),
-            (token: string | false) => api.get_seeding_items(token, 'staging'),
-            (token: string | false) => api.get_seeding_item(token, 'staging', 519),
-            (token: string | false) => api.get_seeding_fits(token, 'staging'),
-            (token: string | false) => api.get_seeding_fit(token, 'staging', 12),
-            (token: string | false) => api.get_seeding_report(token, 'staging'),
+            (token: string | false) => api.get_seeding_items(token, 'deployment'),
+            (token: string | false) => api.get_seeding_item(token, 'deployment', 519),
+            (token: string | false) => api.get_seeding_fits(token, 'deployment'),
+            (token: string | false) => api.get_seeding_fit(token, 'deployment', 12),
+            (token: string | false) => api.get_seeding_report(token, 'deployment'),
         ]
         for (const read of reads) {
             await read('token')
@@ -66,27 +66,27 @@ describe('the seeding API', () => {
     it('prices and saves an order with the same lines', async () => {
         answer({})
         const lines = [{ type_id: 519, quantity: 25 }]
-        await api.quote_seeding_order('token', { market: 'home', lines })
-        expect(last_call()).toEqual({ call: 'POST /quote', body: { market: 'home', lines } })
-        await api.save_seeding_order('token', { market: 'home', haul: 'self', lines })
-        expect(last_call()).toEqual({ call: 'POST /orders', body: { market: 'home', haul: 'self', lines } })
+        await api.quote_seeding_order('token', { market: 'staging', lines })
+        expect(last_call()).toEqual({ call: 'POST /quote', body: { market: 'staging', lines } })
+        await api.save_seeding_order('token', { market: 'staging', haul: 'self', lines })
+        expect(last_call()).toEqual({ call: 'POST /orders', body: { market: 'staging', haul: 'self', lines } })
     })
 })
 
 describe('the orders on a list', () => {
     it('are not asked for when signed out', async () => {
-        expect(await fetch_seeding_orders('', 'home')).toBeNull()
+        expect(await fetch_seeding_orders('', 'staging')).toBeNull()
         expect(fetch_mock).not.toHaveBeenCalled()
     })
 
     it('are null for a pilot who may not see them, and when they fail to load', async () => {
         vi.spyOn(console, 'log').mockImplementation(() => {})
         answer({ detail: 'No' }, 403)
-        expect(await fetch_seeding_orders('token', 'home')).toBeNull()
+        expect(await fetch_seeding_orders('token', 'staging')).toBeNull()
         answer({ detail: 'Down' }, 500)
-        expect(await fetch_seeding_orders('token', 'home')).toBeNull()
+        expect(await fetch_seeding_orders('token', 'staging')).toBeNull()
         answer([{ id: 1 }])
-        expect(await fetch_seeding_orders('token', 'home')).toEqual([{ id: 1 }])
+        expect(await fetch_seeding_orders('token', 'staging')).toEqual([{ id: 1 }])
     })
 })
 
