@@ -216,6 +216,15 @@ def _apply_post_host(user, post: EvePost, payload) -> tuple | None:
             }
         else:
             post.host_group = None
+    opens_up = post.members_only and payload.members_only is False
+    if (
+        opens_up
+        and post.host_group_id
+        and not (user.is_superuser or post.user_id == user.id)
+    ):
+        return 403, {
+            "detail": "Only the author can show a members-only post to everyone."
+        }
     if "members_only" in fields and payload.members_only is not None:
         post.members_only = payload.members_only
     if post.host_group_id is None:

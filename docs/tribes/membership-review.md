@@ -72,6 +72,8 @@ Chiefs only (403 otherwise). Paths are under `/api/tribes/{tribe_id}/groups/{gro
 | POST | `/memberships/{id}/deny` | decline; optional body `{reason, message, cooldown_days}` |
 | DELETE | `/memberships/{id}?inactive=true` | mark a member inactive (without `inactive`: remove) |
 
+Approve, deny, leave or remove, and accepting an invite lock the membership row (`locked_membership` in `tribes/helpers/membership_decisions.py`) and read it again, so when two people decide at once the second sees what the first did: approve and deny answer 400 once it is no longer pending.
+
 The approve and deny bodies are optional so older callers keep working. `TribeGroupMembership` responses carry `decision_reason`, `decision_reason_label`, `decision_message`, `reapply_after`, `decided_at` and `decided_by_name` when the latest decision is a decline.
 
 ## Data and code

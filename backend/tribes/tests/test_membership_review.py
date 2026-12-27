@@ -8,11 +8,13 @@ from django.contrib.auth.models import Permission, User
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import signals as django_signals
 from django.db import connection
+from django.db.models import QuerySet
 from django.test.utils import CaptureQueriesContext
 from django.test import Client, TestCase
 from django.utils import timezone
 
 from alliance.helpers.trial_peers import build_peers, compare_in_corp
+from discord.exceptions import DiscordRoleAssignmentError
 from discord.models import DiscordUser
 from eveonline.models import (
     EveCharacter,
@@ -359,6 +361,105 @@ class ApproveTestCase(ReviewFixture):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["welcome_note"], "New note.")
+
+
+@patch("notifications.service.deliver_notification")
+class DecideOnceTestCase(ReviewFixture):
+    """Two people deciding one membership: the row is locked and read again,
+    so the later one sees what the first did."""
+
+    def send(self, action):
+        url = self.url(f"memberships/{self.membership.pk}")
+        if action == "delete":
+            return self.client.delete(url, **self.as_chief())
+        return self.client.post(
+            f"{url}/{action}",
+            data={},
+            content_type="application/json",
+            **self.as_chief(),
+        )
+
+    def set_status(self, status):
+        TribeGroupMembership.objects.filter(pk=self.membership.pk).update(
+            status=status
+        )
+
+    def send_while_another_lands(self, action, landed):
+        """The other decision commits while this one waits for the lock."""
+        real = QuerySet.select_for_update
+
+        def lock(queryset, *args, **kwargs):
+            if queryset.model is TribeGroupMembership:
+                self.set_status(landed)
+            return real(queryset, *args, **kwargs)
+
+        with patch.object(QuerySet, "select_for_update", lock):
+            return self.send(action)
+
+    def test_a_decline_does_not_undo_an_approval(self, deliver):
+        response = self.send_while_another_lands("deny", "active")
+        self.assertEqual(response.status_code, 400)
+        self.membership.refresh_from_db()
+        self.assertEqual(self.membership.status, "active")
+        self.assertFalse(NotificationDelivery.objects.exists())
+
+    def test_an_approval_does_not_undo_a_decline(self, deliver):
+        response = self.send_while_another_lands("approve", "inactive")
+        self.assertEqual(response.status_code, 400)
+        self.membership.refresh_from_db()
+        self.assertEqual(self.membership.status, "inactive")
+        self.assertFalse(NotificationDelivery.objects.exists())
+
+    def test_removing_ends_a_membership_approved_meanwhile(self, deliver):
+        response = self.send_while_another_lands("delete", "active")
+        self.assertEqual(response.status_code, 200)
+        row = TribeGroupMembershipHistory.objects.filter(
+            membership=self.membership
+        ).latest("pk")
+        self.assertEqual(
+            (row.from_status, row.to_status), ("active", "inactive")
+        )
+
+    def test_deciding_twice_is_refused(self, deliver):
+        for first, second in (("approve", "deny"), ("deny", "approve")):
+            with self.subTest(first=first, second=second):
+                self.set_status("pending")
+                self.assertEqual(self.send(first).status_code, 200)
+                self.assertEqual(self.send(second).status_code, 400)
+
+    def test_a_missing_membership_is_not_found(self, deliver):
+        path = self.url("memberships/999999")
+        for method, url in (
+            ("post", f"{path}/approve"),
+            ("post", f"{path}/deny"),
+            ("delete", path),
+        ):
+            with self.subTest(url=url):
+                response = getattr(self.client, method)(url, **self.as_chief())
+                self.assertEqual(response.status_code, 404)
+
+    def test_failed_role_keeps_the_application_pending(self, deliver):
+        with patch(
+            "tribes.signals.sync_membership_rank_auth_groups",
+            side_effect=DiscordRoleAssignmentError("no role"),
+        ):
+            self.assertEqual(self.send("approve").status_code, 502)
+        self.membership.refresh_from_db()
+        self.assertEqual(self.membership.status, "pending")
+
+    def test_failed_role_removal_leaves_the_membership_whole(self, deliver):
+        self.set_status("active")
+        characters = self.membership.characters.count()
+        self.assertGreater(characters, 0)
+        self.client.raise_request_exception = False
+        with patch(
+            "tribes.signals.remove_tribe_auth_groups_for_inactive_membership",
+            side_effect=DiscordRoleAssignmentError("no role"),
+        ):
+            self.assertGreaterEqual(self.send("delete").status_code, 500)
+        self.membership.refresh_from_db()
+        self.assertEqual(self.membership.status, "active")
+        self.assertEqual(self.membership.characters.count(), characters)
 
 
 class QueueTestCase(ReviewFixture):
