@@ -120,6 +120,9 @@ class IceServer:
     def add_channel(self, name, parent):
         return self.server.addChannel(name, parent)
 
+    def remove_channel(self, channel_id):
+        self.server.removeChannel(channel_id)
+
     def set_acl(self, channel_id, rules, groups, inherit):
         acls = [
             self.M.ACL(

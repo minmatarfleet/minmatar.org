@@ -44,7 +44,7 @@ export function parse_positive_id(value:unknown): number | null {
 
 export const parse_character_id = parse_positive_id
 
-/** The FC's "1234 = Auxiliary A" lines as the wing map the API takes. */
+/** The FC's "1234 = Scouts" lines as the wing map the API takes. */
 export function parse_wings(text:string): Record<string, string> {
     const wings: Record<string, string> = {}
     for (const line of text.split('\n')) {
