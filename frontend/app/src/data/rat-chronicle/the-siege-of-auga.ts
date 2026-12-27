@@ -155,8 +155,8 @@ export const the_siege_of_auga: ChronicleChapterSource = {
                     type: 'pieces',
                     label: 'How the alliance told it',
                     items: [
-                        { title: 'Fight for the Motherland!', post_id: 13, post_slug: 'fight-for-the-motherland!', kind: 'Poster' },
-                        { title: 'They Shall Not Pass!!!', post_id: 16, post_slug: 'they-shall-not-pass!!!', kind: 'Poster' },
+                        { title: 'Fight for the Motherland!', post_id: 13, post_slug: 'fight-for-the-motherland!', kind: 'Poster', picture: '/images/rat-chronicle/pieces/13.webp' },
+                        { title: 'They Shall Not Pass!!!', post_id: 16, post_slug: 'they-shall-not-pass!!!', kind: 'Poster', picture: '/images/rat-chronicle/pieces/16.webp' },
                     ],
                 },
             ],

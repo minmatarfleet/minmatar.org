@@ -1,0 +1,112 @@
+---
+import type { ChronicleCharactersOfTheAge } from '@/data/rat-chronicle'
+import { formatChronicleText, split_chronicle_description } from '@/data/rat-chronicle'
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+
+/** The people in a chapter, by group: a portrait, a name and one line, with a few words on each where there is room. */
+interface Props {
+    groups: ChronicleCharactersOfTheAge['groups'];
+}
+
+const { groups } = Astro.props
+---
+
+{groups.map((group) =>
+    <section class="[ chronicle-people ]">
+        <h2 class="[ chronicle-people__group ]">{group.label}</h2>
+        <ul class="[ chronicle-people__list ]">
+            {group.characters.map((character) => {
+                const { line, more } = split_chronicle_description(character.description ?? '')
+                return <li class="[ chronicle-people__person ]">
+                    <CharacterPicture
+                        character_id={character.character_id}
+                        character_name={character.character_name}
+                        size={128}
+                        icon_quality={256}
+                        inert={true}
+                    />
+                    <div>
+                        <h3 class="[ chronicle-people__name ]">{character.character_name}</h3>
+                        {line && <p class="[ chronicle-people__line ]">{line}</p>}
+                        {more && <p class="[ chronicle-people__more ]" set:html={formatChronicleText(more)} />}
+                    </div>
+                </li>
+            })}
+        </ul>
+    </section>
+)}
+
+<style lang="scss">
+    .chronicle-people {
+        margin-block-start: var(--space-l);
+    }
+
+    .chronicle-people__group {
+        margin: 0 0 var(--space-xs);
+        color: var(--highlight);
+        font-size: var(--step-0);
+        text-transform: uppercase;
+    }
+
+    .chronicle-people__list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-m) var(--space-l);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .chronicle-people__person {
+        display: grid;
+        grid-template-columns: 6rem minmax(0, 1fr);
+        gap: var(--space-s);
+
+        :global(img) {
+            inline-size: 6rem;
+            block-size: 6rem;
+        }
+    }
+
+    .chronicle-people__name {
+        margin: 0;
+        color: var(--highlight);
+        font-size: var(--step-0);
+        line-height: 1.2;
+        text-transform: uppercase;
+    }
+
+    .chronicle-people__line {
+        margin: 0;
+        color: var(--foreground);
+        font-size: var(--step--1);
+    }
+
+    .chronicle-people__more {
+        margin: var(--space-3xs) 0 0;
+        color: var(--neutral-300);
+        font-size: var(--step--1);
+        line-height: 1.5;
+    }
+
+    @media (max-width: 890px) {
+        .chronicle-people__list {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-xs);
+        }
+
+        .chronicle-people__person {
+            grid-template-columns: 4rem minmax(0, 1fr);
+            align-items: center;
+
+            :global(img) {
+                inline-size: 4rem;
+                block-size: 4rem;
+            }
+        }
+
+        .chronicle-people__more {
+            display: none;
+        }
+    }
+</style>

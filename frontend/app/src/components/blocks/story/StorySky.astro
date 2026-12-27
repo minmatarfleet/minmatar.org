@@ -1,0 +1,42 @@
+---
+/** A system's sky behind an era, a chapter or the next one: fills its container, and fades out above and below. */
+interface Props {
+    sky:                string;
+    /** Only fades at the foot: the sky at the top of a page. */
+    top?:               boolean;
+    [propName: string]: any;
+}
+
+const { sky, top = false, ...attributes } = Astro.props
+delete attributes.class
+---
+
+<div class:list={['[ story-sky ]', { 'story-sky--top': top }, Astro.props.class]} aria-hidden="true" {...attributes}>
+    <img src={sky} alt="" loading={top ? 'eager' : 'lazy'} decoding="async" width="1920" height="1080" />
+</div>
+
+<style lang="scss">
+    .story-sky {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        mask-image: linear-gradient(transparent, black 20%, black 75%, transparent);
+
+        img {
+            display: block;
+            inline-size: 100%;
+            block-size: 100%;
+            object-fit: cover;
+            opacity: var(--tint-strong);
+        }
+    }
+
+    .story-sky--top {
+        mask-image: linear-gradient(black 30%, transparent);
+
+        img {
+            opacity: var(--tint-medium);
+        }
+    }
+</style>

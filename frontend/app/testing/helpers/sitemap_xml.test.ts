@@ -68,12 +68,12 @@ describe('sitemap_xml', () => {
         // Coming-soon guides have a catalog card but no page (404).
         expect(paths).not.toContain('/learning/guides/subcapital-basics/')
 
-        // /campaigns/<slug>/ and /alliance/story/ redirect; the pages live here.
+        // /campaigns/<slug>/ redirects; the pages live here.
         expect(paths).not.toContain('/campaigns/hek/')
         expect(paths).not.toContain('/campaigns/auga-yc128/')
         expect(paths).toContain('/alliance/campaigns/hek/')
         expect(paths).toContain('/alliance/campaigns/auga-yc128/')
-        expect(paths).not.toContain('/alliance/story/')
+        expect(paths).toContain('/alliance/story/')
         expect(paths).toContain('/alliance/story/rat-genesis/')
         expect(paths).toContain('/alliance/story/dronelands/')
         // Chapter addresses from before the eras redirect too.

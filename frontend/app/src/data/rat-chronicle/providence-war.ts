@@ -144,9 +144,9 @@ export const providence_war: ChronicleChapterSource = {
                     type: 'pieces',
                     label: 'How the alliance told it',
                     items: [
-                        { title: 'CVA feet pics fuel sov war escalation in New Eden', post_id: 49, post_slug: 'extra!!-extra!!-cva-feet-pics-fuels-sov-war-escalation-in-new-eden!!!', kind: 'Metropolis Daily News' },
-                        { title: 'Red Sky Morning Fortizar falls in Sosala', post_id: 50, post_slug: 'extra!!!-[rsm]-fortizar-falls-in-sosala.-absoh-incursion,-snuff-lif-accident-and-more-in-this-issue', kind: 'Metropolis Daily News' },
-                        { title: 'CVA\'s cash cow crashes in KBP7-G', post_id: 53, post_slug: 'extra!!!-cva\'s-cash-cow-crashes-in-kbp7-g!-attack...-our-own-fort?', kind: 'Metropolis Daily News' },
+                        { title: 'CVA feet pics fuel sov war escalation in New Eden', post_id: 49, post_slug: 'extra!!-extra!!-cva-feet-pics-fuels-sov-war-escalation-in-new-eden!!!', kind: 'Metropolis Daily News', picture: '/images/rat-chronicle/pieces/49.webp' },
+                        { title: 'Red Sky Morning Fortizar falls in Sosala', post_id: 50, post_slug: 'extra!!!-[rsm]-fortizar-falls-in-sosala.-absoh-incursion,-snuff-lif-accident-and-more-in-this-issue', kind: 'Metropolis Daily News', picture: '/images/rat-chronicle/pieces/50.webp' },
+                        { title: 'CVA\'s cash cow crashes in KBP7-G', post_id: 53, post_slug: 'extra!!!-cva\'s-cash-cow-crashes-in-kbp7-g!-attack...-our-own-fort?', kind: 'Metropolis Daily News', picture: '/images/rat-chronicle/pieces/53.webp' },
                     ],
                 },
             ],
