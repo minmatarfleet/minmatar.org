@@ -245,15 +245,14 @@ describe('buyback_summaries', () => {
     const settings = (overrides: Partial<BuybackEditorSettings>) =>
         ({ active: true, items: [], stations: [], coordinators: [], ...overrides }) as unknown as BuybackEditorSettings
 
-    test.each([
-        ['none', [], 'Not set'],
-        ['the main one alone', [station('Amo', true)], 'Amo'],
-        ['the main one and how many more', [station('Amo', true), station('Auner', false), station('Gukarla', false)], 'Amo + 2'],
-    ])('stations: %s', (_, stations, expected) => {
-        expect(buyback_summaries(settings({ stations }), t).stations).toBe(expected)
+    it('says the main station and how many more', () => {
+        const summary = (...stations: ReturnType<typeof station>[]) => buyback_summaries(settings({ stations }), t).stations
+        expect(summary()).toBe('Not set')
+        expect(summary(station('Amo', true))).toBe('Amo')
+        expect(summary(station('Amo', true), station('Auner', false), station('Gukarla', false))).toBe('Amo + 2')
     })
 
-    test('coordinators are counted', () => {
+    it('counts coordinators', () => {
         const coordinators = [{ user_id: 1, character_id: null, name: 'Tovi Karsk' }]
         expect(buyback_summaries(settings({ coordinators }), t).coordinators).toBe('1')
     })
