@@ -38,7 +38,12 @@ from buyback.models import (
     SellPriceBasis,
 )
 from buyback.tests.helpers import BASE_URL, ensure_type
-from discord.models import DiscordChannel, DiscordGuild, DiscordUser
+from discord.models import (
+    DiscordChannel,
+    DiscordChannelForwardingRule,
+    DiscordGuild,
+    DiscordUser,
+)
 from eveonline.models import EveLocation
 from market.models import EveMarketItemLocationPrice
 from users.test_service_account import grant_service_account
@@ -149,9 +154,7 @@ class PurchaseDiscordTestCase(TestCase):
 
     @patch("buyback.helpers.purchase_discord.discord")
     def test_notify_skips_without_designated_channel(self, discord_mock):
-        DiscordChannel.objects.filter(receive_buyback=True).update(
-            receive_buyback=False
-        )
+        DiscordChannelForwardingRule.objects.filter(event="buyback").delete()
         notify_purchase_created(self.order)
         self.order.refresh_from_db()
         self.assertIsNone(self.order.discord_thread_id)

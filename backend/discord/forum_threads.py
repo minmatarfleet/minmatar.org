@@ -2,7 +2,7 @@
 Mirror an order into a Discord forum thread.
 
 Hangar buyback purchase orders and LP buyback market orders each get a forum
-thread in the channel flagged for them (DiscordChannel.receive_*). Both flows
+thread in the channel their forwarding rule names. Both flows
 use one ForumThreadMirror for the plumbing (channel lookup, tag choice,
 create, post, archive); the messages themselves stay in each feature.
 """
@@ -16,6 +16,7 @@ from typing import Any, Callable
 from django.conf import settings
 
 from discord.client import TEXT_ALLOWED_MENTIONS, DiscordClient
+from discord.forwarding.lookup import channel_for
 from discord.models import DiscordChannel
 
 logger = logging.getLogger(__name__)
@@ -57,14 +58,14 @@ class ForumThreadMirror:
     """
 
     label: str
-    channel_flag: str
+    event: str
     preferred_tags: frozenset[str]
     client: Callable[[], DiscordClient]
     close_task: Callable[[], Any]
 
     def channel_row(self) -> tuple[int, int] | None:
-        """(channel_id, guild_id) of the active channel with our flag."""
-        return flagged_channel_row(self.channel_flag)
+        """(channel_id, guild_id) of the channel our rule names."""
+        return channel_for(self.event)
 
     def channel_id(self) -> int | None:
         row = self.channel_row()
@@ -108,9 +109,7 @@ class ForumThreadMirror:
         (discord.client.mention_only_roles); otherwise users only."""
         channel_id = self.channel_id()
         if not channel_id:
-            logger.warning(
-                "No DiscordChannel with %s; skip thread", self.channel_flag
-            )
+            logger.warning("No channel gets %s; skip thread", self.event)
             return None
         kwargs: dict[str, Any] = {
             "channel_id": channel_id,
