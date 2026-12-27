@@ -1,0 +1,35 @@
+---
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import type { PostListUI } from '@dtypes/layout_components'
+import { fetch_all_published_posts } from '@helpers/fetching/posts'
+import { HTTP_404_Not_Found } from '@helpers/http_responses'
+import { find_content_tab } from '@helpers/content_hub'
+import { content_cards, find_series } from '@helpers/our_content'
+
+const slug = Astro.url.searchParams.get('tab')
+const tab = slug === 'latest' ? 'latest' : find_content_tab(slug)
+if (!tab || tab === 'reports') return HTTP_404_Not_Found()
+
+const series = find_series(tab, Astro.url.searchParams.get('series'))
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0
+const PARTIAL_URL = `${translatePath('/partials/our_content_component/')}?tab=${tab}${series ? `&series=${series}` : ''}`
+
+let posts: PostListUI[] = []
+let fetch_error: Error | false = false
+try {
+    posts = await fetch_all_published_posts()
+} catch (error) {
+    fetch_error = error as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import ContentPosts from '@components/blocks/our_content/ContentPosts.astro'
+---
+
+{fetch_error ?
+    <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error, delay }} />
+    :
+    <ContentPosts tab={tab} series={series} cards={content_cards(posts)} />
+}

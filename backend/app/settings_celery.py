@@ -802,6 +802,16 @@ CELERYBEAT_OTHER = [
         },
     ),
     (
+        "[Posts] Read the size of new posts' pictures",
+        {
+            # Our content leaves room for each poster before it loads. A run
+            # with no new picture makes no request.
+            "task": "posts.tasks.measure_post_covers",
+            "schedule": crontab(minute="*/10"),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
         "[Discord] Reconcile corporation and tribe role mappings",
         {
             "task": "discord.tasks.reconcile_guild_role_mappings",

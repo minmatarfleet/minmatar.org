@@ -1,0 +1,20 @@
+---
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { content_hub_redirect, find_content_tab } from '@helpers/content_hub'
+import { HTTP_404_Not_Found } from '@helpers/http_responses'
+
+const slug = Astro.params.tab
+
+// Each post tag used to have a page here.
+const moved = content_hub_redirect(slug)
+if (moved) return Astro.redirect(translatePath(moved), 301)
+
+const tab = find_content_tab(slug)
+if (!tab) return HTTP_404_Not_Found()
+
+import OurContentPage from '@components/blocks/our_content/OurContentPage.astro'
+---
+
+<OurContentPage tab={tab} />

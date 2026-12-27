@@ -21,7 +21,7 @@ const cope = post(11, 'EvE Online - The Cope - The Imperium Retreats', ['The Cop
 const cope_reddit = post(12, 'EvE Online - The Cope - The Imperium Retreats (Reddit)', ['The Cope'])
 const review = post(13, 'Minmatar Fleet YC128 in review', ['Videos'])
 
-async function render(is_editing: boolean) {
+async function render() {
     const container = await AstroContainer.create()
     return container.renderToString(PropagandaReels, {
         props: {
@@ -29,7 +29,7 @@ async function render(is_editing: boolean) {
                 'The Cope': [cope, cope_reddit],
                 'Videos': [cope, review],
             },
-            is_editing,
+            is_editing: true,
             editor_id: 7,
         },
     })
@@ -37,17 +37,8 @@ async function render(is_editing: boolean) {
 
 const count = (html: string, text: string) => html.split(text).length - 1
 
-// /alliance/content/ showed The Cope twice, plus a "(Reddit)" copy (#3417).
-test('the public hub shows a Cope episode once, without its Reddit copy', async () => {
-    const html = await render(false)
-
-    expect(html).not.toContain('(Reddit)')
-    expect(count(html, 'video11')).toBe(1)
-    expect(html).toContain('video13')
-})
-
 test('editors still see every post, copies included', async () => {
-    const html = await render(true)
+    const html = await render()
 
     expect(html).toContain('(Reddit)')
     expect(count(html, 'video11')).toBeGreaterThan(1)

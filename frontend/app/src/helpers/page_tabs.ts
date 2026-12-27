@@ -2,7 +2,9 @@
  * Sibling pages shown as tabs under a PageHeading (#3619). Each group is defined
  * once here, so every page in the group shows the same tabs in the same order.
  */
+import { content_tab_path } from '@helpers/content_hub'
 import { EXPORTS_PATH } from '@helpers/exports'
+import { CONTENT_TABS } from '@helpers/our_content'
 import type { MentorsMe } from '@dtypes/api.minmatar.org'
 import type { PageHeadingTab } from '@dtypes/layout_components'
 import { FLEET_ROLES_PATH, LEARNING_HUB_PATH } from '@/data/guides/urls'
@@ -85,12 +87,9 @@ export function posts_tabs(t: Translate, translatePath: TranslatePath): PageHead
 }
 
 /** "All posts" is the published propaganda on the content page, which the old "Back to our content" button opened. */
-export function propaganda_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
-    return [
-        { id: 'all_posts', label: t('page_tabs.all_posts'), href: translatePath('/alliance/content/') },
-        { id: 'my_posts', label: t('my_posts'), href: translatePath('/alliance/propaganda/my_posts/') },
-        { id: 'trash', label: t('trash'), href: translatePath('/alliance/propaganda/trash/') },
-    ]
+/** Our content: a tab for each kind (#4019). My posts and Trash show them too, with none active. */
+export function content_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return CONTENT_TABS.map((tab) => ({ id: tab, label: t(`our_content.tab.${tab}`), href: translatePath(content_tab_path(tab)) }))
 }
 
 export function blueprints_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {

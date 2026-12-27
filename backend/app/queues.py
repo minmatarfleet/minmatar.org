@@ -231,6 +231,8 @@ ROUTES: dict[str, str] = {
     "taskboard.": "community",
     "app.": "community",
     "agent_access.": "community",
+    # Reads the start of a few pictures from Reddit and YouTube.
+    "posts.": "community",
     "publishing.": "media",
     "voice.": "voice",
     # Celery's built-ins (backend_cleanup, chord_unlock)

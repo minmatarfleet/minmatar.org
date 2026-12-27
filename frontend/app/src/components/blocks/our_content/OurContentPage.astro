@@ -1,0 +1,124 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+/**
+ * Our content (#4019): the newest work first, and a tab for each kind.
+ * `/alliance/content/` is Latest; `/alliance/content/<tab>/` the rest.
+ * Design: docs/design/our-content/.
+ */
+import type { Alert } from '@dtypes/layout_components'
+import type { ContentTab } from '@helpers/our_content'
+import { content_cards, find_series } from '@helpers/our_content'
+import { CONTENT_HASH_PATHS } from '@helpers/content_hub'
+import { cached_published_posts } from '@helpers/fetching/posts'
+import { can_manage_own_posts } from '@helpers/fetching/post_publishing'
+import { can, get_gates } from '@helpers/gates'
+import { content_tabs } from '@helpers/page_tabs'
+import { get_request_user } from '@helpers/request_user'
+import { can_manage_content } from '@helpers/thinkspeak'
+
+import Viewport from '@layouts/Viewport.astro'
+import PageLayout from '@components/page/PageLayout.astro'
+import Button from '@components/blocks/Button.astro'
+import ContentViewer from '@components/blocks/ContentViewer.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import ConnectedAccountsDialog from '@components/blocks/our_content/ConnectedAccountsDialog.astro'
+import ContentPosts from '@components/blocks/our_content/ContentPosts.astro'
+import ContentReports from '@components/blocks/our_content/ContentReports.astro'
+import ContentSeriesFilter from '@components/blocks/our_content/ContentSeriesFilter.astro'
+import ContentSkeleton from '@components/blocks/our_content/ContentSkeleton.astro'
+
+interface Props {
+    tab: ContentTab;
+}
+
+const { tab } = Astro.props
+const series = find_series(tab, Astro.url.searchParams.get('series'))
+
+const { auth_token } = get_request_user(Astro)
+const gates = await get_gates(Astro)
+const can_post = auth_token ? await can_manage_own_posts(gates, auth_token) : false
+const can_connect = auth_token ? await can_manage_content(gates, auth_token) : false
+const can_submit = auth_token ? can(gates, 'publishing.submit') : false
+
+// Cached posts are drawn with the page; otherwise the page comes first and they follow.
+const posts = tab === 'reports' ? null : cached_published_posts()
+const PARTIAL_URL = `${translatePath('/partials/our_content_component/')}?tab=${tab}${series ? `&series=${series}` : ''}`
+
+const page_title = t('content.page_title')
+const has_series = tab === 'videos' || tab === 'newspapers'
+
+// Back from connecting Twitch or YouTube.
+let connect_alert: Alert | false = false
+if (Astro.url.searchParams.get('error') === 'FEATURE_DENIED')
+    connect_alert = { title: page_title, content: t('content.connect.feature_denied') }
+else if (Astro.url.searchParams.get('connected'))
+    connect_alert = { title: page_title, content: t('content.connect.success') }
+
+const hash_paths = tab === 'latest'
+    ? Object.fromEntries(Object.entries(CONTENT_HASH_PATHS).map(([hash, path]) => [hash, translatePath(path)]))
+    : {}
+---
+
+<Viewport
+    title={tab === 'latest' ? page_title : `${t(`our_content.tab.${tab}`)} - ${page_title}`}
+    meta_description={t('content.meta_description')}
+    components={{
+        alert_dialog: true,
+        confirm_dialog: true,
+        modal: true,
+    }}
+>
+    <PageLayout
+        layout="list"
+        title={page_title}
+        tabs={content_tabs(t, translatePath)}
+        tabs_label={t('our_content.tabs_label')}
+        active_tab={tab}
+        cover={{
+            image: '/images/propaganda-cover.jpg',
+            image_990: '/images/propaganda-cover.jpg',
+            overlay: true,
+            scrollable: true,
+        }}
+        breadcrumb_page_title={page_title}
+        x-data={`{
+            old_places: ${JSON.stringify(hash_paths)},
+            init() {
+                const moved = this.old_places[decodeURIComponent(location.hash.slice(1))]
+                if (moved) return location.replace(moved)
+                ${connect_alert ? `show_alert_dialog(${JSON.stringify(connect_alert)})` : ''}
+            }
+        }`}
+    >
+        <Fragment slot="secondary">
+            {can_submit && <Button size="sm" href={translatePath('/media/submit/')}>{t('media.submit.title')}</Button>}
+        </Fragment>
+        <Fragment slot="primary">
+            {can_post && <Button variant="primary" size="sm" href={translatePath('/alliance/propaganda/new/editor')}>{t('create_post')}</Button>}
+        </Fragment>
+        <Fragment slot="toolbar">
+            {has_series && <ContentSeriesFilter tab={tab} series={series} />}
+        </Fragment>
+
+        {tab === 'reports' ?
+            <ContentReports />
+        : posts ?
+            <ContentPosts tab={tab} series={series} cards={content_cards(posts)} />
+        :
+            <LazyPartial url={PARTIAL_URL} indicator={false}>
+                <ContentSkeleton tab={tab} />
+            </LazyPartial>
+        }
+
+        <Fragment slot="foot">
+            <a href={translatePath('/guides/')}>{t('guides.page_title')}</a>
+            {can_post && <a href={translatePath('/alliance/propaganda/my_posts/')}>{t('my_posts')}</a>}
+            {can_post && <a href={translatePath('/alliance/propaganda/trash/')}>{t('trash')}</a>}
+            {can_connect && <ConnectedAccountsDialog />}
+        </Fragment>
+    </PageLayout>
+
+    <ContentViewer />
+</Viewport>

@@ -1,0 +1,79 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/** What a tab of Our content shows, from the published posts. Reports has no posts: ContentReports. */
+import type { ContentCard, ContentTab } from '@helpers/our_content'
+import { CONTENT_SERIES, by_eve_year, cards_on, reading_order } from '@helpers/our_content'
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ContentCardGrid from '@components/blocks/our_content/ContentCardGrid.astro'
+import ContentLatest from '@components/blocks/our_content/ContentLatest.astro'
+import PaperGrid from '@components/blocks/our_content/PaperGrid.astro'
+import PosterWall from '@components/blocks/our_content/PosterWall.astro'
+
+interface Props {
+    tab:        Exclude<ContentTab, 'reports'>;
+    series?:    string | null;
+    cards:      ContentCard[];
+}
+
+const { tab, series = null, cards } = Astro.props
+
+const shown = tab === 'latest' ? cards : cards_on(cards, tab, series)
+const years = tab === 'posters' || tab === 'newspapers' ? by_eve_year(shown) : []
+const comics = tab === 'comics'
+    ? CONTENT_SERIES.map((comic) => ({ ...comic, cards: reading_order(cards_on(shown, 'comics', comic.id)) })).filter(({ cards }) => cards.length > 0)
+    : []
+---
+
+{/* The viewer's arrows go from one post here to the next. */}
+<div data-viewer-list>
+    {tab === 'latest' ?
+        <ContentLatest cards={shown} />
+    : shown.length === 0 ?
+        <EmptyState title={t('no_post_to_display')} />
+    : tab === 'videos' || tab === 'dispatches' ?
+        <ContentCardGrid cards={shown} lead={true} />
+    : tab === 'comics' ?
+        comics.map(({ id, name, logo, logo_width, cards }) => (
+            <section class="[ content-posts__section ]" aria-labelledby={`content-${id}`}>
+                <h2 id={`content-${id}`} class="[ content-posts__heading ]">
+                    <img class="[ content-posts__logo ]" src={logo} alt={name} width={logo_width} height="96" />
+                </h2>
+                <PaperGrid cards={cards} label="title" />
+            </section>
+        ))
+    :
+        years.map(({ year, cards }) => (
+            <section class="[ content-posts__section ]" aria-labelledby={`content-yc${year}`}>
+                <h2 id={`content-yc${year}`} class="[ content-posts__heading ]">YC{year}</h2>
+                {tab === 'posters' ? <PosterWall cards={cards} /> : <PaperGrid cards={cards} label="day" />}
+            </section>
+        ))
+    }
+</div>
+
+<style lang="scss">
+    .content-posts__section + .content-posts__section {
+        margin-block-start: 3rem;
+    }
+
+    .content-posts__heading {
+        margin: 0 0 var(--space-s);
+        font-size: var(--step-1);
+        line-height: 1.1;
+    }
+
+    .content-posts__logo {
+        display: block;
+        block-size: 2rem;
+        inline-size: auto;
+    }
+
+    @media (max-width: 890px) {
+        .content-posts__section + .content-posts__section {
+            margin-block-start: 2rem;
+        }
+    }
+</style>

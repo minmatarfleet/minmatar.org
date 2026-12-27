@@ -106,3 +106,14 @@ test('TTL from env: seconds to ms, 0 or junk turns it off, tests default to 0', 
     vi.stubEnv('VITEST', '')
     expect(ttl_ms_from_env('X_TTL', 5)).toBe(5_000)
 })
+
+test('peek gives a value while it is good, and never loads one', async () => {
+    const c = clock()
+    const cache = create_memo_cache<number>(10, c.now)
+    expect(cache.peek('k')).toBeUndefined()
+
+    await cache.get('k', 1000, async () => 1)
+    expect(cache.peek('k')).toBe(1)
+    c.advance(1001)
+    expect(cache.peek('k')).toBeUndefined()
+})

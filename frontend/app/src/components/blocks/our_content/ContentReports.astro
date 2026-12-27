@@ -1,0 +1,220 @@
+---
+import { i18n, dynamic_key } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+/**
+ * The Reports tab: our campaigns, then a row a month with what each report
+ * says happened. On phones a month is a list, each report under its name.
+ */
+import { REPORT_KINDS, campaign_reports, month_name, report_months } from '@helpers/content_reports'
+
+import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
+
+const campaigns = campaign_reports()
+const months = report_months()
+const newest_year = months[0]?.year
+---
+
+<section class="[ content-reports__section ]" aria-labelledby="content-campaigns">
+    <h2 id="content-campaigns" class="[ content-reports__heading ]">{t('campaigns')}</h2>
+    <ul class="[ content-campaigns ]" role="list">
+        {campaigns.map(({ slug, path, cover, name_key, isk, year }) => (
+            <li>
+                <a class="[ content-campaigns__link ]" href={translatePath(path)}>
+                    <img src={cover} alt="" width="640" height="360" loading="lazy" />
+                    <div>
+                        <h3 class="[ content-campaigns__name ]">{t(dynamic_key(name_key)).split(' · ')[0]}</h3>
+                        <small data-campaign={slug}>{t('our_content.campaign_line').replace('{isk}', isk).replace('{year}', String(year))}</small>
+                    </div>
+                </a>
+            </li>
+        ))}
+    </ul>
+</section>
+
+<section class="[ content-reports__section ]" aria-labelledby="content-months">
+    <h2 id="content-months" class="[ content-reports__heading ]">{t('our_content.every_month')}</h2>
+    <div class="[ content-months ]">
+        <div class="[ content-months__row content-months__row--head ]" aria-hidden="true">
+            <span></span>
+            {REPORT_KINDS.map((kind) => <span>{t(`our_content.report.${kind}`)}</span>)}
+        </div>
+        {months.map(({ id, year, month, reports }) => (
+            <section class="[ content-months__row ]" aria-labelledby={`content-month-${id}`}>
+                <h3 id={`content-month-${id}`} class="[ content-months__month ]">
+                    {month_name(lang, month)}{year !== newest_year && ` YC${year}`}
+                </h3>
+                {REPORT_KINDS.map((kind, column) => {
+                    const report = reports[kind]
+                    return report && (
+                        <div class="[ content-months__report ]" style={`--column: ${column + 2}`}>
+                            <span class="[ content-months__kind ]">{t(`our_content.report.${kind}`)}</span>
+                            <ContentViewerLink
+                                class="[ content-months__link ]"
+                                href={translatePath(report.path)}
+                                title={`${t(`our_content.report.${kind}`)}, ${month_name(lang, month)}`}
+                            >
+                                {report.headline ?? t('our_content.isk_sold').replace('{isk}', report.isk_sold ?? '')}
+                            </ContentViewerLink>
+                        </div>
+                    )
+                })}
+            </section>
+        ))}
+    </div>
+</section>
+
+<style lang="scss">
+    .content-reports__section + .content-reports__section {
+        margin-block-start: var(--space-xl);
+    }
+
+    .content-reports__heading {
+        margin: 0 0 var(--space-s);
+        font-size: var(--step-1);
+        line-height: 1.1;
+    }
+
+    .content-campaigns {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-l) var(--space-m);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .content-campaigns__link {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        color: var(--foreground);
+        text-decoration: none;
+
+        img {
+            display: block;
+            inline-size: 100%;
+            block-size: auto;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 4px;
+        }
+    }
+
+    .content-campaigns__name {
+        margin: 0;
+        font-size: var(--step-0);
+        line-height: 1.2;
+        color: var(--highlight);
+    }
+
+    .content-months__row {
+        display: grid;
+        grid-template-columns: 8.5rem repeat(4, minmax(0, 1fr));
+        gap: var(--space-m);
+        padding-block: var(--space-s);
+        border-block-end: 1px solid var(--border-color-hover);
+
+        &:last-child {
+            border-block-end: 0;
+        }
+    }
+
+    .content-months__row--head {
+        padding-block-start: 0;
+        font-size: var(--step--1);
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    .content-months__month {
+        margin: 0;
+        grid-column: 1;
+        font-size: var(--step-0);
+        line-height: 1.35;
+    }
+
+    .content-months__report {
+        grid-column: var(--column);
+        grid-row: 1;
+        min-inline-size: 0;
+        font-size: var(--step--1);
+        line-height: 1.5;
+    }
+
+    .content-months__link {
+        color: var(--foreground);
+        text-decoration: none;
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+    }
+
+    @media (hover: hover) {
+        .content-campaigns__link:hover .content-campaigns__name {
+            color: var(--fleet-yellow);
+        }
+
+        .content-months__link:hover {
+            color: var(--highlight);
+            text-decoration: underline;
+        }
+    }
+
+    /* On desktop the column's heading says it; screen readers still hear it with each report. */
+    @media (min-width: 890.02px) {
+        .content-months__kind {
+            position: absolute;
+            inline-size: 1px;
+            block-size: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+    }
+
+    @media (max-width: 890px) {
+        .content-campaigns {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-s);
+        }
+
+        .content-campaigns__link {
+            flex-direction: row;
+            gap: var(--space-xs);
+
+            img {
+                flex: 0 0 9rem;
+                inline-size: 9rem;
+                align-self: start;
+            }
+        }
+
+        .content-months__row {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-s);
+        }
+
+        .content-months__row--head {
+            display: none;
+        }
+
+        .content-months__kind {
+            display: block;
+            color: var(--foreground);
+        }
+
+        .content-months__link {
+            display: block;
+            padding-block-end: var(--space-3xs);
+            color: var(--highlight);
+        }
+    }
+</style>

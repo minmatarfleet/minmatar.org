@@ -1,0 +1,160 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, translatePath } = i18n(Astro.url)
+
+/**
+ * Whole pictures in rows of one height, never cropped. The rows are worked out
+ * on the server from each picture's size, so nothing moves while they load; on
+ * phones the pictures flow into rows of their own. A picture says its title
+ * and date while the pointer is over it or it has the keyboard's focus.
+ */
+import type { ContentCard } from '@helpers/our_content'
+import { WALL, post_day, wall_ratio, wall_rows } from '@helpers/our_content'
+
+import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
+import ContentPicture from '@components/blocks/our_content/ContentPicture.astro'
+
+interface Props {
+    cards:              ContentCard[];
+    /** Stop after this many full rows. */
+    max_rows?:          number;
+    /** A picture shown on phones only, before the others: on desktop it is somewhere else on the page. */
+    phone_first?:       ContentCard;
+    [propName: string]: any;
+}
+
+const { cards, max_rows, phone_first } = Astro.props
+
+const rows = [
+    ...(phone_first ? [{ cards: [phone_first], rest: 0, phone_only: true }] : []),
+    ...wall_rows(cards.filter(({ post }) => post.image), max_rows).map((row) => ({ ...row, phone_only: false })),
+]
+---
+
+<div class:list={['[ poster-wall ]', Astro.props.class]}>
+    {rows.map(({ cards, rest, phone_only }) => (
+        <div class:list={['[ poster-wall__row ]', { 'poster-wall__row--phone': phone_only }]}>
+            {cards.map((card) => (
+                <ContentViewerLink
+                    href={translatePath(`/alliance/propaganda/${card.post.post_id}`)}
+                    post={card.post.post_id}
+                    title={card.title}
+                    class="[ poster-wall__item ]"
+                    style={`--ratio: ${wall_ratio(card).toFixed(4)}`}
+                >
+                    <ContentPicture
+                        src={card.post.image as string}
+                        alt={card.title}
+                        width={wall_ratio(card) * WALL.height * 1.5}
+                        height={WALL.height * 1.5}
+                    />
+                    <span class="[ poster-wall__text ]" aria-hidden="true">
+                        <b>{card.title}</b>
+                        <small>{post_day(lang, card.post.date_posted)}</small>
+                    </span>
+                </ContentViewerLink>
+            ))}
+            {rest > 0 && <span class="[ poster-wall__rest ]" style={`--ratio: ${rest.toFixed(4)}`} />}
+        </div>
+    ))}
+</div>
+
+<style lang="scss">
+    .poster-wall,
+    .poster-wall__row {
+        display: flex;
+        gap: 0.75rem;
+    }
+
+    .poster-wall {
+        flex-direction: column;
+    }
+
+    .poster-wall__row--phone {
+        display: none;
+    }
+
+    /* Widths in proportion to the pictures' own give every picture in a row one height. */
+    .poster-wall__item,
+    .poster-wall__rest {
+        flex: var(--ratio) 1 0;
+        min-inline-size: 0;
+    }
+
+    .poster-wall__item {
+        position: relative;
+        display: block;
+        aspect-ratio: var(--ratio);
+        overflow: hidden;
+        background: var(--component-background);
+
+        :global(img) {
+            display: block;
+            inline-size: 100%;
+            block-size: 100%;
+            object-fit: contain;
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+    }
+
+    .poster-wall__text {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: var(--space-3xs);
+        padding: var(--space-xs);
+        background: linear-gradient(to top, color-mix(in srgb, var(--background) var(--tint-dense), transparent), transparent 80%);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+        opacity: 0;
+        transition: opacity var(--fast-transition);
+
+        small {
+            color: var(--foreground);
+        }
+    }
+
+    .poster-wall__item:focus-visible .poster-wall__text {
+        opacity: 1;
+    }
+
+    @media (hover: hover) {
+        .poster-wall__item:hover .poster-wall__text {
+            opacity: 1;
+        }
+    }
+
+    @media (max-width: 890px) {
+        .poster-wall {
+            flex-flow: row wrap;
+            gap: 0.5rem;
+
+            /* Keeps the last pictures at their own size. */
+            &::after {
+                content: '';
+                flex: 1000 0 0;
+            }
+        }
+
+        .poster-wall__row {
+            display: contents;
+        }
+
+        .poster-wall__item {
+            flex: var(--ratio) 1 calc(var(--ratio) * 11.5rem);
+            max-inline-size: 100%;
+        }
+
+        .poster-wall__rest {
+            display: none;
+        }
+    }
+</style>
