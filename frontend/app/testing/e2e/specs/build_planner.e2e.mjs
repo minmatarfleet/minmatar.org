@@ -267,7 +267,7 @@ for (const width of ['desktop', 'phone']) {
         await page.getByRole('button', { name: 'OK' }).click()
         await message.fill(words)
         await send.click()
-        await page.getByText('Sent to Fleet Commander').waitFor()
+        await page.getByRole('heading', { name: 'Sent to Fleet Commander' }).waitFor()
         await page.getByRole('link', { name: /Plan with \d+% yield/ }).click()
         await page.waitForURL(/refiner=123460/)
         await page.waitForFunction((was) => document.querySelector('.build-figures dd')?.textContent !== was, alone)

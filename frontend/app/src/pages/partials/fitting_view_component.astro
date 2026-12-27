@@ -111,7 +111,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 
         <div class="[ fitting-view-content__hero ]" aria-hidden="true">
             <img src={get_type_render(fitting.ship_id, 512)} alt="" loading="lazy" />
-            <p>{name}</p>
         </div>
         <FittingDetails
             fitting={fitting}
@@ -146,6 +145,8 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 </div>
 
 <style lang="scss">
+    @use '../../styles/mixins/drawer';
+
     .fitting-view-content__away {
         display: flex;
         flex-wrap: wrap;
@@ -183,15 +184,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
             height: 8rem;
             object-fit: cover;
         }
-
-        p {
-            margin: var(--space-2xs) 0 0;
-            color: var(--highlight);
-            font-family: var(--heading-font);
-            font-size: var(--step-2);
-            line-height: 1.1;
-            text-transform: uppercase;
-        }
     }
 
     // Desktop has these in the viewer's header.
@@ -213,11 +205,11 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 
         .fitting-view-content__bar {
             position: sticky;
-            bottom: calc(var(--space-s) * -1);
-            margin: auto calc(var(--space-s) * -1) calc(var(--space-s) * -1);
-            padding: var(--space-2xs) var(--space-s);
+            bottom: calc(#{drawer.$edge} * -1);
+            margin: auto calc(#{drawer.$edge} * -1) calc(#{drawer.$edge} * -1);
+            padding: var(--space-2xs) drawer.$edge calc(var(--space-2xs) + env(safe-area-inset-bottom, 0px));
             border-top: 1px solid var(--border-color);
-            background: var(--background);
+            background: var(--component-background);
         }
     }
 </style>

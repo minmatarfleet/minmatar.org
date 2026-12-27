@@ -437,11 +437,4 @@
     .sourcing-dialog__remove {
         width: 100%;
     }
-
-    /* A sheet from the bottom. */
-    .button-dialog:has(.sourcing-dialog).non-centered.fixed {
-        top: auto;
-        bottom: 0;
-        width: 100%;
-    }
 }

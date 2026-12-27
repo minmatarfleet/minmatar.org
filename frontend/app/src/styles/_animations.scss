@@ -161,3 +161,9 @@
         opacity: 0.85;
     }
 }
+
+/* A phone drawer that is a native <dialog> (ContentViewer, FittingView). */
+@keyframes drawer-in {
+    from { transform: translateY(100%); }
+    to { transform: none; }
+}

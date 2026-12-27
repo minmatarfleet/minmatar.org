@@ -146,15 +146,11 @@ const type_template = JSON.stringify(t('confirm.type_to_confirm'))
         overflow-wrap: anywhere;
     }
 
-    /* Phones: the actions stack full width, the accept on top within thumb reach of the content. */
+    /* Phones: no red bar, the drawer's title says it. */
     @media (max-width: 48rem) {
-        :global(.confirm-dialog-panel .dialog-base-actions) {
-            flex-direction: column-reverse;
-            align-items: stretch;
-        }
-
-        :global(.confirm-dialog-panel .dialog-base-actions > .button) {
-            width: 100%;
+        .destructive-confirm {
+            padding-inline-start: 0;
+            border-inline-start: none;
         }
     }
 </style>
