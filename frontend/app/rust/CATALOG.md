@@ -483,14 +483,6 @@ Renders a Markdown string to HTML on the server with the site's marked renderer.
 - Props: `markdown: string`, `inline?: boolean = false`, `inline_element?: 'p' | 'span' | 'small' = 'p'`, `element?: 'div' | 'Flexblock' = Flexblock`, `open_in_new_tab?: boolean = false`
 - Stories (6): `frontend/app/rust/stories/components/data-display/Markdown.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-markdown--docs: Default, Inline, Inline as small, Inline as span, Empty, External link
 
-### Marquee
-
-A horizontally scrolling ticker with faded edges.
-
-- Import: `import Marquee from '@components/blocks/Marquee.astro'`
-- Props: `separator_width?: string = '450px'`
-- Stories (4): `frontend/app/rust/stories/components/data-display/Marquee.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-marquee--docs: Default, Narrow separator, Headlines, Duration set from width (browser)
-
 ### SettingRow
 
 One settings line: title and short description on the left, the control (button, switch or select) in the slot on the right.

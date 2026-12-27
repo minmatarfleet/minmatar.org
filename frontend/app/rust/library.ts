@@ -31,7 +31,7 @@ export const RUST_LIBRARY = {
         'blocks/ContentFeature', 'blocks/ContentNewsGrid',
         'blocks/DebugTag', 'blocks/ComponentBlock', 'blocks/ComponentBlockHeader', 'blocks/CollapsibleBlock',
         'blocks/CollapsableButton', 'blocks/StatCard', 'blocks/RowList', 'blocks/DataGrid', 'blocks/DataGridSkeleton', 'blocks/DataTable', 'blocks/Chart', 'blocks/Carousel', 'blocks/TextGroup', 'blocks/DescriptionList',
-        'blocks/Square', 'blocks/Markdown', 'blocks/Marquee', 'blocks/SettingRow', 'blocks/SettingsGroup', 'blocks/NumberNameTooltip',
+        'blocks/Square', 'blocks/Markdown', 'blocks/SettingRow', 'blocks/SettingsGroup', 'blocks/NumberNameTooltip',
         'blocks/Tile', 'blocks/OptionCard', 'blocks/PictureCard',
     ],
     'Components/Navigation': [
