@@ -123,12 +123,10 @@ from ._quiz_links import seed_quiz_links
 from ._site_posts import seed_site_posts
 from ._scouting import seed_scouting
 from ._srp_losses import seed_srp_losses
-<<<<<<< HEAD
-from ._supply_chain import seed_supply_chain
-=======
 from structures.models import EveStructureTimer
->>>>>>> origin/main
 from users.jwt_auth import encode_jwt
+
+from ._supply_chain import seed_supply_chain
 
 # EveTag description -> title, as in production.
 CHARACTER_ROLES = (

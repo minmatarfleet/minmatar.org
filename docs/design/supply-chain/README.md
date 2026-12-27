@@ -69,7 +69,11 @@ It follows the List and One thing layouts in [page-layouts](../page-layouts/READ
 - **One delivery, two records:** an order handed over by contract is in both sources. `order_handovers.py` matches the contract to
   the delivery by the invoice link in its title, or by who sent it, who took it, the hulls and the date. A match counts as an order only.
 - **Contract prices** include the fit. A contract with several hulls splits its price by what each hull is worth.
+  One that was accepted before we read its items (about a quarter of them) counts as one hull of the fit its title matches, and
+  isn't counted without a fit.
+- **Not counted:** public contracts, because we only see that they vanished, not that they sold.
+- **A resale counts again:** when an order's owner sells the ships on by contract, that is a second move.
 - **Builds** are finished jobs times blueprint amounts, without material savings, at the market price.
 - **Buyback** counts ore as the minerals it refines to. An ore without stored yields isn't counted.
 - **Order prices** (`target_unit_price`) can be empty. The market price stands in.
-- **Capital rigs** count when they are sold by themselves, not when they are fitted to a ship on contract.
+- **Components** on contract count when they are sold without a ship. With one, they are part of its price.

@@ -2,7 +2,8 @@
 
 - Market: sales inferred from the sell orders we sync, so they can be low.
 - Contracts: finished contracts at their full price, fit included. A contract
-  with several hulls splits its price by what the hulls are worth.
+  with several hulls splits its price by what the hulls are worth. One that
+  was accepted before we read its items counts as the hull its fit is for.
 - Orders: delivered order lines at the agreed price, or the market price when
   none was agreed. The contract that handed them over isn't counted again.
 - Builds: what our finished jobs used at blueprint amounts (material savings
@@ -161,15 +162,22 @@ def _price_shares(units_by_type, price, guides) -> dict[int, float]:
 
 
 def add_contracts(moves: Moves) -> None:
-    items = EveMarketContractItem.objects.filter(
-        is_included=True,
-        quantity__gt=0,
-        contract__status="finished",
-        contract__completed_at__gte=moves.first,
+    finished = EveMarketContract.objects.filter(
+        status="finished",
+        completed_at__gte=moves.first,
         # A gift or a move between pilots, not a sale.
-        contract__price__gt=0,
+        price__gt=0,
+    )
+    items = EveMarketContractItem.objects.filter(
+        is_included=True, quantity__gt=0, contract__in=finished
     )
     hulls = _units_by_contract(items.filter(type_id__in=hull_type_ids()))
+    # Items are only read while a contract is open, so a quick sale has none:
+    # what we know is the fit its title was matched to.
+    for contract_id, hull in finished.filter(
+        items_fetched=False, fitting__isnull=False
+    ).values_list("id", "fitting__ship_id"):
+        hulls.setdefault(contract_id, {hull: 1})
     # What is fitted to or packed in a ship goes with the ship.
     loose_ids = set(
         items.filter(type_id__in=moves.type_ids(COMPONENTS)).values_list(

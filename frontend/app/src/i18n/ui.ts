@@ -9610,7 +9610,6 @@ export const ui = {
         'showing_orders_singular': 'Showing 1 order at {location}',
         'produced': 'Products',
         'materials': 'Materials',
-        'material': 'Material',
         'no_producers': 'No producers',
         'producers': 'Producers',
         'set_character_roles': 'Set character roles',

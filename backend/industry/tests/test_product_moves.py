@@ -7,6 +7,7 @@ from django.test import SimpleTestCase
 from buyback.models import BuybackLedgerEntry, EveBuybackSettings
 from eveonline.models import EveCharacterIndustryJob, EveCorporation
 from eveuniverse.models import EveIndustryActivityMaterial, EveTypeMaterial
+from fittings.models import EveFitting
 from industry.helpers.order_handovers import invoice_ids
 from industry.helpers.product_kinds import product_tab_and_kind
 from industry.models import (
@@ -103,6 +104,17 @@ class ContractSalesTestCase(SupplyChainFixture):
         self.price(self.mineral, 10)
         self.contract({self.component: 1, self.mineral: 1}, price=400)
         self.assertEqual(self.way(self.component, "contracts"), (1, 300))
+
+    def test_a_contract_sold_before_we_read_it_counts_as_its_fits_hull(self):
+        fitting = EveFitting.objects.create(
+            name="[TEST] Ship", ship_id=self.ship.id
+        )
+        self.contract({}, price=400, fitting=fitting)
+        # Read: what was in it says more than its title.
+        self.contract({self.ship: 2}, price=600, fitting=fitting)
+        self.contract({}, price=900, fitting=fitting, items_fetched=True)
+        self.contract({}, price=900)
+        self.assertEqual(self.way(self.ship, "contracts"), (3, 1000))
 
     def test_free_and_unfinished_contracts_are_not_sales(self):
         self.contract({self.ship: 1}, price=0)

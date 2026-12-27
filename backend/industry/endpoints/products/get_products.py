@@ -39,9 +39,7 @@ def get_products(request):
     kinds = {p.pk: product_tab_and_kind(p.eve_type) for p in products}
     # The list never waits on the SDE host for a recipe we don't store.
     with stored_data():
-        blueprints = {
-            p.pk: p.blueprint_or_reaction_type_id for p in products
-        }
+        blueprints = {p.pk: p.blueprint_or_reaction_type_id for p in products}
     return [
         IndustryProductListItem(
             id=p.pk,
