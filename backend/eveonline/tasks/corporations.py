@@ -51,12 +51,6 @@ def update_corporations():
         update_corporation.apply_async(args=[corporation_id])
 
 
-@app.task
-def sync_corporations_projects():
-    """Does nothing: corporation projects are gone. Kept for one release, for
-    runs the last one still queues while it is being replaced."""
-
-
 @app.task(exclusive=60 * 60, expires=6 * 60 * 60)
 def check_corporation_discord_invites():
     """Ask Discord about every corporation's invite, so the page stops
@@ -111,13 +105,6 @@ def release_corporation_discord_guild(guild_id: int, invite_code: str = ""):
     """After a corporation or a tribe disconnects the bot: revoke its invite,
     and leave the server unless another corporation uses it."""
     return release_guild(guild_id, invite_code)
-
-
-@app.task
-def sync_corporation_projects(
-    corporation_id,
-):  # pylint: disable=unused-argument
-    """Does nothing, as sync_corporations_projects."""
 
 
 @app.task
