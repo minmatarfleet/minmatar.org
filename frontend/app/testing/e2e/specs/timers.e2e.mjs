@@ -1,5 +1,5 @@
 // The timer board (docs/design/timers-page/) on Universe > Timers and in a campaign.
-// Data: seed_timers in backend seed_e2e. One Skyhook is out now, ours is in
+// Data: seed_timers in backend seed_e2e. One customs office is out now, ours is in
 // three hours, a named Fortizar is tomorrow or the day after.
 
 import { assert, test } from '../harness.mjs'
@@ -23,30 +23,30 @@ for (const width of ['desktop', 'phone']) {
     test(`Universe > Timers: what is active on top, then the rest by day @${width}`, async ({ visit }) => {
         const { page } = await visit('admin', UNIVERSE, { width, expect_status: 200 })
         const active = section(page, 'Active now')
-        await active.getByText('Dital VI', { exact: true }).waitFor()
+        await active.getByText('Dital', { exact: true }).waitFor()
         assert.equal(await active.locator('[data-timer]').count(), 1)
-        // How long a Skyhook stays open isn't confirmed, so it has no countdown.
+        // How long a customs office stays open isn't confirmed, so it has no countdown.
         assert.equal((await active.locator('[data-count]').innerText()).trim(), 'Unknown')
 
         await row(page, 'Kourmonen').waitFor()
         assert.match(await row(page, 'Sosala V').innerText(), /Defend/)
-        assert.doesNotMatch(await row(page, 'Dital VI').innerText(), /Defend/)
+        assert.doesNotMatch(await row(page, 'Dital').innerText(), /Defend/)
         assert.match(await row(page, 'Kourmonen').innerText(), /Gate Keep/)
         assert.equal(await row(page, 'Kamela').count(), 0, 'a repaired timer is still listed')
         assert.equal(await add_timer(page).count(), 1)
         await fits(page)
         await shot(page, `timers-universe-${width}`)
 
-        await row(page, 'Dital VI').locator('summary').click()
-        await row(page, 'Dital VI').getByRole('link', { name: 'Schedule fleet' }).waitFor()
-        await row(page, 'Dital VI').getByRole('button', { name: 'Copy timer' }).waitFor()
+        await row(page, 'Dital').locator('summary').click()
+        await row(page, 'Dital').getByRole('link', { name: 'Schedule fleet' }).waitFor()
+        await row(page, 'Dital').getByRole('button', { name: 'Copy timer' }).waitFor()
         await fits(page)
         await shot(page, `timers-universe-open-${width}`)
     })
 
     test(`a campaign's Timers tab has its own timers and its own past ones @${width}`, async ({ visit }) => {
         const { page } = await visit('admin', CAMPAIGN, { width, expect_status: 200 })
-        await section(page, 'Active now').getByText('Dital VI', { exact: true }).waitFor()
+        await section(page, 'Active now').getByText('Dital', { exact: true }).waitFor()
         await row(page, 'Kourmonen').waitFor()
         assert.equal(await row(page, 'Huola III').count(), 0, "another campaign's timer is listed")
         assert.equal(await add_timer(page).count(), 1)

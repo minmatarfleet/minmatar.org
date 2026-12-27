@@ -258,18 +258,19 @@ const board_timer = (id: number, minutes: number, over: Partial<BoardTimer> = {}
     state: 'armor',
     final: true,
     at: new Date(Date.now() + minutes * MINUTE).toISOString(),
-    repair_ends: new Date(Date.now() + minutes * MINUTE + HOUR).toISOString(),
-    repair_known: false,
+    repair_ends: new Date(Date.now() + (minutes + 15) * MINUTE).toISOString(),
+    repair_known: true,
     alliance_id: EVE.alliance_id,
     alliance_name: EVE.alliance_name,
     campaign_name: 'Autumn Campaign',
     campaign_slug: 'autumn-campaign',
     ...over,
 })
-/** Out a minute from its repair, and one that comes out later. */
+/** Out now: one we don't know the repair of, a Skyhook, and one two minutes from its repair. */
 export const board_active: BoardTimer[] = [
-    board_timer(803, -20, { name: 'Orbital Skyhook (Auga II)', system: 'Auga' }),
-    board_timer(802, -13, { name: 'Lucky Hammer Workshop', structure_type: 'raitaru', type_name: 'Raitaru', repair_known: true, repair_ends: new Date(Date.now() + 2 * MINUTE).toISOString(), alliance_id: null, alliance_name: '' }),
+    board_timer(803, -20, { name: 'Customs Office', structure_type: 'player_owned_customs_office', type_name: 'Player Owned Customs Office', system: 'Auga', repair_known: false, repair_ends: new Date(Date.now() + 40 * MINUTE).toISOString() }),
+    board_timer(808, -5, { name: 'Orbital Skyhook (Auga II)', system: 'Auga' }),
+    board_timer(802, -13, { name: 'Lucky Hammer Workshop', structure_type: 'raitaru', type_name: 'Raitaru', repair_ends: new Date(Date.now() + 2 * MINUTE).toISOString(), alliance_id: null, alliance_name: '' }),
 ]
 export const board_coming: BoardTimer[] = [
     board_timer(805, 26 * 60, { name: 'Old Forge', structure_type: 'athanor', type_name: 'Athanor', ours: true }),

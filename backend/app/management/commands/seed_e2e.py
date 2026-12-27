@@ -251,7 +251,8 @@ def seed_campaign() -> Campaign:
 
 
 def seed_timers(campaign: Campaign):
-    """The timer board's cases: one out now, one of ours, a named structure in
+    """The timer board's cases: one out now (of a type that stays up for an
+    hour, so the tests have time), one of ours, a named structure in
     the campaign, one days away and one past."""
     now = timezone.now()
     cva = "Curatores Veritatis Alliance"
@@ -259,8 +260,8 @@ def seed_timers(campaign: Campaign):
     skyhook = "orbital_skyhook"
     for name, kind, state, system, owner, at, for_campaign in (
         (
-            "Orbital Skyhook (Dital VI)",
-            skyhook,
+            "Customs Office",
+            "player_owned_customs_office",
             "armor",
             "Dital",
             cva,

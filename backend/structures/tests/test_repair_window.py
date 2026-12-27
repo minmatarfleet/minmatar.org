@@ -23,9 +23,14 @@ class RepairWindowTest(SimpleTestCase):
             timedelta(minutes=15), repair_window("raitaru", "anchoring")
         )
 
+    def test_a_skyhook_repairs_after_fifteen_minutes(self):
+        for state in ("armor", "hull"):
+            self.assertEqual(
+                timedelta(minutes=15), repair_window("orbital_skyhook", state)
+            )
+
     def test_other_types_stay_an_hour(self):
         for structure_type in (
-            "orbital_skyhook",
             "player_owned_customs_office",
             "player_owned_starbase",
             "mercenary_den",
@@ -37,7 +42,8 @@ class RepairWindowTest(SimpleTestCase):
     def test_only_confirmed_windows_are_known(self):
         self.assertTrue(repair_known("fortizar", "armor"))
         self.assertTrue(repair_known("orbital_skyhook", "unanchoring"))
-        self.assertFalse(repair_known("orbital_skyhook", "armor"))
+        self.assertTrue(repair_known("orbital_skyhook", "armor"))
+        self.assertFalse(repair_known("player_owned_customs_office", "armor"))
         self.assertFalse(repair_known("mercenary_den", "hull"))
 
     def test_unanchoring_leaves_nothing_to_shoot(self):

@@ -32,12 +32,12 @@ export default {
 export const ActiveNow = {
     play: async ({ canvasElement }: Ctx) => {
         const active = section(canvasElement, 'Active now')
-        // The one we know the repair of first, though it came out last.
-        await expect(places(active)).toEqual(['Amamake', 'Auga II'])
-        await expect(active.querySelectorAll('.is-lit')).toHaveLength(2)
-        await expect(canvasElement.querySelectorAll('.is-lit')).toHaveLength(2)
+        // Soonest to repair first, then the one whose repair is only our guess.
+        await expect(places(active)).toEqual(['Amamake', 'Auga II', 'Auga'])
+        await expect(active.querySelectorAll('.is-lit')).toHaveLength(3)
+        await expect(canvasElement.querySelectorAll('.is-lit')).toHaveLength(3)
         await waitFor(() => expect(active.querySelector('[data-count]')).toHaveTextContent(/^1m\d+s$/))
-        // How long a Skyhook stays open isn't confirmed: no countdown.
+        // How long a customs office stays open isn't confirmed: no countdown.
         await expect(active.querySelector('#timer-803 [data-count]')).toHaveTextContent(/^Unknown$/)
     },
 }
@@ -86,7 +86,7 @@ export const WhileYouLook = {
         await waitFor(() => expect(section(canvasElement, 'Active now')).toContainElement(coming), { timeout: 6000 })
         await expect(coming).toHaveClass('is-lit')
         await expect(coming.open).toBe(true)
-        await waitFor(() => expect(coming.querySelector('[data-count]')).toHaveTextContent(/^Unknown$/))
+        await waitFor(() => expect(coming.querySelector('[data-count]')).toHaveTextContent(/^\d+m\d+s$/))
         await expect(within(canvasElement).queryByRole('link', { name: 'Schedule fleet' })).toBeNull()
     },
 }
