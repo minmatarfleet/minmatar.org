@@ -1,11 +1,15 @@
 """Forwarding rules of every owner are made in Django admin (#3556)."""
 
 from django.conf import settings
+from django.contrib.admin import site
+from django.test import RequestFactory
 from django.urls import reverse
 
 from app.test import TestCase
 from campaigns.services.forwarding_rules import sync_all
 from campaigns.tests.helpers import make_campaign
+from discord.admin import DiscordChannelForwardingRuleAdmin
+from discord.forwarding.channel_switches import SWITCH_EVENTS
 from discord.forwarding.matching import Event, Owner
 from discord.models import (
     DiscordChannel,
@@ -63,10 +67,32 @@ class ForwardingRuleAdminTest(TestCase):
                 {"event": Event.FLEET_PING, "audience": audience.pk},
                 "on the fleet audience",
             ),
+            (
+                {"event": next(iter(SWITCH_EVENTS.values()))},
+                "Switch this on for the Discord channel instead.",
+            ),
         ):
             with self.subTest(**fields):
                 self.assertContains(self._add(**fields), message)
         self.assertEqual(DiscordChannelForwardingRule.objects.count(), 1)
+
+    def test_a_switch_rule_cannot_be_deleted_here(self):
+        rule = DiscordChannelForwardingRule.register(
+            channel=self.ours,
+            event=next(iter(SWITCH_EVENTS.values())),
+            owner=Owner.ALLIANCE,
+        )
+        other = DiscordChannelForwardingRule.register(
+            channel=self.ours, event=Event.FLEET_SCHEDULE, owner=Owner.ALLIANCE
+        )
+        admin_site = DiscordChannelForwardingRuleAdmin(
+            DiscordChannelForwardingRule, site
+        )
+        request = RequestFactory().get("/")
+        request.user = self.user
+
+        self.assertFalse(admin_site.has_delete_permission(request, rule))
+        self.assertTrue(admin_site.has_delete_permission(request, other))
 
     def test_a_campaign_rule_may_name_an_audience(self):
         audience = EveFleetAudience.objects.create(name="A")
