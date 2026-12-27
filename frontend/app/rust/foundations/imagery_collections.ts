@@ -23,6 +23,7 @@ export const IMAGERY_COLLECTIONS: ImageryCollection[] = [
     { id: 'favicons', title: 'Favicon', description: 'The site icon at the root of public/.', root: 'public', dir: '', layout: 'grid' },
     { id: 'brand', title: 'Brand marks', description: 'Fleet, SIG and team marks (also on the Branding page).', root: 'public', dir: 'images/brand', recursive: true, layout: 'grid' },
     { id: 'corporations', title: 'Corporation art', description: 'The art each member corporation\'s page and slide uses.', root: 'public', dir: 'images/corporations', recursive: true, layout: 'wide' },
+    { id: 'link-previews', title: 'Link previews', description: 'What Discord and Reddit show under a link to the site. scripts/link_preview_pictures.mjs draws them (docs/link-previews.md).', root: 'public', dir: 'images/link-previews', recursive: true, layout: 'wide' },
     { id: 'ui-icons', title: 'EVE UI icons', description: 'Raster UI, fleet group, input group and ship class icons.', root: 'public', dir: 'images/icons', recursive: true, layout: 'grid' },
     { id: 'role-icons', title: 'Character roles', description: 'The in-game icon of each role on the Character roles page.', root: 'public', dir: 'images/roles', recursive: true, layout: 'grid' },
     { id: 'achievements', title: 'Achievement stamps', description: 'Stamps and card pictures on a pilot\'s Achievements (data/achievements/stamps.ts picks them).', root: 'public', dir: 'images/achievements', recursive: true, layout: 'grid' },
