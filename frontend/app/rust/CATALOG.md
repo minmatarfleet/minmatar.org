@@ -1238,6 +1238,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Intel and combat/StructureTimerHistoryGrid**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerHistoryGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Typical, Empty
 - **Intel and combat/StructureTimerList**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Typical, Expired Timer, Repairing, Verifier View, Unknown Owner, Long Name, Busy, Empty
 - **Intel and combat/StructureTimerTools**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerTools.stories.ts`. Scenarios: Duplicates, Duplicates Shown, No Duplicates, Copy
+- **Market/BuybackList**: `frontend/app/rust/stories/features/market/BuybackList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/buyback-settings`. Scenarios: Stations, Coordinators, Empty, Refused
 - **Market/BuybackRates**: `frontend/app/rust/stories/features/market/BuybackRates.stories.ts`. Scenarios: One Number Changed, Discarded, Refused
 - **Market/ShipOrderCard**: `frontend/app/rust/stories/features/market/ShipOrderCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ship-orders`. Scenarios: Ordered, Buying Parts, Ready
 - **Market/ShipOrderList**: `frontend/app/rust/stories/features/market/ShipOrderList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ship-orders`. Scenarios: Open, Titled

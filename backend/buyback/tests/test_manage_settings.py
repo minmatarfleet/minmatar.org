@@ -1,19 +1,23 @@
 """Buyback Settings editor: permissions, writes, audit."""
 
 from django.contrib.auth.models import Permission, User
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 
 from app.test import TestCase
 from app.testing import auth_headers
 from audit.models import AuditEntry
+from buyback.endpoints.manage.common import coordinator_rows
+from buyback.helpers.auth import is_buyback_coordinator
 from buyback.tests.helpers import ensure_type
 from buyback.models import BuybackAcceptedItem, EveBuybackSettings
-from eveonline.models import EveLocation
+from eveonline.models import EveCharacter, EveLocation, EvePlayer
 
 BASE = "/api/buyback/manage"
 
 
-class BuybackManageTestCase(TestCase):
+class ManageTestCase(TestCase):
     def setUp(self):
         super().setUp()
         self.client = Client()
@@ -48,6 +52,8 @@ class BuybackManageTestCase(TestCase):
             **auth_headers(user),
         )
 
+
+class BuybackManageTestCase(ManageTestCase):
     def test_plain_pilot_is_refused(self):
         for method, path, body in (
             ("get", "/settings", {}),
@@ -199,3 +205,146 @@ class BuybackManageTestCase(TestCase):
             {"type_id": rifter.id, "category": "p4"},
         )
         self.assertEqual(picked.json()["category"], "p4")
+
+
+class StationsAndCoordinatorsTestCase(ManageTestCase):
+    def setUp(self):
+        super().setUp()
+        self.rens = self._place(43, "Rens")
+        self.hek = self._place(44, "Hek")
+        settings = EveBuybackSettings.load()
+        settings.location = self.location
+        settings.save()
+        settings.extra_locations.set([self.rens])
+        settings.coordinators.clear()
+
+    def _place(self, number, name):
+        return EveLocation.objects.create(
+            location_id=number,
+            location_name=f"{name} IV - Trade Hub",
+            short_name=name,
+            solar_system_id=number,
+            solar_system_name=name,
+        )
+
+    def _pilot(self, number, name):
+        user = User.objects.create(username=f"discord-{number}")
+        main = EveCharacter.objects.create(
+            character_id=number, character_name=name, user=user
+        )
+        EvePlayer.objects.create(
+            user=user, nickname=name, primary_character=main
+        )
+        return user
+
+    def _patch(self, body, status=200):
+        response = self._call("patch", "/settings", self.manager, body)
+        self.assertEqual(response.status_code, status, response.content)
+        return response.json()
+
+    def _stations(self, body):
+        return [(row["short_name"], row["main"]) for row in body["stations"]]
+
+    def test_stations_are_listed_main_first(self):
+        body = self._call("get", "/settings", self.manager).json()
+        self.assertEqual(
+            [("BBH", True), ("Rens", False)], self._stations(body)
+        )
+
+    def test_a_station_is_added_once_and_logged(self):
+        body = self._patch({"add_location_id": 44})
+        self.assertEqual(
+            [("BBH", True), ("Hek", False), ("Rens", False)],
+            self._stations(body),
+        )
+        [change] = AuditEntry.objects.get().changes
+        self.assertEqual("further stations", change["label"])
+        self.assertEqual("Rens IV - Trade Hub", change["old_text"])
+        self.assertEqual(
+            "Hek IV - Trade Hub, Rens IV - Trade Hub", change["new_text"]
+        )
+        self._patch({"add_location_id": 44})
+        self._patch({"add_location_id": 42})
+        self.assertEqual(1, AuditEntry.objects.count())
+
+    def test_a_station_is_removed(self):
+        body = self._patch({"remove_location_id": 43})
+        self.assertEqual([("BBH", True)], self._stations(body))
+
+    def test_the_main_station_is_not_removed(self):
+        self._patch({"remove_location_id": 42}, status=400)
+        self.assertEqual(42, EveBuybackSettings.load().location_id)
+        self.assertEqual(0, AuditEntry.objects.count())
+
+    def test_making_another_station_main_keeps_the_old_one(self):
+        body = self._patch({"location_id": 43})
+        self.assertEqual(
+            [("Rens", True), ("BBH", False)], self._stations(body)
+        )
+
+    def test_a_station_removed_since_is_not_made_main(self):
+        self._patch({"location_id": 44}, status=400)
+        self.assertEqual(
+            [self.location, self.rens],
+            EveBuybackSettings.load().accepted_locations(),
+        )
+
+    def test_the_first_station_is_the_main_one(self):
+        settings = EveBuybackSettings.load()
+        settings.location = None
+        settings.save()
+        settings.extra_locations.clear()
+        body = self._patch({"add_location_id": 44})
+        self.assertEqual([("Hek", True)], self._stations(body))
+
+    def test_an_unknown_station_changes_nothing(self):
+        self._patch({"add_location_id": 999, "ore_refine": 0.5}, status=404)
+        self.assertNotEqual(0.5, EveBuybackSettings.load().ore_refine)
+        self.assertEqual(0, AuditEntry.objects.count())
+
+    def test_a_coordinator_is_added_by_any_of_their_characters(self):
+        pilot = self._pilot(900, "Tovi Karsk")
+        EveCharacter.objects.create(
+            character_id=901, character_name="Tovi Alt", user=pilot
+        )
+        body = self._patch({"add_coordinator_character_id": 901})
+        self.assertEqual(
+            [
+                {
+                    "user_id": pilot.pk,
+                    "character_id": 900,
+                    "name": "Tovi Karsk",
+                }
+            ],
+            body["coordinators"],
+        )
+        self.assertTrue(is_buyback_coordinator(pilot))
+        [change] = AuditEntry.objects.get().changes
+        self.assertEqual("Tovi Karsk", change["new_text"])
+        self._patch({"add_coordinator_character_id": 900})
+        self.assertEqual(1, AuditEntry.objects.count())
+
+    def test_a_removed_coordinator_loses_the_sales(self):
+        pilot = self._pilot(900, "Tovi Karsk")
+        EveBuybackSettings.load().coordinators.add(pilot)
+        body = self._patch({"remove_coordinator_user_id": pilot.pk})
+        self.assertEqual([], body["coordinators"])
+        self.assertFalse(is_buyback_coordinator(pilot))
+        self._patch({"remove_coordinator_user_id": pilot.pk})
+        self.assertEqual(1, AuditEntry.objects.count())
+
+    def test_a_pilot_who_never_signed_in_is_refused(self):
+        EveCharacter.objects.create(character_id=902, character_name="Nobody")
+        self._patch({"add_coordinator_character_id": 902}, status=404)
+        self.assertEqual(0, AuditEntry.objects.count())
+
+    def test_more_coordinators_take_no_more_queries(self):
+        settings = EveBuybackSettings.load()
+        settings.coordinators.add(self._pilot(910, "Pilot 910"))
+        with CaptureQueriesContext(connection) as one:
+            coordinator_rows(settings)
+        for number in range(911, 915):
+            settings.coordinators.add(self._pilot(number, f"Pilot {number}"))
+        with CaptureQueriesContext(connection) as many:
+            self.assertEqual(5, len(coordinator_rows(settings)))
+        self.assertEqual(len(one), len(many))
