@@ -1065,7 +1065,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Content/GuideTile**: `frontend/app/rust/stories/features/content/GuideTile.stories.ts`. Scenarios: Cover, Ship, Fleet Role, Part Read
 - **Content/HelpPanelPreview**: `frontend/app/rust/stories/features/content/HelpPanelPreview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Full Panel, No Active Options, No Channel, Unsynced Channel, Out Of Band
 - **Content/KeepReading**: `frontend/app/rust/stories/features/content/KeepReading.stories.ts`. Scenarios: Default, Long Names
-- **Content/LearningSkillsets**: `frontend/app/rust/stories/features/content/LearningSkillsets.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: With Progress, Filter By Category, No Skillsets, Signed Out, Manager With Admin Link
+- **Content/LearningSkillsets**: `frontend/app/rust/stories/features/content/LearningSkillsets.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: With Progress, Filter By Category, No Skillsets, Signed Out
 - **Content/NewsReel**: `frontend/app/rust/stories/features/content/NewsReel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Few Posts, Scrolling, Empty
 - **Content/PageProgress**: `frontend/app/rust/stories/features/content/PageProgress.stories.ts`. Scenarios: Default, Without Acknowledgement, With Acknowledgement, Single Section, No sections (renders nothing)
 - **Content/PostItem**: `frontend/app/rust/stories/features/content/PostItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Character Post, Alliance Post, Group Post, Long Title, No Tags

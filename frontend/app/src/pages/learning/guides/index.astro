@@ -1,11 +1,12 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
+import { LEARNING_HUB_PATH } from '@/data/guides/urls'
+import { learning_tabs } from '@helpers/page_tabs'
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import LearningHeader from '@components/blocks/LearningHeader.astro'
 import { open_categories } from '@/data/guides/front'
 import { category_slug } from '@/data/guides/urls'
 import GuidesCatalog from '@components/blocks/GuidesCatalog.astro'
@@ -18,18 +19,22 @@ const page_title = `${t('learning.guides_page_title')} · ${t('learning.center_t
 ---
 
 <Viewport title={page_title} meta_description={t('learning.guides_meta_description')}>
-    <PageLanding
+    <PageLayout
+        layout="list"
+        title={t('learning.center_title')}
+        title_path={translatePath(LEARNING_HUB_PATH)}
+        tabs={learning_tabs(t, translatePath)}
+        tabs_label={t('learning.tabs.label')}
+        active_tab="guides"
         cover={{
             image: '/images/guides-cover.jpg',
             image_990: '/images/guides-cover.jpg',
             overlay: true,
             scrollable: true,
         }}
-        wide={true}
     >
         <Flexblock gap="var(--space-m)">
-            <LearningHeader active="guides" />
             <GuidesCatalog show_heading={false} show_count={false} category={category} />
         </Flexblock>
-    </PageLanding>
+    </PageLayout>
 </Viewport>

@@ -3,6 +3,8 @@
  * once here, so every page in the group shows the same tabs in the same order.
  */
 import { EXPORTS_PATH } from '@helpers/exports'
+import { MENTORS_PATH } from '@helpers/mentors'
+import { FLEET_ROLES_PATH, LEARNING_HUB_PATH } from '@/data/guides/urls'
 import type { PageHeadingTab } from '@dtypes/layout_components'
 import { PRICES_PARAM } from '@helpers/loyalty_prices'
 
@@ -45,6 +47,22 @@ export function fleets_hub_tabs(t: Translate, translatePath: TranslatePath, can_
         { id: 'history', label: t('fleets.hub.history'), href: translatePath('/fleets/history/') },
         ...(can_view_campaigns ? [{ id: 'campaigns', label: t('fleets.hub.campaigns'), href: translatePath('/campaigns/') }] : []),
         { id: 'brs', label: t('brs'), href: translatePath('/brs/') },
+    ]
+}
+
+export function learning_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'guides', label: t('learning.tabs.guides'), href: translatePath(LEARNING_HUB_PATH) },
+        { id: 'roles', label: t('learning.tabs.roles'), href: translatePath(FLEET_ROLES_PATH) },
+        { id: 'mentors', label: t('learning.tabs.mentors'), href: translatePath(MENTORS_PATH) },
+        { id: 'skillplans', label: t('learning.tabs.skillplans'), href: translatePath('/learning/skillplans/') },
+    ]
+}
+
+export function legal_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'privacy', label: t('legal.privacy'), href: translatePath('/legal/privacy/') },
+        { id: 'terms', label: t('legal.terms'), href: translatePath('/legal/terms/') },
     ]
 }
 
