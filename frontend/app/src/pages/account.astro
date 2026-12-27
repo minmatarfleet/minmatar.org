@@ -58,6 +58,7 @@ if (achievements_result.status === 'fulfilled') achievements = achievements_resu
 else achievements_error = achievements_result.reason
 
 const main_character = pilots.find((pilot) => pilot.is_primary) ?? null
+const pilot_name = main_character?.character_name ?? user.username
 // Characters to re-add have their own block (EsiReaddBlock).
 const other_character_errors = character_errors.filter((character_error) => character_error.error !== 'ESI_SUSPENDED')
 
@@ -119,7 +120,7 @@ const fix_esi_token_error_html = query_error_html(t, fix_esi_token_error)
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import Context from '@components/layout/Context.astro';
 
@@ -131,6 +132,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro';
 import SettingsLayout from '@components/blocks/SettingsLayout.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro';
 import AchievementSheets from '@components/blocks/achievements/AchievementSheets.astro';
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
 import PilotMasthead from '@components/blocks/achievements/PilotMasthead.astro';
 import PilotsList from '@components/blocks/PilotsList.astro';
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
@@ -152,7 +154,9 @@ const cover = pilot_cover(achievements)
         modal: true
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="item"
+        title={pilot_name}
         cover={{
             image: cover,
             image_990: cover,
@@ -167,15 +171,9 @@ const cover = pilot_cover(achievements)
                 : <div class="[ toast ][ animate-fade-in-up ]" x-on:click="$el.remove()">{fix_esi_token_error}</div>)
         }
 
-        <!-- Masthead: the same on every tab, without the stamps where all of them show -->
-        <PilotMasthead
-            slot="header"
-            character_id={main_character?.character_id}
-            name={main_character?.character_name ?? user.username}
-            profile={achievements}
-            on_trial={on_trial}
-            stamps_href="#achievements"
-        />
+        <Fragment slot="media">
+            {main_character && <CharacterPicture character_id={main_character.character_id} character_name={pilot_name} size={32} />}
+        </Fragment>
 
         <div class="[ account-page ]">
             <SectionTabs
@@ -185,6 +183,11 @@ const cover = pilot_cover(achievements)
             >
                 <SectionTabPanel id="characters" id_prefix="account" is_default={true}>
                     <Context gap='var(--space-l)'>
+                        <PilotMasthead
+                            profile={achievements}
+                            on_trial={on_trial}
+                            stamps_href="#achievements"
+                        />
                         <EsiReaddBlock pilots={pilots} readd={Astro.url.searchParams.get('readd')} />
                         {other_character_errors.length > 0 &&
                             <CharacterErrors character_errors={other_character_errors} />
@@ -277,7 +280,7 @@ const cover = pilot_cover(achievements)
                 </SectionTabPanel>
             </SectionTabs>
         </div>
-    </PageDefault>
+    </PageLayout>
 </Viewport>
 
 <!-- Settings sections were tabs of their own: /account/#notifications (sent in Discord DMs) still opens its section. -->

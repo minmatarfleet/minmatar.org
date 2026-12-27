@@ -54,8 +54,8 @@ export const alliance_cards = (t: Translate, path: TranslatePath): LandingCardDa
     { title: t('landing.tribes.title'), line: t('landing.tribes.line'), href: path('/alliance/tribes/'), picture: '/images/sigs-tile-background.webp', brightness: 0.45 },
     { title: t('corporations.page_title'), line: t('landing.corporations.line'), href: path('/alliance/corporations/'), picture: '/images/corporations-tile-background.webp', brightness: 0.85 },
     { title: t('content.page_title'), line: t('landing.content.line'), href: path('/alliance/content/'), picture: '/images/propaganda-card.webp', brightness: 0.5 },
-    { title: t('alliance.values.page_title'), line: t('landing.values.line'), href: path('/alliance/values/'), picture: '/images/teams-tile-background.jpg', brightness: 0.9 },
-    { title: t('alliance.story.page_title'), line: t('landing.story.line'), href: path('/alliance/story/'), picture: '/images/alliance-card.webp', brightness: 0.9 },
+    { title: t('alliance.values.page_title'), line: t('landing.values.line'), href: path('/alliance/values/'), picture: '/images/warzone-cover.jpg', brightness: 0.9 },
+    { title: t('alliance.story.page_title'), line: t('landing.story.line'), href: path('/alliance/story/'), picture: '/images/readiness-cover.jpg', brightness: 0.65 },
 ]
 
 /** A card shows only to who can open its page. */

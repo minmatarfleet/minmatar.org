@@ -41,12 +41,9 @@ const PROPAGANDA_POSTS_LIST_PARTIAL_URL = `${translatePath('/partials/propaganda
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageWide from '@components/page/PageWide.astro';
-import PageFoot from '@components/page/PageFoot.astro';
-import PageHeading from '@components/page/PageHeading.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 import { content_tabs } from '@helpers/page_tabs';
 
-import TextBox from '@components/layout/TextBox.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
@@ -55,7 +52,6 @@ import PropagandaReels from '@components/blocks/PropagandaReels.astro';
 import Button from '@components/blocks/Button.astro';
 
 const page_title = t('propaganda.my_posts.page_title');
-const leading_text = t('propaganda.my_posts.leading_text');
 ---
 
 <Viewport
@@ -67,41 +63,32 @@ const leading_text = t('propaganda.my_posts.leading_text');
         modal: true,
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={t('propaganda.page_title')}
+        tabs={content_tabs(t, translatePath)}
+        tabs_label={t('our_content.tabs_label')}
         cover={{
             image: "/images/propaganda-cover.jpg",
             image_990: "/images/propaganda-cover.jpg",
             overlay: true,
             scrollable: true,
         }}
-        wide={true}
         x-data={`{
             count_text: '${count_text}',
         }`}
     >
-        <PageHeading
-            slot="header"
-            title={t('propaganda.page_title')}
-            tabs={content_tabs(t, translatePath)}
-            tabs_label={t('our_content.tabs_label')}
+        <span slot="count" x-text="count_text">{count_text}</span>
+
+        <Button
+            slot="primary"
+            variant="primary"
+            size='sm'
+            href={translatePath('/alliance/propaganda/new/editor')}
         >
-            <span slot="count" x-text="count_text">{count_text}</span>
-
-            <Button
-                slot="primary"
-                variant="primary"
-                size='sm'
-                href={translatePath('/alliance/propaganda/new/editor')}
-            >
-                {t('create_post')}
-            </Button>
-        </PageHeading>
-
+            {t('create_post')}
+        </Button>
         <Flexblock gap='var(--space-2xl)'>
-            <TextBox>
-                <p class="[ excerpt ]">{leading_text}</p>
-            </TextBox>
-
             {post_fetching_error ?
                 <ErrorRefetch
                     args={{
@@ -117,11 +104,12 @@ const leading_text = t('propaganda.my_posts.leading_text');
                     is_editing={true}
                 />
             }
-            <PageFoot label={t('page_foot.more')} label_hidden={true}>
-                <a href={translatePath('/alliance/propaganda/trash/')}>{t('trash')}</a>
-            </PageFoot>
         </Flexblock>
-    </PageWide>
+
+        <Fragment slot="foot">
+            <a href={translatePath('/alliance/propaganda/trash/')}>{t('trash')}</a>
+        </Fragment>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

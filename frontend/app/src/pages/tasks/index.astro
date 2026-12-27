@@ -8,7 +8,6 @@ import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
 import { get_my_tasks, get_task_assignees } from '@helpers/api.minmatar.org/tasks'
 import { accept_url } from '@helpers/associates'
-import { get_player_icon } from '@helpers/eve_image'
 
 const { auth_token, user } = get_request_user(Astro)
 if (!auth_token || !user) return login_redirect(Astro)
@@ -33,8 +32,6 @@ if (board?.can_assign) {
     }
 }
 
-const character_id = board?.me?.character_id ?? null
-
 const needs_you = board?.needs_you ?? 0
 
 const tabs = [
@@ -43,25 +40,10 @@ const tabs = [
         label: t('tasks.tab.mine'),
         ...(needs_you > 0 && { meta: String(needs_you), flag: 'attention' as const }),
     },
-    { id: 'settings', label: t('tasks.tab.settings') },
+    { id: 'settings', label: t('tasks.tab.settings'), icon: 'cog' as const },
 ]
 
 const page_title = t('tasks.page_title')
-
-// The subtitle counts what the list below shows: tasks that need the pilot
-// first, else the other open rows (suggestions, still-needed questions and
-// team work up for grabs), and says nothing when the list is empty.
-const other_open = board ? board.minute.length + board.up_for_grabs.length : 0
-function open_fact(): string | undefined {
-    if (needs_you === 1) return t('tasks.need_you_one')
-    if (needs_you > 1) return t('tasks.need_you').replace('~COUNT', String(needs_you))
-    if (other_open === 1) return t('tasks.open_none_need_you_one')
-    if (other_open > 1) return t('tasks.open_none_need_you').replace('~COUNT', String(other_open))
-    return undefined
-}
-const fact = board
-    ? (board.paused ? t('tasks.paused_title') : open_fact())
-    : undefined
 
 // The link on the help ticket and in a reminder: opens the dialog of one corporation.
 const accept_id = parseInt(Astro.url.searchParams.get('accept') ?? '') || 0
@@ -71,73 +53,59 @@ const breadcrumbs = [
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 import MyTaskList from '@components/blocks/tasks/MyTaskList.astro'
 import TaskNewDialog from '@components/blocks/tasks/TaskNewDialog.astro'
 import RifterIcon from '@components/icons/RifterIcon.astro'
 ---
 
 <Viewport title={page_title} meta_description={t('tasks.description')} components={{ confirm_dialog: true, modal: true }}>
-<PageLanding wide={true} lang={lang}>
+<PageLayout layout="list" title={page_title} lang={lang} breadcrumbs={breadcrumbs}>
     {accept_id > 0 &&
         <div x-data x-init={`$nextTick(() => show_modal({ partial: ${JSON.stringify(accept_url(translatePath, { request: accept_id }))} }))`}></div>
     }
-    <Flexblock gap="var(--space-m)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            <ManageHero
-                class="[ tasks-hero ]"
-                title={page_title}
-                image={character_id ? get_player_icon(character_id, 128) : undefined}
-                fact={fact}
-            >
-                <Fragment slot="actions">
-                    {board?.can_assign && <TaskNewDialog teams={teams} />}
-                </Fragment>
-            </ManageHero>
-        </Flexblock>
+    <Fragment slot="primary">
+        {board?.can_assign && <TaskNewDialog teams={teams} />}
+    </Fragment>
 
-        <SectionTabs aria_label={t('tasks.tabs_label')} id_prefix="tasks" tabs={tabs}>
-            <SectionTabPanel id="mine" id_prefix="tasks" is_default={true}>
-                {board
-                    ? <MyTaskList board={board} />
-                    : (
-                        <div id="tasks-mine">
-                            <ErrorRefetch args={{
-                                partial: translatePath('/partials/tasks_mine_component/'),
-                                error: board_error ?? new Error('Error fetching your tasks'),
-                                delay: 0,
-                                target: '#tasks-mine',
-                            }} />
-                        </div>
-                    )
-                }
-            </SectionTabPanel>
+    <SectionTabs aria_label={t('tasks.tabs_label')} id_prefix="tasks" tabs={tabs}>
+        <SectionTabPanel id="mine" id_prefix="tasks" is_default={true}>
+            {board
+                ? <MyTaskList board={board} />
+                : (
+                    <div id="tasks-mine">
+                        <ErrorRefetch args={{
+                            partial: translatePath('/partials/tasks_mine_component/'),
+                            error: board_error ?? new Error('Error fetching your tasks'),
+                            delay: 0,
+                            target: '#tasks-mine',
+                        }} />
+                    </div>
+                )
+            }
+        </SectionTabPanel>
 
-            <SectionTabPanel id="settings" id_prefix="tasks">
-                <Flexblock gap="var(--space-xl)">
-                    <section aria-labelledby="tasks-my-settings">
-                        <Flexblock gap="var(--space-s)">
-                            <h2 id="tasks-my-settings">{t('tasks.prefs.my_settings')}</h2>
-                            <LazyPartial url={translatePath('/partials/tasks_preferences_component/')} trigger="reveal" swap="outerHTML">
-                                <FlexInline class="[ items-center ]" gap="var(--space-3xs)">
-                                    <RifterIcon class="small" />
-                                    <p class="[ loading ]">{t('loading')}</p>
-                                </FlexInline>
-                            </LazyPartial>
-                        </Flexblock>
-                    </section>
-                </Flexblock>
-            </SectionTabPanel>
-        </SectionTabs>
-    </Flexblock>
-</PageLanding>
+        <SectionTabPanel id="settings" id_prefix="tasks">
+            <Flexblock gap="var(--space-xl)">
+                <section aria-labelledby="tasks-my-settings">
+                    <Flexblock gap="var(--space-s)">
+                        <h2 id="tasks-my-settings">{t('tasks.prefs.my_settings')}</h2>
+                        <LazyPartial url={translatePath('/partials/tasks_preferences_component/')} trigger="reveal" swap="outerHTML">
+                            <FlexInline class="[ items-center ]" gap="var(--space-3xs)">
+                                <RifterIcon class="small" />
+                                <p class="[ loading ]">{t('loading')}</p>
+                            </FlexInline>
+                        </LazyPartial>
+                    </Flexblock>
+                </section>
+            </Flexblock>
+        </SectionTabPanel>
+    </SectionTabs>
+</PageLayout>
 </Viewport>

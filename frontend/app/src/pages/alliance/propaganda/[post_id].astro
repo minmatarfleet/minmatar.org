@@ -72,7 +72,7 @@ import { excerpt_repeats_title } from '@helpers/content_viewer'
 import Viewport from '@layouts/Viewport.astro';
 
 import PageLanding from '@components/page/PageLanding.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import TextBox from '@components/layout/TextBox.astro';
 
@@ -81,7 +81,6 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 import BlockList from '@components/compositions/BlockList.astro';
 
 import PilotBadge from '@components/blocks/PilotBadge.astro';
-import Button from '@components/blocks/Button.astro';
 
 import MembersOnlyGate from '@components/blocks/MembersOnlyGate.astro'
 import TribeGroupApplyHint from '@components/blocks/TribeGroupApplyHint.astro'
@@ -89,6 +88,9 @@ import TribeGroupChip from '@components/blocks/TribeGroupChip.astro'
 import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro'
 
 const page_title = post?.title ?? gate_group?.name ?? t('new_post')
+const back_href = (post?.members_only && group_href)
+    ? group_href
+    : translatePath(content_tag_path(post?.tags[0]) ?? CONTENT_PATH)
 const page_description = post?.excerpt ?? page_title
 ---
 
@@ -100,8 +102,9 @@ const page_description = post?.excerpt ?? page_title
     }}
 >
     {post &&
-        <PageLanding
-            wide={true}
+        <PageLayout
+            layout="guide"
+            title={post.title}
             cover={{
                 image: "/images/propaganda-cover.jpg",
                 image_990: "/images/propaganda-cover.jpg",
@@ -109,78 +112,58 @@ const page_description = post?.excerpt ?? page_title
                 overlay: true
             }}
         >
-            <Flexblock gap='var(--space-2xl)'>
-                <FlexInline id="header-oob" class="[ !items-start ]" justification='space-between'>
-                    <TextBox>
-                        <PageTitle is_landing={true}>{post?.title}</PageTitle>
-                    </TextBox>
-                    {is_user_post &&
-                        <Button
-                            type="button"
-                            href={`${translatePath('/redirect')}?${query_string({ route: `/posts/${post?.post_id}` })}`}
-                        >
-                            {t('edit_post')}
-                        </Button>
+            <TextBox>
+                <BlockList gap='var(--space-xl)'>
+                    {host_group &&
+                        <div class="[ post-host-strip ]">
+                            <FlexInline gap='var(--space-2xs)'>
+                                <small>{t('tribes.publishing.post.hosted_by')}</small>
+                                <TribeGroupChip group={host_group} show_tribe={true} />
+                                <VisibilityTag visibility={post.members_only ? 'members_only' : 'open'} />
+                                <a href={group_href}>{t('tribes.publishing.post.more_posts').replace('{group}', host_group.name)}</a>
+                            </FlexInline>
+                        </div>
                     }
-                </FlexInline>
-                <TextBox>
-                    <BlockList gap='var(--space-xl)'>
-                        {host_group &&
-                            <div class="[ post-host-strip ]">
-                                <FlexInline gap='var(--space-2xs)'>
-                                    <small>{t('tribes.publishing.post.hosted_by')}</small>
-                                    <TribeGroupChip group={host_group} show_tribe={true} />
-                                    <VisibilityTag visibility={post.members_only ? 'members_only' : 'open'} />
-                                    <a href={group_href}>{t('tribes.publishing.post.more_posts').replace('{group}', host_group.name)}</a>
-                                </FlexInline>
-                            </div>
-                        }
 
-                        <PilotBadge
-                            character_id={post.author.character_id as number}
-                            character_name={post.author.character_name as string}
-                            heading={true}
-                        >
-                            <small>{format_date(lang, post.date_posted)}</small>
-                        </PilotBadge>
+                    <PilotBadge
+                        character_id={post.author.character_id as number}
+                        character_name={post.author.character_name as string}
+                        heading={true}
+                    >
+                        <small>{format_date(lang, post.date_posted)}</small>
+                    </PilotBadge>
 
-                        {/* An excerpt that only repeats the title is left out (#3417). */}
-                        {(post.excerpt && !excerpt_repeats_title(post.title, post.excerpt)) &&
-                            <Flexblock class="[ excerpt ]" gap='var(--space-m)' set:html={render_markdown(post.excerpt)}></Flexblock>
-                        }
+                    {/* An excerpt that only repeats the title is left out (#3417). */}
+                    {(post.excerpt && !excerpt_repeats_title(post.title, post.excerpt)) &&
+                        <Flexblock class="[ excerpt ]" gap='var(--space-m)' set:html={render_markdown(post.excerpt)}></Flexblock>
+                    }
 
-                        <div
-                            class="[ prose ]"
-                            set:html={render_markdown(post.content)}
-                            x-data={`{
-                                init_zoom() {
-                                    if (!window.mediumZoom) return
-                                    mediumZoom('img[data-zoomable]', {
-                                        background: 'var(--solid-transparency-background)',
-                                        scrollOffset: 0,
-                                        margin: 24,
-                                        metaClick: false,
-                                    })
-                                }
-                            }`}
-                            x-init="init_zoom()"
-                        />
+                    <div
+                        class="[ prose ]"
+                        set:html={render_markdown(post.content)}
+                        x-data={`{
+                            init_zoom() {
+                                if (!window.mediumZoom) return
+                                mediumZoom('img[data-zoomable]', {
+                                    background: 'var(--solid-transparency-background)',
+                                    scrollOffset: 0,
+                                    margin: 24,
+                                    metaClick: false,
+                                })
+                            }
+                        }`}
+                        x-init="init_zoom()"
+                    />
+                </BlockList>
+            </TextBox>
 
-                        <hr class="[ border-bottom ]" />
-
-                        <Button
-                            id="back-button-obb"
-                            class="[ w-fit! ]"
-                            href={(post?.members_only && group_href)
-                                ? group_href
-                                : translatePath(content_tag_path(post?.tags[0]) ?? CONTENT_PATH)}
-                        >
-                            {t('content.back_to_content')}
-                        </Button>
-                    </BlockList>
-                </TextBox>
-            </Flexblock>
-        </PageLanding>
+            <Fragment slot="foot">
+                <a href={back_href}>{t('content.back_to_content')}</a>
+                {is_user_post &&
+                    <a href={`${translatePath('/redirect')}?${query_string({ route: `/posts/${post.post_id}` })}`}>{t('edit_post')}</a>
+                }
+            </Fragment>
+        </PageLayout>
     }
     {(!post && gate_group) &&
         <PageLanding
