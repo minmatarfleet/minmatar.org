@@ -6,14 +6,17 @@ import { assert, test } from '../harness.mjs'
 
 const PHONE = { width: 390, height: 844 }
 const open_drawer = (page) => page.locator('.dialog.open')
+/** Every open drawer has finished sliding. */
 const settled = (page) => page.waitForFunction(() => {
-    const drawer = document.querySelector('.dialog.open')
-    return drawer && Math.round(drawer.getBoundingClientRect().bottom) === innerHeight
+    const drawers = [...document.querySelectorAll('.dialog.open')]
+    return drawers.length > 0 && drawers.every((drawer) =>
+        drawer.getAnimations().length === 0 && Math.round(drawer.getBoundingClientRect().bottom) === innerHeight)
 }, null, { timeout: 5_000 })
 
 const box_of = async (locator) => {
-    const box = await locator.boundingBox()
-    return { ...box, right: box.x + box.width, bottom: box.y + box.height, middle: box.y + box.height / 2 }
+    const { x, y, width, height } = await locator.boundingBox()
+    const [left, top, right, bottom] = [x, y, x + width, y + height].map(Math.round)
+    return { x: left, y: top, width: right - left, height: bottom - top, right, bottom, middle: (top + bottom) / 2 }
 }
 
 async function open_new_task(visit, width) {
@@ -66,7 +69,7 @@ test('on a phone a long form stops under the top of the page, and its title stay
     assert.equal((await box_of(open_drawer(page))).y, 48)
     const scrolled = await open_drawer(page).evaluate((drawer) => { drawer.scrollTop = drawer.scrollHeight; return drawer.scrollTop })
     assert.ok(scrolled > 0, 'the form does not scroll')
-    assert.equal(Math.round((await box_of(title)).y), Math.round(before.y))
+    assert.equal((await box_of(title)).y, before.y)
     const next = await box_of(open_drawer(page).getByRole('button', { name: 'Next' }))
     assert.ok(next.bottom <= PHONE.height, 'the button is out of reach at the end of the form')
 })
@@ -104,6 +107,7 @@ test('on a phone a confirmation covers the drawer it was opened from, and leaves
     const confirm = page.locator('.confirm-dialog .dialog.open')
     await page.waitForFunction(() => document.querySelector('.confirm-dialog .dialog.open')?.contains(document.elementFromPoint(195, innerHeight - 40)), null, { timeout: 5_000 })
     await confirm.getByRole('heading', { name: 'Cancel fleet' }).waitFor()
+    await settled(page)
     assert.equal(await confirm.locator('.destructive-confirm').evaluate((text) => getComputedStyle(text).borderInlineStartWidth), '0px')
     const [accept, keep] = [await box_of(confirm.locator('[data-accept]')), await box_of(confirm.locator('[data-cancel]'))]
     assert.equal(accept.width, PHONE.width - 32)
@@ -129,7 +133,7 @@ test('on a phone a post opens in a tall drawer, with its page behind an icon', a
     })))
     const viewer = page.locator('dialog.content-viewer')
     await viewer.waitFor({ state: 'visible' })
-    await page.waitForFunction(() => document.querySelector('dialog.content-viewer').getBoundingClientRect().top === 48)
+    await page.waitForFunction(() => Math.round(document.querySelector('dialog.content-viewer').getBoundingClientRect().top) === 48)
     assert.equal((await box_of(viewer)).bottom, PHONE.height)
     const link = viewer.getByRole('link', { name: 'Open full page' })
     const close = await box_of(viewer.getByRole('button', { name: 'Close' }))
