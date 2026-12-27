@@ -27,7 +27,7 @@ Sizes are in pixels on a 1200 by 630 picture.
 - Its logo is 104 high, or 88 when the name takes three lines. The name is 96, or 74 on three lines. The tagline is Norwester 42 in
   `--foreground`, and is left out when there is none.
 - The ships are where each slide component's animation ends (`src/components/blocks/*Slide.astro`). Only the CEO is shown, not the co-CEO.
-- With no portrait, `corporations/fleet/ceos.png` with a thin yellow outline, as on the slide.
+- With no portrait, `frontend/app/public/images/corporations/fleet/ceos.png` with a thin yellow outline, as on the slide.
 
 ## Words and art for each page
 
@@ -40,9 +40,9 @@ Art is under `frontend/app/public/images/`.
 | `/alliance/` | Alliance | Corporations, tribes, values and our story | Minmatar Fleet Alliance | Meet our corporations and tribes. Read our story and what we expect of each other. | `hek-campaign.webp` |
 | `/alliance/corporations/` | Our corporations | Who runs them and what they fly | Our corporations | See who runs each corporation, what it flies and when it plays. Apply on the website and a recruiter will reply in Discord. | `ceos.webp` |
 | `/alliance/corporations/rattini-tribe/` | Its name | When they fly, ships, how to join | The corporation's name | First sentence of its description. See when they fly, then apply on the website. | the slide |
-| `/alliance/corporations/quiz/` | Find your corporation | Four questions, then your match | Find your corporation | Answer four questions and we'll match you with a corporation. Apply on the website and a recruiter will reply in Discord. | `corporations/quiz/discord.jpg` |
+| `/alliance/corporations/quiz/` | Find your corporation | Four questions, then your match | Find your corporation | Answer four questions and we'll match you with a corporation. Apply on the website and a recruiter will reply in Discord. | `frontend/app/public/images/corporations/quiz/discord.jpg` |
 | `/learning/` | Learning Center | Guides to ships, ISK and first fleets | Learning Center | Learn ships, faction warfare and how to make ISK. New to EVE? Start with your first fleet. | `guides-cover.jpg` |
-| `/learning/guides/navy-destroyer-metagame/` | Destroyer guide | Fits, roles and 1v1 matchup charts | Destroyer guide | Fits for navy and T1 destroyers in faction warfare. Check the charts to see which 1v1s you win. | `corporations/l34rn/talwar.png` |
+| `/learning/guides/navy-destroyer-metagame/` | Destroyer guide | Fits, roles and 1v1 matchup charts | Destroyer guide | Fits for navy and T1 destroyers in faction warfare. Check the charts to see which 1v1s you win. | `frontend/app/public/images/corporations/l34rn/talwar.png` |
 | `/ships/` | Ships | Fits and doctrines | Ships | Find a fit and buy it. Open a doctrine to see what we fly on fleets. | `readiness-cover.jpg` |
 | `/ships/fittings/` | Ship fittings | Find a fit and copy it into EVE | Ship fittings | Find a fit for faction warfare, solo or fleets. Copy it straight into EVE. | `fits-cover.jpg` |
 | `/ships/doctrines/` | Doctrines | What we fly on fleets | Doctrines | See what we fly on fleets. Open a doctrine for every ship and fit. | `doctrines-cover.jpg` |
