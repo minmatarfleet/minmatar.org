@@ -81,7 +81,7 @@ describe('the address of the site behind its proxy', () => {
         const meta = (name: string) => doc.querySelector(`meta[property="${name}"]`)?.getAttribute('content')
 
         expect(meta('og:url')).toBe('https://my.minmatar.org/friend/welcome')
-        expect(meta('og:image')).toBe('https://my.minmatar.org/images/fleet-logo.png')
+        expect(meta('og:image')).toBe('https://my.minmatar.org/images/link-previews/home.jpg')
     })
 
     test('the invoice link of an order names the public site', async () => {

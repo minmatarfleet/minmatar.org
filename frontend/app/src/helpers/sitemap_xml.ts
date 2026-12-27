@@ -5,7 +5,14 @@ import { guides } from '@/data/guides'
 import { getGuideCanonicalPath } from '@/data/guides/seo'
 import { campaigns } from '@/data/campaigns'
 import { ratChronicleChapters } from '@/data/rat-chronicle'
+import { ISSUES as newsletter_issues } from '@/data/newsletter'
+import { get_disclosed_campaigns } from '@helpers/api.minmatar.org/campaigns'
+import { get_doctrines } from '@helpers/api.minmatar.org/doctrines'
+import { corporation_path } from '@helpers/corporations/detail'
+import { showcase_corporations } from '@helpers/corporations/showcase'
 import { get_prod_url } from '@helpers/env'
+import { get_corporations_list } from '@helpers/fetching/corporations'
+import { doctrine_path } from '@helpers/ship_paths'
 
 export function escapeXml(value: string): string {
     return value
@@ -39,13 +46,22 @@ export function isPublicCrawlablePage(page: PageFinderUI): boolean {
     return !hasRestrictedPermissions(page.permissions)
 }
 
+// Public pages that aren't in the page finder.
+const MORE_PAGES = [
+    '/alliance/corporations/quiz/',
+    '/industry/loyalty/',
+    '/learning/guides/',
+    '/learning/mentors/',
+    '/voice/',
+] as const
+
 export interface SitemapUrlEntry {
     loc: string
     lastmod?: string
 }
 
 export function getPublicSitemapPagePaths(): string[] {
-    const paths = new Set<string>()
+    const paths = new Set<string>(MORE_PAGES)
 
     for (const page of sitemap as PageFinderUI[]) {
         if (!isPublicCrawlablePage(page)) continue
@@ -68,7 +84,31 @@ export function getPublicSitemapPagePaths(): string[] {
         paths.add(`/alliance/story/${chapter.id}/`)
     }
 
+    for (const issue of newsletter_issues) {
+        paths.add(issue.permalink_path)
+    }
+
     return [...paths].sort()
+}
+
+/**
+ * The corporations on Our corporations, every doctrine and every campaign that
+ * isn't a secret. One that can't be read is left out until the next visit.
+ */
+export async function get_item_paths(): Promise<string[]> {
+    const lists = await Promise.allSettled([
+        get_corporations_list('alliance').then((corporations) => showcase_corporations(corporations)
+            .map(({ corporation_id, corporation_name }) => corporation_path(corporation_id, corporation_name))),
+        get_doctrines().then((doctrines) => doctrines
+            .filter((doctrine) => !doctrine.retired)
+            .map(({ id, name }) => doctrine_path(id, name))),
+        get_disclosed_campaigns().then((disclosed) => disclosed.map(({ slug }) => `/campaigns/${slug}/`)),
+    ])
+    return lists.flatMap((list) => {
+        if (list.status === 'fulfilled') return list.value
+        console.error('Sitemap:', list.reason)
+        return []
+    })
 }
 
 export function buildUrlsetXml(entries: SitemapUrlEntry[]): string {

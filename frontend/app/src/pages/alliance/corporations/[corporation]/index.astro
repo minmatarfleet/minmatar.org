@@ -9,6 +9,7 @@ import { get_corporation_requirements, get_my_corporation_application } from '@h
 import { CORPORATION_MEMBERS_SLOT_ID, corporation_apply_path, corporation_members_partial_url, corporation_path, corporation_slug, member_view_focus } from '@helpers/corporations/detail'
 import { link_code, with_link_code } from '@helpers/corporations/quiz'
 import { get_corporations_list, get_user_corporation_id } from '@helpers/fetching/corporations'
+import { corporation_share } from '@helpers/item_share'
 import { corporation_logo_items, showcase_corporations } from '@helpers/corporations/showcase'
 
 import Viewport from '@layouts/Viewport.astro'
@@ -56,8 +57,7 @@ if (Astro.url.pathname !== canonical_path)
     return Astro.redirect(with_link_code(canonical_path, link_code(Astro.url.searchParams)), 301)
 
 const page_title = corporation.corporation_name
-const seo_title = t('corporations.detail.seo_title').replace('~NAME', corporation.corporation_name)
-const meta_description = corporation.introduction || corporation.biography || page_title
+const share = await corporation_share(corporation, t)
 const biography = corporation.biography && corporation.biography !== corporation.introduction
     ? corporation.biography
     : ''
@@ -194,8 +194,10 @@ const breadcrumbs = [
 ---
 
 <Viewport
-    title={seo_title}
-    meta_description={meta_description}
+    title={share.document_title}
+    meta_description={share.description}
+    share_title={share.title}
+    share_picture={share.picture}
     components={{
         alert_dialog: true,
         confirm_dialog: true,
