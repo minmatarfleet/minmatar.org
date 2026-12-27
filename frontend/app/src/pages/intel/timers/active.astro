@@ -62,13 +62,11 @@ import Viewport from '@layouts/Viewport.astro';
 import PageLayout from '@components/page/PageLayout.astro';
 import { timers_tabs } from '@helpers/page_tabs';
 
+import StructureTimerTools from '@components/blocks/structures/StructureTimerTools.astro';
 import StructureTimerList from '@components/blocks/StructureTimerList.astro';
-import Button from '@components/blocks/Button.astro';
 import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
-import NotificationBadge from '@components/blocks/NotificationBadge.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 
-import ClipboardButton from '@components/blocks/ClipboardButton.astro';
 
 const page_title = t('intel.timers.page_title');
 ---
@@ -103,25 +101,8 @@ const page_title = t('intel.timers.page_title');
             }
         </Fragment>
 
-        <Fragment slot="toolbar">
-            {duplicated_count > 0 &&
-                <Button
-                    size='sm'
-                    hx-get={`${STRUCTURE_TIMERS_LIST_PARTIAL_URL}&duplicated=true`}
-                    hx-target=".structure-timers-list-container"
-                    hx-indicator=".loader"
-                    hx-on--before-request="this.setAttribute('disabled','');"
-                    hx-swap="outerHTML transition:true"
-                >
-                    <span>{t('show_duplicated')}</span>
-                    <NotificationBadge
-                        color='fleet-yellow'
-                        number={duplicated_count ?? 0}
-                    />
-                </Button>
-            }
-        </Fragment>
-        
+        <StructureTimerTools tool="duplicates" duplicated_count={duplicated_count} />
+
         {structure_timers_error ?
             <ErrorRefetch
                 args={{
@@ -149,11 +130,7 @@ const page_title = t('intel.timers.page_title');
         }
 
         <Fragment slot="foot">
-            {timers_clipboard !== '' &&
-                <ClipboardButton id="active-timers-to-clipboard" variant="tertiary" narrow={true} iconed={false} text={t('intel.timers.copy_all')}>
-                    {timers_clipboard}
-                </ClipboardButton>
-            }
+            <StructureTimerTools tool="copy" timers_clipboard={timers_clipboard} />
         </Fragment>
     </PageLayout>
 </Viewport>

@@ -116,3 +116,21 @@ test('the Deployment Update tab is lit until opened, and stays plain after', asy
     await tab.waitFor()
     assert.equal(await page.locator('.deployment-update__tab.is-lit').count(), 0)
 })
+
+test('with two deployments, the tab opens the one it names', async ({ visit }) => {
+    const { page } = await visit('member', '/market/', { expect_status: 200 })
+    // A second one beside the seeded station, in the partial's own state.
+    await page.route('**/partials/deployment_update_component*', async (route) => {
+        const response = await route.fetch()
+        const body = (await response.text()).replace(/deployments: \[/,
+            'deployments: [{&#34;key&#34;:&#34;:900&#34;,&#34;name&#34;:&#34;The first one&#34;,&#34;href&#34;:&#34;/market/freight/&#34;},')
+        await route.fulfill({ response, body })
+    })
+    await page.evaluate(() => localStorage.setItem('deployment_update_opened', '[]'))
+    await page.reload()
+    const tab = page.getByRole('link', { name: /^Deployment Update/ })
+    await tab.filter({ hasText: 'The first one' }).waitFor()
+    await tab.click()
+    await page.waitForURL('**/market/freight/')
+    assert.equal(await page.evaluate(() => localStorage.getItem('deployment_update_opened')), '[":900"]')
+})

@@ -6,10 +6,10 @@
  * campaign, and shows that name when pointed at.
  *
  * It is lit, with a red dot, until the pilot opens it. Then it goes plain, and
- * lights up again when a deployment changes: what a pilot has opened is kept
+ * lights up again when a deployment changes: arriving on its page opens it, not
+ * the click, which would change the link under it. What was opened is kept
  * in this browser as campaign and station. With several deployments it opens
- * the first one not seen yet. A deployment is not shown on its own page, and
- * reaching that page any other way counts as opening it.
+ * the first one not seen yet. A deployment is not shown on its own page.
  *
  * A campaign's stations come only to alliance members and the campaign's own
  * members (the API leaves `locations` empty for everyone else). Renders
@@ -97,7 +97,6 @@ const deployments = [
             href={deployments[0].href}
             x-bind:href="shown?.href"
             x-bind:class="{ 'is-lit': lit }"
-            x-on:click="open(shown)"
         >
             <span class="[ deployment-update__face ]">
                 <span class="[ deployment-update__dot ]" aria-hidden="true"></span>

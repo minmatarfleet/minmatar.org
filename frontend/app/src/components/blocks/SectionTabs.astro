@@ -514,9 +514,20 @@ const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => req
 
     // Rare tabs such as Settings: a gear pushed to the end of the row.
     .section-tab--icon {
+        position: relative;
         display: inline-flex;
         align-items: center;
         margin-inline-start: auto;
+
+        // Room to tap around the small gear.
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 50% auto auto 50%;
+            inline-size: 2.75rem;
+            block-size: 2.75rem;
+            translate: -50% -50%;
+        }
 
         .section-tab__icon {
             display: inline-flex;

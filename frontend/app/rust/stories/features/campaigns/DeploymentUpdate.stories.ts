@@ -54,9 +54,29 @@ export const Opened = {
     beforeEach: unopened,
     play: async ({ canvasElement }: Ctx) => {
         await waitFor(() => expect(lit(canvasElement)).toBe(true))
-        await press(canvasElement)
+        // What arriving on the campaign's page does.
+        const state = (window as any).Alpine.$data(tab(canvasElement))
+        state.open(state.shown)
         await waitFor(() => expect(lit(canvasElement)).toBe(false))
-        await expect(JSON.parse(localStorage.getItem('deployment_update_opened') ?? '[]')).toHaveLength(1)
+        await expect(tab(canvasElement)).toHaveAttribute('href', '/campaigns/jita-push/')
+    },
+}
+
+export const TwoDeployments = {
+    name: 'With two, a press opens the one it names',
+    args: { stagings: { ...deployment_member, deployments: [...deployment_member.deployments, ...deployment_without_campaign.deployments.map((location) => ({ ...location, location_id: 60000001, name: 'Amamake staging' }))] } },
+    beforeEach: unopened,
+    play: async ({ canvasElement }: Ctx) => {
+        const named = await waitFor(() => {
+            const name = tab(canvasElement).textContent
+            expect(name).toMatch(/Jita Push|Amamake staging/)
+            return name
+        })
+        const href = tab(canvasElement).getAttribute('href') ?? ''
+        await press(canvasElement)
+        await new Promise((resolve) => { setTimeout(resolve, 50) })
+        await expect(tab(canvasElement)).toHaveAttribute('href', href)
+        await expect(tab(canvasElement).textContent).toBe(named)
     },
 }
 

@@ -389,7 +389,7 @@ import JoinPictures from '@components/blocks/associates/JoinPictures.astro'
         .associate-join__primary {
             position: fixed;
             inset-inline: 0;
-            inset-block-end: 0;
+            inset-block-end: var(--bottom-bar-height, 0px);
             z-index: 1;
             padding: var(--space-xs);
             border-block-start: 1px solid var(--border-color-hover);
