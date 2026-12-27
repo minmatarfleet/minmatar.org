@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { days_left, format_m3, goal_percent, list_rows, you_state } from '@helpers/mining_month'
+import { apply_login_href, days_left, format_m3, goal_percent, list_rows, you_state } from '@helpers/mining_month'
 
 describe('format_m3', () => {
     it('writes millions, thousands and small numbers', () => {
@@ -11,6 +11,14 @@ describe('format_m3', () => {
         expect(format_m3(84_200)).toBe('84k')
         expect(format_m3(950)).toBe('950')
         expect(format_m3(0)).toBe('0')
+    })
+})
+
+describe('apply_login_href', () => {
+    it('offers the log in to a signed-out visitor only where they can apply', () => {
+        expect(apply_login_href(false, false, '/login')).toBe('/login')
+        expect(apply_login_href(false, true, '/login')).toBeNull()
+        expect(apply_login_href(true, false, '/login')).toBeNull()
     })
 })
 

@@ -12,6 +12,11 @@ export function format_m3(value: number): string {
     return String(Math.round(value))
 }
 
+/** Where a signed-out visitor logs in to apply; nobody can apply to an invite-only group. */
+export function apply_login_href(signed_in: boolean, invite_only: boolean, login_href: string): string | null {
+    return signed_in || invite_only ? null : login_href
+}
+
 export function goal_percent(total: number, goal: number): number {
     return goal > 0 ? Math.min(100, Math.max(0, (total / goal) * 100)) : 0
 }

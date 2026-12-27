@@ -59,7 +59,7 @@ import { open_invitation_for_group } from '@helpers/tribe_invitations'
 import { find_group_tribe_id, moved_group_path } from '@helpers/tribe_group_home'
 import { get_characters_summary_sorted } from '@helpers/fetching/characters'
 import { TRIBE_ACTIVITY_BY_CODE } from '@helpers/tribe_activity'
-import { MINING_GROUP_CODE } from '@helpers/mining_month'
+import { apply_login_href, MINING_GROUP_CODE } from '@helpers/mining_month'
 import { eve_day } from '@helpers/date'
 import { get_public_api_url, get_app_url } from '@helpers/env'
 import { account_user_id_query } from '@helpers/account_user_query'
@@ -702,7 +702,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                             months={mining_months}
                                             page_path={group_path}
                                             today={today}
-                                            login_href={is_auth ? null : login_url(Astro)}
+                                            login_href={apply_login_href(Boolean(is_auth), Boolean(tribe_group.invite_only), login_url(Astro))}
                                             grant_href={grant_href}
                                             unconfirmed_month={unconfirmed_month}
                                             review_href={`${group_path}?section=goal#chiefs`}
