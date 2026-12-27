@@ -7,9 +7,7 @@
   "branch_subchannels": [
     "Mainline",
     "Logistics",
-    "Auxiliary A",
-    "Auxiliary B",
-    "Auxiliary C"
+    "Scouts"
   ],
   "command": "Command",
   "groups": {

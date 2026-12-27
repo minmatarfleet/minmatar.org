@@ -204,7 +204,7 @@ class LayoutTest(unittest.TestCase):
         again = L.Layout(murmur).ensure()
         self.assertEqual(len(murmur.chans), count)
         self.assertEqual(ids, again)
-        self.assertEqual(count, 1 + 1 + 2 + 3 * (1 + 6))
+        self.assertEqual(count, 1 + 1 + 2 + 3 * (1 + 4))
         self.assertEqual(murmur.chans[0][0], L.ROOT)
         for rules, _, _ in murmur.acls.values():
             for rule in rules:
@@ -212,6 +212,35 @@ class LayoutTest(unittest.TestCase):
         root_rules = murmur.acls[0][0]
         self.assertTrue(root_rules[0].deny & L.TEXT_MESSAGE)
         self.assertFalse(murmur.acls[0][2])  # root doesn't inherit defaults
+
+    def test_retired_channels_go_and_their_pilots_move_to_mainline(self):
+        murmur = FakeMurmur()
+        ids = L.Layout(murmur).ensure()
+        retired = [
+            murmur.add_channel(f"Auxiliary {letter}", command)
+            for command in ids.branches.values()
+            for letter in "ABC"
+        ]
+        elsewhere = murmur.add_channel("Auxiliary A", ids.lobby)
+        scouts = ids.subchannels[2][L.SCOUTS]
+        murmur.connect(11, 2, retired[3])  # Fleet 2's Auxiliary A
+        murmur.connect(12, 3, scouts)
+        self.assertEqual(L.Layout(murmur).ensure(), ids)
+        for cid in retired:
+            self.assertNotIn(cid, murmur.chans)
+        self.assertIn(elsewhere, murmur.chans)  # only below a Command
+        users = murmur.users()
+        self.assertEqual(users[11].channel, ids.subchannels[2][L.MAINLINE])
+        self.assertEqual(users[12].channel, scouts)
+
+    def test_every_branch_has_scouts_the_fleet_may_speak_in(self):
+        murmur = FakeMurmur()
+        ids = L.Layout(murmur).ensure()
+        for branch, command in ids.branches.items():
+            scouts = ids.subchannels[branch]["Scouts"]
+            self.assertEqual(murmur.chans[scouts], ("Scouts", command))
+            allowed = effective(murmur, scouts, (L.GROUP_FLEET,))
+            self.assertTrue(allowed & L.ENTER and allowed & L.SPEAK)
 
     def test_report_whisper_is_branch_channel_only(self):
         report = [

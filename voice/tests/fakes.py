@@ -93,6 +93,12 @@ class FakeMurmur:
         self.chans[cid] = (name, parent)
         return cid
 
+    def remove_channel(self, channel_id):
+        parent = self.chans.pop(channel_id)[1]
+        for user in self.user_map.values():
+            if user.channel == channel_id:
+                user.channel = parent
+
     def set_acl(self, channel_id, rules, groups, inherit):
         self.acls[channel_id] = (tuple(rules), tuple(groups), inherit)
         for key in [k for k in self.groups if k[0] == channel_id]:
