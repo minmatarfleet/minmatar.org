@@ -214,6 +214,13 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | `FittingView` + `FittingViewLink` | Opening a fitting, or its Minimum / Optimal skill plan, in a modal (a doctrine's ships, the Fleet Roles ship cards' View fitting and View skill plan). Its body is `FittingDetails`, which the fitting page uses too: does it fit you, where to buy it, who flies it. One `FittingView` per page; the link is a `Button` to the fitting page. |
 | `SettingsLayout` + `SettingsGroup` + `SettingRow` + `SaveBar` | Every settings page. See below. |
 
+### Modals on phones
+
+Under 48rem every `Dialog` (so every `DialogButton`, alert, confirmation and `show_modal`) is a drawer from the bottom edge, with
+its title and the X in a row that stays put (#3987; `docs/design/phone-drawers/`). Give the content one heading first: it becomes the
+drawer's title. Without a heading, pass `dialog_title`. End a form with a `FlexInline` or `manage-actions` row: the submit button goes full width with Cancel under it. Don't
+position a dialog for phones yourself. A native `<dialog>` uses the `styles/mixins/_drawer.scss` mixins.
+
 ### Page layouts
 
 Every page uses one of five layouts (#4006; design in `docs/design/page-layouts/`). Pass `layout` to `PageLayout`

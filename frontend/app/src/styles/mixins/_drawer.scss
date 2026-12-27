@@ -1,0 +1,74 @@
+// The phone drawer: a modal that slides up from the bottom edge, as tall as
+// its content. Shared by Dialog (styles/components/_drawer.scss, which reaches
+// every DialogButton, alert, confirmation and modal), ContentViewer and
+// FittingView. Design: docs/design/phone-drawers/README.md.
+//
+//     @use '../../styles/mixins/drawer';
+//     @include drawer.phone { .my-dialog { @include drawer.panel; } }
+//
+// `--keyboard-height` comes from helpers/drawer.ts while a phone keyboard is open.
+
+$edge: 1rem;
+$bar_height: 3.25rem;
+$target: 2.75rem;
+$button_height: 3rem;
+$page_showing: 3rem;
+$slide: 250ms ease-out;
+$tallest: calc(100dvh - #{$page_showing} - var(--keyboard-height, 0px));
+
+@mixin phone {
+    @media (max-width: 48rem) {
+        @content;
+    }
+}
+
+// Where it sits and how tall it gets. The caller slides it in.
+@mixin panel {
+    position: fixed !important;
+    inset: auto 0 var(--keyboard-height, 0px) !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: $tallest !important;
+    margin: 0 !important;
+    border: none;
+    border-top: 1px solid var(--border-color-hover);
+    background: var(--component-background) !important;
+    overscroll-behavior: contain;
+}
+
+// The page behind it.
+@mixin dim {
+    background: color-mix(in srgb, var(--background) var(--tint-heavy), transparent) !important;
+    backdrop-filter: none;
+}
+
+// The row with the title and the X, which stays put while the content scrolls.
+@mixin bar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3xs);
+    min-height: $bar_height;
+    padding: var(--space-3xs) 0 var(--space-3xs) $edge;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--component-background);
+}
+
+// The X and any icon beside it: a 44px target.
+@mixin bar_button {
+    position: static;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: $target;
+    height: $target;
+    padding: 0;
+    color: var(--highlight);
+}
+
+// Room for the phone's home bar under the last thing in the drawer.
+@mixin foot_room {
+    padding-bottom: calc(#{$edge} + env(safe-area-inset-bottom, 0px)) !important;
+}

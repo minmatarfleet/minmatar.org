@@ -10,8 +10,8 @@ const { t, translatePath } = i18n(Astro.url)
  * opens the viewer and htmx loads the content into it; a ctrl/cmd/middle click
  * still opens the full page.
  *
- * - A native <dialog> (top layer, focus trap, Escape) that fills the screen on
- *   phones and is a panel sized to the content on desktop: wide for a video,
+ * - A native <dialog> (top layer, focus trap, Escape) that is a tall drawer on
+ *   phones and a panel sized to the content on desktop: wide for a video,
  *   fitted for a poster, a reading column for articles and guides.
  * - Opening follows a hidden #viewer link, which the page router handles as a
  *   same-page hash move: Back (or a swipe back on a phone) closes the viewer,
@@ -48,6 +48,7 @@ const routes = {
 import Button from '@components/blocks/Button.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
+import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
 ---
 
 <dialog
@@ -231,7 +232,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
     <div class="[ content-viewer__panel ]">
         <header class="[ content-viewer__header ]">
             <h2 id="content-viewer-title" x-text="title"></h2>
-            <a class="[ content-viewer__open ]" x-bind:href="href" x-show="href">{t('content_viewer.open_page')}</a>
+            <a class="[ content-viewer__open ]" x-bind:href="href" x-show="href" aria-label={t('content_viewer.open_page')} title={t('content_viewer.open_page')}><ExternalPageIcon /></a>
             <StylessButton type="button" class="[ content-viewer__close ]" x-on:click="close()" aria-label={t('content_viewer.close')}>
                 <TrashIcon />
             </StylessButton>
@@ -281,6 +282,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
 
 <style lang="scss" is:global>
     @use '../../styles/mixins/skeleton';
+    @use '../../styles/mixins/drawer';
 
     html.content-viewer-locked {
         overflow: hidden;
@@ -348,9 +350,9 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
 
     .content-viewer__open {
         flex: none;
-        font-size: var(--step--1);
-        white-space: nowrap;
-        color: var(--fleet-yellow);
+        display: flex;
+        padding: var(--space-2xs);
+        color: var(--highlight);
     }
 
     .content-viewer__close {
@@ -453,37 +455,58 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
         }
     }
 
-    // Phones: the whole screen, like an app sheet.
-    @media (max-width: 48rem) {
+    // Phones: the drawer at its full height.
+    @include drawer.phone {
         .content-viewer,
         .content-viewer:has([data-width]) {
-            --content-viewer-width: 100vw;
+            @include drawer.panel;
 
-            height: 100dvh;
-            max-height: 100dvh;
-            margin: 0;
-            border: none;
+            height: drawer.$tallest;
+
+            &::backdrop {
+                @include drawer.dim;
+            }
         }
 
         .content-viewer__panel {
             height: 100%;
-            max-height: 100dvh;
+            max-height: none;
         }
 
         .content-viewer__body,
         .content-viewer__skeleton {
             flex: 1;
-            padding: var(--space-s);
+            padding: drawer.$edge;
+            @include drawer.foot_room;
         }
 
         .content-viewer__header {
-            padding: var(--space-xs) var(--space-s);
+            @include drawer.bar;
+
+            h2 {
+                display: -webkit-box;
+                -webkit-box-orient: vertical;
+                -webkit-line-clamp: 2;
+                line-clamp: 2;
+                white-space: normal;
+                font-size: 1.25rem;
+                line-height: 1.1;
+            }
+        }
+
+        .content-viewer__open,
+        .content-viewer__close {
+            @include drawer.bar_button;
         }
     }
 
     @media (prefers-reduced-motion: no-preference) {
         .content-viewer[open] {
             animation: content-viewer-in var(--fast-transition, 150ms) ease-out;
+
+            @include drawer.phone {
+                animation: drawer-in drawer.$slide;
+            }
         }
     }
 

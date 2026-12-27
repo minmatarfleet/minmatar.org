@@ -1,14 +1,14 @@
 # Bottom drawers on phones: what changes, and what it builds on
 
-Status: approved design, not built yet ([#3987](https://github.com/minmatarfleet/minmatar.org/issues/3987)). The screens are the
+Status: built ([#3987](https://github.com/minmatarfleet/minmatar.org/issues/3987)). The screens are the
 images in this folder: the site's own pages with a prototype style on top, and made-up data. "Freight systems" in
 `production.webp` is the live site. Desktop stays as it is.
 
 The rule: on a phone, every modal slides up from the bottom edge.
 
-## What is wrong today
+## What was wrong
 
-| Part | Today, at 390 x 844 |
+| Part | Before, at 390 x 844 |
 | --- | --- |
 | Position | Fixed 75px from the top, away from the thumb. Short ones float over the page |
 | Page behind | Mostly not dimmed, and it still scrolls |
@@ -40,16 +40,26 @@ The rule: on a phone, every modal slides up from the bottom edge.
 | Tick boxes | 44px rows |
 | Confirmations | No red bar beside the text |
 
-## What it builds on
+## How it is built
 
-- `components/blocks/Dialog.astro` draws nearly every modal: 82 files use it through `DialogButton`, 15 directly, and 3 through
-  `DialogBase` (alert, confirm and the general modal). Changing it for phones reaches all of them.
-- 23 of the `DialogButton` files use its `header` slot. The other 59 put the title inside the content, and it has to move to the shared
-  title row.
-- `ContentViewer` and `FittingView` are native `<dialog>` elements with their own styles, so they change separately.
-- The approved Filters sheet (#3981) is the same drawer with a fixed foot. Build one part for both.
-- `Dialog`, `DialogBase` and `DialogButton` are shared, so the pull request needs a person's justification.
-- Leave room for the phone's home bar: `env(safe-area-inset-bottom)` under the last button.
+- `styles/mixins/_drawer.scss` holds the drawer's shape: panel, dimmed page, title row, X. Every drawer uses it.
+- `components/blocks/Dialog.astro` draws nearly every modal (`DialogButton`, and `DialogBase` for alerts, confirmations and the general
+  modal), so `styles/components/_drawer.scss` makes all of them drawers under 48rem. Callers don't do anything.
+- **The title** is the first heading of the content, wherever the caller put it, including content htmx loads later.
+  `helpers/drawer.ts` repeats its words in the title row and hides the heading. A dialog without a heading passes `dialog_title`
+  (the finders do). `data-dialog-title` picks another element.
+- **The buttons** at the end are found by what they are: a `FlexInline` with a submit button or one that calls `close_dialog()`,
+  `manage-actions`, or a site dialog's actions.
+- **The keyboard:** `helpers/drawer.ts` measures it into `--keyboard-height`, and the drawer sits on that.
+- `ContentViewer` and `FittingView` are native `<dialog>` elements and use the mixin themselves, at full height. `FittingView` is a
+  drawer up to 60rem, where its phone layout starts.
+- The Filters sheet ([#3981](https://github.com/minmatarfleet/minmatar.org/issues/3981)) adds a fixed foot to the same drawer.
+
+## Settled while building
+
+- Swiping down doesn't close a drawer: the content scrolls the same way, so a swipe would close it by accident. The X and the dark area do.
+- Submit buttons at the end of a form are red on phones, whatever their desktop colour. A confirmation that destroys nothing stays green.
+- The persistent modal ("Your tokens need updating") still ignores a tap on the dark area, as on desktop.
 
 ## Checked on the boards
 

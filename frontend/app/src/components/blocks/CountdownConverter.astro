@@ -99,6 +99,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
     </StylessButton>
 
     <Dialog
+        dialog_title={t('convert_countdown')}
         breakout={true}
         non_centered={true}
         thin={true}
@@ -115,7 +116,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
             x-on:submit.prevent="convert()"
         >
             <Flexblock gap="var(--space-xs)">
-                <FlexInline class="[ w-full !flex-nowrap ]">
+                <FlexInline class="[ countdown-converter__parts ][ w-full ]">
                     <Input type="number" placeholder={t('days')} x-model="days" min="0" />
                     <Input type="number" placeholder={t('hours')} x-model="hours" min="0" />
                     <Input type="number" placeholder={t('min')} x-model="min" min="0" />
@@ -142,3 +143,15 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
         </form>
     </Dialog>
 </div>
+
+<style lang="scss">
+    /* The four number fields: one row, two on a phone. */
+    :global(.countdown-converter__parts) {
+        display: grid !important;
+        grid-template-columns: repeat(4, 1fr);
+
+        @media (max-width: 48rem) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>

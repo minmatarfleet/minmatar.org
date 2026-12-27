@@ -209,6 +209,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
 <script>
     import { close_modal } from '@helpers/close_modal'
+    import { start_drawers } from '@helpers/drawer'
 
     declare global {
         interface Window {
@@ -217,4 +218,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     }
 
     window.close_modal = close_modal
+
+    // For every Dialog on the page. It isn't in Dialog.astro: a page's first Dialog is often a DialogButton's, and a
+    // script inside its <template> never runs. The layouts always have an AlertDialog.
+    start_drawers()
 </script>

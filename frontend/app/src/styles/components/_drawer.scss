@@ -1,0 +1,209 @@
+/* Every Dialog on a phone is a drawer from the bottom edge. Its callers set their
+   own widths, heights and tops for desktop, so the drawer's place is !important.
+   Desktop is in Dialog.astro. */
+@use '../mixins/drawer';
+
+/* A button that only closes the dialog: one that also sends something is an answer, not a way out. */
+$closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-post], [hx-put], [hx-patch], [hx-delete])";
+
+.dialog-bar {
+    display: contents;
+}
+
+.dialog-bar__title,
+.dialog-bar__close--phone,
+.dialog-dim:not(.transparent-dialog) {
+    display: none;
+}
+
+@include drawer.phone {
+    html:has(.dialog.open) {
+        overflow: hidden;
+    }
+
+    .dialog {
+        @include drawer.panel;
+
+        display: block !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        opacity: 1;
+        visibility: hidden;
+        transform: translateY(100%) !important;
+        transition: transform drawer.$slide, visibility 0s 250ms;
+
+        &.open {
+            visibility: visible;
+            transform: none !important;
+            transition: transform drawer.$slide;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none !important;
+        }
+
+        > .wrapper {
+            min-height: 0 !important;
+            padding: drawer.$edge !important;
+            @include drawer.foot_room;
+        }
+
+        .dialog-bar {
+            @include drawer.bar;
+
+            z-index: var(--dialog-close-z-index);
+        }
+
+        .dialog-bar__title {
+            display: block;
+            flex: 1;
+            min-width: 0;
+            margin: 0;
+            font-size: 1.75rem;
+            line-height: 1.1;
+            overflow-wrap: anywhere;
+        }
+
+        .dialog-bar .dialog-close {
+            @include drawer.bar_button;
+        }
+
+        .dialog-bar .dialog-bar__close--phone {
+            @include drawer.bar_button;
+
+            svg {
+                width: 12px;
+            }
+        }
+
+        /* Shown in the bar instead (helpers/drawer.ts). */
+        [data-in-dialog-bar] {
+            display: none !important;
+
+            + * {
+                margin-block-start: 0 !important;
+            }
+        }
+
+        /* The modal's own corner X: the bar has one. */
+        .wrapper > [modal-action='cancel'],
+        .wrapper > [persistent-modal-action='cancel'] {
+            display: none;
+        }
+
+        /* The row of buttons that ends a form or a question. */
+        .flex-inline:has(> .button[type='submit']),
+        .flex-inline:has(> .button[x-on\:click='close_dialog()']),
+        .flex-inline:has(> .flex-inline > .button[x-on\:click='close_dialog()']),
+        .manage-actions,
+        .mentor-modal__actions,
+        .dialog-base-actions {
+            flex-direction: column;
+            flex-wrap: nowrap;
+            align-items: stretch;
+            gap: var(--space-2xs);
+
+            > .button,
+            > span > .button {
+                width: 100%;
+                min-height: drawer.$button_height;
+                text-align: center;
+            }
+
+            > .button > *,
+            > span > .button > * {
+                justify-content: center;
+            }
+
+            /* The second choice is plain text, under the main one. */
+            > .button[data-variant='tertiary'],
+            > .button#{$closes}:not(:only-child),
+            > .button[data-cancel],
+            > span:has(> [alert-dialog-action='close']) {
+                order: 1;
+            }
+
+            > .button#{$closes}:not(:only-child),
+            > .button[data-cancel],
+            > span > .button[alert-dialog-action='close'] {
+                --button_background_color: transparent;
+                --background-color: transparent;
+                --inner-button-color: var(--highlight);
+
+                border-color: transparent;
+            }
+
+            > .button[type='submit']:not([data-variant='tertiary'], [data-variant='danger']) {
+                --background-color: var(--fleet-red);
+                --inner-button-color: var(--button-color);
+
+                border-color: transparent;
+            }
+        }
+
+        .button[data-size='lg'] {
+            min-height: drawer.$button_height;
+            padding-block: var(--space-2xs);
+        }
+
+        /* A partial in the site's modal brings its own padding: the drawer has it. */
+        .dialog-base-content > * {
+            padding-inline: 0 !important;
+        }
+
+        /* Tick boxes a thumb can hit. */
+        label:has(> input:is([type='checkbox'], [type='radio']) + .box) {
+            min-height: drawer.$target;
+            align-items: center;
+        }
+    }
+
+    .dialog-dim,
+    .dialog-dim:not(.transparent-dialog) {
+        @include drawer.dim;
+
+        display: block;
+        position: fixed !important;
+        inset: 0;
+        z-index: var(--backdrop-z-index);
+        opacity: 0;
+        visibility: hidden;
+        /* It catches the tap that closes the drawer until it has faded, so the tap never reaches the page. */
+        pointer-events: all;
+        transition: opacity 250ms ease-out, visibility 0s 250ms;
+
+        &::before {
+            display: none;
+        }
+    }
+
+    .dialog.open + .dialog-dim {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 250ms ease-out;
+    }
+
+    /* The site's modals open from inside another drawer and cover it; alerts and confirmations cover both.
+       Each dims what is under it, so each takes two layers. */
+    .dialog-base {
+        .dialog {
+            z-index: var(--alert-z-index);
+        }
+
+        .dialog-dim,
+        .dialog-base-backdrop {
+            z-index: var(--page-finder-z-index);
+        }
+
+        &:is(.alert-dialog, .confirm-dialog) {
+            .dialog {
+                z-index: var(--tooltips-z-index);
+            }
+
+            .dialog-dim,
+            .dialog-base-backdrop {
+                z-index: var(--dialog-close-z-index);
+            }
+        }
+    }
+}

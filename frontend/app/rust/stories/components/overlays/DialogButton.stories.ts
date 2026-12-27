@@ -23,6 +23,7 @@ export default {
                     'A button that opens its own dialog. The trigger is the default slot (a `Button`, or a bare `StylessButton` with `styless`), the dialog content is the `dialog` slot, with optional `header` and `footer` slots. The dialog is teleported to `<body>` (`x-teleport`), traps focus while open and is `inert` and `aria-hidden` when closed.',
                     'Use it when the trigger and its content belong together (an edit form, a details panel). For one shared prompt opened from anywhere use `AlertDialog`, `ConfirmDialog` or `Modal`. Load heavy content lazily with `LazyPartial` or `hx-trigger="intersect once"` inside the `dialog` slot; teleported content is processed by htmx when the dialog is created.',
                     'Escape, a click outside and the corner button close it. `disable_when_open` disables the trigger while the dialog is open (listens to `dialog_opened`/`dialog_closed`). Inside a Swiper pass `inside_swiper` so touch-drag is paused while open. If the `dialog` slot is missing a debug message is shown instead.',
+                    'On a phone the dialog is a drawer from the bottom edge (see `Dialog`): start the content with one heading, which becomes its title, or pass `dialog_title`.',
                 ].join('\n\n'),
             },
         },
@@ -43,6 +44,7 @@ export default {
         body_full_h: { control: 'boolean', description: 'Make the body fill the dialog height.' },
         styless: { control: 'boolean', description: 'Render the trigger as an unstyled button instead of a `Button`.' },
         transparent: { control: 'boolean', description: 'See-through dialog over a dark backdrop layer.' },
+        dialog_title: { control: 'text', description: 'The drawer\'s title on a phone, for content without a heading.' },
     },
     args: {
         size: 'lg',
