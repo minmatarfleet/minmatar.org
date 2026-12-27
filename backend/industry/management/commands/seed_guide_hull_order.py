@@ -209,8 +209,7 @@ class Command(BaseCommand):
             )
         )
         self.stdout.write(
-            "Open: /industry/orders/summary/ "
-            f"(include order #{order.pk} / {order.public_short_code})"
+            f"Open: /industry/orders/{order.pk}/ ({order.public_short_code})"
         )
         self.stdout.write(f"API: GET /api/industry/orders/{order.pk}")
         self.stdout.write(
