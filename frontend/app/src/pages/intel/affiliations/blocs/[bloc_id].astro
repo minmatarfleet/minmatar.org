@@ -45,12 +45,9 @@ const breadcrumbs = [
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-import PageWide from '@components/page/PageWide.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
-import FluidFixed from '@components/compositions/FluidFixed.astro'
 
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -60,7 +57,9 @@ import IntelBlocSettings from '@components/blocks/IntelBlocSettings.astro'
 ---
 
 <Viewport title={page_title} meta_description={t('page_finder.intel.affiliations.description')}>
-    <PageWide
+    <PageLayout
+        layout="item"
+        title={page_title}
         cover={{
             image: '/images/intel-cover.jpg',
             image_990: '/images/intel-cover-990.jpg',
@@ -71,54 +70,47 @@ import IntelBlocSettings from '@components/blocks/IntelBlocSettings.astro'
         }}
         breadcrumbs={breadcrumbs}
     >
-        <FlexInline slot="header" justification="space-between" class="[ w-full ]">
-            <FlexInline gap="var(--space-s)" class="[ intel-bloc__header ]">
-                {bloc?.anchor &&
-                    <img src={intel_entity_image(bloc.anchor.kind, bloc.anchor.id, 64)} alt="" width="48" height="48" />
-                }
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle><span id="intel-bloc-title">{page_title}</span></PageTitle>
-                    {bloc &&
-                        <small class="[ intel-bloc__subtitle ]">
-                            {bloc.anchor &&
-                                <Fragment>
-                                    {t('intel.affiliations.blocs.anchor')}{' '}
-                                    <a href={translatePath(intel_entity_path(bloc.anchor.kind, bloc.anchor.id))}>{bloc.anchor.name}</a>
-                                    {' · '}
-                                </Fragment>
-                            }
-                            {fill(t('intel.affiliations.blocs.groups'), { count: bloc.groups })}
-                            {' · '}
-                            {fill(t('intel.affiliations.blocs.associates'), { count: bloc.associates })}
-                            {bloc.suggested > 0 && <Fragment>{' · '}{fill(t('intel.affiliations.blocs.suggested'), { count: bloc.suggested })}</Fragment>}
-                        </small>
-                    }
-                </Flexblock>
-            </FlexInline>
-        </FlexInline>
+        <Fragment slot="media">
+            {bloc?.anchor && <img src={intel_entity_image(bloc.anchor.kind, bloc.anchor.id, 64)} alt="" width="48" height="48" />}
+        </Fragment>
 
         {error_message || !bloc || !sections ?
             <p class="[ intel-bloc__error ]" role="alert">{error_message}</p>
             :
-            <FluidFixed width="22rem" gap="var(--space-l)" class="[ intel-bloc ]">
-                <Flexblock gap="var(--space-l)" class="[ intel-bloc__main ]">
-                    <small class="[ intel-bloc__sensitive ]">{t('intel.affiliations.sensitive')}</small>
-                    {bloc.affiliations.length === 0 &&
-                        <EmptyState title={t('intel.affiliations.bloc.empty')} />
+            <Flexblock gap="var(--space-l)">
+                <small class="[ intel-bloc__subtitle ]">
+                    {bloc.anchor &&
+                        <Fragment>
+                            {t('intel.affiliations.blocs.anchor')}{' '}
+                            <a href={translatePath(intel_entity_path(bloc.anchor.kind, bloc.anchor.id))}>{bloc.anchor.name}</a>
+                            {' · '}
+                        </Fragment>
                     }
-                    {section_list.filter(section => section.rows.length > 0).map(section =>
-                        <section class="[ intel-bloc__section ]" aria-labelledby={`intel-bloc-${section.id}`}>
-                            <h2 id={`intel-bloc-${section.id}`}>
-                                {t(t_key('intel.affiliations.bloc.section.', section.id))} <span>{section.rows.length}</span>
-                            </h2>
-                            <Flexblock gap="var(--space-2xs)">
-                                {section.rows.map(row => <IntelAffiliationRow affiliation={row} show_bloc={false} />)}
-                            </Flexblock>
-                        </section>
-                    )}
-                </Flexblock>
+                    {fill(t('intel.affiliations.blocs.groups'), { count: bloc.groups })}
+                    {' · '}
+                    {fill(t('intel.affiliations.blocs.associates'), { count: bloc.associates })}
+                    {bloc.suggested > 0 && <Fragment>{' · '}{fill(t('intel.affiliations.blocs.suggested'), { count: bloc.suggested })}</Fragment>}
+                </small>
+                <small class="[ intel-bloc__sensitive ]">{t('intel.affiliations.sensitive')}</small>
+                {bloc.affiliations.length === 0 &&
+                    <EmptyState title={t('intel.affiliations.bloc.empty')} />
+                }
+                {section_list.filter(section => section.rows.length > 0).map(section =>
+                    <section class="[ intel-bloc__section ]" aria-labelledby={`intel-bloc-${section.id}`}>
+                        <h2 id={`intel-bloc-${section.id}`}>
+                            {t(t_key('intel.affiliations.bloc.section.', section.id))} <span>{section.rows.length}</span>
+                        </h2>
+                        <Flexblock gap="var(--space-2xs)">
+                            {section.rows.map(row => <IntelAffiliationRow affiliation={row} show_bloc={false} />)}
+                        </Flexblock>
+                    </section>
+                )}
+            </Flexblock>
+        }
 
-                <Flexblock gap="var(--space-s)" class="[ intel-bloc__aside ]">
+        <Fragment slot="aside">
+            {bloc &&
+                <Flexblock gap="var(--space-s)">
                     <ComponentBlock padding_inline="var(--space-m)" padding_block="var(--space-s)">
                         <IntelBlocSettings bloc={bloc} others={blocs.filter(row => row.id !== bloc.id)} />
                     </ComponentBlock>
@@ -129,24 +121,12 @@ import IntelBlocSettings from '@components/blocks/IntelBlocSettings.astro'
                         </Flexblock>
                     </ComponentBlock>
                 </Flexblock>
-            </FluidFixed>
-        }
-    </PageWide>
+            }
+        </Fragment>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">
-    .intel-bloc__header {
-        flex-wrap: nowrap;
-
-        img {
-            flex: none;
-            width: var(--space-xl);
-            height: var(--space-xl);
-            outline: 1px solid var(--border-color-hover);
-            outline-offset: -1px;
-        }
-    }
-
     .intel-bloc__subtitle {
         font-size: var(--step--1);
         color: var(--faded);
@@ -164,11 +144,6 @@ import IntelBlocSettings from '@components/blocks/IntelBlocSettings.astro'
 
     .intel-bloc__error {
         color: var(--highlight);
-    }
-
-    .intel-bloc__main,
-    .intel-bloc__aside {
-        min-width: 0;
     }
 
     .intel-bloc__section h2,

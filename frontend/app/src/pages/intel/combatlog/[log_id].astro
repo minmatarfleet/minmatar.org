@@ -31,15 +31,10 @@ const COMBAT_LOG_PARTIAL_URL = translatePath(`/partials/combatlog_component?log_
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageWide from '@components/page/PageWide.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
-import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import CombatLogAnalysisComponent from '@components/blocks/CombatLogAnalysisComponent.astro'
-import Button from '@components/blocks/Button.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 
 const page_title = `${t('combatlog')} ${log_id}`;
@@ -52,7 +47,9 @@ const page_title = `${t('combatlog')} ${log_id}`;
         confirm_dialog: true,
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="item"
+        title={page_title}
         cover={{
             image: "/images/combatlog-cover.jpg",
             image_990: "/images/combatlog-cover.jpg",
@@ -61,21 +58,6 @@ const page_title = `${t('combatlog')} ${log_id}`;
             overlay: true
         }}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                </Flexblock>
-            </FlexInline>
-            <PageActions>
-                <Button href={translatePath('/intel/combatlog/')}>
-                    {t('keep_browsing')}
-                </Button>
-            </PageActions>
-        </FlexInline>
-        
         <div id="combatlog">
             {log_id === 0 ?
                 <p>{t('invalid_combatlog')}</p> :
@@ -91,5 +73,5 @@ const page_title = `${t('combatlog')} ${log_id}`;
                 <CombatLogAnalysisComponent combat_log_analysis={combat_log_analysis as CombatLogAnalysis} />
             }
         </div>
-    </PageWide>
+    </PageLayout>
 </Viewport>

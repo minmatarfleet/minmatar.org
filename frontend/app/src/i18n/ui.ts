@@ -1959,11 +1959,9 @@ export const ui = {
         'page_finder.fleets.history.description': 'History of fleets.',
 
         'intel.page_title': 'Tools',
-        'intel.leading_text': 'Pilot tools for fleet operations: structure timers, moon tracking, combat log analysis, and fitting orders.',
         'intel.meta_description': 'Minmatar Fleet Alliance pilot tools: structure timers, moon tracking, combat logs, and fitting orders.',
         'intel.cover_alt': 'A Probe spacecraft scanning an Athanor station, set against the backdrop of a moon mining site.',
         'dscan.page_title': 'D-scan',
-        'dscan.leading_text': 'Paste a d-scan or Local and share the link in fleet chat.',
         'dscan.paste_label': 'Paste a d-scan or Local here',
         'dscan.paste_hint': 'In EVE click the list, Ctrl A, Ctrl C, then Ctrl V anywhere on this page.',
         'dscan.detected.dscan': 'D-scan detected',
@@ -2020,7 +2018,6 @@ export const ui = {
         'dscan.not_found_error': 'That report does not exist.',
         'dscan.forbidden_error': 'Your account does not have access to intel.',
         'capital_intel.page_title': "Capital intel",
-        'capital_intel.tile_description': "Enemy capital pilots by alliance.",
         'capital_intel.sensitive': "Fleet commanders and intel scouts only",
         'capital_intel.leading_text': "Capital pilots in tracked alliances. Active means any ship, last 180 days.",
         'capital_intel.partial': "Still loading: counts are partial",
@@ -2294,8 +2291,6 @@ export const ui = {
         'intel.standings.timer.unanchoring': 'Unanchoring until ~AT',
         'intel.affiliations.page_title': 'Affiliations',
         'page_finder.intel.affiliations.description': 'Where we stand with other groups, and what we know about them.',
-        'intel.affiliations.leading_text': 'Groups we keep seeing, from zKillboard history. Confirm or reject each suggestion.',
-        'intel.affiliations.tile_description': 'Friends, enemies and everyone in between: where they stage, what they own and who flies with them.',
         'intel.affiliations.sensitive': 'Sensitive intel: keep it inside the intel team.',
         'intel.affiliations.tabs_label': 'Affiliation views',
         'intel.affiliations.tab.review': 'Review',
@@ -2437,7 +2432,6 @@ export const ui = {
         'intel.timers.page_title': 'Active structure timers',
         'intel.timers.heading': 'Structure timers',
         'intel.timers.copy_all': 'Copy all timers',
-        'intel.timers.leading_text': 'Offensive and defensive timers our pilots report. They usually become fleets.',
 
         'intel.timers.add.page_title': 'Add structure timer',
 
@@ -2446,9 +2440,7 @@ export const ui = {
         'intel.add_structure.no_matches': 'No matches',
 
         'intel.moon_tracking.page_title': 'Moon tracking',
-        'intel.moon_tracking.leading_text': 'Information on moons within our sphere of influence. Critical for passive income sources.',
 
-        'intel.moon_tracking.system.leading_text': 'See which moons in the system are scanned and scan the missing ones.',
 
         'intel.combatlog.page_title': 'Combatlog analyzer',
         'intel.combatlog.leading_text': 'See how the fight went and why your ship became debris.',
@@ -2893,6 +2885,11 @@ export const ui = {
         'landing.content.line': 'Campaigns, sieges and propaganda.',
         'landing.values.line': 'What we expect of each other.',
         'landing.story.line': 'How we got here.',
+        'landing.timers.line': 'What comes out next.',
+        'landing.moons.line': 'Scanned moons near home.',
+        'landing.capitals.line': 'Enemy capital pilots by alliance.',
+        'landing.affiliations.line': 'Friends, enemies and others.',
+        'landing.combatlog.line': 'See how the fight went.',
 
         'market.page_title': 'Market',
         'market.meta_description': 'Minmatar Fleet Alliance staging supply: doctrine contract readiness, market operations, freight from Jita, and fitting orders.',
@@ -8567,7 +8564,6 @@ export const ui = {
         'shield.description': 'Defensive system that utilizes medium-level fitting slots and regenerates slowly on its own',
         'armor.description': 'Defensive system that utilizes low-level fitting slots and does not regenerate on its own',
         'armorshield.description': 'Equally capable at using either armor or shield defenses',
-        'keep_browsing': 'Keep browsing',
         'accessible_stations': 'Accessible stations',
         'view_associates': 'View associates corporations',
         'minmatar_fleet_hq': 'Minmatar Fleet Alliance HQ',
@@ -8849,7 +8845,6 @@ export const ui = {
         'faction_warfare_description': 'These doctrines are optimized for faction warfare operations, designed for the ship size limitations of complexes and NVY battlefields. They are designed to be versatile from 5 to 30 pilots, which the vast majority of fights fall within.',
         'nullsec': 'Nullsec',
         'nullsec_description': 'These doctrines are designed for null-sec operations, designed for larger scale fleet engagements beyond 30 pilots. They feature more specialized roles to leverage the additional mechanics like bubbles, bombs, and other tactics.',
-        'moon_tracking': 'Moon tracking',
         'add_moon': 'Add moon',
         'add_moon_dialog_title': 'Add moon',
         'add_moon_dialog_text': 'Paste the survey probe scan result below and save moon information. Make sure you’re pasting the full scan result copied from in-game.',
@@ -8944,7 +8939,6 @@ export const ui = {
         'log_start': 'Log start',
         'log_end': 'Log end',
         'logged_events': 'Logged events',
-        'combat_log_analyzer': 'Combatlog analyzer',
         'volleys': 'volleys',
         'weapons': 'Weapons',
         'enemies': 'Enemies',

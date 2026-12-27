@@ -82,10 +82,8 @@ const filters = `{
 }`
 
 import Viewport from '@layouts/Viewport.astro'
-import PageWide from '@components/page/PageWide.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import DataTable from '@components/blocks/DataTable.astro'
@@ -118,7 +116,10 @@ const chip_groups = [
 ---
 
 <Viewport title={page_title} meta_description={t('page_finder.intel.capitals.description')}>
-    <PageWide
+    <PageLayout
+        layout="item"
+        title={page_title}
+        x-data={filters}
         cover={{
             image: '/images/intel-cover.jpg',
             image_990: '/images/intel-cover-990.jpg',
@@ -129,18 +130,16 @@ const chip_groups = [
         }}
         breadcrumbs={breadcrumbs}
     >
-        <Flexblock slot="header" gap="var(--space-3xs)">
-            <PageTitle>{page_title}</PageTitle>
-            <small class="[ capital-pilots__sensitive ]">{t('capital_intel.sensitive')}</small>
-        </Flexblock>
-
         {data_fetching_error ?
             <p role="alert">{data_fetching_error.message}</p>
             :
-            <div x-data={filters}>
+            <div>
                 <Flexblock gap="var(--space-s)">
+                    <small class="[ capital-pilots__sensitive ]">{t('capital_intel.sensitive')}</small>
                     {data?.partial && <p class="[ capital-pilots__partial ]">{t('capital_intel.partial')}</p>}
                     {data?.synced_on && <small class="[ capital-pilots__sub ]">{t('capital_intel.targets.updated')} {day_label(lang, data.synced_on)}</small>}
+
+                    <Input type="search" size="sm" x-model="q" aria-label={t('capital_intel.filter.search')} placeholder={t('capital_intel.filter.search')} />
 
                     {chip_groups.map(group =>
                         <ChipGroup aria_label={group.label}>
@@ -156,11 +155,6 @@ const chip_groups = [
                     <ChipGroup aria_label={t('capital_intel.col.last_capital')}>
                         <FilterChip x-on:click="recent = !recent" x-bind:aria-pressed="recent ? 'true' : 'false'">{t('capital_intel.filter.recent')}</FilterChip>
                     </ChipGroup>
-
-                    <FlexInline gap="var(--space-xs)">
-                        <Input type="search" size="sm" x-model="q" aria-label={t('capital_intel.filter.search')} placeholder={t('capital_intel.filter.search')} />
-                        <Button size="sm" x-on:click="export_csv()">{t('capital_intel.filter.export')}</Button>
-                    </FlexInline>
 
                     <DataTable
                         caption={page_title}
@@ -201,7 +195,11 @@ const chip_groups = [
                 </Flexblock>
             </div>
         }
-    </PageWide>
+
+        <Fragment slot="foot">
+            {!data_fetching_error && <Button size="sm" color="transparent" x-on:click="export_csv()">{t('capital_intel.filter.export')}</Button>}
+        </Fragment>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

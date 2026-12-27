@@ -45,11 +45,9 @@ import { number_name } from '@helpers/numbers.ts'
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageHeading from '@components/page/PageHeading.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 import ItemPicture from '@components/blocks/ItemPicture.astro';
 
-import TextBox from '@components/layout/TextBox.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
@@ -73,7 +71,9 @@ const page_title = `${system_name} ${t('moons')}`;
         confirm_dialog: true,
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="item"
+        title={page_title}
         cover={{
             image: "/images/moon-tracking-cover.jpg",
             image_990: "/images/moon-tracking-cover.jpg",
@@ -86,34 +86,22 @@ const page_title = `${system_name} ${t('moons')}`;
         }`}
         breadcrumb_page_title={page_title}
     >
-        <PageHeading
-            slot="header"
-            title={page_title}
-        >
-            <ItemPicture slot="media" item_id={sun_type_id ?? 0} item_name={system_name} />
-            <span slot="count" x-text={`\`\${total_scanned} ${t('out_of')} ${moons.length} ${t('moons_scanned')}\``}>
-                {total_scanned} {t('out_of')} {moons.length} {t('moons_scanned')}
-            </span>
+        <ItemPicture slot="media" item_id={sun_type_id ?? 0} item_name={system_name} />
+        <span slot="count" x-text={`\`\${total_scanned} ${t('out_of')} ${moons.length} ${t('moons_scanned')}\``}>
+            {total_scanned} {t('out_of')} {moons.length} {t('moons_scanned')}
+        </span>
 
-            <AddMoonButton slot="primary" variant="primary" size="sm" iconed={false} />
+        <AddMoonButton slot="primary" variant="primary" size="sm" iconed={false} />
 
-            <FindSystemButton
-                slot="toolbar"
-                id="moon_select_system"
-                variant="secondary"
-                size="sm"
-                list_partial={MOON_SYSTEMS_LIST_PARTIAL_URL}
-            />
-            <Button slot="toolbar" size="sm" href={translatePath('/intel/moons/')}>
-                {t('region_view')}
-            </Button>
-        </PageHeading>
+        <FindSystemButton
+            slot="toolbar"
+            id="moon_select_system"
+            variant="secondary"
+            size="sm"
+            list_partial={MOON_SYSTEMS_LIST_PARTIAL_URL}
+        />
         
         <Flexblock gap='var(--space-xl)'>
-            <TextBox>
-                <p>{t('intel.moon_tracking.system.leading_text')}</p>
-            </TextBox>
-
             {data_fetching_error ?
                 <ErrorRefetch
                     args={{
@@ -162,5 +150,9 @@ const page_title = `${system_name} ${t('moons')}`;
                 </Flexblock>
             }
         </Flexblock>
-	</PageDefault>
+
+        <Fragment slot="foot">
+            <Button size="sm" color="transparent" href={translatePath('/intel/moons/')}>{t('region_view')}</Button>
+        </Fragment>
+    </PageLayout>
 </Viewport>
