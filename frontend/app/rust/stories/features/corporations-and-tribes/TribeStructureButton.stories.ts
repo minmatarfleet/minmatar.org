@@ -13,7 +13,7 @@ export default {
             description: {
                 component: [
                     'Structure managers (the `tribes.structure.manage` gate, People Team) create, rename, archive and restore tribes and groups. The button opens a dialog whose form posts to `/partials/tribe_structure_component`, which sends the pilot to the changed page or shows why the change was refused.',
-                    'It sits on the tribes list (New tribe), a tribe page (Rename, New group, Archive or Restore) and a group page (Rename, Archive or Restore). Scenarios show each mode.',
+                    'It sits on the tribes list (Create tribe), a tribe page (Rename, Create group, Archive or Restore) and a group page (Rename, Archive or Restore). Scenarios show each mode.',
                 ].join('\n\n'),
             },
         },
@@ -26,7 +26,7 @@ export default {
 export const NewTribe = {
     args: { mode: 'new_tribe' },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        await expect(within(canvasElement).getByRole('button').textContent).toContain('New tribe')
+        await expect(within(canvasElement).getByRole('button').textContent).toContain('Create tribe')
         const form = dialog(canvasElement).querySelector('form') as HTMLFormElement
         await expect(form.getAttribute('hx-post')).toContain('action=new_tribe')
         await expect(form.querySelector('input[name=name]')).not.toBeNull()

@@ -21,7 +21,7 @@ let get_tribes_error: Error | false = false
 // Superusers reach the tribes admin page from here.
 const can_configure = Boolean(auth_token) && can(await get_gates(Astro), 'tribes.configure')
 
-const initial_tribe_slug = Astro.url.searchParams.get('tribe') ?? 'all'
+const tribe_slug = Astro.url.searchParams.get('tribe')
 
 try {
     tribes = await get_tribes()
@@ -68,22 +68,20 @@ try {
     get_tribes_error = error as Error
 }
 
-const TRIBES_LIST_PARTIAL_URL = translatePath('/partials/tribes_list_component')
+const TRIBES_LIST_PARTIAL_URL = `${translatePath('/partials/tribes_list_component')}${tribe_slug ? `?tribe=${encodeURIComponent(tribe_slug)}` : ''}`
+
+import { tribes_tabs } from '@helpers/page_tabs'
 
 import Viewport from '@layouts/Viewport.astro'
 import ExternalGuildResultAlert from '@components/blocks/ExternalGuildResultAlert.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageTitle from '@components/page/PageTitle.astro'
-import TextBox from '@components/layout/TextBox.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import Input from '@components/blocks/Input.astro'
 import TribesGroupsCatalog from '@components/blocks/TribesGroupsCatalog.astro'
-import StylessButton from '@components/blocks/StylessButton.astro'
-import CogIcon from '@components/icons/buttons/CogIcon.astro'
+import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
 
 const page_title = t('tribes.page_title')
-const leading_text = t('tribes.leading_text')
+const picked_tribe = tribes.find((tribe) => tribe.slug === tribe_slug) ?? null
 ---
 
 <Viewport
@@ -96,75 +94,49 @@ const leading_text = t('tribes.leading_text')
     }}
 >
     <ExternalGuildResultAlert />
-    <PageLanding
+    <PageLayout
+        layout="list"
+        title={page_title}
+        tabs={tribes_tabs(t, translatePath, tribes, can_configure)}
+        tabs_label={t('page_tabs.tribes_label')}
+        active_tab={picked_tribe?.slug ?? 'all'}
         cover={{
             image: "/images/groups-cover.jpg",
             image_990: "/images/groups-cover.jpg",
             overlay: true,
             scrollable: true,
         }}
-        wide={true}
+        x-data="{ name_filter: '' }"
     >
-        <Flexblock gap="var(--space-l)">
-            <Flexblock gap="var(--space-2xs)">
-                <FlexInline gap="var(--space-2xs)" class="[ items-center! ]">
-                    <PageTitle is_landing={true}>{page_title}</PageTitle>
-                    {can_configure &&
-                        <StylessButton
-                            class="[ tribes-settings ]"
-                            href={translatePath('/alliance/tribes/admin/')}
-                            aria-label={t('tribes.admin.link')}
-                            title={t('tribes.admin.link')}
-                        >
-                            <CogIcon />
-                        </StylessButton>
-                    }
-                </FlexInline>
+        {directory_groups.length > 0 &&
+            <Input
+                slot="toolbar"
+                type="search"
+                size="sm"
+                placeholder={t('search')}
+                x-model="name_filter"
+                width="250px"
+                aria-label={t('search')}
+            >
+                <MagnifierIcon slot="icon" />
+            </Input>
+        }
+        {picked_tribe &&
+            <a slot="toolbar" href={translatePath(`/alliance/tribes/${picked_tribe.id}/`)}>
+                {t('tribes.about.catalog_link').replace('{tribe}', picked_tribe.name)}
+            </a>
+        }
 
-                <TextBox>
-                    <p class="[ excerpt ]">{leading_text}</p>
-                </TextBox>
-            </Flexblock>
-
-            {get_tribes_error ?
-                <ErrorRefetch
-                    args={{
-                        partial: TRIBES_LIST_PARTIAL_URL,
-                        error: get_tribes_error,
-                        delay: 0,
-                    }}
-                />
-                :
-                <TribesGroupsCatalog
-                    directory_groups={directory_groups}
-                    tribes={tribes}
-                    initial_tribe_slug={initial_tribe_slug}
-                />
-            }
-        </Flexblock>
-    </PageLanding>
+        {get_tribes_error ?
+            <ErrorRefetch
+                args={{
+                    partial: TRIBES_LIST_PARTIAL_URL,
+                    error: get_tribes_error,
+                    delay: 0,
+                }}
+            />
+            :
+            <TribesGroupsCatalog directory_groups={directory_groups} tribe_slug={picked_tribe?.slug} />
+        }
+    </PageLayout>
 </Viewport>
-
-<style lang="scss">
-    // Superusers only: the way to the tribes admin page.
-    :global(html a.tribes-settings) {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: var(--space-xl);
-        height: var(--space-xl);
-        color: var(--highlight);
-        transition: var(--fast-transition);
-
-        &:focus-visible {
-            outline: solid 2px var(--fleet-yellow);
-            outline-offset: 2px;
-        }
-    }
-
-    @media (hover: hover) {
-        :global(html a.tribes-settings:hover) {
-            color: var(--foreground);
-        }
-    }
-</style>

@@ -27,7 +27,10 @@ try {
 }
 
 const planner = t('industry.planner.title')
+const first = plan?.items[0]
 const name = plan ? plan_name(plan, t) : planner
+
+import { get_type_icon, get_type_render } from '@helpers/eve_image'
 
 import Viewport from '@layouts/Viewport.astro'
 import Button from '@components/blocks/Button.astro'
@@ -38,12 +41,13 @@ import PlanHeader from '@components/blocks/build_planner/PlanHeader.astro'
 import PlanStep from '@components/blocks/build_planner/PlanStep.astro'
 import PlanTabs from '@components/blocks/build_planner/PlanTabs.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import PageHeading from '@components/page/PageHeading.astro'
-import PageWide from '@components/page/PageWide.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 ---
 
 <Viewport title={`${name} | ${planner}`} components={{ alert_dialog: true, confirm_dialog: true }}>
-    <PageWide
+    <PageLayout
+        layout="item"
+        title={name}
         cover={{ image: '/images/industry-cover.jpg', image_990: '/images/industry-cover.jpg', overlay: true, scrollable: true }}
         breadcrumbs={[
             { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
@@ -51,9 +55,18 @@ import PageWide from '@components/page/PageWide.astro'
         ]}
         breadcrumb_page_title={planner}
     >
-        {plan ? <PlanHeader slot="header" plan={plan} /> : <PageHeading slot="header" title={planner} />}
+        {first && <img
+            slot="media"
+            class="[ build-art ]"
+            src={first.is_ship ? get_type_render(first.type_id, 256) : get_type_icon(first.type_id, 64)}
+            alt=""
+            width="112"
+            height="112"
+        />}
+
         {plan ?
             <Flexblock gap="var(--space-s)">
+                <PlanHeader plan={plan} />
                 <PlanTabs plan={plan} settings={read_build_settings(Astro.cookies)} />
                 <PlanStep plan={plan} />
                 <div>
@@ -77,5 +90,22 @@ import PageWide from '@components/page/PageWide.astro'
                 <Button slot="action" href={translatePath(BUILD_PLANNER_PATH)}>{t('industry.planner.title')}</Button>
             </EmptyState>
         }
-    </PageWide>
+    </PageLayout>
 </Viewport>
+
+<style lang="scss">
+    .build-art {
+        width: 3.5rem;
+        height: 3.5rem;
+        border: 1px solid var(--border-color-hover);
+        background-color: var(--background);
+        object-fit: contain;
+    }
+
+    @media (max-width: 48rem) {
+        .build-art {
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+    }
+</style>

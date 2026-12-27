@@ -15,11 +15,11 @@ const SDE = { needs_sde: true }
 
 /** What "Plan it" saves, as the planner's address has it. */
 const planned = async (page) => {
-    const sent = await page.locator('.page-actions-slot button[hx-post*="build_plan_component"]').first().getAttribute('hx-vals')
+    const sent = await page.locator('.build-actions button[hx-post*="build_plan_component"]').first().getAttribute('hx-vals')
     return JSON.parse(sent).query
 }
 const planned_has = (page, text) => page.waitForFunction((wanted) =>
-    [...document.querySelectorAll('.page-actions-slot button[hx-vals]')].some((button) => button.getAttribute('hx-vals').includes(wanted)), text)
+    [...document.querySelectorAll('.build-actions button[hx-vals]')].some((button) => button.getAttribute('hx-vals').includes(wanted)), text)
 
 const fits = async (page) => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

@@ -9,7 +9,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'A guide card: the category cover, a category tag, the title and an excerpt. The whole card is the link, with a "Read guide →" cue bottom right. The cover comes from the guide slug or, failing that, its category.',
+                    'A guide card: the cover of the guide, a category tag, the title and an excerpt. The whole card is the link, with a "Read guide →" cue bottom right. The cover is the one named after its slug.',
                     'It fills the guide catalogue on `/guides/` and the guide hubs. The scenarios show an onboarding guide, a ship guide, a capital guide, long text and a guide that lives at a custom path.',
                 ].join('\n\n'),
             },
@@ -44,7 +44,7 @@ export const ShipGuide = {
 export const CapitalGuide = {
     args: { guide: guide_capitals },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        await expect(canvasElement.querySelector('img')).toHaveAttribute('src', expect.stringContaining('capitals-cover'))
+        await expect(canvasElement.querySelector('img')).toHaveAttribute('src', expect.stringContaining('/covers/dreadnought-guide'))
     },
 }
 

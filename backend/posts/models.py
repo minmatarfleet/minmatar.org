@@ -64,6 +64,16 @@ class EvePost(models.Model):
         blank=True,
         help_text="When the bot announced the post in the group's channel.",
     )
+    # The size of the post's first picture, so a page can leave room for it
+    # before it loads. Read by posts.tasks.measure_post_covers; no width and
+    # height next to a URL means that picture couldn't be read.
+    cover_url = models.TextField(null=True, blank=True, editable=False)
+    cover_width = models.PositiveIntegerField(
+        null=True, blank=True, editable=False
+    )
+    cover_height = models.PositiveIntegerField(
+        null=True, blank=True, editable=False
+    )
     tribe_groups = models.ManyToManyField(
         "tribes.TribeGroup",
         blank=True,

@@ -25,8 +25,8 @@
     "registry": "frontend/app/src/data/campaigns/index.ts",
     "kind": "warzone",
     "warzone_type": "economic",
-    "strip": "frontend/app/src/components/blocks/WarzoneReportStrip.astro",
-    "anchor": "/alliance/content#WarzoneReports"
+    "table": "frontend/app/src/helpers/content_reports.ts",
+    "page": "/alliance/content/reports/"
   },
   "sde_sqlite_glob": "frontend/app/src/data/sde-*.sqlite",
   "location_id": 1022167642188,

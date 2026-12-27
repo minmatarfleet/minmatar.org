@@ -39,6 +39,7 @@ const draft_state = `{
     aria-labelledby="application-draft-title"
     x-data={draft_state}
     x-show="left !== null"
+    x-effect="left; $nextTick(() => $dispatch('page-heading:buttons'))"
     x-bind:data-kept="left !== null ? 'true' : 'false'"
     x-cloak
 >

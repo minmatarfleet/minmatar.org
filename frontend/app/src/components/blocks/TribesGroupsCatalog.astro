@@ -11,209 +11,131 @@ interface DirectoryGroup {
     is_member: boolean
 }
 
+/**
+ * The tribe groups as tiles. The page around it holds the search, as
+ * `name_filter` in its Alpine scope.
+ */
 interface Props {
     directory_groups: DirectoryGroup[]
-    tribes: Tribe[]
-    initial_tribe_slug?: string
+    /** Only this tribe's groups; all of them without it. */
+    tribe_slug?: string
 }
 
-const {
-    directory_groups,
-    tribes,
-    initial_tribe_slug = 'all',
-} = Astro.props
+const { directory_groups, tribe_slug } = Astro.props
 
-const filters = [
-    { id: 'all', label: t('content.filter.all'), count: directory_groups.length },
-    ...tribes.map((tribe) => ({
-        id: tribe.slug,
-        label: tribe.name,
-        count: directory_groups.filter((entry) => entry.tribe.slug === tribe.slug).length,
-    })),
-]
-
-const filters_json = JSON.stringify(filters)
-const initial = filters.some((f) => f.id === initial_tribe_slug) ? initial_tribe_slug : 'all'
+const shown_groups = directory_groups.filter(({ tribe }) => !tribe_slug || tribe.slug === tribe_slug)
 
 import Wrapper from '@components/compositions/Wrapper.astro'
 import Grid from '@components/compositions/Grid.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 
-import ChipGroup from '@components/blocks/ChipGroup.astro'
-import FilterChip from '@components/blocks/FilterChip.astro'
 import Tile from '@components/blocks/Tile.astro'
 import Button from '@components/blocks/Button.astro'
 import Tag from '@components/blocks/Tag.astro'
 import PilotBadge from '@components/blocks/PilotBadge.astro'
-import Input from '@components/blocks/Input.astro'
 
 import MemberIcon from '@components/icons/MemberIcon.astro'
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
 ---
 
 <section
     class="[ tribes-groups-catalog ]"
     x-data={`{
-        tribe: ${JSON.stringify(initial)},
-        name_filter: '',
-        filters: ${filters_json},
-        set_tribe(id) {
-            this.tribe = id
-            const url = new URL(window.location.href)
-            if (id === 'all')
-                url.searchParams.delete('tribe')
-            else
-                url.searchParams.set('tribe', id)
-            window.history.replaceState({}, '', url)
-        },
-        matches(el) {
-            const tribe_ok = this.tribe === 'all' || el.dataset.tribe === this.tribe
-            const name = (el.dataset.name || '').toLowerCase()
-            const filter = this.name_filter.trim().toLowerCase()
-            const name_ok = !filter || name.includes(filter)
-            return tribe_ok && name_ok
-        },
-        visible_count() {
-            return this.filters.reduce((sum, f) => {
-                if (this.tribe === 'all') return f.id === 'all' ? f.count : sum
-                return f.id === this.tribe ? f.count : sum
-            }, 0)
+        matches(name) {
+            return name.toLowerCase().includes(this.name_filter.trim().toLowerCase())
         },
     }`}
 >
-    <Flexblock gap="var(--space-l)">
-        <div class="[ tribes-groups-catalog__toolbar ]">
-            <ChipGroup>
-                {filters.map((filter) => (
-                    <FilterChip
-                        count={filter.count}
-                        x-bind:class={`{ 'is-active': tribe === ${JSON.stringify(filter.id)} }`}
-                        x-on:click={`set_tribe(${JSON.stringify(filter.id)})`}
-                        x-bind:aria-pressed={`tribe === ${JSON.stringify(filter.id)}`}
-                    >{filter.label}</FilterChip>
-                ))}
-            </ChipGroup>
-
-            <div class="[ tribes-groups-catalog__search ]">
-                <Input
-                    type="text"
-                    size="sm"
-                    placeholder={t('search')}
-                    x-model="name_filter"
-                    width="100%"
-                    aria-label={t('search')}
-                >
-                    <MagnifierIcon slot="icon" />
-                </Input>
-            </div>
-        </div>
-
-        {tribes.map((tribe) => (
-            <a
-                class="[ tribes-groups-catalog__about ]"
-                href={translatePath(`/alliance/tribes/${tribe.id}/`)}
-                x-show={`tribe === ${JSON.stringify(tribe.slug)}`}
-                x-cloak
-            >
-                {t('tribes.about.catalog_link').replace('{tribe}', tribe.name)}
-            </a>
-        ))}
-
-        <Wrapper
-            class="[ intel-reel ]"
-            padding_block="0"
-            padding_inline="0"
-            max_width="100%"
+    <Wrapper
+        class="[ intel-reel ]"
+        padding_block="0"
+        padding_inline="0"
+        max_width="100%"
+    >
+        <Grid
+            class="[ w-full grid-fill ]"
+            row_gap="var(--space-s)"
+            column_gap="var(--space-s)"
+            min_item_width="20rem"
         >
-            <Grid
-                class="[ w-full grid-fill ]"
-                row_gap="var(--space-s)"
-                column_gap="var(--space-s)"
-                min_item_width="20rem"
-            >
-                {directory_groups.map(({ group, tribe, is_member }) =>
-                    <div
-                        class="[ tribes-groups-catalog__item ]"
-                        data-tribe={tribe.slug}
-                        data-name={`${group.name} ${tribe.name}`}
-                        x-show="matches($el)"
-                        x-cloak
+            {shown_groups.map(({ group, tribe, is_member }) =>
+                <div
+                    class="[ tribes-groups-catalog__item ]"
+                    x-show={`matches(${JSON.stringify(`${group.name} ${tribe.name}`)})`}
+                >
+                    <Tile
+                        class:list={[
+                            'tribes-groups-catalog__tile',
+                            { 'is-member': is_member },
+                        ]}
+                        title={group.name}
+                        cover={tribe_group_cover(group.id)}
+                        min_height="26rem"
+                        gap="var(--space-s)"
                     >
-                        <Tile
-                            class:list={[
-                                'tribes-groups-catalog__tile',
-                                { 'is-member': is_member },
-                            ]}
-                            title={group.name}
-                            cover={tribe_group_cover(group.id)}
-                            min_height="26rem"
-                            gap="var(--space-s)"
-                        >
-                            <Flexblock slot="subtitle" class="[ tribes-groups-catalog__meta ]" gap="var(--space-s)">
-                                <div class="[ tribes-groups-catalog__tags ]">
-                                    <Tag text={tribe.name} color="fleet-yellow" text_color="var(--background)" />
-                                </div>
+                        <Flexblock slot="subtitle" class="[ tribes-groups-catalog__meta ]" gap="var(--space-s)">
+                            <div class="[ tribes-groups-catalog__tags ]">
+                                <Tag text={tribe.name} color="fleet-yellow" text_color="var(--background)" />
+                            </div>
 
-                                <FlexInline
-                                    gap="var(--space-s)"
-                                    class="[ tribes-groups-catalog__people items-center! justify-between! w-full flex-nowrap! ]"
-                                >
-                                    {group.acting_chief ?
-                                        <PilotBadge
-                                            class="[ tribes-groups-catalog__chief ]"
-                                            character_id={group.acting_chief.character_id}
-                                            character_name={group.acting_chief.character_name}
-                                            size={32}
-                                            centered={true}
-                                        >
-                                            {group.chief_is_interim ?
-                                                <small class="[ tribes-groups-catalog__interim ]">{t('tribes.chief.interim')}</small>
-                                                :
-                                                <small>{t('group_chief')}</small>
-                                            }
-                                        </PilotBadge>
-                                        : group.roster_hidden && !group.chief_is_interim ?
-                                        // A hidden roster names its chief to members only.
-                                        <small class="[ tribes-groups-catalog__no-chief ]">{t('tribes.chief.members_only')}</small>
-                                        :
-                                        <small class="[ tribes-groups-catalog__no-chief ]">{t('tribes.chief.none_yet')}</small>
-                                    }
-                                    <FlexInline
-                                        gap="var(--space-3xs)"
-                                        class="[ tribes-groups-catalog__count items-center! ]"
-                                        data-tippy-content={t('group_members')}
+                            <FlexInline
+                                gap="var(--space-s)"
+                                class="[ tribes-groups-catalog__people items-center! justify-between! w-full flex-nowrap! ]"
+                            >
+                                {group.acting_chief ?
+                                    <PilotBadge
+                                        class="[ tribes-groups-catalog__chief ]"
+                                        character_id={group.acting_chief.character_id}
+                                        character_name={group.acting_chief.character_name}
+                                        size={32}
+                                        centered={true}
                                     >
-                                        <span class="[ text-highlight h-[16px] ]" aria-hidden="true">
-                                            <MemberIcon size={16} />
-                                        </span>
-                                        <span>{group.member_count}</span>
-                                    </FlexInline>
+                                        {group.chief_is_interim ?
+                                            <small class="[ tribes-groups-catalog__interim ]">{t('tribes.chief.interim')}</small>
+                                            :
+                                            <small>{t('group_chief')}</small>
+                                        }
+                                    </PilotBadge>
+                                    : group.roster_hidden && !group.chief_is_interim ?
+                                    // A hidden roster names its chief to members only.
+                                    <small class="[ tribes-groups-catalog__no-chief ]">{t('tribes.chief.members_only')}</small>
+                                    :
+                                    <small class="[ tribes-groups-catalog__no-chief ]">{t('tribes.chief.none_yet')}</small>
+                                }
+                                <FlexInline
+                                    gap="var(--space-3xs)"
+                                    class="[ tribes-groups-catalog__count items-center! ]"
+                                    data-tippy-content={t('group_members')}
+                                >
+                                    <span class="[ text-highlight h-[16px] ]" aria-hidden="true">
+                                        <MemberIcon size={16} />
+                                    </span>
+                                    <span>{group.member_count}</span>
                                 </FlexInline>
-                            </Flexblock>
+                            </FlexInline>
+                        </Flexblock>
 
-                            <Button
-                                class="[ tribes-groups-catalog__browse ]"
-                                size="sm"
-                                href={translatePath(`/alliance/tribes/${tribe.id}/${group.id}/`)}
-                            >
-                                {t('browse')}
-                            </Button>
-                        </Tile>
+                        <Button
+                            class="[ tribes-groups-catalog__browse ]"
+                            size="sm"
+                            href={translatePath(`/alliance/tribes/${tribe.id}/${group.id}/`)}
+                        >
+                            {t('browse')}
+                        </Button>
+                    </Tile>
 
-                        {is_member &&
-                            <span
-                                class="[ tribes-groups-catalog__member-badge ]"
-                                aria-label={t('tribes.catalog.member_badge')}
-                            >
-                                {t('tribes.catalog.member_badge')}
-                            </span>
-                        }
-                    </div>
-                )}
-            </Grid>
-        </Wrapper>
-    </Flexblock>
+                    {is_member &&
+                        <span
+                            class="[ tribes-groups-catalog__member-badge ]"
+                            aria-label={t('tribes.catalog.member_badge')}
+                        >
+                            {t('tribes.catalog.member_badge')}
+                        </span>
+                    }
+                </div>
+            )}
+        </Grid>
+    </Wrapper>
 </section>
 
 <style lang="scss" is:global>
@@ -348,35 +270,6 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
 </style>
 
 <style lang="scss">
-    .tribes-groups-catalog__toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-s);
-    }
-
-    .tribes-groups-catalog__search {
-        flex: 0 1 auto;
-        width: min(100%, 15.625rem);
-        margin-inline-start: auto;
-
-        @media (max-width: 48rem) {
-            flex: 1 1 100%;
-            width: 100%;
-            margin-inline-start: 0;
-        }
-    }
-
-    .tribes-groups-catalog__about {
-        align-self: flex-start;
-        color: var(--fleet-yellow);
-
-        &:focus-visible {
-            outline: 2px solid var(--fleet-yellow);
-            outline-offset: 2px;
-        }
-    }
-
     .tribes-groups-catalog__item {
         position: relative;
         height: 100%;

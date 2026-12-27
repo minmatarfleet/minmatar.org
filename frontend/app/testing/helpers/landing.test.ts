@@ -84,7 +84,7 @@ describe('dedupe_posts', () => {
     })
 
     test('same cover image with a different title is one story', () => {
-        expect(dedupe_posts([{ title: 'A', image: 'x.jpg' }, { title: 'B', image: 'x.jpg' }])).toHaveLength(1)
+        expect(dedupe_posts([{ title: 'A', image: 'x.jpg' }, { title: 'B', image: 'x.jpg' }])).toEqual([{ title: 'A', image: 'x.jpg' }])
     })
 })
 

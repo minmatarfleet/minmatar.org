@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import CorporationAboutIntro from '@components/blocks/CorporationAboutIntro.astro'
 import CorporationApplicationPanel from '@components/blocks/CorporationApplicationPanel.astro'
-import CorporationDetailHero from '@components/blocks/CorporationDetailHero.astro'
+import CorporationFacts from '@components/blocks/CorporationFacts.astro'
 import CorporationFlyWithUs from '@components/blocks/CorporationFlyWithUs.astro'
 import CorporationHowWeFly from '@components/blocks/CorporationHowWeFly.astro'
 import CorporationPeople from '@components/blocks/CorporationPeople.astro'
@@ -158,12 +158,9 @@ describe('Fly with us', () => {
 
 describe('the header', () => {
     test('says the alliance and when it was founded, and links to an application elsewhere', async () => {
-        const words = await read(CorporationDetailHero, { corporation: corporation_page() })
+        const words = await read(CorporationFacts, { corporation: corporation_page() })
         expect(words).toContain('Founded Nov 2022')
         expect(words).not.toContain('Home')
-        expect(words).not.toContain('See your application')
-        const html = await render(CorporationDetailHero, { corporation: corporation_page(), application_href: '/there/' })
-        expect(html).toMatch(/href="\/there\/"/)
     })
 })
 

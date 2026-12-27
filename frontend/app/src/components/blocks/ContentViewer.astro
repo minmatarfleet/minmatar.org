@@ -20,6 +20,9 @@ const { t, translatePath } = i18n(Astro.url)
  * - Inside the viewer, a link to another viewable page opens in the viewer,
  *   a link to a section (`#id`) opens its tab or row and scrolls to it, and
  *   any other link leaves as usual. A link to a page's section opens there too.
+ * - Links inside a `data-viewer-list` element are a list: on desktop an arrow
+ *   on each side of the viewer (or the arrow keys) goes to the previous or next
+ *   one, in the order they are on the page. Other links have no arrows.
  * - Every page shown sends the `page_preview_opened` event, with its source and
  *   path. The address only becomes `#viewer`, so page views can't tell what
  *   was opened.
@@ -51,6 +54,7 @@ const routes = {
 import Button from '@components/blocks/Button.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
 import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
 ---
 
@@ -66,8 +70,12 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
         href: '',
         // The section the opened link points at, shown once the page is in.
         section: '',
-        open(detail) {
+        // The links before and after the opened one, in its data-viewer-list.
+        previous: null,
+        next: null,
+        open(detail, link) {
             if (!this.dialog?.isConnected) return
+            this.find_neighbours(link)
             this.title = detail.title ?? ''
             this.href = detail.href ?? ''
             this.section = this.section_of(this.href)
@@ -83,6 +91,20 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
             // its own same-page hash move (so Back closes the viewer without a
             // page swap); without a router it is a plain hash link.
             if (location.hash !== '${HASH}') this.$refs.hash_link.click()
+        },
+        find_neighbours(link) {
+            const list = link?.closest?.('[data-viewer-list]')
+            // Only links on show: a page can draw one for phones and one for desktop.
+            const links = list ? [...list.querySelectorAll('a.content-viewer-link[hx-get]')].filter((other) => other === link || other.getClientRects().length) : []
+            const place = links.indexOf(link)
+            this.previous = links[place - 1] ?? null
+            this.next = place < 0 ? null : links[place + 1] ?? null
+        },
+        // The arrow keys, unless what is inside the viewer uses them.
+        arrow_key(event, link) {
+            if (!link || this.zoom.src || this.$refs.body.contains(event.target)) return
+            event.preventDefault()
+            link.click()
         },
         section_of(href) {
             try { return decodeURIComponent(new URL(href, location.href).hash.slice(1)) } catch { return '' }
@@ -238,7 +260,9 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
             }, { once: true })
         },
     }`}
-    x-on:content-viewer-open.window="open($event.detail)"
+    x-on:content-viewer-open.window="open($event.detail, $event.target)"
+    x-on:keydown.left="arrow_key($event, previous)"
+    x-on:keydown.right="arrow_key($event, next)"
     x-on:cancel.prevent="escape()"
     x-on:click.self="close()"
     x-bind:data-loading="loading"
@@ -266,6 +290,20 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
             aria-live="polite"
         ></div>
     </div>
+
+    {(['previous', 'next'] as const).map((side) => (
+        <StylessButton
+            type="button"
+            class={`[ content-viewer__arrow content-viewer__arrow--${side} ]`}
+            x-show="previous || next"
+            x-cloak
+            x-bind:disabled={`!${side}`}
+            x-on:click={`${side}.click()`}
+            aria-label={t(`content_viewer.${side}`)}
+        >
+            <CaretIcon />
+        </StylessButton>
+    ))}
 
     <div class="[ content-viewer__zoom ]" x-show="zoom.src" x-cloak role="group" aria-label={t('content_viewer.zoom')}>
         <div
@@ -386,6 +424,43 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
             width: var(--space-s);
             height: var(--space-s);
         }
+    }
+
+    // Beside a video's panel, in the same place whatever the size of the post
+    // that is open, so one can be pressed again and again.
+    .content-viewer__arrow {
+        --arrow-size: var(--space-xl);
+
+        position: fixed;
+        inset-block-start: calc(50dvh - var(--arrow-size) / 2);
+        display: grid;
+        place-items: center;
+        width: var(--arrow-size);
+        height: var(--arrow-size);
+        border: 1px solid var(--border-color);
+        background: var(--component-background);
+        color: var(--highlight);
+
+        svg {
+            width: var(--space-s);
+            height: auto;
+        }
+
+        &:disabled {
+            visibility: hidden;
+        }
+    }
+
+    .content-viewer__arrow--previous {
+        inset-inline-start: max(0px, 50vw - 32rem - var(--arrow-size) - var(--space-m));
+
+        svg { rotate: 90deg; }
+    }
+
+    .content-viewer__arrow--next {
+        inset-inline-end: max(0px, 50vw - 32rem - var(--arrow-size) - var(--space-m));
+
+        svg { rotate: -90deg; }
     }
 
     .content-viewer__body,
@@ -531,6 +606,10 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
                 font-size: 1.25rem;
                 line-height: 1.1;
             }
+        }
+
+        .content-viewer__arrow {
+            display: none;
         }
 
         .content-viewer__open,

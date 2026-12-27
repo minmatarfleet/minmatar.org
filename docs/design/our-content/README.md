@@ -1,15 +1,15 @@
 # Our content: what changes, and what it builds on
 
-Status: approved design, not built yet ([#4019](https://github.com/minmatarfleet/minmatar.org/issues/4019)). The screens are the images in this folder. The posts and reports in them are ones
+Status: built ([#4019](https://github.com/minmatarfleet/minmatar.org/issues/4019)). The screens are the images in this folder. The posts and reports in them are ones
 the site already shows to everyone. About 20 older posts are missing from the drawings, and a few pictures look soft, because of how they
 were copied. The pilot in the signed-in screens is made up.
 
 A pilot comes here to see what the alliance made lately, and to browse one kind of it.
 
-## What is wrong today
+## What was wrong before
 
-The page is about 14 rows that slide sideways, one per series, 7,738px tall on desktop. The newest video is about 5,000px down. Posters
-are cropped to one card shape, and the report cards say a month and an ISK figure, not what happened.
+The page was about 14 rows that slide sideways, one per series, 7,738px tall on desktop. The newest video was about 5,000px down. Posters
+were cropped to one card shape, and the report cards said a month and an ISK figure, not what happened.
 
 ## Structure
 
@@ -45,14 +45,20 @@ It follows the List layout in [page-layouts](../page-layouts/README.md): title, 
 
 A poster has no words until the pointer is over it, then its title and date. On a phone the title is in the drawer.
 
-## What the site has to build on, and what it lacks
+## How it is built
 
-- `pages/alliance/content.astro` draws the page, and `PropagandaReels` picks the posts by tag (`Propaganda`, `Metropolis`, `Frontlines`,
-  `Dispatches`, `Metro Daily News`, `The Cope`, `Videos`, `Rust and Blood`, `Waifu Wars`). The same tags fill the tabs.
-- `dedupe_posts` and `drop_shown_posts` (`helpers/landing`) already leave out the repeats.
-- `ContentViewer` opens a post over the page. It has no previous and next.
-- **Picture sizes:** a wall of uncropped pictures needs each one's width and height before it loads, or the rows jump. `EvePostImage`
-  stores neither.
-- **Report headlines:** the Frontline reports have `who_won`. The newsletter has no single line like it, so each issue needs one.
-- **Old links:** other pages link to `#WarzoneReports`, and each series has its own `#` address. They have to open the right tab.
-- `propaganda_tabs` (All posts, My posts, Trash) is replaced by the new tabs and the foot links.
+- **Pages:** `/alliance/content/` is Latest and `/alliance/content/<tab>/` the rest, all drawn by `our_content/OurContentPage.astro`.
+  Posts are drawn with the page when they are cached; otherwise the page comes first and `partials/our_content_component` follows.
+- **Which tab:** `content_cards()` in `helpers/our_content.ts` sorts posts by tag, and by title where the tag doesn't say it. It drops
+  copies and the monthly reports' own Reddit posts, and writes the titles: series names, "AAR:" and "(Reddit)" go, and a title in
+  capitals becomes a sentence. `NAMES` lists the names that keep their capitals; add new ones there.
+- **A new series** is one entry in `CONTENT_SERIES`: its tag, its tab and a white logo in `public/images/content-series/`.
+- **Reports** come from `src/data` (`helpers/content_reports.ts`), so a new issue appears by itself. A newsletter issue needs a
+  `headline`.
+- **Picture sizes:** `measure_post_covers` (`backend/posts/tasks.py`, every 10 minutes) reads the size of a post's first picture and
+  stores it on the post; the list endpoint sends it as `image_width` and `image_height`. `wall_rows()` fills rows with them on the
+  server, so nothing jumps. A picture not measured yet takes the space of a tall poster.
+- **Previous and next:** the list has `data-viewer-list`, which gives the site's viewer its arrows. They keep one place, beside the
+  widest post, instead of moving with each poster's width, so they can be pressed again and again.
+- **Old addresses:** a tag's page (`/alliance/content/Frontlines/`) redirects, and a `#` address opens its tab (`helpers/content_hub.ts`).
+- A dispatch shows its first picture. Several that open with the same campaign banner look alike; the drawings used the second one.

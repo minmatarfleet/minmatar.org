@@ -34,9 +34,7 @@ try {
         post_count: number;
     }
     
-    if (status === 'published')
-        posts_grouped = await fetch_posts_grouped_by_tags({ status: 'published' })
-    else if (post_editor && status === 'trash')
+    if (post_editor && status === 'trash')
         posts_grouped = await fetch_posts_grouped_by_tags({ user_id: post_editor, status: 'trash' }, false, auth_token)
     else if (post_editor)
         posts_grouped = await fetch_posts_grouped_by_tags({ user_id: post_editor }, true, auth_token)
@@ -71,7 +69,7 @@ import PropagandaReels from '@components/blocks/PropagandaReels.astro';
     <PropagandaReels
         posts={posts}
         editor_id={post_editor ? post_editor : undefined}
-        is_editing={status !== 'published'}
+        is_editing={true}
     />
     <div
         x-data={`{

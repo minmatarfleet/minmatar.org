@@ -262,8 +262,15 @@ class CampaignTimerOut(Schema):
     stage: int
     final: bool
     at: datetime
+    # When the structure has repaired after the timer comes out. The timer is
+    # active until then, and done after it.
+    repair_ends: datetime
     alliance_id: int | None = None
     alliance_ticker: str = ""
+    corporation_id: int | None = None
+    corporation_name: str = ""
+    # One of our own structures: defend it.
+    ours: bool = False
     done: bool = False
     outcome: Literal["destroyed", "survived", "passed"]
     # The party that sent it with a timer API token; empty for our own.

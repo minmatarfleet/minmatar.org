@@ -52,6 +52,9 @@ in the browser (`npm run dev`, or the Features story) at 390px and at desktop wi
    show local, EVE and a countdown?
 8. **Errors:** does each new error say what happened and how to fix it, in pilot words ("Log in with EVE again",
    not "Fix ESI token")?
+9. **Covers:** a new or changed cover has one clear subject on the right and dark on the left for the title, with no
+   screenshot or small text, and says its topic with the name hidden. The build measures only its color and brightness
+   (Foundations › Covers).
 
 ## 3. Fix, then report
 

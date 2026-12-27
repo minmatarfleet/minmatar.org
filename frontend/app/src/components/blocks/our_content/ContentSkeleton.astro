@@ -1,0 +1,154 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/** Our content while its posts load: the shapes of the tab, at their sizes. */
+import type { ContentTab } from '@helpers/our_content'
+
+interface Props {
+    tab: ContentTab;
+}
+
+const { tab } = Astro.props
+const papers = tab === 'newspapers' || tab === 'comics'
+const wall = tab === 'posters'
+---
+
+<div class="[ content-skeleton ]" role="status">
+    <span class="[ visually-hidden ]">{t('our_content.loading')}</span>
+    {tab === 'latest' &&
+        <div class="[ content-skeleton__lead ]">
+            <div><span class="[ skel skel--picture ]"></span><span class="[ skel skel--line ]"></span><span class="[ skel skel--short ]"></span></div>
+            <div><span class="[ skel skel--fill ]"></span><span class="[ skel skel--line ]"></span><span class="[ skel skel--short ]"></span></div>
+        </div>
+    }
+    {(wall || papers) && <span class="[ skel skel--heading ]"></span>}
+    {wall ?
+        <div class="[ content-skeleton__wall ]">
+            {[0.7, 0.9, 1.5, 0.7, 1.2, 0.7, 0.7, 1.2].map((ratio) => <span class="[ skel ]" style={`--ratio: ${ratio}`}></span>)}
+        </div>
+        :
+        <div class:list={['[ content-skeleton__grid ]', { 'content-skeleton__grid--papers': papers, 'content-skeleton__grid--rows': !papers }]}>
+            {Array.from({ length: papers ? 10 : 6 }, () => (
+                <div>
+                    <span class:list={['[ skel ]', papers ? 'skel--paper' : 'skel--picture']}></span>
+                    <div><span class="[ skel skel--line ]"></span><span class="[ skel skel--short ]"></span></div>
+                </div>
+            ))}
+        </div>
+    }
+</div>
+
+<style lang="scss">
+    @use '../../../styles/mixins/skeleton';
+
+    .skel {
+        display: block;
+        @include skeleton.shimmer;
+    }
+
+    .skel--picture {
+        aspect-ratio: 16 / 9;
+    }
+
+    .skel--paper {
+        aspect-ratio: 0.6;
+    }
+
+    .skel--line,
+    .skel--short,
+    .skel--heading {
+        block-size: 0.75rem;
+        margin-block-start: var(--space-2xs);
+    }
+
+    .skel--line {
+        inline-size: 80%;
+    }
+
+    .skel--short {
+        inline-size: 30%;
+    }
+
+    .skel--heading {
+        inline-size: 6rem;
+        block-size: 1.25rem;
+        margin-block: 0 var(--space-s);
+    }
+
+    .content-skeleton__lead {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 30%;
+        gap: 2rem;
+        margin-block-end: 3rem;
+
+        > div:last-child {
+            display: flex;
+            flex-direction: column;
+        }
+    }
+
+    .skel--fill {
+        flex: 1;
+    }
+
+    .content-skeleton__grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-l) var(--space-m);
+    }
+
+    .content-skeleton__grid--papers {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .content-skeleton__wall {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+
+        .skel {
+            flex: var(--ratio) 1 calc(var(--ratio) * 16rem);
+            aspect-ratio: var(--ratio);
+        }
+    }
+
+    @media (max-width: 890px) {
+        .content-skeleton__lead {
+            display: block;
+            margin-block-end: 2rem;
+
+            > div:last-child {
+                display: none;
+            }
+
+            .skel--picture {
+                margin-inline: calc(-1 * var(--page-gutter));
+            }
+        }
+
+        .content-skeleton__grid--papers {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--space-m) var(--space-xs);
+        }
+
+        .content-skeleton__grid--rows {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-s);
+
+            > div {
+                display: grid;
+                grid-template-columns: 9rem minmax(0, 1fr);
+                gap: var(--space-xs);
+            }
+        }
+
+        .content-skeleton__wall {
+            gap: 0.5rem;
+
+            .skel {
+                flex-basis: calc(var(--ratio) * 11.5rem);
+            }
+        }
+    }
+</style>

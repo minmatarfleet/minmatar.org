@@ -89,9 +89,9 @@ test('each page opened from a link counts under its own name in Referrals', asyn
     assert.ok(type > name, 'on phones the type goes under the page\'s name')
 })
 
-test('Universe: Add a structure is beside the title on Locations, Manage structures at the foot', async ({ visit }) => {
+test('Universe: Submit structure is beside the title on Locations, Manage structures at the foot', async ({ visit }) => {
     const { page } = await visit('admin', '/universe/', { expect_status: 200 })
-    const add = page.locator('.page-heading').getByRole('button', { name: 'Add a structure' })
+    const add = page.locator('.page-heading').getByRole('button', { name: 'Submit structure' })
     await add.waitFor()
     await page.locator('.page-foot').getByRole('link', { name: 'Manage structures' }).waitFor()
 
@@ -99,17 +99,17 @@ test('Universe: Add a structure is beside the title on Locations, Manage structu
     await add.waitFor({ state: 'hidden' })
     await page.getByRole('tab', { name: 'Locations' }).click()
     await add.click()
-    await page.getByRole('dialog').getByRole('heading', { name: 'Add a structure' }).waitFor()
+    await page.getByRole('dialog').getByRole('heading', { name: 'Submit structure' }).waitFor()
 })
 
 test('Universe on a phone: the bar goes with its button on the other tabs @phone', async ({ visit }) => {
     const { page } = await visit('admin', '/universe/', { width: 'phone', expect_status: 200 })
     const bar = page.getByRole('region', { name: 'Page actions' })
-    await bar.getByRole('button', { name: 'Add a structure' }).waitFor()
+    await bar.getByRole('button', { name: 'Submit structure' }).waitFor()
     await page.getByRole('tab', { name: 'Structures' }).click()
     await bar.waitFor({ state: 'hidden' })
     await page.getByRole('tab', { name: 'Locations' }).click()
-    await bar.getByRole('button', { name: 'Add a structure' }).waitFor()
+    await bar.getByRole('button', { name: 'Submit structure' }).waitFor()
 })
 
 const ADMIN_REPORT = '/brs/e2ebradm/'

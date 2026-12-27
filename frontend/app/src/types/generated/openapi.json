@@ -13025,6 +13025,22 @@
             "title": "At",
             "type": "string"
           },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "default": "",
+            "title": "Corporation Name",
+            "type": "string"
+          },
           "done": {
             "default": false,
             "title": "Done",
@@ -13042,6 +13058,11 @@
             "title": "Name",
             "type": "string"
           },
+          "ours": {
+            "default": false,
+            "title": "Ours",
+            "type": "boolean"
+          },
           "outcome": {
             "enum": [
               "destroyed",
@@ -13049,6 +13070,11 @@
               "passed"
             ],
             "title": "Outcome",
+            "type": "string"
+          },
+          "repair_ends": {
+            "format": "date-time",
+            "title": "Repair Ends",
             "type": "string"
           },
           "stage": {
@@ -13098,6 +13124,7 @@
           "stage",
           "final",
           "at",
+          "repair_ends",
           "outcome"
         ],
         "title": "CampaignTimerOut",
@@ -27948,6 +27975,28 @@
           "image": {
             "title": "Image",
             "type": "string"
+          },
+          "image_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Height"
+          },
+          "image_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Width"
           },
           "members_only": {
             "default": false,
@@ -86739,6 +86788,17 @@
       },
       "UniverseTimer": {
         "properties": {
+          "alliance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Id"
+          },
           "alliance_name": {
             "default": "",
             "title": "Alliance Name",
@@ -86758,6 +86818,17 @@
             "default": "",
             "title": "Campaign Slug",
             "type": "string"
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
           },
           "corporation_name": {
             "default": "",
@@ -86779,6 +86850,16 @@
           },
           "name": {
             "title": "Name",
+            "type": "string"
+          },
+          "ours": {
+            "default": false,
+            "title": "Ours",
+            "type": "boolean"
+          },
+          "repair_ends": {
+            "format": "date-time",
+            "title": "Repair Ends",
             "type": "string"
           },
           "stage": {
@@ -86822,7 +86903,8 @@
           "state",
           "stage",
           "final",
-          "at"
+          "at",
+          "repair_ends"
         ],
         "title": "UniverseTimer",
         "type": "object"
@@ -98340,7 +98422,7 @@
     },
     "/api/campaigns/{slug}/timers": {
       "get": {
-        "description": "The campaign timerboard: upcoming soonest first, then done. Parties outside the alliance may read it with the campaign's timer API token (Authorization: Bearer mtt_...), 120 reads an hour per token.",
+        "description": "The campaign timerboard: active now, then upcoming soonest first, then done. Parties outside the alliance may read it with the campaign's timer API token (Authorization: Bearer mtt_...), 120 reads an hour per token.",
         "operationId": "campaigns_endpoints_get_timers_get_campaign_timers",
         "parameters": [
           {
@@ -155989,7 +156071,7 @@
     },
     "/api/universe/timers": {
       "get": {
-        "description": "Every structure timer, across all campaigns: upcoming soonest first,\nthen the last week's finished timers, newest first.",
+        "description": "Every structure timer, across all campaigns: active now first (soonest\nto repair first), then upcoming soonest first, then the last week's\nfinished timers, newest first.",
         "operationId": "universe_router_list_timers",
         "parameters": [],
         "responses": {

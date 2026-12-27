@@ -61,13 +61,11 @@ import {
 import { query_string } from '@helpers/string';
 
 import Viewport from '@layouts/Viewport.astro';
-import PageDefault from '@components/page/PageDefault.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import TextBox from '@components/layout/TextBox.astro';
 
 import BlockList from '@components/compositions/BlockList.astro'
-import Flexblock from '@components/compositions/Flexblock.astro';
 
 import DeliveryContract from '@components/blocks/DeliveryContract.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -87,7 +85,9 @@ const breadcrumbs = [
 ---
 
 <Viewport title={page_title} meta_description={t('industry.orders.contract.meta_description')}>
-    <PageDefault
+    <PageLayout
+        layout="form"
+        title={page_title}
         cover={{
 			video: location_name ? get_location_video_cover(location_name) : undefined,
 			video_thumb: location_name ? get_location_video_cover_thumb(location_name) : undefined,
@@ -101,12 +101,6 @@ const breadcrumbs = [
         breadcrumbs={breadcrumbs}
     >
         {alert && <ShowAlert alert={alert} />}
-
-        <Flexblock slot="header" gap="var(--space-s)" class="[ w-full ]">
-            <PageTitle>
-                {page_title}
-            </PageTitle>
-        </Flexblock>
 
         <BlockList gap='var(--space-xl)'>
             {data_fetching_error !== false ?
@@ -129,5 +123,5 @@ const breadcrumbs = [
                 }</>
             }
         </BlockList>
-    </PageDefault>
+    </PageLayout>
 </Viewport>

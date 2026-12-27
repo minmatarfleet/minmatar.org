@@ -701,7 +701,7 @@ The site-wide content modal: one instance in the page layout, opened with `show_
 Reads, plays or shows a page without leaving the one you are on: a post, a guide, a Warzone or Amamake Market report, a newsletter, Our values or a chapter of Our story.
 
 - Import: `import ContentViewer from '@components/blocks/ContentViewer.astro'`
-- Stories (5): `frontend/app/rust/stories/components/overlays/ContentViewer.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-contentviewer--docs: Closed until a link opens it, Opens with the title and a link to the page, Close button empties and closes it, Loads a poster through htmx, A click on an image zooms it; Escape leaves the zoom first
+- Stories (6): `frontend/app/rust/stories/components/overlays/ContentViewer.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-contentviewer--docs: Closed until a link opens it, Opens with the title and a link to the page, Close button empties and closes it, Loads a poster through htmx, A click on an image zooms it; Escape leaves the zoom first, Arrows go through a data-viewer-list
 
 ### ContentViewerLink
 
@@ -1063,17 +1063,18 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Content/FitCheck**: `frontend/app/rust/stories/features/content/FitCheck.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Fits, Runs Short
 - **Content/GuidePostCard**: `frontend/app/rust/stories/features/content/GuidePostCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Onboarding, Ship Guide, Capital Guide, Long Text, Custom Path
 - **Content/GuideSearch**: `frontend/app/rust/stories/features/content/GuideSearch.stories.ts`. Scenarios: Empty, Results, Nothing Found
-- **Content/GuideTile**: `frontend/app/rust/stories/features/content/GuideTile.stories.ts`. Scenarios: Cover, Ship, Fleet Role, Part Read
+- **Content/GuideTile**: `frontend/app/rust/stories/features/content/GuideTile.stories.ts`. Scenarios: Cover, Fleet Role, Part Read
 - **Content/HelpPanelPreview**: `frontend/app/rust/stories/features/content/HelpPanelPreview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Full Panel, No Active Options, No Channel, Unsynced Channel, Out Of Band
 - **Content/KeepReading**: `frontend/app/rust/stories/features/content/KeepReading.stories.ts`. Scenarios: Default, Long Names
 - **Content/LearningSkillsets**: `frontend/app/rust/stories/features/content/LearningSkillsets.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: With Progress, Filter By Category, No Skillsets, Signed Out
 - **Content/MentorClassRow**: `frontend/app/rust/stories/features/content/MentorClassRow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/mentors`. Scenarios: Asking You, Booked, Past Class
-- **Content/NewsReel**: `frontend/app/rust/stories/features/content/NewsReel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Few Posts, Scrolling, Empty
+- **Content/OurContentPosts**: `frontend/app/rust/stories/features/content/OurContentPosts.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Latest, Videos, Posters, Newspapers, only Frontlines, Comics, Empty
+- **Content/OurContentReports**: `frontend/app/rust/stories/features/content/OurContentReports.stories.ts`. Scenarios: Default, On a phone, each month is a list
+- **Content/OurContentSeriesFilter**: `frontend/app/rust/stories/features/content/OurContentSeriesFilter.stories.ts`. Scenarios: Videos, Frontlines Picked
 - **Content/PageProgress**: `frontend/app/rust/stories/features/content/PageProgress.stories.ts`. Scenarios: Default, Without Acknowledgement, With Acknowledgement, Single Section, No sections (renders nothing)
 - **Content/PostItem**: `frontend/app/rust/stories/features/content/PostItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Character Post, Alliance Post, Group Post, Long Title, No Tags
 - **Content/PostsList**: `frontend/app/rust/stories/features/content/PostsList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Typical, Busy, Last Page, Empty
 - **Content/PostTile**: `frontend/app/rust/stories/features/content/PostTile.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Crest Fallback, With Cover, Members Only, Tagged By Group, Long Text
-- **Content/PropagandaGrid**: `frontend/app/rust/stories/features/content/PropagandaGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Public, Busy, Editing Own Posts, Empty
 - **Content/PropagandaPostCard**: `frontend/app/rust/stories/features/content/PropagandaPostCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Public Card, Group Post, Alliance Post, Editing Own Draft, Editing Published, Editing Trashed, Editing Members Only Group Post, Editing Someone Elses Post
 - **Content/RatChronicle**: `frontend/app/rust/stories/features/content/RatChronicle.stories.ts`. Scenarios: Default, Picture In The Text, Last Chapter
 - **Content/RedditRotationPanel**: `frontend/app/rust/stories/features/content/RedditRotationPanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Draft And Published, Published Month Statuses, Empty Draft Month, No Months, Error And Notice
@@ -1212,7 +1213,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Industry/OrderItem**: `frontend/app/rust/stories/features/industry/OrderItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Unclaimed, In Progress, Overdue, Fulfilled, Long Names And Many Items
 - **Industry/OrdersTable**: `frontend/app/rust/stories/features/industry/OrdersTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Busy Station, Single Order, Empty Station, No Match, Station Links, History
 - **Industry/PlanCards**: `frontend/app/rust/stories/features/industry/PlanCards.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Plans, Jobs Ready
-- **Industry/PlanHeader**: `frontend/app/rust/stories/features/industry/PlanHeader.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Building, Selling, Several Items
+- **Industry/PlanHeader**: `frontend/app/rust/stories/features/industry/PlanHeader.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Building, Selling
 - **Industry/PlanStep**: `frontend/app/rust/stories/features/industry/PlanStep.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Buy, Buy Some From Stock, Nothing To Buy, Ship, Refine, Someone Refines, Invent, React, Waiting, Ready, Sell, Another Step
 - **Industry/ProductBuildCost**: `frontend/app/rust/stories/features/industry/ProductBuildCost.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Profitable, Single Hull, Loss Making, Missing Prices, With Invention, Batch Product
 - **Industry/ProductBuildMaterials**: `frontend/app/rust/stories/features/industry/ProductBuildMaterials.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Seven Materials, Strategies, Short List, Built From Another Product, Missing Prices, Empty

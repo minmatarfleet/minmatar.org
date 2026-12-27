@@ -72,13 +72,14 @@ const breadcrumbs = [
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import TribeEventForm from '@components/blocks/TribeEventForm.astro'
 ---
 
 <Viewport title={`${page_title} · ${event.title}`} components={{ alert_dialog: true }}>
-    <PageDefault
+    <PageLayout
+        layout="form"
+        title={page_title}
         cover={{
             image: tribe_group_cover(group_id),
             image_990: tribe_group_cover(group_id),
@@ -93,8 +94,6 @@ import TribeEventForm from '@components/blocks/TribeEventForm.astro'
             }
         }`}
     >
-        <PageTitle slot="header">{page_title}</PageTitle>
-
         <TribeEventForm
             mode="edit"
             values={values}
@@ -109,5 +108,5 @@ import TribeEventForm from '@components/blocks/TribeEventForm.astro'
             channel_name={context.channel_name}
             role_name={group.discord_role_name}
         />
-    </PageDefault>
+    </PageLayout>
 </Viewport>

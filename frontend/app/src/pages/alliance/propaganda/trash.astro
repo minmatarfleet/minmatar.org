@@ -42,7 +42,7 @@ const PROPAGANDA_POSTS_LIST_PARTIAL_URL = `${translatePath('/partials/propaganda
 import Viewport from '@layouts/Viewport.astro';
 
 import PageLayout from '@components/page/PageLayout.astro';
-import { propaganda_tabs } from '@helpers/page_tabs';
+import { content_tabs } from '@helpers/page_tabs';
 
 
 import Flexblock from '@components/compositions/Flexblock.astro';
@@ -66,8 +66,8 @@ const page_title = t('propaganda.trash.page_title');
     <PageLayout
         layout="list"
         title={t('propaganda.page_title')}
-        tabs={propaganda_tabs(t, translatePath)}
-        tabs_label={t('page_tabs.propaganda_label')}
+        tabs={content_tabs(t, translatePath)}
+        tabs_label={t('our_content.tabs_label')}
         cover={{
             image: "/images/propaganda-cover.jpg",
             image_990: "/images/propaganda-cover.jpg",
@@ -105,6 +105,10 @@ const page_title = t('propaganda.trash.page_title');
                 />
             }
         </Flexblock>
+
+        <Fragment slot="foot">
+            <a href={translatePath('/alliance/propaganda/my_posts/')}>{t('my_posts')}</a>
+        </Fragment>
     </PageLayout>
 </Viewport>
 

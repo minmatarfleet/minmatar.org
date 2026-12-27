@@ -71,7 +71,7 @@ export function resolve_sold_types(
 }
 
 export const LATEST_PATH = '/amamake-market/' as const
-export const ALL_REPORTS_PATH = '/alliance/content#WarzoneReports' as const
+export const ALL_REPORTS_PATH = '/alliance/content/reports/' as const
 
 export const ISSUES: readonly AmamakeMarketIssue[] = [YC128_11, YC128_10, YC128_09, YC128_08]
 

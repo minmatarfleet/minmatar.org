@@ -106,13 +106,13 @@ const guide = (slug: string, title: string, excerpt: string, category: string, e
 
 export const guide_onboarding = guide('onboarding-first-fleet', 'Your first fleet', 'What to bring, where to dock and how to read the FC ping before your first Rifter fleet out of Rens.', 'Onboarding')
 export const guide_cruiser = guide('faction-warfare-cruiser-guide', 'Faction warfare cruiser guide', 'Stabber, Rupture and Scythe Fleet Issue fits, with the roles they play in a plex fight.', 'Faction Warfare Ships')
-export const guide_capitals = guide('capital-guide', 'Dreadnoughts in the warzone', 'When a Revelation is worth the hangar space, and when it is not.', 'Capital Ships')
+export const guide_capitals = guide('dreadnought-guide', 'Dreadnoughts in the warzone', 'When a Revelation is worth the hangar space, and when it is not.', 'Capital Ships')
 export const guide_long = guide(
-    'long-guide', 'The complete and exhaustive guide to everything about faction warfare plexing, advantage and battlefields',
+    'faction-warfare-plexing', 'The complete and exhaustive guide to everything about faction warfare plexing, advantage and battlefields',
     'An excerpt that goes on far longer than the card is meant to show, covering plexing, advantage, battlefields, the Auga chain and Amamake. '.repeat(3),
     'Faction Warfare Mechanics',
 )
-export const guide_custom_path = guide('town-hall', 'Town hall archive', 'Every recording, with highlights.', 'Utility', { path: '/alliance/town-halls/' })
+export const guide_custom_path = guide('new-player-fleet-guide', 'Town hall archive', 'Every recording, with highlights.', 'Utility', { path: '/alliance/town-halls/' })
 
 export const skillsets_typical: Skillset[] = [
     { name: 'Academy Starter Plan', progress: 100, missing_skills: [] },
@@ -250,3 +250,20 @@ export const rotation_draft: RotationMonth = {
     ],
 }
 export const rotation_draft_empty: RotationMonth = { month: '2027-01-01', status: 'draft', schedule_id: 13, published_at: null, posts: [] }
+
+const pictured = (id: number, title: string, tag: string, date: string, image_width: number, image_height: number): PostListUI =>
+    ({ ...post(id, title, tag, date, AUTHORS[0]), image: `/images/propaganda-cover.jpg?post=${id}`, image_width, image_height })
+
+/** One or two posts for each tab of Our content. */
+export const posts_our_content: PostListUI[] = [
+    pictured(1701, 'EvE Online - The Cope - The Imperium retreats', 'Videos', '2026-11-15T18:00:00Z', 1280, 720),
+    pictured(1702, 'MDN E06 - Is The Scope lying?', 'Videos', '2026-01-20T18:00:00Z', 1280, 720),
+    pictured(1703, 'The Rats go to Oyonata', 'Propaganda', '2026-10-02T18:00:00Z', 1920, 1080),
+    pictured(1704, 'Let\'s go to Sosala', 'Propaganda', '2026-09-06T18:00:00Z', 1920, 1080),
+    pictured(1705, 'Help our boys to take Aset', 'Propaganda', '2025-08-06T18:00:00Z', 1920, 1080),
+    pictured(1706, 'AAR: 625B DOWN IN AMAMAKE', 'Dispatches', '2026-09-27T18:00:00Z', 1920, 1080),
+    pictured(1707, 'EXTRA! EXTRA! Bleak Lands talks fail', 'Metropolis', '2026-11-25T18:00:00Z', 1920, 1080),
+    pictured(1708, 'EXTRA! EXTRA! FRT caught', 'Frontlines', '2026-09-05T18:00:00Z', 1920, 1080),
+    pictured(1709, 'WAIFU WARS - E02 LOWSEC STRIKES BACK', 'Waifu Wars', '2025-10-02T18:00:00Z', 1920, 1080),
+    pictured(1710, 'WAIFU WARS - E01 INVASION', 'Waifu Wars', '2025-10-01T18:00:00Z', 1920, 1080),
+]

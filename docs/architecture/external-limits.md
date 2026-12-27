@@ -95,6 +95,11 @@ Rules:
 
 - **A shared video's check** (`backend/fleets/helpers/youtube_check.py`) reads YouTube's public oEmbed (`/oembed?url=...`), the page preview of a video: no key, no quota of ours. It is the one page preview read inside a web request, because the pilot is waiting to hear whether their link opens. One read when a link is pasted and one when it is shared, 3 seconds to connect and 5 to answer, no redirects, never retried. No answer, or any status but 400, 401, 403 and 404, lets the video through without a title, so YouTube being down stops nobody. The address is fixed: only the 11-character id comes from the pilot.
 
+## Post pictures (Reddit, YouTube and other image hosts)
+
+- **Reading a picture's size** (`measure_post_covers`, `backend/posts/tasks.py`, every 10 minutes on the community queue): one GET per published post whose first picture is new, at most 60 a run, stopped as soon as the size is known (the first kilobytes) and after 512 KB at most. 5 seconds to connect and 10 to answer, no redirects. A 403, a 429, a 5xx or no answer is tried on the next run, and a host that fails three times is left alone until then. New posts come a few a day, so most runs send nothing.
+- **Smaller copies** (`/_image`): the website's server fetches a Reddit picture and resizes it for Our content, as for every other page that uses Astro's `Image`.
+
 ## Sentry API
 
 - **Operator-run only.** `manage.py cron_monitors` (`backend/app/management/commands/cron_monitors.py`) is the only caller: one list request per 100 monitors and one request per orphaned monitor it changes, by hand, with a 30-second timeout. Nothing calls the Sentry API from a request or a task. It needs `SENTRY_AUTH_TOKEN` ([celery-queues.md](celery-queues.md#cron-monitors)).

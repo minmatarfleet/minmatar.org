@@ -1,0 +1,206 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, translatePath } = i18n(Astro.url)
+
+/**
+ * A video or a write-up on Our content: picture, title, date. The whole card
+ * opens the post in the page's viewer. On phones it is a short row with the
+ * picture on the left, except the `lead` card, which is as wide as the page.
+ */
+import type { ContentCard } from '@helpers/our_content'
+import { post_day } from '@helpers/our_content'
+import { get_player_icon } from '@helpers/eve_image'
+
+import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
+import ContentPicture from '@components/blocks/our_content/ContentPicture.astro'
+import PlayIcon from '@components/icons/buttons/PlayIcon.astro'
+
+interface Props {
+    card:               ContentCard;
+    /** `phone`: full width on phones only. `always`: the big first card of Latest. */
+    lead?:              'phone' | 'always';
+    [propName: string]: any;
+}
+
+const { card, lead } = Astro.props
+const { post, title } = card
+---
+
+<article class:list={['[ content-card ]', { 'content-card--lead': lead, 'content-card--big': lead === 'always' }, Astro.props.class]}>
+    <ContentViewerLink
+        href={translatePath(`/alliance/propaganda/${post.post_id}`)}
+        post={post.post_id}
+        title={title}
+        class="[ content-card__link ]"
+    >
+        <span class="[ content-card__picture ]">
+            <ContentPicture
+                src={post.image ?? get_player_icon(post.author.character_id, 512)}
+                alt=""
+                width={lead === 'always' ? 1120 : 720}
+                height={lead === 'always' ? 630 : 405}
+                eager={Boolean(lead)}
+            />
+            {card.tab === 'videos' && <span class="[ content-card__play ]" aria-hidden="true"><PlayIcon /></span>}
+        </span>
+        <div class="[ content-card__text ]">
+            <h2 class="[ content-card__title ]">{title}</h2>
+            <time class="[ content-card__date ]" datetime={post.date_posted}>{post_day(lang, post.date_posted)}</time>
+        </div>
+    </ContentViewerLink>
+</article>
+
+<style lang="scss">
+    .content-card {
+        min-inline-size: 0;
+    }
+
+    .content-card__link {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .content-card__picture {
+        position: relative;
+        display: block;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        background: var(--component-background);
+
+        :global(img) {
+            display: block;
+            inline-size: 100%;
+            block-size: 100%;
+            object-fit: cover;
+            transition: filter var(--normal-transition);
+        }
+    }
+
+    .content-card__play {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        display: grid;
+        place-items: center;
+        inline-size: 3rem;
+        block-size: 3rem;
+        padding-inline-start: 0.2rem;
+        border: 2px solid var(--highlight);
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--background) var(--tint-bold), transparent);
+        color: var(--highlight);
+
+        :global(svg) {
+            inline-size: 1rem;
+            block-size: auto;
+        }
+    }
+
+    .content-card--big .content-card__play {
+        inline-size: 5.5rem;
+        block-size: 5.5rem;
+
+        :global(svg) {
+            inline-size: 1.75rem;
+        }
+    }
+
+    .content-card__text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-inline-size: 0;
+    }
+
+    .content-card__title {
+        margin: 0;
+        font-family: var(--content-font);
+        font-size: var(--step-0);
+        font-weight: 600;
+        line-height: 1.35;
+        text-transform: none;
+        text-wrap: pretty;
+        overflow-wrap: anywhere;
+        color: var(--highlight);
+    }
+
+    .content-card--big .content-card__title {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        font-weight: normal;
+        line-height: 1.1;
+        text-transform: uppercase;
+    }
+
+    .content-card__date {
+        font-size: var(--step--1);
+        color: var(--foreground);
+    }
+
+    .content-card__link:focus-visible {
+        outline: solid 2px var(--fleet-yellow);
+        outline-offset: 4px;
+    }
+
+    @media (hover: hover) {
+        .content-card__link:hover {
+            .content-card__title {
+                color: var(--fleet-yellow);
+            }
+
+            .content-card__picture :global(img) {
+                filter: brightness(1.15);
+            }
+        }
+    }
+
+    @media (max-width: 890px) {
+        .content-card:not(.content-card--lead) {
+            .content-card__link {
+                flex-direction: row;
+                gap: var(--space-xs);
+            }
+
+            .content-card__picture {
+                flex: 0 0 9rem;
+                align-self: start;
+            }
+
+            .content-card__play {
+                inline-size: 1.75rem;
+                block-size: 1.75rem;
+                padding-inline-start: 0.1rem;
+
+                :global(svg) {
+                    inline-size: 0.6rem;
+                }
+            }
+        }
+
+        .content-card--lead {
+            .content-card__picture {
+                margin-inline: calc(-1 * var(--page-gutter));
+            }
+
+            .content-card__title {
+                font-family: var(--heading-font);
+                font-size: var(--step-1);
+                font-weight: normal;
+                line-height: 1.15;
+                text-transform: uppercase;
+            }
+
+            .content-card__play {
+                inline-size: 3.75rem;
+                block-size: 3.75rem;
+
+                :global(svg) {
+                    inline-size: 1.25rem;
+                }
+            }
+        }
+    }
+</style>

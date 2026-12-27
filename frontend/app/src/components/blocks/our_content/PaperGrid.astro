@@ -1,0 +1,110 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, translatePath } = i18n(Astro.url)
+
+/**
+ * Newspapers and comics: whole pages, five across on desktop and two on
+ * phones. A newspaper shows its day, a comic its number and name.
+ */
+import type { ContentCard } from '@helpers/our_content'
+import { eve_day_short } from '@helpers/date'
+
+import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
+import ContentPicture from '@components/blocks/our_content/ContentPicture.astro'
+
+interface Props {
+    cards:              ContentCard[];
+    label:              'day' | 'title';
+    [propName: string]: any;
+}
+
+const { cards, label } = Astro.props
+
+const WIDTH = 432
+const PAGE_RATIO = 0.6
+---
+
+<ul class:list={['[ paper-grid ]', Astro.props.class]} role="list">
+    {cards.filter(({ post }) => post.image).map((card) => (
+        <li>
+            <ContentViewerLink
+                href={translatePath(`/alliance/propaganda/${card.post.post_id}`)}
+                post={card.post.post_id}
+                title={card.title}
+                class="[ paper-grid__link ]"
+            >
+                <ContentPicture
+                    src={card.post.image as string}
+                    alt={label === 'day' ? card.title : ''}
+                    width={WIDTH}
+                    height={WIDTH / (card.ratio ?? PAGE_RATIO)}
+                    class="[ paper-grid__page ]"
+                />
+                {label === 'day' ?
+                    <time class="[ paper-grid__day ]" datetime={card.post.date_posted}>{eve_day_short(lang, card.post.date_posted)}</time>
+                    :
+                    <span class="[ paper-grid__title ]">{card.number !== null ? `${card.number}. ${card.title}` : card.title}</span>
+                }
+            </ContentViewerLink>
+        </li>
+    ))}
+</ul>
+
+<style lang="scss">
+    .paper-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: var(--space-l) var(--space-m);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .paper-grid__link {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        color: var(--highlight);
+        text-decoration: none;
+
+        :global(.paper-grid__page) {
+            display: block;
+            inline-size: 100%;
+            block-size: auto;
+            transition: filter var(--normal-transition);
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 4px;
+        }
+    }
+
+    .paper-grid__day {
+        font-size: var(--step--1);
+        color: var(--foreground);
+    }
+
+    .paper-grid__title {
+        font-size: var(--step--1);
+        font-weight: 600;
+        line-height: 1.35;
+    }
+
+    @media (hover: hover) {
+        .paper-grid__link:hover {
+            color: var(--fleet-yellow);
+
+            :global(.paper-grid__page) {
+                filter: brightness(1.1);
+            }
+        }
+    }
+
+    @media (max-width: 890px) {
+        .paper-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--space-m) var(--space-xs);
+        }
+    }
+</style>

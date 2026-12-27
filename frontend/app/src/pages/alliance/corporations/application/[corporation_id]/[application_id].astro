@@ -69,22 +69,14 @@ const CORPORATION_APPLICATION_PARTIAL_URL = `${translatePath('/partials/corporat
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
-import TextBox from '@components/layout/TextBox.astro';
-
-import FlexInline from '@components/compositions/FlexInline.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';
 
 import CorporationApplication from '@components/blocks/CorporationApplication.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-import Button from '@components/blocks/Button.astro';
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro';
-
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 
 const page_title = `${application?.character_name ?? ''} ${t('application').toLowerCase()}`
 ---
@@ -97,7 +89,9 @@ const page_title = `${application?.character_name ?? ''} ${t('application').toLo
         corporation_finder: true,
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="item"
+        title={page_title}
         breadcrumb_page_title={application?.character_name || undefined}
         cover={{
             image: "/images/alliance-cover.jpg",
@@ -107,26 +101,7 @@ const page_title = `${application?.character_name ?? ''} ${t('application').toLo
             overlay: true
         }}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <PageTitle>
-                {/* Character names are case-sensitive: keep theirs out of the title's capitals. */}
-                <span class="[ normal-case ]">{application?.character_name ?? ''}</span> {t('application').toLowerCase()}
-            </PageTitle>
-            {can_view_queue &&
-                <PageActions>
-                    <Button href={translatePath('/alliance/corporations/applications/')}>
-                        <MagnifierIcon slot="icon" />
-                        {t('view_applications')}
-                    </Button>
-                </PageActions>
-            }
-        </FlexInline>
-
         <Flexblock gap="var(--space-xl)">
-            <TextBox>
-                <p>{t('corporations.application.leading_text')}</p>
-            </TextBox>
-
             {get_corporation_application_error ?
                 <ErrorRefetch
                     args={{
@@ -150,5 +125,9 @@ const page_title = `${application?.character_name ?? ''} ${t('application').toLo
                 </>
             }
         </Flexblock>
-    </PageDefault>
+
+        {can_view_queue &&
+            <a slot="foot" href={translatePath('/alliance/corporations/applications/')}>{t('view_applications')}</a>
+        }
+    </PageLayout>
 </Viewport>

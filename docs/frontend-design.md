@@ -343,6 +343,8 @@ and Our story. `src/helpers/content_viewer_sources.ts` lists every viewable page
 full page, width) and how wide the viewer opens.
 
 - A `ContentViewerLink` to any viewable `href` opens it in the viewer; other hrefs stay plain links.
+- Put `data-viewer-list` on the element around a set of links to let readers go through them without closing the viewer: on
+  desktop an arrow on each side, and the arrow keys, open the previous or next link in page order. Phones have no arrows.
 - Inside the viewer, a link to another viewable page (the next chapter, an older issue) opens in the viewer, and a
   section link (`#pilots`) scrolls the viewer.
 - On phones a long body is tabs (`reports/PhoneReport.astro`) or closed rows (`data-fold`, `styles/components/_phone-fold.scss`), so
@@ -361,6 +363,7 @@ Every shared component is in **Rust**, the Storybook at [my.minmatar.org/rust](h
 - A component that two features use belongs in `rust/library.ts` with a stories file in the same pull request. `testing/rust/library.test.ts` requires at least three stories, `play()` tests and a docs description for each.
 - Adding a component to `rust/library.ts`, changing a component listed there or a composition, or changing a design token needs a person's justification in the pull request (the "Rust component library" section of `.github/pull_request_template.md`): why the existing library could not be used as is. `scripts/check_pull_request.py` fails the pull request without it, and an agent never writes it. A bug fix (no new component, prop, variant, token or look) needs no justification, only the bug-fix box and the bug under "Bug:".
 - Feature blocks that render from props are under **Features** with typed fixture data (`rust/fixtures/features/`), one story per scenario, so a feature can be built and reviewed without the backend.
+- **Covers** (guides, pages) use one of three skies, with one subject on the right and dark on the left. Foundations › Covers shows the rule and `testing/conventions/covers.test.ts` measures every cover (`docs/design/guide-covers/README.md`).
 - Tokens as data: `/rust/tokens.json` (Design Tokens Community Group format), generated from `src/styles/` and kept current by `testing/rust/foundations.test.ts`.
 - Stories are tests: `npm run test` renders every story and runs its `play()` (`testing/rust/stories.test.ts`), and CI runs them in Chromium against the production build.
 - How it is organised (tokens → Layout → Components → EVE → Page → Features) and why: `frontend/app/rust/docs/Architecture.mdx`. How to write stories: `frontend/app/rust/docs/WritingStories.mdx`.

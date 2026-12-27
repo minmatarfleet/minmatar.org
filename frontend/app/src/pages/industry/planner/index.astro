@@ -49,7 +49,11 @@ if (choice) {
 
 const planner = t('industry.planner.title')
 const wanted_location = (params.get('location') ?? '').trim().toLowerCase().slice(0, 32)
+/** One item has its picture before its name; a list has none. */
+const art = choice && choice.items.length === 1 && !choice.adding ? { type_id: choice.items[0].type_id, is_ship: !!profit?.items[0]?.is_ship } : null
 const is_list = !!choice && (choice.items.length > 1 || choice.adding)
+
+import { get_type_icon, get_type_render } from '@helpers/eve_image'
 
 import Viewport from '@layouts/Viewport.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -61,8 +65,7 @@ import BuildSearch from '@components/blocks/build_planner/BuildSearch.astro'
 import BuildTabs from '@components/blocks/build_planner/BuildTabs.astro'
 import PlanCards from '@components/blocks/build_planner/PlanCards.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import PageHeading from '@components/page/PageHeading.astro'
-import PageWide from '@components/page/PageWide.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 ---
 
 <Viewport
@@ -70,7 +73,9 @@ import PageWide from '@components/page/PageWide.astro'
     meta_description={t('industry.planner.meta_description')}
     components={{ alert_dialog: true }}
 >
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={name || (choice ? planner : t('industry.planner.search_label'))}
         cover={{ image: '/images/industry-cover.jpg', image_990: '/images/industry-cover.jpg', overlay: true, scrollable: true }}
         breadcrumbs={[
             { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
@@ -78,12 +83,20 @@ import PageWide from '@components/page/PageWide.astro'
         ]}
         breadcrumb_page_title={planner}
     >
-        {choice ?
-            <Flexblock slot="header" gap="var(--space-s)" class="[ w-full ]">
+        {art && <img
+            slot="media"
+            class="[ build-art ]"
+            src={art.is_ship ? get_type_render(art.type_id, 256) : get_type_icon(art.type_id, 64)}
+            alt=""
+            width="112"
+            height="112"
+        />}
+
+        {choice &&
+            <Flexblock gap="var(--space-s)" class="[ build-top ]">
                 {is_list && choice.items.length < MAX_BUILD_ITEMS && <BuildSearch add={true} />}
-                <BuildHeader choice={choice} name={name || planner} profit={profit} settings={settings} signed_in={!!auth_token} />
-            </Flexblock> :
-            <PageHeading slot="header" title={t('industry.planner.search_label')} />
+                <BuildHeader choice={choice} profit={profit} settings={settings} signed_in={!!auth_token} />
+            </Flexblock>
         }
 
         {choice ?
@@ -105,5 +118,26 @@ import PageWide from '@components/page/PageWide.astro'
                 {ideas.length > 0 && <BuildIdeas ideas={ideas} location={wanted_location} />}
             </Flexblock>
         }
-    </PageWide>
+    </PageLayout>
 </Viewport>
+
+<style lang="scss">
+    .build-art {
+        width: 3.5rem;
+        height: 3.5rem;
+        border: 1px solid var(--border-color-hover);
+        background-color: var(--background);
+        object-fit: contain;
+    }
+
+    .build-top {
+        margin-block-end: var(--space-m);
+    }
+
+    @media (max-width: 48rem) {
+        .build-art {
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+    }
+</style>

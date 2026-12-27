@@ -26,9 +26,7 @@ const FREIGHT_CONTRACTS_PARTIAL_URL = translatePath(`/partials/freight_contracts
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageWide from '@components/page/PageWide.astro';
-import PageHeading from '@components/page/PageHeading.astro';
-
+import PageLayout from '@components/page/PageLayout.astro';
 
 import FreightContractsSkeleton from '@components/blocks/FreightContractsSkeleton.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
@@ -47,7 +45,12 @@ const breadcrumbs = [
         tippy: true,
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={t('freight.title')}
+        tabs={freight_tabs(t, translatePath, can_manage, can_see_ships)}
+        tabs_label={t('page_tabs.freight_label')}
+        active_tab="contracts"
         cover={{
             image: '/images/freight-service-cover.jpg',
             image_990: '/images/freight-service-cover.jpg',
@@ -55,17 +58,8 @@ const breadcrumbs = [
             scrollable: true,
             overlay: true,
         }}
-        sticky={true}
         breadcrumbs={breadcrumbs}
     >
-        <PageHeading
-            slot="header"
-            title={t('freight.title')}
-            tabs={freight_tabs(t, translatePath, can_manage, can_see_ships)}
-            tabs_label={t('page_tabs.freight_label')}
-            active_tab="contracts"
-        />
-
         <LazyPartial
             id="freight-contracts-slot"
             data-freight-contracts-deferred="1"
@@ -73,5 +67,9 @@ const breadcrumbs = [
         >
             <FreightContractsSkeleton show_table={!!auth_token} />
         </LazyPartial>
-    </PageWide>
+
+        <Fragment slot="foot">
+            <a href={translatePath('/alliance/tribes/?tribe=supply')}>{t('become_a_trucker')}</a>
+        </Fragment>
+    </PageLayout>
 </Viewport>

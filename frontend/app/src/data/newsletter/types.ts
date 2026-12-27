@@ -243,6 +243,8 @@ export interface NewsletterIssue {
     /** Masthead line above the title, e.g. "What's new on my.minmatar.org". */
     eyebrow: string
     period_label: string
+    /** The month in one line, for the Reports tab of Our content. No full stop. */
+    headline: string
     dek: string
     /** Video shown above the contents strip. */
     lead_video?: NewsletterVideo

@@ -1,0 +1,278 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+/**
+ * The Latest tab: the newest video beside the newest poster, three write-ups,
+ * a wall of posters and papers, the newest reports and the two banners.
+ */
+import type { ContentCard } from '@helpers/our_content'
+import { cards_on, post_day } from '@helpers/our_content'
+import { latest_report, month_name } from '@helpers/content_reports'
+
+import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
+import ContentCardGrid from '@components/blocks/our_content/ContentCardGrid.astro'
+import ContentPicture from '@components/blocks/our_content/ContentPicture.astro'
+import ContentPostCard from '@components/blocks/our_content/ContentPostCard.astro'
+import PosterWall from '@components/blocks/our_content/PosterWall.astro'
+import StoreBanner from '@components/blocks/StoreBanner.astro'
+import MarkeeDragonBanner from '@components/blocks/MarkeeDragonBanner.astro'
+
+interface Props {
+    cards: ContentCard[];
+}
+
+const { cards } = Astro.props
+
+const [video] = cards_on(cards, 'videos')
+const [poster] = cards_on(cards, 'posters').filter(({ post }) => post.image)
+const dispatches = cards_on(cards, 'dispatches').slice(0, 3)
+const wall = cards.filter((card) => ['posters', 'newspapers'].includes(card.tab) && card !== poster)
+const reports = (['minmatar_amarr', 'amamake_market', 'newsletter'] as const).flatMap((kind) => latest_report(kind) ?? [])
+
+const WALL_ROWS = 3
+const POSTER_HEIGHT = 900
+---
+
+<div class="[ content-latest ]">
+    {(video || poster) &&
+        <div class="[ content-latest__lead ]">
+            {video && <ContentPostCard card={video} lead="always" />}
+            {poster &&
+                <ContentViewerLink
+                    href={translatePath(`/alliance/propaganda/${poster.post.post_id}`)}
+                    post={poster.post.post_id}
+                    title={poster.title}
+                    class="[ content-latest__poster ]"
+                >
+                    <span class="[ content-latest__poster-picture ]">
+                        <ContentPicture
+                            src={poster.post.image as string}
+                            alt=""
+                            width={POSTER_HEIGHT * (poster.ratio ?? 0.7)}
+                            height={POSTER_HEIGHT}
+                        />
+                    </span>
+                    <h2 class="[ content-latest__poster-title ]">{poster.title}</h2>
+                    <time datetime={poster.post.date_posted}>{post_day(lang, poster.post.date_posted)}</time>
+                </ContentViewerLink>
+            }
+        </div>
+    }
+
+    {dispatches.length > 0 && <ContentCardGrid cards={dispatches} />}
+
+    {(poster || wall.length > 0) && <PosterWall cards={wall} max_rows={WALL_ROWS} phone_first={poster} />}
+
+    <ul class="[ content-latest__reports ]" role="list">
+        {reports.map((report) => (
+            <li>
+                <ContentViewerLink
+                    href={translatePath(report.path)}
+                    title={t(`our_content.report_card.${report.kind}`)}
+                    class="[ content-latest__report ]"
+                >
+                    <div class="[ content-latest__report-picture ]">
+                        <img src={report.cover} alt="" width="640" height="360" loading="lazy" />
+                        <h2>{t(`our_content.report_card.${report.kind}`)}</h2>
+                    </div>
+                    <span class="[ content-latest__report-text ]">
+                        <b>{report.headline ?? t('our_content.isk_sold').replace('{isk}', report.isk_sold ?? '')}</b>
+                        <small>{month_name(lang, report.month)}</small>
+                    </span>
+                </ContentViewerLink>
+            </li>
+        ))}
+    </ul>
+
+    <div class="[ content-latest__banners ]">
+        <StoreBanner thin={true} />
+        <MarkeeDragonBanner thin={true} />
+    </div>
+</div>
+
+<style lang="scss">
+    .content-latest {
+        display: flex;
+        flex-direction: column;
+        gap: 3rem;
+    }
+
+    .content-latest__lead {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 30%;
+        gap: 2rem;
+        align-items: stretch;
+    }
+
+    .content-latest__poster {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        color: var(--foreground);
+        text-decoration: none;
+
+        time {
+            font-size: var(--step--1);
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 4px;
+        }
+    }
+
+    /* As tall as the video beside it (its 16:9 over the column widths), with the poster whole inside. */
+    .content-latest__poster-picture {
+        display: block;
+        aspect-ratio: calc(0.3 / (0.7 - 2 / 72) * 16 / 9);
+        margin-block-end: var(--space-3xs);
+
+        :global(img) {
+            display: block;
+            inline-size: 100%;
+            block-size: 100%;
+            object-fit: contain;
+            object-position: top left;
+        }
+    }
+
+    .content-latest__poster-title {
+        margin: 0;
+        font-family: var(--content-font);
+        font-size: var(--step-0);
+        font-weight: 600;
+        line-height: 1.35;
+        text-transform: none;
+        color: var(--highlight);
+    }
+
+    .content-latest__reports {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-m);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .content-latest__report {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        color: var(--foreground);
+        text-decoration: none;
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 4px;
+        }
+    }
+
+    .content-latest__report-picture {
+        position: relative;
+        display: block;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+
+        img {
+            display: block;
+            inline-size: 100%;
+            block-size: 100%;
+            object-fit: cover;
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, color-mix(in srgb, var(--background) var(--tint-heavy), transparent), transparent 70%);
+        }
+
+        h2 {
+            position: absolute;
+            inset: auto var(--space-s) var(--space-s);
+            z-index: 1;
+            margin: 0;
+            font-size: var(--step-1);
+            line-height: 1;
+        }
+    }
+
+    .content-latest__report-text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-inline-size: 0;
+
+        b {
+            font-weight: 600;
+            line-height: 1.35;
+            color: var(--highlight);
+        }
+    }
+
+    @media (hover: hover) {
+        .content-latest__poster:hover .content-latest__poster-title,
+        .content-latest__report:hover b {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .content-latest__banners {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-m);
+
+        /* Half a page is narrower than the logo's own place in the banner. */
+        :global(.banner .background-image:is(a)) {
+            inset-inline: auto 0;
+        }
+
+        :global(.banner .background-image img) {
+            inline-size: 13rem;
+            block-size: auto;
+        }
+    }
+
+    @media (max-width: 890px) {
+        .content-latest {
+            gap: 2rem;
+        }
+
+        .content-latest__lead {
+            display: block;
+        }
+
+        /* It is the wall's first picture there. */
+        .content-latest__poster {
+            display: none;
+        }
+
+        .content-latest__reports,
+        .content-latest__banners {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-s);
+        }
+
+        .content-latest__report {
+            flex-direction: row;
+            gap: var(--space-xs);
+        }
+
+        .content-latest__report-picture {
+            flex: 0 0 9rem;
+            align-self: start;
+
+            h2 {
+                inset: auto var(--space-2xs) var(--space-2xs);
+                font-size: var(--step--1);
+            }
+        }
+
+        .content-latest__banners {
+            gap: 0;
+            margin-inline: calc(-1 * var(--page-gutter));
+        }
+    }
+</style>

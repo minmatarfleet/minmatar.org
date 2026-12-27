@@ -70,8 +70,7 @@ const breadcrumbs = [
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-import PageWide from '@components/page/PageWide.astro'
-import PageHeading from '@components/page/PageHeading.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import DebugTag from '@components/blocks/DebugTag.astro'
@@ -86,23 +85,23 @@ import MembershipWorkspace from '@components/blocks/MembershipWorkspace.astro'
         modal: true,
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="list"
+        id="header-oob"
+        title={page_title}
         cover={{
             image: "/images/groups-cover.jpg",
             image_990: "/images/groups-cover.jpg",
             overlay: true,
             scrollable: true,
         }}
-        sticky={true}
         wide={true}
         breadcrumbs={breadcrumbs}
     >
-        <PageHeading slot="header" id="header-oob" title={page_title}>
-            {subtitle && <span slot="count">{subtitle}</span>}
-            {tribe_group &&
-                <Button slot="primary" variant="tertiary" href={SETTINGS_URL}>{t('tribes.membership.group_settings')}</Button>
-            }
-        </PageHeading>
+        {subtitle && <span slot="count">{subtitle}</span>}
+        {tribe_group &&
+            <Button slot="primary" variant="tertiary" href={SETTINGS_URL}>{t('tribes.membership.group_settings')}</Button>
+        }
 
         {fetch_error ?
             <EmptyState title={fetch_error.message} hint={t('tribes.membership.reload_hint')} role="alert" />
@@ -122,5 +121,5 @@ import MembershipWorkspace from '@components/blocks/MembershipWorkspace.astro'
             </script>
             </>
         }
-    </PageWide>
+    </PageLayout>
 </Viewport>

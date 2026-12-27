@@ -1,6 +1,6 @@
 ---
 import { i18n, t_key } from '@helpers/i18n'
-const { t, lang, translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import type { StructureLocationDetail, StructureLocationModule } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
@@ -54,10 +54,7 @@ const route_lines = detail.routes_here
 const day = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
 
 import Viewport from '@layouts/Viewport.astro'
-import PageShare from '@components/page/PageShare.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Button from '@components/blocks/Button.astro'
 import Textarea from '@components/blocks/Textarea.astro'
@@ -75,51 +72,46 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 ---
 
 <Viewport title={page_title} meta_description={t('structures.description')}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-l)">
-        <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-
-        <header class="[ structure-hero ]">
-            {art && <img class="[ structure-hero__art ]" src={art} alt="" width="512" height="512" />}
-            <div class="[ structure-hero__kind ]">
-                <span>{detail.type_name}</span>
-                <StructureFlags flags={structure_flags(detail)} />
-            </div>
-            <FlexInline gap="var(--space-xs)" class="[ flex-nowrap! items-start! ]">
-                <h1>{page_title}</h1>
-                <PageShare />
-            </FlexInline>
-            <div class="[ structure-hero__line ]">
-                <p class="[ structure-hero__sys ]">
-                    {detail.security !== null && <b style={`color: ${security_colour(detail.security)}`}>{security_label(detail.security)}</b>}
-                    <span>{detail.solar_system_name}</span>
-                    <span class="[ structure-hero__type ]">{detail.type_name}</span>
-                </p>
-                <StylessButton type="button" class="[ structure-copyname ]"
-                    data-name={detail.name}
-                    x-data="{ copied: false }"
-                    x-on:click="navigator.clipboard.writeText($el.dataset.name).then(() => { copied = true; setTimeout(() => copied = false, 1500) })"
-                    aria-label={`${t('structures.card.copy')}: ${detail.name}`}>
-                    <span>{detail.name}</span>
-                    <kbd>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" /><path d="M5 15V3h12" /></svg>
-                        <span x-text={`copied ? '${t('structures.card.copied')}' : '${t('structures.card.copy_button')}'`}>{t('structures.card.copy_button')}</span>
-                    </kbd>
-                </StylessButton>
-            </div>
-            {detail.rigs.length > 0 &&
-                <ul class="[ structure-hero__rigs ]" aria-label={t('structures.card.rigs')}>
-                    {detail.rigs.map((rig, index) => (
-                        <StructureRigChip rig={rig} security={detail.security} popover_id={`hero-rig-${index}`} show_label={true} />
-                    ))}
-                </ul>
-            }
-            {detail.is_structure && detail.fitting_scanned_at === null && <p class="[ structure-hero__full ]">{t('structures.fit.not_scanned')}</p>}
-        </header>
+    <PageLayout
+        layout="item"
+        title={page_title}
+        breadcrumbs={breadcrumbs}
+        breadcrumb_page_title={page_title}
+    >
+        {art && <img slot="media" class="[ structure-art ]" src={art} alt="" width="80" height="80" />}
 
         <SectionTabs aria_label={t('structures.tabs_label')} id_prefix="structure" tabs={tabs} hash_aliases={{ 'structure-taxes': 'overview' }}>
             <SectionTabPanel id="overview" id_prefix="structure" is_default={true}>
                 <Flexblock gap="var(--space-l)">
+                    <div class="[ structure-hero ]">
+                        <div class="[ structure-hero__line ]">
+                            <p class="[ structure-hero__sys ]">
+                                {detail.security !== null && <b style={`color: ${security_colour(detail.security)}`}>{security_label(detail.security)}</b>}
+                                <span>{detail.solar_system_name}</span>
+                                <span class="[ structure-hero__type ]">{detail.type_name}</span>
+                            </p>
+                            <StructureFlags flags={structure_flags(detail)} />
+                            <StylessButton type="button" class="[ structure-copyname ]"
+                                data-name={detail.name}
+                                x-data="{ copied: false }"
+                                x-on:click="navigator.clipboard.writeText($el.dataset.name).then(() => { copied = true; setTimeout(() => copied = false, 1500) })"
+                                aria-label={`${t('structures.card.copy')}: ${detail.name}`}>
+                                <span>{detail.name}</span>
+                                <kbd>
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" /><path d="M5 15V3h12" /></svg>
+                                    <span x-text={`copied ? '${t('structures.card.copied')}' : '${t('structures.card.copy_button')}'`}>{t('structures.card.copy_button')}</span>
+                                </kbd>
+                            </StylessButton>
+                        </div>
+                        {detail.rigs.length > 0 &&
+                            <ul class="[ structure-hero__rigs ]" aria-label={t('structures.card.rigs')}>
+                                {detail.rigs.map((rig, index) => (
+                                    <StructureRigChip rig={rig} security={detail.security} popover_id={`hero-rig-${index}`} show_label={true} />
+                                ))}
+                            </ul>
+                        }
+                        {detail.is_structure && detail.fitting_scanned_at === null && <p class="[ structure-hero__full ]">{t('structures.fit.not_scanned')}</p>}
+                    </div>
                     <div class="[ structure-stats ]">
                         <StatCard label={t('structures.stat.build_index')} value={percent(detail.manufacturing_index) ?? '—'} hint={paid(detail.manufacturing_index) ?? t('structures.stat.system_index')} />
                         <StatCard label={t('structures.stat.reactions_index')} value={percent(detail.reaction_index) ?? '—'} hint={paid(detail.reaction_index) ?? t('structures.stat.system_index')} />
@@ -279,56 +271,25 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 </SectionTabPanel>
             }
         </SectionTabs>
-    </Flexblock>
-</PageLanding>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">
+    .structure-art {
+        width: 3.5rem;
+        height: 3.5rem;
+        object-fit: cover;
+
+        @media (max-width: 48rem) {
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+    }
+
     .structure-hero {
-        position: relative;
-        isolation: isolate;
         display: flex;
         flex-direction: column;
-        justify-content: flex-end;
         gap: var(--space-s);
-        min-height: 24rem;
-        padding: var(--space-l) 0 var(--space-m);
-        overflow: hidden;
-
-        h1 {
-            max-width: 22ch;
-            font-size: var(--step-3);
-        }
-    }
-
-    .structure-hero__art {
-        position: absolute;
-        top: 0;
-        right: 0;
-        z-index: -1;
-        width: 62%;
-        height: 100%;
-        object-fit: cover;
-        mask-image: linear-gradient(90deg, transparent 0%, black 45%), linear-gradient(0deg, transparent 0%, black 30%);
-        mask-composite: intersect;
-    }
-
-    .structure-hero__kind {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-2xs);
-
-        > span {
-            padding: 0.3em 0.6em;
-            font-family: var(--heading-font);
-            font-size: var(--step--1);
-            letter-spacing: 0.08em;
-            line-height: 1;
-            text-transform: uppercase;
-            color: var(--highlight);
-            background-color: var(--border-color-hover);
-        }
     }
 
     .structure-hero__full {
