@@ -15,6 +15,7 @@ from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from app.celery import app
+from discord.forwarding import channel_switches
 from discord.forwarding.queue import (
     SCHEDULE,
     TIMERBOARD,
@@ -485,8 +486,18 @@ def refresh_campaign_boards() -> None:
     # pylint: disable-next=import-outside-toplevel
     from fleets.helpers import audience_rules
 
-    forwarding_rules.sync_all()
-    audience_rules.sync_all()
+    # Each on its own: the previous release's edits are copied only here,
+    # so one failing sync must not skip the others or the boards. A
+    # failure still reaches Sentry.
+    for sync in (
+        channel_switches.sync_all,
+        forwarding_rules.sync_all,
+        audience_rules.sync_all,
+    ):
+        try:
+            sync()
+        except Exception:  # pylint: disable=broad-exception-caught
+            logger.exception("Catch-up %s failed", sync.__module__)
     for event in BOARD_EVENTS.values():
         # One task per board: a busy one retries without stopping the rest.
         queue_boards(event)

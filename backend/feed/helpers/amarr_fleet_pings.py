@@ -7,7 +7,8 @@ from typing import Any
 from django.utils import timezone
 
 from discord.client import DiscordClient
-from discord.models import DiscordChannel
+from discord.forwarding.lookup import channel_ids_for
+from discord.forwarding.matching import Event
 from feed.constants import (
     AMARR_FLEET_PING_MAX_AGE_SECONDS,
     AMARR_FLEET_PING_SESSION_SECONDS,
@@ -45,12 +46,7 @@ ZKILL_CHARACTER_URL = "https://zkillboard.com/character/{character_id}/"
 
 
 def _amarr_fleet_ping_channel_ids() -> list[int]:
-    return list(
-        DiscordChannel.objects.filter(
-            receive_amarr_fleet_pings=True,
-            guild__is_active=True,
-        ).values_list("channel_id", flat=True)
-    )
+    return channel_ids_for(Event.AMARR_FLEET_PING)
 
 
 def _zkill_character_link(character_id: int, name: str) -> str:

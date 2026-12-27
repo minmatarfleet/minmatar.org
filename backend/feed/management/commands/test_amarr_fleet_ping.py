@@ -80,7 +80,7 @@ class Command(BaseCommand):
             self.stdout.write(
                 self.style.ERROR(
                     "Amarr fleet ping was not sent. Enable "
-                    "receive_amarr_fleet_pings on a Discord channel in admin, "
+                    "Amarr fleet pings on a Discord channel in admin, "
                     "and check bot permissions."
                 )
             )

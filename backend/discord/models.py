@@ -8,7 +8,12 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 from discord.client import DiscordClient
-from discord.forwarding.matching import Event, Owner, rule_problem
+from discord.forwarding.matching import (
+    SINGLE_CHANNEL_EVENTS,
+    Event,
+    Owner,
+    rule_problem,
+)
 
 # Create your models here.
 discord = DiscordClient()
@@ -452,6 +457,8 @@ class DiscordChannel(models.Model):
             "channel list (AFK, Leadership)."
         ),
     )
+    # The receive_* switches are copied into forwarding rules on save, which
+    # is what posting reads; they go once nothing edits them here (#3556).
     receive_capital_pings = models.BooleanField(
         default=False,
         help_text=(
@@ -598,7 +605,8 @@ class DiscordChannelForwardingRule(models.Model):
     last_error = models.CharField(max_length=255, blank=True, default="")
     paused_at = models.DateTimeField(null=True, blank=True)
     paused_reason = models.CharField(max_length=255, blank=True, default="")
-    # KEY_FIELDS in one string: MariaDB treats NULLs as distinct, so a
+    # KEY_FIELDS in one string (the event alone when only one channel may
+    # have it): MariaDB treats NULLs as distinct, so a
     # unique constraint over the columns wouldn't stop a duplicate. Only
     # save() and register() fill it: don't use bulk_create(), or update() on
     # one of KEY_FIELDS. A data migration computes it itself.
@@ -619,6 +627,8 @@ class DiscordChannelForwardingRule(models.Model):
         return f"{self.get_event_display()} to {self.channel}"
 
     def key(self) -> str:
+        if self.event in SINGLE_CHANNEL_EVENTS:
+            return str(self.event)
         return ":".join(str(getattr(self, name)) for name in self.KEY_FIELDS)
 
     def clean(self):
