@@ -4,6 +4,7 @@ Status: approved design, not built yet ([#3802](https://github.com/minmatarfleet
 the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number.
 
 The list's tabs, cards and Download were changed later: see [fittings-cards-and-tabs](../fittings-cards-and-tabs/README.md).
+The page and viewer for one fit were redesigned: see [fitting-detail-view](../fitting-detail-view/README.md).
 
 ## What changed between the first boards and the approved ones
 
