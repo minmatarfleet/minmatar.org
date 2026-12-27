@@ -11,7 +11,6 @@ from eveonline.helpers.corporations.applications import can_review_applications
 from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
     can_manage_corporation,
-    can_manage_corporation_projects,
     can_promote_corporation_trials,
     can_view_alt_links,
     can_view_corporation_members,
@@ -28,7 +27,6 @@ CORP_URL = f"{BASE}/corporations/{CORP_ID}"
 LEADER_CHECKS = (
     can_edit_corporation_settings,
     can_manage_corporation,
-    can_manage_corporation_projects,
     can_promote_corporation_trials,
     can_review_applications,
     can_view_alt_links,

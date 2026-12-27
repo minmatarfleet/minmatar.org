@@ -1,7 +1,7 @@
 // The corporation quiz (#3838): its questions, one corporation, and Apply.
 // Both corporations play EU hours: MegaCorp asks for nothing, and Cinder
 // Vanguard for 20M skill points. The browser's clock is EVE time, so evenings
-// are the EU's.
+// are the EU's; neither has enough kills to match on.
 
 import { assert, test } from '../harness.mjs'
 
@@ -9,6 +9,7 @@ const QUIZ = '/alliance/corporations/quiz/'
 const RESULT = `${QUIZ}result/`
 
 const button = (page, name) => page.getByRole('button', { name }).filter({ visible: true })
+const box = (page, name) => page.getByRole('checkbox', { name, exact: true })
 const link = (page, name) => page.getByRole('link', { name, exact: true }).filter({ visible: true })
 const heading = (page, name) => page.getByRole('heading', { name, exact: true }).filter({ visible: true })
 
@@ -21,7 +22,7 @@ async function no_sideways_scroll(page) {
 }
 
 for (const width of ['desktop', 'phone'])
-    test(`four taps end on a corporation to apply to (${width})`, async ({ visit, allow }) => {
+    test(`the questions end on a corporation to apply to (${width})`, async ({ visit, allow }) => {
         // Several pages load, so what every page fetches is fetched again.
         allow(/fetched \/partials\/\S+ \d times/)
         const { page } = await visit('anonymous', '/alliance/corporations/', { width, expect_status: 200 })
@@ -40,12 +41,17 @@ for (const width of ['desktop', 'phone'])
         await heading(page, 'What do you want to do?').waitFor()
         assert.equal(await button(page, 'Small gangs').getAttribute('aria-pressed'), 'true')
         await button(page, 'Small gangs').click()
-        await button(page, /^Evenings/).click()
+        assert.ok(await button(page, 'Next').isDisabled(), 'Next is on with nothing picked')
+        await box(page, 'Evenings, Weekdays').check()
+        await box(page, 'Mornings, Weekends').check()
+        await button(page, 'Next').click()
         await heading(page, 'How experienced are you?').waitFor()
         await page.goBack()
         await heading(page, 'When do you play?').waitFor()
-        assert.equal(await button(page, /^Evenings/).getAttribute('aria-pressed'), 'true')
-        await button(page, /^Evenings/).click()
+        assert.ok(await box(page, 'Evenings, Weekdays').isChecked())
+        assert.ok(await box(page, 'Mornings, Weekends').isChecked())
+        assert.ok(!await box(page, 'Evenings, Weekends').isChecked())
+        await button(page, 'Next').click()
         await button(page, 'New to PvP').click()
         await heading(page, 'What size of corporation?').waitFor()
         await no_sideways_scroll(page)
@@ -53,7 +59,7 @@ for (const width of ['desktop', 'phone'])
 
         await page.waitForURL(`**${RESULT}?**`)
         await heading(page, 'MegaCorp').waitFor()
-        await page.getByText('EU evenings').first().waitFor()
+        await page.getByText('When you play').first().waitFor()
         await page.getByText('Once you have 20M skill points').waitFor()
         await no_sideways_scroll(page)
 
@@ -66,7 +72,8 @@ test('a recruitment link follows the pilot to the application', async ({ visit, 
     const { page } = await visit('anonymous', '/go/apply/quiz/', { width: 'phone', expect_status: 200 })
     await page.waitForURL(`**${QUIZ}?via=apply`)
     await button(page, 'A bit of everything').click()
-    await button(page, /^Evenings/).click()
+    await box(page, 'Evenings, Weekdays').check()
+    await button(page, 'Next').click()
     await button(page, 'New to PvP').click()
     await button(page, 'Either is fine').click()
     await page.waitForURL(/result\/\?.*via=apply/)
@@ -82,7 +89,8 @@ test('only experienced pilots are asked about alts and capitals', async ({ visit
     allow(/fetched \/partials\/\S+ \d times/)
     const { page } = await visit('anonymous', QUIZ, { width: 'phone', expect_status: 200 })
     await button(page, 'A bit of everything').click()
-    await button(page, /^Evenings/).click()
+    await box(page, 'Evenings, Weekdays').check()
+    await button(page, 'Next').click()
     await button(page, 'Experienced').click()
     await heading(page, 'Any alts or capitals?').waitFor()
     await no_sideways_scroll(page)
@@ -105,6 +113,11 @@ test('only experienced pilots are asked about alts and capitals', async ({ visit
 test('a question can be skipped to only when those before it are answered', async ({ visit }) => {
     const { page } = await visit('anonymous', `${QUIZ}#size`, { expect_status: 200 })
     await heading(page, 'What do you want to do?').waitFor()
+})
+
+test('a result shared with one time still opens', async ({ visit }) => {
+    const { page } = await visit('anonymous', `${RESULT}?activity=everything&when=evenings&experience=new_to_pvp&size=either&offset=0`, { expect_status: 200 })
+    await heading(page, 'MegaCorp').waitFor()
 })
 
 test('a result without its answers starts the quiz', async ({ visit }) => {

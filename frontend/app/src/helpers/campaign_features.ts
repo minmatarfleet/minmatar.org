@@ -10,7 +10,6 @@ export const CAMPAIGN_FEATURES = [
     'fleets',
     'destruction',
     'pilots',
-    'projects',
 ] as const
 
 export type CampaignFeature = typeof CAMPAIGN_FEATURES[number]
@@ -25,7 +24,6 @@ export type CampaignTab =
     | 'battles'
     | 'activity'
     | 'pilots'
-    | 'projects'
     | 'discord'
     | 'roles'
     | 'settings'
@@ -57,7 +55,7 @@ export interface CampaignTabsOptions {
 /** Every tab in the order a campaign shows them. */
 const TAB_ORDER: CampaignTab[] = [
     'overview', 'structures', 'timers', 'systems', 'fleets', 'people', 'battles',
-    'activity', 'pilots', 'projects', 'roles', 'discord', 'settings',
+    'activity', 'pilots', 'roles', 'discord', 'settings',
 ]
 
 /** What everyone sees, signed out included: Overview, and Battles once the campaign has them. */
@@ -80,7 +78,6 @@ function member_tabs({ kind, features, has_systems, can_manage, before_start = f
         if (!(features.destruction && is_strategic)) tabs.push('activity')
         if (features.pilots) tabs.push('pilots')
     }
-    if (features.projects) tabs.push('projects')
     if (has_roles && !can_manage) tabs.push('roles')
     if (can_manage) tabs.push('settings')
     return tabs

@@ -75,9 +75,6 @@ from eveonline.endpoints.corporations.get_corporation_graduation import (
 from eveonline.endpoints.corporations.post_corporation_graduation_review import (
     router as post_corporation_graduation_review_router,
 )
-from eveonline.endpoints.corporations.get_corporation_projects import (
-    router as get_corporation_projects_router,
-)
 from eveonline.endpoints.corporations.get_corporation_info import (
     router as get_corporation_info_router,
 )
@@ -102,7 +99,6 @@ router.add_router("", get_corp_member_top_router)
 router.add_router("", get_corporation_admin_router)
 router.add_router("", get_corporation_applications_open_router)
 router.add_router("", get_managed_corp_ids_router)
-router.add_router("", get_corporation_projects_router)
 router.add_router("", get_corporation_graduation_router)
 router.add_router("", post_corporation_graduation_review_router)
 

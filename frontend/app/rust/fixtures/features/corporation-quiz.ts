@@ -1,4 +1,5 @@
-// The corporation quiz's results, as its approved design shows them (#3838).
+// The corporation quiz's results, as its approved design shows them (#3838, #4010).
+// The percentages when a pilot plays are made up.
 import type { QuizMatch } from '@dtypes/api.minmatar.org'
 import type { QuizAnswers } from '@helpers/corporations/quiz'
 
@@ -14,14 +15,16 @@ interface QuizResult {
 }
 
 export const quiz_fits: QuizResult = {
-    answers: { activity: 'small_gangs', when: 'evenings', experience: 'new_to_pvp', characters: null, size: 'small', offset: NEW_YORK },
+    answers: { activity: 'small_gangs', when: ['weekday_evenings', 'weekend_mornings'], experience: 'new_to_pvp', characters: null, size: 'small', offset: NEW_YORK },
     match: {
         fits: true,
         corporation: {
             ...SOLTECH,
             fits_activity: true,
             activity_measure: 51,
-            fits_region: true,
+            fits_when: true,
+            when_kills: 46,
+            region: 'US',
             region_pilots: 63,
             regions: ['US', 'EU'],
             fits_experience: true,
@@ -33,14 +36,14 @@ export const quiz_fits: QuizResult = {
             pilots: 108,
         },
         others: [
-            { corporation_id: 98766015, corporation_name: 'Solaris Expeditionary Corps', reason: 'also_fits', need: null, region_pilots: 23 },
-            { corporation_id: 98684728, corporation_name: 'The Dark Tribe', reason: 'need', need: { kind: 'kills', amount: null }, region_pilots: 15 },
+            { corporation_id: 98766015, corporation_name: 'Solaris Expeditionary Corps', reason: 'also_fits', need: null, when_kills: 44, region: 'US', region_pilots: 23 },
+            { corporation_id: 98684728, corporation_name: 'The Dark Tribe', reason: 'need', need: { kind: 'kills', amount: null }, when_kills: 40, region: 'US', region_pilots: 15 },
         ],
     },
 }
 
 export const quiz_academy: QuizResult = {
-    answers: { activity: 'big_fleets', when: 'evenings', experience: 'new_to_eve', characters: null, size: 'big', offset: BERLIN },
+    answers: { activity: 'big_fleets', when: ['weekday_evenings', 'weekend_mornings'], experience: 'new_to_eve', characters: null, size: 'big', offset: BERLIN },
     match: {
         fits: true,
         corporation: {
@@ -48,7 +51,9 @@ export const quiz_academy: QuizResult = {
             corporation_name: 'Minmatar Fleet Academy',
             fits_activity: true,
             activity_measure: 51,
-            fits_region: true,
+            fits_when: true,
+            when_kills: 38,
+            region: 'EU',
             region_pilots: 41,
             regions: ['EU', 'US', 'AU'],
             fits_experience: true,
@@ -60,21 +65,23 @@ export const quiz_academy: QuizResult = {
             pilots: 68,
         },
         others: [
-            { ...SOLTECH, reason: 'after_academy', need: null, region_pilots: 60 },
-            { ...RATTINI, reason: 'need', need: { kind: 'skill_points', amount: 50_000_000 }, region_pilots: 128 },
+            { ...SOLTECH, reason: 'after_academy', need: null, when_kills: 41, region: 'EU', region_pilots: 60 },
+            { ...RATTINI, reason: 'need', need: { kind: 'skill_points', amount: 50_000_000 }, when_kills: 44, region: 'EU', region_pilots: 128 },
         ],
     },
 }
 
 export const quiz_experienced: QuizResult = {
-    answers: { activity: 'big_fleets', when: 'evenings', experience: 'experienced', characters: 'capital_alts', size: 'big', offset: BERLIN },
+    answers: { activity: 'big_fleets', when: ['weekday_evenings', 'weekend_mornings'], experience: 'experienced', characters: 'capital_alts', size: 'big', offset: BERLIN },
     match: {
         fits: true,
         corporation: {
             ...RATTINI,
             fits_activity: true,
             activity_measure: 35,
-            fits_region: true,
+            fits_when: true,
+            when_kills: 44,
+            region: 'EU',
             region_pilots: 128,
             regions: ['EU', 'US', 'AU'],
             fits_experience: true,
@@ -86,13 +93,13 @@ export const quiz_experienced: QuizResult = {
             pilots: 161,
         },
         others: [
-            { ...SOLTECH, reason: 'region', need: null, region_pilots: 60 },
+            { ...SOLTECH, reason: 'when', need: null, when_kills: null, region: 'EU', region_pilots: 60 },
         ],
     },
 }
 
 export const quiz_mining: QuizResult = {
-    answers: { activity: 'mining', when: 'evenings', experience: 'experienced', characters: 'main', size: 'either', offset: SYDNEY },
+    answers: { activity: 'mining', when: ['weekday_evenings', 'weekend_mornings'], experience: 'experienced', characters: 'main', size: 'either', offset: SYDNEY },
     match: {
         fits: false,
         corporation: {
@@ -100,7 +107,9 @@ export const quiz_mining: QuizResult = {
             corporation_name: 'Minmatar Extraction Company',
             fits_activity: true,
             activity_measure: 32,
-            fits_region: false,
+            fits_when: false,
+            when_kills: null,
+            region: null,
             region_pilots: 0,
             regions: ['EU', 'US'],
             fits_experience: true,
@@ -111,12 +120,12 @@ export const quiz_mining: QuizResult = {
             fits_size: true,
             pilots: 47,
         },
-        others: [{ ...RATTINI, reason: 'region', need: null, region_pilots: 23 }],
+        others: [{ ...RATTINI, reason: 'when', need: null, when_kills: 39, region: 'AU', region_pilots: 23 }],
     },
 }
 
 export const quiz_no_stats: QuizResult = {
-    answers: { activity: 'small_gangs', when: 'late_nights', experience: 'new_to_pvp', characters: null, size: 'small', offset: BERLIN },
+    answers: { activity: 'small_gangs', when: ['weekday_late_nights'], experience: 'new_to_pvp', characters: null, size: 'small', offset: BERLIN },
     match: {
         fits: false,
         corporation: {
@@ -124,7 +133,9 @@ export const quiz_no_stats: QuizResult = {
             corporation_name: 'Cinder Vanguard',
             fits_activity: false,
             activity_measure: 0,
-            fits_region: true,
+            fits_when: true,
+            when_kills: null,
+            region: 'US',
             region_pilots: 0,
             regions: ['US'],
             fits_experience: false,

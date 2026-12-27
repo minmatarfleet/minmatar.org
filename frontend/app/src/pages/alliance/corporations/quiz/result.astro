@@ -5,7 +5,7 @@ const { t, translatePath, lang } = i18n(Astro.url)
 
 import type { QuizMatch } from '@dtypes/api.minmatar.org'
 import { get_quiz_match, record_quiz_result } from '@helpers/api.minmatar.org/recruitment'
-import { link_code, QUIZ_PATH, quiz_answers, quiz_region, with_link_code } from '@helpers/corporations/quiz'
+import { link_code, QUIZ_PATH, quiz_answers, with_link_code } from '@helpers/corporations/quiz'
 
 import Viewport from '@layouts/Viewport.astro'
 import PageLanding from '@components/page/PageLanding.astro'
@@ -17,20 +17,17 @@ const via = link_code(Astro.url.searchParams)
 const answers = quiz_answers(Astro.url.searchParams)
 if (!answers) return Astro.redirect(with_link_code(translatePath(QUIZ_PATH), via))
 
-const { activity, when, experience, characters, size, offset } = answers
-const region = quiz_region(when, offset)
-
 let match: QuizMatch | null = null
 let failed: Error | null = null
 try {
-    match = await get_quiz_match({ activity, region, experience, characters, size })
+    match = await get_quiz_match(answers)
 } catch (error) {
     failed = error
 }
 
 if (match)
     await record_quiz_result({
-        activity, when, region, experience, characters, size,
+        ...answers,
         corporation_id: match.corporation.corporation_id,
         code: via,
         client_ip: (Astro.locals as any)?.clientIP ?? '',

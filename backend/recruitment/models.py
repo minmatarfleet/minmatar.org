@@ -2,7 +2,6 @@ from django.conf import settings
 from django.db import models
 
 from recruitment import quiz
-from timezones.brackets import REGIONS
 
 
 class ForumRecruitmentPost(models.Model):
@@ -148,13 +147,6 @@ class QuizResult(models.Model):
         (quiz.MINING, "Mining"),
         (quiz.EVERYTHING, "A bit of everything"),
     ]
-    WHEN_CHOICES = [
-        ("daytime", "Daytime"),
-        ("evenings", "Evenings"),
-        ("late_nights", "Late nights"),
-        ("weekends", "Weekends"),
-    ]
-    REGION_CHOICES = [(region, region) for region in REGIONS]
     EXPERIENCE_CHOICES = [
         (quiz.NEW_TO_EVE, "New to EVE"),
         (quiz.NEW_TO_PVP, "New to PvP"),
@@ -188,8 +180,21 @@ class QuizResult(models.Model):
         help_text="The corporation it matched them with.",
     )
     activity = models.CharField(max_length=16, choices=ACTIVITY_CHOICES)
-    when = models.CharField(max_length=16, choices=WHEN_CHOICES)
-    region = models.CharField(max_length=2, choices=REGION_CHOICES)
+    when = models.CharField(
+        max_length=200,
+        help_text=(
+            "Every time they picked, on their own clock, with commas between: "
+            "weekday_evenings,weekend_mornings. Older results "
+            "hold one of daytime, evenings, late_nights and weekends."
+        ),
+    )
+    region = models.CharField(
+        max_length=16,
+        help_text=(
+            "The regions whose evening is closest to those times, with commas "
+            "between."
+        ),
+    )
     experience = models.CharField(max_length=16, choices=EXPERIENCE_CHOICES)
     size = models.CharField(max_length=16, choices=SIZE_CHOICES)
     characters = models.CharField(

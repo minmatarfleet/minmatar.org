@@ -6,7 +6,7 @@ from typing import List
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
-from ninja import Router
+from ninja import Query, Router
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -36,13 +36,9 @@ from recruitment.schemas import (
     NamedLink,
     NamedLinkRename,
     NamedLinkRequest,
-    QuizActivity,
-    QuizCharacters,
-    QuizExperience,
+    QuizAnswers,
     QuizMatch,
-    QuizRegion,
     QuizResultRequest,
-    QuizSize,
     ScoutClickRequest,
     ScoutOutreachRequest,
     ScoutOutreachResponse,
@@ -288,15 +284,15 @@ def post_scout_click(request, payload: ScoutClickRequest):
     summary="The corporation that fits the answers best, a line for each "
     "answer, and up to two others (public)",
 )
-def get_quiz_match(
-    request,
-    activity: QuizActivity,
-    region: QuizRegion,
-    experience: QuizExperience,
-    size: QuizSize,
-    characters: QuizCharacters | None = None,
-):
-    answers = Answers(activity, region, experience, size, characters)
+def get_quiz_match(request, query: Query[QuizAnswers]):
+    answers = Answers(
+        activity=query.activity,
+        when=tuple(query.when),
+        experience=query.experience,
+        size=query.size,
+        characters=query.characters,
+        offset=query.offset,
+    )
     result = match(quiz_candidates(), answers)
     if result is None:
         return 404, ErrorResponse(detail="No corporation is recruiting")
@@ -314,11 +310,11 @@ def post_quiz_result(request, payload: QuizResultRequest):
         return 403, ErrorResponse(detail="Not permitted")
     record_quiz_result(
         answers={
-            **payload.dict(
-                include={"activity", "when", "region", "experience", "size"}
-            ),
+            **payload.dict(include={"activity", "experience", "size"}),
             "characters": payload.characters or "",
         },
+        when=payload.when,
+        offset=payload.offset,
         corporation_id=payload.corporation_id,
         code=payload.code,
         client_ip=payload.client_ip,

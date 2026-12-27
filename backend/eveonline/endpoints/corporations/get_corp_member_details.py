@@ -17,10 +17,8 @@ from eveonline.endpoints.corporations.schemas import (
 from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
     can_view_academy_graduation,
-    can_manage_corporation_projects,
     can_promote_corporation_trials,
     can_view_corporation_members,
-    can_view_corporation_projects,
     can_view_member_characters,
     can_view_member_economics,
 )
@@ -82,12 +80,6 @@ def get_corp_member_access(request, corporation_id: int):
             request.user, corporation
         ),
         "can_edit_settings": can_edit_corporation_settings(
-            request.user, corporation
-        ),
-        "can_view_projects": can_view_corporation_projects(
-            request.user, corporation
-        ),
-        "can_manage_projects": can_manage_corporation_projects(
             request.user, corporation
         ),
         "can_view_departures": bool(

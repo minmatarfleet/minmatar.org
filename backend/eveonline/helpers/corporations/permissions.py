@@ -150,33 +150,6 @@ def can_view_member_economics(user: User, corporation: EveCorporation) -> bool:
     return user_is_director(user, corporation)
 
 
-def can_manage_corporation_projects(
-    user: User, corporation: EveCorporation
-) -> bool:
-    """CEO, directors and superusers put the corporation's projects toward
-    campaigns."""
-    if user is None or not getattr(user, "is_authenticated", False):
-        return False
-    if user.is_superuser:
-        return True
-    return user_is_ceo(user, corporation) or user_is_director(
-        user, corporation
-    )
-
-
-def can_view_corporation_projects(
-    user: User, corporation: EveCorporation
-) -> bool:
-    """Projects tab: corp leadership, People and Tech teams, superusers."""
-    if can_manage_corporation(user, corporation):
-        return True
-    return bool(
-        user is not None
-        and getattr(user, "is_authenticated", False)
-        and user.is_superuser
-    )
-
-
 def can_edit_corporation_settings(
     user: User, corporation: EveCorporation
 ) -> bool:
