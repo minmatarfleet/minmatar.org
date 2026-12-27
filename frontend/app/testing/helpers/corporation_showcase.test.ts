@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { corporation_logo_items, showcase_corporations, slide_text } from '@helpers/corporations/showcase'
+import { SLIDE_TEXT_MAX, corporation_logo_items, name_line_length, showcase_corporations, slide_text } from '@helpers/corporations/showcase'
 
 const corporation = (corporation_id: number, corporation_name: string, prime_timezones?: string[]) =>
     ({ corporation_id, corporation_name, prime_timezones })
@@ -45,5 +45,36 @@ describe('corporations showcase', () => {
         expect(slide_text({ introduction: ' ', biography: 'Bio' })).toBe('Bio')
         expect(slide_text({ introduction: '', biography: 'x'.repeat(401) })).toBe('')
         expect(slide_text({} as any)).toBe('')
+    })
+
+    const headline = (introduction: string) => slide_text({ introduction, biography: '' })
+
+    it('keeps a headline that fits as it is, line breaks and all', () => {
+        const text = 'Live fast!\r\n\r\nJoin us if you dare'
+        expect(headline(text)).toBe(text)
+        expect(headline('x'.repeat(SLIDE_TEXT_MAX))).toBe('x'.repeat(SLIDE_TEXT_MAX))
+    })
+
+    it('cuts a long one after the last whole sentence that fits, without an ellipsis', () => {
+        const first = 'The Dark Tribe is slightly less grim than the name suggests... TDT is a tight core of pilots.'
+        expect(headline(`${first} ${'We are skirmish focused, '.repeat(6)}and proud.`)).toBe(first)
+        expect(headline(`One.\r\n\r\nTwo. L${'ong '.repeat(50)}`)).toBe('One.\r\n\r\nTwo.')
+    })
+
+    it('cuts a short biography too', () => {
+        expect(slide_text({ introduction: '', biography: `We teach. W${'ord '.repeat(50)}end.` })).toBe('We teach.')
+    })
+
+    it('ends on a whole word and an ellipsis when the first sentence is too long', () => {
+        const text = headline(`${'word, '.repeat(50)}end.`)
+        expect(text).toMatch(/word…$/)
+        expect(text.length).toBeLessThanOrEqual(SLIDE_TEXT_MAX)
+        expect(headline('x'.repeat(200))).toBe(`${'x'.repeat(SLIDE_TEXT_MAX - 1)}…`)
+    })
+
+    it('counts the longer line of a name on two lines', () => {
+        expect(name_line_length('Minmatar Extraction Company')).toBe('Extraction Company'.length)
+        expect(name_line_length('Every Little Helps.')).toBe('Every Little'.length)
+        expect(name_line_length('Redux.')).toBe('Redux.'.length)
     })
 })
