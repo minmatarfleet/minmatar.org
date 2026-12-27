@@ -4,7 +4,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 /**
  * FittingView's body: one opened fit (FittingDetails), with the header's
- * picture, line, Copy and Share out of band. Asked for by a FittingViewLink as
+ * picture, line, Copy, Share and the full page icon out of band. Asked for by a FittingViewLink as
  * `?fitting_id=<id>&view=fitting|skills`; `view` picks the open tab. Opened
  * from a doctrine (`&doctrine_id=<id>`), it says when the pilot's ship isn't
  * where the doctrine is flown. Public, like the fitting pages.
@@ -91,6 +91,7 @@ import FittingDetails from '@components/blocks/FittingDetails.astro'
 import FittingShareButton from '@components/blocks/FittingShareButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
 ---
 
 <div class="[ fitting-view-content ]" data-view={view}>
@@ -107,6 +108,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         <div id="fitting-view-actions" class="[ fitting-view__actions ]" data-fitting-view-part hx-swap-oob="true">
             <FittingCopy place="header" eft={fitting.eft_format} check={check} />
             <FittingShareButton fitting_id={fitting_id} fitting_name={fitting.name} />
+            <a class="[ fitting-view__open ]" href={page_url} aria-label={t('content_viewer.open_page')} title={t('content_viewer.open_page')}><ExternalPageIcon /></a>
         </div>
 
         <div class="[ fitting-view-content__hero ]" aria-hidden="true">

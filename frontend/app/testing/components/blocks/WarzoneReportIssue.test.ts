@@ -136,3 +136,22 @@ test('group rows show the character count on the faction line', async () => {
     expect(faction_line).toMatch(new RegExp(`>${first.faction}</span>\\s*<span class="\\[ wz-group-pilots \\]"[^>]*>· ${first.pilots.toLocaleString('en-US')} characters</span>`))
     expect(row).not.toContain(' pilots</small>')
 })
+
+test('the phone overview opens with the month in one line, and a story only when there was one', async () => {
+    const container = await AstroContainer.create()
+    const overview = async (slug: string) => {
+        const issue = get_issue(slug)!
+        const html = await container.renderToString(WarzoneReportIssue, { props: { issue } })
+        const doc = new DOMParser().parseFromString(html, 'text/html')
+        return { issue, panel: doc.querySelector('.phone-report [role="tabpanel"]')! }
+    }
+
+    const amarr = await overview('yc128-11')
+    expect(amarr.panel.textContent).toContain(amarr.issue.who_won)
+    expect(amarr.panel.querySelector('[data-section="focus"]')).not.toBeNull()
+
+    const caldari = await overview('gallente-caldari-yc128-11')
+    expect(caldari.issue.focus).toBeFalsy()
+    expect(caldari.panel.textContent).toContain(caldari.issue.who_won)
+    expect(caldari.panel.querySelector('[data-section="focus"]')).toBeNull()
+})

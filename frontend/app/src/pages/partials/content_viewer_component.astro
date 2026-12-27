@@ -45,6 +45,11 @@ const BODIES: Record<ViewerSource, AstroComponentFactory> = {
     story: RatChronicle,
 }
 
+// The reports' phone tabs keep out of the address here.
+function body_props(source: ViewerSource, props: Record<string, any>): Record<string, any> {
+    return source === 'warzone' || source === 'market' ? { ...props, in_viewer: true } : props
+}
+
 const params = Astro.url.searchParams
 
 function requested_target(): ViewerTarget | null {
@@ -87,7 +92,7 @@ const self_url = `${translatePath('/partials/content_viewer_component/')}${Astro
         <EmptyState title={t('content_viewer.not_found')} hint={t('content_viewer.not_found_hint')} />
     }
 
-    {resolved && Body && <Body {...resolved.props} />}
+    {resolved && Body && <Body {...body_props(resolved.source, resolved.props)} />}
 </div>
 
 <style lang="scss">

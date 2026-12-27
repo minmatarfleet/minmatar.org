@@ -1141,18 +1141,6 @@
         ]
     },
     {
-        "slug": "industry.orders.summary",
-        "path": "/industry/orders/summary/",
-        "publish": true,
-        "description": "page_finder.orders.summary.description",
-        "keywords": [
-            "orders",
-            "manufacturing",
-            "profit",
-            "summary"
-        ]
-    },
-    {
         "slug": "industry.blueprints",
         "path": "/industry/blueprints/",
         "publish": true,

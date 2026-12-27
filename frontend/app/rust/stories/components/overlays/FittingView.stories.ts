@@ -20,8 +20,8 @@ export default {
             description: {
                 component: [
                     'Shows a fitting, or its skill plan, without leaving the page. Put one `FittingView` on a page and open it with a `FittingViewLink` (a Fleet Roles ship card\'s "View fitting" and "View skill plan"): a plain click opens the dialog and htmx loads `/partials/fitting_view_component` into it; a ctrl/cmd/middle click still opens the fitting page.',
-                    'The body is a `FittingDetails`: Fitting and Skill plan, and beside them whether it fits, where to buy it and who flies it. The partial fills the header\'s picture, line, Copy and Share out of band; closing empties them.',
-                    'Built like the `ContentViewer`: a native `<dialog>` (top layer, focus trap, Escape) that is a tall drawer from the bottom edge at 60rem and below, with the title, Share and the X on top. Opening adds a `#fitting` history entry, so Back closes it instead of leaving the page; closing empties the body.',
+                    'The body is a `FittingDetails`: Fitting and Skill plan, and beside them whether it fits, where to buy it and who flies it. The partial fills the header\'s picture, line, Copy, Share and the full page icon out of band; closing empties them.',
+                    'Built like the `ContentViewer`: a native `<dialog>` (top layer, focus trap, Escape) that is a tall drawer from the bottom edge at 60rem and below, with the title, Share, the full page icon and the X on top. Opening adds a `#fitting` history entry, so Back closes it instead of leaving the page; closing empties the body.',
                 ].join('\n\n'),
             },
         },

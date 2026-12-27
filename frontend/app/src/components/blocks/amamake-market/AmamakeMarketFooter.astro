@@ -159,19 +159,6 @@ const series_solo = !older && !newer
         color: var(--highlight);
     }
 
-    @media (max-width: 45rem) {
-        .mk-more {
-            flex-direction: column;
-        }
-
-        .mk-more__link,
-        .mk-more__link--next,
-        .mk-more__link--all {
-            text-align: left;
-            align-items: flex-start;
-        }
-    }
-
     .mk-method {
         margin: 0;
         display: flex;
@@ -202,11 +189,6 @@ const series_solo = !older && !newer
             font-size: var(--step--1);
             color: var(--faded);
             line-height: 1.6;
-        }
-
-        @media screen and (max-width: 640px) {
-            grid-template-columns: 1fr;
-            gap: var(--space-3xs);
         }
     }
 </style>
