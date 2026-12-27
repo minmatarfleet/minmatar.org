@@ -33,10 +33,10 @@ const plan_url = (item: BuildItem, index: number) =>
 import ActionMenu from '@components/blocks/ActionMenu.astro'
 import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
 import Button from '@components/blocks/Button.astro'
-import PageActions from '@components/page/PageActions.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
 ---
 
-<PageActions>
+<FlexInline gap="var(--space-2xs)" class="[ build-actions ]">
     {signed_in ?
         <Button
             type="button"
@@ -61,4 +61,4 @@ import PageActions from '@components/page/PageActions.astro'
         </ActionMenu>
     }
     {cut && <Button size="sm" variant="primary" href={build_page_url(translatePath, cut)}>{t('industry.planner.cut_to_month')}</Button>}
-</PageActions>
+</FlexInline>

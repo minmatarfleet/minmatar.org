@@ -87,10 +87,9 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
         gap: var(--space-xs) var(--space-s);
         width: 100%;
 
-        :global(.page-actions) {
+        :global(.build-actions) {
             grid-area: plan;
         }
-
     }
 
     .build-header__totals {
@@ -134,6 +133,10 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
     }
 
     @media (max-width: 48rem) {
+        .build-header--list {
+            grid-template-areas: 'items items' 'totals totals' 'plan plan' 'sell sell';
+        }
+
         .build-header__totals > :global(*) {
             width: 100%;
         }
