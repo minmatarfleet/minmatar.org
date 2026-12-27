@@ -413,6 +413,7 @@
         "slug": "corporations.associates.bring",
         "share": false,
         "path": "/alliance/corporations/associates/bring/",
+        "sitemap": false,
         "description": "page_finder.corporations.associates.bring.description",
         "publish": true
     },
@@ -759,6 +760,7 @@
     {
         "slug": "structures",
         "path": "/structures/",
+        "sitemap": false,
         "publish": true,
         "description": "page_finder.structures.description",
         "keywords": ["structures", "stations", "locations", "staging", "clones", "rigs", "freight"]
@@ -1078,6 +1080,7 @@
     {
         "slug": "fitting_sourcing",
         "path": "/market/fitting_orders/sourcing/",
+        "sitemap": false,
         "publish": true,
         "description": "page_finder.fitting_sourcing.description",
         "keywords": [

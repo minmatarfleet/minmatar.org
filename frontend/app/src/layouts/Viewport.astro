@@ -34,6 +34,7 @@ import Neocom from '@components/blocks/Neocom.astro';
 import PhoneMenu from '@components/blocks/PhoneMenu.astro';
 import CharacterFinder from '@components/blocks/CharacterFinder.astro';
 
+import ShareTags from '@components/partials/ShareTags.astro';
 import SkipToContent from '@components/blocks/SkipToContent.astro';
 import HeadScripts from '@components/partials/HeadScripts.astro';
 import Analytics from '@components/partials/Analytics.astro';
@@ -64,11 +65,17 @@ import {
 } from '@components/partials/AlpineScripts.astro';
 
 import type { ViewportComponents } from '@dtypes/layout_components'
-import { get_site_origin, normalize_pathname, site_title } from '@helpers/seo'
+import { get_site_origin, normalize_pathname } from '@helpers/seo'
+import { share_tags } from '@helpers/link_preview'
 
 interface Props {
 	title: 					string;
+	/** The page's own picture for shared links. Most pages need none: see docs/link-previews.md. */
 	meta_image?: 			string;
+	/** The title of a shared link, when it isn't the page's title (which is Google's). */
+	share_title?: 			string;
+	/** The page a shared link stands for, when it isn't this one (the sign-in screen). */
+	share_path?: 			string | null;
 	meta_description?: 		string;
 	canonical_url?:			string;
 	og_type?:               string;
@@ -80,11 +87,12 @@ interface Props {
 }
 
 const site_origin = get_site_origin(Astro.url.origin)
-const default_meta_image = `${site_origin}/images/fleet-logo.png`
 
 const {
 	title,
-	meta_image = default_meta_image,
+	meta_image,
+	share_title,
+	share_path,
 	meta_description = t('generic.meta_description'),
 	canonical_url,
 	og_type = 'website',
@@ -96,7 +104,15 @@ const {
 
 // /market/freight/calculator and /market/freight/calculator/ both render: they name one canonical URL.
 const resolved_canonical_url = canonical_url ?? new URL(normalize_pathname(Astro.url.pathname), site_origin).href
-const use_large_image_card = meta_image !== default_meta_image
+const share = share_tags({
+	// The 404 page keeps the address that was asked for, which isn't a page.
+	path: (Astro.response.status ?? 200) < 400 ? share_path ?? Astro.url.pathname : null,
+	title,
+	description: meta_description,
+	meta_image,
+	share_title,
+	origin: site_origin,
+}, t)
 
 components.modal = components.modal ?? true
 // Every hx-* action that can't be undone asks through it (DestructiveConfirm, #3226), so every page has one.
@@ -122,25 +138,15 @@ import PageBar from '@components/page/PageBar.astro';
 >
 	<head>
 		<meta charset="UTF-8" />
-		{meta_description && <meta name="description" content={meta_description} />}
 		{robots && <meta name="robots" content={robots} />}
 		<meta name="viewport" content="width=device-width" />
 		<link rel="icon" type="image/svg+xml" href="/images/fleet-logo.png" />
 		<meta name="generator" content={Astro.generator} />
-		<title>{site_title(title, t('index.page_title'))}</title>
+		<title>{share.document_title}</title>
 		<ClientRouter />
 
 		<link rel="canonical" href={resolved_canonical_url} />
-		<meta property="og:title" content={title}>
-		{meta_description && <meta property="og:description" content={meta_description} />}
-		<meta property="og:image" content={meta_image}>
-		<meta property="og:type" content={og_type}>
-		<meta property="og:url" content={resolved_canonical_url}>
-		<meta property="og:site_name" content={t('index.page_title')}>
-		<meta name="twitter:title" content={title}>
-		{meta_description && <meta name="twitter:description" content={meta_description} />}
-		<meta name="twitter:image" content={meta_image}>
-		{use_large_image_card && <meta name="twitter:card" content="summary_large_image" />}
+		<ShareTags share={share} url={resolved_canonical_url} og_type={og_type} />
 		<link rel="preload" href="/fonts/norwester-webfont.woff2" as="font" type="font/woff" crossorigin>
 
 		<HeadScripts />

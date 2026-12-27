@@ -8699,6 +8699,19 @@
         "title": "CampaignActivePilotsSidesOut",
         "type": "object"
       },
+      "CampaignAddress": {
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "title": "CampaignAddress",
+        "type": "object"
+      },
       "CampaignAreaCreateRequest": {
         "properties": {
           "constellation_id": {
@@ -93304,6 +93317,33 @@
           }
         ],
         "summary": "List Choices",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/disclosed": {
+      "get": {
+        "description": "Where the campaigns anyone may open are, newest first, for the\nwebsite's sitemap. Drafts and undisclosed campaigns are never here.",
+        "operationId": "campaigns_endpoints_public_list_disclosed_campaigns",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignAddress"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "List Disclosed Campaigns",
         "tags": [
           "Campaigns"
         ]

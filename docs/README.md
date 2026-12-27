@@ -22,6 +22,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | Document | Status | About |
 | --- | --- | --- |
 | [frontend-design.md](frontend-design.md) | current | Frontend source of truth: htmx/Alpine split, tokens, compositions, components |
+| [link-previews.md](link-previews.md) | current | What a shared link shows in Discord, Reddit and Google, how its picture is made, and what the sitemap lists |
 | [design/design-process-learnings.md](design/design-process-learnings.md) | current | The checklist to run before sharing a design, and lessons from design reviews: running a round, answers over tools, layout, content, colour, messages to pilots, and flows between a pilot and the alliance |
 | [design/fittings-page/README.md](design/fittings-page/README.md) | current | The approved fittings page, not built yet (#3802): what changed while designing it, structure, phone layout, style and what it builds on |
 | [design/learning-center/README.md](design/learning-center/README.md) | current | The Learning Center design (#3804): what it changed, the structure and sizes, and what it builds on |
@@ -59,7 +60,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [design/our-values/README.md](design/our-values/README.md) | current | The approved Our values page, not built yet (#4029): seven cards with a Sneak each, the exact words, sizes, the rules for drawing Sneak, and new pictures for two Alliance cards |
 | [design/past-fleets/README.md](design/past-fleets/README.md) | current | The approved Fleet history list, not built yet (#4017): mining fleets show what they mined, other fleets ISK destroyed and lost: what went where, sizes, phone layout and what it builds on |
 | [design/our-story/README.md](design/our-story/README.md) | current | The approved Our story front page and chapters, not built yet (#4024): a cover for every chapter, and chapters that start with the story: what changed while designing it, structure, phone layout, style and what it builds on |
-| [design/link-previews/README.md](design/link-previews/README.md) | current | The approved link previews for Discord, Reddit and Google, not built yet (#4025): one picture template, corporation pictures made from their slides, the words and art for 20 pages, sitemap gaps: what changed while designing it, sizes and what it builds on |
+| [design/link-previews/README.md](design/link-previews/README.md) | current | The approved link previews for Discord, Reddit and Google (#4025), built as described in [link-previews.md](link-previews.md): one picture template, corporation pictures made from their slides, the words and art for 20 pages, sitemap gaps: what changed while designing it, sizes and what it builds on |
 | [frontend-sde.md](frontend-sde.md) | current | The frontend's local SDE SQLite snapshot: where it lives, the pinned build, upgrading it |
 | [architecture/patterns.md](architecture/patterns.md) | current | The patterns to reuse (tasks, queues, caching, ESI, Discord, auth, htmx, Rust) and how a new one is justified |
 | [architecture/settings-changes.md](architecture/settings-changes.md) | current | Admin › Changes: how a settings save records its old and new values, who sees which change, what Undo does and refuses, and how to add a setting |

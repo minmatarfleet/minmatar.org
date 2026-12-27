@@ -193,6 +193,15 @@ def list_campaigns(request, status: str = ""):
     ]
 
 
+@router.get("/disclosed", response={200: list[schemas.CampaignAddress]})
+def list_disclosed_campaigns(request):
+    """Where the campaigns anyone may open are, newest first, for the
+    website's sitemap. Drafts and undisclosed campaigns are never here."""
+    return Campaign.objects.filter(undisclosed=False).exclude(
+        status=CampaignStatus.DRAFT
+    ).order_by("-start_at")
+
+
 @router.get(
     "/entities",
     response={

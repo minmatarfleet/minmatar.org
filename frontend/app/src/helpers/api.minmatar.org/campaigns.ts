@@ -3,6 +3,7 @@ import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, Ca
     CampaignContent,
 } from '@dtypes/api.minmatar.org'
 import type {
+    CampaignAddress,
     CampaignListItem,
     CampaignDetail,
     CampaignWeek,
@@ -38,6 +39,13 @@ export async function get_campaigns(access_token:string | false = false, status:
 
     return await api_request<CampaignListItem[]>(`${API_ENDPOINT}${params}`, {
         token: access_token,
+        error: 'Error fetching campaigns',
+    })
+}
+
+/** Where the campaigns anyone may open are. */
+export async function get_disclosed_campaigns() {
+    return await api_request<CampaignAddress[]>(`${API_ENDPOINT}/disclosed`, {
         error: 'Error fetching campaigns',
     })
 }

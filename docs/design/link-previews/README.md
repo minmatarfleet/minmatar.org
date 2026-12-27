@@ -1,6 +1,6 @@
 # Link previews: what a shared link shows
 
-Status: approved design, to build in [#4025](https://github.com/minmatarfleet/minmatar.org/issues/4025). The screens are the images in this folder.
+Status: built in [#4025](https://github.com/minmatarfleet/minmatar.org/issues/4025); how it works is in [link-previews.md](../../link-previews.md). The screens are the images in this folder.
 Sizes are in pixels on a 1200 by 630 picture.
 
 ## What changed between the first boards and the approved ones
@@ -73,7 +73,7 @@ CCP's [developer license](https://developers.eveonline.com/license-agreement) (7
 names without written consent, and it would sit beside ours. The rest of CCP's rules are in
 [ccp-third-party-guidelines.md](../../desktop/ccp-third-party-guidelines.md).
 
-## What it builds on, and what is missing
+## What it built on, and what was missing
 
 - `src/layouts/Viewport.astro` writes the tags, and only uses the large picture when a page passes `meta_image`. `GuestsViewport.astro` has its own
   copy, with no large picture and no site name.

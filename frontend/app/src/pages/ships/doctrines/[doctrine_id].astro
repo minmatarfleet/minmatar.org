@@ -7,6 +7,7 @@ import { can_edit_doctrines } from '@helpers/doctrine_editor'
 import { fetch_doctrine_page, fetch_doctrine_switcher } from '@helpers/fetching/doctrine_pages'
 import { get_gates } from '@helpers/gates'
 import { get_request_user } from '@helpers/request_user'
+import { doctrine_share } from '@helpers/item_share'
 import { doctrine_path } from '@helpers/ship_paths'
 
 const { auth_token } = get_request_user(Astro)
@@ -47,12 +48,14 @@ import DoctrineDetails from '@components/blocks/DoctrineDetails.astro';
 import DoctrineSwitcher from '@components/blocks/DoctrineSwitcher.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 
-const page_title = doctrine ? `${doctrine.name} ${t('doctrine')}` : t('doctrine');
+const page_title = t('doctrine');
+const share = doctrine ? doctrine_share(doctrine, t) : null
 ---
 
 <Viewport
-    title={page_title}
-    meta_description={doctrine?.description}
+    title={share?.document_title ?? page_title}
+    meta_description={share?.description}
+    share_title={share?.title}
     deployment_update={false}
 >
     <PageDefault

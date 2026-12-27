@@ -7,8 +7,6 @@ import { HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers
 import { get_request_user } from '@helpers/request_user'
 
 import { get_gates, can } from '@helpers/gates'
-import { get_site_origin } from '@helpers/seo'
-import { strip_markdown } from '@helpers/string'
 import type {
     CampaignDetail,
     CampaignWeek,
@@ -29,6 +27,8 @@ import {
     get_campaign_sites,
     get_campaign_roster,
 } from '@helpers/api.minmatar.org/campaigns'
+import { get_site_origin } from '@helpers/seo'
+import { campaign_share } from '@helpers/item_share'
 import { ACTIVITY_PAGE_SIZE, paginate } from '@helpers/fetching/campaigns'
 
 import Viewport from '@layouts/Viewport.astro'
@@ -120,8 +120,8 @@ const CAMPAIGN_DETAIL_PARTIAL_URL = translatePath(`/partials/campaign_detail_com
 
 const page_title = campaign ? campaign.name : t('campaigns.page_title')
 
-/** Links shared on Discord and Reddit preview the campaign: its tagline (or briefing) and cover. */
-const meta_description = (campaign && !is_coming_soon && (campaign.tagline || (await strip_markdown(campaign.description_md ?? '')).trim())) || t('campaigns.meta_description')
+/** What a shared link says. An undisclosed campaign says nothing of itself. */
+const share = campaign && !is_coming_soon ? await campaign_share(campaign, t) : null
 const meta_image = campaign?.cover_image_url && !is_coming_soon
     ? new URL(campaign.cover_image_url, get_site_origin(Astro.url.origin)).href
     : undefined
@@ -135,8 +135,9 @@ const breadcrumbs = [
 ---
 
 <Viewport
-    title={page_title}
-    meta_description={meta_description}
+    title={share?.document_title ?? page_title}
+    meta_description={share?.description ?? t('campaigns.meta_description')}
+    share_title={share?.title}
     meta_image={meta_image}
     components={{
         alert_dialog: true,
