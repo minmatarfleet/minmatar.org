@@ -14,7 +14,7 @@ from __future__ import annotations
 import inspect
 from dataclasses import dataclass, field
 from datetime import timedelta
-from typing import Callable
+from typing import Callable, get_args
 
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -155,6 +155,7 @@ from market.endpoints.hubs.get_hub_expectations import get_hub_expectations
 from market.endpoints.hubs.list_hubs import list_hubs
 from market.endpoints.seeding.get_fits import get_seeding_fits
 from market.endpoints.seeding.get_items import get_seeding_items
+from market.helpers.seeding.markets import MarketKey
 from srp.endpoints.losses.get_losses import get_srp_losses
 from srp.endpoints.programs.get_programs import get_srp_programs
 from srp.endpoints.requests.get_request import get_srp_request
@@ -758,8 +759,7 @@ READ_TOOLS = (
             "location_id": LOCATION,
             "market": _choice(
                 "Which market to bring to: staging (default) or deployment.",
-                "home",
-                "staging",
+                *get_args(MarketKey),
             ),
             "mine": _flag("Only the pilot's own fitting orders."),
             "order_id": _id("A fitting order, from fitting_orders."),

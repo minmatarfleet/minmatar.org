@@ -3,6 +3,8 @@ and changed as the site does."""
 
 from unittest import mock
 
+from django.core.cache import cache
+
 from agent_access import market_tools
 from agent_access.models import AgentChange, AgentPilotCall
 from agent_access.tests.test_affiliation_tools import AffiliationCase
@@ -116,6 +118,31 @@ class ReadTrackingTest(TrackingCase):
         self.assertNotIn("Rifter", self.names(rest["contracts"]))
         self.assertIn("Probe", self.names(rest["market"]))
         self.assertNotIn("Burst", self.names(rest["market"]))
+
+    def test_what_to_bring_to_our_staging_and_to_the_deployment(self):
+        """The tool takes the same two markets as the site."""
+        EveLocation.objects.filter(pk=HUB).update(staging_active=True)
+        EveLocation.objects.create(
+            location_id=50,
+            location_name="Assah VI",
+            short_name="Assah",
+            solar_system_id=3,
+            solar_system_name="Assah",
+            deployment_active=True,
+            market_active=True,
+        )
+        cache.clear()
+        for args, system in (
+            ({}, "Amamake"),
+            ({"market": "staging"}, "Amamake"),
+            ({"market": "deployment"}, "Assah"),
+        ):
+            for section in ("to_bring", "fits_to_bring"):
+                with self.subTest(section=section, **args):
+                    found = self.data(
+                        self.key, "get_market", section=section, **args
+                    )
+                    self.assertEqual(found["location_name"], system)
 
     def test_a_pilot_outside_the_market_group_reads_neither(self):
         key = self.token(self.member("line"))

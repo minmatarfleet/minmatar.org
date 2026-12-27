@@ -27,10 +27,9 @@ set as staging and deployment, so when either one moves the pages follow without
 
 `market=staging`, the default, is the location with `staging_active`. `market=deployment` is the location with
 `deployment_active`: it answers 404 until that location is also `market_active` (tracked), which "Add a hub" on
-`/market/ops/hubs/` turns on. Only a viewer who may know
-where we are deployed (`structures/stagings.py`: the alliance and the campaign's members) gets it. For everyone else it
-is a 404 and the switch isn't there. The caches hold no viewer's answer, only the market's. `market=staging` never falls
-back to the deployment.
+`/market/ops/hubs/` turns on. Only a viewer who may know where we are deployed (`structures/stagings.py`: the alliance
+and the campaign's members) gets it. For everyone else it is a 404 and the switch isn't there. The caches hold no
+viewer's answer, only the market's. `market=staging` never falls back to the deployment.
 
 The other market endpoints that need no sign-in answer only for markets a signed-out visitor may be told about, and for
 the home staging (`market/helpers/public_markets.py`, on `structures/stagings.py`'s rule).
