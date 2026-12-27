@@ -1,7 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { describe, expect, test } from "vitest";
 import CorporationApplicationItem from "@components/blocks/CorporationApplicationItem.astro";
-import CorporationDetailHero from "@components/blocks/CorporationDetailHero.astro";
+import CorporationFacts from "@components/blocks/CorporationFacts.astro";
 import CorporationItem from "@components/blocks/CorporationItem.astro";
 import CorporationAboutIntro from "@components/blocks/CorporationAboutIntro.astro";
 import CorporationLogoRow from "@components/blocks/CorporationLogoRow.astro";
@@ -122,8 +122,8 @@ describe("a corporation that isn't taking applications", () => {
 
   test("says so at the top of its page, only while closed", async () => {
     const page = { ...closed, type: "alliance", alliance_name: "Minmatar Fleet Alliance" };
-    expect(await render(CorporationDetailHero, { corporation: page })).toContain("Not taking applications");
-    expect(await render(CorporationDetailHero, { corporation: { ...page, active: true } })).not.toContain("Not taking applications");
+    expect(await render(CorporationFacts, { corporation: page })).toContain("Not taking applications");
+    expect(await render(CorporationFacts, { corporation: { ...page, active: true } })).not.toContain("Not taking applications");
   });
 });
 

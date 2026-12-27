@@ -95,9 +95,7 @@ const breadcrumbs = [
 
 import Viewport from '@layouts/Viewport.astro'
 
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 
@@ -122,67 +120,38 @@ import TribeAboutGrowth from '@components/blocks/tribe_about/TribeAboutGrowth.as
     title={tribe.name}
     meta_description={meta_description}
 >
-    <PageLanding
+    <PageLayout
+        layout="item"
+        title={tribe.name}
         cover={{
             image: cover,
             image_990: cover,
             overlay: true,
             scrollable: true,
         }}
-        wide={true}
+        breadcrumbs={breadcrumbs}
+        foot_label={t('page_foot.chief_tools')}
     >
-        <TribeAboutBody gap="var(--space-2xl)">
-            <FlexInline class="[ w-full !items-start ]" justification="space-between">
-                <Flexblock gap="var(--space-s)">
-                    <PageBreadcrumbs is_landing_page={true} breadcrumbs={breadcrumbs} />
-                    <FlexInline gap="var(--space-xs)" class="[ tribe-title-row ]">
-                        {chief ?
-                            <Flexblock gap="var(--space-3xs)" class="[ tribe-chief ]">
-                                <TribeChiefSwap tribe_id={tribe.id} group_id={null} seat_name={tribe.name} can_set={tribe.can_set_chief}>
-                                    <div class:list={['[ tribe-chief-portrait ]', { 'is-interim': tribe.chief_is_interim }]}>
-                                        <CharacterPicture
-                                            character_id={chief.character_id}
-                                            character_name={chief.character_name}
-                                            size={128}
-                                            icon_quality={256}
-                                            inert={tribe.can_set_chief}
-                                            tooltip={`${chief.character_name} · ${chief_label}`}
-                                        />
-                                    </div>
-                                </TribeChiefSwap>
-                                {tribe.chief_is_interim &&
-                                    <small class="[ tribe-chief-interim-label ]">{chief_label}</small>
-                                }
-                            </Flexblock>
-                            : tribe.can_set_chief &&
-                            <TribeChiefSwap tribe_id={tribe.id} group_id={null} seat_name={tribe.name} can_set={true} empty={true} />
-                        }
-                        <PageTitle is_landing={true}>{tribe.name}</PageTitle>
-                        {!tribe.is_active && <Tag text={t('tribes.structure.archived')} color="fleet-yellow" />}
-                    </FlexInline>
-                </Flexblock>
-                <FlexInline gap="var(--space-2xs)" class="[ tribe-actions ]">
-                    {can_manage_structure &&
-                        <>
-                            <TribeStructureButton mode="rename" tribe_id={tribe.id} name={tribe.name} />
-                            {tribe.is_active
-                                ? <>
-                                    <TribeStructureButton mode="new_group" tribe_id={tribe.id} name={tribe.name} />
-                                    <TribeStructureButton mode="archive" tribe_id={tribe.id} name={tribe.name} />
-                                </>
-                                : <TribeStructureButton mode="restore" tribe_id={tribe.id} name={tribe.name} />
-                            }
-                        </>
-                    }
-                    {tribe.is_active && tribe.can_step_down &&
-                        <TribeChiefStepDown tribe_id={tribe.id} seat_name={tribe.name} />
-                    }
-                    {tribe.is_active &&
-                        <Button href={groups_url} size="sm">{t('tribes.about.browse_groups')}</Button>
-                    }
-                </FlexInline>
-            </FlexInline>
+        {chief &&
+            <TribeChiefSwap slot="media" tribe_id={tribe.id} group_id={null} seat_name={tribe.name} can_set={tribe.can_set_chief}>
+                <div class:list={['[ tribe-chief-portrait ]', { 'is-interim': tribe.chief_is_interim }]}>
+                    <CharacterPicture
+                        character_id={chief.character_id}
+                        character_name={chief.character_name}
+                        size={128}
+                        icon_quality={256}
+                        inert={tribe.can_set_chief}
+                        tooltip={`${chief.character_name} · ${chief_label}`}
+                    />
+                </div>
+            </TribeChiefSwap>
+        }
+        {!tribe.is_active && <Tag slot="fact" text={t('tribes.structure.archived')} color="fleet-yellow" />}
+        {tribe.is_active &&
+            <Button slot="primary" variant="primary" size="sm" href={groups_url}>{t('tribes.about.browse_groups')}</Button>
+        }
 
+        <TribeAboutBody gap="var(--space-2xl)">
             {archived_groups.length > 0 &&
                 <Flexblock gap="var(--space-3xs)" class="[ tribe-archived-groups ]">
                     <small>{t('tribes.structure.archived_groups')}</small>
@@ -256,52 +225,40 @@ import TribeAboutGrowth from '@components/blocks/tribe_about/TribeAboutGrowth.as
                 <p class="[ tribe-about-pending ]">{t('tribes.about.pending')}</p>
             }
         </TribeAboutBody>
-    </PageLanding>
+
+        <Fragment slot="foot">
+            {can_manage_structure &&
+                (tribe.is_active ? ['new_group', 'rename', 'archive'] as const : ['restore'] as const).map((mode) =>
+                    <TribeStructureButton styless={true} mode={mode} tribe_id={tribe.id} name={tribe.name} />
+                )
+            }
+            {!chief && tribe.can_set_chief &&
+                <TribeChiefSwap tribe_id={tribe.id} group_id={null} seat_name={tribe.name} can_set={true} empty={true} />
+            }
+            {tribe.is_active && tribe.can_step_down &&
+                <TribeChiefStepDown styless={true} tribe_id={tribe.id} seat_name={tribe.name} />
+            }
+        </Fragment>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">
-    // Same title row as the group pages.
-    // Wraps so a long name never clips the Archived tag on a phone.
-    .tribe-title-row {
-        align-items: center;
-        flex-wrap: wrap;
-
-        :global(.page-title h1.is-landing) {
-            line-height: 1;
-        }
-    }
-
-    .tribe-chief {
-        flex: 0 0 auto;
-        align-items: center;
-    }
-
-    .tribe-chief-interim-label {
-        color: var(--fleet-yellow);
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        font-size: var(--step--1);
-    }
-
+    // The standard `media` size, so the title stays where every page has it.
     .tribe-chief-portrait {
-        flex: 0 0 auto;
+        inline-size: 3.5rem;
+        block-size: 3.5rem;
 
         &.is-interim {
             outline: solid 2px var(--fleet-yellow);
             outline-offset: -2px;
         }
 
-        inline-size: var(--step-5);
-        block-size: var(--step-5);
-
-        :global(picture) {
-            display: block;
-            inline-size: 100%;
-            block-size: 100%;
+        @media (max-width: 48rem) {
+            inline-size: 2.5rem;
+            block-size: 2.5rem;
         }
 
-        :global(img) {
+        :global(:is(picture, img)) {
             display: block;
             inline-size: 100%;
             block-size: 100%;

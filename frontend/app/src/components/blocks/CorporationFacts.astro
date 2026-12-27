@@ -1,0 +1,25 @@
+---
+/** Under a corporation's name: its alliance, its age, and whether it takes applications. */
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { CorporationInfo } from '@dtypes/api.minmatar.org'
+import { month_year } from '@helpers/date'
+
+interface Props {
+    corporation: CorporationInfo
+}
+
+const { corporation } = Astro.props
+
+const founded = month_year(corporation.about?.founded, lang)
+const facts = [
+    corporation.alliance_name || corporation.faction_name,
+    founded && t('corporations.detail.founded').replace('~DATE', founded),
+    !corporation.active && t('corporations.detail.applications_closed'),
+].filter(Boolean)
+---
+
+{facts.length > 0 &&
+    <span class="[ corporation-facts ]">{facts.join(' · ')}</span>
+}

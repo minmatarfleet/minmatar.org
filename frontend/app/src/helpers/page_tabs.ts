@@ -218,3 +218,21 @@ export function alliance_members_tabs(
         { id: 'mains', label: t('mains'), href: translatePath('/alliance/corporations/members/mains/'), meta: String(counts.mains) },
     ]
 }
+
+/** All tribe groups, then one tab per tribe. The gear is the tribes admin page, for `tribes.configure` only. */
+export function tribes_tabs(
+    t: Translate,
+    translatePath: TranslatePath,
+    tribes: { slug: string; name: string }[],
+    can_configure: boolean,
+): PageHeadingTab[] {
+    return [
+        { id: 'all', label: t('content.filter.all'), href: translatePath('/alliance/tribes/') },
+        ...tribes.map(({ slug, name }) => ({
+            id: slug,
+            label: name,
+            href: translatePath(`/alliance/tribes/?tribe=${encodeURIComponent(slug)}`),
+        })),
+        ...(can_configure ? [{ id: 'admin', label: t('tribes.admin.link'), href: translatePath('/alliance/tribes/admin/'), icon: 'cog' as const }] : []),
+    ]
+}

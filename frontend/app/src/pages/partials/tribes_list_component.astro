@@ -17,7 +17,7 @@ let directory_groups: {
 }[] = []
 let get_tribes_error: Error | false = false
 
-const initial_tribe_slug = Astro.url.searchParams.get('tribe') ?? 'all'
+const tribe_slug = Astro.url.searchParams.get('tribe')
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
 try {
@@ -65,7 +65,7 @@ try {
     get_tribes_error = error as Error
 }
 
-const TRIBES_LIST_PARTIAL_URL = translatePath('/partials/tribes_list_component')
+const TRIBES_LIST_PARTIAL_URL = `${translatePath('/partials/tribes_list_component')}${tribe_slug ? `?tribe=${encodeURIComponent(tribe_slug)}` : ''}`
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import TribesGroupsCatalog from '@components/blocks/TribesGroupsCatalog.astro'
@@ -82,7 +82,6 @@ import TribesGroupsCatalog from '@components/blocks/TribesGroupsCatalog.astro'
     :
     <TribesGroupsCatalog
         directory_groups={directory_groups}
-        tribes={tribes}
-        initial_tribe_slug={initial_tribe_slug}
+        tribe_slug={tribes.find((tribe) => tribe.slug === tribe_slug)?.slug}
     />
 }

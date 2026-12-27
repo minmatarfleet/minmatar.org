@@ -409,16 +409,17 @@ const members_href = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/mem
 // Non-members never see members-only fleets, so tell them they exist.
 const show_members_only_fleet_note = Boolean(tribe_group && !tribe_group.is_member && !can_manage)
 
+// The chiefs beside the title. The Members tab has them with their seats.
+const portraits = show_seats
+    ? chief_seats.flatMap((seat) => seat.chief ? [{ ...seat.chief, label: chief_title(seat.label) }] : [])
+    : chief ? [{ ...chief, label: chief_label }] : []
+
 import Viewport from '@layouts/Viewport.astro'
 import ExternalGuildResultAlert from '@components/blocks/ExternalGuildResultAlert.astro'
 
-import PageWide from '@components/page/PageWide.astro'
-import PageTitle from '@components/page/PageTitle.astro'
-import PageActions from '@components/page/PageActions.astro'
-import PageFoot from '@components/page/PageFoot.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import Wrapper from '@components/compositions/Wrapper.astro'
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -464,7 +465,9 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
     }}
 >
     <ExternalGuildResultAlert />
-    <PageWide
+    <PageLayout
+        layout="item"
+        title={page_title}
         cover={{
             image: cover,
             image_990: cover,
@@ -472,71 +475,53 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
             scrollable: true,
         }}
         breadcrumbs={breadcrumbs}
+        foot_label={t('page_foot.chief_tools')}
     >
-        <FlexInline slot="header" class="[ w-full items-end! ]" justification="space-between" gap="var(--space-s)">
-            <FlexInline gap="var(--space-xs)" class="[ tribe-group-title-row ]">
-                {show_seats ?
-                    chief_seats.map((seat) => seat.chief &&
-                        <Flexblock gap="var(--space-3xs)" class="[ tribe-group-chief ]">
-                            <div class="[ tribe-group-chief-portrait ]">
-                                <CharacterPicture
-                                    character_id={seat.chief.character_id}
-                                    character_name={seat.chief.character_name}
-                                    size={128}
-                                    icon_quality={256}
-                                    tooltip={`${seat.chief.character_name} · ${chief_title(seat.label)}`}
-                                />
-                            </div>
-                            {seat.label && <small class="[ tribe-chief-seat-label ]">{seat.label}</small>}
-                        </Flexblock>
-                    )
-                    : chief &&
-                    <Flexblock gap="var(--space-3xs)" class="[ tribe-group-chief ]">
-                        <div class:list={['[ tribe-group-chief-portrait ]', { 'is-interim': chief_is_interim }]}>
-                            <CharacterPicture
-                                character_id={chief.character_id}
-                                character_name={chief.character_name}
-                                size={128}
-                                icon_quality={256}
-                                tooltip={`${chief.character_name} · ${chief_label}`}
-                            />
-                        </div>
-                        {chief_is_interim &&
-                            <small class="[ tribe-chief-interim-label ]">{chief_label}</small>
-                        }
-                    </Flexblock>
-                }
-                <PageTitle>{page_title}</PageTitle>
-                {tribe_group && !tribe_group.is_active && <Tag text={t('tribes.structure.archived')} color="fleet-yellow" />}
-                {tribe_group?.invite_only && <Tag text={t('tribes.detail.invite_only')} variant="outline" />}
-            </FlexInline>
-
-            {show_primary && tribe_group &&
-                <PageActions class="[ tribe-group-primary ]">
-                    <TribeGroupNewMenu group_name={tribe_group.name} items={new_menu_items} />
-                    {show_invite &&
-                        <ButtonInvitePilots
-                            variant="primary"
-                            tribe_id={tribe_id}
-                            group_id={group_id}
-                            group_name={tribe_group.name}
-                            on_group_page={true}
+        {portraits.length > 0 &&
+            <div slot="media" class="[ tribe-group-chiefs ]">
+                {portraits.map(({ character_id, character_name, label }) =>
+                    <div class:list={['[ tribe-group-chief-portrait ]', { 'is-interim': chief_is_interim }]}>
+                        <CharacterPicture
+                            character_id={character_id}
+                            character_name={character_name}
+                            size={128}
+                            icon_quality={256}
+                            tooltip={`${character_name} · ${label}`}
                         />
-                    }
-                    <TribeGroupActions
-                        group={tribe_group}
-                        tribe_id={tribe_id}
-                        group_id={group_id}
-                        is_auth={is_auth}
-                        is_leader={is_leader}
-                        user_on_trial={user_on_trial}
-                        user_characters={user_characters}
-                        available_characters={available_characters}
-                        membership_by_group={membership_by_group}
-                    />
-                </PageActions>
-            }
-        </FlexInline>
+                    </div>
+                )}
+            </div>
+        }
+        {tribe_group && !tribe_group.is_active && <Tag slot="fact" text={t('tribes.structure.archived')} color="fleet-yellow" />}
+        {tribe_group?.invite_only && <Tag slot="fact" text={t('tribes.detail.invite_only')} variant="outline" />}
+
+        {show_primary && tribe_group && new_menu_items.length > 0 &&
+            <TribeGroupNewMenu slot="secondary" group_name={tribe_group.name} items={new_menu_items} />
+        }
+        {show_primary && tribe_group && show_invite &&
+            <ButtonInvitePilots
+                slot="primary"
+                variant="primary"
+                tribe_id={tribe_id}
+                group_id={group_id}
+                group_name={tribe_group.name}
+                on_group_page={true}
+            />
+        }
+        {show_primary && tribe_group &&
+            <TribeGroupActions
+                slot="primary"
+                group={tribe_group}
+                tribe_id={tribe_id}
+                group_id={group_id}
+                is_auth={is_auth}
+                is_leader={is_leader}
+                user_on_trial={user_on_trial}
+                user_characters={user_characters}
+                available_characters={available_characters}
+                membership_by_group={membership_by_group}
+            />
+        }
 
         <Flexblock gap="var(--space-l)">
             {fetch_group_error ?
@@ -845,18 +830,14 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                         </SectionTabs>
                     </div>
             }
-
-            {tribe_group &&
-                <PageFoot label={t('page_foot.chief_tools')}>
-                    {chief_links.map((link) =>
-                        link === 'manage_membership'
-                            ? <a href={members_href}>{t('manage_membership')}</a>
-                            : <TribeStructureButton styless={true} mode={link} tribe_id={tribe_id} group_id={group_id} name={tribe_group.name} />
-                    )}
-                </PageFoot>
-            }
         </Flexblock>
-    </PageWide>
+
+        {tribe_group && chief_links.map((link) =>
+            link === 'manage_membership'
+                ? <a slot="foot" href={members_href}>{t('manage_membership')}</a>
+                : <TribeStructureButton slot="foot" styless={true} mode={link} tribe_id={tribe_id} group_id={group_id} name={tribe_group.name} />
+        )}
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">
@@ -881,56 +862,31 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
         }
     }
 
-    .tribe-group-title-row {
-        align-items: center;
-        flex-wrap: nowrap;
-
-        :global(.page-title h1) {
-            line-height: 1;
-        }
+    .tribe-group-chiefs {
+        display: flex;
+        gap: var(--space-3xs);
     }
 
-    .tribe-group-chief {
-        flex: 0 0 auto;
-        align-items: center;
-    }
-
-    .tribe-chief-seat-label {
-        color: var(--faded);
-        text-align: center;
-        font-size: var(--step--1);
-    }
-
-    .tribe-chief-interim-label {
-        color: var(--fleet-yellow);
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        font-size: var(--step--1);
-    }
-
+    // The standard `media` size, so the title stays where every page has it.
     .tribe-group-chief-portrait {
-        flex: 0 0 auto;
+        inline-size: 3.5rem;
+        block-size: 3.5rem;
 
         &.is-interim {
             outline: solid 2px var(--fleet-yellow);
             outline-offset: -2px;
         }
 
-        width: var(--step-5);
-        height: var(--step-5);
-
-        :global(picture) {
-            display: block;
-            width: 100%;
-            height: 100%;
+        @media (max-width: 48rem) {
+            inline-size: 2.5rem;
+            block-size: 2.5rem;
         }
 
-        :global(img) {
+        :global(:is(picture, img)) {
             display: block;
-            width: 100%;
-            height: 100%;
-            max-width: none;
+            inline-size: 100%;
+            block-size: 100%;
+            max-inline-size: none;
             object-fit: cover;
         }
     }
