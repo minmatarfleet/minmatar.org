@@ -59,7 +59,7 @@ describe('NewsletterIssue tribes section', () => {
 
     it('renders the changelog as one block per tribe', async () => {
         const html = await render(issue_with(roles_section()))
-        const blocks = [...html.matchAll(/class="\[ nl-changelog__group \]"[^>]*>([\s\S]*?)<\/div>/g)].map((match) => match[1])
+        const blocks = [...html.matchAll(/class="\[ nl-changelog__group \]"[^>]*>([\s\S]*?)<\/div>/g)].map((match) => match[1].replace(/<[^>]+>/g, ''))
         expect(blocks).toHaveLength(2)
         expect(blocks[0]).toContain('New tribe: Combat')
         expect(blocks[0]).toContain('Dreads → Combat')

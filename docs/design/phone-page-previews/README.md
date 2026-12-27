@@ -1,6 +1,6 @@
 # Page previews on phones: what changes, and what it builds on
 
-Status: approved design, not built yet ([#3991](https://github.com/minmatarfleet/minmatar.org/issues/3991)). The screens are the images in this folder: the site's own pages with a prototype
+Status: built ([#3991](https://github.com/minmatarfleet/minmatar.org/issues/3991)). The screens are the images in this folder: the site's own pages with a prototype
 on top. The reports and the newsletter show what the site already publishes. The posts, the quiet month and the fitting are made up,
 and portraits and some logos are stand-ins.
 
@@ -54,13 +54,33 @@ Left out on phones: the focus story card, enlisted pilots, ships lost, most chan
 
 ## What it builds on
 
-- `components/blocks/ContentViewer.astro` holds the title row and the words "Open full page" (`content_viewer.open_page`).
+- `components/blocks/ContentViewer.astro` holds the title row and "Open full page" (`content_viewer.open_page`).
 - `pages/partials/content_viewer_component.astro` maps each page to its body: `WarzoneReportIssue`, `AmamakeMarketReportIssue`,
   `NewsletterIssue`, `ViewerGuideBody`, `ViewerPostBody` and `AllianceValues`. The full pages of the reports and the newsletter draw the
   same bodies, so they get this layout on phones too.
 - `components/blocks/FittingView.astro` gets the icon. `fitting_view_component.astro` already has the address (`page_url`).
 - A link to a section of a report or guide has to open its tab or row.
 - The Rat Chronicle isn't redrawn: nobody opened it on a phone in the 30 days before the design.
+
+## How it is built
+
+- **Reports** have a phone version beside the desktop one: `warzone/WarzoneReportPhone.astro` and
+  `amamake-market/AmamakeMarketReportPhone.astro`, in the shared frame `reports/PhoneReport.astro` (the site's `SectionTabs`, stuck under
+  the title). Under 48rem the frame shows and `.report-desktop` hides. Both read the issue's data, so a new month needs nothing extra.
+- **Items sold** is `partials/amamake_market_phone_items_component`: class, search and "Show more". It loads when its tab opens.
+- **The newsletter and guides** are the same markup on every screen. A section marked `data-fold` is a closed row under 48rem
+  (`styles/components/_phone-fold.scss`) and a plain section above it, or without scripts. Guides get the marks from
+  `wrapMarkdownSectionsInPanels(html, { folds: true })`, in previews only: a guide's own page is unchanged.
+- **Section links** go through `helpers/page_sections.ts`, which opens the tab, row or folded text the section is in. A phone copy of a
+  section names the ids it stands for in `data-section`.
+- **Opening a preview** sends `page_preview_opened` with `source` and `path` to PostHog, once per page opened. Before this, only the partial's requests
+  could be counted.
+
+## Settled while building
+
+- The tabs look like the rest of the site's (capitals, a red line), not like the boards.
+- The story's picture keeps its caption, which credits its maker.
+- On a report's or the newsletter's own page the open title sits under the phone's top bar when that shows.
 
 ## Checked on the boards
 
