@@ -164,6 +164,18 @@ test('posts, learning, tasks and account pages have the shared header at both wi
     }
 })
 
+test('the post editor opens at its title, not down in the text @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/posts/new/', { width: 'phone', expect_status: 200 })
+    await page.locator('#editor .toastui-editor-md-container').waitFor()
+    assert.equal(await page.evaluate(() => window.scrollY), 0)
+})
+
+test('publishing setup fits a phone @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/media/setup/', { width: 'phone', expect_status: 200 })
+    await page.locator('.media-setup__checks').first().waitFor()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+})
+
 test("a new post is published from the form's button, and edited from the foot of the post @desktop", async ({ visit }) => {
     const { page } = await visit('admin', '/posts/new/', { expect_status: 200 })
     await page.getByRole('heading', { level: 1, name: 'Create post' }).waitFor()

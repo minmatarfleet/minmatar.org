@@ -33,6 +33,7 @@ const breadcrumbs = [
 
 import { pilot_cover } from '@/data/achievements/stamps'
 import Viewport from '@layouts/Viewport.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
 import PageLayout from '@components/page/PageLayout.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import AchievementSheets from '@components/blocks/achievements/AchievementSheets.astro'
@@ -47,10 +48,12 @@ import PilotMasthead from '@components/blocks/achievements/PilotMasthead.astro'
         cover={{ image: cover, image_990: cover, scrollable: true, overlay: true }} breadcrumbs={breadcrumbs}>
         <CharacterPicture slot="media" character_id={character_id} character_name={page_title} size={32} />
 
-        <PilotMasthead profile={profile} corporation />
-        {profile
-            ? <AchievementSheets profile={profile} />
-            : <ErrorRefetch args={{ partial: `${translatePath('/partials/achievements_component/')}?character_id=${character_id}`, error: fetch_error as Error, delay: 0 }} />
-        }
+        <Flexblock gap="var(--space-m)">
+            <PilotMasthead profile={profile} corporation />
+            {profile
+                ? <AchievementSheets profile={profile} />
+                : <ErrorRefetch args={{ partial: `${translatePath('/partials/achievements_component/')}?character_id=${character_id}`, error: fetch_error as Error, delay: 0 }} />
+            }
+        </Flexblock>
     </PageLayout>
 </Viewport>

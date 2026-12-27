@@ -45,6 +45,8 @@ const content_json = json_for_script(content)
         const content = $content ? JSON.parse($content.textContent || '""') : ''
 
         if (!document.querySelector('#editor')) return
+
+        const page_top = window.scrollY
         
         var editor = new toastui.Editor({
             el: document.querySelector('#editor'),
@@ -104,9 +106,10 @@ const content_json = json_for_script(content)
         if (preview)
             preview.className = 'prose'
 
-        // false: keep the cursor at the top, so the page doesn't scroll down
-        // into the editor on open (#3417).
+        // false: keep the cursor at the top of the text (#3417). The editor still
+        // scrolls the cursor into view, which on a phone hides the title: go back.
         editor.setMarkdown(content, false)
+        window.scrollTo({ top: page_top, behavior: 'instant' })
     }
 
     document.addEventListener("astro:page-load", initEditor)
