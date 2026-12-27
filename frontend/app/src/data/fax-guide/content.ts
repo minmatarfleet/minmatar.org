@@ -5,7 +5,7 @@ export const guideMeta = {
     edition: 'Web Edition',
     yc: 'YC 128',
     publisher: 'Minmatar Fleet Alliance',
-    coverImage: '/images/faxes-cover.webp',
+    coverImage: '/images/guides/covers/force-auxiliary-carrier-guide.webp',
     seoImage: '/images/faxes-cover.webp',
     coverAlt: 'Force auxiliary carriers on grid in capital warfare',
 }

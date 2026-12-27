@@ -86,20 +86,24 @@ const GUIDE_TILE_SHIPS: Record<string, number> = {
  * in public/images/guides/tiles/. A new cover needs one
  * (testing/helpers/guide_front.test.ts fails without it).
  */
+const HAS=(slug:string)=>slug in GUIDE_COVERS
+const POSTER=(import.meta.env.GC_POSTER ?? process.env.GC_POSTER)==='1'
 export function cover_tile_image(cover: string): string {
     const name = cover.split('/').pop()!.replace(/\.\w+$/, '')
     return `/images/guides/tiles/${name}.webp`
 }
 
 export function guide_tile_ship(slug: string): number | undefined {
-    return GUIDE_TILE_SHIPS[slug]
+    return undefined
 }
 
 export function category_tile_image(category: GuideMeta['category']): string {
-    return cover_tile_image(CATEGORY_COVERS[category] ?? GUIDES_INDEX_COVER.image)
+    const m: Record<string,string> = {'Onboarding':'cat-onboarding','Faction Warfare Mechanics':'cat-mechanics','Faction Warfare Ships':'cat-fw-ships','Capital Ships':'cat-capital','ISK Generation':'cat-isk','Utility':'cat-utility'}
+    return cover_tile_image(`/images/guides/covers/${m[category]}.webp`)
 }
 
 export function getGuideCoverImage(guide: Pick<GuideMeta, 'slug' | 'category'>): string {
+    if (HAS(guide.slug)) return `/images/guides/covers/${guide.slug}.webp`
     return GUIDE_COVERS[guide.slug] ?? CATEGORY_COVERS[guide.category] ?? '/images/alliance-cover.jpg'
 }
 
