@@ -11,6 +11,7 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
+import { BROWSE_PARAM } from '@helpers/corporations/detail'
 import { get_request_user } from '@helpers/request_user'
 import { PAGE_BAR_PHONE } from '@helpers/page_bar'
 import { share_page } from '@helpers/share_pages'
@@ -43,6 +44,8 @@ import ShareIcon from '@components/icons/buttons/ShareIcon.astro'
             link() {
                 const url = new URL(window.location.href)
                 url.searchParams.delete('ref')
+                /* How this pilot got here, not the one they send it to. */
+                url.searchParams.delete('${BROWSE_PARAM}')
                 ${user ? `url.searchParams.set('ref', '${user.user_id}')` : ''}
                 return url.href
             },

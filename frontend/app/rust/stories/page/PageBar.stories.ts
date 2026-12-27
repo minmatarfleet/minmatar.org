@@ -25,6 +25,7 @@ export default {
                 component: [
                     'The one bar at the foot of every page (#4006). `Viewport` renders it once, so a page never does. On phones it is there whenever the page has an action; on desktop it appears once the button beside the title has scrolled away. A page with no action has no bar.',
                     'It shows what the page sends: `PageHeading` moves its buttons in, `PageFormButton` a form\'s button. Unfinished work (`SaveBar`, picked items) takes it over until it is dealt with. To put something new in it, use `page_bar_members` from `src/helpers/page_bar.ts`.',
+                    '`switcher` moves between pages like this one, such as a corporation\'s logos. It takes the place of the page\'s name and keeps the bar there. A page fills it with `Viewport`\'s `bar_switcher` slot.',
                     'The default slot sits on its top edge: the Deployment Update. Anything else pinned to the foot of the screen goes above `--bottom-bar-height`, which the bar keeps up to date.',
                 ].join('\n\n'),
             },
@@ -86,5 +87,21 @@ export const Released = {
         send('release', { id: 'save' })
         await waitFor(() => expect(bar(canvasElement)).toHaveTextContent('Create battle report'))
         await expect(bar(canvasElement)).not.toHaveTextContent('Unsaved changes')
+    },
+}
+
+export const Switcher = {
+    name: 'Moves between pages like this one',
+    args: { slots: { switcher: '<nav aria-label="Jump to a corporation"><a href="#rattini">Rattini Tribe</a></nav>' } },
+    play: async ({ canvasElement }: Ctx) => {
+        const link = within(canvasElement).getByRole('link', { name: 'Rattini Tribe' })
+        await expect(link).toBeVisible()
+        send('page', { ...report(), open: false })
+        await waitFor(() => expect(open(canvasElement)).toBe(true))
+        await expect(within(canvasElement).getByText('Create battle report')).not.toBeVisible()
+        send('work', unsaved())
+        await waitFor(() => expect(link).not.toBeVisible())
+        send('release', { id: 'save' })
+        await waitFor(() => expect(link).toBeVisible())
     },
 }

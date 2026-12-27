@@ -9,7 +9,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    "Every corporation's logo in one row, to jump to any of them. Fixed at the bottom of a corporation's page (`/alliance/corporations/<corp>/`) each logo links to that corporation, and the arrows at its ends to the ones before and after this one; under the slides (`/alliance/corporations/`, `controls`) each picks a slide.",
+                    "Every corporation's logo in one row, to jump to any of them. In the bottom bar of a corporation's page (`/alliance/corporations/<corp>/`, when opened from Our corporations) each logo links to that corporation, and the arrows at its ends to the ones before and after this one; under the slides (`/alliance/corporations/`, `controls`) each picks a slide.",
                     'Under the slides the row shows the timezones a corporation lists, most pilots first, and nothing when it lists none. It needs an Alpine scope around it with `active` and `go(index)`.',
                 ].join('\n\n'),
             },
