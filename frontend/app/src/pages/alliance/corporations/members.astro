@@ -43,19 +43,17 @@ const {
 
 const CORPORATIONS_MEMBERS_PARTIAL_URL = `${translatePath('/partials/corporations_members_component')}?status=registered`
 
+import { alliance_members_tabs } from '@helpers/page_tabs'
+
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
-import FlexInline from '@components/compositions/FlexInline.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';
 
 import CorporationMembersList from '@components/blocks/CorporationMembersList.astro';
 import Input from '@components/blocks/Input.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-import AllianceMembersTabs from '@components/blocks/AllianceMembersTabs.astro';
 import SelectFinder from '@components/blocks/SelectFinder.astro';
 
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
@@ -70,7 +68,12 @@ const page_title = t('corporations.members.page_title')
         confirm_dialog: true,
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="list"
+        title={page_title}
+        tabs={alliance_members_tabs(t, translatePath, { members: alliance_members_count, unregistered: unregistered_count, mains: main_count })}
+        tabs_label={t('corporations.members.tabs_label')}
+        active_tab="members"
         cover={{
             image: "/images/alliance-cover.jpg",
             image_990: "/images/alliance-cover.jpg",
@@ -78,7 +81,6 @@ const page_title = t('corporations.members.page_title')
             scrollable: true,
             overlay: true
         }}
-        sticky={true}
         x-data={`{
             main_count: ${main_count},
             alliance_members_count: ${alliance_members_count},
@@ -124,36 +126,20 @@ const page_title = t('corporations.members.page_title')
         }`}
         x-effect="corporation_filter && filter()"
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <PageTitle>
-                {page_title}
-            </PageTitle>
-            <PageActions>
-                <Input type="text"
-                    placeholder={t('search')}
-                    x-model="character_name"
-                    x-on:keyup="filter()"
-                    width='250px'
-                >
-                    <MagnifierIcon slot="icon" />
-                </Input>
-                
-                <SelectFinder
-                    size={32}
-                    placeholder={t('corporations')}
-                    options="corporations_options"
-                    model="corporation_filter"
-                    width='280px'
-                />
-            </PageActions>
-        </FlexInline>
-
-
-        <AllianceMembersTabs
-            active="members"
-            members_count={alliance_members_count}
-            unregistered_count={unregistered_count}
-            mains_count={main_count}
+        <Input slot="toolbar" type="search" size="sm"
+            placeholder={t('search')}
+            x-model="character_name"
+            x-on:input="filter()"
+            width="250px"
+        >
+            <MagnifierIcon slot="icon" />
+        </Input>
+        <SelectFinder slot="toolbar"
+            size={32}
+            placeholder={t('corporations')}
+            options="corporations_options"
+            model="corporation_filter"
+            width='280px'
         />
 
         <Flexblock gap="var(--space-xl)">
@@ -169,5 +155,5 @@ const page_title = t('corporations.members.page_title')
                 <CorporationMembersList corporations={corporations_members} />
             }
         </Flexblock>
-    </PageDefault>
+    </PageLayout>
 </Viewport>

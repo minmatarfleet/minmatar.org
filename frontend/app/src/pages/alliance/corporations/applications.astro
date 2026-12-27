@@ -42,8 +42,7 @@ const CORPORATIONS_APPLICATIONS_PARTIAL_URL = translatePath('/partials/corporati
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageHeading from '@components/page/PageHeading.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 import { applications_tabs } from '@helpers/page_tabs';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
@@ -66,7 +65,11 @@ const page_title = t('corporations.applications.page_title')
         confirm_dialog: true,
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="list"
+        title={page_title}
+        tabs={applications_tabs(t, translatePath)}
+        tabs_label={t('page_tabs.applications_label')}
         cover={{
             image: "/images/alliance-cover.jpg",
             image_990: "/images/alliance-cover.jpg",
@@ -74,7 +77,6 @@ const page_title = t('corporations.applications.page_title')
             scrollable: true,
             overlay: true
         }}
-        sticky={true}
         x-data={`{
             global_collapse: false,
             corporations_applications: ${JSON.stringify(corporations_applications)},
@@ -116,36 +118,29 @@ const page_title = t('corporations.applications.page_title')
             },
         }`}
     >
-        <PageHeading
-            slot="header"
-            title={page_title}
-            tabs={applications_tabs(t, translatePath)}
-            tabs_label={t('page_tabs.applications_label')}
+        <Input type="text"
+            slot="toolbar"
+            placeholder={t('search')}
+            x-model="character_name"
+            x-on:keyup="filter()"
+            size="sm"
+            width='250px'
         >
-            <Input type="text"
-                slot="toolbar"
-                placeholder={t('search')}
-                x-model="character_name"
-                x-on:keyup="filter()"
-                size="sm"
-                width='250px'
-            >
-                <MagnifierIcon slot="icon" />
-            </Input>
+            <MagnifierIcon slot="icon" />
+        </Input>
 
-            <Select
-                slot="toolbar"
-                x-model="corporation_filter"
-                size="sm"
-                width='280px'
-                x-on:change="filter()"
-            >
-                <option selected value="-1">{t('corporations')}</option>
-                <template x-for="corporation in corporations_options">
-                    <option x-bind:value="corporation.value" x-text="corporation.label" />
-                </template>
-            </Select>
-        </PageHeading>
+        <Select
+            slot="toolbar"
+            x-model="corporation_filter"
+            size="sm"
+            width='280px'
+            x-on:change="filter()"
+        >
+            <option selected value="-1">{t('corporations')}</option>
+            <template x-for="corporation in corporations_options">
+                <option x-bind:value="corporation.value" x-text="corporation.label" />
+            </template>
+        </Select>
 
         <Flexblock gap="var(--space-xl)">
             <TextBox>
@@ -164,5 +159,5 @@ const page_title = t('corporations.applications.page_title')
                 <CorporationApplicationsList corporations={corporations_applications} />
             }
         </Flexblock>
-    </PageDefault>
+    </PageLayout>
 </Viewport>

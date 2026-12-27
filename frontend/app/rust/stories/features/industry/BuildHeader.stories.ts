@@ -9,7 +9,6 @@ type Ctx = { canvasElement: HTMLElement }
 
 const args_for = (profit: BuildProfit) => ({
     choice: { ...build_choice, items: profit.items.map(({ type_id, quantity }) => one_item(type_id, quantity)) },
-    name: profit.items[0].name,
     profit,
     settings: DEFAULT_BUILD_SETTINGS,
 })
@@ -26,7 +25,6 @@ export default {
     },
     argTypes: {
         choice: { control: 'object', description: 'What the address asks for.' },
-        name: { control: 'text', description: 'The item\'s name.' },
         profit: { control: 'object', description: 'What `get_build_profit()` returned; null while it can\'t be worked out.' },
         settings: { control: 'object', description: 'The pilot\'s settings, for the plan it links to.' },
         oob: { control: 'boolean', description: 'Swapped out of band, next to the table.' },

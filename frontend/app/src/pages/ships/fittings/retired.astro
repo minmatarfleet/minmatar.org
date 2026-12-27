@@ -19,16 +19,16 @@ const PARTIAL_URL = translatePath('/partials/retired_items_component/')
 
 import Viewport from '@layouts/Viewport.astro'
 
-import PageWide from '@components/page/PageWide.astro'
-import PageTitle from '@components/page/PageTitle.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 
 const page_title = t('doctrine_changes.retired_title')
 ---
 
 <Viewport title={page_title}>
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={page_title}
         cover={{
             image: '/images/doctrines-cover.jpg',
             image_990: '/images/doctrines-cover.jpg',
@@ -37,13 +37,8 @@ const page_title = t('doctrine_changes.retired_title')
             overlay: true,
         }}
     >
-        <Flexblock slot="header" gap="var(--space-3xs)">
-            <PageTitle>{page_title}</PageTitle>
-            <small>{t('doctrine_changes.retired_leading')}</small>
-        </Flexblock>
-
         <div id="retired-items">
             <LazyPartial url={PARTIAL_URL} />
         </div>
-    </PageWide>
+    </PageLayout>
 </Viewport>

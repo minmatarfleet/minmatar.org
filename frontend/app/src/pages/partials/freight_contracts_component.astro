@@ -3,14 +3,13 @@ import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { FreightContract } from '@dtypes/api.minmatar.org'
-import type { SpaceTruckerStatistics } from '@dtypes/api.minmatar.org'
 import type { FreightContractsStats } from '@dtypes/api.minmatar.org'
 import {
     fetch_freight_contracts,
     filter_freight_contracts_by_location,
     freight_contracts_updated_at,
 } from '@helpers/fetching/freights'
-import { get_characters_statistics, get_contracts_stats } from '@helpers/api.minmatar.org/freights'
+import { get_contracts_stats } from '@helpers/api.minmatar.org/freights'
 import { query_string } from '@helpers/string'
 import { from_now_diff } from '@helpers/date'
 import { get_request_user } from '@helpers/request_user'
@@ -32,7 +31,6 @@ const location_name = Astro.url.searchParams.get('location_name')
 
 let fetching_error: Error | false = false
 let contracts: FreightContract[] = []
-let space_truckers: SpaceTruckerStatistics[] = []
 let contracts_stats: FreightContractsStats | null = null
 
 try {
@@ -46,13 +44,6 @@ try {
 }
 
 if (fetching_error === false) {
-    try {
-        space_truckers = await get_characters_statistics(auth_token)
-    } catch (error) {
-        console.log(error)
-        space_truckers = []
-    }
-
     try {
         contracts_stats = await get_contracts_stats(auth_token)
     } catch (error) {
@@ -73,8 +64,6 @@ const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import FreightContractsTable from '@components/blocks/FreightContractsTable.astro'
 import FreightContractsMetrics from '@components/blocks/FreightContractsMetrics.astro'
-import RankingReel from '@components/blocks/RankingReel.astro'
-import { space_truckers_reel } from '@helpers/ranking_reels'
 import Button from '@components/blocks/Button.astro'
 import { sneak_picture } from '@helpers/sneak'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -123,7 +112,6 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                     </FlexInline>
                 </EmptyState>
         }
-        <RankingReel {...space_truckers_reel(space_truckers, t, translatePath)} />
     </Flexblock>
 }
 

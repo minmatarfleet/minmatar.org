@@ -123,7 +123,7 @@ test('with two deployments, the tab opens the one it names', async ({ visit }) =
     await page.route('**/partials/deployment_update_component*', async (route) => {
         const response = await route.fetch()
         const body = (await response.text()).replace(/deployments: \[/,
-            'deployments: [{&#34;key&#34;:&#34;:900&#34;,&#34;name&#34;:&#34;The first one&#34;,&#34;href&#34;:&#34;/market/freight/&#34;},')
+            'deployments: [{&#34;key&#34;:&#34;:900&#34;,&#34;name&#34;:&#34;The first one&#34;,&#34;href&#34;:&#34;/market/buyback/&#34;},')
         await route.fulfill({ response, body })
     })
     await page.evaluate(() => localStorage.setItem('deployment_update_opened', '[]'))
@@ -131,6 +131,6 @@ test('with two deployments, the tab opens the one it names', async ({ visit }) =
     const tab = page.getByRole('link', { name: /^Deployment Update/ })
     await tab.filter({ hasText: 'The first one' }).waitFor()
     await tab.click()
-    await page.waitForURL('**/market/freight/')
+    await page.waitForURL('**/market/buyback/')
     assert.equal(await page.evaluate(() => localStorage.getItem('deployment_update_opened')), '[":900"]')
 })

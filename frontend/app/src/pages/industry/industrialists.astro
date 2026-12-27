@@ -47,13 +47,11 @@ const INDUSTRIALISTS_PARTIAL_URL = translatePath('/partials/industrialists_compo
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import TextBox from '@components/layout/TextBox.astro'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import IndustryTokens from '@components/blocks/IndustryTokens.astro'
@@ -65,7 +63,9 @@ const page_title = t('industry.industrialists.page_title');
     title={page_title}
     meta_description={t('industry.industrialists.meta_description')}
 >
-    <PageDefault
+    <PageLayout
+        layout="list"
+        title={page_title}
         cover={{
             image: "/images/industry-cover.jpg",
             image_990: "/images/industry-cover.jpg",
@@ -79,19 +79,7 @@ const page_title = t('industry.industrialists.page_title');
                 : <div class="[ toast ][ animate-fade-in-up ]" x-on:click="$el.remove()">{fix_esi_token_error}</div>)
         }
         
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <Flexblock gap="var(--space-3xs)">
-                <PageTitle>
-                    {page_title}
-                </PageTitle>
-            </Flexblock>
-        </FlexInline>
-
         <Flexblock gap='var(--space-xl)'>
-            <TextBox>
-                <p class="[ excerpt ]">{t('industry.industrialists.leading_text')}</p>
-            </TextBox>
-
             {fetching_error !== false ?
                 <ErrorRefetch
                     args={{
@@ -106,5 +94,5 @@ const page_title = t('industry.industrialists.page_title');
                 />
             }
         </Flexblock>
-    </PageDefault>
+    </PageLayout>
 </Viewport>

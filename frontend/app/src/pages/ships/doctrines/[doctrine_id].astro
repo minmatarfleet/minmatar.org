@@ -40,8 +40,7 @@ if (doctrine) {
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import DoctrineDetails from '@components/blocks/DoctrineDetails.astro';
 import DoctrineSwitcher from '@components/blocks/DoctrineSwitcher.astro';
@@ -55,7 +54,9 @@ const page_title = doctrine ? `${doctrine.name} ${t('doctrine')}` : t('doctrine'
     meta_description={doctrine?.description}
     deployment_update={false}
 >
-    <PageDefault
+    <PageLayout
+        layout="item"
+        title={doctrine?.name ?? t('doctrine')}
         cover={{
             image: '/images/doctrines-cover.jpg',
             image_990: '/images/doctrines-cover.jpg',
@@ -66,19 +67,10 @@ const page_title = doctrine ? `${doctrine.name} ${t('doctrine')}` : t('doctrine'
         }}
         breadcrumb_page_title={doctrine?.name ?? page_title}
     >
-        <div slot="header" class="[ doctrine-header ]">
-            <PageTitle>{doctrine?.name ?? t('doctrine')}</PageTitle>
-            {doctrine?.description && <p>{doctrine.description}</p>}
-        </div>
-
         {page && doctrine ?
             <>
+                {doctrine.description && <p class="[ doctrine-lead ]">{doctrine.description}</p>}
                 <DoctrineDetails doctrine={doctrine} readiness={page.readiness} />
-                {can_edit &&
-                    <a class="[ doctrine-edit ]" href={translatePath(`/ships/doctrines/edit/${doctrine.id}/`)}>
-                        {t('doctrine_changes.edit')}
-                    </a>
-                }
                 {places.length > 0 && <DoctrineSwitcher places={places} current_id={doctrine.id} />}
             </>
             :
@@ -90,41 +82,23 @@ const page_title = doctrine ? `${doctrine.name} ${t('doctrine')}` : t('doctrine'
                 }}
             />
         }
-    </PageDefault>
+
+        <Fragment slot="foot">
+            {doctrine && can_edit && <a href={translatePath(`/ships/doctrines/edit/${doctrine.id}/`)}>{t('doctrine_changes.edit')}</a>}
+        </Fragment>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">
-    .doctrine-header {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        width: 100%;
-
-        p {
-            max-width: 39rem;
-            color: var(--fleet-yellow);
-            font-size: var(--step--1);
-        }
+    .doctrine-lead {
+        max-width: 39rem;
+        margin-block-end: var(--space-s);
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
 
         // Phones: the last row of the page says it.
         @media (max-width: 48rem) {
-            p {
-                display: none;
-            }
-        }
-    }
-
-    .doctrine-edit {
-        display: inline-flex;
-        align-items: center;
-        min-height: 2.75rem;
-        color: var(--faded);
-        font-size: var(--step--1);
-
-        @media (hover: hover) {
-            &:hover {
-                color: var(--highlight);
-            }
+            display: none;
         }
     }
 </style>

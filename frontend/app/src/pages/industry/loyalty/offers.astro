@@ -3,8 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import Viewport from '@layouts/Viewport.astro'
-import PageWide from '@components/page/PageWide.astro'
-import PageHeading from '@components/page/PageHeading.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import PageHelp from '@components/page/PageHelp.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -61,7 +60,10 @@ const refresher = (tab: keyof typeof views) => ({
         tippy: true,
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={page_title}
+        class="[ loyalty-heading ]"
         cover={{
             image: '/images/loyalty-points-cover.webp',
             image_990: '/images/loyalty-points-cover.webp',
@@ -69,23 +71,20 @@ const refresher = (tab: keyof typeof views) => ({
             scrollable: true,
         }}
         breadcrumbs={breadcrumbs}
-        padding_block="var(--space-s)"
         x-data="{ prices_from: '', set_rate: 0 }"
     >
-        <PageHeading slot="header" title={page_title} class="[ loyalty-heading ]">
-            <PageHelp slot="help" label={t('industry.loyalty.offers.help.title')} max_width="40rem" transparent={false}>
-                <Flexblock slot="dialog" gap="var(--space-s)">
-                    <h2 class="[ loyalty-help__title ]">{t('industry.loyalty.offers.help.title')}</h2>
-                    <ul class="[ loyalty-help__list ]">
-                        {help.map((line) => <li>{line}</li>)}
-                    </ul>
-                    <p class="[ loyalty-help__prices ]" x-show="prices_from" x-text="prices_from"></p>
-                </Flexblock>
-                <FlexInline slot="footer" justification="flex-end">
-                    <Button type="button" size="sm" variant="secondary" x-on:click="close_dialog()">{t('industry.loyalty.offers.help.done')}</Button>
-                </FlexInline>
-            </PageHelp>
-        </PageHeading>
+        <PageHelp slot="help" label={t('industry.loyalty.offers.help.title')} max_width="40rem" transparent={false}>
+            <Flexblock slot="dialog" gap="var(--space-s)">
+                <h2 class="[ loyalty-help__title ]">{t('industry.loyalty.offers.help.title')}</h2>
+                <ul class="[ loyalty-help__list ]">
+                    {help.map((line) => <li>{line}</li>)}
+                </ul>
+                <p class="[ loyalty-help__prices ]" x-show="prices_from" x-text="prices_from"></p>
+            </Flexblock>
+            <FlexInline slot="footer" justification="flex-end">
+                <Button type="button" size="sm" variant="secondary" x-on:click="close_dialog()">{t('industry.loyalty.offers.help.done')}</Button>
+            </FlexInline>
+        </PageHelp>
 
         <SectionTabs
             aria_label={t('industry.loyalty.offers.views')}
@@ -111,7 +110,7 @@ const refresher = (tab: keyof typeof views) => ({
                 </LazyPartial>
             </SectionTabPanel>
         </SectionTabs>
-    </PageWide>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

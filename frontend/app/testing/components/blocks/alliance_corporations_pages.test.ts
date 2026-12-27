@@ -1,6 +1,5 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { describe, expect, test } from "vitest";
-import AllianceMembersTabs from "@components/blocks/AllianceMembersTabs.astro";
 import CorporationApplicationItem from "@components/blocks/CorporationApplicationItem.astro";
 import CorporationDetailHero from "@components/blocks/CorporationDetailHero.astro";
 import CorporationItem from "@components/blocks/CorporationItem.astro";
@@ -9,6 +8,7 @@ import CorporationLogoRow from "@components/blocks/CorporationLogoRow.astro";
 import CorporationMemberItem from "@components/blocks/CorporationMemberItem.astro";
 import CorporationsSlider from "@components/blocks/CorporationsSlider.astro";
 import { corporation_logo_items } from "@helpers/corporations/showcase";
+import { alliance_members_tabs } from "@helpers/page_tabs";
 
 // Crawl findings for /alliance/corporations/* (#3419).
 
@@ -26,19 +26,20 @@ const corporation = (corporation_id: number, corporation_name: string) => ({
 });
 
 describe("alliance member list tabs", () => {
-  test("are links with counts, and the current list is marked as the current page", async () => {
-    const html = await render(AllianceMembersTabs, {
-      active: "unregistered",
-      members_count: 1204,
-      unregistered_count: 37,
-      mains_count: 512,
-    });
+  const tabs = (unregistered: number) =>
+    alliance_members_tabs((key) => key, (path) => path, { members: 1204, unregistered, mains: 512 });
 
-    expect(html).toContain('aria-label="Member lists"');
-    const current = html.match(/<a[^>]*aria-current="page"[^>]*>/g) ?? [];
-    expect(current).toHaveLength(1);
-    expect(current[0]).toContain('href="/alliance/corporations/members/unregistered/"');
-    for (const count of ["1204", "37", "512"]) expect(html).toContain(count);
+  test("each list has its own address and count", () => {
+    expect(tabs(37).map(({ href, meta }) => [href, meta])).toEqual([
+      ["/alliance/corporations/members/", "1204"],
+      ["/alliance/corporations/members/unregistered/", "37"],
+      ["/alliance/corporations/members/mains/", "512"],
+    ]);
+  });
+
+  test("unregistered pilots stand out only when there are some", () => {
+    expect(tabs(37)[1].flag).toBe("attention");
+    expect(tabs(0)[1].flag).toBeUndefined();
   });
 });
 

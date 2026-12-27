@@ -21,21 +21,20 @@ const PARTIAL_URL = translatePath('/partials/my_proposals_component/')
 
 import Viewport from '@layouts/Viewport.astro'
 
-import PageWide from '@components/page/PageWide.astro'
-import PageActions from '@components/page/PageActions.astro'
-import PageTitle from '@components/page/PageTitle.astro'
-
-import FlexInline from '@components/compositions/FlexInline.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
-
+import PageLayout from '@components/page/PageLayout.astro'
 import Button from '@components/blocks/Button.astro'
+import PageActions from '@components/page/PageActions.astro'
+
+
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 
 const page_title = t('doctrine_changes.mine_title')
 ---
 
 <Viewport title={page_title}>
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={page_title}
         cover={{
             image: '/images/doctrines-cover.jpg',
             image_990: '/images/doctrines-cover.jpg',
@@ -44,31 +43,16 @@ const page_title = t('doctrine_changes.mine_title')
             overlay: true,
         }}
     >
-        <FlexInline slot="header" justification="space-between" class="[ w-full ]">
-            <Flexblock gap="var(--space-3xs)">
-                <PageTitle>{page_title}</PageTitle>
-                <small>{t('doctrine_changes.mine_leading')}</small>
-            </Flexblock>
-            <PageActions>
-                <Button variant="primary" href={translatePath('/ships/fittings/propose/')}>
-                    {t('doctrine_changes.propose_fitting')}
-                </Button>
-                <Button href={translatePath('/ships/doctrines/propose/')}>
-                    {t('doctrine_changes.propose_doctrine')}
-                </Button>
-                {can_admin_fittings(gates) &&
-                    <Button variant="tertiary" href={translatePath('/ships/fittings/retired/')}>
-                        {t('doctrine_changes.retired_list')}
-                    </Button>
-                }
-                <Button variant="tertiary" href={translatePath('/ships/doctrines/review/')}>
-                    {t('doctrine_changes.review_queue')}
-                </Button>
-            </PageActions>
-        </FlexInline>
+        <Button slot="secondary" size="sm" href={translatePath('/ships/doctrines/propose/')}>{t('doctrine_changes.propose_doctrine')}</Button>
+        <Button slot="primary" size="sm" variant="primary" href={translatePath('/ships/fittings/propose/')}>{t('doctrine_changes.propose_fitting')}</Button>
 
         <div id="my-proposals">
             <LazyPartial url={PARTIAL_URL} />
         </div>
-    </PageWide>
+
+        <Fragment slot="foot">
+            {can_admin_fittings(gates) && <a href={translatePath('/ships/fittings/retired/')}>{t('doctrine_changes.retired_list')}</a>}
+            <a href={translatePath('/ships/doctrines/review/')}>{t('doctrine_changes.review_queue')}</a>
+        </Fragment>
+    </PageLayout>
 </Viewport>
