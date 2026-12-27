@@ -17818,6 +17818,11 @@ export interface components {
             approver: string;
             /** Area */
             area: string;
+            /**
+             * By Pilot
+             * @default false
+             */
+            by_pilot?: boolean;
             /** Key */
             key: string;
             /** Label */

@@ -35,7 +35,7 @@ from manage_hub.assistant_requests import (
 from manage_hub.models import AssistantRequest, AssistantRequestChange
 
 from . import drafts, oauth
-from .models import AgentChange
+from .models import AgentArea, AgentChange
 from .refusals import (
     APPROVAL,
     PREVIEW_FIRST,
@@ -60,6 +60,55 @@ def screen_of(tool) -> str:
 
 def key_of(tool, verb: str) -> str:
     return f"{ONE_OFF}{tool.name}.{verb}"[:64]
+
+
+def _right_away() -> dict[str, tuple]:
+    """(tool, verb) of each action done right away without a switch of its
+    own, by its key."""
+    # Imported here: both import this module.
+    # pylint: disable=import-outside-toplevel,cyclic-import
+    from . import rules
+    from .pilot import CHANGE_TOOLS
+
+    return {
+        key_of(tool, verb): (tool, verb)
+        for tool in CHANGE_TOOLS
+        for verb, action in tool.actions.items()
+        if not action.setting and action.starts_as == rules.RIGHT_AWAY
+    }
+
+
+# The area of Admin (manage_hub.screens) that lists a tool of each area.
+ADMIN_AREAS = {
+    AgentArea.FLEETS: "fleets",
+    AgentArea.SHIPS: "ships",
+    AgentArea.SRP: "ships",
+    AgentArea.TRIBES: "tribes",
+    AgentArea.CORPORATIONS: "corporations",
+    AgentArea.FREIGHT: "market",
+    AgentArea.INDUSTRY: "industry",
+    AgentArea.MARKET: "market",
+    AgentArea.STRUCTURES: "fleets",
+    AgentArea.CAMPAIGNS: "fleets",
+    AgentArea.LEARNING: "learning",
+    AgentArea.TASKS: "site",
+    AgentArea.CONTENT: "content",
+}
+
+
+def right_away_areas() -> dict[str, str]:
+    """Each right-away action's area of Admin, by the action's key."""
+    return {
+        key: ADMIN_AREAS[tool.area] for key, (tool, _) in _right_away().items()
+    }
+
+
+def label_of_key(key: str) -> str:
+    """ "Change market tracking: contracts"."""
+    if key not in _right_away():
+        return key
+    tool, verb = _right_away()[key]
+    return f"{tool.name.capitalize()}: {verb}".replace("_", " ")
 
 
 # Asking ------------------------------------------------------------------
@@ -177,9 +226,8 @@ def _again(user, row: AssistantRequestChange):
     )
     if not tool or change.action not in tool.actions:
         raise RequestRefused("This can't be done any more.")
-    action, plan = rules.planned(tool, user, change.arguments)
-    if action.mode == rules.RIGHT_AWAY:
-        raise RequestRefused("This can't be done any more.")
+    # It waits for a person already, whatever its mode is by now.
+    _, plan = rules.planned(tool, user, change.arguments, waits=True)
     if plan.target[:255] != row.title:
         # A name the assistant typed may fit someone else by now.
         raise RequestRefused(

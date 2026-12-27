@@ -39,6 +39,7 @@ Judge the change itself, not the message that tells the one pilot it is about: a
 - Superusers change a mode on the site, under Admin, Site, Assistants. No tool changes one.
 - The code holds each action's starting mode, and the site stores only what a superuser changed. An action the settings don't know
   counts as Needs approval.
+- Two [safety rules](#when-it-goes-wrong) make a right-away action wait too.
 - A new mode applies to new requests. A request that is already waiting still waits.
 
 ## Who may ask, and who approves
@@ -172,6 +173,28 @@ The rules and their limits are in [#3850](https://github.com/minmatarfleet/minma
 - They are checked in our code (`agent_access/rules.py`, `price_rules.py` and `drafts.py`), on every call, never by asking a model.
 - A refusal names the rule and how to fix the call, so the pilot's own assistant does the work of correcting it. It is a tool error. It
   doesn't count toward ending the sign-in, which only calls to tools the pilot may not use do.
+
+## When it goes wrong
+
+Two rules of #3850 make changes that are right away wait for approval (`backend/manage_hub/assistant_safety.py`). They only ever
+add an approval.
+
+| Rule | When | What happens |
+| --- | --- | --- |
+| Trust is earned | Three of a pilot's requests are turned down within 30 days | Everything their assistant changes needs approval for 30 days from the third. One more no within 30 days of two others starts the 30 days again |
+| Automatic stop | Three changes to one action are undone under Admin, Changes within a day | The action is set to Needs approval for everyone, and every superuser gets a message |
+
+- **Who approves.** An action in `ACTIONS` goes to its approver, on a draft. Any other goes to the pilot who asked, on the approval
+  page: it may be their own sign-up or setting, which only they can save, and they have the same right on the site.
+- **Only a no counts.** Turning down your own request, withdrawing one, letting it expire and leaving out part of it don't. Neither do
+  doctrine and fitting proposals, which have a review of their own.
+- **Changes that aren't a `ChangeTool`** can't wait, so `set_fitting_tags` and `review_change_request` are refused while trust is being
+  earned, and the pilot does it on the site.
+- **Undone changes** are counted by `AuditEntry.assistant_action`, the key of what an assistant did right away. A change a person
+  approved has none. Undoing three items of one call counts as three.
+- A stopped action without a switch gets one under Admin, Site, Assistants. A superuser turns it back there, or with Undo, and what
+  was undone before that no longer counts. The change log says "Automatic stop" made the change.
+- A superuser's admin tools (Discord, ESI, Reddit) are outside both rules, as they are outside this page.
 
 ## Adding a write tool
 
