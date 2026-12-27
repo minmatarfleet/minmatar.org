@@ -186,8 +186,8 @@ const quiz_state = `{
                     <div class="[ time-row ]" role="group" aria-labelledby={`quiz-${time}`}>
                         <div class="[ time-words ]">
                             <span id={`quiz-${time}`} class="[ label ]">{t(`corporations.quiz.${time}`)}</span>
-                            <span class="[ yours ]" x-text={`h12 ? ${JSON.stringify(yours.h12)} : ${JSON.stringify(yours.h24)}`}>{yours.h24}</span>
-                            <span class="[ eve ]">
+                            <span id={`quiz-${time}-yours`} class="[ yours ]" x-text={`h12 ? ${JSON.stringify(yours.h12)} : ${JSON.stringify(yours.h24)}`}>{yours.h24}</span>
+                            <span id={`quiz-${time}-eve`} class="[ eve ]">
                                 <span x-text={`${eve}.replace('~FROM', eve_hour(${from})).replace('~TO', eve_hour(${to}))`} />
                                 <span class="[ eve-suffix ]">{t('corporations.quiz.eve')}</span>
                             </span>
@@ -202,6 +202,7 @@ const quiz_state = `{
                                     'x-model': 'answers.when',
                                     'x-on:change': '$nextTick(() => save())',
                                     'aria-label': `${t(`corporations.quiz.${time}`)}, ${t(`corporations.quiz.${days}`)}`,
+                                    'aria-describedby': `quiz-${time}-yours quiz-${time}-eve`,
                                 }}
                             >
                                 <span class="[ box ]" aria-hidden="true">✓</span>

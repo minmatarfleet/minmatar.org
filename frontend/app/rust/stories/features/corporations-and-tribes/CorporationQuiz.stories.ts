@@ -60,6 +60,7 @@ export const When = {
         for (const name of ['Evenings, Weekdays', 'Evenings, Weekends', 'Mornings, Weekends'])
             await userEvent.click(canvas.getByRole('checkbox', { name }))
         await waitFor(() => expect(next).toBeEnabled())
+        await expect(canvas.getByRole('checkbox', { name: 'Mornings, Weekends' })).toHaveAccessibleDescription(/(6 AM to noon|06:00 to 12:00).* EVE$/)
     },
 }
 
