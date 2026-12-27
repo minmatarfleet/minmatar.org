@@ -116,10 +116,8 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
             <img class="mcp-hero__cover" src="/images/fleets-cover.jpg" alt="" />
             <Wrapper padding_inline="var(--mcp-gutter)" padding_block="0" max_width="var(--mcp-width)" centered={true} class="[ mcp-hero__inner ]">
                 <div class="mcp-hero__pitch">
-                    <FlexInline gap="var(--space-xs)" class="[ flex-nowrap! items-start! ]">
-                        <h1>{t('mcp.hero.title')}</h1>
-                        <PageShare />
-                    </FlexInline>
+                    {/* The icon follows the last word; the label keeps it out of the heading's name. */}
+                    <h1 aria-label={t('mcp.hero.title')}>{t('mcp.hero.title')}&#x2060;<span class="mcp-hero__share"><PageShare /></span></h1>
                     <p class="mcp-hero__lead">{t('mcp.hero.lead')}</p>
                     <FlexInline gap="var(--space-l)" class="[ mcp-actions ]">
                         <Button variant="primary" href="#connect" class="[ mcp-cta__button ]">{t('mcp.hero.connect')}</Button>
@@ -364,11 +362,23 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
             font-family: var(--heading-font);
             font-weight: normal;
             font-size: calc(var(--step-5) * 1.25);
+
+            @media (max-width: 48rem) {
+                font-size: calc(var(--step-5) * 1.1);
+            }
+
             line-height: 0.95;
             max-width: 18ch;
             text-wrap: balance;
             color: var(--highlight);
         }
+    }
+
+    .mcp-hero__share {
+        display: inline-flex;
+        margin-inline-start: var(--space-2xs);
+        vertical-align: 0.42em;
+        line-height: 1;
     }
 
     .mcp-hero__lead {

@@ -50,7 +50,7 @@ import RowList from '@components/blocks/RowList.astro'
                             {target ? <a href={target}>{title}</a> : title}
                         </span>
                         <span class="[ account-referrals__type ]">{type}</span>
-                        <span class="[ account-referrals__count ]">{count}<span class="[ visually-hidden ]"> {t('account.views')}</span></span>
+                        <span class="[ account-referrals__count ]"><span class="[ visually-hidden ]">{t('account.column_views')}: </span>{count}</span>
                     </div>
                 )}
             </RowList>

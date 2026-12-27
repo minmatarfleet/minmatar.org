@@ -120,7 +120,12 @@ const has_actions = Boolean(primary || secondary)
                         if (!bar) return
                         const open = this.phone.matches || !this.on_screen
                         if (open !== this.in_bar) this.move(bar, open)
-                        this.bar_send('page', { title: ${JSON.stringify(bar_title)}, open })
+                        this.bar_send('page', { title: ${JSON.stringify(bar_title)}, open: open && this.has_buttons() })
+                    },
+                    /* A page can hide its buttons, as on a tab they aren't for; an empty bar would stay behind. */
+                    has_buttons() {
+                        const buttons = [...this.buttons.querySelectorAll('.button')]
+                        return !buttons.length || buttons.some((button) => button.style.display !== 'none')
                     },
                     move(bar, open) {
                         const { buttons, fact } = this
@@ -139,6 +144,7 @@ const has_actions = Boolean(primary || secondary)
                         this.in_bar = open
                     },
                 }`}
+                x-on:page-heading:buttons.window="update()"
                 x-bind:class="{ 'page-heading__actions--alone': alone }"
             >
                 <div class="[ page-heading__home ]" x-ref="home">

@@ -39,7 +39,11 @@ const on_locations = `{
     tabs: ${JSON.stringify(tabs.map(({ id }) => id))},
     shown: true,
     init() { this.follow(window.location.hash.slice(1)) },
-    follow(tab) { if (this.tabs.includes(tab)) this.shown = tab === 'locations' },
+    follow(tab) {
+        if (!this.tabs.includes(tab)) return
+        this.shown = tab === 'locations'
+        this.$nextTick(() => this.$dispatch('page-heading:buttons'))
+    },
 }`
 
 const page_title = t('universe.page_title')
@@ -69,9 +73,7 @@ import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro
     >
         <Fragment slot="primary">
             {show_structures &&
-                <div x-data={on_locations} x-show="shown" x-on:section-tabs:change.window="follow($event.detail.tab)">
-                    <StructureAddDialog />
-                </div>
+                <StructureAddDialog x-data={on_locations} x-show="shown" x-on:section-tabs:change.window="follow($event.detail.tab)" />
             }
         </Fragment>
 

@@ -14,7 +14,7 @@ test("lists each page with its type and views, and the total", async () => {
   ]);
   const rows = [...doc.querySelectorAll('[role="listitem"]')];
 
-  expect(rows.map((row) => row.textContent!.replace(/\s+/g, " ").trim())).toEqual(["AC Rifter Fit 9 views", "Fleet 2 views"]);
+  expect(rows.map((row) => row.textContent!.replace(/\s+/g, " ").trim())).toEqual(["AC Rifter Fit Views: 9", "Fleet Views: 2"]);
   expect(rows[0].querySelector("a")!.getAttribute("href")).toBe("/ships/fittings/normal/12/");
   expect(rows[1].querySelector("a")).toBeNull();
   expect(doc.querySelector(".account-referrals__total-number")!.textContent).toBe("11");

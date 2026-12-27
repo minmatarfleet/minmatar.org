@@ -5121,7 +5121,6 @@ export const ui = {
         'account.column_page': 'Page',
         'account.column_type': 'Type',
         'account.column_views': 'Views',
-        'account.views': 'views',
         'account.views_all_time': 'views · all time',
         'account.discord': 'Discord',
         'account.discord_nickname': 'Discord nickname',
