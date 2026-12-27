@@ -79,14 +79,15 @@ const breadcrumbs = [
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import BrsNewForm from '@components/blocks/brs/BrsNewForm.astro'
 ---
 
 <Viewport title={page_title}>
-    <PageDefault
+    <PageLayout
+        layout="form"
+        title={page_title}
         cover={{
             image: '/images/fleets-cover.jpg',
             image_990: '/images/fleets-cover.jpg',
@@ -96,9 +97,8 @@ import BrsNewForm from '@components/blocks/brs/BrsNewForm.astro'
         }}
         breadcrumbs={breadcrumbs}
     >
-        <PageTitle slot="header">{page_title}</PageTitle>
         <ComponentBlock>
             <BrsNewForm error={error} values={values} systems={systems} />
         </ComponentBlock>
-    </PageDefault>
+    </PageLayout>
 </Viewport>

@@ -901,7 +901,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     .doctrine-bar {
         position: sticky;
         // Above the page actions PageHeader pins to the bottom on phones.
-        bottom: var(--subheader-bar-height, 0px);
+        bottom: var(--bottom-bar-height, var(--subheader-bar-height, 0px));
         z-index: var(--sticky-z-index);
         display: flex;
         flex-wrap: wrap;

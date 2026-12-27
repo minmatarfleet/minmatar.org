@@ -31,6 +31,7 @@ Read **`docs/frontend-design.md`** — it is the source of truth. The rules belo
 
 - Compose from `src/components/compositions/` (`Wrapper`, `Grid`, `FlexInline`, `FlexInlineSiblings`, `Flexblock`, `FixedFluid`, `FluidFixed`, `BlockList`, `XFadeScroll`) instead of hand-rolling flex/grid. Wide tables and chip rows scroll inside `XFadeScroll`, not a hand-rolled `overflow-x: auto`.
 - Pass spacing via tokens. Reuse `Button`, `Badge`, `Tag`, `Input` rather than restyling raw elements. Pick a `Button`'s `variant` by what it does: one `primary` per page or partial, `danger` for destructive actions, `tertiary` for text-like ones, otherwise the default `secondary`. Don't use `color` for emphasis in new code. A bordered panel is `ComponentBlock`; `Card` is only the picture card with hover actions.
+- Pages use one of the five layouts of `PageLayout` (`docs/frontend-design.md`, "Page layouts"). There is one bottom bar, `PageBar`: never pin another strip to the foot of the screen.
 - Settings pages use the settings standard (`docs/frontend-design.md`, "Settings pages"): `SettingsLayout` for the section list, `SettingsGroup` + `SettingRow` for the rows, `SaveBar` to save a form of text fields. Not stacks of collapsible sections.
 
 ## 4.1 Rust (the component library) — look here first

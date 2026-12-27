@@ -82,7 +82,7 @@ const change_fuel_price = async (page, price) => {
     await page.goto(new URL('/market/freight/routes/?section=pricing', page.url()).href)
     await page.locator('#freight-base-fuel').fill(price)
     const saved = page.waitForResponse((response) => response.url().includes('freight_settings_component') && response.request().method() === 'POST')
-    await page.locator('form:has(#freight-base-fuel) button[type="submit"]').click()
+    await page.getByRole('region', { name: 'Page actions' }).getByRole('button', { name: /^Save/ }).click()
     await saved
     await page.goto(new URL('/admin/changes/', page.url()).href)
     return page.locator('.admin-change').first()

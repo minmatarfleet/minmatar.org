@@ -621,7 +621,7 @@ export const campaign_legacy_coordinators: CampaignCoordinator[] = [
     { id: 1, character_id: 1532073385, character_name: 'Broseph Rap', corporation_name: 'The Dark Tribe', alliance_name: 'Minmatar Fleet Alliance', signed_in: true, discord_servers: [] },
 ]
 
-// DeploymentBanner: what /api/structures/locations/stagings answers.
+// DeploymentUpdate: what /api/structures/locations/stagings answers.
 const forward_station = {
     location_id: 60003760,
     name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant',

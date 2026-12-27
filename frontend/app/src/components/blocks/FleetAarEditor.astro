@@ -508,7 +508,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         // In reach while the FC writes.
         .aar-editor__post {
             position: sticky;
-            bottom: 0;
+            bottom: var(--bottom-bar-height, 0px);
             z-index: 1;
             padding-block: var(--space-xs) var(--space-3xs);
             background-color: var(--background);

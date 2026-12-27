@@ -1,0 +1,183 @@
+---
+/**
+ * The layout of a page (#4006): pick one of five by what the page is for.
+ *
+ * | `layout` | For | Such as |
+ * | --- | --- | --- |
+ * | `list` | Pick from many | Fleets, orders, timers, members |
+ * | `item` | Everything about one thing | A fleet, an order, a fit |
+ * | `form` | Fill in, with the result beside it | Schedule fleet, create report |
+ * | `guide` | Read, with the contents beside it | Guides, posts |
+ * | `menu` | Pick where to go | Market, Tools, Industry |
+ *
+ * All five have the same header (PageHeading) at the same height, the same
+ * column and the same space under the tabs. `aside` is the second column: a
+ * form's result or a guide's contents. It stays on the screen while the first
+ * column scrolls, and on phones goes under it (`form`, `item`, `list`) or
+ * over it (`guide`). `foot` holds quiet links for everything else.
+ *
+ * Settings pages have SettingsLayout. Home, the corporation slideshow, the
+ * quiz and the monthly reports keep their own.
+ */
+import type { BreadcrumbLinkProps, PageCoverOptions, PageHeadingTab } from '@dtypes/layout_components'
+
+interface Props {
+    layout:                     'list' | 'item' | 'form' | 'guide' | 'menu';
+    title:                      string;
+    /** Sibling pages, from `helpers/page_tabs.ts`. Settings is the tab with `icon: 'cog'`. */
+    tabs?:                      PageHeadingTab[];
+    /** The tabs' accessible name. Required with `tabs`. */
+    tabs_label?:                string;
+    active_tab?:                string;
+    title_path?:                string;
+    /** What the bottom bar calls this page, when the title is too long or too general. */
+    bar_title?:                 string;
+    cover?:                     false | PageCoverOptions;
+    breadcrumbs?:               BreadcrumbLinkProps[];
+    breadcrumb_page_title?:     string;
+    /** A label shown before the foot links, such as "Admin tools"; none by default. */
+    foot_label?:                string;
+    [propName: string]:         any;
+}
+
+const {
+    layout,
+    title,
+    tabs,
+    tabs_label,
+    active_tab,
+    title_path,
+    bar_title,
+    cover,
+    breadcrumbs,
+    breadcrumb_page_title,
+    foot_label,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { is_referral_url } from '@helpers/fetching/referrals'
+
+const { user } = get_request_user(Astro)
+const is_referral_page = user ? is_referral_url(Astro.url.pathname, lang) : false
+
+import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import PageCover from '@components/page/partials/PageCover.astro'
+import PageFoot from '@components/page/PageFoot.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import ReferralLink from '@components/blocks/ReferralLink.astro'
+
+const aside = Astro.slots.has('aside') ? (await Astro.slots.render('aside')).trim() : ''
+---
+
+<main id="content" class:list={['[ page-layout ]', `page-layout--${layout}`, Astro.props.class]} data-layout={layout} {...attributes}>
+    {is_referral_page && user &&
+        <div class="[ referral-wrapper ]">
+            <ReferralLink user_id={user.user_id} position="left" />
+        </div>
+    }
+
+    {cover && <PageCover {...cover} />}
+
+    <PageBreadcrumbs breadcrumbs={breadcrumbs} breadcrumb_page_title={breadcrumb_page_title} />
+
+    <div class="[ page-layout__column ]">
+        <PageHeading
+            title={title}
+            tabs={tabs}
+            tabs_label={tabs_label}
+            active_tab={active_tab}
+            title_path={title_path}
+            bar_title={bar_title}
+        >
+            <slot name="media" slot="media" />
+            <slot name="share" slot="share" />
+            <slot name="help" slot="help" />
+            <slot name="count" slot="count" />
+            <slot name="secondary" slot="secondary" />
+            <slot name="primary" slot="primary" />
+            <slot name="fact" slot="fact" />
+            <slot name="toolbar" slot="toolbar" />
+        </PageHeading>
+
+        <div class:list={['[ page-layout__body ]', { 'page-layout__body--aside': aside, 'page-layout__body--untabbed': !tabs?.length }]}>
+            <div class="[ page-layout__main ]"><slot /></div>
+            {aside && <aside class="[ page-layout__aside ]" set:html={aside} />}
+        </div>
+
+        <PageFoot label={foot_label ?? t('page_foot.more')} label_hidden={!foot_label}><slot name="foot" /></PageFoot>
+    </div>
+</main>
+
+<style lang="scss">
+    .page-layout__column {
+        position: relative;
+        /* Centred in the space beside the menu. */
+        max-inline-size: calc(var(--max-col-width) + 2 * var(--page-gutter) + var(--neocom-width));
+        margin-inline: auto;
+        padding: var(--space-l) var(--page-gutter) var(--space-xl) calc(var(--page-gutter) + var(--neocom-width));
+    }
+
+    .page-layout__body {
+        min-block-size: 60vh;
+        margin-block-start: var(--page-content-gap);
+
+        :global(*) {
+            scroll-margin-block-start: var(--space-3xl);
+        }
+    }
+
+    .page-layout__body--untabbed {
+        margin-block-start: var(--space-m);
+    }
+
+    .page-layout__main {
+        min-inline-size: 0;
+    }
+
+    /* A form is as wide with nothing beside it. */
+    .page-layout--form .page-layout__main {
+        max-inline-size: calc(var(--max-col-width) - var(--page-aside-width) - var(--space-m));
+    }
+
+    .page-layout__body--aside {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--page-aside-width);
+        align-items: start;
+        gap: var(--space-m);
+    }
+
+    .page-layout__aside {
+        position: sticky;
+        inset-block-start: var(--space-s);
+        min-inline-size: 0;
+        max-block-size: calc(100vh - var(--space-s) - var(--bottom-bar-height, 0px));
+        overflow-y: auto;
+    }
+
+    @media (max-width: 1100px) {
+        .page-layout__body--aside {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .page-layout__aside {
+            position: static;
+            max-block-size: none;
+        }
+
+        .page-layout--guide .page-layout__aside {
+            order: -1;
+        }
+    }
+
+    @media (max-width: 890px) {
+        .page-layout__column {
+            padding: var(--space-s) var(--page-gutter) var(--space-xl);
+        }
+    }
+</style>

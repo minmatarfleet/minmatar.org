@@ -1,9 +1,11 @@
 ---
 /**
  * The unsaved-changes bar of a settings form. Put it last inside the
- * `<form>`: it stays hidden until a field in the form changes, then sticks
- * to the bottom of the screen with Discard (resets the form) and Save
- * (submits it). It hides again after a successful htmx submit or a reset.
+ * `<form>`: it stays hidden until a field in the form changes, then takes
+ * over the page's bottom bar (PageBar, #4006) with Discard (resets the form)
+ * and Save (submits it). It gives the bar back after a successful htmx submit
+ * or a reset. Where there is no bar to take, such as in a dialog, it shows its
+ * own row at the end of the form.
  *
  * Settings that apply the moment they change (a `Switch` that posts on
  * `change`) are not part of the form's save: mark them, or a wrapper, with
@@ -12,7 +14,8 @@
  * `shown` starts it visible, e.g. when the server re-renders a form with an
  * error and the edits are still unsaved.
  *
- * `save_attributes` and `discard_attributes` reach the two buttons: a form
+ * `save_attributes` and `discard_attributes` reach the form's two buttons, which the
+ * bar's buttons press: a form
  * whose Save posts `op=save` passes `{ name: 'op', value: 'save' }`; one
  * that re-renders rows the server added discards by reloading,
  * `{ type: 'button', 'hx-get': url }`.
@@ -28,6 +31,7 @@ interface Props {
 }
 
 import { i18n } from '@helpers/i18n'
+import { page_bar_members } from '@helpers/page_bar'
 const { t } = i18n(Astro.url)
 
 const {
@@ -46,8 +50,13 @@ import Button from '@components/blocks/Button.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 
 const x_data = `{
+    ${page_bar_members}
     dirty: ${JSON.stringify(shown)},
+    in_bar: false,
     init() {
+        this.in_bar = this.bar_reachable()
+        this.$watch('dirty', () => this.show())
+        this.show()
         const form = this.$el.closest('form')
         if (!form) return
         const mark = (event) => {
@@ -60,6 +69,23 @@ const x_data = `{
             if (event.detail.elt === form && event.detail.successful) this.dirty = false
         })
     },
+    destroy() {
+        this.bar_release()
+    },
+    show() {
+        if (!this.in_bar) return
+        if (!this.dirty) return this.bar_release()
+        this.bar_send('work', {
+            title: ${JSON.stringify(label)},
+            dot: true,
+            primary: { label: ${JSON.stringify(save_label)}, run: () => this.press('save') },
+            secondary: { label: ${JSON.stringify(discard_label)}, run: () => this.press('discard') },
+        })
+    },
+    /* The form's own buttons do the work, so Save submits the form as it always did. */
+    press(name) {
+        this.$refs[name].querySelector('button').click()
+    },
 }`
 ---
 
@@ -68,22 +94,21 @@ const x_data = `{
     role="region"
     aria-label={label}
     x-data={x_data}
-    x-show="dirty"
+    x-show="dirty && !in_bar"
     x-cloak={!shown}
     {...attributes}
 >
     <span class="[ save-bar__label ]">{label}</span>
     <FlexInline gap="var(--space-2xs)">
-        <Button type="reset" size="sm" color="transparent" narrow={true} {...discard_attributes}>{discard_label}</Button>
-        <Button type="submit" size="sm" narrow={true} {...save_attributes}>{save_label}</Button>
+        <span x-ref="discard"><Button type="reset" size="sm" color="transparent" narrow={true} {...discard_attributes}>{discard_label}</Button></span>
+        <span x-ref="save"><Button type="submit" size="sm" narrow={true} {...save_attributes}>{save_label}</Button></span>
     </FlexInline>
 </div>
 
 <style lang="scss">
     .save-bar {
         position: sticky;
-        // Above a page's fixed bottom bar (the campaign enlist bar, the phone action bar).
-        inset-block-end: var(--bottom-bar-height, var(--subheader-bar-height, 0px));
+        inset-block-end: 0;
         z-index: 1;
         display: flex;
         flex-wrap: wrap;

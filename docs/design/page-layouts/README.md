@@ -1,6 +1,6 @@
 # Page layouts: what changed, and how they are built up
 
-Status: approved design, not built yet. It is built in two parts: the shared layouts ([#4006](https://github.com/minmatarfleet/minmatar.org/issues/4006)) and then every page moved onto
+Status: approved design. The shared layouts are built, with five pages on them; the rest is not. It is built in two parts: the shared layouts ([#4006](https://github.com/minmatarfleet/minmatar.org/issues/4006)) and then every page moved onto
 them ([#4007](https://github.com/minmatarfleet/minmatar.org/issues/4007)). The screens are the images in this folder. Pilots, groups in the timers, the station and every figure are made
 up. Sizes are measured on the boards at 1440x900 and 390x844, in pixels: use the nearest token, not the number.
 

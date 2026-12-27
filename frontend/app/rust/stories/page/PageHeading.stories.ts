@@ -17,9 +17,9 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The one page header (#3619). The title, with the count under it and the `?` help beside it; one primary action on the right; the page\'s siblings as tabs under the title, with search, filters and view toggles to the right of the tabs.',
-                    'The `primary` slot is wrapped in `PageActions`, so below the `xl` breakpoint the primary moves into the bottom bar. Admin and chief tools do not go here: put them in `PageFoot` at the end of the page.',
-                    'Define a sibling group\'s tabs once (`src/helpers/page_tabs.ts`) and pass the same list on every page of the group. The active tab is the one whose `href` matches the URL, or `active_tab`.',
+                    'The one header of a page (#4006); `PageLayout` draws it for you. The title, with share and then info attached to its end; one red button level with it (`primary`), with at most one grey one beside it (`secondary`), neither with an icon; the sibling pages as tabs under the title, on its left edge.',
+                    'The buttons are also the page\'s bottom bar (`PageBar`): they move into it on phones, and on desktop once they have scrolled away. Search, filters and the count are the first line of the list, under the tabs.',
+                    'Define a sibling group\'s tabs once (`src/helpers/page_tabs.ts`) and pass the same list on every page of the group. Settings is the tab with `icon: \'cog\'`: a gear at the right end, never inside More. The active tab is the one whose `href` matches the URL, or `active_tab`. Admin tools go in `PageFoot`.',
                 ].join('\n\n'),
             },
         },
@@ -28,6 +28,7 @@ export default {
         title: { control: 'text', description: 'The page title.' },
         tabs: { control: 'object', description: 'Sibling pages as link tabs (`PageHeadingTab[]`).' },
         tabs_label: { control: 'text', description: 'Accessible name of the tab list.' },
+        bar_title: { control: 'text', description: 'What the bottom bar calls the page; the title by default.' },
         active_tab: { control: 'text', description: 'Id of the active tab; defaults to the tab whose href matches the URL.' },
     },
     args: {
@@ -75,6 +76,30 @@ export const WithHelp = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('button', { name: 'Learn more' })).toBeVisible()
         await expect(canvas.queryByRole('link', { name: 'Create order' })).toBeNull()
+    },
+}
+
+export const TwoButtons = {
+    name: 'A second, grey button',
+    args: {
+        slots: {
+            secondary: { component: Button, props: { variant: 'secondary', size: 'sm' }, slots: { default: 'Copy list' } },
+            primary: { component: Button, props: { variant: 'primary', size: 'sm' }, slots: { default: 'Create order' } },
+        },
+    },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const names = within(canvasElement).getAllByRole('button').map((button) => button.textContent?.trim())
+        await expect(names.indexOf('Copy list')).toBeLessThan(names.indexOf('Create order'))
+    },
+}
+
+export const SettingsTab = {
+    name: 'Settings as a gear',
+    args: { tabs: [...ORDERS_TABS, { id: 'settings', label: 'Settings', href: '/industry/orders/settings/', icon: 'cog' }] },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const gears = within(canvasElement).getAllByRole('link', { name: 'Settings' })
+        await expect(gears).toHaveLength(1)
+        await expect(gears[0]).toHaveAttribute('href', '/industry/orders/settings/')
     },
 }
 

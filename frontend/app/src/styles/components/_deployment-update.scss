@@ -1,0 +1,109 @@
+/*
+ * The Deployment Update tab (components/blocks/DeploymentUpdate.astro).
+ *
+ * Global, loaded by base.scss on every page, not scoped to the component:
+ * the tab is lazy-loaded as an htmx partial into a transition:persist slot.
+ * The partial's own stylesheet is injected into <head> on swap
+ * (helpers/htmx_partial_styles), and ClientRouter drops it on the next
+ * navigation while the persisted tab stays, which left it unstyled on the
+ * page navigated to.
+ */
+.deployment-update[x-cloak] {
+    display: none;
+}
+
+.deployment-update {
+    --update-height: 2.125rem;
+    --update-slant: 1rem;
+
+    display: flex;
+}
+
+/* The link is taller than the tab it draws: 44px to tap. */
+.deployment-update__tab {
+    display: flex;
+    align-items: flex-end;
+    min-block-size: 2.75rem;
+    max-inline-size: 100%;
+    color: var(--foreground);
+    text-decoration: none;
+    pointer-events: auto;
+
+    &:focus-visible {
+        outline: solid 2px var(--fleet-yellow);
+        outline-offset: -2px;
+    }
+}
+
+/* The slanted edge is cut from an outer shape in the border's colour, with the face inside it. */
+.deployment-update__face {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    min-inline-size: 0;
+    block-size: var(--update-height);
+    padding-inline: var(--space-2xs) calc(var(--update-slant) + var(--space-2xs));
+    background-color: var(--neutral-700);
+    clip-path: polygon(0 0, calc(100% - var(--update-slant)) 0, 100% 100%, 0 100%);
+    font-family: var(--heading-font);
+    font-size: 1rem;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 1px 1px 0;
+        z-index: -1;
+        background-color: var(--component-background);
+        clip-path: polygon(0 0, calc(100% - var(--update-slant)) 0, 100% 100%, 0 100%);
+    }
+}
+
+.deployment-update__dot {
+    display: none;
+    flex: 0 0 auto;
+    inline-size: var(--space-2xs);
+    block-size: var(--space-2xs);
+    border-radius: 50%;
+    background-color: var(--fleet-red);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--fleet-red) var(--tint-medium), transparent);
+}
+
+.deployment-update__name {
+    display: none;
+    overflow: hidden;
+    color: var(--foreground);
+    font-family: var(--default-font);
+    font-size: var(--step--1);
+    text-overflow: ellipsis;
+    text-transform: none;
+}
+
+.deployment-update__tab.is-lit {
+    color: var(--highlight);
+
+    .deployment-update__dot {
+        display: block;
+    }
+
+    .deployment-update__face::before {
+        background-image:
+            linear-gradient(to right, var(--component-background) 15%, color-mix(in srgb, var(--component-background) var(--tint-strong), transparent)),
+            url('/images/deployment-update.webp');
+        background-position: center;
+        background-size: cover;
+    }
+}
+
+.deployment-update__tab:focus-visible .deployment-update__name {
+    display: block;
+}
+
+@media (hover: hover) {
+    .deployment-update__tab:hover .deployment-update__name {
+        display: block;
+    }
+}

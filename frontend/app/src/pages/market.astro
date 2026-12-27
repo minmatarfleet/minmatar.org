@@ -29,12 +29,7 @@ const can_order_ships = await get_gates(Astro)
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageLanding from '@components/page/PageLanding.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-
-import TextBox from '@components/layout/TextBox.astro';
-
-import Flexblock from '@components/compositions/Flexblock.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import LandingCards from '@components/blocks/LandingCards.astro';
 
@@ -45,7 +40,9 @@ const page_title = t('market.page_title');
     title={page_title}
     meta_description={t('market.meta_description')}
 >
-    <PageLanding
+    <PageLayout
+        layout="menu"
+        title={page_title}
         cover={{
             image: "/images/market-cover.jpg",
             image_990: "/images/market-cover.jpg",
@@ -53,14 +50,7 @@ const page_title = t('market.page_title');
             scrollable: true,
             align: 'right',
         }}
-        wide={true}
     >
-        <Flexblock gap='var(--space-l)'>
-            <TextBox>
-                <PageTitle is_landing={true}>{page_title}</PageTitle>
-            </TextBox>
-
-            <LandingCards cards={market_cards(t, translatePath, restock, can_order_ships)} />
-        </Flexblock>
-    </PageLanding>
+        <LandingCards cards={market_cards(t, translatePath, restock, can_order_ships)} />
+    </PageLayout>
 </Viewport>

@@ -1,7 +1,8 @@
 ---
 /**
- * The save bar of a grid of numbers (SRP amounts): one bar under the grid
- * counts the changed rows and saves them together. Place it inside the
+ * The save bar of a grid of numbers (SRP amounts): it takes over the page's
+ * bottom bar (PageBar, #4006), counts the changed rows and saves them together.
+ * Where there is no bar to take, it shows its own row under the grid. Place it inside the
  * <form> that holds the grid; the form posts with htmx (`hx-post` on the
  * form) and the partial answers with the grid re-rendered, which resets
  * the count. Discard puts every field back.
@@ -26,6 +27,7 @@ interface Props {
 }
 
 import { i18n } from '@helpers/i18n'
+import { page_bar_members } from '@helpers/page_bar'
 const { t } = i18n(Astro.url)
 
 const {
@@ -45,9 +47,13 @@ const save_label = t('manage.kit.save_count')
     class:list={['[ manage-savebar ]', Astro.props.class]}
     role="status"
     x-data={`{
+        ${page_bar_members}
         count: 0,
+        in_bar: false,
         form: null,
         init() {
+            this.in_bar = this.bar_reachable()
+            this.$watch('count', () => this.show())
             this.form = this.$el.closest('form')
             if (!this.form) return
             const recount = () => this.recount()
@@ -55,6 +61,20 @@ const save_label = t('manage.kit.save_count')
             this.form.addEventListener('change', recount)
             // Rows the save swapped back hold the new saved values.
             this.form.addEventListener('htmx:afterSettle', recount)
+        },
+        destroy() {
+            this.bar_release()
+        },
+        show() {
+            if (!this.in_bar) return
+            if (!this.count) return this.bar_release()
+            this.bar_send('work', {
+                title: this.label,
+                dot: true,
+                /* The form's own button, so Save submits the form as it always did. */
+                primary: { label: this.save_label, run: () => this.$refs.save.querySelector('button').click() },
+                secondary: { label: ${JSON.stringify(t('manage.kit.discard'))}, run: () => this.discard() },
+            })
         },
         changed(field) {
             if (field.type === 'checkbox' || field.type === 'radio') return field.checked !== field.defaultChecked
@@ -82,11 +102,11 @@ const save_label = t('manage.kit.save_count')
             return ${JSON.stringify(save_label)}.replace('~COUNT', this.count)
         },
     }`}
-    x-show="count > 0"
+    x-show="count > 0 && !in_bar"
     x-cloak
     {...attributes}
 >
     <span class="[ manage-savebar__count ]" x-text="label"></span>
     <Button type="button" size="sm" color="transparent" x-on:click="discard()">{t('manage.kit.discard')}</Button>
-    <Button type="submit" size="sm" color="fleet-red"><span x-text="save_label">{t('manage.kit.save')}</span></Button>
+    <span x-ref="save"><Button type="submit" size="sm" color="fleet-red"><span x-text="save_label">{t('manage.kit.save')}</span></Button></span>
 </div>

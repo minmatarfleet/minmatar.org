@@ -1,7 +1,8 @@
 ---
 /**
- * Quiet links at the foot of a page (#3619): admin and chief tools such as
- * "View all SRP", rename or archive, kept out of the header. Each link or button
+ * Quiet links at the foot of a page (#3619): everything that is neither the
+ * main action nor a tab, such as copy all, edit, rename or archive, kept out
+ * of the header. Each link or button
  * in the slot should open a modal or go to its own page.
  *
  * Render nothing around an empty slot, so pages can gate the links freely.
@@ -14,11 +15,14 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 interface Props {
     /** The row's label; "Admin tools" by default. */
     label?:             string;
+    /** Say the label to screen readers only, when the links aren't all admin tools. */
+    label_hidden?:      boolean;
     [propName: string]: any;
 }
 
 const {
     label = t('page_foot.admin_tools'),
+    label_hidden = false,
     ...attributes
 } = Astro.props
 
@@ -35,7 +39,7 @@ const has_content = content.trim().length > 0
         {...attributes}
     >
         <FlexInline gap="var(--space-s)" class="[ items-center! ]">
-            <span class="[ page-foot__label ]">{label}</span>
+            {!label_hidden && <span class="[ page-foot__label ]">{label}</span>}
             <Fragment set:html={content} />
         </FlexInline>
     </nav>
