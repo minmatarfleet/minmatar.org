@@ -7,7 +7,7 @@ import { test } from '../harness.mjs'
 const PAGES = [
     ['fc', '/fleets/add/', 'Schedule fleet'],
     ['admin', '/fleets/upcoming/edit/123', 'Edit fleet'],
-    ['member', '/fleets/upcoming/123', 'Fleet 123'],
+    ['member', '/fleets/start/', 'Start a fleet'],
     ['member', '/fleets/history/124', 'Fleet 124'],
     ['admin', '/fleets/history/124/aar/', 'After action report'],
     ['admin', '/campaigns/', 'Fleets'],
@@ -16,6 +16,10 @@ const PAGES = [
     ['admin', '/campaigns/e2e-push/roster/', 'E2E Push'],
     ['anonymous', '/alliance/campaigns/hek/', 'Hek Campaign Report'],
 ]
+
+/** A fleet that isn't over looks its staging up in the ship data. */
+const SDE = { needs_sde: true }
+
 const shot = (name) => `${process.env.E2E_SHOTS ?? '/tmp'}/layout-fleets-${name}.png`
 
 const bar = (page) => page.getByRole('region', { name: 'Page actions' })
@@ -51,6 +55,7 @@ test('the fleet form is sent from the bar, which names its type and time, beside
 
 test("a fleet's tabs sit under the title, and its button waits in the bar @phone", async ({ visit }) => {
     const { page } = await visit('member', '/fleets/upcoming/123', { width: 'phone', expect_status: 200 })
+    await page.locator('.page-layout').getByRole('heading', { level: 1, name: 'Fleet 123' }).waitFor()
     const tabs = await page.getByRole('tab', { name: 'Overview' }).boundingBox()
     const form_up = await page.getByText('Form-up (EVE)').boundingBox()
     assert.ok(tabs.y < form_up.y, 'the tabs are under the form-up card')
@@ -60,13 +65,13 @@ test("a fleet's tabs sit under the title, and its button waits in the bar @phone
     await page.getByRole('tab', { name: 'Participants' }).click()
     await page.getByText('Form-up (EVE)').waitFor({ state: 'hidden' })
     await bar(page).getByRole('button', { name: "I'm coming" }).waitFor()
-})
+}, SDE)
 
 test('an FC with nothing to answer gets no empty bar on their own fleet @phone', async ({ visit }) => {
     const { page } = await visit('admin', '/fleets/upcoming/123#overview', { width: 'phone', expect_status: 200 })
     await page.getByText('Form-up (EVE)').waitFor()
     assert.equal(await bar(page).isVisible(), false)
-})
+}, SDE)
 
 test('Create campaign opens the form, whose button says the same', async ({ visit }) => {
     const { page } = await visit('admin', '/campaigns/', { expect_status: 200 })
