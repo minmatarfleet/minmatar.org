@@ -472,8 +472,19 @@ const quiz_state = `{
         color: var(--neutral-300);
     }
 
-    .eve-suffix {
-        display: none;
+    // The column's name says it on desktop; a screen reader still needs it.
+    @media (min-width: 1151px) {
+        .eve {
+            position: relative;
+        }
+
+        .eve-suffix {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
     }
 
     .days {
@@ -552,10 +563,6 @@ const quiz_state = `{
 
         .days {
             font-size: var(--step--2);
-        }
-
-        .eve-suffix {
-            display: inline;
         }
 
         .corporation-quiz :global(.pick) {
