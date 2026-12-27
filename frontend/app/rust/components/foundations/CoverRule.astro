@@ -18,7 +18,7 @@ const shows = (name: Props['part']) => part === 'all' || part === name
     {shows('skies') && (
         <section data-part="skies">
             <h3>1. Three skies</h3>
-            <Grid min_item_width="16rem" gap="var(--space-s)" class="[ grid-fill ]">
+            <Grid min_item_width="20rem" gap="var(--space-s)" class="[ grid-fill ]">
                 {COVER_SKIES.map(({ name, sky, covers }) => (
                     <figure class="sky" data-sky={name}>
                         <img src={sky} alt={`The ${name.toLowerCase()} sky`} loading="lazy" />
@@ -36,7 +36,7 @@ const shows = (name: Props['part']) => part === 'all' || part === name
     {shows('examples') && (
         <section data-part="examples">
             <h3>2. The subject makes it different, not the color</h3>
-            <Grid min_item_width="16rem" gap="var(--space-s)" class="[ grid-fill ]">
+            <Grid min_item_width="20rem" gap="var(--space-s)" class="[ grid-fill ]">
                 {COVER_EXAMPLES.map(({ title, line, wrong, right }) => (
                     <div class="example" data-example={title}>
                         <h4>{title}</h4>
@@ -92,6 +92,7 @@ const shows = (name: Props['part']) => part === 'all' || part === name
     }
 
     .cover-rule {
+        max-inline-size: 72rem;
         gap: var(--space-l);
     }
 

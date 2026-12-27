@@ -1,6 +1,7 @@
 # Guide covers: what changed, and the rule they follow
 
-Status: built ([#4048](https://github.com/minmatarfleet/minmatar.org/issues/4048)). The screens are the images in this folder. Sizes are measured on the boards at 1440 and 390, in pixels: use the nearest token, not the number.
+Status: built ([#4048](https://github.com/minmatarfleet/minmatar.org/issues/4048)). The screens are the images in this folder. Sizes are
+measured on the boards at 1440 and 390, in pixels: use the nearest token, not the number.
 
 ## What production had before
 
@@ -70,4 +71,5 @@ A full row card can follow an odd number of cards. The grid flows densely, so th
 - **Five covers are not the prototype's.** The Golem, Hawk, Nergal, Stormbringer and Rook covers were drawn again from the 1024 wide
   ship renders on `images.evetech.net`, in the same colors. The prototype's Stormbringer was a Thunderchild.
 - **Ship guides use their covers on tiles** too, so `GuideTile` no longer has a version with a ship beside a dark half.
+  Fleet roles still show a ship render, shaded all over, because a render isn't drawn for a title.
 - **Subcapital Basics** is gone from `index.ts`. `sitemap_xml.test.ts` still names its address as one that must not be listed.

@@ -25,7 +25,7 @@ const { href, name, line, image, ship_id, percent = 0 } = Astro.props
 const src = ship_id ? get_type_render(ship_id, 512) : image
 ---
 
-<a class="[ guide-tile ]" href={href}>
+<a class:list={['[ guide-tile ]', { 'guide-tile--ship': ship_id }]} href={href}>
     <img src={src} alt="" loading="lazy" />
     <span class="[ guide-tile__body ]">
         <span class="[ guide-tile__name ]">{name}</span>
@@ -79,6 +79,17 @@ const src = ship_id ? get_type_render(ship_id, 512) : image
         &:focus-visible {
             outline: 2px solid var(--fleet-yellow);
             outline-offset: 2px;
+        }
+    }
+
+    // A ship render isn't drawn for a title as a cover is, so the whole tile is shaded.
+    .guide-tile--ship {
+        img {
+            object-position: center 40%;
+        }
+
+        &::after {
+            background: linear-gradient(to top, color-mix(in srgb, var(--background) var(--tint-dense), transparent), color-mix(in srgb, var(--background) var(--tint-medium), transparent) 75%);
         }
     }
 
