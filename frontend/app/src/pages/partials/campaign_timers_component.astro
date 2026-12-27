@@ -8,7 +8,10 @@ import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
 import { can_view_campaign } from '@helpers/campaign_access'
 import type { CampaignTimer } from '@dtypes/api.minmatar.org'
-import { get_campaign, get_campaign_timers } from '@helpers/api.minmatar.org/campaigns'
+import type { StructureTimerUI } from '@dtypes/layout_components'
+import { get_structure_id } from '@helpers/eve'
+import { query_string } from '@helpers/string'
+import { get_campaign_timers } from '@helpers/api.minmatar.org/campaigns'
 
 const { auth_token, user } = get_request_user(Astro)
 if (!user) return HTTP_403_Forbidden()
@@ -21,32 +24,43 @@ const slug = Astro.url.searchParams.get('slug') ?? ''
 if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
+/** Past timers open in place of the board: allies in the campaign can't open the alliance's history. */
+const past = Astro.url.searchParams.get('view') === 'past'
+const partial_url = (view = '') => translatePath(`/partials/campaign_timers_component?${query_string({ slug, ...(view && { view }) })}`)
+const PARTIAL_URL = partial_url(past ? 'past' : '')
+
 let timers: CampaignTimer[] = []
 let fetch_error: Error | false = false
-// Every participant adds timers to the campaign (allies included); the
-// Alliance-wide timers feature also adds them anywhere.
-let can_add = can(gates, 'structures.timers.manage')
 try {
-    const [campaign_timers, campaign] = await Promise.all([
-        get_campaign_timers(slug, auth_token as string),
-        can_add ? Promise.resolve(null) : get_campaign(slug, auth_token).catch(() => null),
-    ])
-    timers = campaign_timers
-    can_add ||= campaign?.can_add_timer === true
+    timers = await get_campaign_timers(slug, auth_token as string)
 } catch (error) {
     fetch_error = error
 }
 
-const PARTIAL_URL = translatePath(`/partials/campaign_timers_component?slug=${encodeURIComponent(slug)}`)
-const tracking = t('campaigns.timers.tracking')
-    .replace('~UPCOMING', String(timers.filter((timer) => !timer.done).length))
-    .replace('~DONE', String(timers.filter((timer) => timer.done).length))
+const past_timers: StructureTimerUI[] = past ?
+    timers.filter((timer) => timer.done).map((timer) => ({
+        id: timer.id,
+        name: timer.name,
+        state: timer.state,
+        timer: timer.at,
+        system_name: timer.system,
+        alliance_id: timer.alliance_id ?? 0,
+        alliance_name: timer.alliance_ticker ?? null,
+        corporation_name: timer.corporation_name || timer.alliance_ticker || null,
+        structure_id: null,
+        structure_type: timer.structure_type,
+        structure_type_id: timer.type_id ?? get_structure_id(timer.structure_type),
+        verified: false,
+        repair_ends: timer.repair_ends,
+    }))
+    :
+    []
 
-import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
-import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import CampaignTimersTable from '@components/blocks/CampaignTimersTable.astro'
+import PageFoot from '@components/page/PageFoot.astro'
+import StructureTimerHistoryGrid from '@components/blocks/structures/StructureTimerHistoryGrid.astro'
+import TimerBoard from '@components/blocks/TimerBoard.astro'
 ---
 
 <div id="campaign-timers" hx-get={PARTIAL_URL} hx-trigger="structure-timers-changed from:body" hx-target="this" hx-swap="outerHTML">
@@ -60,29 +74,29 @@ import CampaignTimersTable from '@components/blocks/CampaignTimersTable.astro'
             }}
         />
         :
-        <Flexblock gap="var(--space-s)">
-            <FlexInline gap="var(--space-s)" justification="space-between" class="[ items-center ]">
-                <Flexblock gap="var(--space-3xs)">
-                    <h3>{t('campaigns.timers.title')}</h3>
-                    <small>{t('campaigns.timers.hint')}</small>
-                    {timers.length > 0 && <small class="[ campaign-timers-tracking ]">{tracking}</small>}
-                </Flexblock>
-                {can_add && <TimerAddDialog campaign_slug={slug} color="green" label={t('campaigns.structures.add_timer')} />}
-            </FlexInline>
-            <CampaignTimersTable timers={timers} controls={true} />
-        </Flexblock>
+        past ?
+        <>
+            <h2 class="[ campaign-timers__past ]">{t('timers.board.past')}</h2>
+            <StructureTimerHistoryGrid structure_timers={past_timers} />
+        </>
+        :
+        <TimerBoard timers={timers} can_schedule={can(gates, 'fleets.create')} />
+    }
+    {!fetch_error &&
+        <PageFoot label={t('page_foot.more')} label_hidden={true}>
+            <StylessButton type="button" hx-get={partial_url(past ? '' : 'past')} hx-target="#campaign-timers" hx-swap="outerHTML">
+                {past ? t('timers.board.upcoming') : t('timers.board.past')}
+            </StylessButton>
+        </PageFoot>
     }
 </div>
 
 <style lang="scss">
-    h3 {
+    .campaign-timers__past {
+        margin-block-end: var(--space-s);
         font-family: var(--heading-font);
-        font-size: var(--step-1);
+        font-size: 1.25rem;
+        text-transform: uppercase;
         color: var(--highlight);
-    }
-
-    .campaign-timers-tracking {
-        color: var(--highlight);
-        font-variant-numeric: tabular-nums;
     }
 </style>

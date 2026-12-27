@@ -1060,14 +1060,6 @@
     "batch": "w8-sonnet-tables-1"
   },
   {
-    "file": "src/components/blocks/CampaignTimersTable.astro",
-    "selector": ".campaign-timers",
-    "path": "converge",
-    "pattern": "data-table",
-    "note": "Timerboard header and column template (with or without the Campaign column) come from DataGrid (ledger variant); rows get the shared divider and inline padding, Done separator unchanged. Phone card layout now switches at 48rem (was 720px).",
-    "batch": "w8-sonnet-tables-1"
-  },
-  {
     "file": "src/components/blocks/FittingBuyOrderShopping.astro",
     "selector": ".fitting-buy-table",
     "path": "converge",

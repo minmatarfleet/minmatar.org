@@ -635,6 +635,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   step, or none when the header already has the button. Hide what has nothing to work on: counts, search, filters,
   stat tiles. A search with no match names what was typed and offers "Clear search".
   *Why:* every empty page had its own grey sentence under a "Showing 0" and a search box.
+- **One row of filters with one All.** When a list has two rows, look in the data for how they overlap. A choice in one row is often a
+  part of a choice in the other, and can join it as a kind of its own. Let several be picked, so no combination is lost.
+  *Why:* fleets had a row for who runs them and a row for their type, each with an All. Every recent tribe fleet had the same type, so
+  one row could say both.
+- **Show a filter only when it would change the list.** Leave out choices with nothing behind them, and the whole row when there is one
+  kind. Count how often that is before you draw, and make the usual week the first board.
+  *Why:* a page with one fleet on it had nine filter buttons, three of them faded at 0.
 - **Draw the picture for the page it is on.** Pick the prop by what is missing (a clock for timers, a wrench for
   orders), in the same style as the original. One pose may cover one meaning, such as every search with no match.
   *Why:* the first round reused three poses on eighteen pages, and new ones that fit were asked for.

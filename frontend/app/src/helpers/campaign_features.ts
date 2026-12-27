@@ -1,5 +1,5 @@
 /** Which parts of a campaign page show: the feature switches and the tabs they give. */
-import type { CampaignFeatures, CampaignKind, CampaignStructure } from '@dtypes/api.minmatar.org'
+import type { CampaignDetail, CampaignFeatures, CampaignKind, CampaignStructure } from '@dtypes/api.minmatar.org'
 
 /** In the order the Settings tab lists them (backend `CAMPAIGN_FEATURES`). */
 export const CAMPAIGN_FEATURES = [
@@ -104,6 +104,29 @@ export function campaign_tabs(options: CampaignTabsOptions): CampaignTab[] {
     if (has_roles) tabs.add('roles')
     if (can_link_discord) tabs.add('discord')
     return TAB_ORDER.filter((tab) => tabs.has(tab))
+}
+
+/** Hashes that open a tab of a campaign's page and one thing in it, e.g. `#timer-12`. */
+export const CAMPAIGN_HASH_ALIASES = { 'campaign-system-': 'systems', 'battles-': 'battles', 'timer-': 'timers' }
+
+/** The tabs of a campaign's page, as this viewer sees them. */
+export function campaign_page_tabs(
+    campaign: CampaignDetail,
+    { can_manage, before_start = false, can_view_campaigns = false }: { can_manage: boolean; before_start?: boolean; can_view_campaigns?: boolean },
+): CampaignTab[] {
+    return campaign_tabs({
+        kind: campaign.kind || 'strategic',
+        features: campaign.features,
+        has_systems: campaign.systems.length > 0 || (campaign.areas ?? []).length > 0,
+        can_manage,
+        before_start,
+        coordinator_scopes: campaign.viewer_role === 'coordinator' ? campaign.coordinator_scopes : null,
+        reads_as_member: (can_view_campaigns || campaign.viewer_ally === true) && !campaign.undisclosed,
+        has_roles: (campaign.viewer_roles ?? []).length > 0,
+        can_link_discord: (campaign.can_edit ?? []).includes('discord'),
+        /** Outside the alliance and the campaign: the API sends only what Overview and Battles show. */
+        is_public: campaign.redacted && !campaign.undisclosed,
+    })
 }
 
 /**
