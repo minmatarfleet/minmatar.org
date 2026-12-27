@@ -18,7 +18,7 @@ from django.utils import timezone
 from campaigns.models import Campaign, CampaignStructure, StructureStatus
 from campaigns.services.tickers import alliance_tickers, owner_alliance
 from structures.models import EveStructureTimer
-from structures.repair_window import repair_ends
+from structures.repair_window import repair_ends, repair_known
 from structures.timer_board import (
     TimerOwner,
     board_order,
@@ -143,6 +143,7 @@ def _row(timer, structure, tickers: dict, owner: TimerOwner) -> dict:
         ),
         "ours": owner.ours or is_ours(alliance_id),
         "repair_ends": repair_ends(timer.type, timer.state, timer.timer),
+        "repair_known": repair_known(timer.type, timer.state),
         "done": False,
         "outcome": outcome,
         "submitted_by": (

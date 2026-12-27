@@ -57,9 +57,6 @@ const AUTH_FLEET_SUBHINT = (marked.parseInline(t('authenticate_fleet_subhint')) 
         'AUTH_LINK', AUTH_REDIRECT_URL
     )
 
-const count_text = t(fleets.length !== 1 ? 'fleets_in_the_past_30_days_plural' : 'fleets_in_the_past_30_days_singular')
-    .replace('{count}', String(fleets.length))
-
 import Viewport from '@layouts/Viewport.astro';
 
 import PageLayout from '@components/page/PageLayout.astro';
@@ -102,7 +99,6 @@ const page_description = t('page_finder.fleets.history.description');
         <Fragment slot="primary">
             {can_schedule && <Button variant="primary" size="sm" href={translatePath('/fleets/add/')}>{t('schedule_fleet')}</Button>}
         </Fragment>
-        <span slot="count" id="count-text-oob">{count_text}</span>
         
         <Flexblock gap='var(--space-xl)'>
             {host_group_id !== null &&
@@ -124,6 +120,7 @@ const page_description = t('page_finder.fleets.history.description');
                 :
                 <FleetHistoryList
                     history={history as FleetHistory}
+                    host_group_id={host_group_id}
                 />
             }
         </Flexblock>

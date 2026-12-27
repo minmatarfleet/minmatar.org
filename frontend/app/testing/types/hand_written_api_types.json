@@ -222,7 +222,6 @@
       "FleetFittingAccess": "closest backend schema EveFleetFittingAccessResponse, no field or null drift found; alias it when its domain is next changed",
       "FleetKillmail": "closest backend schema EveFleetKillmailResponse, no field or null drift found; alias it when its domain is next changed",
       "FleetKills": "closest backend schema EveFleetKillsResponse, no field or null drift found; alias it when its domain is next changed",
-      "FleetResult": "closest backend schema EveFleetResultResponse, no field or null drift found; alias it when its domain is next changed",
       "MissingSignups": "closest backend schema MissingSignupsResponse, no field or null drift found; alias it when its domain is next changed"
     },
     "src/helpers/api.minmatar.org/industry.ts": {

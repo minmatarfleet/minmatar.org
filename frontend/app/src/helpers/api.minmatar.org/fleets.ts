@@ -679,24 +679,26 @@ export async function get_fleet_kills(access_token: string, fleet_id: number): P
     })
 }
 
-export interface FleetResult {
-    fleet_id:           number;
-    isk_destroyed:      number;
-    isk_lost:           number;
-    ships_destroyed:    number;
-    pods_destroyed:     number;
-    ships_lost:         number;
-    pods_lost:          number;
-}
+/** A fleet's distinct characters, kills and, with ore, mining totals. */
+export type FleetResult = ApiResponse<'EveFleetResultResponse'>
+export type FleetResultOre = ApiResponse<'EveFleetResultOre'>
 
-// Stored kill totals for finished fleets. Fleets without a stored card are left out.
+// The endpoint's limit on ids in one call.
+const MAX_RESULT_FLEETS = 100
+
+// Stored kill totals, pilot counts and mining totals of finished fleets. A fleet with none of them is left out.
 export async function get_fleet_results(access_token: string, fleet_ids: number[]): Promise<FleetResult[]> {
-    if (fleet_ids.length === 0)
-        return []
+    const batches = Array.from(
+        { length: Math.ceil(fleet_ids.length / MAX_RESULT_FLEETS) },
+        (_, index) => fleet_ids.slice(index * MAX_RESULT_FLEETS, (index + 1) * MAX_RESULT_FLEETS),
+    )
+    const rows = await Promise.all(batches.map(ids =>
+        api_request<FleetResult[]>(`${API_ENDPOINT}/results?fleet_ids=${ids.join(',')}`, {
+            token: access_token,
+        })
+    ))
 
-    return await api_request<FleetResult[]>(`${API_ENDPOINT}/results?fleet_ids=${fleet_ids.join(',')}`, {
-        token: access_token,
-    })
+    return rows.flat()
 }
 
 // Every ship the caller lost in a fleet, and what became of its SRP claim.

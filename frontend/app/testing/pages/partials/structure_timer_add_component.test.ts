@@ -98,7 +98,7 @@ test("sending a timer that is already on the board says Already reported and lin
   expect(response.headers.get("HX-Trigger")).toBeNull();
   const html = await response.text();
   expect(html).toContain("Already reported.");
-  expect(html).toContain('href="/campaigns/war/#timers"');
+  expect(html).toContain('href="/campaigns/war/#timer-77"');
   expect(html).not.toContain("Timer added");
 });
 
