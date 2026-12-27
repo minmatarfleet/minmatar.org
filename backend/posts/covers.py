@@ -64,18 +64,19 @@ def picture_size(url: str) -> tuple[int, int] | None:
 def _read_size(reply) -> tuple[int, int] | None:
     parser = ImageFile.Parser()
     read = 0
-    try:
-        for chunk in reply.iter_content(chunk_size=CHUNK):
+    for chunk in reply.iter_content(chunk_size=CHUNK):
+        try:
             parser.feed(chunk)
-            if parser.image:
-                width, height = parser.image.size
-                return (width, height) if width and height else None
-            read += len(chunk)
-            if read >= READ_LIMIT:
-                break
-    except (requests.RequestException, SoftTimeLimitExceeded):
-        raise
-    except Exception:  # pylint: disable=broad-except
-        # Pillow raises many kinds of error for a file it can't read.
-        logger.info("Not a picture we can read", exc_info=True)
+        except Exception as exc:  # pylint: disable=broad-except
+            if isinstance(exc, SoftTimeLimitExceeded):
+                raise
+            # Pillow raises many kinds of error for a file it can't read.
+            logger.info("Not a picture we can read", exc_info=True)
+            return None
+        if parser.image:
+            width, height = parser.image.size
+            return (width, height) if width and height else None
+        read += len(chunk)
+        if read >= READ_LIMIT:
+            break
     return None
