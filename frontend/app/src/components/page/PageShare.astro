@@ -155,6 +155,12 @@ import ShareIcon from '@components/icons/buttons/ShareIcon.astro'
     }
 
     @media (max-width: 890px) {
+        // The room to tap goes over the title instead: past the edge of a phone it would scroll the page sideways.
+        :global(.page-share__button)::after {
+            inset-inline: auto calc(var(--space-3xs) * -1);
+            translate: 0 -50%;
+        }
+
         // Under the icon: a title can end at the edge of a phone.
         .page-share__message {
             inset-block-start: calc(100% + var(--space-2xs));

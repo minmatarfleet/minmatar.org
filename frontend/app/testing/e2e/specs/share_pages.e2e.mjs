@@ -35,6 +35,26 @@ test('on a phone the icon opens the share sheet @phone', async ({ visit }) => {
     assert.equal(await page.getByText('Link copied').isVisible(), false)
 })
 
+test('a title that ends at the edge of a phone never makes the page scroll sideways @phone', async ({ visit }) => {
+    // One page in the old layout and one in PageLayout: their edges differ.
+    for (const path of ['/alliance/corporations/cinder-vanguard/', '/universe/']) {
+        const { page } = await visit('member', path, { width: 'phone', expect_status: 200 })
+        await share(page).waitFor()
+        // Longer a hair at a time, so the icon passes every place on the line.
+        const widest = await page.evaluate(() => {
+            const title = document.querySelector('.page-title h1')
+            let widest = 0
+            title.textContent = ''
+            for (let length = 0; length < 200; length++) {
+                title.textContent += '\u200Ai'
+                widest = Math.max(widest, document.documentElement.scrollWidth - window.innerWidth)
+            }
+            return widest
+        })
+        assert.ok(widest <= 0, `${path} scrolls sideways by ${widest}px`)
+    }
+})
+
 test('signed out, the copied link has no code', async ({ visit }) => {
     const { page } = await visit('anonymous', '/brs/?ref=1', { expect_status: 200 })
     await copies(page)
