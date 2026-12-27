@@ -47,6 +47,7 @@ from moons.parser import MoonParsingResult, process_moon_paste
 from moons.profit import profit_breakdown
 from moons.tasks import get_prices
 from structures.models import EveStructure, EveStructureTimer
+from structures.repair_window import repair_ends
 from structures.reported import (
     REPORTABLE_TYPES,
     ReportDetails,
@@ -56,6 +57,7 @@ from structures.reported import (
     record_report,
     solar_system_id,
 )
+from structures.timer_board import board_order, timer_owners
 from universe.access import (
     MOONS_FEATURE,
     can_change_visibility,
@@ -183,8 +185,15 @@ class UniverseTimer(Schema):
     stage: int
     final: bool
     at: datetime
+    # When the structure has repaired after the timer comes out. The timer is
+    # active until then, and done after it.
+    repair_ends: datetime
+    alliance_id: Optional[int] = None
     alliance_name: str = ""
+    corporation_id: Optional[int] = None
     corporation_name: str = ""
+    # One of our own structures: defend it.
+    ours: bool = False
     campaign_name: str = ""
     campaign_slug: str = ""
     done: bool = False
@@ -626,8 +635,9 @@ TIMERS_DONE_WINDOW = timedelta(days=7)
     response={200: UniverseTimerList, 403: ErrorResponse},
 )
 def list_timers(request):
-    """Every structure timer, across all campaigns: upcoming soonest first,
-    then the last week's finished timers, newest first."""
+    """Every structure timer, across all campaigns: active now first (soonest
+    to repair first), then upcoming soonest first, then the last week's
+    finished timers, newest first."""
     if not can_use_feature(request.user, TIMERS_FEATURE):
         return 403, ErrorResponse(detail="You cannot view structure timers")
     now = timezone.now()
@@ -649,6 +659,7 @@ def list_timers(request):
         .exclude(id__in=visible_structures(request.user).values("id"))
         .values_list("id", flat=True)
     )
+    owners = timer_owners(timers)
     rows = []
     for timer in timers:
         if timer.structure_id in hidden:
@@ -658,8 +669,9 @@ def list_timers(request):
         recon = timer.recon_rows[0] if timer.recon_rows else None
         if campaign is None and recon is not None:
             campaign = recon.campaign
+        owner = owners[timer.id]
         rows.append(
-            UniverseTimer(
+            dict(
                 id=timer.id,
                 name=timer.structure.name if timer.structure else timer.name,
                 structure_type=timer.type,
@@ -674,7 +686,11 @@ def list_timers(request):
                 stage=stage,
                 final=final,
                 at=timer.timer,
+                repair_ends=repair_ends(timer.type, timer.state, timer.timer),
+                ours=owner.ours,
+                alliance_id=owner.alliance_id,
                 alliance_name=timer.alliance_name or "",
+                corporation_id=owner.corporation_id,
                 corporation_name=timer.corporation_name or "",
                 campaign_name=(
                     disclosure.display_name(campaign, request.user)
@@ -686,15 +702,10 @@ def list_timers(request):
                     if campaign
                     else ""
                 ),
-                done=timer.timer <= now,
             )
         )
-    upcoming = sorted((r for r in rows if not r.done), key=lambda r: r.at)
-    done = sorted(
-        (r for r in rows if r.done), key=lambda r: r.at, reverse=True
-    )
     return UniverseTimerList(
-        timers=upcoming + done,
+        timers=board_order(rows, now),
         can_add=can_use_feature(request.user, "structures.timers.manage"),
     )
 

@@ -2439,7 +2439,7 @@ export interface paths {
         };
         /**
          * Get Campaign Timers
-         * @description The campaign timerboard: upcoming soonest first, then done. Parties outside the alliance may read it with the campaign's timer API token (Authorization: Bearer mtt_...), 120 reads an hour per token.
+         * @description The campaign timerboard: active now, then upcoming soonest first, then done. Parties outside the alliance may read it with the campaign's timer API token (Authorization: Bearer mtt_...), 120 reads an hour per token.
          */
         get: operations["campaigns_endpoints_get_timers_get_campaign_timers"];
         put?: never;
@@ -17082,8 +17082,9 @@ export interface paths {
         };
         /**
          * List Timers
-         * @description Every structure timer, across all campaigns: upcoming soonest first,
-         *     then the last week's finished timers, newest first.
+         * @description Every structure timer, across all campaigns: active now first (soonest
+         *     to repair first), then upcoming soonest first, then the last week's
+         *     finished timers, newest first.
          */
         get: operations["universe_router_list_timers"];
         put?: never;
@@ -23029,6 +23030,13 @@ export interface components {
              * Format: date-time
              */
             at: string;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
             /**
              * Done
              * @default false
@@ -23041,10 +23049,20 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Ours
+             * @default false
+             */
+            ours?: boolean;
+            /**
              * Outcome
              * @enum {string}
              */
             outcome: "destroyed" | "survived" | "passed";
+            /**
+             * Repair Ends
+             * Format: date-time
+             */
+            repair_ends: string;
             /** Stage */
             stage: number;
             /** State */
@@ -52067,6 +52085,8 @@ export interface components {
         };
         /** UniverseTimer */
         UniverseTimer: {
+            /** Alliance Id */
+            alliance_id?: number | null;
             /**
              * Alliance Name
              * @default
@@ -52087,6 +52107,8 @@ export interface components {
              * @default
              */
             campaign_slug?: string;
+            /** Corporation Id */
+            corporation_id?: number | null;
             /**
              * Corporation Name
              * @default
@@ -52103,6 +52125,16 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            /**
+             * Ours
+             * @default false
+             */
+            ours?: boolean;
+            /**
+             * Repair Ends
+             * Format: date-time
+             */
+            repair_ends: string;
             /** Stage */
             stage: number;
             /** State */

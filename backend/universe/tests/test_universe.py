@@ -1,7 +1,7 @@
 """Universe: structure visibility, reports, the global timerboard and moons."""
 
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -780,6 +780,98 @@ class TimerApiTests(UniverseFixture):
         names = [row["name"] for row in response.json()["timers"]]
         self.assertEqual(names, ["Cerulean Cave"])
         self.assertTrue(response.json()["timers"][0]["final"])
+
+    def _timer(self, name, state="armor", kind="astrahus", **fields):
+        at = timezone.now() + fields.pop("ago", timedelta())
+        return EveStructureTimer.objects.create(
+            name=name,
+            state=state,
+            type=kind,
+            timer=at,
+            system_name="TU-O0T",
+            **fields,
+        )
+
+    def _board(self):
+        response = self.get(self.pilots["member"], "/api/universe/timers")
+        return response.json()["timers"]
+
+    def test_a_timer_is_active_until_the_structure_repairs(self, _):
+        """An armor timer repairs after 15 minutes, a hull timer after 30."""
+        minute = timedelta(minutes=1)
+        self._timer("Later", ago=60 * minute)
+        self._timer("Repaired", ago=-16 * minute)
+        self._timer("Hull, out first", state="hull", ago=-14 * minute)
+        self._timer("Armor, repairs first", ago=-10 * minute)
+        self._timer("Gone", state="unanchoring", ago=-minute)
+        rows = self._board()
+        self.assertEqual(
+            [(row["name"], row["done"]) for row in rows],
+            [
+                ("Armor, repairs first", False),
+                ("Hull, out first", False),
+                ("Later", False),
+                ("Gone", True),
+                ("Repaired", True),
+            ],
+        )
+        armor = rows[0]
+        self.assertEqual(
+            datetime.fromisoformat(armor["repair_ends"])
+            - datetime.fromisoformat(armor["at"]),
+            timedelta(minutes=15),
+        )
+
+    def test_a_row_knows_its_owner_by_the_names_on_the_timer(self, _):
+        IntelEntity.objects.create(
+            kind="alliance", eve_id=1988009451, name="Curatores Veritatis"
+        )
+        IntelEntity.objects.create(
+            kind="corporation", eve_id=98785346, name="Prime Directive."
+        )
+        ours = EveAlliance.objects.get_or_create(
+            alliance_id=MINMATAR_FLEET_ALLIANCE_ID,
+            defaults={"name": "Minmatar Fleet Alliance"},
+        )[0]
+        EveCorporation.objects.create(
+            corporation_id=98000777, name="Our Builders", alliance=ours
+        )
+        hour = timedelta(hours=1)
+        self._timer("a", ago=hour, alliance_name=" Curatores Veritatis ")
+        self._timer("b", ago=2 * hour, corporation_name="Prime Directive.")
+        self._timer("c", ago=3 * hour, corporation_name="Our Builders")
+        self._timer("d", ago=4 * hour, corporation_name="Who Knows")
+        self._timer(
+            "e",
+            ago=5 * hour,
+            corporation_name="Our Builders",
+            alliance_name="FL33T",
+        )
+        self._timer("f", ago=6 * hour)
+        self.assertEqual(
+            [
+                (row["alliance_id"], row["corporation_id"], row["ours"])
+                for row in self._board()
+            ],
+            [
+                (1988009451, None, False),
+                (None, 98785346, False),
+                (MINMATAR_FLEET_ALLIANCE_ID, 98000777, True),
+                (None, None, False),
+                (None, 98000777, True),
+                (None, None, False),
+            ],
+        )
+
+    def test_owners_take_the_same_queries_however_many_timers(self, _):
+        self._timer("One", corporation_name="One", alliance_name="A")
+        with CaptureQueriesContext(connection) as one:
+            self._board()
+        for number in range(5):
+            self._timer(str(number), corporation_name=str(number))
+        with CaptureQueriesContext(connection) as many:
+            self._board()
+        self.assertEqual(len(many), len(one))
 
 
 @patch(ALLOW, return_value=True)
