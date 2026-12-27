@@ -39,7 +39,7 @@ const subtitle = [
 const title_of = (id: string) => sections.find((section) => section.id === id)?.title ?? id
 ---
 
-<GuideShell title={guide.name} subtitle={subtitle} masthead={false} class="role-guide-shell">
+<GuideShell title={guide.name} subtitle={subtitle} masthead={false}>
     <div class="[ role-guide ]">
         <!-- The ship cards' View fitting / View skill plan open here. -->
         <FittingView />
@@ -145,13 +145,6 @@ const title_of = (id: string) => sections.find((section) => section.id === id)?.
 
     // Phones: one surface edge to edge, sections flat on it, no boxes in boxes.
     @media (max-width: 48rem) {
-        :global(.guide-shell.role-guide-shell) {
-            width: 100vw;
-            margin-inline: calc(50% - 50vw);
-            padding-block: var(--space-m);
-            border-inline: 0;
-        }
-
         .role-guide__lede {
             padding-inline: var(--space-s);
         }

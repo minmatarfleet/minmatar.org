@@ -36,7 +36,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 9. **Colours:** blue is friendly and red is hostile, never green for our side. No decorative bars or gradient headers.
 10. **Extremes drawn:** nothing, a normal amount, a very large amount, and the limit reached. Also what we don't know (no
     ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles. The longest looks as calm as
-    the shortest.
+    the shortest. For anything that fills the screen, the shortest window too: 1280 by 700.
 11. **What it replaces:** name the live pages, and where each of their actions, filters, columns and facts goes. Simpler means
     moved, not dropped. For a form, list every question it asks today, text fields included, and tick each one off on the board.
 12. **The page before and the next page:** draw how the pilot gets here. Open what the main button leads to, and draw it if it
@@ -50,7 +50,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
     sizes match. Icons, arrows and labels in a row share a centre line. Every card in a set has the same size, picture crop and
     number of lines. A line drawn around or above things starts and ends on their edges. Measure with a script, and again
-    after moving or resizing anything. Measure the gaps too, on both sizes, before the first share: the page edge, tabs to
+    after moving or resizing anything. List every text style on the board with the same script (font, size, weight, color): one
+    heading size, one reading size, one small size, and bold on a few things only. Measure the gaps too, on both sizes, before the first share: the page edge, tabs to
     content, between sections, inside cards. The site's defaults are too loose, so use the ones under "Style" in
     `docs/design/buyback-and-orders/README.md`.
 
@@ -160,7 +161,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   real page.
 - **Draw real alliances with their real logos.** Make up the pilots and the numbers, not the groups, and say so beside the
   screens.
-  *Why:* made-up alliances with made-up logos were sent back.
+  Check that each one is still with us. A picture or a name left in the code doesn't mean that they are.
+  *Why:* made-up alliances with made-up logos were sent back. So was a corporation that had left, picked for its long name.
 - **When the subject is sensitive, make a second set for GitHub.** Where we stand with a real group, or where it lives, stays on the
   private canvas. Swap every name, logo, system and pilot for an invented one with a script, then search the visible text, the
   search fields and the quotes for the old ones, and look at each sheet.
@@ -239,6 +241,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   screens to.
   *Why:* a fifth tab fitted on a fit's page and fell into "More" in the narrower viewer over the list. Very wide screens open a
   third page for the same fit, with no tabs at all.
+- **Limit the space as well as the text.** When something runs into its neighbour, measure every item in the set in a short laptop
+  window (1280 by 700), with the tabs and bars pinned over the page. Then set how tall each part may be, not only how long the words are.
+  *Why:* the ask was to shorten a slide's description. All 13 slides ran under the row below them, even those with no description.
+- **When a limit cuts what people wrote, say what goes.** Give the limit in sentences beside the characters, name the lines that are
+  lost and whether they show anywhere else, and put the same limit in the form so the writer picks what stays.
+  *Why:* "how many sentences is 160 characters?" was the only question before the yes.
 - **Check the lines around your change, not only your change.** Look at the whole panel for text that wraps or doesn't line
   up, even when the live page already does it, and fix it on the board.
   *Why:* two savings lines beside a new note broke differently. The live page did it too, and it still cost a comment.
@@ -511,6 +519,20 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Fold what only some pilots need.** Cargo, refits and missing skills are closed rows with a count, not blocks of text.
 - **Give the thing its room and the answers a fixed column.** On a detail page, the long list goes on the left and the panels
   that answer questions go in one fixed column on the right, in the order a pilot asks them.
+- **Use the picture pilots know from the game.** When the game already shows the same thing, such as a ship's fitting, draw it the
+  game's way before you invent a layout, with the same places for each part. Then check each part of it on our page: the game's
+  "free / total" wasn't understood, and its colors were too dark on our black.
+  *Why:* several layouts for a fit were drawn, and the fitting ring won at once because "people are very familiar with this".
+- **Decide the text styles before you draw the board.** Write down one size each for the title, headings, reading text and side
+  notes, and what may be bold. White is for reading, grey for what sits beside it, red for a problem, gold for small accents.
+  *Why:* after many small fixes a page had text "all over the place", and nothing in it came first.
+- **What is about one pilot goes in one tab.** Whether it fits them, what they are missing and what to swap belong together. The first
+  tab keeps what is true for everyone, with one line that links there when something is wrong.
+  *Why:* the pilot picker and the swaps were each drawn on the first tab, and each had to be moved.
+- **One switch on a page that looks like tabs.** Make the second a dropdown beside the heading it changes.
+- **A total is the last row of its list.** Not a heading above it.
+- **Long text shows its first paragraph, then Read more on a line of its own.**
+  *Why:* "show all of it" was asked for, and taken back on seeing it.
 - **Separate with one thing.** A fill, a line or a gap, not all three. Cards are a fill with no border, and plain rows are a line
   with no fill. Leave a bigger gap between rows when a label sits on an outline, so it never touches the card above.
 - **Pictures first when pilots choose a ship or a doctrine.** Small pictures with names beat rows of text and a list with a
@@ -663,6 +685,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw the large case and the limit.** Show what happens with fifty times the usual amount, and when there is nothing
   left to suggest.
   *Why:* the first question on a finished-looking board was what it does with a lot of LP. It left most of it unused.
+- **A choice says what it is for.** Read each option without its heading. "Ready to fly" and "Fully trained" stand alone, "Minimum"
+  and "Optimal" don't.
 - **Show each fact once, across the whole flow.** When a count appeared in a heading and again in a summary line, the
   reviewer asked for one to go. The same goes for two pages in a row: the first gets the pilot to click, and the details
   belong on the second. Two tabs are the same: give each one a job (Overview is what to bring, Participants is who is
@@ -758,6 +782,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 
 - **Orange is reserved for colour-blind mode.** Show a shortfall (a skill one level short) in faded text with
   "· short", not in a new warning colour.
+- **Measure a color from the game on our black before you use it.** Lighten it until it reaches 3 to 1 for a bar and 4.5 to 1 for
+  text, and compare it with our red.
+  *Why:* the game's power grid red was almost invisible, and what could be seen of it looked like a warning.
 - **Keep to the site's colours.** Green means yes, fleet-red means a destructive action, and the fleet-yellow chip
   means a warning. Buttons are solid fills, and transparent is the only quiet variant.
 

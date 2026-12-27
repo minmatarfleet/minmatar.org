@@ -1,6 +1,6 @@
 # Page layouts: what changed, and how they are built up
 
-Status: approved design. The shared layouts are built, with five pages on them; the rest is not. It is built in two parts: the shared layouts ([#4006](https://github.com/minmatarfleet/minmatar.org/issues/4006)) and then every page moved onto
+Status: approved design. The shared layouts are built, and pages are being moved onto them. It is built in two parts: the shared layouts ([#4006](https://github.com/minmatarfleet/minmatar.org/issues/4006)) and then every page moved onto
 them ([#4007](https://github.com/minmatarfleet/minmatar.org/issues/4007)). The screens are the images in this folder. Pilots, groups in the timers, the station and every figure are made
 up. Sizes are measured on the boards at 1440x900 and 390x844, in pixels: use the nearest token, not the number.
 
@@ -16,7 +16,7 @@ Measured on 27 pages at 1440: titles at three heights and in two sizes, header b
 
 | Part | First | Approved | Why |
 | --- | --- | --- | --- |
-| Settings | Where each page had it | The gear at the right end of the tabs, on every page | It has to be in one place |
+| Settings | Where each page had it | The gear at the right end of the tabs, on every page (your account keeps the word Settings) | It has to be in one place |
 | Info | A large `?` in a circle | A small `?` after share, the same size | Both are attached to the title |
 | Main button wording | As on each page | Four verbs, and the page's button says the same as its form's | The same job had two names |
 | Bottom bar | Phones only | Phones always, desktop once the title's button has scrolled away | The action stays easy to find on a long page |

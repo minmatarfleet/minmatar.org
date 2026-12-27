@@ -83,22 +83,20 @@ function matrix_bars(q: any) {
 }
 
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
-import Button from '@components/blocks/Button.astro'
 
 const page_title = report ? `Results — ${report.title}` : 'Survey results'
 ---
 
 <Viewport title={page_title} components={{ alert_dialog: true }}>
-    <PageDefault>
-        <Flexblock slot="header" gap="var(--space-3xs)">
-            <PageTitle>Survey results</PageTitle>
-            {report && <small class="[ sub ]">{report.title} · {report.response_count} responses</small>}
-        </Flexblock>
+    <PageLayout
+        layout="item"
+        title={report?.title ?? page_title}
+        breadcrumbs={[{ page_title: 'Community Survey', accumulated_path: '/surveys/' }, { page_title, accumulated_path: Astro.url.pathname }]}
+    >
+        {report && <span slot="count">{report.response_count} responses</span>}
 
         <Flexblock gap="var(--space-xl)">
             {data_fetching_error && <ComponentBlock><p>Could not load results.</p></ComponentBlock>}
@@ -214,16 +212,11 @@ const page_title = report ? `Results — ${report.title}` : 'Survey results'
                     </Flexblock>
                 </ComponentBlock>
             )}
-
-            <FlexInline>
-                <Button href={translatePath('/surveys')}>Back to surveys</Button>
-            </FlexInline>
         </Flexblock>
-    </PageDefault>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">
-    .sub { color: var(--fleet-yellow); opacity: 0.85; }
     .section-title { text-transform: uppercase; margin: 0; }
     .q {
         display: flex;

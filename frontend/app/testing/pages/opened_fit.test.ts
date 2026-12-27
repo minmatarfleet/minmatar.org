@@ -15,6 +15,12 @@ vi.mock('@helpers/api.minmatar.org/ships', async (original) => ({
     get_fitting_pilots: api.pilots,
     get_fitting_skill_plan: api.plan,
 }))
+const site = vi.hoisted(() => ({ is_production: false }))
+vi.mock('@helpers/env', async (original) => ({
+    ...(await original<typeof import('@helpers/env')>()),
+    is_prod_mode: () => site.is_production,
+    get_prod_url: () => 'https://my.minmatar.org',
+}))
 vi.mock('@helpers/api.minmatar.org/skill_plans', () => ({ get_my_fitting_skill_plan: async () => null }))
 vi.mock('@helpers/fitting_render_groups', () => ({ fitting_render_groups: async () => [] }))
 vi.mock('@helpers/sde/ships', async (original) => ({
@@ -39,6 +45,7 @@ async function open(partial: Parameters<AstroContainer['renderToString']>[0], qu
 }
 
 beforeEach(() => {
+    site.is_production = false
     api.description.value = 'Armor brawler.'
     api.check.mockReset().mockResolvedValue(fit_check_over)
     api.supply.mockReset().mockResolvedValue(fit_supply)
@@ -64,6 +71,18 @@ describe('the opened fit', () => {
         const html = await open(FittingViewPartial, 'fitting_id=21', false)
         expect(api.pilots).not.toHaveBeenCalled()
         expect(html).toContain('Sign in to use your skills')
+    })
+
+    // Behind the proxy, the request itself says http://localhost:4321.
+    test('its own page and signing in lead to the public site', async () => {
+        site.is_production = true
+        const html = await open(FittingViewPartial, 'fitting_id=21', false)
+        const check = await open(CheckPartial, 'fitting_id=21', false)
+        expect(html).toMatch(/href="https:\/\/my\.minmatar\.org\/ships\/fittings\/[^"]*" aria-label="Open full page"/)
+        for (const part of [html, check]) {
+            expect(part).toContain(`redirect_url=${encodeURIComponent('https://my.minmatar.org/ships/fittings/')}`)
+            expect(part).not.toContain('localhost')
+        }
     })
 
     test('a long description is the guide beside the modules, not the line under the title', async () => {

@@ -9,15 +9,11 @@ import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
 
 import Viewport from '@layouts/Viewport.astro'
-import PageWide from '@components/page/PageWide.astro'
-import PageTitle from '@components/page/PageTitle.astro'
-import PageActions from '@components/page/PageActions.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
+import { fleets_hub_tabs } from '@helpers/page_tabs'
+import PageLayout from '@components/page/PageLayout.astro'
 import Button from '@components/blocks/Button.astro'
-import FleetsHubTabs from '@components/blocks/FleetsHubTabs.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
 import CampaignListSkeleton from '@components/blocks/CampaignListSkeleton.astro'
 
 const { user } = get_request_user(Astro)
@@ -42,6 +38,7 @@ const NEW_CAMPAIGN_PARTIAL_URL = `${translatePath('/partials/campaign_new_compon
 const page_title = t('campaigns.page_title')
 
 const breadcrumbs = [
+    { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
     { page_title, accumulated_path: '/campaigns/' },
 ]
 ---
@@ -54,7 +51,12 @@ const breadcrumbs = [
         confirm_dialog: true,
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={t('fleets')}
+        tabs={fleets_hub_tabs(t, translatePath, true)}
+        tabs_label={t('fleets.hub.label')}
+        active_tab="campaigns"
         cover={{
             image: '/images/warzone-cover.jpg',
             image_990: '/images/warzone-cover.jpg',
@@ -64,36 +66,30 @@ const breadcrumbs = [
         }}
         breadcrumbs={breadcrumbs}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <PageTitle>
-                {page_title}
-            </PageTitle>
-            <PageActions>
-                {can_create_campaigns && (
-                    <DialogButton color="fleet-red" size="sm" max_width="40rem">
-                        {t('campaigns.manage.new')}
-                        <div slot="dialog" class="[ campaign-new-dialog ]">
-                            <LazyPartial url={NEW_CAMPAIGN_PARTIAL_URL} trigger="reveal" swap="outerHTML">
-                                <p>{t('campaigns.manage.loading_form')}</p>
-                            </LazyPartial>
-                        </div>
-                    </DialogButton>
-                )}
-                {can_manage_campaigns && (
-                    <Button href={translatePath('/campaigns/event-codes/')} color="transparent" size="sm">
-                        {t('campaigns.manage.payout_codes')}
-                    </Button>
-                )}
-            </PageActions>
-        </FlexInline>
+        <Fragment slot="primary">
+            {can_create_campaigns &&
+                <DialogButton variant="primary" size="sm" max_width="40rem">
+                    {t('campaigns.manage.new')}
+                    <div slot="dialog" class="[ campaign-new-dialog ]">
+                        <LazyPartial url={NEW_CAMPAIGN_PARTIAL_URL} trigger="reveal" swap="outerHTML">
+                            <p>{t('campaigns.manage.loading_form')}</p>
+                        </LazyPartial>
+                    </div>
+                </DialogButton>
+            }
+        </Fragment>
 
-        <Flexblock gap='var(--space-l)'>
-            <FleetsHubTabs active="campaigns" />
+        <LazyPartial url={CAMPAIGNS_PARTIAL_URL} swap="outerHTML">
+            <CampaignListSkeleton />
+        </LazyPartial>
 
-            <LazyPartial url={CAMPAIGNS_PARTIAL_URL} swap="outerHTML">
-                <CampaignListSkeleton />
-            </LazyPartial>
-        </Flexblock>
-    </PageWide>
+        <Fragment slot="foot">
+            {can_manage_campaigns &&
+                <Button href={translatePath('/campaigns/event-codes/')} color="transparent" size="sm">
+                    {t('campaigns.manage.payout_codes')}
+                </Button>
+            }
+        </Fragment>
+    </PageLayout>
 
 </Viewport>

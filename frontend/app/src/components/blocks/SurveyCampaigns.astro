@@ -67,7 +67,7 @@ const status_label: Record<string, string> = {
                     <input type="hidden" name="quarter" value={current_quarter} />
                     <FlexInline gap="var(--space-m)">
                         <RadioCheckInput type="checkbox" name="open_now" checked={true} label="Open immediately" />
-                        <Button type="submit" size="sm" color="green" off_disable={true}>Create {current_year} Q{current_quarter} survey</Button>
+                        <Button type="submit" size="sm" off_disable={true}>Create {current_year} Q{current_quarter} survey</Button>
                     </FlexInline>
                 </form>
             </Flexblock>
@@ -116,7 +116,7 @@ const status_label: Record<string, string> = {
                 {c.status === 'open' && (
                     <div class="[ action-bar ]">
                         <div class="[ action-bar__btns ]">
-                            <Button href={translatePath(`/surveys/${c.id}/fill`)} size="sm" color="green">
+                            <Button href={translatePath(`/surveys/${c.id}/fill`)} size="sm" variant="primary">
                                 {active?.campaign?.id === c.id && active?.has_responded
                                     ? 'Review / update your response'
                                     : 'Start the survey'}

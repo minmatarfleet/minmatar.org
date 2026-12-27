@@ -112,8 +112,8 @@ const rows: (SpotlightQuestion | null)[] = [
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
+import PageFormButton from '@components/page/PageFormButton.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
@@ -127,7 +127,10 @@ const page_title = campaign ? `Edit ${campaign.title}` : 'Edit survey'
 ---
 
 <Viewport title={page_title}>
-    <PageDefault
+    <PageLayout
+        layout="form"
+        title={page_title}
+        breadcrumbs={[{ page_title: 'Community Survey', accumulated_path: '/surveys/' }, { page_title, accumulated_path: Astro.url.pathname }]}
         cover={{
             image: '/images/alliance-cover.jpg',
             image_990: '/images/alliance-cover-990.jpg',
@@ -136,11 +139,6 @@ const page_title = campaign ? `Edit ${campaign.title}` : 'Edit survey'
             overlay: true,
         }}
     >
-        <Flexblock slot="header" gap="var(--space-3xs)">
-            <PageTitle>{page_title}</PageTitle>
-            <small><a href={translatePath('/surveys')}>Back to surveys</a></small>
-        </Flexblock>
-
         <Flexblock gap="var(--space-xl)">
             {notice && <ComponentBlock><p>{notice}</p></ComponentBlock>}
             {action_error && <ComponentBlock><p class="[ err ]" role="alert">{action_error}</p></ComponentBlock>}
@@ -198,9 +196,7 @@ const page_title = campaign ? `Edit ${campaign.title}` : 'Edit survey'
                                 </fieldset>
                             ))}
 
-                            <FlexInline justification="flex-start" gap="var(--space-xs)">
-                                <Button type="submit" size="sm" color="fleet-red">Save survey</Button>
-                            </FlexInline>
+                            <PageFormButton label="Save survey" title={page_title} />
                         </Flexblock>
                     </form>
                 </ComponentBlock>
@@ -226,7 +222,7 @@ const page_title = campaign ? `Edit ${campaign.title}` : 'Edit survey'
                                 <Textarea id="body_markdown" name="body_markdown" rows="4"></Textarea>
                                 <RadioCheckInput type="checkbox" name="published" checked={true} label="Published" />
                                 <FlexInline justification="flex-start" gap="var(--space-xs)">
-                                    <Button type="submit" size="sm" color="fleet-red">Add entry</Button>
+                                    <Button type="submit" size="sm" color="transparent">Add entry</Button>
                                 </FlexInline>
                             </Flexblock>
                         </form>
@@ -234,7 +230,7 @@ const page_title = campaign ? `Edit ${campaign.title}` : 'Edit survey'
                 </ComponentBlock>
             )}
         </Flexblock>
-    </PageDefault>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

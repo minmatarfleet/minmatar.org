@@ -259,7 +259,8 @@ Where everything goes, as `PageLayout` props and slots:
 - **Only sibling pages are tabs** (`tabs`), defined once per group in `src/helpers/page_tabs.ts` so every page of the group
   shows the same ones. Nothing goes between the title and the tabs.
 - **Settings** is the tab with `icon: 'cog'`: the gear at the right end of the tabs, never inside More, shown only to those
-  who can use it. A landing page without tabs (Our tribes) puts the gear beside its title.
+  who can use it. A landing page without tabs (Our tribes) puts the gear beside its title. Your account keeps the word
+  Settings.
 - **Search, filters, sort and view toggles** are the list's first line (`toolbar`; inputs `size="sm"`), with the count at its
   right (`count`).
 - **A form's button** goes after the last question: `PageFormButton`.

@@ -51,6 +51,12 @@ test('the Ship orders card is only for pilots who can order', () => {
     expect(hrefs(false)).not.toContain('/market/ship-orders/')
 })
 
+test('Our values and Our story show EVE art, not the market chart', () => {
+    const [, , , values, story] = alliance_cards(t, translatePath)
+    expect(values).toMatchObject({ title: 'Our values', picture: '/images/warzone-cover.jpg' })
+    expect(story).toMatchObject({ title: 'Our story', picture: '/images/readiness-cover.jpg', brightness: 0.65 })
+})
+
 test('Tools shows only the cards of pages the pilot can open', () => {
     const hrefs = (gates = {}) => tools_cards(t, translatePath, gates).map((card) => card.href)
     expect(hrefs()).toEqual(['/intel/combatlog/', '/market/fitting_orders/'])
