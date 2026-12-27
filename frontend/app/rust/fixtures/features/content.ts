@@ -106,13 +106,13 @@ const guide = (slug: string, title: string, excerpt: string, category: string, e
 
 export const guide_onboarding = guide('onboarding-first-fleet', 'Your first fleet', 'What to bring, where to dock and how to read the FC ping before your first Rifter fleet out of Rens.', 'Onboarding')
 export const guide_cruiser = guide('faction-warfare-cruiser-guide', 'Faction warfare cruiser guide', 'Stabber, Rupture and Scythe Fleet Issue fits, with the roles they play in a plex fight.', 'Faction Warfare Ships')
-export const guide_capitals = guide('capital-guide', 'Dreadnoughts in the warzone', 'When a Revelation is worth the hangar space, and when it is not.', 'Capital Ships')
+export const guide_capitals = guide('dreadnought-guide', 'Dreadnoughts in the warzone', 'When a Revelation is worth the hangar space, and when it is not.', 'Capital Ships')
 export const guide_long = guide(
-    'long-guide', 'The complete and exhaustive guide to everything about faction warfare plexing, advantage and battlefields',
+    'faction-warfare-plexing', 'The complete and exhaustive guide to everything about faction warfare plexing, advantage and battlefields',
     'An excerpt that goes on far longer than the card is meant to show, covering plexing, advantage, battlefields, the Auga chain and Amamake. '.repeat(3),
     'Faction Warfare Mechanics',
 )
-export const guide_custom_path = guide('town-hall', 'Town hall archive', 'Every recording, with highlights.', 'Utility', { path: '/alliance/town-halls/' })
+export const guide_custom_path = guide('new-player-fleet-guide', 'Town hall archive', 'Every recording, with highlights.', 'Utility', { path: '/alliance/town-halls/' })
 
 export const skillsets_typical: Skillset[] = [
     { name: 'Academy Starter Plan', progress: 100, missing_skills: [] },
