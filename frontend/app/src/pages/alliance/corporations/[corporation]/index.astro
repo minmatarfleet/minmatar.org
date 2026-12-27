@@ -213,16 +213,15 @@ const breadcrumbs = [
             {t('corporations.detail.discord')}
         </Button>
     }
-    {elsewhere_href && <Button slot="primary" size="sm" variant="primary" href={elsewhere_href}>{t('corporations.application.see_yours')}</Button>}
-    {can_apply &&
+    {(elsewhere_href || can_apply) &&
         <Button
             slot="primary"
             size="sm"
             variant="primary"
-            href={apply_href}
-            data-apply-link
+            href={elsewhere_href || apply_href}
+            data-apply-link={elsewhere_href ? undefined : true}
         >
-            {t('corporations.detail.application_process')}
+            {elsewhere_href ? t('corporations.application.see_yours') : t('corporations.detail.application_process')}
         </Button>
     }
 
