@@ -898,6 +898,14 @@ Search solar systems by name: staging and home systems, cyno spots, timer locati
 
 ## Page
 
+### PageLayout
+
+The layout of a page (#4006).
+
+- Import: `import PageLayout from '@components/page/PageLayout.astro'`
+- Slots: `media`, `share`, `help`, `count`, `secondary`, `primary`, `fact`, `toolbar`, `default`, `foot`
+- Stories (5): `frontend/app/rust/stories/page/PageLayout.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagelayout--docs: List, One thing, Form, Guide, Menu page
+
 ### PageTitle
 
 The `<h1>` at the top of a page, linked to the page itself by default (so reloading or copying the URL from the title works).
@@ -909,12 +917,28 @@ The `<h1>` at the top of a page, linked to the page itself by default (so reload
 
 ### PageHeading
 
-The one page header (#3619).
+The one header of a page (#4006); `PageLayout` draws it for you.
 
 - Import: `import PageHeading from '@components/page/PageHeading.astro'`
-- Props: `title: string`, `tabs?: PageHeadingTab[] = []`, `tabs_label?: string = ''`, `active_tab?: string`, `title_path?: string`
-- Slots: `media`, `help`, `count`, `primary`, `toolbar`
-- Stories (4): `frontend/app/rust/stories/page/PageHeading.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pageheading--docs: Default, Active Tab, With Help, No Tabs
+- Props: `title: string`, `tabs?: PageHeadingTab[] = []`, `tabs_label?: string = ''`, `active_tab?: string`, `title_path?: string`, `bar_title?: string = title`
+- Stories (6): `frontend/app/rust/stories/page/PageHeading.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pageheading--docs: Default, Active Tab, With Help, A second, grey button, Settings as a gear, No Tabs
+
+### PageBar
+
+The one bar at the foot of every page (#4006).
+
+- Import: `import PageBar from '@components/page/PageBar.astro'`
+- Slots: `default`
+- Stories (5): `frontend/app/rust/stories/page/PageBar.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagebar--docs: No action, no bar, The page's action, Hidden while the page's own button shows, Unfinished work takes it over, The page's action is back after a save
+
+### PageFormButton
+
+The button that sends a form (#4006).
+
+- Import: `import PageFormButton from '@components/page/PageFormButton.astro'`
+- Props: `label: string`, `title: string`, `fact?: string = "''"`, `disabled_when?: string`
+- Slots: `default`
+- Stories (3): `frontend/app/rust/stories/page/PageFormButton.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pageformbutton--docs: Default, Off until the form can be sent, With a quiet second choice
 
 ### PageHelp
 
@@ -930,7 +954,7 @@ The `?` beside a page title (#3619): a round button that opens the page's help i
 Quiet links at the foot of a page (#3619): admin and chief tools such as "View all SRP", rename or archive, kept out of the page header.
 
 - Import: `import PageFoot from '@components/page/PageFoot.astro'`
-- Props: `label?: string = t('page_foot.admin_tools')`
+- Props: `label?: string = t('page_foot.admin_tools')`, `label_hidden?: boolean = false`
 - Stories (3): `frontend/app/rust/stories/page/PageFoot.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagefoot--docs: Default, Chief Tools, With Button
 
 ### Hero
@@ -1022,7 +1046,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Campaigns/CampaignStructuresTable**: `frontend/app/rust/stories/features/campaigns/CampaignStructuresTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Typical, With Intel Buttons, Single Reinforced, Busy, Empty, Edge Cases
 - **Campaigns/CampaignTimeline**: `frontend/app/rust/stories/features/campaigns/CampaignTimeline.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: War Running Now, Lead Up Running Now, Only The Campaign
 - **Campaigns/CampaignWarProgress**: `frontend/app/rust/stories/features/campaigns/CampaignWarProgress.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Under Way, Nothing Yet
-- **Campaigns/DeploymentBanner**: `frontend/app/rust/stories/features/campaigns/DeploymentBanner.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Member, Public, Without Campaign, Nothing
+- **Campaigns/DeploymentUpdate**: `frontend/app/rust/stories/features/campaigns/DeploymentUpdate.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Lit, Opened, With two, a press opens the one it names, Public, Without Campaign, Nothing
 - **Campaigns/SystemCard**: `frontend/app/rust/stories/features/campaigns/SystemCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Home System, Neighbouring System, Far System No Moons, No Progress, Complete
 - **Content/ChangeDiff**: `frontend/app/rust/stories/features/content/ChangeDiff.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Rename, Context Lines, Fit Change, Several Fields, No Changes
 - **Content/ChangeHistory**: `frontend/app/rust/stories/features/content/ChangeHistory.stories.ts`, fixtures `frontend/app/rust/fixtures/features/content`. Scenarios: Default, More Pages, Oldest Page, Empty
@@ -1203,6 +1227,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Intel and combat/StructurePingsPanel**: `frontend/app/rust/stories/features/intel-and-combat/StructurePingsPanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: All Pings, Failed View, Nothing Failed, No Pings, Busy History
 - **Intel and combat/StructureTimerHistoryGrid**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerHistoryGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Typical, Empty
 - **Intel and combat/StructureTimerList**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Typical, Expired Timer, Repairing, Verifier View, Unknown Owner, Long Name, Busy, Empty
+- **Intel and combat/StructureTimerTools**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerTools.stories.ts`. Scenarios: Duplicates, Duplicates Shown, No Duplicates, Copy
 - **Market/BuybackRates**: `frontend/app/rust/stories/features/market/BuybackRates.stories.ts`. Scenarios: One Number Changed, Discarded, Refused
 - **Market/ShipOrderCard**: `frontend/app/rust/stories/features/market/ShipOrderCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ship-orders`. Scenarios: Ordered, Buying Parts, Ready
 - **Market/ShipOrderList**: `frontend/app/rust/stories/features/market/ShipOrderList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ship-orders`. Scenarios: Open, Titled

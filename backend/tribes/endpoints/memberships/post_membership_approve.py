@@ -16,7 +16,11 @@ from tribes.endpoints.memberships.schemas import (
 )
 from tribes.endpoints.memberships.serializers import serialize_membership
 from tribes.helpers import user_can_manage_group
-from tribes.helpers.membership_decisions import MESSAGE_MAX, notify_approved
+from tribes.helpers.membership_decisions import (
+    MESSAGE_MAX,
+    locked_membership,
+    notify_approved,
+)
 from tribes.models import TribeGroup, TribeGroupMembership
 
 logger = logging.getLogger(__name__)
@@ -59,6 +63,43 @@ def discord_role_error(user) -> str:
     return DISCORD_FAILED
 
 
+def _approve(request, tg, membership_id: int):
+    """``(membership, None)`` once approved, else ``(None, error response)``.
+    Call inside atomic(): the row stays locked until the approval is saved."""
+    membership = locked_membership(tg, membership_id)
+    if not membership:
+        return None, (404, {"detail": "Membership not found."})
+    if membership.status != TribeGroupMembership.STATUS_PENDING:
+        return None, (
+            400,
+            {
+                "detail": f"Cannot approve a membership with status '{membership.status}'."
+            },
+        )
+
+    payload, error = optional_body(request, ApproveMembershipRequest)
+    if error:
+        return None, (400, {"detail": error})
+    note = payload.note
+    if note is None:
+        note = tg.welcome_note
+    note = (note or "").strip()
+    if len(note) > MESSAGE_MAX:
+        return None, (
+            400,
+            {"detail": f"The note must be at most {MESSAGE_MAX} characters."},
+        )
+
+    membership.status = TribeGroupMembership.STATUS_ACTIVE
+    membership.reapply_after = None
+    membership.history_message = note
+    membership.approved_by = request.user
+    membership.approved_at = timezone.now()
+    membership.history_changed_by = request.user
+    membership.save()
+    return membership, None
+
+
 def post_membership_approve(
     request,
     tribe_id: int,
@@ -73,48 +114,25 @@ def post_membership_approve(
             "detail": "You do not have permission to approve memberships here."
         }
 
-    membership = TribeGroupMembership.objects.filter(
-        pk=membership_id, tribe_group=tg
-    ).first()
-    if not membership:
-        return 404, {"detail": "Membership not found."}
-    if membership.status != TribeGroupMembership.STATUS_PENDING:
-        return 400, {
-            "detail": f"Cannot approve a membership with status '{membership.status}'."
-        }
-
-    payload, error = optional_body(request, ApproveMembershipRequest)
-    if error:
-        return 400, {"detail": error}
-    note = payload.note
-    if note is None:
-        note = tg.welcome_note
-    note = (note or "").strip()
-    if len(note) > MESSAGE_MAX:
-        return 400, {
-            "detail": f"The note must be at most {MESSAGE_MAX} characters."
-        }
-
-    membership.status = TribeGroupMembership.STATUS_ACTIVE
-    membership.reapply_after = None
-    membership.history_message = note
-    membership.approved_by = request.user
-    membership.approved_at = timezone.now()
-    membership.history_changed_by = request.user
     try:
         # The save adds the tribe's auth groups, which give the Discord role.
         # When that fails the whole approval rolls back and stays pending.
         with transaction.atomic():
-            membership.save()
+            membership, error = _approve(request, tg, membership_id)
     except DiscordRoleAssignmentError:
         logger.warning(
-            "Discord role failed approving membership %s", membership.pk
+            "Discord role failed approving membership %s", membership_id
+        )
+        membership = TribeGroupMembership.objects.select_related("user").get(
+            pk=membership_id
         )
         return 502, {"detail": discord_role_error(membership.user)}
+    if error:
+        return error
 
     # A chief adding themselves needs no welcome.
     if membership.user_id != request.user.pk:
-        notify_approved(membership, request.user, note)
+        notify_approved(membership, request.user, membership.history_message)
 
     membership = (
         TribeGroupMembership.objects.select_related(

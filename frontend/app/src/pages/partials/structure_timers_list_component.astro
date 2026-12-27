@@ -59,11 +59,7 @@ const STRUCTURE_TIMERS_LIST_PARTIAL_URL = translatePath(`/partials/structure_tim
 
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
-import FlexInline from '@components/compositions/FlexInline.astro';
-
-import Button from '@components/blocks/Button.astro';
-import NotificationBadge from '@components/blocks/NotificationBadge.astro';
-import ClipboardButton from '@components/blocks/ClipboardButton.astro';
+import StructureTimerTools from '@components/blocks/structures/StructureTimerTools.astro';
 import StructureTimerList from '@components/blocks/StructureTimerList.astro';
 import StructureTimerHistoryGrid from '@components/blocks/structures/StructureTimerHistoryGrid.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
@@ -77,35 +73,11 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
             delay: delay,
         }}
     />
-    :
-    <FlexInline
-        id="subheader-oob"
-        hx-swap-oob="true"
-        gap="var(--space-2xs)"
-    >
-        <Button
-            size='sm'
-            hx-get={`${STRUCTURE_TIMERS_LIST_PARTIAL_URL}&duplicated=${JSON.stringify(!duplicated)}`}
-            hx-target=".structure-timers-list-container"
-            hx-indicator=".loader"
-            hx-on--before-request="this.setAttribute('disabled','');"
-            hx-swap="outerHTML transition:true"
-        >
-            <span>{duplicated ? t('hide_duplicated') : t('show_duplicated')}</span>
-            {!duplicated &&
-                <NotificationBadge
-                    color='fleet-yellow'
-                    number={duplicated_count ?? 0}
-                />
-            }
-        </Button>
-
-        {timers_clipboard !== '' &&
-            <ClipboardButton id="active-timers-to-clipboard">
-                {timers_clipboard}
-            </ClipboardButton>
-        }
-    </FlexInline>
+    : <>
+    {active && <>
+        <StructureTimerTools tool="duplicates" duplicated={duplicated} duplicated_count={duplicated_count} oob={true} />
+        <StructureTimerTools tool="copy" timers_clipboard={timers_clipboard} oob={true} />
+    </>}
 
     <div
         class="[ structure-timers-list-container ]"
@@ -120,4 +92,4 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
             <StructureTimerHistoryGrid structure_timers={structure_timers} />
         }
     </div>
-}
+    </>}

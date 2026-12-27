@@ -5,6 +5,7 @@
 import { assert, test } from '../harness.mjs'
 
 const GROUP = '/alliance/tribes/901/902'
+const page_bar = (page) => page.getByRole('region', { name: 'Page actions' })
 
 for (const width of ['desktop', 'phone']) {
     test(`an old #chiefs link opens the section list, grouped, superuser sections last @${width}`, async ({ visit }) => {
@@ -44,7 +45,7 @@ for (const width of ['desktop', 'phone']) {
             await toggle.waitFor()
             assert.equal(await toggle.isChecked(), !hidden)
             await toggle.setChecked(hidden, { force: true })
-            await form.getByRole('button', { name: 'Save' }).first().click()
+            await page_bar(page).getByRole('button', { name: 'Save' }).click()
             await form.getByText('Saved.').waitFor()
             assert.equal(await form.getByRole('checkbox', { name: 'Hide members' }).isChecked(), hidden)
         }
@@ -55,13 +56,21 @@ for (const width of ['desktop', 'phone']) {
     })
 }
 
-test('?section= opens that section, with a save bar instead of a Save button', async ({ visit }) => {
+test('?section= opens that section, and an edit puts Save and Discard in the bottom bar', async ({ visit }) => {
     const { page } = await visit('admin', `${GROUP}?section=about#chiefs`, { expect_status: 200 })
     const form = page.locator('#tribe-group-about-settings')
     await form.waitFor()
     assert.equal(await form.locator('.setting-row').count(), 2)
-    await form.locator('#tribe-about-description').fill('Dreads, on time.')
-    await form.getByRole('button', { name: 'Save' }).first().waitFor()
+    const field = form.locator('#tribe-about-description')
+    const before = await field.inputValue()
+    assert.equal(await page_bar(page).isVisible(), false)
+    await field.fill('Dreads, on time.')
+    await page_bar(page).getByText('Unsaved changes').waitFor()
+    await page_bar(page).getByRole('button', { name: 'Save' }).waitFor()
+    assert.equal(await page.getByRole('button', { name: /^Save/ }).filter({ visible: true }).count(), 1)
+    await page_bar(page).getByRole('button', { name: 'Discard' }).click()
+    await page_bar(page).waitFor({ state: 'hidden' })
+    assert.equal(await field.inputValue(), before)
 })
 
 // The coordinator leads no group (the member is seated as chief by the

@@ -271,6 +271,56 @@ class GroupPostTests(TestCase):
                 self.assertEqual(response.status_code, 200, response.content)
                 self.assertIn(post.id, self.listed())
 
+    def test_only_the_author_opens_a_members_only_post(self):
+        superuser = make_user("super")
+        superuser.is_superuser = True
+        superuser.save()
+        for user, status in (
+            (self.chief, 403),
+            (self.author, 200),
+            (superuser, 200),
+        ):
+            with self.subTest(user=user.username):
+                post = self.post(
+                    f"Hidden {user.username}",
+                    host_group=self.group,
+                    members_only=True,
+                )
+                response = self.call(
+                    "patch",
+                    f"/posts/{post.id}",
+                    user,
+                    {"members_only": False, "content": "Changed"},
+                )
+                self.assertEqual(response.status_code, status)
+                post.refresh_from_db()
+                refused = status == 403
+                self.assertEqual(post.members_only, refused)
+                self.assertEqual(
+                    post.content, "Body" if refused else "Changed"
+                )
+                self.assertEqual(post.id in self.listed(), not refused)
+
+    def test_a_chief_still_edits_and_closes_group_posts(self):
+        hidden = self.post("Hidden", host_group=self.group, members_only=True)
+        shown = self.post("Shown", host_group=self.group)
+        for post, members_only in (
+            (hidden, True),
+            (shown, False),
+            (shown, True),
+        ):
+            with self.subTest(post=post.title, members_only=members_only):
+                response = self.call(
+                    "patch",
+                    f"/posts/{post.id}",
+                    self.chief,
+                    {"members_only": members_only, "content": "Edited"},
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                post.refresh_from_db()
+                self.assertEqual(post.members_only, members_only)
+                self.assertEqual(post.content, "Edited")
+
     def test_a_refused_campaign_leaves_the_post_unchanged(self):
         post = self.post("Group post", host_group=self.group)
         response = self.call(

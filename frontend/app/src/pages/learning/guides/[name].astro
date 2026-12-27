@@ -54,23 +54,14 @@ const sections = markdown_sections.map((section) => {
 
 import Viewport from '@layouts/Viewport.astro'
 
-import PageLanding from '@components/page/PageLanding.astro'
-import PageTitle from '@components/page/PageTitle.astro'
-
-import TextBox from '@components/layout/TextBox.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 
 import GuideContentsLayout from '@components/blocks/GuideContentsLayout.astro'
 import GuideMarkdown from '@components/blocks/GuideMarkdown.astro'
-import GuideShell from '@components/blocks/GuideShell.astro'
 import PageProgress from '@components/blocks/guides/PageProgress.astro'
 import GuideEnd from '@components/blocks/guides/GuideEnd.astro'
-import Wrapper from '@components/compositions/Wrapper.astro'
-
-const shell_subtitle = guide.section
-    ? `${guide.category} · ${guide.section}`
-    : guide.category
 ---
 
 <Viewport
@@ -85,101 +76,30 @@ const shell_subtitle = guide.section
 >
     <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
 
-    <PageLanding
-        wide={true}
+    <PageLayout
+        layout="guide"
+        title={guide.title}
         cover={{
             image: cover_image,
             image_990: cover_image,
             scrollable: true,
             overlay: true
         }}
+        breadcrumbs={[
+            { page_title: t('learning.page_title'), accumulated_path: LEARNING_HUB_PATH },
+            { page_title: guide.title, accumulated_path: Astro.url.pathname },
+        ]}
+        breadcrumb_page_title={guide.title}
+        data-page-progress-root
     >
-        <Flexblock gap='var(--space-2xl)' class="guide-page" data-page-progress-root>
-            <TextBox max_width="var(--max-content-width)">
-                <Flexblock gap='var(--space-xl)'>
-                    <div class="guide-page__header-top">
-                        <nav class="guide-page__breadcrumb" aria-label="Breadcrumb">
-                            <ol>
-                                <li><a href={translatePath(LEARNING_HUB_PATH)}>{t('learning.page_title')}</a></li>
-                                <li aria-current="page">{guide.title}</li>
-                            </ol>
-                        </nav>
-                        <div class="guide-page__progress">
-                            <PageProgress {...progress} />
-                        </div>
-                    </div>
-                    <PageTitle is_landing={true}>{guide.title}</PageTitle>
-                </Flexblock>
-            </TextBox>
+        <Fragment slot="toolbar"><PageProgress {...progress} /></Fragment>
 
-            <Wrapper
-                max_width="var(--max-content-width)"
-                padding_inline="0"
-                padding_block="0"
-            >
-                <GuideShell title={guide.title} subtitle={shell_subtitle} masthead={false}>
-                    <GuideContentsLayout sections={sections}>
-                        <GuideMarkdown html={guide_html} />
-                    </GuideContentsLayout>
-                </GuideShell>
-            </Wrapper>
+        <Flexblock gap="var(--space-2xl)">
+            <GuideContentsLayout sections={sections}>
+                <GuideMarkdown html={guide_html} />
+            </GuideContentsLayout>
 
             <GuideEnd slug={guide.slug} />
         </Flexblock>
-    </PageLanding>
+    </PageLayout>
 </Viewport>
-
-<style lang="scss">
-    .guide-page {
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
-        overflow-x: clip;
-    }
-
-    .guide-page__header-top {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: var(--space-s);
-        width: 100%;
-    }
-
-    .guide-page__progress {
-        flex: 0 0 auto;
-        margin-left: auto;
-    }
-
-    .guide-page__breadcrumb {
-        margin: 0;
-        min-width: 0;
-
-        ol {
-            display: flex;
-            flex-wrap: wrap;
-            gap: var(--space-2xs);
-            margin: 0;
-            padding: 0;
-            list-style: none;
-            font-size: var(--step--1);
-            color: var(--text-color-secondary, var(--faded));
-        }
-
-        li:not(:last-child)::after {
-            content: '/';
-            margin-left: var(--space-2xs);
-            color: var(--text-color-secondary, var(--faded));
-        }
-
-        a {
-            color: var(--highlight);
-            text-decoration: none;
-
-            &:hover,
-            &:focus-visible {
-                text-decoration: underline;
-            }
-        }
-    }
-</style>

@@ -258,7 +258,8 @@ weekday as `starts_at` (e.g. 2nd Saturday).
   On `UpdateEvePostRequest` the three fields default to null and are only
   applied when sent. A post with no host group is never members only.
   Group posts are edited and deleted by their author or a manager of the
-  group (no `posts.edit`/`posts.delete` needed); alliance posts keep the
+  group (no `posts.edit`/`posts.delete` needed), but only the author or a
+  superuser can turn `members_only` off (403); alliance posts keep the
   old rules. The list's `x-total-count` counts the posts the viewer can
   see. Announcement text: `<@&role> New post from <group>: **<title>**`
   and the post link on the next line.

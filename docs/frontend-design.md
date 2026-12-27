@@ -133,7 +133,7 @@ Never hardcode colors, spacing, type sizes, or fonts. Use the tokens below, whic
 
 ### Layout widths (`_layout.scss`)
 
-`--max-content-width` (1920px), `--max-col-width` (70rem), `--max-text-width` (60rem), `--max-landing-width` (49rem), `--max-video-description-width`, `--component-padding-block`, `--component-block-gap`, `--sticky-top` (156px).
+`--max-content-width` (1920px), `--max-col-width` (72rem, the content column), `--page-gutter` (its edges, 16px on phones), `--page-aside-width` (20rem, the second column), `--page-content-gap`, `--page-bar-height`, `--max-text-width` (60rem), `--max-landing-width` (49rem), `--max-video-description-width`, `--component-padding-block`, `--component-block-gap`, `--sticky-top` (156px).
 
 ### Transitions (`_transitions.scss`)
 
@@ -202,7 +202,10 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | `campaigns/etherium-reach/CampaignDataTable` | Real `<table>` rendered from row data (CSV export, search); used by the war reports. |
 | `StatCard` | Big-number stat: label, value, hint (`value`/`hint` slots for tooltips). |
 | `ActionMenu` + `ActionMenuItem` | Every action dropdown. Items can be links (`href`), submit buttons, status lines (`text_only`) or two-step confirms (`confirm_label`). |
-| `PageHeading` + `PageHelp` + `PageFoot` | Every page header, its `?` help and the admin links at the page foot. See below. |
+| `PageLayout` | The layout of every page: `list`, `item`, `form`, `guide` or `menu`. See below. |
+| `PageHeading` + `PageHelp` + `PageFoot` | Every page header, its `?` help and the quiet links at the page foot. `PageLayout` draws them for you. |
+| `PageBar` | The one bar at the foot of every page. `Viewport` renders it; a page only gives it something to show. See below. |
+| `PageFormButton` | The button that sends a form, which the bar shows until it is on the screen. |
 | `SectionTabs` + `SectionTabPanel` | Page-level tabs synced with the URL hash; `hash_aliases` maps deep-link prefixes to a tab. The default row is priority+: tabs that don't fit go into a "More" menu, and the active tab always stays in the row. |
 | `HtmxPager` | Paging a partial: `total_pages` (Previous/Next) or `has_more` (Newer/Older). |
 | `FilterChip` + `ChipGroup` | Filter chips over rendered content (`aria-pressed`) or filtered-view links (`aria-current`). |
@@ -218,24 +221,58 @@ its title and the X in a row that stays put (#3987; `docs/design/phone-drawers/`
 drawer's title. Without a heading, pass `dialog_title`. End a form with a `FlexInline` or `manage-actions` row: the submit button goes full width with Cancel under it. Don't
 position a dialog for phones yourself. A native `<dialog>` uses the `styles/mixins/_drawer.scss` mixins.
 
-### The page header
+### Page layouts
 
-Every page header follows one rule (#3619; design in `docs/design/page-header/`). Build it with `PageHeading`
-(`src/components/page/`) in the layout's `header` slot:
+Every page uses one of five layouts (#4006; design in `docs/design/page-layouts/`). Pass `layout` to `PageLayout`
+(`src/components/page/`), directly inside `Viewport`:
 
-- **Title**, with an identifying picture before it when the page is about one thing (`media` slot: the ship,
-  the character, the system's sun), the count under it (`count` slot) and the page's help as a `?` beside it (`help` slot, a
-  `PageHelp`; `ButtonOrdersLearnMore` and `ButtonSRPLearnMore` take `help={true}`). No "Learn more" button.
-- **One primary action** on the right of the title (`primary` slot, a `Button variant="primary"`), hidden when the
-  pilot can't do it. Below the `xl` breakpoint it moves into the bottom bar.
-- **Sibling pages are tabs** under the title (`tabs`), defined once per group in `src/helpers/page_tabs.ts` so
-  every page of the group shows the same tabs. Not buttons in the header.
-- **Search, filters, sort, view toggles and copy utilities** go right of the tabs (`toolbar` slot; inputs `size="sm"`).
-- **Admin and chief tools** (View all, rename, archive) are quiet links at the foot of the page, in `PageFoot`. A group's own
-  settings page is instead the gear at the end of the tabs (`icon: 'cog'` in its `tabs`), shown only to those who can use it.
-  A landing page without tabs (Our tribes) puts the gear beside its title.
+| `layout` | For | Second column (`aside`) |
+| --- | --- | --- |
+| `list` | Pick from many: fleets, orders, timers | |
+| `item` | Everything about one thing: a fleet, an order, a fit | Optional |
+| `form` | Fill in | The result as it is filled in |
+| `guide` | Read | The contents |
+| `menu` | Pick where to go: Market, Tools | |
 
-A bare `PageActions` row is for pages not yet moved over; new pages use `PageHeading`. (`PageSubheader` is retired.)
+They share one column, one header at one height and one space under the tabs, so a page sets no widths, margins or
+padding of its own around its content. Settings pages have `SettingsLayout`; home, the corporation slideshow, the quiz and
+the monthly reports keep their own. Pages still on `PageWide` or `PageDefault` are moved over in #4007; until then they put
+`PageHeading` in the `header` slot. New pages use `PageLayout`.
+
+Where everything goes, as `PageLayout` props and slots:
+
+- **Title**, with an identifying picture before it when the page is about one thing (`media`: the ship, the character, the
+  system's sun), then share (`share`) and the page's help as a `?` (`help`, a `PageHelp`; `ButtonOrdersLearnMore` and
+  `ButtonSRPLearnMore` take `help={true}`) attached to its end. No "Learn more" button.
+- **One main action**, red and level with the title (`primary`, a `Button variant="primary"`), hidden when the pilot can't
+  do it, with at most one grey button beside it (`secondary`). No icons in either.
+- **Only sibling pages are tabs** (`tabs`), defined once per group in `src/helpers/page_tabs.ts` so every page of the group
+  shows the same ones. Nothing goes between the title and the tabs.
+- **Settings** is the tab with `icon: 'cog'`: the gear at the right end of the tabs, never inside More, shown only to those
+  who can use it. A landing page without tabs (Our tribes) puts the gear beside its title.
+- **Search, filters, sort and view toggles** are the list's first line (`toolbar`; inputs `size="sm"`), with the count at its
+  right (`count`).
+- **A form's button** goes after the last question: `PageFormButton`.
+- **Everything else**, admin tools too, is a quiet link at the foot of the page (`foot`).
+
+The page's button says the same as its form's: **Create** makes something new, **Add** records something that is already in
+EVE, **Submit** means someone has to approve it, **Save** changes something.
+
+A bare `PageActions` row is for pages not yet moved over.
+
+### The bottom bar
+
+`PageBar` is the only bar at the foot of the screen; don't pin another one there. On phones it is there whenever the page has
+an action. On desktop it appears once the button beside the title has scrolled away. It says where you are (`bar_title`, when the title is
+too long), at most one live fact (`fact` slot), then the buttons. A page with no action has no bar.
+
+- `PageHeading` moves its own buttons into it, so a dialog button keeps its state and is never on the screen twice.
+- `PageFormButton` puts a form's button there until the form's own is on the screen.
+- Unfinished work takes it over until it is dealt with: `SaveBar` for unsaved changes, `SeedingPicksBar` for picked items. For
+  another kind, send `page-bar:work` with `page_bar_members` (`src/helpers/page_bar.ts`).
+- Anything else that has to sit at the foot of the screen goes above `--bottom-bar-height`, which the bar keeps up to date.
+- The Deployment Update tab (`DeploymentUpdate`) sits on its top edge. It is lit until opened, and again when the deployment
+  changes.
 
 ### Settings pages
 
@@ -251,7 +288,7 @@ built on it; a new settings surface starts from it rather than a stack of collap
   then `SettingsGroup`s of `SettingRow`s, label on the left and the control on the right (`wide` for text fields).
   `SettingsGroup tone="danger"` is the red panel for actions that can't be undone, last in the section.
 - **One save rule per form.** Text fields wait for Save: end the form with a `SaveBar`, which appears once a field
-  changes and sticks above the page's bottom bar (`--bottom-bar-height`). A switch that posts on `change` applies at
+  changes and takes over the page's bottom bar (in a dialog, which covers that bar, it is a row of its own). A switch that posts on `change` applies at
   once and is marked `data-save-bar-ignore`. Errors show in the section and keep the bar up (`shown`).
 - **Every settings screen is in Admin's list:** `backend/manage_hub/screens.py` and `src/json/manage_screens.json`. A save keeps the old
   value, so it can be undone ([settings-changes.md](architecture/settings-changes.md)).

@@ -1,0 +1,259 @@
+---
+/**
+ * The one bar at the foot of every page (#4006). `Viewport` renders it once;
+ * pages never do. On phones it is there whenever the page has an action; on
+ * desktop it appears once the button beside the title has scrolled away.
+ *
+ * It says where you are, at most one live fact, then the buttons with the red
+ * one last. On phones it shows the buttons, with one line above them for the
+ * fact or unfinished work. A page with no action has no bar.
+ *
+ * What it shows comes from the page (see helpers/page_bar.ts): `PageHeading`
+ * moves its buttons in, `PageFormButton` a form's button, and `SaveBar` and
+ * picked items take it over until they are dealt with.
+ *
+ * The default slot sits on the bar's top edge, or at the foot of the screen
+ * when there is no bar: the Deployment Update. The dock publishes its top edge
+ * as --bottom-bar-height, for anything else pinned to the foot of the screen,
+ * and keeps the end of the page clear of itself.
+ */
+import { i18n } from '@helpers/i18n'
+import { PAGE_BAR_ID } from '@helpers/page_bar'
+const { t } = i18n(Astro.url)
+
+import Button from '@components/blocks/Button.astro'
+
+interface Props {
+    [propName: string]: any;
+}
+
+const { ...attributes } = Astro.props
+delete attributes.class
+---
+
+<div
+    {...attributes}
+    class:list={['[ page-dock ]', Astro.props.class]}
+    x-data={`{
+        page: null,
+        work: [],
+        reserved: 0,
+        published: '',
+        observer: null,
+        strips: '.subheader-bar, .ranking-bar',
+        get job() {
+            return this.work[this.work.length - 1] ?? null
+        },
+        get open() {
+            return Boolean(this.job || this.page?.open)
+        },
+        init() {
+            this.observer = new ResizeObserver(() => this.publish())
+            this.observer.observe(this.$refs.dock)
+            document.querySelectorAll(this.strips).forEach((strip) => this.observer.observe(strip))
+            this.$watch('open', (open) => {
+                document.documentElement.toggleAttribute('data-page-bar', open)
+                this.$nextTick(() => this.publish())
+            })
+            this.publish()
+        },
+        destroy() {
+            this.observer?.disconnect()
+            document.documentElement.removeAttribute('data-page-bar')
+            this.clear()
+        },
+        show_page(detail) {
+            this.page = detail
+        },
+        show_work(detail) {
+            const index = this.work.findIndex((item) => item.id === detail.id)
+            if (index === -1) this.work.push(detail)
+            else this.work.splice(index, 1, detail)
+        },
+        release(id) {
+            this.work = this.work.filter((item) => item.id !== id)
+            if (this.page?.id === id) this.page = null
+        },
+        /* What pages that have not moved to PageLayout still pin to the foot of the screen: PageHeader's actions, up to
+           1279px, and the rankings. The dock sits on top of them. */
+        lift() {
+            return Math.max(0, ...[...document.querySelectorAll(this.strips)]
+                .filter((strip) => getComputedStyle(strip).position === 'fixed')
+                .map((strip) => strip.offsetHeight))
+        },
+        publish() {
+            /* Taken away since the tick or the observer asked for this. */
+            if (!this.$refs.dock) return
+            const lift = this.lift()
+            this.$refs.dock.style.setProperty('--dock-lift', lift + 'px')
+            const height = this.$refs.dock.offsetHeight
+            if (!height) return this.clear()
+            /* Never shrinks: a page that got shorter as the bar left would scroll, and bring the bar back. */
+            this.reserved = Math.max(this.reserved, height + lift)
+            this.published = Math.ceil(height + lift) + 'px'
+            document.documentElement.style.setProperty('--bottom-bar-height', this.published)
+        },
+        clear() {
+            const root = document.documentElement.style
+            if (this.published && root.getPropertyValue('--bottom-bar-height') === this.published) root.removeProperty('--bottom-bar-height')
+            this.published = ''
+        },
+    }`}
+    x-on:page-bar:page.window="show_page($event.detail)"
+    x-on:page-bar:work.window="show_work($event.detail)"
+    x-on:page-bar:release.window="release($event.detail.id)"
+    x-on:marquee-started.window="$nextTick(() => publish())"
+    x-on:resize.window.debounce.100ms="publish()"
+>
+    <div aria-hidden="true" x-bind:style="{ blockSize: reserved + 'px' }"></div>
+    <div class="[ page-dock__dock ]" x-ref="dock">
+        <div class="[ page-dock__update ]"><slot /></div>
+        <section
+            id={PAGE_BAR_ID}
+            class="[ page-bar ]"
+            aria-label={t('page_bar.label')}
+            x-show="open"
+            x-cloak
+            style="display: none"
+        >
+            <div class="[ page-bar__column ]">
+                <p class="[ page-bar__where ]" x-bind:class="{ 'page-bar__where--work': job }" x-bind:role="job ? 'status' : null">
+                    <span class="[ page-bar__dot ]" aria-hidden="true" x-show="job?.dot"></span>
+                    <span x-text="job?.title ?? page?.title"></span>
+                </p>
+                <p class="[ page-bar__fact ]" x-show="!job && page?.fact" x-text="page?.fact"></p>
+                <div class="[ page-bar__fact ]" data-page-bar-fact x-show="!job"></div>
+                <div class="[ page-bar__buttons ]">
+                    <div class="[ page-bar__moved ]" data-page-bar-buttons x-show="!job && !page?.primary"></div>
+                    <Button type="button" variant="secondary" size="sm" x-show="job" x-on:click="job.secondary.run()">
+                        <span x-text="job?.secondary.label"></span>
+                    </Button>
+                    <Button type="button" variant="primary" size="sm" x-show="job || page?.primary" x-on:click="(job ?? page).primary.run()">
+                        <span x-text="(job ?? page)?.primary?.label"></span>
+                    </Button>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<style lang="scss">
+    .page-dock__dock {
+        position: fixed;
+        inset-block-end: var(--dock-lift, 0px);
+        inset-inline: var(--neocom-width) 0;
+        z-index: var(--sticky-z-index);
+        pointer-events: none;
+
+        > * {
+            pointer-events: auto;
+        }
+    }
+
+    /* The tab only takes clicks where it is drawn. */
+    .page-dock__dock > .page-dock__update {
+        padding-inline: var(--page-gutter);
+        max-inline-size: calc(var(--max-col-width) + 2 * var(--page-gutter));
+        margin-inline: auto;
+        pointer-events: none;
+    }
+
+    .page-bar {
+        border-block-start: 1px solid var(--neutral-800);
+        background-color: var(--component-background);
+    }
+
+    .page-bar__column {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        min-block-size: var(--page-bar-height);
+        max-inline-size: calc(var(--max-col-width) + 2 * var(--page-gutter));
+        margin-inline: auto;
+        padding: var(--space-2xs) var(--page-gutter);
+    }
+
+    .page-bar__where {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-inline-size: 0;
+        margin: 0;
+        overflow: hidden;
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        text-transform: uppercase;
+
+        > span:last-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    .page-bar__dot {
+        flex: 0 0 auto;
+        inline-size: var(--space-2xs);
+        block-size: var(--space-2xs);
+        border-radius: 50%;
+        background-color: var(--fleet-yellow);
+    }
+
+    .page-bar__fact {
+        flex: 0 0 auto;
+        margin: 0;
+        font-size: var(--step--1);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .page-bar__buttons {
+        display: flex;
+        flex: 0 0 auto;
+        gap: var(--space-2xs);
+        margin-inline-start: auto;
+    }
+
+    .page-bar__buttons :global(:is(.button)) {
+        min-block-size: var(--page-button-height);
+        white-space: nowrap;
+    }
+
+    /* Phones: the buttons share the width, with the fact or the unfinished work on one line above them. */
+    @media (max-width: 890px) {
+        .page-dock__dock {
+            inset-inline: 0;
+        }
+
+        .page-bar__column {
+            flex-direction: column;
+            align-items: stretch;
+            gap: var(--space-2xs);
+            padding-block-end: max(var(--space-2xs), env(safe-area-inset-bottom));
+        }
+
+        .page-bar__where:not(.page-bar__where--work) {
+            display: none;
+        }
+
+        .page-bar__where {
+            font-size: var(--step-0);
+        }
+
+        .page-bar__buttons {
+            margin-inline-start: 0;
+
+            > :global(.button) {
+                flex: 1 1 0;
+            }
+        }
+
+        .page-bar__moved {
+            flex: 1 1 auto;
+            min-inline-size: 0;
+        }
+    }
+</style>

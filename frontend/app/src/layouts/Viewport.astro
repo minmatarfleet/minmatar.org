@@ -72,8 +72,8 @@ interface Props {
 	og_type?:               string;
 	robots?:				string;
 	neocom?: 				boolean;
-	/** The deployment bar at the foot of the page. Off where another bar docks there (a save bar). */
-	deployment_banner?:		boolean;
+	/** The Deployment Update tab at the foot of the page. Off where the page docks something of its own there. */
+	deployment_update?:		boolean;
 	components?:			ViewportComponents;
 }
 
@@ -88,7 +88,7 @@ const {
 	og_type = 'website',
 	robots,
 	neocom = true,
-	deployment_banner = true,
+	deployment_update = true,
 	components = {},
 } = Astro.props
 
@@ -108,6 +108,7 @@ import '../styles/base.scss';
 import '../styles/tailwind.css';
 import RifterIcon from '@components/icons/RifterIcon.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro';
+import PageBar from '@components/page/PageBar.astro';
 ---
 
 <!doctype html>
@@ -246,15 +247,17 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
 			<LazyPartial url={token_fix_url} swap="outerHTML" indicator={false} />
 		}
 
-		{deployment_banner &&
-			<div transition:persist="deployment-banner">
-				<LazyPartial
-					url={translatePath('/partials/deployment_banner_component')}
-					indicator={false}
-					class="[ deployment-banner-slot ]"
-				/>
-			</div>
-		}
+		<PageBar>
+			{deployment_update &&
+				<div transition:persist="deployment-update">
+					<LazyPartial
+						url={translatePath('/partials/deployment_update_component')}
+						indicator={false}
+						class="[ deployment-update-slot ]"
+					/>
+				</div>
+			}
+		</PageBar>
 
 		<AnalyticsConsentBar />
 
