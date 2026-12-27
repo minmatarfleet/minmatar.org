@@ -1,6 +1,6 @@
 # Our content: what changes, and what it builds on
 
-Status: approved design, not built yet (ISSUE_LINK). The screens are the images in this folder. The posts and reports in them are ones
+Status: approved design, not built yet ([#4019](https://github.com/minmatarfleet/minmatar.org/issues/4019)). The screens are the images in this folder. The posts and reports in them are ones
 the site already shows to everyone. About 20 older posts are missing from the drawings, and a few pictures look soft, because of how they
 were copied. The pilot in the signed-in screens is made up.
 

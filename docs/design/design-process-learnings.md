@@ -256,6 +256,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Answer each comment in its thread.** Leave the thread open when the answer contains a question, a judgment
   call or a warning. Resolve it only when the fix is exactly what was asked.
 
+- **When a yes comes without answers, keep what was drawn and say so.** Name each unanswered question in the issue, with what the boards
+  show, as the part that is easiest to change. Ask three at most, and never one that stops the build.
+  *Why:* a redesign was signed off with one word after three questions. Without a note, whoever builds it would take all three as decided.
 - **Put the screens in the issue.** Once a design is signed off, commit the screens to `docs/design/<name>/` and show
   them as images in the GitHub issue, with the decisions, the assumptions still to check, and what is out of scope.
   Use at most five images: one sheet of captioned screens per part of the flow, and one for phones. Every screen on the
@@ -446,6 +449,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Name a button by what it does, with the same words on the page and in its form.** Create something new, add what is already in
   EVE, submit what needs approval, save a change.
   *Why:* "New report" opened a form that ended in "Build report".
+- **A page that collects things opens on the newest, and its tabs are kinds.** Put the newest of the main kinds at the top, then give each
+  kind a tab. A series is a filter inside its kind, shown by its logo. Show posters whole, and give a report its headline.
+  *Why:* the content page had a sliding row for each of about 14 series, and the newest video was five screens down. The new order was
+  approved in the first round.
 - **Break up a second row of buttons by who uses each one.** Under the tabs, write down who needs each button and how often it is
   opened. What everyone needs is the page itself, what waits for an answer is a count on the tab, one person's settings are the
   gear, and what a manager runs goes in Admin.
