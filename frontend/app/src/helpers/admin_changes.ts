@@ -33,6 +33,9 @@ export function value_text(value: unknown, text: string | null | undefined, t: T
 export function change_value(change: ManageChangeValue, t: Translate, lang: string): string {
     const old_value = value_text(change.old, change.old_text, t, lang)
     const new_value = value_text(change.new, change.new_text, t, lang)
+    // Names in a list say who or what came and went, however long the list is.
+    const named_list = Array.isArray(change.old ?? change.new) && Boolean(change.old_text || change.new_text)
+    if (named_list && old_value !== new_value) return `${old_value} → ${new_value}`
     if (old_value === new_value || old_value.length > LONGEST_TEXT || new_value.length > LONGEST_TEXT)
         return t('admin.change_text')
     return `${old_value} → ${new_value}`

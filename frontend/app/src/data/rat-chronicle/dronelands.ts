@@ -180,9 +180,9 @@ export const dronelands: ChronicleChapterSource = {
                     type: 'pieces',
                     label: 'How the alliance told it',
                     items: [
-                        { title: 'FL33T strikes into Etherium Reach', post_id: 170, post_slug: 'extra!-extra!-fl33t-strikes-into-etherium-reach!-serpentis-parade-stuns-amamake!-...', kind: 'Frontlines' },
-                        { title: 'Titan drive-bys, dead Fortizars and an Auga battlefield brawl', post_id: 182, post_slug: 'extra!-extra!-⚡titan-drive-bys,-dead-fortizars-&-auga-battlefield-brawl!', kind: 'Frontlines' },
-                        { title: 'The Cope: The Death of Minmatar Fleet', post_id: 206, post_slug: 'eve-online---the-cope---the-death-of-minmatar-fleet', kind: 'The Cope' },
+                        { title: 'FL33T strikes into Etherium Reach', post_id: 170, post_slug: 'extra!-extra!-fl33t-strikes-into-etherium-reach!-serpentis-parade-stuns-amamake!-...', kind: 'Frontlines', picture: '/images/rat-chronicle/pieces/170.webp' },
+                        { title: 'Titan drive-bys, dead Fortizars and an Auga battlefield brawl', post_id: 182, post_slug: 'extra!-extra!-⚡titan-drive-bys,-dead-fortizars-&-auga-battlefield-brawl!', kind: 'Frontlines', picture: '/images/rat-chronicle/pieces/182.webp' },
+                        { title: 'The Cope: The Death of Minmatar Fleet', post_id: 206, post_slug: 'eve-online---the-cope---the-death-of-minmatar-fleet', kind: 'The Cope', picture: '/images/rat-chronicle/pieces/206.webp', wide: true },
                     ],
                 },
             ],

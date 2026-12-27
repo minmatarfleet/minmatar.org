@@ -180,7 +180,11 @@ FIELDS: list[Field] = [
         ("ships_deliver_days", "Ships, days to deliver", DAYS),
     ),
     Field("buyback", "Buyback", _BUYBACK, "active", "Buyback open"),
-    Field("buyback", "Buyback", _BUYBACK, "location", "Contracts go to"),
+    Field("buyback", "Buyback", _BUYBACK, "location", "Main station"),
+    Field(
+        "buyback", "Buyback", _BUYBACK, "extra_locations", "Further stations"
+    ),
+    Field("buyback", "Buyback", _BUYBACK, "coordinators", "Coordinators"),
     *(
         Field("buyback", "Buyback", _BUYBACK, name, label, PERCENT, scale=100)
         for name, label in (
@@ -443,6 +447,9 @@ def _is_value(word: str, value) -> bool:
 def _field_value(field: Field, loaded: dict[str, Any]):
     if field.model not in loaded:
         loaded[field.model] = apps.get_model(field.model).load()
+    extra = SETTINGS[field.model].extras.get(field.name)
+    if extra and extra.text:
+        return extra.text(loaded[field.model]) or None
     value = getattr(loaded[field.model], field.name)
     if field.name == "location":
         return _place(value) if value else None

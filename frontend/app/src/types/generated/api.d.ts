@@ -888,7 +888,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit buyback rates and location */
+        /** Edit buyback rates, stations and coordinators */
         patch: operations["buyback_endpoints_manage_patch_manage_settings_patch_manage_settings"];
         trace?: never;
     };
@@ -37589,6 +37589,15 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ManageCoordinator */
+        ManageCoordinator: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Name */
+            name: string;
+            /** User Id */
+            user_id: number;
+        };
         /**
          * ManageDoctrineSkillPlansRequest
          * @description A doctrine's plans. A null id clears that slot.
@@ -37889,6 +37898,11 @@ export interface components {
             active: boolean;
             /** Categories */
             categories: string[];
+            /**
+             * Coordinators
+             * @default []
+             */
+            coordinators?: components["schemas"]["ManageCoordinator"][];
             /** Demand Jita Buy */
             demand_jita_buy: number;
             /** Items */
@@ -37901,6 +37915,11 @@ export interface components {
             locations: components["schemas"]["LocationOption"][];
             /** Ore Refine */
             ore_refine: number;
+            /**
+             * Stations
+             * @default []
+             */
+            stations?: components["schemas"]["ManageStation"][];
             /** Surplus Jita Buy */
             surplus_jita_buy: number;
         };
@@ -38013,6 +38032,20 @@ export interface components {
             skills: components["schemas"]["ManageSkillLine"][];
             /** Total Skill Points */
             total_skill_points: number;
+        };
+        /**
+         * ManageStation
+         * @description Where contracts are accepted. The main one comes first.
+         */
+        ManageStation: {
+            /** Location Id */
+            location_id: number;
+            /** Main */
+            main: boolean;
+            /** Name */
+            name: string;
+            /** Short Name */
+            short_name: string;
         };
         /** ManageSummaryResponse */
         ManageSummaryResponse: {
@@ -47663,17 +47696,20 @@ export interface components {
         SettingsPatchRequest: {
             /** Active */
             active?: boolean | null;
-            /**
-             * Clear Location
-             * @default false
-             */
-            clear_location?: boolean;
+            /** Add Coordinator Character Id */
+            add_coordinator_character_id?: number | null;
+            /** Add Location Id */
+            add_location_id?: number | null;
             /** Demand Jita Buy */
             demand_jita_buy?: number | null;
             /** Location Id */
             location_id?: number | null;
             /** Ore Refine */
             ore_refine?: number | null;
+            /** Remove Coordinator User Id */
+            remove_coordinator_user_id?: number | null;
+            /** Remove Location Id */
+            remove_location_id?: number | null;
             /** Surplus Jita Buy */
             surplus_jita_buy?: number | null;
         };
@@ -55246,6 +55282,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ManageSettings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */

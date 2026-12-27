@@ -49948,6 +49948,35 @@
         "title": "ManageCertificateSchema",
         "type": "object"
       },
+      "ManageCoordinator": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "name"
+        ],
+        "title": "ManageCoordinator",
+        "type": "object"
+      },
       "ManageDoctrineSkillPlansRequest": {
         "description": "A doctrine's plans. A null id clears that slot.",
         "properties": {
@@ -50729,6 +50758,14 @@
             "title": "Categories",
             "type": "array"
           },
+          "coordinators": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ManageCoordinator"
+            },
+            "title": "Coordinators",
+            "type": "array"
+          },
           "demand_jita_buy": {
             "title": "Demand Jita Buy",
             "type": "number"
@@ -50772,6 +50809,14 @@
           "ore_refine": {
             "title": "Ore Refine",
             "type": "number"
+          },
+          "stations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ManageStation"
+            },
+            "title": "Stations",
+            "type": "array"
           },
           "surplus_jita_buy": {
             "title": "Surplus Jita Buy",
@@ -51079,6 +51124,35 @@
           "skills"
         ],
         "title": "ManageSkillsetSchema",
+        "type": "object"
+      },
+      "ManageStation": {
+        "description": "Where contracts are accepted. The main one comes first.",
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "main": {
+            "title": "Main",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name",
+          "short_name",
+          "main"
+        ],
+        "title": "ManageStation",
         "type": "object"
       },
       "ManageSummaryResponse": {
@@ -75891,10 +75965,27 @@
             ],
             "title": "Active"
           },
-          "clear_location": {
-            "default": false,
-            "title": "Clear Location",
-            "type": "boolean"
+          "add_coordinator_character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Add Coordinator Character Id"
+          },
+          "add_location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Add Location Id"
           },
           "demand_jita_buy": {
             "anyOf": [
@@ -75932,6 +76023,28 @@
               }
             ],
             "title": "Ore Refine"
+          },
+          "remove_coordinator_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remove Coordinator User Id"
+          },
+          "remove_location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remove Location Id"
           },
           "surplus_jita_buy": {
             "anyOf": [
@@ -92600,6 +92713,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
           "403": {
             "content": {
               "application/json": {
@@ -92626,7 +92749,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Edit buyback rates and location",
+        "summary": "Edit buyback rates, stations and coordinators",
         "tags": [
           "Buyback",
           "Buyback"

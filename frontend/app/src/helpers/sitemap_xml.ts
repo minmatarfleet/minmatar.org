@@ -74,7 +74,7 @@ export function getPublicSitemapPagePaths(): string[] {
         paths.add(getGuideCanonicalPath(guide))
     }
 
-    // The page finder's short campaign links and /alliance/story/ redirect here.
+    // The page finder's short campaign links redirect here.
     for (const campaign of campaigns) {
         if (campaign.hidden) continue
         paths.add(campaign.path)

@@ -17,7 +17,7 @@
  * sections. Someone with nothing to manage, on a request they asked for, gets
  * the screen alone. No role badge or intro: the list already says where you are.
  */
-import type { ViewportComponents } from '@dtypes/layout_components'
+import type { PageHeadingTab, ViewportComponents } from '@dtypes/layout_components'
 import type { AdminCurrent } from '@helpers/admin'
 import type { ManageScreenKey } from '@helpers/manage'
 
@@ -32,7 +32,7 @@ interface Props {
     /** The heading over the screen; its name in the list by default, none when `false`. */
     heading?:           string | false;
     /** Sections of the screen, each its own `?section=`. */
-    tabs?:              { id: string, label: string, href: string }[];
+    tabs?:              PageHeadingTab[];
     active_tab?:        string;
     /** How many wait in "To approve", for a page that has already asked. */
     waiting?:           number;
@@ -144,7 +144,7 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
                 <AdminAsk subject={ask_subject} example={t(ask.example)} connected={assistant.connected} />
             }
             {tabs && tabs.length > 0 &&
-                <SectionTabs aria_label={typeof heading === 'string' ? heading : page_title} id_prefix="admin" tabs={tabs} active_tab={active_tab} class="[ admin__tabs ]" />
+                <SectionTabs id="admin-tabs" aria_label={typeof heading === 'string' ? heading : page_title} id_prefix="admin" tabs={tabs} active_tab={active_tab} class="[ admin__tabs ]" />
             }
             <Flexblock gap="var(--space-l)">
                 <slot />
@@ -239,10 +239,11 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         gap: var(--space-2xs);
     }
 
-    /* A screen can have eight sections: small enough that a desktop shows them all. */
-    .admin__screen :global(.admin__tabs .section-tab),
-    .admin__screen :global(.admin__tabs .action-menu > button) {
-        padding: var(--space-2xs) var(--space-xs);
+    /* A screen can have eight sections: small enough that a desktop shows them all.
+       `.admin` too, so these win over the row's own whichever style loads last: the row measures its tabs once. */
+    .admin .admin__screen :global(.admin__tabs .section-tab),
+    .admin .admin__screen :global(.admin__tabs .action-menu > button) {
+        padding: 0;
         font-family: var(--default-font);
         font-size: var(--step--1);
         font-weight: 600;

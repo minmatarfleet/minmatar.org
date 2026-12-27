@@ -136,9 +136,9 @@ export const amarr_collapses: ChronicleChapterSource = {
                     type: 'pieces',
                     label: 'How the alliance told it',
                     items: [
-                        { title: 'Hek Mining Association: a dark story about crime and renting in Minmatar hisec', post_id: 34, post_slug: 'hek-mining-asociation:-a-dark-story-about-crime-and-renting-in-minmatar-hisec.', kind: 'Metropolis Daily News' },
-                        { title: 'Draw your Talwar and join the swordfight!', post_id: 36, post_slug: 'draw-your-talwar-and-join-the-swordfight!', kind: 'Poster' },
-                        { title: 'Hek renamed to Kek following petition by Metropolis resident', post_id: 39, post_slug: 'hek-renamed-to-kek-following-petition-by-metropolis-resident!-extra!', kind: 'Metropolis Daily News' },
+                        { title: 'Hek Mining Association: a dark story about crime and renting in Minmatar hisec', post_id: 34, post_slug: 'hek-mining-asociation:-a-dark-story-about-crime-and-renting-in-minmatar-hisec.', kind: 'Metropolis Daily News', picture: '/images/rat-chronicle/pieces/34.webp' },
+                        { title: 'Draw your Talwar and join the swordfight!', post_id: 36, post_slug: 'draw-your-talwar-and-join-the-swordfight!', kind: 'Poster', picture: '/images/rat-chronicle/pieces/36.webp' },
+                        { title: 'Hek renamed to Kek following petition by Metropolis resident', post_id: 39, post_slug: 'hek-renamed-to-kek-following-petition-by-metropolis-resident!-extra!', kind: 'Metropolis Daily News', picture: '/images/rat-chronicle/pieces/39.webp' },
                     ],
                 },
             ],

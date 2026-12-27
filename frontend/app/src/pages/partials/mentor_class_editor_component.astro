@@ -8,25 +8,24 @@ import { get_gates, can } from '@helpers/gates'
 
 const { auth_token, user } = get_request_user(Astro)
 
-// Classes are set up in Settings by learning managers.
+// Classes are set up in Admin by learning managers.
 if (!user || !can(await get_gates(Astro), 'learning.manage'))
     return HTTP_403_Forbidden()
 
-import type { MentorClassBody, MentorClassEdit, MentorClassOptions, MentorsMe } from '@dtypes/api.minmatar.org'
+import type { MentorClassBody, MentorClassEdit, MentorClassOptions } from '@dtypes/api.minmatar.org'
 import {
     create_mentor_class,
     get_mentor_class_edit,
     get_mentor_class_options,
-    get_mentors_me,
     save_mentor_class,
     set_mentor_class_status,
 } from '@helpers/api.minmatar.org/mentors'
 import { get_player_icon } from '@helpers/eve_image'
 import {
-    MENTORS_ADMIN_PATH,
     MENTOR_CLASS_EDITOR_PARTIAL,
     mentor_class_edit_path,
     mentor_class_path,
+    mentor_program_path,
     mentors_url,
 } from '@helpers/mentors'
 import { handle_mentor_post, type MentorActionResult } from '@helpers/mentors_actions'
@@ -57,7 +56,7 @@ const body_from = (form: FormData): MentorClassBody => {
 
 /**
  * The Published switch: publish a draft or hidden class, hide a published
- * one. A class waiting for review (from before classes moved to Settings)
+ * one. A class waiting for review (from when mentors wrote classes)
  * stays where it is until it is published.
  */
 const next_status = (current: string, published: boolean): string | null =>
@@ -95,14 +94,12 @@ if (Astro.request.method === 'POST' && (mode === 'create' || mode === 'save')) {
     result = await handle_mentor_post(Astro.request, Astro.url, token)
 }
 
-let me: MentorsMe | null = null
 let options: MentorClassOptions | null = null
 let edit: MentorClassEdit | null = null
 let fetch_error: Error | false = false
 
 try {
-    ;[me, options, edit] = await Promise.all([
-        get_mentors_me(token),
+    ;[options, edit] = await Promise.all([
         get_mentor_class_options(token),
         class_id ? get_mentor_class_edit(token, class_id) : Promise.resolve(null),
     ])
@@ -139,21 +136,19 @@ import Textarea from '@components/blocks/Textarea.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import ManageSwitch from '@components/blocks/manage/ManageSwitch.astro'
 import MentorClassCoverPicker from '@components/blocks/mentors/MentorClassCoverPicker.astro'
-import MentorsNav from '@components/blocks/mentors/MentorsNav.astro'
 import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
 ---
 
 <div id="mentor-class-editor" class="[ class-editor ]">
-    {fetch_error || !me || !options || (class_id && !edit) ?
+    {fetch_error || !options || (class_id && !edit) ?
         <ErrorRefetch args={{ partial: self_url, error: fetch_error || new Error(''), delay, target: '#mentor-class-editor' }} />
         :
         <>
-            <MentorsNav active="admin" me={me} />
             <MentorsNotice result={result} />
 
             <header class="[ class-editor__head ]">
                 <div>
-                    <a class="[ manage-eyebrow ]" href={translatePath(MENTORS_ADMIN_PATH)}>{t('mentors.editor.back')}</a>
+                    <a class="[ manage-eyebrow ]" href={translatePath(mentor_program_path('classes'))}>{t('mentors.editor.back')}</a>
                     <h2>{edit ? edit.title : t('mentors.editor.create')}</h2>
                 </div>
                 {edit &&

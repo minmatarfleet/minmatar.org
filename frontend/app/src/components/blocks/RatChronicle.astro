@@ -1,420 +1,317 @@
 ---
+/**
+ * One chapter of Our story, under its title: when, the verse, the story with
+ * its parts beside it, the people in it, then the next chapter. Its page and
+ * the content viewer both draw it. `paged` is the page: inside its
+ * `story_parts` scope, a phone shows one part at a time.
+ */
 import '@fontsource/lora/400.css'
-import '@fontsource/lora/500.css'
 import '@fontsource/lora/600.css'
 import '@fontsource/lora/400-italic.css'
 import '@fontsource/lora/500-italic.css'
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
 import {
-    ratChronicleChapters,
+    chronicle_cover,
+    chronicle_dates,
+    getChronicleChapterById,
+    getChronicleProgressSections,
     get_chronicle_era_by_id,
-    get_chronicle_eras_with_chapters,
-    is_first_chapter_of_era,
+    ratChronicleChapters,
 } from '@/data/rat-chronicle'
-import RatChronicleEraIntro from '@components/blocks/RatChronicleEraIntro.astro'
-import RatChronicleChapter from '@components/blocks/RatChronicleChapter.astro'
-import RatChronicleDate from '@components/blocks/RatChronicleDate.astro'
-import XFadeScroll from '@components/compositions/XFadeScroll.astro'
+
+import Button from '@components/blocks/Button.astro'
+import RatChroniclePeople from '@components/blocks/RatChroniclePeople.astro'
+import RatChronicleSection from '@components/blocks/RatChronicleSection.astro'
+import StoryJoin from '@components/blocks/story/StoryJoin.astro'
+import StorySky from '@components/blocks/story/StorySky.astro'
 
 interface Props {
-    activeChapterId: string
+    chapter_id: string;
+    paged?:     boolean;
 }
 
-const { activeChapterId } = Astro.props
-const chapters = ratChronicleChapters
-const active_index = Math.max(0, chapters.findIndex((chapter) => chapter.id === activeChapterId))
-const active_chapter = chapters[active_index]
-const previous_chapter = chapters[active_index - 1]
-const next_chapter = chapters[active_index + 1]
-const era_groups = get_chronicle_eras_with_chapters()
-const active_era = active_chapter ? get_chronicle_era_by_id(active_chapter.era) : undefined
-const last_chapter_id = chapters[chapters.length - 1]?.id
+const { chapter_id, paged = false } = Astro.props
+
+const chapter = getChronicleChapterById(chapter_id) ?? ratChronicleChapters[0]
+const next_chapter = ratChronicleChapters[chapter.number]
+const part_ids = getChronicleProgressSections()
+    .filter((section) => section.chapterId === chapter.id)
+    .map((section) => section.id)
+const last_part = chapter.sections.length - 1
+
+/** On a phone, only what belongs to the open part shows (`data-shown`). */
+const shown_on = (part: number) => paged
+    ? { 'data-shown': part === 0 ? '' : undefined, 'x-bind:data-shown': `part === ${part} ? '' : null` }
+    : {}
+
+const signed_out = !get_request_user(Astro).user
+const end_sky = get_chronicle_era_by_id((next_chapter ?? chapter).era).sky
 ---
 
-<div
-    class="rat-chronicle"
-    x-data={`{
-        init_zoom() {
-            if (!window.mediumZoom) return
-            mediumZoom('[data-zoomable]', {
-                background: 'var(--solid-transparency-background)',
-                scrollOffset: 0,
-                margin: 24,
-                metaClick: false,
-            })
-        },
-        center_active_tab(scroller) {
-            const tab = scroller.querySelector('[aria-current=page]')
-            if (!tab) return
-            const offset = tab.getBoundingClientRect().left - scroller.getBoundingClientRect().left
-            scroller.scrollLeft += offset - (scroller.clientWidth - tab.offsetWidth) / 2
-        }
-    }`}
-    x-init="init_zoom()"
->
-    <header class="rat-chronicle__masthead">
-        <p class="rat-chronicle__series">The Rat Chronicle</p>
-        <p class="rat-chronicle__subtitle">A history of Minmatar Fleet Alliance · YC125 — YC128</p>
-    </header>
+<article class:list={['[ rat-chronicle ]', { 'rat-chronicle--paged': paged }]}>
+    <p class="[ rat-chronicle__when ]">
+        {t('alliance.story.chapter').replace('~NUMBER', String(chapter.number))}, <time datetime={chapter.realYear.replace('–', '/')} data-tippy-content={chapter.realYear}>{chronicle_dates(chapter)}</time>
+    </p>
 
-    <nav class="rat-chronicle__timeline" aria-label="Chapters">
-        <XFadeScroll
-            class="rat-chronicle__scroller"
-            fade_size="var(--space-xl)"
-            x-init="$nextTick(() => center_active_tab($el))"
-        >
-            <ol class="rat-chronicle__eras">
-                {
-                    era_groups.map(({ era, chapters: era_chapters }) => (
-                        <li class:list={['rat-chronicle__era', { active: era.id === active_era?.id }]}>
-                            <p class="rat-chronicle__era-label">
-                                <span class="rat-chronicle__era-name">{era.name}</span>
-                                <span class="rat-chronicle__era-home">{era.home}</span>
-                            </p>
-                            <ol class="rat-chronicle__tabs">
-                                {
-                                    era_chapters.map((chapter) => (
-                                        <li class="rat-chronicle__tab-item">
-                                            <a
-                                                href={`/alliance/story/${chapter.id}/`}
-                                                class:list={[
-                                                    'rat-chronicle__tab',
-                                                    { active: chapter.id === activeChapterId },
-                                                ]}
-                                                aria-current={chapter.id === activeChapterId ? 'page' : undefined}
-                                            >
-                                                <span class="rat-chronicle__tab-marker" aria-hidden="true"></span>
-                                                <span class="rat-chronicle__tab-number">Chapter {chapter.number}</span>
-                                                <span class="rat-chronicle__tab-title">{chapter.title}</span>
-                                                <RatChronicleDate
-                                                    class="rat-chronicle__tab-date"
-                                                    months={chapter.dateRange}
-                                                    yc={chapter.yc}
-                                                    realYear={chapter.realYear}
-                                                />
-                                            </a>
-                                            {chapter.id !== last_chapter_id && (
-                                                <span class="rat-chronicle__connector" aria-hidden="true"></span>
-                                            )}
-                                        </li>
-                                    ))
-                                }
-                            </ol>
-                        </li>
-                    ))
+    <div class="[ rat-chronicle__body ]">
+        <div class="[ rat-chronicle__story ]">
+            <blockquote class="[ rat-chronicle__verse ][ rat-chronicle__paged ]" {...shown_on(0)}>
+                <p class="[ rat-chronicle__verse-text ]">{chapter.epigraph.text}</p>
+                <footer class="[ rat-chronicle__verse-source ]">{chapter.epigraph.citation}</footer>
+            </blockquote>
+
+            {chapter.sections.map((section, index) =>
+                <section class="[ rat-chronicle__part ][ rat-chronicle__paged ]" id={part_ids[index]} data-section-id={part_ids[index]} {...shown_on(index)}>
+                    <h2 class="[ rat-chronicle__part-title ]" tabindex="-1">{section.title}</h2>
+                    <RatChronicleSection blocks={section.blocks} illustration={section.illustration} />
+                </section>
+            )}
+        </div>
+
+        {paged &&
+            <nav class="[ rat-chronicle__aside ]" aria-label={t('alliance.story.parts')}>
+                {!chapter.cover_in_text &&
+                    <img class="[ rat-chronicle__cover ]" src={chronicle_cover(chapter)} alt="" width="640" height="896" />
                 }
-            </ol>
-        </XFadeScroll>
-    </nav>
-
-    <div class="rat-chronicle__content">
-        {active_chapter && active_era && is_first_chapter_of_era(active_chapter) && active_era.intro.length > 0 && (
-            <RatChronicleEraIntro era={active_era} />
-        )}
-        {active_chapter && <RatChronicleChapter chapter={active_chapter} />}
+                <ol class="[ rat-chronicle__parts ]">
+                    {chapter.sections.map((section, index) =>
+                        <li>
+                            <a
+                                class="[ rat-chronicle__part-link ]"
+                                href={`#${part_ids[index]}`}
+                                aria-current={index === 0 ? 'true' : undefined}
+                                x-bind:aria-current={`reading === ${index} ? 'true' : null`}
+                            >{section.title}</a>
+                        </li>
+                    )}
+                </ol>
+            </nav>
+        }
     </div>
 
-    {(previous_chapter || next_chapter) && (
-        <nav class="rat-chronicle__pager" aria-label="Chapter navigation">
-            {previous_chapter && (
-                <a
-                    href={`/alliance/story/${previous_chapter.id}/`}
-                    class="rat-chronicle__pager-link rat-chronicle__pager-link--previous"
-                    rel="prev"
-                >
-                    <span class="rat-chronicle__pager-kicker">← Chapter {previous_chapter.number}</span>
-                    <span class="rat-chronicle__pager-title">{previous_chapter.title}</span>
-                </a>
-            )}
-            {next_chapter && (
-                <a
-                    href={`/alliance/story/${next_chapter.id}/`}
-                    class="rat-chronicle__pager-link rat-chronicle__pager-link--next"
-                    rel="next"
-                >
-                    <span class="rat-chronicle__pager-kicker">Chapter {next_chapter.number} →</span>
-                    <span class="rat-chronicle__pager-title">{next_chapter.title}</span>
-                </a>
-            )}
-        </nav>
-    )}
-</div>
+    <div class="[ rat-chronicle__end ][ rat-chronicle__paged ]" {...shown_on(last_part)}>
+        {chapter.charactersOfTheAge && <RatChroniclePeople groups={chapter.charactersOfTheAge.groups} />}
+
+        {(next_chapter || signed_out) &&
+            <div class="[ rat-chronicle__next ]">
+                <StorySky sky={end_sky} />
+                <div class="[ rat-chronicle__next-column ]">
+                    {next_chapter ?
+                        <>
+                            <a class="[ rat-chronicle__next-cover ]" href={translatePath(`/alliance/story/${next_chapter.id}/`)} tabindex="-1" aria-hidden="true">
+                                <img src={chronicle_cover(next_chapter)} alt="" width="640" height="896" loading="lazy" decoding="async" />
+                            </a>
+                            <div class="[ rat-chronicle__next-words ]">
+                                <h2 class="[ rat-chronicle__next-title ]"><a href={translatePath(`/alliance/story/${next_chapter.id}/`)}>{next_chapter.title}</a></h2>
+                                <Button class="[ rat-chronicle__next-button ]" variant="primary" size="sm" href={translatePath(`/alliance/story/${next_chapter.id}/`)}>
+                                    {t('alliance.story.read_chapter').replace('~NUMBER', String(next_chapter.number))}
+                                </Button>
+                            </div>
+                        </>
+                        :
+                        <StoryJoin />
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</article>
 
 <style lang="scss">
     .rat-chronicle {
         --chronicle-font: var(--long-read-font);
-        width: 100%;
-        padding: var(--space-xl) var(--space-l-xl);
-        background: color-mix(in srgb, var(--component-background) var(--tint-bold), transparent);
-        border: 1px solid color-mix(in srgb, var(--border-color) var(--tint-bold), transparent);
+        --chronicle-width: 45rem;
 
         :global(.chronicle-mark) {
-            font-weight: 700;
+            color: var(--highlight);
             font-style: normal;
-            color: var(--fleet-red);
+            font-weight: 700;
         }
     }
 
-    .rat-chronicle__masthead {
-        margin-bottom: var(--space-2xl);
-        text-align: center;
-    }
-
-    .rat-chronicle__series {
+    .rat-chronicle__when {
         margin: 0;
-        font-family: var(--heading-font);
-        font-size: clamp(var(--step-2), 3vw, var(--step-3));
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--highlight);
-    }
-
-    .rat-chronicle__subtitle {
-        margin: var(--space-s) 0 0;
         font-size: var(--step--1);
-        letter-spacing: 0.08em;
+    }
+
+    .rat-chronicle__body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xl);
+        margin-block-start: var(--space-m);
+    }
+
+    .rat-chronicle__story {
+        max-inline-size: var(--chronicle-width);
+    }
+
+    .rat-chronicle__verse {
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .rat-chronicle__verse-text {
+        margin: 0;
+        color: var(--foreground);
+        font-family: var(--chronicle-font);
+        font-size: var(--step-0);
+        font-style: italic;
+        line-height: 1.5;
+    }
+
+    .rat-chronicle__verse-source {
+        margin-block-start: var(--space-3xs);
+        color: var(--neutral-400);
+        font-size: var(--step--2);
+    }
+
+    .rat-chronicle__part {
+        margin-block-start: var(--space-l);
+    }
+
+    .rat-chronicle__part-title {
+        margin: 0 0 var(--space-s);
+        color: var(--highlight);
+        font-size: var(--step-1);
+        line-height: 1.2;
         text-transform: uppercase;
-        color: var(--text-color-secondary, var(--faded));
+
+        /* Only focused by Next part, to read on from there. */
+        &:focus {
+            outline: none;
+        }
     }
 
-    .rat-chronicle__timeline {
-        position: relative;
-        margin-bottom: var(--space-2xl);
+    .rat-chronicle__cover {
+        display: block;
+        inline-size: 100%;
+        block-size: auto;
+        margin-block-end: var(--space-m);
     }
 
-    .rat-chronicle__scroller {
-        scrollbar-width: thin;
-        scrollbar-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-medium), transparent) transparent;
-    }
-
-    // One group per era: its label over the chapters that happened while living there.
-    .rat-chronicle__eras {
-        display: flex;
-        flex-wrap: nowrap;
-        align-items: stretch;
-        gap: 0;
-        width: max-content;
-        min-width: 100%;
+    .rat-chronicle__parts {
         margin: 0;
         padding: 0;
         list-style: none;
     }
 
-    .rat-chronicle__era {
-        display: flex;
-        flex: 1 0 auto;
-        flex-direction: column;
-        min-width: 0;
+    .rat-chronicle__part-link {
+        display: block;
+        padding-block: var(--space-3xs);
+        color: var(--neutral-400);
+        font-size: var(--step--1);
+        text-decoration: none;
 
-        & + & .rat-chronicle__era-label {
-            border-inline-start: 1px solid color-mix(in srgb, var(--fleet-yellow) var(--tint-medium), transparent);
-        }
-
-        &.active .rat-chronicle__era-name {
+        &:hover,
+        &[aria-current] {
             color: var(--highlight);
         }
     }
 
-    .rat-chronicle__era-label {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        margin: 0;
-        padding: 0 var(--space-l) var(--space-xs);
+    .rat-chronicle__next {
+        position: relative;
+        margin-block-start: var(--space-xl);
     }
 
-    .rat-chronicle__era-name {
-        font-family: var(--heading-font);
-        font-size: var(--step--1);
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--fleet-yellow);
-    }
-
-    .rat-chronicle__era-home {
-        font-size: var(--step--2);
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        color: var(--text-color-secondary, var(--faded));
-    }
-
-    .rat-chronicle__tabs {
-        --tab-marker-top: calc(var(--space-3xs) + var(--space-m) + 0.275rem);
+    .rat-chronicle__next-column {
         position: relative;
         display: flex;
-        flex: 1 1 auto;
-        flex-wrap: nowrap;
-        align-items: stretch;
-        gap: 0;
-        margin: 0;
-        padding: var(--space-3xs) 0 var(--space-xs);
-        list-style: none;
+        align-items: center;
+        gap: var(--space-l);
+        padding-block: var(--space-l);
+    }
 
-        // The track the chapter markers sit on, spanning every tab (not just the visible ones).
-        &::before {
-            content: '';
-            position: absolute;
-            inset-inline: 0;
-            top: var(--tab-marker-top);
-            height: 1px;
-            pointer-events: none;
-            background: color-mix(in srgb, var(--fleet-yellow) var(--tint-medium), transparent);
+    .rat-chronicle__next-cover {
+        flex: 0 0 auto;
+        inline-size: 12.5rem;
+
+        img {
+            display: block;
+            inline-size: 100%;
+            block-size: auto;
         }
     }
 
-    .rat-chronicle__tab-item {
-        display: contents;
-    }
-
-    .rat-chronicle__tab {
-        display: flex;
-        flex: 1 0 auto;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--space-3xs);
-        width: 12.5rem;
-        padding: var(--space-m) var(--space-l);
-        border: 1px solid color-mix(in srgb, var(--border-color) var(--tint-heavy), transparent);
-        border-radius: 0;
-        background: color-mix(in srgb, var(--component-background) var(--tint-strong), transparent);
-        color: inherit;
-        cursor: pointer;
-        text-align: left;
-        text-decoration: none;
-        transition:
-            border-color 0.2s ease,
-            background 0.2s ease,
-            transform 0.2s ease;
-
-        &:hover {
-            border-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
-            background: color-mix(in srgb, var(--component-background) var(--tint-heavy), transparent);
-        }
-
-        &.active {
-            border-color: var(--fleet-red);
-            background: color-mix(in srgb, var(--fleet-red) 8%, var(--component-background));
-            transform: translateY(-2px);
-
-            .rat-chronicle__tab-marker {
-                background: var(--fleet-red);
-                box-shadow: 0 0 12px color-mix(in srgb, var(--fleet-red) var(--tint-bold), transparent);
-            }
-
-            .rat-chronicle__tab-number,
-            .rat-chronicle__tab-title {
-                color: var(--highlight);
-            }
-        }
-    }
-
-    .rat-chronicle__tab-marker {
-        position: relative;
-        z-index: 1;
-        width: 0.55rem;
-        height: 0.55rem;
-        margin-bottom: var(--space-2xs);
-        border-radius: 50%;
-        background: color-mix(in srgb, var(--fleet-yellow) var(--tint-medium), transparent);
-        transition: background 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .rat-chronicle__tab-number {
-        font-family: var(--heading-font);
-        font-size: var(--step--1);
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--fleet-red);
-    }
-
-    .rat-chronicle__tab-title {
-        font-family: var(--chronicle-font);
-        font-size: var(--step-0);
-        font-weight: 500;
-        line-height: 1.25;
-        color: var(--foreground);
-    }
-
-    .rat-chronicle__tab-date {
-        font-size: var(--step--2);
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        color: var(--text-color-secondary, var(--faded));
-    }
-
-    .rat-chronicle__content {
-        padding-block: var(--space-m);
-    }
-
-    .rat-chronicle__pager {
+    .rat-chronicle__next-words {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        justify-items: start;
         gap: var(--space-s);
-        margin-top: var(--space-xl);
-        padding-top: var(--space-xl);
-        border-top: 1px solid color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
     }
 
-    .rat-chronicle__pager-link {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        padding: var(--space-m) var(--space-l);
-        border: 1px solid color-mix(in srgb, var(--border-color) var(--tint-heavy), transparent);
-        background: color-mix(in srgb, var(--component-background) var(--tint-strong), transparent);
-        color: inherit;
-        text-decoration: none;
-        transition:
-            border-color 0.2s ease,
-            background 0.2s ease;
+    .rat-chronicle__next-title {
+        margin: 0;
+        font-size: var(--step-3);
+        line-height: 1.1;
+        text-transform: uppercase;
 
-        @media (hover: hover) {
-            &:hover {
-                border-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
-                background: color-mix(in srgb, var(--component-background) var(--tint-heavy), transparent);
+        a {
+            color: var(--highlight);
+            text-decoration: none;
+        }
+    }
+
+    /* The page, with room for the second column. */
+    @media (min-width: 1101px) {
+        .rat-chronicle--paged .rat-chronicle__body {
+            grid-template-columns: minmax(0, var(--chronicle-width)) var(--page-aside-width);
+            justify-content: space-between;
+        }
+
+        .rat-chronicle__aside {
+            position: sticky;
+            inset-block-start: var(--space-l);
+            align-self: start;
+            max-block-size: calc(100vh - 2 * var(--space-l));
+            overflow-y: auto;
+        }
+    }
+
+    @media (max-width: 1100px) {
+        .rat-chronicle__aside {
+            display: none;
+        }
+    }
+
+    /* The next chapter's sky runs from the menu to the edge of the screen, past the page's column (PageLayout's). */
+    .rat-chronicle--paged .rat-chronicle__next > :global(.story-sky) {
+        inset-inline: calc(50% - 50vw + var(--neocom-width) / 2) calc(50% - 50vw - var(--neocom-width) / 2);
+    }
+
+    @media (max-width: 890px) {
+        .rat-chronicle--paged {
+            .rat-chronicle__paged:not([data-shown]) {
+                display: none;
+            }
+
+            /* The bar has Next part and Read chapter. */
+            .rat-chronicle__next-button {
+                display: none;
+            }
+
+            .rat-chronicle__next > :global(.story-sky) {
+                inset-inline: calc(-1 * var(--page-gutter));
             }
         }
-    }
 
-    .rat-chronicle__pager-link--next {
-        grid-column: 2;
-        align-items: flex-end;
-        text-align: right;
-    }
-
-    .rat-chronicle__pager-kicker {
-        font-family: var(--heading-font);
-        font-size: var(--step--1);
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--fleet-red);
-    }
-
-    .rat-chronicle__pager-title {
-        font-family: var(--chronicle-font);
-        font-size: var(--step-0);
-        font-weight: 500;
-        line-height: 1.25;
-        color: var(--highlight);
-    }
-
-    /* Phones: the reading column gets the full card width, and chapter tabs are
-       narrower so the neighbours either side of the centred tab stay in view. */
-    @media (max-width: 48rem) {
-        .rat-chronicle {
-            padding: var(--space-l) var(--space-xs);
+        .rat-chronicle__part {
+            margin-block-start: var(--space-m);
         }
 
-        .rat-chronicle__tab {
-            width: 9rem;
-            padding-inline: var(--space-s);
+        .rat-chronicle__next-column {
+            gap: var(--space-s);
         }
 
-        .rat-chronicle__era-label {
-            padding-inline: var(--space-s);
+        .rat-chronicle__next-cover {
+            inline-size: 6.25rem;
         }
 
-        .rat-chronicle__pager-link {
-            padding: var(--space-s);
+        .rat-chronicle__next-title {
+            font-size: var(--step-2);
         }
     }
 </style>

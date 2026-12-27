@@ -147,7 +147,7 @@ const progress = pageProgressFromSections({
 <div data-page-progress-root>
   <PageProgress {...progress} />
   <!-- Current chapter only renders some of the section nodes -->
-  <RatChronicle activeChapterId={chapter.id} />
+  <RatChronicle chapter_id={chapter.id} paged={true} />
 </div>
 ```
 

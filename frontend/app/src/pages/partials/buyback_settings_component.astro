@@ -6,7 +6,8 @@
  *
  * part=active              the "Buyback open" switch (POST): the summary only
  * part=rates               the rates form (GET) / its save (POST)
- * part=location            where contracts go (GET) / its save (POST)
+ * part=stations            where contracts are accepted (GET); POST adds the picked one, or action=main, action=remove
+ * part=coordinators        who handles sales from stock (GET); POST adds the picked pilot, or action=remove
  * part=items               the add panel, then category chips, the filter and the items table (GET);
  *                          POST action=add_item accepts a type
  * part=item&type_id=       the Accepting switch, or action=remove (POST): the row
@@ -48,6 +49,7 @@ import RowSwapFrame from '@components/blocks/manage/RowSwapFrame.astro'
 import EntityPicker from '@components/blocks/manage/EntityPicker.astro'
 import SectionSummary from '@components/blocks/manage/SectionSummary.astro'
 import BuybackRates from '@components/blocks/market_settings/BuybackRates.astro'
+import BuybackList from '@components/blocks/market_settings/BuybackList.astro'
 import BuybackItemRow from '@components/blocks/market_settings/BuybackItemRow.astro'
 
 const { auth_token } = get_request_user(Astro)
@@ -79,10 +81,26 @@ if (is_post) {
                 await patch_buyback_settings(auth_token, { demand_jita_buy, surplus_jita_buy, ore_refine })
                 saved = true
             }
-        } else if (part === 'location') {
+        } else if (part === 'stations') {
             const location_id = form_int(form, 'location_id')
-            await patch_buyback_settings(auth_token, { location_id, clear_location: !location_id })
-            saved = true
+            const action = form_text(form, 'action')
+            if (location_id) {
+                await patch_buyback_settings(auth_token,
+                    action === 'main' ? { location_id }
+                    : action === 'remove' ? { remove_location_id: location_id }
+                    : { add_location_id: location_id })
+                saved = true
+            }
+        } else if (part === 'coordinators') {
+            const character_id = form_int(form, 'character_id')
+            const user_id = form_int(form, 'user_id')
+            if (form_text(form, 'action') === 'remove' && user_id) {
+                await patch_buyback_settings(auth_token, { remove_coordinator_user_id: user_id })
+                saved = true
+            } else if (character_id) {
+                await patch_buyback_settings(auth_token, { add_coordinator_character_id: character_id })
+                saved = true
+            }
         } else if (part === 'items' && form_text(form, 'action') === 'add_item') {
             const picked = form_int(form, 'type_id')
             if (picked) {
@@ -134,6 +152,9 @@ const removed_item: BuybackEditorItem | null = removed
     ? { type_id, name: form_text(form, 'name') || t('manage.buyback.removed'), category: '', category_label: form_text(form, 'category_label'), demand_status: '', demand_label: '', active: false, pays_rate: null }
     : null
 
+const named_action = (key: 'manage.buyback.make_main' | 'manage.buyback.remove', name: string, vals: Record<string, string | number>) =>
+    ({ label: t(key), name: `${t(key)}: ${name}`, vals })
+
 const columns = [
     { label: t('manage.buyback.col_item') },
     { label: t('manage.buyback.col_category'), phone: false },
@@ -149,31 +170,45 @@ const columns = [
         ? <SectionSummary section_id="bb-open" text={summaries.open} />
     : part === 'rates'
         ? <BuybackRates settings={settings} url={partial_url({ part: 'rates' })} saved={saved} error={error} />
-    : part === 'location'
+    : part === 'stations'
         ? (
-            <form
-                class="[ manage-section__body manage-form ]"
-                hx-post={partial_url({ part: 'location' })}
-                hx-target="this"
-                hx-swap="outerHTML"
-            >
-                <div class="[ manage-fields ]">
-                    <EntityPicker
-                        id="bb-location"
-                        kind="location"
-                        name="location_id"
-                        label={t('manage.buyback.location_label')}
-                        hint={t('manage.buyback.location_hint')}
-                        value={settings.location_id ? { id: settings.location_id, name: settings.location_name ?? String(settings.location_id) } : null}
-                    />
-                </div>
-                <div class="[ manage-actions ]">
-                    <Button type="submit" size="sm">{t('manage.kit.save')}</Button>
-                    {saved && <span class="[ manage-saved ]" role="status">{t('manage.kit.saved')}</span>}
-                    {error && <span class="[ manage-field__error ]" role="alert">{error}</span>}
-                </div>
-                {saved && <SectionSummary section_id="bb-location" text={summaries.location} />}
-            </form>
+            <BuybackList
+                id="bb-stations"
+                url={partial_url({ part: 'stations' })}
+                hint={t('manage.buyback.stations_hint')}
+                rows={settings.stations.map((station) => ({
+                    name: station.name,
+                    tag: station.main ? t('manage.buyback.station_main') : undefined,
+                    actions: station.main ? [] : [
+                        named_action('manage.buyback.make_main', station.name, { action: 'main', location_id: station.location_id }),
+                        named_action('manage.buyback.remove', station.name, { action: 'remove', location_id: station.location_id }),
+                    ],
+                }))}
+                empty={t('manage.buyback.stations_none')}
+                picker={{ kind: 'location', name: 'location_id', label: t('manage.buyback.station_add'), placeholder: t('manage.kit.picker_placeholder') }}
+                summary={summaries.stations}
+                saved={saved}
+                error={error}
+            />
+        )
+    : part === 'coordinators'
+        ? (
+            <BuybackList
+                id="bb-coordinators"
+                url={partial_url({ part: 'coordinators' })}
+                hint={t('manage.buyback.coordinators_hint')}
+                portraits={true}
+                rows={settings.coordinators.map((coordinator) => ({
+                    name: coordinator.name,
+                    character_id: coordinator.character_id,
+                    actions: [named_action('manage.buyback.remove', coordinator.name, { action: 'remove', user_id: coordinator.user_id })],
+                }))}
+                empty={t('manage.buyback.coordinators_none')}
+                picker={{ kind: 'character', name: 'character_id', label: t('manage.buyback.coordinator_add'), placeholder: t('manage.buyback.coordinator_placeholder') }}
+                summary={summaries.coordinators}
+                saved={saved}
+                error={error}
+            />
         )
     : part === 'items'
         ? (
