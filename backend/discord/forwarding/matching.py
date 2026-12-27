@@ -27,10 +27,31 @@ class Event(models.TextChoices):
     TIMERBOARD = "timerboard", "Timerboard"
     STRUCTURE_INTEL = "structure_intel", "Structure intel"
     TIMER_INTEL = "timer_intel", "Timer intel"
+    CAPITAL_PING = "capital_ping", "Capital ping"
+    AMARR_FLEET_PING = "amarr_fleet_ping", "Amarr fleet ping"
+    LP_BUYBACK = "lp_buyback", "LP buyback orders"
+    BUYBACK = "buyback", "Buyback orders"
+    LP_CONVERSION_ALERT = "lp_conversion_alert", "LP conversion alert"
+    RECRUITER_ALERT = "recruiter_alert", "Recruiter alert"
 
 
 FLEET_EVENTS = frozenset({Event.FLEET_SCHEDULE, Event.FLEET_PING})
 CAMPAIGN_OWNERS = frozenset({Owner.CAMPAIGN_COORDINATION, Owner.CAMPAIGN_ALLY})
+# One channel for the whole site: order threads live in one forum, and an
+# alert meant for a few people must not reach a second channel.
+SINGLE_CHANNEL_EVENTS = frozenset(
+    {
+        Event.LP_BUYBACK,
+        Event.BUYBACK,
+        Event.LP_CONVERSION_ALERT,
+        Event.RECRUITER_ALERT,
+    }
+)
+# The alliance's own posts: no other owner, nothing to narrow them by.
+ALLIANCE_EVENTS = SINGLE_CHANNEL_EVENTS | {
+    Event.CAPITAL_PING,
+    Event.AMARR_FLEET_PING,
+}
 # Who may own a rule for each event.
 EVENT_OWNERS = {
     Event.FLEET_SCHEDULE: frozenset(Owner),
@@ -38,6 +59,7 @@ EVENT_OWNERS = {
     Event.TIMERBOARD: CAMPAIGN_OWNERS | {Owner.ALLIANCE},
     Event.STRUCTURE_INTEL: CAMPAIGN_OWNERS,
     Event.TIMER_INTEL: CAMPAIGN_OWNERS,
+    **{event: frozenset({Owner.ALLIANCE}) for event in ALLIANCE_EVENTS},
 }
 
 # Campaign statuses. An ally server hears about a running campaign only;
@@ -234,6 +256,8 @@ def rule_problem(
     )
     if problem:
         return problem
+    if event in ALLIANCE_EVENTS and campaign_id is not None:
+        return "This event can't be limited to a campaign."
     if own_fleets_only and owner != Owner.CORPORATION:
         return "Only a corporation's rule can be limited to its own fleets."
     if audience_id is not None and (

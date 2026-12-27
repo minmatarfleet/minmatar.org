@@ -87,7 +87,7 @@ class Command(BaseCommand):
         else:
             self.stdout.write(
                 self.style.ERROR(
-                    "Capital ping was not sent. Enable receive_capital_pings "
+                    "Capital ping was not sent. Enable capital pings "
                     "on a Discord channel in admin, and check bot permissions."
                 )
             )

@@ -57,6 +57,28 @@ def _contract_m3(
     return m3
 
 
+def member_buyback_m3(
+    issuer_ids: list[int], start: datetime, end: datetime
+) -> dict[int, float]:
+    """character_id -> m³ of ore in its finished buyback contracts completed
+    in ``[start, end)``."""
+    contracts = dict(
+        BuybackContract.objects.finished()
+        .filter(
+            issuer_id__in=issuer_ids,
+            date_completed__gte=start,
+            date_completed__lt=end,
+        )
+        .values_list("contract_id", "issuer_id")
+    )
+    # Lines are dated at or before completion; contracts stay open for weeks.
+    m3 = _contract_m3(set(contracts), issuer_ids, start - timedelta(days=60))
+    totals: dict[int, float] = defaultdict(float)
+    for contract_id, volume in m3.items():
+        totals[contracts[contract_id]] += volume
+    return dict(totals)
+
+
 def buyback_facts(
     characters: list[EveCharacter], now: datetime | None = None
 ) -> dict[int, dict]:

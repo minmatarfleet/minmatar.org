@@ -10,9 +10,9 @@ import type {
     TribeGroupPublishingPatch,
 } from '@dtypes/api.minmatar.org'
 
-export type TribeGroupSettingsSection = 'chiefs' | 'discord' | 'publishing' | 'membership' | 'requirements' | 'ranks' | 'external_guild' | 'about' | 'rules' | 'grants' | 'locks' | 'log'
+export type TribeGroupSettingsSection = 'chiefs' | 'discord' | 'publishing' | 'membership' | 'requirements' | 'ranks' | 'goal' | 'external_guild' | 'about' | 'rules' | 'grants' | 'locks' | 'log'
 
-const SETTINGS_SECTIONS: TribeGroupSettingsSection[] = ['chiefs', 'discord', 'publishing', 'membership', 'requirements', 'ranks', 'external_guild', 'about', 'rules', 'grants', 'locks', 'log']
+const SETTINGS_SECTIONS: TribeGroupSettingsSection[] = ['chiefs', 'discord', 'publishing', 'membership', 'requirements', 'ranks', 'goal', 'external_guild', 'about', 'rules', 'grants', 'locks', 'log']
 
 export const PUBLISHING_KINDS: PublishingKind[] = ['post', 'fleet', 'event']
 export const PUBLISHING_POLICIES: PublishingPolicy[] = ['chiefs', 'chosen', 'members']
@@ -112,6 +112,7 @@ export const TRIBE_GROUP_SECTION_LABELS = {
     chiefs: 'tribes.settings.nav.chiefs',
     requirements: 'tribes.settings.nav.requirements',
     ranks: 'tribes.settings.nav.ranks',
+    goal: 'tribes.settings.nav.goal',
     discord: 'tribes.settings.nav.discord_channel',
     external_guild: 'tribes.settings.nav.external_guild',
     fleet_pings: 'tribes.settings.nav.fleet_pings',
@@ -143,6 +144,8 @@ export interface TribeGroupSettingsAccess {
     can_configure:          boolean;
     /** Sets or appoints chiefs. */
     can_seat_chiefs:        boolean;
+    /** The group sets a monthly goal (Mining). */
+    has_goal?:              boolean;
 }
 
 export interface TribeGroupSettingsNavGroup {
@@ -155,7 +158,7 @@ export interface TribeGroupSettingsNavGroup {
  * corporation Settings tab. Groups with no section for the viewer are left out.
  */
 export function tribe_group_settings_nav(access: TribeGroupSettingsAccess): TribeGroupSettingsNavGroup[] {
-    const { can_manage, can_manage_structure, can_configure, can_seat_chiefs } = access
+    const { can_manage, can_manage_structure, can_configure, can_seat_chiefs, has_goal = false } = access
     const structure = can_manage || can_manage_structure
     const groups: TribeGroupSettingsNavGroup[] = [
         { id: 'profile', sections: [
@@ -163,6 +166,7 @@ export function tribe_group_settings_nav(access: TribeGroupSettingsAccess): Trib
             ...(can_manage || can_seat_chiefs || can_manage_structure || can_configure ? ['chiefs' as const] : []),
             ...(can_manage ? ['requirements' as const] : []),
             ...(structure ? ['ranks' as const] : []),
+            ...(can_manage && has_goal ? ['goal' as const] : []),
         ] },
         { id: 'discord', sections: [
             ...(can_manage ? ['discord' as const] : []),
