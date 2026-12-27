@@ -23,7 +23,7 @@ export default {
                     'A button that opens its own dialog. The trigger is the default slot (a `Button`, or a bare `StylessButton` with `styless`), the dialog content is the `dialog` slot, with optional `header` and `footer` slots. The dialog is teleported to `<body>` (`x-teleport`), traps focus while open and is `inert` and `aria-hidden` when closed.',
                     'Use it when the trigger and its content belong together (an edit form, a details panel). For one shared prompt opened from anywhere use `AlertDialog`, `ConfirmDialog` or `Modal`. Load heavy content lazily with `LazyPartial` or `hx-trigger="intersect once"` inside the `dialog` slot; teleported content is processed by htmx when the dialog is created.',
                     'Escape, a click outside and the corner button close it. `disable_when_open` disables the trigger while the dialog is open (listens to `dialog_opened`/`dialog_closed`). Inside a Swiper pass `inside_swiper` so touch-drag is paused while open. If the `dialog` slot is missing a debug message is shown instead.',
-                    'On a phone the dialog is a drawer from the bottom edge (see `Dialog`): start the content with one heading, which becomes its title, or pass `dialog_title`.',
+                    'On a phone the dialog is a drawer from the bottom edge (see `Dialog`): start the content with one heading, which becomes its title, or pass `dialog_title`. The `bar` slot puts an action beside the X there (Clear, Reset), and content with the class `dialog-foot` stays at the bottom edge while the rest scrolls. Neither changes the desktop dialog: the `bar` slot is hidden, so give desktop its own button.',
                 ].join('\n\n'),
             },
         },
@@ -185,6 +185,25 @@ export const SmallNarrowTrigger = {
         await expect(trigger).toHaveClass('narrow')
         // `transparent` reads as the text-like tertiary Button.
         await expect(trigger).toHaveAttribute('data-variant', 'tertiary')
+    },
+}
+
+export const PhoneBarAndFoot = {
+    name: 'Phone: an action in the bar and a fixed foot',
+    args: {
+        size: 'sm',
+        slots: {
+            default: 'Filters',
+            bar: '<button type="button" class="styless-button">Clear</button>',
+            dialog: '<h2>Filters</h2><p>Running low, Sold out, Overpriced.</p><div class="dialog-foot"><button type="button" class="button" x-on:click="close_dialog()">Show 15 items</button></div>',
+        },
+    },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await userEvent.click(within(canvasElement).getByRole('button', { name: 'Filters' }))
+        const open = await screen.findByRole('dialog')
+        await expect(open.querySelector('.dialog-bar .dialog-bar__action')?.textContent).toContain('Clear')
+        await userEvent.click(within(open).getByRole('button', { name: 'Show 15 items' }))
+        await waitFor(() => expect(attr(open, 'class')).not.toMatch(/\bopen\b/))
     },
 }
 

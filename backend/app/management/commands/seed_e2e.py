@@ -849,6 +849,8 @@ def seed_market_restock(pilot: User):
     )  # fmt: skip
     for type_id, name, slow, busy, week, listed, cheapest, jita in items:
         seed_eve_type(type_id, name)
+        if name.endswith(" II"):
+            seed_tech_two(type_id)
         EveMarketInferredSale.objects.bulk_create(
             EveMarketInferredSale(
                 location=location,
@@ -921,6 +923,13 @@ def seed_market_restock(pilot: User):
                     ),
                 )
 
+    doctrine = EveDoctrine.objects.create(
+        name="Tackle Slashers", type="non_strategic", description=""
+    )
+    EveDoctrineFitting.objects.create(
+        doctrine=doctrine, fitting=fits["Tackle Slasher"], role="primary"
+    )
+
     # Assah, the deployment only the alliance knows of: 2 of the 45 ships
     # wanted are up, and a tenth of the charges.
     deployment = EveLocation.objects.create(
@@ -970,6 +979,23 @@ def seed_market_restock(pilot: User):
         order=order,
         fitting=fits["Pointrunner Vexor"],
         quantity=1,
+    )
+
+
+def seed_tech_two(type_id: int):
+    """Tech level 2, so the market has more than one tech to filter by."""
+    # pylint: disable=import-outside-toplevel
+    from eveuniverse.models import EveDogmaAttribute, EveTypeDogmaAttribute
+
+    from market.helpers.item_classification import DOGMA_TECH_LEVEL_ID
+
+    tech_level, _ = EveDogmaAttribute.objects.get_or_create(
+        id=DOGMA_TECH_LEVEL_ID, defaults={"name": "techLevel"}
+    )
+    EveTypeDogmaAttribute.objects.get_or_create(
+        eve_type_id=type_id,
+        eve_dogma_attribute=tech_level,
+        defaults={"value": 2},
     )
 
 

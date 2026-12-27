@@ -100,6 +100,38 @@ test('search, sort and filters narrow the offers together', async ({ visit, allo
     await page.getByText('No offers match.').waitFor()
 })
 
+test('on a phone the filters keep Reset beside the X and the button in view @phone', async ({ visit, allow }) => {
+    allow(CANCELLED)
+    const { page } = await visit('anonymous', `${PATH}#advanced`, { width: 'phone', expect_status: 200 })
+    await page.locator('.loyalty-offer__name').first().waitFor()
+    await page.setViewportSize({ width: 360, height: 480 })
+    await page.getByRole('button', { name: 'Filters', exact: true }).click()
+    const sheet = page.locator('.button-dialog.open')
+    await sheet.getByText('Under 700 ISK per LP').waitFor()
+    await page.waitForTimeout(500)
+    await shot(page, 'filters-small')
+
+    const show = await sheet.getByRole('button', { name: 'Show offers' }).boundingBox()
+    assert.ok(show.y + show.height <= 480, 'the button is cut off')
+    assert.ok(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the filters scroll sideways')
+    const sides = await sheet.getByRole('group', { name: 'Sell to' }).locator('label').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().top))
+    assert.equal(sides.length, 3)
+    assert.equal(new Set(sides).size, 1, 'the choices wrap')
+
+    // One Reset, on the X's line.
+    const reset = sheet.getByRole('button', { name: 'Reset' })
+    assert.equal(await reset.count(), 1)
+    const middle = async (button) => button.boundingBox().then(({ y, height }) => y + height / 2)
+    assert.ok(Math.abs(await middle(reset) - await middle(sheet.getByRole('button', { name: 'Close' }))) <= 2)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await shot(page, 'filters-phone')
+    const tags = sheet.getByRole('checkbox', { name: 'Needs tags' })
+    await sheet.getByText('Needs tags').click()
+    assert.equal(await tags.isChecked(), false)
+    await reset.click()
+    assert.equal(await tags.isChecked(), true)
+})
+
 test('the ? explains how we pick', async ({ visit }) => {
     const { page } = await visit('anonymous', PATH, { expect_status: 200 })
     await page.getByRole('heading', { name: /^Make/ }).waitFor()

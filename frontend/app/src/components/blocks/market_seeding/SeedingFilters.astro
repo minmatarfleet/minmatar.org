@@ -1,7 +1,8 @@
 ---
 /**
  * The Advanced filters over SeedingList's state: one row on a desktop; on a
- * phone the search and a Filters button that opens the rest in a dialog.
+ * phone the search and a Filters button that opens the rest in a drawer
+ * (`styles/components/_filter-sheet.scss`).
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
@@ -36,7 +37,9 @@ const { kind, states, types, groups, columns } = Astro.props
 const all_groups = t(`seeding.${kind}.all_groups`)
 const one_type = JSON.stringify(Object.fromEntries(types.map(({ value, label }) => [value, label])))
 const type_text = `types.length === 0 ? ${JSON.stringify(t('seeding.all_types'))} : types.length === 1 ? ${one_type}[types[0]] : ${JSON.stringify(t('seeding.many_types'))}.replace('{count}', types.length)`
-const active = '(stock ? 1 : 0) + types.length + (group ? 1 : 0)'
+const active = '(stock ? 1 : 0) + types.length + groups.length'
+const show_text = `matching === 0 ? ${JSON.stringify(t(`seeding.${kind}.show_none`))} : (matching === 1 ? ${JSON.stringify(t(`seeding.${kind}.show_one`))} : ${JSON.stringify(t(`seeding.${kind}.show`))}).replace('{count}', matching)`
+const two_columns = (options: Option[]) => `--rows: ${Math.ceil(options.length / 2)}`
 ---
 
 <div class="[ seeding-filters ]">
@@ -66,6 +69,8 @@ const active = '(stock ? 1 : 0) + types.length + (group ? 1 : 0)'
         {groups.length > 0 &&
             <Select size="sm" width="9rem" aria-label={t(`seeding.${kind}.group_label`)} x-model="group">
                 <option value="">{all_groups}</option>
+                {/* Only the phone's tick boxes can pick several. */}
+                {kind === 'items' && <option value="many" hidden x-text={`${JSON.stringify(t('seeding.items.many_groups'))}.replace('{count}', groups.length)`}></option>}
                 {groups.map(({ value, label }) => <option value={value}>{label}</option>)}
             </Select>
         }
@@ -83,38 +88,48 @@ const active = '(stock ? 1 : 0) + types.length + (group ? 1 : 0)'
     <div class="[ seeding-filters__phone ]">
         <DialogButton size="sm" variant="secondary" narrow={true} max_width="30rem" non_centered={false}>
             {t('seeding.filters')} <b x-show={active} x-text={active} style="display: none"></b>
-            <div slot="dialog" class="[ seeding-sheet ]">
-                <div class="[ seeding-sheet__head ]">
-                    <h2>{t('seeding.filters')}</h2>
-                    <StylessButton type="button" class="[ seeding-link ]" x-on:click="stock = ''; types = []; group = ''">{t('seeding.picked.clear')}</StylessButton>
-                </div>
+            <StylessButton
+                slot="bar"
+                type="button"
+                x-show={active}
+                style="display: none"
+                x-on:click="stock = ''; types = []; groups = []; $el.closest('.dialog').focus()"
+            >{t('seeding.picked.clear')}</StylessButton>
+            <div slot="dialog" class="[ filter-sheet ]">
+                <h2>{t('seeding.filters')}</h2>
                 <ChipGroup variant="segmented" aria_label={t('seeding.stock_label')}>
                     {states.map(({ value, label }) => (
                         <FilterChip type="radio" name="seeding-stock-phone" value={value} input_attributes={{ 'x-model': 'stock' }}>{label}</FilterChip>
                     ))}
                 </ChipGroup>
-                <Select size="sm" aria-label={t('seeding.sort_label')} x-model="sort" x-on:change="descending = sort !== 'days'; sort_rows()">
-                    {columns.map(({ sort, label }) => <option value={sort}>{t('seeding.sort_by').replace('{column}', label)}</option>)}
-                </Select>
                 {types.length > 0 &&
                     <fieldset>
                         <legend>{t('seeding.type_label')}</legend>
-                        {types.map(({ value, label, count }) => (
-                            <SeedingTick value={value} x-model="types">
-                                <span class="[ seeding-filters__option ]">{label}<small>{count}</small></span>
-                            </SeedingTick>
-                        ))}
+                        <div class="[ filter-sheet__ticks ]" style={two_columns(types)}>
+                            {types.map(({ value, label }) => <SeedingTick value={value} x-model="types">{label}</SeedingTick>)}
+                        </div>
                     </fieldset>
                 }
-                {groups.length > 0 &&
-                    <Select size="sm" aria-label={t(`seeding.${kind}.group_label`)} x-model="group">
+                {groups.length > 0 && (kind === 'items' ?
+                    <fieldset>
+                        <legend>{t('seeding.items.group_label')}</legend>
+                        <div class="[ filter-sheet__ticks ]" style={two_columns(groups)}>
+                            {groups.map(({ value, label }) => <SeedingTick value={value} x-model="groups">{label}</SeedingTick>)}
+                        </div>
+                    </fieldset> :
+                    <Select size="sm" aria-label={t('seeding.fits.group_label')} x-model="group">
                         <option value="">{all_groups}</option>
                         {groups.map(({ value, label }) => <option value={value}>{label}</option>)}
                     </Select>
-                }
-                <Button type="button" variant="primary" size="sm" x-on:click="close_dialog()">
-                    <span x-text={`(matching === 1 ? ${JSON.stringify(t(`seeding.${kind}.show_one`))} : ${JSON.stringify(t(`seeding.${kind}.show`))}).replace('{count}', matching)`}></span>
-                </Button>
+                )}
+                <Select size="sm" aria-label={t('seeding.sort_label')} x-model="sort" x-on:change="descending = sort !== 'days'; sort_rows()">
+                    {columns.map(({ sort, label }) => <option value={sort}>{t('seeding.sort_by').replace('{column}', label)}</option>)}
+                </Select>
+                <div class="[ dialog-foot ]">
+                    <Button type="button" variant="primary" size="sm" x-on:click="close_dialog()" x-bind:disabled="matching === 0">
+                        <span x-text={show_text}></span>
+                    </Button>
+                </div>
             </div>
         </DialogButton>
     </div>
@@ -178,38 +193,6 @@ const active = '(stock ? 1 : 0) + types.length + (group ? 1 : 0)'
 
     .seeding-filters__phone {
         display: none;
-    }
-
-    .seeding-sheet {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-s);
-
-        h2 {
-            margin: 0;
-            font-size: var(--step-1);
-        }
-
-        fieldset {
-            display: flex;
-            flex-direction: column;
-            gap: var(--space-2xs);
-            margin: 0;
-            padding: 0;
-            border: 0;
-        }
-
-        legend {
-            margin-bottom: var(--space-2xs);
-            color: var(--faded);
-        }
-    }
-
-    .seeding-sheet__head {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        padding-inline-end: var(--space-l);
     }
 
     @media (max-width: 48rem) {
