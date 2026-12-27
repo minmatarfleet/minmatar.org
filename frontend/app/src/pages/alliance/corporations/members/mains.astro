@@ -69,7 +69,8 @@ const page_title = t('corporations.members.mains.page_title')
 >
     <PageLayout
         layout="list"
-        title={page_title}
+        title={t('corporations.members.page_title')}
+        bar_title={page_title}
         tabs={alliance_members_tabs(t, translatePath, { members: alliance_members_count, unregistered: unregistered_count, mains: main_count })}
         tabs_label={t('corporations.members.tabs_label')}
         active_tab="mains"
