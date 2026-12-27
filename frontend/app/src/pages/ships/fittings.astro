@@ -40,6 +40,7 @@ import PageTitle from '@components/page/PageTitle.astro';
 
 import EmptyState from '@components/blocks/EmptyState.astro';
 import FittingBrowser from '@components/blocks/FittingBrowser.astro';
+import FittingDownload from '@components/blocks/FittingDownload.astro';
 import FittingSearch from '@components/blocks/FittingSearch.astro';
 import FittingView from '@components/blocks/FittingView.astro';
 
@@ -93,7 +94,12 @@ const structured_data = buildFittingsListJsonLd(
     >
         <div slot="header" class="[ fittings-header ]">
             <PageTitle>{page_title}</PageTitle>
-            {!get_fittings_error && <FittingSearch query={query} />}
+            {!get_fittings_error &&
+                <div class="[ fittings-header__tools ]">
+                    <FittingDownload fits={fits} area={area} query={query} />
+                    <FittingSearch query={query} />
+                </div>
+            }
         </div>
 
         {get_fittings_error ?
@@ -115,7 +121,25 @@ const structured_data = buildFittingsListJsonLd(
         max-width: 70.25rem;
     }
 
+    .fittings-header__tools {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+    }
+
     @media (max-width: 48rem) {
+        // Keeps the title, the download and the search icon on one line.
+        .fittings-header,
+        .fittings-header__tools {
+            gap: var(--space-2xs);
+        }
+
+        // The open search needs the whole width: its field, then the download.
+        .fittings-header__tools:has(:global(.fitting-search.is-open)) {
+            flex-wrap: wrap-reverse;
+            width: 100%;
+        }
+
         // The open search takes the title's place.
         .fittings-header:has(:global(.fitting-search.is-open)) > :global(:first-child) {
             display: none;

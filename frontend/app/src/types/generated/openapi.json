@@ -106897,6 +106897,46 @@
         ]
       }
     },
+    "/api/fittings/xml": {
+      "get": {
+        "description": "Download fits in EVE's fitting XML, each refit as its own entry. Without ids, every fit. Structures are left out.",
+        "operationId": "fittings_endpoints_eve_fittings_get_fittings_xml_get_fittings_xml",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "default": [],
+              "items": {
+                "type": "integer"
+              },
+              "title": "Ids",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "summary": "Get Fittings Xml",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
     "/api/fittings/{fitting_id}": {
       "get": {
         "operationId": "fittings_endpoints_eve_fittings_get_fitting_get_fitting",
