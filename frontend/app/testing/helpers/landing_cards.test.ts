@@ -50,3 +50,9 @@ test('the Ship orders card is only for pilots who can order', () => {
     expect(hrefs(true).at(-1)).toBe('/market/ship-orders/')
     expect(hrefs(false)).not.toContain('/market/ship-orders/')
 })
+
+test('Our values and Our story show EVE art, not the market chart', () => {
+    const [, , , values, story] = alliance_cards(t, translatePath)
+    expect(values).toMatchObject({ title: 'Our values', picture: '/images/warzone-cover.jpg' })
+    expect(story).toMatchObject({ title: 'Our story', picture: '/images/readiness-cover.jpg', brightness: 0.65 })
+})

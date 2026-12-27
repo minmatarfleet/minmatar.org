@@ -1,7 +1,8 @@
 # Our values: what changed, and how it is built up
 
-Status: approved design, not built yet ([#4029](https://github.com/minmatarfleet/minmatar.org/issues/4029)). The screens are
-the images in this folder, captured from a prototype on the site's own code. The six new drawings are in `sneaks/`.
+Status: approved and built ([#4029](https://github.com/minmatarfleet/minmatar.org/issues/4029)). The screens are the images in this folder, captured
+from a prototype on the site's own code. The six new drawings are in `sneaks/`; the site serves them from
+`public/images/sneak/values/`.
 
 The page went from about 570 words to seven cards. Three looks were drawn: cards with Sneak, EVE posters, and type only. Sneak was
 the one taken further.
@@ -58,12 +59,15 @@ The pop-up is 896px wide with two columns on desktop, and the full-height bottom
 These cards keep EVE art. Our values uses `/images/warzone-cover.jpg` (the raised fist) in place of a market chart. Our story uses
 `/images/readiness-cover.jpg` at 65% brightness, so it matches the cards beside it.
 
-## What it builds on
+## How it is built
 
-- `pages/alliance/values.astro`, `components/blocks/AllianceValues.astro` and `markdown/values.md`. The pop-up
-  (`helpers/content_viewer_sources.ts`) shows the same block.
-- `helpers/landing_cards.ts` for the two pictures.
-- Reading progress under `alliance/values` stays, without the percentage on the page.
+- `components/blocks/AllianceValues.astro` is the cards, the rules and the closing line. The page
+  (`pages/alliance/values.astro`, a `PageLayout`) and the pop-up both show it, so its columns follow the width it is given, not the
+  screen: three across from 60rem, two from 46rem, rows below that.
+- `data/alliance_values.ts` lists the values with their drawings. The words are `alliance.values.*` in `i18n/ui.ts`.
+- `helpers/landing_cards.ts` has the two pictures of the Alliance page.
+- Reading progress under `alliance/values` stays, without the percentage or the "Mark as read" button on the page. Changing the
+  words starts it again.
 - The address stays: the application form, the Discord bot, the terms and the Learning Center link to it.
 - The share icon is from [share-and-headers](../share-and-headers/README.md) (#3979), and the drawer from
   [phone-drawers](../phone-drawers/README.md) (#3987).

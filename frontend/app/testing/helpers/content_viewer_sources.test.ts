@@ -114,7 +114,7 @@ describe('resolving a target', () => {
             status: 'ok', page_path: issue.permalink_path, width: 'wide',
         })
         await expect(resolve_viewer_target({ source: 'values', id: '' }, { t })).resolves.toMatchObject({
-            status: 'ok', title: 'Our values', width: 'reading',
+            status: 'ok', title: 'alliance.values.page_title', width: 'reading',
         })
         await expect(resolve_viewer_target({ source: 'story', id: 'rat-genesis' }, { t })).resolves.toMatchObject({
             status: 'ok', page_path: '/alliance/story/rat-genesis/',
