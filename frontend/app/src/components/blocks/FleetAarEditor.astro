@@ -46,11 +46,11 @@ const lists = [
 ]
 
 import AARLinkButton from '@components/blocks/AARLinkButton.astro'
-import Button from '@components/blocks/Button.astro'
 import FleetAarBattleReport from '@components/blocks/FleetAarBattleReport.astro'
 import Input from '@components/blocks/Input.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import Textarea from '@components/blocks/Textarea.astro'
+import PageFormButton from '@components/page/PageFormButton.astro'
 ---
 
 <div
@@ -196,7 +196,7 @@ import Textarea from '@components/blocks/Textarea.astro'
     </aside>
 
     <div class="[ aar-editor__post ]">
-        <Button type="button" variant="primary" x-on:click="send(true)" x-bind:disabled="!ready || post" disabled off_disable={true} aria-describedby="aar-status">{save_label}</Button>
+        <PageFormButton label={save_label} title={t('fleets.aar.page_title')} type="button" x-on:click="send(true)" disabled_when="!ready || post" disabled off_disable={true} aria-describedby="aar-status" />
         <p id="aar-status" x-ref="status" role="status"></p>
     </div>
 
@@ -247,6 +247,11 @@ import Textarea from '@components/blocks/Textarea.astro'
         :global(textarea::placeholder) {
             color: var(--faded);
         }
+    }
+
+    /* The totals are this form's own second column. */
+    :global(.page-layout.page-layout--form .page-layout__body .page-layout__main:has(.aar-editor)) {
+        max-inline-size: none;
     }
 
     .aar-editor__title,

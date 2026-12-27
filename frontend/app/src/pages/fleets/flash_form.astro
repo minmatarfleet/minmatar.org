@@ -73,11 +73,10 @@ if (!confirming) {
 }
 
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Markdown from '@components/blocks/Markdown.astro'
-import Button from '@components/blocks/Button.astro'
+import PageFormButton from '@components/page/PageFormButton.astro'
 
 const action = `${Astro.url.pathname}${Astro.url.search}`
 // Name who gets pinged; without the list the general text stays.
@@ -90,13 +89,19 @@ try {
 ---
 
 <Viewport title={t('flash_form')}>
-    <PageDefault>
-        <PageTitle slot="header">{t('flash_form')}</PageTitle>
+    <PageLayout
+        layout="form"
+        title={t('flash_form')}
+        breadcrumbs={[
+            { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
+            { page_title: t('flash_form'), accumulated_path: Astro.url.pathname },
+        ]}
+    >
         <Flexblock>
             <Markdown markdown={confirm_text ?? t('flash_form_dialog_text')} inline={true} />
             <form method="POST" action={action}>
-                <Button type="submit" variant="primary" id="flash-form-confirm">{t('start_formation')}</Button>
+                <PageFormButton label={t('start_formation')} title={t('flash_form')} id="flash-form-confirm" />
             </form>
         </Flexblock>
-    </PageDefault>
+    </PageLayout>
 </Viewport>

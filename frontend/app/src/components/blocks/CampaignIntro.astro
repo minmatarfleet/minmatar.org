@@ -1,0 +1,74 @@
+---
+/**
+ * The first line of a campaign's Overview: its tagline, and when it starts or
+ * ends (EVE time, then local time and a countdown taking turns). Its managers
+ * also see that it is a draft or not disclosed.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { CampaignDetail } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    campaign:       CampaignDetail;
+    can_manage?:    boolean;
+}
+
+const { campaign, can_manage = false } = Astro.props
+
+/** Before the start it counts to the start, then to the end. */
+const before_start = new Date(campaign.start_at).getTime() > Date.now()
+const time = before_start ? campaign.start_at : campaign.end_at
+
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Countdown from '@components/blocks/Countdown.astro'
+import LocalTimeGroup from '@components/blocks/LocalTimeGroup.astro'
+import Tag from '@components/blocks/Tag.astro'
+import TextGroup from '@components/blocks/TextGroup.astro'
+import TimeAlternator from '@components/blocks/TimeAlternator.astro'
+---
+
+<FlexInline gap="var(--space-s)" justification="space-between" class="[ items-start ]">
+    <div class="[ campaign-intro__about ]">
+        {can_manage && campaign.status === 'draft' && <Tag text={t('draft')} variant="outline" />}
+        {can_manage && campaign.undisclosed && <Tag text={t('campaigns.undisclosed')} variant="outline" />}
+        {campaign.tagline && <p>{campaign.tagline}</p>}
+    </div>
+    <FlexInline gap="var(--space-m)" class="[ campaign-intro__time items-start ]">
+        <TextGroup title={before_start ? t('campaigns.starts') : t('campaigns.ends')} class="[ sentence-cap ]">
+            {new Date(time).toLocaleDateString(lang, JSON.parse(import.meta.env.DATETIME_FORMAT))}
+        </TextGroup>
+        <TimeAlternator>
+            <div slot="time">
+                <LocalTimeGroup eve_time={new Date(time)} />
+            </div>
+            <div slot="countdown" class="[ -ml-2.5 ]">
+                <Countdown date={time} id={campaign.id} tag="countdown-campaign" expired_text={t('campaigns.ended')} />
+            </div>
+        </TimeAlternator>
+    </FlexInline>
+</FlexInline>
+
+<style lang="scss">
+    .campaign-intro__about {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        p {
+            margin: 0;
+            font-size: var(--step-1);
+            color: var(--highlight);
+        }
+    }
+
+    /* Phones: keep the countdown on one line. */
+    @media (max-width: 48rem) {
+        .campaign-intro__time :global(.countdown) {
+            font-size: var(--step-0);
+            letter-spacing: 0.1em;
+            text-indent: 0;
+        }
+    }
+</style>

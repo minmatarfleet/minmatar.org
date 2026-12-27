@@ -4,7 +4,7 @@ A pilot who lost a ship on a fleet submits the killmail from that fleet's page o
 
 ## What a pilot sees
 
-- **The finished fleet** shows their losses above the tabs: "You lost a Guardian. This ship is available for reimbursement. Expires in 7 days." with Submit killmail (in the bottom bar on phones). Once one is submitted it lists what became of each.
+- **The finished fleet** shows their losses on its Overview: "You lost a Guardian. This ship is available for reimbursement. Expires in 7 days." with Submit killmail beside the title (in the bottom bar on phones). Once one is submitted it lists what became of each.
 - **The dialog** (`/partials/srp_claim_component/`) asks which ship when there are several, or takes a zKillboard or EVE link. The form shows whether they were in the fleet when it died and how the fit differs from the fleet's. "What happened?" is required; a combat log is optional.
 - **`/ships/srp/`** is one page with tabs (issue #3862, designs in [../design/ship-reimbursement/](../design/ship-reimbursement/)):
   - **Overview** has a card for each fleet role SRP pays for: its ships, about what share of a fitted one SRP covers, and the ISK approved and rejected in 90 days or all time.

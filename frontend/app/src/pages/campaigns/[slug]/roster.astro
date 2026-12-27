@@ -12,9 +12,7 @@ import type { CampaignDetail, CampaignRoster } from '@dtypes/api.minmatar.org'
 import { get_campaign, get_campaign_roster } from '@helpers/api.minmatar.org/campaigns'
 
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
-import PageTitle from '@components/page/PageTitle.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import CampaignRosterPanels from '@components/blocks/CampaignRosterPanels.astro'
 
@@ -65,7 +63,9 @@ const breadcrumbs = [
     title={page_title}
     meta_description={t('campaigns.roster.meta_description')}
 >
-    <PageDefault
+    <PageLayout
+        layout="item"
+        title={campaign?.name ?? t('campaigns.page_title')}
         cover={{
             image: '/images/warzone-cover.jpg',
             image_990: '/images/warzone-cover.jpg',
@@ -75,12 +75,6 @@ const breadcrumbs = [
         }}
         breadcrumbs={breadcrumbs}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <PageTitle>
-                {page_title}
-            </PageTitle>
-        </FlexInline>
-
         {fetch_roster_error || !roster ?
             <ErrorRefetch
                 args={{
@@ -92,6 +86,6 @@ const breadcrumbs = [
             :
             <CampaignRosterPanels roster={roster} />
         }
-    </PageDefault>
+    </PageLayout>
 
 </Viewport>

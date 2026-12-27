@@ -44,6 +44,7 @@ import {
     type FleetParticipants,
 } from '@helpers/api.minmatar.org/fleets'
 import { as_share_view, share_url } from '@helpers/fleet_media'
+import { is_available } from '@helpers/srp_claim'
 import { settled_value } from '@helpers/settled'
 import { get_fleet_srp_review } from '@helpers/api.minmatar.org/srp'
 
@@ -166,6 +167,10 @@ const share_view = media?.can_share ? as_share_view(Astro.url.searchParams.get('
 const can_write_aar = Boolean(fleet?.can_manage && !aar && !fleet.aar_link && fleet.status !== 'cancelled' &&
     (fleet.tracking ? fleet.tracking.end_time : new Date(fleet.start_time).getTime() < Date.now()))
 
+// One red button: while a loss can be claimed the report steps back.
+const can_claim_srp = Boolean(srp_losses?.length && srp_losses.every(is_available))
+const AAR_PATH = translatePath(`/fleets/history/${fleet_id}/aar/`)
+
 const can_remove_fleet = can(gates, 'fleets.delete') ||
                          user_character?.character_id === fleet?.fleet_commander_id
 
@@ -180,23 +185,20 @@ import {
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageWide from '@components/page/PageWide.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro'
 
-import FlexInline from '@components/compositions/FlexInline.astro';
 
+import Button from '@components/blocks/Button.astro';
 import FleetDetails from '@components/blocks/FleetDetails.astro';
-import FleetAarAction from '@components/blocks/FleetAarAction.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 
 import FleetSrpAction from '@components/blocks/FleetSrpAction.astro';
-import FleetHostStrip from '@components/blocks/FleetHostStrip.astro';
 import FleetMembersOnlyGate from '@components/blocks/FleetMembersOnlyGate.astro';
-import Flexblock from '@components/compositions/Flexblock.astro';
 
 // The gate names neither the fleet nor its number.
 const page_title = restricted ? t('fleets.host.gate_breadcrumb') : fleet?.objective ? fleet.objective : `${t('fleet')} ${fleet_id}`;
+// The gate's own heading is the page's; above it stands the section.
+const heading = restricted ? t('fleets') : page_title
 const breadcrumbs = [
     { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
     { page_title: t('fleets.history.page_title'), accumulated_path: '/fleets/history/' },
@@ -211,7 +213,9 @@ const breadcrumbs = [
         confirm_dialog: true,
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="item"
+        title={heading}
         cover={{
             video: get_location_video_cover(fleet?.location ?? '') ?? undefined,
             video_thumb: get_location_video_cover_thumb(fleet?.location ?? '') ?? undefined,
@@ -224,28 +228,13 @@ const breadcrumbs = [
         }}
         breadcrumbs={breadcrumbs}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <Flexblock gap="var(--space-3xs)">
-                {!restricted &&
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                }
-                {fleet?.host_group &&
-                    <FleetHostStrip
-                        group={fleet.host_group}
-                        open_to_alliance={Boolean(fleet.open_to_alliance)}
-                        on_schedule={Boolean(fleet.on_schedule)}
-                        member_count={host_group_details?.member_count ?? null}
-                        role_name={host_group_details?.discord_role_name ?? null}
-                    />
-                }
-            </Flexblock>
-            <PageActions>
-                {srp_losses && <FleetSrpAction losses={srp_losses} fleet_id={fleet_id} />}
-                {can_write_aar && <FleetAarAction fleet_id={fleet_id} />}
-            </PageActions>
-        </FlexInline>
+        <Fragment slot="secondary">
+            {can_write_aar && can_claim_srp && <Button size="sm" href={AAR_PATH}>{t('fleets.aar.write')}</Button>}
+        </Fragment>
+        <Fragment slot="primary">
+            {srp_losses && <FleetSrpAction losses={srp_losses} fleet_id={fleet_id} />}
+            {can_write_aar && !can_claim_srp && <Button variant="primary" size="sm" href={AAR_PATH}>{t('fleets.aar.write')}</Button>}
+        </Fragment>
 
         {restricted?.host_group ?
             <FleetMembersOnlyGate host_group={restricted.host_group} /> :
@@ -264,6 +253,7 @@ const breadcrumbs = [
                 can_remove_fleet={can_remove_fleet}
                 saved_logs={saved_logs}
                 update_cover={false}
+                host_group_details={host_group_details}
                 fleet_kills={fleet_kills}
                 srp_losses={srp_losses}
                 srp_review={srp_review}
@@ -283,5 +273,5 @@ const breadcrumbs = [
                 })`}
             ></div>
         }
-    </PageWide>
+    </PageLayout>
 </Viewport>
