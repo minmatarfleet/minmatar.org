@@ -7,15 +7,20 @@ import type { FleetItem } from '@dtypes/layout_components'
 import type { FleetScheduleDoctrine } from '@helpers/fetching/fleet_schedule'
 import type { FleetResult } from '@helpers/api.minmatar.org/fleets'
 import { eve_clock } from '@helpers/fetching/fleet_schedule'
-import { format_isk } from '@helpers/numbers'
+import { fleet_commander_label } from '@helpers/fleet_commander'
+import { row_result } from '@helpers/fleet_history'
+import { get_item_icon } from '@helpers/eve_image'
+import { format_isk, format_volume_m3 } from '@helpers/numbers'
 import { marked } from 'marked'
 import { sanitize_html } from '@helpers/safe_html'
 
-/** One finished fleet: when, who, how long, how many, and what it killed and lost. */
+/** One finished fleet: when, who, how long, how many, and what it was run for. */
 interface Props {
     fleet:          FleetItem;
     doctrine?:      FleetScheduleDoctrine | null;
     result?:        FleetResult | null;
+    /** Off in one group's own list, where every row would repeat it. */
+    show_group?:    boolean;
     [propName: string]: any;
 }
 
@@ -23,16 +28,16 @@ const {
     fleet,
     doctrine = null,
     result = null,
+    show_group = true,
     ...attributes
 } = Astro.props
 
 delete attributes.class
 
 // Tracking that runs this long was almost always left on by accident.
-import { fleet_commander_label } from '@helpers/fleet_commander'
-const fc_name = fleet_commander_label(fleet, t('fleet_in_game_as'))
 const LEFT_ON_HOURS = 8
 
+const fc_name = fleet_commander_label(fleet, t('fleet_in_game_as'))
 const started = fleet.tracking?.start_time ?? fleet.start_time
 const length_minutes = fleet.tracking?.start_time && fleet.tracking?.end_time ?
     Math.round((new Date(fleet.tracking.end_time).getTime() - new Date(fleet.tracking.start_time).getTime()) / 60000) :
@@ -42,20 +47,13 @@ const length_text = length_minutes === null ? '—' :
 const left_on = length_minutes !== null && length_minutes > LEFT_ON_HOURS * 60
 
 const day = eve_day_short(lang, started, { weekday: true })
+const short_day = eve_day_short(lang, started)
 const objective = fleet.objective ? sanitize_html(marked.parseInline(fleet.objective) as string) : t('fleet')
-const fc_line = [ fc_name, doctrine?.name ].filter(Boolean).join(' · ')
+const fc_line = [ fc_name, show_group ? fleet.host_group?.name : null, doctrine?.name ].filter(Boolean).join(' · ')
 
-const destroyed = result?.isk_destroyed ?? 0
-const lost = result?.isk_lost ?? 0
-const efficiency = destroyed + lost > 0 ? Math.round(100 * destroyed / (destroyed + lost)) : null
-const ship_counts = result ?
-    t('fleets.history.ship_counts')
-        .replace('{kills}', result.ships_destroyed.toString())
-        .replace('{losses}', result.ships_lost.toString()) :
-    ''
+const row = row_result(fleet, result)
 
 import FleetPortrait from '@components/blocks/FleetPortrait.astro'
-import FleetHostTags from '@components/blocks/FleetHostTags.astro'
 ---
 
 <a
@@ -65,70 +63,69 @@ import FleetHostTags from '@components/blocks/FleetHostTags.astro'
 >
     <span class="[ fleet-history-row__when ]">
         <b>{day}</b>
-        <small>{t('fleets.eve_clock').replace('{time}', eve_clock(started))}</small>
+        <small>{eve_clock(started)}</small>
+    </span>
+
+    <span class="[ fleet-history-row__portrait ]">
+        <FleetPortrait
+            character_id={fleet.fleet_commander_id}
+            character_name={fleet.fleet_commander_name}
+            alt_character_id={fleet.fleet_commander_alt_id}
+            alt_character_name={fleet.fleet_commander_alt_name}
+            size={40}
+        />
     </span>
 
     <span class="[ fleet-history-row__fleet ]">
-        <span class="[ fleet-history-row__title ]">
-            <b set:html={objective} />
-            {fleet.aar_link && <span class="[ fleet-history-row__tag ]">{t('fleets.history.aar')}</span>}
-            <FleetHostTags fleet={fleet} />
-        </span>
-        <span class="[ fleet-history-row__fc ]">
-            <FleetPortrait
-                character_id={fleet.fleet_commander_id}
-                character_name={fleet.fleet_commander_name}
-                type={fleet.type}
-                alt_character_id={fleet.fleet_commander_alt_id}
-                alt_character_name={fleet.fleet_commander_alt_name}
-                size={28}
-            />
-            <small>{fc_line}</small>
-        </span>
-        {left_on &&
-            <small class="[ fleet-history-row__warning ]">
-                {t('fleets.history.left_on').replace('{length}', length_text)}
-            </small>
-        }
+        <b class="[ fleet-history-row__title ]" set:html={objective} />
+        <small class="[ fleet-history-row__fc ]">{fc_line}</small>
+        <small class="[ fleet-history-row__phone-line ]">{short_day} · {fc_name}</small>
     </span>
 
-    <span class="[ fleet-history-row__number ]">{length_text}</span>
-    <span class="[ fleet-history-row__number ]">{fleet.members_count ?? '—'}</span>
+    <span class="[ fleet-history-row__length ]" title={left_on ? t('fleets.history.left_on').replace('{length}', length_text) : undefined}>{length_text}</span>
+    <span class="[ fleet-history-row__characters ]">{result?.characters ?? fleet.members_count ?? '—'}</span>
 
     <span class="[ fleet-history-row__result ]">
-        {result === null ?
-            <small class="[ fleet-history-row__muted ]" title={t('fleets.history.no_tally')}>—</small> :
-        efficiency === null ?
-            <small class="[ fleet-history-row__muted ]">
-                {result.ships_lost > 0 ?
-                    t('fleets.history.losses_only').replace('{count}', result.ships_lost.toString()) :
-                    t('fleets.history.no_kills')
-                }
-            </small>
-            :
+        {row.kind === 'mining' &&
+            <span class="[ fleet-history-row__mined ]">
+                <span>{format_volume_m3(row.volume_m3)} m³</span>
+                <span class="[ fleet-history-row__ores ]">
+                    {row.ores.map(ore =>
+                        <img src={get_item_icon(ore.type_id, 64)} alt={ore.name} title={ore.name} width="24" height="24" loading="lazy" />
+                    )}
+                </span>
+                <span class="[ fleet-history-row__value ]">{format_isk(row.isk)} ISK</span>
+            </span>
+        }
+        {row.kind === 'fight' &&
             <>
                 <span class="[ fleet-history-row__isk ]">
-                    <span class="[ fleet-history-row__killed ]">{format_isk(destroyed)}</span>
-                    <span class="[ fleet-history-row__lost ]">{format_isk(lost)}</span>
+                    <span class="[ fleet-history-row__killed ]">
+                        <span class="visually-hidden">{t('fleets.kills.isk_destroyed')}</span>
+                        {format_isk(row.destroyed)}
+                    </span>
+                    <span class="[ fleet-history-row__lost ]">
+                        <span class="visually-hidden">{t('fleets.kills.isk_lost')}</span>
+                        {format_isk(row.lost)}
+                    </span>
                 </span>
                 <span class="[ fleet-history-row__bar ]" aria-hidden="true">
-                    <span style={`width: ${efficiency}%`} />
+                    <span style={`width: ${row.share}%`} />
                 </span>
-                <small class="[ fleet-history-row__muted ]">
-                    {t('fleets.history.efficiency').replace('{percent}', efficiency.toString())} · {ship_counts}
-                </small>
             </>
         }
+        {row.kind === 'none' && <span class="[ fleet-history-row__none ]">—</span>}
     </span>
 </a>
 
 <style lang="scss">
     .fleet-history-row {
         display: grid;
-        grid-template-columns: 7.5rem minmax(0, 1fr) 5rem 4rem 13rem;
+        grid-template-columns: 7rem 2.5rem minmax(0, 1fr) 5rem 6.5rem 17rem;
         align-items: center;
         gap: var(--space-s);
-        padding: var(--space-xs) var(--space-s);
+        min-height: 4.75rem;
+        padding: var(--space-xs) var(--space-m);
         background-color: var(--component-background);
         border-top: 1px solid var(--border-color);
         color: var(--foreground);
@@ -159,35 +156,19 @@ import FleetHostTags from '@components/blocks/FleetHostTags.astro'
     }
 
     .fleet-history-row__title {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-2xs);
-
-        b {
-            color: var(--highlight);
-        }
-    }
-
-    .fleet-history-row__tag {
-        padding: 0 var(--space-3xs);
-        font-size: var(--step--2);
-        font-weight: 700;
-        background-color: var(--alliance-blue);
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
         color: var(--highlight);
     }
 
-    .fleet-history-row__fc {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2xs);
+    .fleet-history-row__phone-line {
+        display: none;
     }
 
-    .fleet-history-row__warning {
-        color: var(--fleet-red);
-    }
-
-    .fleet-history-row__number {
+    .fleet-history-row__length,
+    .fleet-history-row__characters,
+    .fleet-history-row__mined {
         color: var(--highlight);
         font-variant-numeric: tabular-nums;
     }
@@ -198,10 +179,25 @@ import FleetHostTags from '@components/blocks/FleetHostTags.astro'
         gap: var(--space-3xs);
     }
 
+    .fleet-history-row__mined {
+        display: grid;
+        grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-2xs);
+    }
+
+    .fleet-history-row__ores {
+        display: flex;
+        gap: var(--space-3xs);
+    }
+
+    .fleet-history-row__value {
+        color: var(--foreground);
+    }
+
     .fleet-history-row__isk {
         display: flex;
         justify-content: space-between;
-        color: var(--highlight);
         font-variant-numeric: tabular-nums;
     }
 
@@ -224,22 +220,51 @@ import FleetHostTags from '@components/blocks/FleetHostTags.astro'
         }
     }
 
-    .fleet-history-row__muted {
-        opacity: 0.75;
-    }
-
     @media (max-width: 48rem) {
         .fleet-history-row {
-            grid-template-columns: 5.5rem minmax(0, 1fr);
-            gap: var(--space-2xs) var(--space-xs);
+            grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+            gap: var(--space-xs);
+            min-height: 4.25rem;
+            padding: var(--space-xs) var(--space-s);
         }
 
-        .fleet-history-row__number {
+        .fleet-history-row__when,
+        .fleet-history-row__fc,
+        .fleet-history-row__length,
+        .fleet-history-row__characters,
+        .fleet-history-row__ores,
+        .fleet-history-row__bar {
             display: none;
         }
 
+        .fleet-history-row__phone-line {
+            display: block;
+        }
+
+        .fleet-history-row__title {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            white-space: normal;
+        }
+
         .fleet-history-row__result {
-            grid-column: 2;
+            align-items: flex-end;
+            text-align: right;
+        }
+
+        .fleet-history-row__mined {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: var(--space-3xs);
+        }
+
+        .fleet-history-row__isk {
+            flex-direction: column;
+            align-items: flex-end;
+            gap: var(--space-3xs);
         }
     }
 </style>
