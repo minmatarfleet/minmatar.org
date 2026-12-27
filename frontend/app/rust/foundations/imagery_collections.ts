@@ -20,6 +20,7 @@ export const IMAGERY_COLLECTIONS: ImageryCollection[] = [
     { id: 'cards', title: 'Cards', description: 'Card and tile art for guides, tribes and services.', root: 'public', dir: 'images', match: '-card', layout: 'wide' },
     { id: 'site-images', title: 'Other site images', description: 'Everything else at the top of /images: logos, posters, thumbnails, seasonal art, app icons.', root: 'public', dir: 'images', exclude: '-cover|-card', layout: 'grid' },
     { id: 'sneak', title: 'Sneak poses', description: 'Sneak for whole-page empty states, cropped to the drawing (helpers/sneak.ts).', root: 'public', dir: 'images/sneak', recursive: true, layout: 'grid' },
+    { id: 'values', title: 'Our values', description: 'Sneak doing each of our values, standing on the bottom edge of the file (data/alliance_values.ts).', root: 'public', dir: 'images/values', recursive: true, layout: 'grid' },
     { id: 'favicons', title: 'Favicon', description: 'The site icon at the root of public/.', root: 'public', dir: '', layout: 'grid' },
     { id: 'brand', title: 'Brand marks', description: 'Fleet, SIG and team marks (also on the Branding page).', root: 'public', dir: 'images/brand', recursive: true, layout: 'grid' },
     { id: 'corporations', title: 'Corporation art', description: 'The art each member corporation\'s page and slide uses.', root: 'public', dir: 'images/corporations', recursive: true, layout: 'wide' },

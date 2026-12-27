@@ -45,6 +45,7 @@ export const Covers = { name: 'Page covers', args: { collection: 'covers' }, pla
 export const Cards = { name: 'Cards', args: { collection: 'cards' }, play: shows('cards') }
 export const SiteImages = { name: 'Other site images', args: { collection: 'site-images' }, play: shows('site-images') }
 export const Sneak = { name: 'Sneak poses', args: { collection: 'sneak' }, play: shows('sneak') }
+export const OurValues = { name: 'Our values', args: { collection: 'values' }, play: shows('values') }
 export const Favicons = { name: 'Favicon', args: { collection: 'favicons', background: 'var(--fleet-red)' }, play: shows('favicons') }
 export const Brand = { name: 'Brand marks', args: { collection: 'brand' }, play: shows('brand') }
 export const Corporations = { name: 'Corporation art', args: { collection: 'corporations' }, play: shows('corporations') }

@@ -35,11 +35,12 @@ const breadcrumbs = [
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
-import LearningHeader from '@components/blocks/LearningHeader.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
+import { learning_tabs } from '@helpers/page_tabs'
+import { get_learning_mentor } from '@helpers/learning_mentor'
+
+const mentor = await get_learning_mentor(Astro)
 ---
 
 <Viewport
@@ -47,25 +48,25 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
     meta_description={t('mentors.meta_description')}
     components={{ alert_dialog: true, confirm_dialog: true, modal: true }}
 >
-    <PageLanding
+    <PageLayout
+        layout="item"
+        title={t('learning.center_title')}
+        title_path={translatePath(LEARNING_HUB_PATH)}
+        tabs={learning_tabs(t, translatePath, mentor)}
+        tabs_label={t('learning.tabs.label')}
+        active_tab="mentors"
+        breadcrumbs={breadcrumbs}
         cover={{
             image: cover,
             image_990: cover,
             overlay: true,
             scrollable: true,
         }}
-        wide={true}
     >
-        <Flexblock gap="var(--space-xl)">
-            <Flexblock gap="var(--space-s)">
-                <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-                <LearningHeader active="mentors" />
-            </Flexblock>
-            <LazyPartial url={partial_url} swap="outerHTML">
-                <p class="[ mentors-loading ]">{t('loading')}</p>
-            </LazyPartial>
-        </Flexblock>
-    </PageLanding>
+        <LazyPartial url={partial_url} swap="outerHTML">
+            <p class="[ mentors-loading ]">{t('loading')}</p>
+        </LazyPartial>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

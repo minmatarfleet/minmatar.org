@@ -8,19 +8,17 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The top of `/account/` and of a pilot\'s page: portrait, positions held, name, and either how long they have flown with us or their corporation. With `stamps_href` it shows their three best stamps and leads to the rest.',
+                component: 'The first line under the title of `/account/` and of a pilot\'s page: positions held, and either how long they have flown with us or their corporation. With `stamps_href` it shows their three best stamps and leads to the rest.',
             },
         },
     },
     argTypes: {
-        character_id: { control: 'number', description: 'The main character; without one there is no portrait.' },
-        name: { control: 'text', description: 'The pilot\'s name.' },
         profile: { control: 'object', description: 'Their stamps and positions, or null when those didn\'t load.' },
-        on_trial: { control: 'boolean', description: 'Say so above the name of a pilot with no position.' },
+        on_trial: { control: 'boolean', description: 'Say so for a pilot with no position.' },
         corporation: { control: 'boolean', description: 'Show the corporation instead of the month they joined.' },
         stamps_href: { control: 'text', description: 'Where all the stamps are.' },
     },
-    args: { character_id: 123456, name: 'Test Pilot', profile: veteran, stamps_href: '#achievements' },
+    args: { profile: veteran, stamps_href: '#achievements' },
 }
 
 export const Default = {

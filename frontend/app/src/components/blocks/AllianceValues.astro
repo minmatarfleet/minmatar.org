@@ -1,11 +1,15 @@
 ---
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
 /**
- * The body of Our values: the values markdown, with the section ids its page's
- * progress rail tracks. The page (`/alliance/values/`) and the ContentViewer
- * both render it.
+ * The body of Our values: a card per value with a drawing of Sneak, what we
+ * don't tolerate, and the closing line. The page (`/alliance/values/`) and the
+ * ContentViewer both render it, so the cards go by the width of their
+ * container, not the screen: three across, then two, then rows on phones.
+ * Design: docs/design/our-values/.
  */
-import * as page from '@markdown/values.md'
-import { pageProgressFromMarkdown } from '@helpers/pageProgress'
+import { ALLIANCE_VALUES, NOT_TOLERATED, NOT_TOLERATED_SECTION_ID } from '@/data/alliance_values'
 
 interface Props {
     [propName: string]: any;
@@ -14,11 +18,233 @@ interface Props {
 const attributes = { ...Astro.props }
 delete attributes.class
 
-const { html } = pageProgressFromMarkdown({
-    page_key: 'alliance/values',
-    page_title: page.frontmatter.title,
-    markdown: page.rawContent(),
-})
+const COOL_URL = 'https://www.youtube.com/watch?v=0-iRW1SjKTc'
 ---
 
-<div class:list={['[ prose ]', Astro.props.class]} set:html={html} {...attributes} />
+<div class:list={['[ alliance-values ]', Astro.props.class]} {...attributes}>
+    <div class="[ alliance-values__cards ]">
+        {ALLIANCE_VALUES.map(({ key, section_id, picture, width, height }) => (
+            <section id={section_id} data-section-id={section_id} class="[ value-card ]">
+                <div class="[ value-card__text ]">
+                    <h2 class="[ value-card__title ]">
+                        {t(t_key('alliance.values.', key, '.title'))}
+                        {key === 'cool' && <a href={COOL_URL} target="_blank" rel="noreferrer noopener">{t('alliance.values.cool.link')}</a>}
+                    </h2>
+                    <p class="[ value-card__line ]">{t(t_key('alliance.values.', key, '.line'))}</p>
+                </div>
+                <img class="[ value-card__picture ]" src={picture} alt="" width={width} height={height} />
+            </section>
+        ))}
+    </div>
+
+    <section id={NOT_TOLERATED_SECTION_ID} data-section-id={NOT_TOLERATED_SECTION_ID}>
+        <h2 class="[ alliance-values__heading ]">{t('alliance.values.not_tolerated.title')}</h2>
+        <ul class="[ alliance-values__rules ]" role="list">
+            {NOT_TOLERATED.map((key) => <li>{t(t_key('alliance.values.not_tolerated.', key))}</li>)}
+        </ul>
+    </section>
+
+    <p class="[ alliance-values__closing ]">{t('alliance.values.closing')}</p>
+</div>
+
+<style lang="scss">
+    // The cards' own measurements are the design's (docs/design/our-values/), so each
+    // drawing and its text fit. The widths are the container's, not the screen's:
+    // the viewer is narrower than the page.
+    $two_across: 46rem;
+    $three_across: 60rem;
+
+    .alliance-values {
+        container-type: inline-size;
+        width: 100%;
+    }
+
+    .alliance-values__cards {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .value-card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 9.75rem;
+        column-gap: 0.5rem;
+        align-items: center;
+        min-height: 12.25rem;
+        padding-inline: 1rem 0.5rem;
+        background: var(--fleet-red);
+        color: var(--highlight);
+
+        &:nth-child(even) {
+            background: var(--fleet-yellow);
+            color: var(--black);
+        }
+    }
+
+    // White is too faint on the colour-blind orange.
+    :global(body.color-blind-mode) .value-card:nth-child(odd) {
+        color: var(--black);
+    }
+
+    .value-card__text {
+        padding-block: 1rem;
+    }
+
+    .value-card__title {
+        font-size: 1.625rem;
+        line-height: 1.08;
+        text-wrap: balance;
+        color: inherit;
+
+        a {
+            color: inherit;
+            text-decoration: underline;
+            text-decoration-thickness: 2px;
+            text-underline-offset: 0.15em;
+        }
+    }
+
+    .value-card__line {
+        margin-block-start: 0.25rem;
+        font-size: var(--step--1);
+        line-height: 1.4;
+        color: inherit;
+    }
+
+    // Stands on the card's bottom edge. Clicks go through it, so the viewer doesn't zoom it.
+    .value-card__picture {
+        align-self: end;
+        width: 100%;
+        height: auto;
+        pointer-events: none;
+    }
+
+    .alliance-values__heading {
+        margin-block-start: var(--space-xl);
+        font-size: 1.625rem;
+    }
+
+    .alliance-values__rules {
+        display: grid;
+        margin-block-start: var(--space-xs);
+        padding: 0;
+        list-style: none;
+
+        li {
+            padding-block: var(--space-xs);
+            border-block-start: 1px solid var(--border-color-hover);
+            font-size: 1.125rem;
+            line-height: 1.5;
+            text-wrap: balance;
+            color: var(--foreground);
+        }
+    }
+
+    .alliance-values__closing {
+        margin-block-start: var(--space-l);
+        font-family: var(--heading-font);
+        font-size: 1.875rem;
+        line-height: 1.15;
+        text-transform: uppercase;
+        color: var(--foreground);
+    }
+
+    @container (min-width: #{$two_across}) {
+        .alliance-values__cards {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1.5rem;
+        }
+
+        .value-card {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            height: 27.5rem;
+            padding: 0;
+        }
+
+        .value-card__text {
+            padding: 1.5rem 1.5rem 0;
+        }
+
+        .value-card__title {
+            font-size: 2rem;
+            line-height: 1.2;
+        }
+
+        .value-card__line {
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+
+        .value-card__picture {
+            align-self: center;
+            width: 21rem;
+            max-width: calc(100% - 2rem);
+            margin-block-start: auto;
+        }
+
+        // The first value runs the full width, with its picture beside the text.
+        .value-card:first-child {
+            grid-column: 1 / -1;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            height: 21.25rem;
+            padding-inline: 2rem;
+
+            .value-card__text {
+                max-width: 25rem;
+                padding: 0;
+            }
+
+            .value-card__title {
+                font-size: 3.25rem;
+                line-height: 1.1;
+                text-wrap: nowrap;
+            }
+
+            .value-card__line {
+                margin-block-start: 0.5rem;
+                font-size: 1.25rem;
+            }
+
+            .value-card__picture {
+                align-self: end;
+                width: auto;
+                height: 19.5rem;
+                margin: 0;
+            }
+        }
+
+        .alliance-values__heading {
+            font-size: 2rem;
+        }
+
+        .alliance-values__rules {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            column-gap: 1.5rem;
+        }
+
+        .alliance-values__closing {
+            font-size: 2.5rem;
+        }
+    }
+
+    @container (min-width: #{$three_across}) {
+        .alliance-values__cards {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .value-card:first-child {
+            padding-inline: 3rem 2.5rem;
+
+            .value-card__text {
+                max-width: 37rem;
+            }
+
+            .value-card__title {
+                font-size: 5rem;
+            }
+        }
+    }
+</style>

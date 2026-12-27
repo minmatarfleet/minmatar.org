@@ -1,5 +1,4 @@
 ---
-import { json_for_script } from '@helpers/json_script'
 import { i18n } from '@helpers/i18n'
 import { doctrine_path } from '@helpers/ship_paths'
 const { t, translatePath, lang } = i18n(Astro.url)
@@ -15,7 +14,6 @@ import { fetch_doctrines } from '@helpers/fetching/doctrines'
 import { semantic_list } from '@helpers/array'
 import { HTTP_404_Not_Found } from '@helpers/http_responses'
 import { get_site_origin } from '@helpers/seo'
-import { LEARNING_HUB_PATH } from '@/data/guides/urls'
 import type { DoctrineType } from '@dtypes/layout_components'
 
 const SLUG = 'faction-warfare-battlefields'
@@ -69,168 +67,71 @@ try {
     console.error('Failed to fetch Fields doctrines for battlefields guide:', error)
 }
 
-import Viewport from '@layouts/Viewport.astro'
 
-import PageLanding from '@components/page/PageLanding.astro'
-import PageTitle from '@components/page/PageTitle.astro'
 
-import TextBox from '@components/layout/TextBox.astro'
 
-import Flexblock from '@components/compositions/Flexblock.astro'
 import Grid from '@components/compositions/Grid.astro'
 
+import CapitalGuidePage from '@components/blocks/capital-guide/CapitalGuidePage.astro'
 import DoctrineCard from '@components/blocks/DoctrineCard.astro'
 import GuideContentsLayout from '@components/blocks/GuideContentsLayout.astro'
 import GuideMarkdown from '@components/blocks/GuideMarkdown.astro'
 import GuideShell from '@components/blocks/GuideShell.astro'
-import PageProgress from '@components/blocks/guides/PageProgress.astro'
-import GuideEnd from '@components/blocks/guides/GuideEnd.astro'
-import Wrapper from '@components/compositions/Wrapper.astro'
 
 const shell_subtitle = guide.section
     ? `${guide.category} · ${guide.section}`
     : guide.category
 ---
 
-<Viewport
-    title={seo.metaTitle}
+<CapitalGuidePage
+    guide_slug={guide.slug}
+    page_title={guide.title}
+    meta_title={seo.metaTitle}
     meta_description={seo.metaDescription}
     meta_image={seo.metaImage}
     canonical_url={seo.canonicalUrl}
-    og_type="article"
-    components={{
-        alert_dialog: true,
-    }}
+    cover_image={cover_image}
+    cover_alt=""
+    structured_data={structured_data}
+    progress={progress}
 >
-    <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
-
-    <PageLanding
-        wide={true}
-        cover={{
-            image: cover_image,
-            image_990: cover_image,
-            scrollable: true,
-            overlay: true
-        }}
-    >
-        <Flexblock gap='var(--space-2xl)' class="guide-page" data-page-progress-root>
-            <TextBox max_width="var(--max-content-width)">
-                <Flexblock gap='var(--space-xl)'>
-                    <div class="guide-page__header-top">
-                        <nav class="guide-page__breadcrumb" aria-label="Breadcrumb">
-                            <ol>
-                                <li><a href={translatePath(LEARNING_HUB_PATH)}>{t('learning.page_title')}</a></li>
-                                <li aria-current="page">{guide.title}</li>
-                            </ol>
-                        </nav>
-                        <div class="guide-page__progress">
-                            <PageProgress {...progress} />
-                        </div>
-                    </div>
-                    <PageTitle is_landing={true}>{guide.title}</PageTitle>
-                </Flexblock>
-            </TextBox>
-
-            <Wrapper
-                max_width="var(--max-content-width)"
-                padding_inline="0"
-                padding_block="0"
-            >
-                <GuideShell title={guide.title} subtitle={shell_subtitle} masthead={false}>
-                    <GuideContentsLayout sections={sections}>
-                        <GuideMarkdown html={guide_html} slot_marker={FIELDS_DOCTRINES_SLOT}>
-                            {fields_doctrines.length > 0 ? (
-                                <Grid
-                                    role="list"
-                                    class="[ w-full grid-fill guide-fields-doctrines ]"
-                                    min_item_width="240px"
-                                    row_gap="var(--space-3xs)"
-                                    column_gap="var(--space-3xs)"
-                                >
-                                    {fields_doctrines.map((doctrine) => (
-                                        <a
-                                            class="[ doctrine-card-container ]"
-                                            href={translatePath(doctrine_path(doctrine.id, doctrine.name))}
-                                        >
-                                            <DoctrineCard
-                                                doctrine={doctrine}
-                                                subtitle={semantic_list(
-                                                    lang,
-                                                    doctrine.primary_fittings.map((fitting) => fitting.ship_name),
-                                                )}
-                                            />
-                                        </a>
-                                    ))}
-                                </Grid>
-                            ) : (
-                                <p>
-                                    <a href={translatePath('/ships/doctrines/list/')}>{t('doctrines')}</a>
-                                </p>
-                            )}
-                        </GuideMarkdown>
-                    </GuideContentsLayout>
-                </GuideShell>
-            </Wrapper>
-
-            <GuideEnd slug={guide.slug} />
-        </Flexblock>
-    </PageLanding>
-</Viewport>
+    <GuideShell title={guide.title} subtitle={shell_subtitle} masthead={false}>
+        <GuideContentsLayout sections={sections}>
+            <GuideMarkdown html={guide_html} slot_marker={FIELDS_DOCTRINES_SLOT}>
+                {fields_doctrines.length > 0 ? (
+                    <Grid
+                        role="list"
+                        class="[ w-full grid-fill guide-fields-doctrines ]"
+                        min_item_width="240px"
+                        row_gap="var(--space-3xs)"
+                        column_gap="var(--space-3xs)"
+                    >
+                        {fields_doctrines.map((doctrine) => (
+                            <a
+                                class="[ doctrine-card-container ]"
+                                href={translatePath(doctrine_path(doctrine.id, doctrine.name))}
+                            >
+                                <DoctrineCard
+                                    doctrine={doctrine}
+                                    subtitle={semantic_list(
+                                        lang,
+                                        doctrine.primary_fittings.map((fitting) => fitting.ship_name),
+                                    )}
+                                />
+                            </a>
+                        ))}
+                    </Grid>
+                ) : (
+                    <p>
+                        <a href={translatePath('/ships/doctrines/list/')}>{t('doctrines')}</a>
+                    </p>
+                )}
+            </GuideMarkdown>
+        </GuideContentsLayout>
+    </GuideShell>
+</CapitalGuidePage>
 
 <style lang="scss">
-    .guide-page {
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
-        overflow-x: clip;
-    }
-
-    .guide-page__header-top {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: var(--space-s);
-        width: 100%;
-    }
-
-    .guide-page__progress {
-        flex: 0 0 auto;
-        margin-left: auto;
-    }
-
-    .guide-page__breadcrumb {
-        margin: 0;
-        min-width: 0;
-
-        ol {
-            display: flex;
-            flex-wrap: wrap;
-            gap: var(--space-2xs);
-            margin: 0;
-            padding: 0;
-            list-style: none;
-            font-size: var(--step--1);
-            color: var(--text-color-secondary, var(--faded));
-        }
-
-        li:not(:last-child)::after {
-            content: '/';
-            margin-left: var(--space-2xs);
-            color: var(--text-color-secondary, var(--faded));
-        }
-
-        a {
-            color: var(--highlight);
-            text-decoration: none;
-
-            &:hover,
-            &:focus-visible {
-                text-decoration: underline;
-            }
-        }
-    }
-
     .guide-fields-doctrines {
         margin-block: var(--space-s);
     }

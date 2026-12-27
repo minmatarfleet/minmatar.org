@@ -33,7 +33,6 @@ import {
     getChronicleChapterById,
     legacy_chronicle_chapter_ids,
 } from '@/data/rat-chronicle'
-import * as values_page from '@markdown/values.md'
 import * as story_page from '@markdown/story.md'
 
 export const VIEWER_SOURCES = ['post', 'guide', 'warzone', 'market', 'newsletter', 'values', 'story'] as const
@@ -221,7 +220,7 @@ export async function resolve_viewer_target(
     }
 
     if (source === 'values') {
-        return { status: 'ok', source, title: values_page.frontmatter.title, page_path: '/alliance/values/', width: 'reading', kind: 'page', props: {} }
+        return { status: 'ok', source, title: t('alliance.values.page_title'), page_path: '/alliance/values/', width: 'reading', kind: 'page', props: {} }
     }
 
     if (source === 'story') {

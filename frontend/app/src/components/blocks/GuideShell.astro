@@ -1,7 +1,7 @@
 ---
 /**
- * Shared publication card + masthead for all guides.
- * Matches the Faction Warfare ship-guide chrome (card, series title, edition line).
+ * The fonts and spacing the guides' panels share, with an optional masthead.
+ * No frame of its own: the panels sit on the page's column (PageLayout, `guide`).
  */
 import './GuideShell.scss'
 import '@fontsource/orbitron/500.css'
@@ -27,7 +27,7 @@ const {
 } = Astro.props
 ---
 
-<div class:list={['guide-shell', 'card', 'component', 'light-transparency', 'border', className]}>
+<div class:list={['guide-shell', className]}>
     {masthead && (
         <header class="guide-shell__masthead">
             <p class="guide-shell__title">{title}</p>
