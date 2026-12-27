@@ -1140,14 +1140,6 @@
     "batch": "w8-tables-gaps"
   },
   {
-    "file": "src/components/blocks/ProductBuildMaterials.astro",
-    "selector": ".bom",
-    "path": "converge",
-    "pattern": "data-table",
-    "note": "Dense DataTable with footer slot; price and source hide below 48rem as before.",
-    "batch": "w8-tables-gaps"
-  },
-  {
     "file": "src/components/blocks/role-guide/RoleAmmoChart.astro",
     "selector": ".role-ammo-chart__numbers table",
     "path": "converge",
@@ -1625,14 +1617,6 @@
     "path": "converge",
     "pattern": "radio-check-library",
     "note": "Fitting tag checkboxes become RadioCheckInput (library box, small yellow label) instead of native checkboxes with white label text.",
-    "batch": "fix2"
-  },
-  {
-    "file": "src/components/blocks/ProductBuildMaterials.astro",
-    "selector": ".bom td, .bom th",
-    "path": "converge",
-    "pattern": "data-table",
-    "note": "Cell and header text take the DataTable colours: cells inherit the page yellow instead of white, numeric headers are white instead of yellow.",
     "batch": "fix2"
   },
   {

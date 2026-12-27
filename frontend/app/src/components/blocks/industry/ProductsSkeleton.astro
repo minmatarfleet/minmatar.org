@@ -1,0 +1,36 @@
+---
+/** The list while the server works the figures out; it asks for them again by itself. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+interface Props {
+    /** The partial to ask next; null once we stop asking. */
+    poll_url:   string | null
+}
+
+const { poll_url } = Astro.props
+const POLL_SECONDS = 5
+---
+
+{poll_url ?
+    <div class="[ products-skeleton ]" hx-get={poll_url} hx-trigger={`load delay:${POLL_SECONDS}s`} hx-swap="outerHTML" hx-target="this" aria-busy="true">
+        <p class="[ visually-hidden ]" role="status">{t('industry.product.computing')}</p>
+        {Array.from({ length: 8 }).map(() => <div aria-hidden="true"></div>)}
+    </div> :
+    <p>{t('industry.product.computing_slow')}</p>
+}
+
+<style lang="scss" is:global>
+    @use '../../../styles/mixins/skeleton';
+
+    .products-skeleton {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+
+        > div {
+            height: 3.75rem;
+            @include skeleton.pulse(var(--component-background));
+        }
+    }
+</style>

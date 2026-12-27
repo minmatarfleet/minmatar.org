@@ -1,72 +1,73 @@
-"""Supply chain insights for the product detail page.
+"""What each supply chain product moves, for its page and for the list.
 
-Who builds each product, how many were bought (industry orders, market
-sales, doctrine contracts), how many ships sit in hangars and how many were
-lost. The numbers scan industry jobs, killmails, assets and market history,
-so they are computed for every product in one Celery pass and served from
-the cache; a request only reads the cache and, on a miss, queues a refresh.
+How much ISK it moves and how (``product_moves``), who builds it, what uses
+it, where to mine it and what is for sale. The numbers scan industry jobs,
+contracts and market history, so they are computed for every product in one
+Celery pass and served from the cache; a request only reads the cache and, on
+a miss, queues a refresh. Open orders are read live (``open_needs``): a claim
+has to show at once.
 """
 
 from __future__ import annotations
 
 import logging
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone as dt_timezone
 
-from django.db.models import Q
+from django.db.models import Count, Sum
 from django.utils import timezone
 
 from app.cache import CachedRollup
-from eveonline.helpers.alliances import tracked_alliance_ids
 from eveonline.helpers.characters.identity import (
     owner_user_ids,
     primary_refs_for_users,
 )
 from eveonline.models import (
     EveCharacter,
-    EveCharacterAsset,
     EveCharacterIndustryJob,
-    EveCharacterKillmail,
     EveCorporationIndustryJob,
 )
-from eveuniverse.models import (
-    EveIndustryActivityProduct,
-    EveSolarSystem,
-    EveType,
+from eveuniverse.models import EveIndustryActivityProduct
+from industry.helpers.product_kinds import (
+    COMPONENTS,
+    MATERIALS,
+    SHIPS,
+    product_tab_and_kind,
 )
-from industry.helpers.build_planner import CAPITAL_SHIP_GROUPS
+from industry.helpers.product_moves import (
+    Moves,
+    add_builds,
+    add_buyback,
+    add_contracts,
+    add_market_sales,
+    add_orders,
+    ore_sources,
+    window_start,
+)
 from industry.models import IndustryOrderItem, IndustryProduct
 from market.helpers.pricing import get_history_averages_by_type_id
-from market.models import (
-    EveMarketContractItem,
-    EveMarketInferredSale,
-    EveMarketItemOrder,
-)
+from market.models import EveMarketContractItem, EveMarketItemOrder
 
 logger = logging.getLogger(__name__)
 
 INSIGHTS_TTL_SECONDS = 6 * 60 * 60
 REFRESH_LOCK_SECONDS = 10 * 60
-# v4: no hangar locations for capital hulls.
-_INSIGHTS_KEY = "industry_product_insights:v4:{product_id}"
+# v5: ISK moved, in place of losses, hangars and orders.
+_INSIGHTS_KEY = "industry_product_insights:v5:{product_id}"
+_LIST_KEY = "industry_products_moved:v1"
 _LOCK_KEY = "industry_product_insights:refreshing"
 
-WINDOW_DAYS = 90
-RECENT_DAYS = 30
 WEEKS = 13
-TOP_BUILDERS = 12
-TOP_LOCATIONS = 6
-RECENT_ORDERS = 8
-RECENT_LOSSES = 8
-RUNNING_JOBS = 6
-# Losses in one system no more than FIGHT_GAP apart count as one fight.
-FIGHT_GAP = timedelta(hours=3)
-FIGHT_MIN_UNITS = 3
-TOP_FIGHTS = 4
+# More than this many builders is no longer a list anyone reads.
+MAX_BUILDERS = 100
 
-PRODUCTION_ACTIVITIES = (1, 11)  # manufacturing, reactions
 FINISHED_JOB_STATUSES = ("delivered", "ready")
 RUNNING_JOB_STATUSES = ("active", "paused")
+
+MANUFACTURING = 1
+REACTION = 11
+# ESI calls a reaction job 9; the blueprint data calls it 11.
+JOB_ACTIVITIES = {MANUFACTURING: MANUFACTURING, 9: REACTION, 11: REACTION}
 
 
 def _week_start(moment: datetime) -> datetime:
@@ -93,66 +94,6 @@ class _Weeks:
         return i if 0 <= i < WEEKS else None
 
 
-def _empty_insights(product: IndustryProduct, weeks: _Weeks) -> dict:
-    is_ship = product.eve_type.eve_group.eve_category_id == 6
-    return {
-        "type_id": product.eve_type_id,
-        "is_ship": is_ship,
-        "window_days": WINDOW_DAYS,
-        "recent_days": RECENT_DAYS,
-        "unit_price": None,
-        "built": {
-            "units_30d": 0,
-            "units_90d": 0,
-            "jobs_90d": 0,
-            "builders_90d": 0,
-            "running_units": 0,
-            "running_jobs": 0,
-            "last_built_at": None,
-        },
-        "builders": [],
-        "corporations": [],
-        "running": [],
-        "orders": {
-            "open_orders": 0,
-            "open_units": 0,
-            "open_assigned_units": 0,
-            "open_delivered_units": 0,
-            "ordered_units_90d": 0,
-            "recent": [],
-        },
-        "sales": {
-            "market_units_30d": 0,
-            "market_units_90d": 0,
-            "contract_units_30d": 0,
-            "contract_units_90d": 0,
-            "listed_units": 0,
-            "lowest_listed_price": None,
-            "outstanding_contracts": 0,
-            "locations": [],
-        },
-        "hangars": (
-            {"units": 0, "pilots": 0, "locations": []} if is_ship else None
-        ),
-        "losses": (
-            {
-                "units_30d": 0,
-                "units_90d": 0,
-                "recent": [],
-                "fights": [],
-                "small_fight_units": 0,
-                "small_fight_systems": 0,
-            }
-            if is_ship
-            else None
-        ),
-        "weekly": [
-            {"week_start": start, "built": 0, "sold": 0, "lost": 0}
-            for start in weeks.starts
-        ],
-    }
-
-
 def _primary_by_character(character_ids) -> dict[int, tuple[int, str]]:
     """character_id -> (primary character_id, primary name), for known pilots."""
     names = dict(
@@ -168,435 +109,194 @@ def _primary_by_character(character_ids) -> dict[int, tuple[int, str]]:
     }
 
 
-def _blueprints_by_product(type_ids) -> dict[tuple[int, int], list]:
-    """(blueprint_type_id, activity_id) -> [(product_type_id, qty_per_run)]."""
-    mapping = defaultdict(list)
-    for bid, aid, tid, qty in EveIndustryActivityProduct.objects.filter(
+def _finished_jobs(first: datetime, now: datetime) -> list[tuple]:
+    """(blueprint, activity, runs, end, installer) of the jobs that ended.
+
+    A job still marked active after its end only waits to be delivered.
+    """
+    jobs = []
+    for model in (EveCharacterIndustryJob, EveCorporationIndustryJob):
+        jobs.extend(
+            (blueprint, JOB_ACTIVITIES[activity], runs, end, installer)
+            for blueprint, activity, runs, end, installer in (
+                model.objects.filter(
+                    activity_id__in=JOB_ACTIVITIES,
+                    status__in=FINISHED_JOB_STATUSES + RUNNING_JOB_STATUSES,
+                    end_date__gte=first,
+                )
+                .exclude(status__in=RUNNING_JOB_STATUSES, end_date__gt=now)
+                .values_list(
+                    "blueprint_type_id",
+                    "activity_id",
+                    "runs",
+                    "end_date",
+                    "installer_id",
+                )
+            )
+        )
+    return jobs
+
+
+def _builders(type_ids, jobs, since) -> dict[int, list[dict]]:
+    """type id -> who built it in the window, alts under their main."""
+    outputs = defaultdict(list)
+    for (
+        blueprint,
+        activity,
+        tid,
+        per_run,
+    ) in EveIndustryActivityProduct.objects.filter(
         product_eve_type_id__in=type_ids,
-        activity_id__in=PRODUCTION_ACTIVITIES,
+        activity_id__in=(MANUFACTURING, REACTION),
     ).values_list(
         "eve_type_id", "activity_id", "product_eve_type_id", "quantity"
     ):
-        mapping[(bid, aid)].append((tid, qty or 1))
-    return mapping
-
-
-def _production_jobs(blueprints, since) -> list[tuple]:
-    """Character and corporation jobs for these blueprints, recent or running.
-
-    Rows: (blueprint, activity, runs, status, end, installer, corp id, name).
-    """
-    match = Q()
-    for bid, aid in blueprints:
-        match |= Q(blueprint_type_id=bid, activity_id=aid)
-    window = Q(end_date__gte=since) | Q(status__in=RUNNING_JOB_STATUSES)
-    fields = (
-        "blueprint_type_id",
-        "activity_id",
-        "runs",
-        "status",
-        "end_date",
-        "installer_id",
-    )
-    return [
-        (*row, None, "")
-        for row in EveCharacterIndustryJob.objects.filter(
-            match, window
-        ).values_list(*fields)
-    ] + list(
-        EveCorporationIndustryJob.objects.filter(match, window).values_list(
-            *fields, "corporation__corporation_id", "corporation__name"
-        )
-    )
-
-
-def _add_finished_build(data, builders, units, end_date, builder, context):
-    """Count one finished job towards a product's totals and its builder."""
-    recent_since, weeks = context
-    built = data["built"]
-    built["units_90d"] += units
-    built["jobs_90d"] += 1
-    if end_date >= recent_since:
-        built["units_30d"] += units
-    if not built["last_built_at"] or end_date > built["last_built_at"]:
-        built["last_built_at"] = end_date
-    week = weeks.index(end_date)
-    if week is not None:
-        data["weekly"][week]["built"] += units
-    pid, pname = builder
-    row = builders.setdefault(
-        pid,
-        {
-            "character_id": pid,
-            "character_name": pname,
-            "units": 0,
-            "jobs": 0,
-            "last_built_at": None,
-        },
-    )
-    row["units"] += units
-    row["jobs"] += 1
-    if not row["last_built_at"] or end_date > row["last_built_at"]:
-        row["last_built_at"] = end_date
-
-
-def _fill_builders(insights, type_ids, now, weeks):
-    blueprints = _blueprints_by_product(type_ids)
-    if not blueprints:
-        return
-    since = now - timedelta(days=WINDOW_DAYS)
-    context = (now - timedelta(days=RECENT_DAYS), weeks)
-    jobs = _production_jobs(blueprints, since)
-    primaries = _primary_by_character({job[5] for job in jobs})
-    corp_names = {job[6]: job[7] for job in jobs if job[6]}
-
-    builders = defaultdict(dict)  # type_id -> primary id -> row
-    corporations = defaultdict(Counter)  # type_id -> corp id -> units
-    running_jobs = defaultdict(list)  # type_id -> running job rows
-    for bid, aid, runs, status, end_date, installer, corp_id, _ in jobs:
-        running = status in RUNNING_JOB_STATUSES and end_date > now
-        finished = status in FINISHED_JOB_STATUSES or (
-            status in RUNNING_JOB_STATUSES and not running
-        )
-        for tid, qty in blueprints.get((bid, aid), []):
-            built = insights[tid]["built"]
-            if running:
-                built["running_units"] += runs * qty
-                built["running_jobs"] += 1
-                pid, pname = primaries.get(installer, (installer, ""))
-                running_jobs[tid].append(
-                    {
-                        "character_id": pid,
-                        "character_name": pname,
-                        "corporation_name": corp_names.get(corp_id) or "",
-                        "units": runs * qty,
-                        "ends_at": end_date,
-                    }
-                )
-            elif finished and end_date >= since:
-                _add_finished_build(
-                    insights[tid],
-                    builders[tid],
-                    runs * qty,
-                    end_date,
-                    primaries.get(installer, (installer, "")),
-                    context,
-                )
-                if corp_id:
-                    corporations[tid][corp_id] += runs * qty
-
-    for tid, rows in builders.items():
-        ranked = sorted(rows.values(), key=lambda r: r["units"], reverse=True)
-        insights[tid]["built"]["builders_90d"] = len(ranked)
-        insights[tid]["builders"] = ranked[:TOP_BUILDERS]
-    for tid, rows in running_jobs.items():
-        rows.sort(key=lambda r: r["ends_at"])
-        insights[tid]["running"] = rows[:RUNNING_JOBS]
-    for tid, counts in corporations.items():
-        insights[tid]["corporations"] = [
-            {
-                "corporation_id": cid,
-                "corporation_name": corp_names.get(cid) or "",
-                "units": units,
-            }
-            for cid, units in counts.most_common(TOP_LOCATIONS)
-        ]
-
-
-def _fill_orders(insights, type_ids, now):
-    since = now - timedelta(days=WINDOW_DAYS)
-    items = (
-        IndustryOrderItem.objects.filter(eve_type_id__in=type_ids)
-        .filter(
-            Q(order__fulfilled_at__isnull=True)
-            | Q(order__created_at__gte=since)
-        )
-        .select_related("order", "order__character")
-        .prefetch_related("assignments")
-        .order_by("-order__created_at")
-    )
-    for item in items:
-        order = item.order
-        orders = insights[item.eve_type_id]["orders"]
-        assigned = sum(a.quantity for a in item.assignments.all())
-        delivered = sum(
-            a.delivered_quantity or 0 for a in item.assignments.all()
-        )
-        if order.created_at >= since:
-            orders["ordered_units_90d"] += item.quantity
-        if order.fulfilled_at is None:
-            orders["open_orders"] += 1
-            orders["open_units"] += item.quantity
-            orders["open_assigned_units"] += assigned
-            orders["open_delivered_units"] += delivered
-        if len(orders["recent"]) < RECENT_ORDERS:
-            orders["recent"].append(
-                {
-                    "order_id": order.pk,
-                    "public_short_code": order.public_short_code,
-                    "character_id": (
-                        order.character.character_id
-                        if order.character_id
-                        else None
-                    ),
-                    "character_name": (
-                        order.character.character_name
-                        if order.character_id
-                        else ""
-                    ),
-                    "created_at": order.created_at,
-                    "needed_by": order.needed_by,
-                    "fulfilled_at": order.fulfilled_at,
-                    "quantity": item.quantity,
-                    "assigned": assigned,
-                    "delivered": delivered,
-                }
+        outputs[blueprint, activity].append((tid, per_run or 1))
+    ours = [
+        job for job in jobs if job[3] >= since and (job[0], job[1]) in outputs
+    ]
+    primaries = _primary_by_character({job[4] for job in ours})
+    rows = defaultdict(dict)
+    for blueprint, activity, runs, _, installer in ours:
+        pid, name = primaries.get(installer, (installer, ""))
+        for tid, per_run in outputs[blueprint, activity]:
+            row = rows[tid].setdefault(
+                pid, {"character_id": pid, "character_name": name, "units": 0}
             )
+            row["units"] += runs * per_run
+    return {
+        tid: sorted(
+            pilots.values(),
+            key=lambda row: (-row["units"], row["character_name"]),
+        )[:MAX_BUILDERS]
+        for tid, pilots in rows.items()
+    }
 
 
-def _fill_sales(insights, type_ids, now, weeks):
-    since = now - timedelta(days=WINDOW_DAYS)
-    recent_since = now - timedelta(days=RECENT_DAYS)
-    locations = defaultdict(Counter)
-    for (
-        tid,
-        qty,
-        inferred_at,
-        location,
-    ) in EveMarketInferredSale.objects.filter(
-        item_id__in=type_ids, inferred_at__gte=since
-    ).values_list(
-        "item_id", "quantity", "inferred_at", "location__location_name"
-    ):
-        sales = insights[tid]["sales"]
-        sales["market_units_90d"] += qty
-        if inferred_at >= recent_since:
-            sales["market_units_30d"] += qty
-            locations[tid][location or "Unknown"] += qty
-        week = weeks.index(inferred_at)
-        if week is not None:
-            insights[tid]["weekly"][week]["sold"] += qty
-
-    for tid, qty, completed_at in EveMarketContractItem.objects.filter(
-        type_id__in=type_ids,
-        is_included=True,
-        contract__status="finished",
-        contract__completed_at__gte=since,
-    ).values_list("type_id", "quantity", "contract__completed_at"):
-        sales = insights[tid]["sales"]
-        sales["contract_units_90d"] += qty
-        if completed_at >= recent_since:
-            sales["contract_units_30d"] += qty
-        week = weeks.index(completed_at)
-        if week is not None:
-            insights[tid]["weekly"][week]["sold"] += qty
-
-    for tid, count in Counter(
+def _for_sale(moves: Moves) -> dict[int, dict]:
+    """What is listed now. Only ships count contracts: a component in one is
+    mostly fitted to a ship."""
+    sale = {
+        tid: {
+            "market_units": 0,
+            "lowest_price": None,
+            "contracts": 0 if tab == SHIPS else None,
+        }
+        for tid, tab in moves.tabs.items()
+    }
+    for tid, units, price in EveMarketItemOrder.objects.filter(
+        item_id__in=list(sale), is_buy_order=False
+    ).values_list("item_id", "quantity", "price"):
+        row = sale[tid]
+        row["market_units"] += units
+        if row["lowest_price"] is None or price < row["lowest_price"]:
+            row["lowest_price"] = float(price)
+    for tid, count in (
         EveMarketContractItem.objects.filter(
-            type_id__in=type_ids,
+            type_id__in=moves.type_ids(SHIPS),
             is_included=True,
             contract__status="outstanding",
-        ).values_list("type_id", flat=True)
-    ).items():
-        insights[tid]["sales"]["outstanding_contracts"] = count
-
-    for tid, qty, price in EveMarketItemOrder.objects.filter(
-        item_id__in=type_ids, is_buy_order=False
-    ).values_list("item_id", "quantity", "price"):
-        sales = insights[tid]["sales"]
-        sales["listed_units"] += qty
-        lowest = sales["lowest_listed_price"]
-        if lowest is None or price < lowest:
-            sales["lowest_listed_price"] = float(price)
-
-    for tid, counts in locations.items():
-        insights[tid]["sales"]["locations"] = [
-            {"location_name": name, "units": units}
-            for name, units in counts.most_common(TOP_LOCATIONS)
-        ]
-
-
-def _fill_hangars(insights, ship_type_ids):
-    if not ship_type_ids:
-        return
-    # Tracked scope: hangars of pilots in any alliance we sync.
-    alliance_ids = tracked_alliance_ids()
-    rows = EveCharacterAsset.objects.filter(
-        type_id__in=ship_type_ids,
-        character__alliance_id__in=alliance_ids,
-    ).values_list(
-        "type_id", "location_name", "character__user_id", "character_id"
-    )
-    locations = defaultdict(Counter)
-    pilots = defaultdict(set)
-    for tid, location, user_id, character_pk in rows:
-        insights[tid]["hangars"]["units"] += 1
-        locations[tid][location or "Unknown"] += 1
-        pilots[tid].add(("u", user_id) if user_id else ("c", character_pk))
-    capitals = set(
-        EveType.objects.filter(
-            id__in=ship_type_ids, eve_group_id__in=CAPITAL_SHIP_GROUPS
-        ).values_list("id", flat=True)
-    )
-    for tid, counts in locations.items():
-        hangars = insights[tid]["hangars"]
-        hangars["pilots"] = len(pilots[tid])
-        # Capital hulls show a count only.
-        if tid in capitals:
-            continue
-        hangars["locations"] = [
-            {"location_name": name, "units": units}
-            for name, units in counts.most_common(TOP_LOCATIONS)
-        ]
-
-
-def _fill_losses(insights, ship_type_ids, now, weeks):
-    if not ship_type_ids:
-        return
-    since = min(now - timedelta(days=WINDOW_DAYS), weeks.first)
-    recent_since = now - timedelta(days=RECENT_DAYS)
-    # Tracked scope: losses of pilots in any alliance we sync.
-    alliance_ids = tracked_alliance_ids()
-    # Several of our pilots can hold the same killmail; count each kill once.
-    seen = set()
-    rows = (
-        EveCharacterKillmail.objects.filter(
-            killmail_time__gte=since,
-            ship_type_id__in=ship_type_ids,
-            victim_alliance_id__in=alliance_ids,
         )
-        .order_by("-killmail_time")
-        .values_list(
-            "killmail_id",
-            "killmail_time",
-            "ship_type_id",
-            "victim_character_id",
-            "solar_system_id",
-        )
-    )
-    victims = []
-    window_losses = defaultdict(list)  # type_id -> [(time, system, kill id)]
-    for killmail_id, moment, tid, victim_id, system_id in rows:
-        if killmail_id in seen:
-            continue
-        seen.add(killmail_id)
-        losses = insights[tid]["losses"]
-        if moment >= now - timedelta(days=WINDOW_DAYS):
-            losses["units_90d"] += 1
-            window_losses[tid].append((moment, system_id, killmail_id))
-        if moment >= recent_since:
-            losses["units_30d"] += 1
-        week = weeks.index(moment)
-        if week is not None:
-            insights[tid]["weekly"][week]["lost"] += 1
-        if len(losses["recent"]) < RECENT_LOSSES:
-            losses["recent"].append(
-                {
-                    "killmail_id": killmail_id,
-                    "killmail_time": moment,
-                    "character_id": victim_id,
-                    "character_name": "",
-                    "solar_system_id": system_id,
-                }
-            )
-            victims.append(losses["recent"][-1])
-    names = dict(
-        EveCharacter.objects.filter(
-            character_id__in={v["character_id"] for v in victims}
-        ).values_list("character_id", "character_name")
-    )
-    for victim in victims:
-        victim["character_name"] = names.get(victim["character_id"], "")
-    _fill_fights(insights, window_losses)
-
-
-def _cluster_fights(losses) -> list[dict]:
-    """Group (time, system, killmail id) losses into per-system fights."""
-    fights = []
-    open_fights = {}  # system -> the fight still within FIGHT_GAP
-    for moment, system_id, killmail_id in sorted(losses):
-        fight = open_fights.get(system_id)
-        if fight and moment - fight["ended_at"] <= FIGHT_GAP:
-            fight["units"] += 1
-            fight["ended_at"] = moment
-            continue
-        fight = {
-            "solar_system_id": system_id,
-            "solar_system_name": "",
-            "started_at": moment,
-            "ended_at": moment,
-            "units": 1,
-            "killmail_id": killmail_id,
-        }
-        open_fights[system_id] = fight
-        fights.append(fight)
-    return fights
-
-
-def _fill_fights(insights, window_losses):
-    """Biggest fights per ship, so pages can say where the hulls went."""
-    top = {}
-    for tid, losses in window_losses.items():
-        fights = _cluster_fights(losses)
-        big = sorted(
-            (f for f in fights if f["units"] >= FIGHT_MIN_UNITS),
-            key=lambda f: (f["units"], f["started_at"]),
-            reverse=True,
-        )
-        small = [f for f in fights if f["units"] < FIGHT_MIN_UNITS]
-        data = insights[tid]["losses"]
-        data["small_fight_units"] = sum(f["units"] for f in small) + sum(
-            f["units"] for f in big[TOP_FIGHTS:]
-        )
-        data["small_fight_systems"] = len(
-            {f["solar_system_id"] for f in small + big[TOP_FIGHTS:]}
-        )
-        top[tid] = big[:TOP_FIGHTS]
-    system_ids = {f["solar_system_id"] for rows in top.values() for f in rows}
-    names = dict(
-        EveSolarSystem.objects.filter(id__in=system_ids).values_list(
-            "id", "name"
-        )
-    )
-    for tid, rows in top.items():
-        for fight in rows:
-            fight["solar_system_name"] = names.get(
-                fight["solar_system_id"], ""
-            )
-        insights[tid]["losses"]["fights"] = rows
+        .order_by()
+        .values_list("type_id")
+        .annotate(count=Count("contract_id", distinct=True))
+    ):
+        sale[tid]["contracts"] = count
+    return sale
 
 
 def compute_product_insights(now: datetime | None = None) -> dict[int, dict]:
     """Insights for every industry product, keyed by product id."""
     now = now or timezone.now()
-    weeks = _Weeks(now)
     products = list(
         IndustryProduct.objects.select_related("eve_type__eve_group")
     )
-    by_type = {p.eve_type_id: _empty_insights(p, weeks) for p in products}
-    type_ids = list(by_type)
-    ship_type_ids = [tid for tid, data in by_type.items() if data["is_ship"]]
+    kinds = {p.eve_type_id: product_tab_and_kind(p.eve_type) for p in products}
+    moves = Moves(
+        tabs={tid: tab for tid, (tab, _) in kinds.items()},
+        prices=get_history_averages_by_type_id(list(kinds)),
+        weeks=_Weeks(now),
+        since=window_start(now),
+    )
+    jobs = _finished_jobs(moves.first, now)
+    add_market_sales(moves)
+    add_contracts(moves)
+    add_orders(moves)
+    used_in = add_builds(moves, [job[:4] for job in jobs])
+    add_buyback(moves)
+    builders = _builders(
+        moves.type_ids(SHIPS, COMPONENTS), jobs, window_start(now)
+    )
+    sources = ore_sources(moves.type_ids(MATERIALS))
+    for_sale = _for_sale(moves)
 
-    # Jita guide value (Forge history, then CCP average): "ISK lost" etc.
-    prices = get_history_averages_by_type_id(type_ids)
-    for tid, price in prices.items():
-        by_type[tid]["unit_price"] = float(price) if price else None
-
-    _fill_builders(by_type, type_ids, now, weeks)
-    _fill_orders(by_type, type_ids, now)
-    _fill_sales(by_type, type_ids, now, weeks)
-    _fill_hangars(by_type, ship_type_ids)
-    _fill_losses(by_type, ship_type_ids, now, weeks)
-
+    product_ids = {p.eve_type_id: p.pk for p in products}
+    for rows in used_in.values():
+        for row in rows:
+            row["product_id"] = product_ids.get(row["type_id"])
     return {
-        p.pk: {**by_type[p.eve_type_id], "generated_at": now} for p in products
+        p.pk: {
+            "generated_at": now,
+            "type_id": p.eve_type_id,
+            "name": p.eve_type.name,
+            "tab": kinds[p.eve_type_id][0],
+            "kind": kinds[p.eve_type_id][1],
+            "moved": moves.summary(p.eve_type_id),
+            "weekly": moves.weekly(p.eve_type_id),
+            "builders": builders.get(p.eve_type_id, []),
+            "used_in": used_in.get(p.eve_type_id, []),
+            "mined_from": sources.get(p.eve_type_id, []),
+            "for_sale": for_sale[p.eve_type_id],
+        }
+        for p in products
     }
+
+
+def open_needs(type_id: int) -> list[dict]:
+    """Open order lines for a type that still need a builder, soonest first."""
+    needs = []
+    for item in (
+        IndustryOrderItem.objects.filter(
+            eve_type_id=type_id, order__fulfilled_at__isnull=True
+        )
+        .select_related("order__location")
+        .annotate(claimed=Sum("assignments__quantity"))
+        .order_by("order__needed_by", "order_id")
+    ):
+        units = item.quantity - (item.claimed or 0)
+        if units > 0:
+            location = item.order.location
+            needs.append(
+                {
+                    "order_id": item.order_id,
+                    "units": units,
+                    "needed_by": item.order.needed_by,
+                    "system_name": (
+                        location.solar_system_name if location else ""
+                    ),
+                }
+            )
+    return needs
 
 
 def refresh_product_insights() -> int:
     insights = compute_product_insights()
     for product_id, data in insights.items():
         INSIGHTS.store(data, release=False, product_id=product_id)
+    MOVED.store(
+        [
+            {
+                "id": product_id,
+                "type_id": data["type_id"],
+                "name": data["name"],
+                "tab": data["tab"],
+                "kind": data["kind"],
+                "moved": data["moved"],
+            }
+            for product_id, data in insights.items()
+        ],
+        release=False,
+    )
     # One lock covers the whole pass.
     INSIGHTS.release()
     return len(insights)
@@ -605,6 +305,11 @@ def refresh_product_insights() -> int:
 def product_insights(product_id: int) -> dict | None:
     """Cached insights, or None after queueing a refresh. Never computes inline."""
     return INSIGHTS.get_or_queue(product_id=product_id)
+
+
+def products_moved() -> list[dict] | None:
+    """What every product moves, or None after queueing a refresh."""
+    return MOVED.get_or_queue()
 
 
 def _queue_refresh(**_params) -> None:
@@ -616,11 +321,16 @@ def _queue_refresh(**_params) -> None:
     refresh_product_insights_task.delay()
 
 
-INSIGHTS = CachedRollup(
-    key=_INSIGHTS_KEY,
-    ttl=INSIGHTS_TTL_SECONDS,
-    # One pass refreshes every product, so one lock covers them all.
-    lock_key=_LOCK_KEY,
-    lock_ttl=REFRESH_LOCK_SECONDS,
-    enqueue=_queue_refresh,
-)
+def _rollup(key: str) -> CachedRollup:
+    return CachedRollup(
+        key=key,
+        ttl=INSIGHTS_TTL_SECONDS,
+        # One pass refreshes every product, so one lock covers them all.
+        lock_key=_LOCK_KEY,
+        lock_ttl=REFRESH_LOCK_SECONDS,
+        enqueue=_queue_refresh,
+    )
+
+
+INSIGHTS = _rollup(_INSIGHTS_KEY)
+MOVED = _rollup(_LIST_KEY)

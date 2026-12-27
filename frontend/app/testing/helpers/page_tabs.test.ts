@@ -87,11 +87,11 @@ describe('page tab groups', () => {
         expect(freight_tabs(t, translatePath, false, true).map((tab) => tab.id)).toEqual(['calculator', 'ships', 'contracts', 'history'])
     })
 
-    it('products tabs show their counts, and none when the products could not be loaded', () => {
-        const counted = products_tabs(t, translatePath, { produced: 33, harvested: 0, imported: 46 })
-        expect(counted.map((tab) => tab.meta)).toEqual(['33', '0', '46'])
-        expect(counted[1].href).toBe('/en/industry/products?strategy=harvested')
-
-        expect(products_tabs(t, translatePath).map((tab) => tab.meta)).toEqual([undefined, undefined, undefined])
+    it('products tabs are what a product is, each with its own address', () => {
+        expect(products_tabs(t, translatePath).map(({ id, href }) => [id, href])).toEqual([
+            ['ships', '/en/industry/products/'],
+            ['components', '/en/industry/products/?tab=components'],
+            ['materials', '/en/industry/products/?tab=materials'],
+        ])
     })
 })

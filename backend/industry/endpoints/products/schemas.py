@@ -40,10 +40,22 @@ class IndustryProductListItem(BaseModel):
     type_id: int
     name: str
     strategy: str
+    tab: str  # "ships" | "components" | "materials"
+    kind: str
     volume: Optional[float] = None
     blueprint_or_reaction_type_id: Optional[int] = None
     supplied_for: List[IndustryProductRef] = []
     supplies: List[IndustryProductRef] = []
+
+
+class ProductMaterial(BaseModel):
+    """One input of a product's blueprint or reaction, for one run."""
+
+    type_id: int
+    name: str
+    quantity: int
+    # Set when the input is a tracked product, so pages can link to it.
+    product_id: Optional[int] = None
 
 
 class IndustryProductDetail(BaseModel):
@@ -53,205 +65,109 @@ class IndustryProductDetail(BaseModel):
     type_id: int
     name: str
     strategy: str
+    tab: str  # "ships" | "components" | "materials"
+    kind: str
     volume: Optional[float] = None
     blueprint_or_reaction_type_id: Optional[int] = None
     supplied_for: List[IndustryProductRef] = []
     supplies: List[IndustryProductRef] = []
+    # One run of its blueprint or reaction, which makes ``units_per_run``.
+    made_from: List[ProductMaterial] = []
+    units_per_run: int = 1
+    # Empty unless the caller is a community member.
     character_producers: List[CharacterProducerRef] = []
     corporation_producers: List[CorporationProducerRef] = []
 
 
 class ProductBuilder(BaseModel):
-    """A pilot (collapsed to their main) who finished builds in the window."""
+    """A pilot (collapsed to their main) who built it in the window."""
 
     character_id: int
     character_name: str
     units: int
-    jobs: int
-    last_built_at: Optional[datetime] = None
 
 
-class ProductBuilderCorporation(BaseModel):
-    corporation_id: int
-    corporation_name: str
-    units: int
+class ProductWay(BaseModel):
+    """One way a product moves: a month's average over the last 90 days."""
+
+    way: str  # "market" | "contracts" | "orders" | "builds" | "buyback"
+    units: float = 0
+    isk: float = 0
 
 
-class ProductBuilt(BaseModel):
-    units_30d: int = 0
-    units_90d: int = 0
-    jobs_90d: int = 0
-    builders_90d: int = 0
-    running_units: int = 0
-    running_jobs: int = 0
-    last_built_at: Optional[datetime] = None
+class ProductMoved(BaseModel):
+    isk: float = 0
+    units: float = 0
+    ways: List[ProductWay] = []
 
 
-class ProductOrderLine(BaseModel):
-    order_id: int
-    public_short_code: Optional[str] = None
-    character_id: Optional[int] = None
-    character_name: str = ""
-    created_at: datetime
-    needed_by: Optional[date] = None
-    fulfilled_at: Optional[datetime] = None
-    quantity: int
-    assigned: int = 0
-    delivered: int = 0
+class ProductMovedItem(BaseModel):
+    """One row of the Supply Chain list."""
+
+    id: int
+    type_id: int
+    name: str
+    tab: str
+    kind: str
+    moved: ProductMoved
 
 
-class ProductOrders(BaseModel):
-    open_orders: int = 0
-    open_units: int = 0
-    open_assigned_units: int = 0
-    open_delivered_units: int = 0
-    ordered_units_90d: int = 0
-    recent: List[ProductOrderLine] = []
+class ProductsMoved(BaseModel):
+    """What every product moves. ``ready`` is false while it computes."""
 
-
-class ProductLocationCount(BaseModel):
-    location_name: str
-    units: int
-
-
-class ProductSales(BaseModel):
-    market_units_30d: int = 0
-    market_units_90d: int = 0
-    contract_units_30d: int = 0
-    contract_units_90d: int = 0
-    listed_units: int = 0
-    lowest_listed_price: Optional[float] = None
-    outstanding_contracts: int = 0
-    locations: List[ProductLocationCount] = []
-
-
-class ProductHangars(BaseModel):
-    units: int = 0
-    pilots: int = 0
-    locations: List[ProductLocationCount] = []
-
-
-class ProductLoss(BaseModel):
-    killmail_id: int
-    killmail_time: datetime
-    character_id: Optional[int] = None
-    character_name: str = ""
-    solar_system_id: Optional[int] = None
-
-
-class ProductFight(BaseModel):
-    """Losses in one system close together in time (see FIGHT_GAP)."""
-
-    solar_system_id: int
-    solar_system_name: str = ""
-    started_at: datetime
-    ended_at: datetime
-    units: int
-    killmail_id: int
-
-
-class ProductLosses(BaseModel):
-    units_30d: int = 0
-    units_90d: int = 0
-    recent: List[ProductLoss] = []
-    # Biggest fights in the window; the rest are summed below.
-    fights: List[ProductFight] = []
-    small_fight_units: int = 0
-    small_fight_systems: int = 0
-
-
-class ProductRunningJob(BaseModel):
-    character_id: int
-    character_name: str = ""
-    corporation_name: str = ""
-    units: int
-    ends_at: datetime
+    ready: bool
+    products: List[ProductMovedItem] = []
 
 
 class ProductWeek(BaseModel):
     week_start: datetime
-    built: int = 0
-    sold: int = 0
-    lost: int = 0
+    isk: List[float] = []  # in the order of ``moved.ways``
+
+
+class ProductUse(BaseModel):
+    """Something our builds made with this product."""
+
+    type_id: int
+    name: str
+    units: float  # used a month
+    product_id: Optional[int] = None
+
+
+class ProductSource(BaseModel):
+    """An ore or ice this material refines from, unrefined and uncompressed."""
+
+    type_id: int
+    name: str
+    units: int  # in 1,000 m³ of it, at a perfect yield
+
+
+class ProductForSale(BaseModel):
+    market_units: int = 0
+    lowest_price: Optional[float] = None
+    contracts: Optional[int] = None  # ships only
+
+
+class ProductNeed(BaseModel):
+    """An open order line that still needs a builder."""
+
+    order_id: int
+    units: int
+    needed_by: date
+    system_name: str = ""
 
 
 class ProductInsights(BaseModel):
-    """Cached supply chain insights. ``ready`` is false while they compute."""
+    """What a product moves and who builds it, cached except ``needed``.
+    ``ready`` is false while they compute."""
 
     ready: bool
     generated_at: Optional[datetime] = None
-    is_ship: bool = False
-    window_days: int = 90
-    recent_days: int = 30
-    unit_price: Optional[float] = None
-    built: ProductBuilt = ProductBuilt()
-    builders: List[ProductBuilder] = []
-    corporations: List[ProductBuilderCorporation] = []
-    running: List[ProductRunningJob] = []
-    orders: ProductOrders = ProductOrders()
-    sales: ProductSales = ProductSales()
-    # None when we don't track it (only ships are synced from hangars and
-    # matched to killmails).
-    hangars: Optional[ProductHangars] = None
-    losses: Optional[ProductLosses] = None
+    tab: str = ""
+    kind: str = ""
+    moved: ProductMoved = ProductMoved()
     weekly: List[ProductWeek] = []
-
-
-class ProductBuildMaterial(BaseModel):
-    type_id: int
-    name: str
-    quantity: int  # per run, before material efficiency
-    unit_price: Optional[float] = None
-    line_cost: Optional[float] = None
-    # Our sourcing strategy when the material is a tracked product.
-    strategy: Optional[str] = None
-    industry_product_id: Optional[int] = None
-
-
-class ProductBuildInventionSource(BaseModel):
-    type_id: int
-    name: str
-    kind: str  # "t1_blueprint" | "relic"
-    base_chance: float
-    runs: int
-    datacores: List[ProductBuildMaterial] = []
-
-
-class ProductBuildInvention(BaseModel):
-    """How the blueprint copy is invented (T2/T3 products only)."""
-
-    kind: str  # "T2" | "T3"
-    sources: List[ProductBuildInventionSource] = []
-    # Cheapest way for one unit at Amamake (None when it can't be priced).
-    decryptor_name: Optional[str] = None
-    source_name: Optional[str] = None
-    chance: Optional[float] = None
-    runs_per_copy: Optional[int] = None
-    copy_me: Optional[int] = None
-    copy_te: Optional[int] = None
-    cost_per_unit: Optional[float] = None
-
-
-class ProductBuild(BaseModel):
-    """One run of the product's blueprint or reaction at average prices.
-
-    Base SDE quantities and time: no ME/TE, facility bonuses or job cost.
-    The planner covers those.
-    """
-
-    product_id: int
-    type_id: int
-    blueprint_type_id: int
-    activity: str
-    products_per_run: int = 1
-    time_seconds: int = 0
-    sell_price: Optional[float] = None
-    material_cost: Optional[float] = None
-    # Run value minus materials (and invention for T2/T3); None unless
-    # every material has a price.
-    margin: Optional[float] = None
-    prices_complete: bool = False
-    materials: List[ProductBuildMaterial] = []
-    invention: Optional[ProductBuildInvention] = None
-    # Expected invention cost of one run's copies (T2/T3), in ISK.
-    invention_cost: Optional[float] = None
+    builders: List[ProductBuilder] = []
+    used_in: List[ProductUse] = []
+    mined_from: List[ProductSource] = []
+    for_sale: ProductForSale = ProductForSale()
+    needed: List[ProductNeed] = []

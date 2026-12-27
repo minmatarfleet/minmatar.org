@@ -1,0 +1,137 @@
+---
+/** A product's side column: who builds it, what is for sale, or where to mine it. */
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { ProductInsights } from '@dtypes/api.minmatar.org'
+import { format_compact, SHORT_AMOUNT } from '@helpers/numbers'
+import { PRODUCT_ASIDE, units_amount } from '@helpers/products'
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import ProductAmount from '@components/blocks/industry/ProductAmount.astro'
+import ProductCard from '@components/blocks/industry/ProductCard.astro'
+import ProductItems from '@components/blocks/industry/ProductItems.astro'
+
+interface Props {
+    /** Null until they are ready: the column stays, empty. */
+    insights:   ProductInsights | null
+    /** Sent with the main column by the partial, which replaces both. */
+    oob?:       boolean
+}
+
+const { insights, oob = false } = Astro.props
+
+const BUILDERS_SHOWN = 5
+const builders = insights?.builders ?? []
+const for_sale = insights && insights.tab !== 'materials' ? insights.for_sale : null
+const mined_from = (insights?.mined_from ?? []).map(({ units, ...item }) => ({ ...item, amount: { number: units.toLocaleString(lang), letter: '' } }))
+---
+
+<div id={PRODUCT_ASIDE} class="[ product-aside ]" hx-swap-oob={oob ? 'true' : undefined}>
+    {builders.length > 0 &&
+        <ProductCard title={t('industry.product.builders_title')} hint={t('industry.product.built_in_90')}>
+            <div class="[ product-builders ]" x-data="{ all: false }">
+                <ol>
+                    {builders.map(({ character_id, character_name, units }, index) => (
+                        <li x-show={index >= BUILDERS_SHOWN ? 'all' : undefined} style={index >= BUILDERS_SHOWN ? 'display: none' : undefined}>
+                            <CharacterPicture character_id={character_id} character_name={character_name} size={24} icon_quality={64} inert={true} />
+                            <span>{character_name || t('industry.product.unknown_pilot')}</span>
+                            <b><ProductAmount amount={units_amount(units)} /></b>
+                        </li>
+                    ))}
+                </ol>
+                {builders.length > BUILDERS_SHOWN &&
+                    <StylessButton type="button" x-show="!all" x-on:click="all = true">{t('industry.product.show_all').replace('{count}', String(builders.length))}</StylessButton>
+                }
+            </div>
+        </ProductCard>
+    }
+
+    {for_sale &&
+        <ProductCard title={t('industry.product.for_sale')}>
+            <dl class="[ product-for-sale ]">
+                <div>
+                    <dt>{t('industry.products.way_market')}</dt>
+                    <dd>
+                        {for_sale.market_units > 0 ?
+                            <><b><ProductAmount amount={units_amount(for_sale.market_units)} /></b> {for_sale.lowest_price !== null && t('industry.product.from_price').replace('{price}', format_compact(for_sale.lowest_price, SHORT_AMOUNT))}</> :
+                            t('industry.products.none')
+                        }
+                    </dd>
+                </div>
+                {for_sale.contracts !== null &&
+                    <div>
+                        <dt>{t('industry.products.way_contracts')}</dt>
+                        <dd>{for_sale.contracts > 0 ? <b>{for_sale.contracts}</b> : t('industry.products.none')}</dd>
+                    </div>
+                }
+            </dl>
+        </ProductCard>
+    }
+
+    {mined_from.length > 0 &&
+        <ProductCard title={t('industry.product.mined_title')} hint={t('industry.product.per_1000')}>
+            <ProductItems items={mined_from} />
+        </ProductCard>
+    }
+</div>
+
+<style lang="scss" is:global>
+    .product-builders {
+        display: flex;
+        flex-direction: column;
+        align-items: start;
+        gap: var(--space-2xs);
+        font-size: var(--step--1);
+
+        ol {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        b {
+            margin-inline-start: auto;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        button {
+            color: var(--highlight);
+        }
+    }
+
+    .product-for-sale {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        font-size: var(--step--1);
+
+        > div {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-s);
+        }
+
+        dd {
+            margin: 0;
+        }
+
+        b {
+            font-weight: 600;
+            color: var(--highlight);
+        }
+    }
+</style>

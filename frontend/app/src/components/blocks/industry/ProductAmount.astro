@@ -1,0 +1,25 @@
+---
+/** An amount as the Supply Chain pages write it: the number, then its letter in a lighter weight. */
+import type { Amount } from '@helpers/products'
+
+interface Props {
+    amount:     Amount
+}
+
+const { amount } = Astro.props
+---
+
+<span class="[ product-amount ]">{amount.number}{amount.letter && <span class="[ product-amount__letter ]"> {amount.letter}</span>}</span>
+
+<style lang="scss" is:global>
+    .product-amount {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .product-amount__letter {
+        margin-inline-start: -0.08em;
+        font-weight: 400;
+        color: var(--fleet-yellow);
+    }
+</style>

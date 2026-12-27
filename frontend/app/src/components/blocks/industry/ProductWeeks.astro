@@ -1,0 +1,131 @@
+---
+/** The ISK a product moved in each of the last 13 weeks, split by way. */
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { ProductInsights } from '@dtypes/api.minmatar.org'
+import { eve_day_short } from '@helpers/date'
+import { amount_text, isk_amount, WAY_COLOURS, type ProductWay } from '@helpers/products'
+
+import ChartTable from '@components/blocks/ChartTable.astro'
+import ProductAmount from '@components/blocks/industry/ProductAmount.astro'
+
+interface Props {
+    weekly:     ProductInsights['weekly']
+    /** The way of each number in a week. */
+    ways:       ProductWay[]
+}
+
+const { weekly, ways } = Astro.props
+
+const month = (week_start: string) => new Date(week_start).getUTCMonth()
+const weeks = weekly.map(({ week_start, isk }, index) => ({
+    week_start,
+    isk,
+    total: isk.reduce((sum, part) => sum + part, 0),
+    month: index > 0 && month(week_start) !== month(weekly[index - 1].week_start)
+        ? new Date(week_start).toLocaleDateString(lang, { month: 'short', timeZone: 'UTC' })
+        : '',
+}))
+const highest = Math.max(...weeks.map(({ total }) => total), 0)
+const top = weeks.findIndex(({ total }) => total === highest)
+---
+
+{highest > 0 &&
+    <div class="[ product-weeks ]">
+        <h3>{t('industry.product.each_week')}</h3>
+        <div class="[ product-weeks__plot ]" aria-hidden="true">
+            {weeks.map(({ isk, total, month }, index) => (
+                <div class:list={['[ product-weeks__week ]', { 'is-top': index === top }]}>
+                    <small class:list={{ 'is-none': total === 0 }}>{total > 0 ? <ProductAmount amount={isk_amount(total)} /> : t('industry.products.none')}</small>
+                    <div class="[ product-weeks__bar ]" style={`height: ${(total / highest) * 100}%`}>
+                        {isk.map((part, way) => part > 0 && <span style={`--way: ${WAY_COLOURS[ways[way]]}; flex-grow: ${Math.round(part)}`}></span>)}
+                    </div>
+                    <span class="[ product-weeks__month ]">{month}</span>
+                </div>
+            ))}
+        </div>
+        <ChartTable
+            caption={t('industry.product.each_week')}
+            columns={[t('industry.product.week'), ...ways.map((way) => t(`industry.products.way_${way}`))]}
+            rows={weeks.map(({ week_start, isk }) => ({
+                label: eve_day_short(lang, week_start),
+                values: isk.map((part) => amount_text(isk_amount(part))),
+            }))}
+        />
+    </div>
+}
+
+<style lang="scss" is:global>
+    .product-weeks {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+
+        h3 {
+            font-size: var(--step--1);
+        }
+    }
+
+    .product-weeks__plot {
+        display: grid;
+        grid-template-columns: repeat(13, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .product-weeks__week {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        height: 12.5rem;
+        // The amount over the highest bar, and the month under it.
+        margin-block: 1.25rem 1.5rem;
+        border-bottom: solid 1px var(--border-color-hover);
+
+        > small {
+            margin-block-end: 0.25rem;
+            font-size: var(--step--2);
+            line-height: 1;
+            white-space: nowrap;
+            color: var(--highlight);
+
+            &.is-none {
+                color: var(--faded);
+            }
+        }
+    }
+
+    .product-weeks__bar {
+        display: flex;
+        flex-direction: column-reverse;
+        flex-shrink: 0;
+        gap: 1px;
+        width: 100%;
+
+        span {
+            flex: 1 1 0;
+            min-height: 1px;
+            background-color: var(--way);
+        }
+    }
+
+    .product-weeks__month {
+        position: absolute;
+        top: calc(100% + 0.35rem);
+        font-size: var(--step--2);
+        line-height: 1;
+        color: var(--foreground);
+    }
+
+    @media (max-width: 48rem) {
+        .product-weeks__plot {
+            gap: 0.25rem;
+        }
+
+        .product-weeks__week:not(.is-top) > small {
+            display: none;
+        }
+    }
+</style>

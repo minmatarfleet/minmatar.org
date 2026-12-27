@@ -5,191 +5,52 @@ const { t, translatePath } = i18n(Astro.url)
 
 const { auth_token } = get_request_user(Astro)
 
-import type { Product, ProductInsights } from '@dtypes/api.minmatar.org'
+import type { Product } from '@dtypes/api.minmatar.org'
 import { get_product_by_id, get_product_insights } from '@helpers/api.minmatar.org/industry'
+import { fetch_can_submit_order } from '@helpers/fetching/industry'
+import { load_insights, products_path, type InsightsState, type ProductTab } from '@helpers/products'
 
-const product_id = parseInt(Astro.params.id ?? '0')
+const product_id = Number(Astro.params.id)
 
-let product: Product | null = null
-let fetching_error: Error | false = false
-
-try {
-    if (isNaN(product_id) || product_id <= 0)
-        throw new Error(t('invalid_product_id'), { cause: 400 })
-
-    product = await get_product_by_id(product_id)
-} catch (error) {
-    fetching_error = error
-}
-
-if (fetching_error && (fetching_error.cause === 404 || fetching_error.cause === 400))
+if (!Number.isInteger(product_id) || product_id <= 0)
     return Astro.redirect(translatePath('/industry/products/'))
 
-// Render the panel here when the cache is warm, saving the partial round trip.
-// When it isn't, the partial below loads it (its CSS ships via htmx_partial_styles).
-let insights: ProductInsights | null = null
+const partial_url = `${translatePath('/partials/product_insights_component')}?product_id=${product_id}`
 
-if (product && auth_token) {
-    try {
-        insights = await get_product_insights(auth_token, product_id)
-    } catch {
-        // The partial below retries and shows the error.
-    }
-}
+// The figures too, when the server has them ready: that saves the partial's round trip.
+const [product, state, can_order] = await Promise.all([
+    get_product_by_id(product_id).catch((error: Error) => error),
+    auth_token ?
+        load_insights(() => get_product_insights(auth_token, product_id), { partial_url }) :
+        Promise.resolve<InsightsState>({ status: 'signed_out' }),
+    fetch_can_submit_order(auth_token),
+])
 
-import { query_string } from '@helpers/string'
-import { fetch_can_submit_order } from '@helpers/fetching/industry'
+if (product instanceof Error && product.cause === 404)
+    return Astro.redirect(translatePath('/industry/products/'))
 
-const can_order = product ? await fetch_can_submit_order(auth_token) : false
-
-const has_build = !!product?.blueprint_or_reaction_type_id
-const BUILD_PATH = has_build ? translatePath(`/industry/products/${product_id}/build/`) : null
-const INSIGHTS_PARTIAL_URL = `${translatePath('/partials/product_insights_component')}?${query_string({
-    product_id,
-    view: 'overview',
-    ...(has_build ? { build: 1 } : {}),
-})}`
-const strategy_path = (strategy: string) => strategy === 'produced'
-    ? '/industry/products/'
-    : `/industry/products?strategy=${strategy}`
-
-const page_title = product?.name ?? t('industry.products.page_title')
+const loaded: Product | null = product instanceof Error ? null : product
+const page_title = loaded?.name ?? t('industry.products.page_title')
 const breadcrumbs = [
     { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
-    {
-        page_title: t('industry.products.page_title'),
-        accumulated_path: product ? strategy_path(product.strategy) : '/industry/products/',
-    },
+    { page_title: t('industry.products.page_title'), accumulated_path: products_path((loaded?.tab ?? 'ships') as ProductTab) },
     { page_title: page_title, accumulated_path: Astro.url.pathname },
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-
-
-import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
-
-import ButtonAuth from '@components/blocks/ButtonAuth.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import ItemPicture from '@components/blocks/ItemPicture.astro'
-import ChipGroup from '@components/blocks/ChipGroup.astro'
-import FilterChip from '@components/blocks/FilterChip.astro'
 import ProductPage from '@components/blocks/industry/ProductPage.astro'
-import ProductInsightsPanel from '@components/blocks/ProductInsightsPanel.astro'
 ---
 
 <Viewport
     title={page_title}
     meta_description={t('industry.product.meta_description').replace('{name}', page_title)}
 >
-    <ProductPage
-        product={product}
-        view="overview"
-        fallback_title={page_title}
-        can_order={can_order}
-        breadcrumbs={breadcrumbs}
-    >
-
-        {fetching_error !== false || !product ?
-            <ErrorRefetch
-                args={{
-                    partial: INSIGHTS_PARTIAL_URL,
-                    error: fetching_error || new Error(t('invalid_product_id')),
-                    delay: 0,
-                }}
-            />
-            :
-            <Flexblock gap="var(--space-xl)">
-                {auth_token && insights?.ready ?
-                    <ProductInsightsPanel insights={insights} build_path={BUILD_PATH} />
-                    : auth_token ?
-                    <div
-                        hx-get={INSIGHTS_PARTIAL_URL}
-                        hx-trigger="load"
-                        hx-swap="outerHTML"
-                    >
-                        <p class="[ loading muted ]">{t('industry.product.loading_insights')}</p>
-                    </div>
-                    :
-                    <FlexInline gap="var(--space-s)" class="[ items-center ]">
-                        <p class="[ muted ]">{t('industry.product.login_for_insights')}</p>
-                        <ButtonAuth size="sm">{t('industry.orders.assign_log_in')}</ButtonAuth>
-                    </FlexInline>
-                }
-
-                {(product.supplies.length > 0 || product.supplied_for.length > 0) &&
-                    <ComponentBlock padding_inline="var(--space-m)" padding_block="var(--space-m)">
-                        <section class="[ relations ]" aria-labelledby="supply-chain-heading">
-                            <header class="[ relations-header ]">
-                                <h3 id="supply-chain-heading">{t('industry.product.supply_chain_title')}</h3>
-                                {has_build && BUILD_PATH &&
-                                    <a href={BUILD_PATH}>{t('industry.product.see_quantities')}</a>
-                                }
-                            </header>
-                            {product.supplies.length > 0 &&
-                                <Flexblock gap="var(--space-2xs)">
-                                    <small class="[ subheading ]">{t('industry.product.made_from')}</small>
-                                    <ChipGroup variant="grid">
-                                        {product.supplies.map(component =>
-                                            <FilterChip href={translatePath(`/industry/products/${component.id}/`)}>
-                                                <ItemPicture item_id={component.type_id} size={32} icon_quality={64} />
-                                                {component.name}
-                                            </FilterChip>
-                                        )}
-                                    </ChipGroup>
-                                </Flexblock>
-                            }
-                            {product.supplied_for.length > 0 &&
-                                <Flexblock gap="var(--space-2xs)">
-                                    <small class="[ subheading ]">{t('industry.product.used_in')}</small>
-                                    <ChipGroup variant="grid">
-                                        {product.supplied_for.map(parent =>
-                                            <FilterChip href={translatePath(`/industry/products/${parent.id}/`)}>
-                                                <ItemPicture item_id={parent.type_id} size={32} icon_quality={64} />
-                                                {parent.name}
-                                            </FilterChip>
-                                        )}
-                                    </ChipGroup>
-                                </Flexblock>
-                            }
-                        </section>
-                    </ComponentBlock>
-                }
-            </Flexblock>
-        }
-    </ProductPage>
+    {loaded ?
+        <ProductPage product={loaded} state={state} can_order={can_order} breadcrumbs={breadcrumbs} /> :
+        <PageLayout layout="item" title={page_title} breadcrumbs={breadcrumbs}>
+            <ErrorRefetch args={{ partial: partial_url, error: product as Error, delay: 0 }} />
+        </PageLayout>
+    }
 </Viewport>
-
-<style lang="scss">
-    .muted {
-        color: var(--foreground);
-    }
-
-    .relations {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-m);
-
-        h3 {
-            font-size: var(--step-1);
-        }
-    }
-
-    .relations-header {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: var(--space-2xs) var(--space-s);
-        font-size: var(--step--1);
-    }
-
-    .subheading {
-        color: var(--fleet-yellow);
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        font-weight: 600;
-        font-size: var(--step--2);
-    }
-</style>

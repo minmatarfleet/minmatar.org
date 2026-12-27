@@ -1,0 +1,68 @@
+---
+/** Items with a number each: what a product is made from, what uses it, where to mine it. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import type { Amount } from '@helpers/products'
+
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import ProductAmount from '@components/blocks/industry/ProductAmount.astro'
+
+interface Props {
+    items:      { type_id: number, name: string, amount: Amount, product_id?: number | null }[]
+    /** Two columns where there is room. */
+    wide?:      boolean
+}
+
+const { items, wide = false } = Astro.props
+---
+
+<ul class:list={['[ product-items ]', { 'product-items--wide': wide }]}>
+    {items.map(({ type_id, name, amount, product_id }) => (
+        <li>
+            <ItemPicture item_id={type_id} item_name="" size={24} icon_quality={64} />
+            {product_id ? <a href={translatePath(`/industry/products/${product_id}/`)}>{name}</a> : <span>{name}</span>}
+            <b><ProductAmount amount={amount} /></b>
+        </li>
+    ))}
+</ul>
+
+<style lang="scss" is:global>
+    .product-items {
+        display: grid;
+        gap: var(--space-2xs) 2rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--step--1);
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            min-height: 1.75rem;
+        }
+
+        b {
+            margin-inline-start: auto;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+
+            &:hover {
+                color: var(--highlight);
+                text-decoration: underline;
+            }
+        }
+    }
+
+    @media (min-width: 48rem) {
+        .product-items--wide {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+</style>

@@ -63,14 +63,12 @@ Costs are expected values and amortise copy runs. One unit from a 10-run copy is
 | `POST /api/industry/planner/plans` | New request fields: `blueprint_source` (`invent` default, or `supplied_bpc`), `decryptor` (`auto`, `none` or a type id), `invention_source_type_id`, `bpc_me`/`bpc_te`, `invention_skills`. New response fields: `blueprint_source`, `default_blueprint_me/te`, `root_blueprint_me/te`, `root_runs_per_copy`, `invention`, and the cost breakdown's `invention_*` fields. |
 | `GET /api/industry/planner/invention/{type_id}` | Sources and decryptors, for the planner controls. 404 when the product isn't invented. |
 | `GET /api/industry/planner/invention/{type_id}/quote` | The same quote the plan uses, for the htmx card |
-| `GET /api/industry/products/{id}/build` | `invention` (sources, datacores, the cheapest way at Amamake) and `invention_cost`. The Build tab margin subtracts it. |
 | `GET /api/industry/planner/facilities/{key}` | `job_classes` include `equipment_manufacturing` and `science`; `cost_indices` include `invention` and `copying` |
 
 ## UI
 
 - **Build planner** ([build-profit.md](build-profit.md)): its Invention tab compares the decryptors by profit, through `compare_inventions`.
 - **Planner page** (`/industry/orders/planner`, opened from the build planner): for invented products it adds the controls *T2/T3 copy* (Invent / I have the copy), *Decryptor*, *Invent from* (when there's more than one source), and Copy ME/TE for a supplied copy. The cost summary gains an *Invention* cell. The invention card is the htmx partial `planner_invention_component`, reloaded after each plan from hidden inputs that Alpine binds. It shows one headline line, with the buy list, the P90 attempts and the decryptor comparison behind a disclosure.
-- **Product Build tab**: `ProductBuildInvention` shows the sources, datacores and invention cost per unit. The margin hint says invention was taken off.
 
 ## Not covered yet
 

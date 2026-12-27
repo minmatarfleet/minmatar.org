@@ -32,7 +32,7 @@ Users today:
 | Rollup | Module | Policy | Refreshed by |
 | --- | --- | --- | --- |
 | Corporation profile stats | `eveonline/helpers/corporations/stats_cache.py` | queue | `refresh_corporation_profile_stats`, every 2 hours |
-| Product insights | `industry/helpers/product_insights.py` | queue | `refresh_product_insights_task`, every 2 hours (one lock for the whole pass) |
+| Supply Chain: every product's ISK moved, and each product's insights | `industry/helpers/product_insights.py` | queue | `refresh_product_insights_task`, every 2 hours (one pass stores both, under one lock) |
 | Tribe About page | `tribes/helpers/about.py` | queue | `warm_tribe_about_pages`, every 3 hours |
 | Tribe group Activity tab | `tribes/helpers/showcase.py` | queue | `warm_tribe_group_showcases`, twice an hour |
 | Mining group's month | `tribes/helpers/mining_month.py` | queue | `warm_tribe_mining_months`, twice an hour |
