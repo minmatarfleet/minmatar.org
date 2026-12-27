@@ -1,6 +1,6 @@
 # Our story: what changed, and how it is built up
 
-Status: approved design, not built yet ([#4024](https://github.com/minmatarfleet/minmatar.org/issues/4024)). The screens are the images in this
+Status: built ([#4024](https://github.com/minmatarfleet/minmatar.org/issues/4024)). The screens are the images in this
 folder. The text, pilots and posters are the site's own. Sizes are measured on the boards at 1440 and 390, in pixels: use the
 nearest token, not the number.
 
@@ -53,7 +53,20 @@ The right column has the cover and the part titles, and follows the reader. Then
 | Names in the text | White and bold, was red | The same |
 | Verse and quotes | Lora italic in gold, with a 96 portrait beside a quote | The same, smaller portrait |
 
-## What the site has to build on, and what it lacks
+## As built, where it differs from the boards
+
+- The site's breadcrumbs lead back to Our story, so there is no second "Our story" link above a chapter's title.
+- Buttons, the share icon and type sizes are the site's own.
+- Videos show their still beside the posters, and the two posts without a picture stay links under them.
+- In the content viewer a chapter is whole on phones too: the bottom bar is the page's.
+
+## Adding a chapter
+
+Write it in `frontend/app/src/data/rat-chronicle/` and add it to `index.ts`. It needs a cover at
+`frontend/app/public/images/rat-chronicle/covers/<id>.webp`, 640 by 896, cropped by hand from a poster of the time; give each
+post in its `pieces` a `picture` in `frontend/app/public/images/rat-chronicle/pieces/`, 360 wide. A new era needs its line and its sky in `eras.ts`.
+
+## What the site had to build on, and what it lacked
 
 - **The writing:** `src/data/rat-chronicle/` has everything but a cover for each chapter, and one line and a sky for each era.
 - **Cover shape:** posters range from 0.61 to 0.80 wide for their height, and the covers are 0.71. Set a crop for each. Where a crop

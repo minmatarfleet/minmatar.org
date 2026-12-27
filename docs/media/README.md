@@ -208,7 +208,7 @@ The redirect URLs default to `{AGENT_MCP_BASE_URL}/api/publishing/{youtube|insta
 | `reconcile_publishing` | every 10 min | Restarts uploads and posts that stopped; marks one failed after 20 attempts (cron monitored) |
 | `check_youtube_processing` | every 10 min | Moves an uploaded video to private-and-ready |
 | `media_worker_heartbeat` | every 5 min | The setup page's worker step |
-| `remind_superusers` | daily 17:05 | One DM while anything waits |
+| `remind_superusers` | daily 17:05 | One DM while anything waits for a person; a private video with a publish time doesn't count |
 | `auto_deny_stale` | daily 04:25 | Warns at 23 days, denies at 30 |
 | `sweep_orphan_files` | daily 04:45 | Deletes files no open submission, after action report or fleet screenshot uses, after 30 days (cron monitored) |
 | `refresh_instagram_token` | Mondays 05:15 | Checks the Instagram sign-in still works (cron monitored) |

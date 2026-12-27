@@ -1,29 +1,33 @@
 ---
-import type { ChronicleBlock } from '@/data/rat-chronicle'
+import type { ChronicleBlock, ChronicleSection } from '@/data/rat-chronicle'
 import { formatChronicleText } from '@/data/rat-chronicle'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import XFadeScroll from '@components/compositions/XFadeScroll.astro'
 import RatChroniclePieceLink from '@components/blocks/RatChroniclePieceLink.astro'
 
 interface Props {
     blocks: ChronicleBlock[]
-    drop_cap?: boolean
+    /** Shown after the first paragraph, so the part opens on words. */
+    illustration?: ChronicleSection['illustration']
 }
 
-const { blocks, drop_cap = false } = Astro.props
+const { blocks, illustration } = Astro.props
 
-const first_paragraph_index = drop_cap
-    ? blocks.findIndex((block) => block.type === 'paragraph')
-    : -1
+const illustration_index = illustration ? blocks.findIndex((block) => block.type === 'paragraph') : -1
 ---
 
 {
     blocks.map((block, index) => {
         if (block.type === 'paragraph') {
             return (
-                <p
-                    class:list={['chronicle__paragraph', { 'chronicle__paragraph--drop-cap': index === first_paragraph_index }]}
-                    set:html={formatChronicleText(block.text)}
-                />
+                <>
+                    <p class="chronicle__paragraph" set:html={formatChronicleText(block.text)} />
+                    {illustration && index === illustration_index && (
+                        <figure class="chronicle__illustration">
+                            <img src={illustration.src} alt={illustration.alt} width="1024" height="764" data-zoomable />
+                        </figure>
+                    )}
+                </>
             )
         }
 
@@ -34,51 +38,62 @@ const first_paragraph_index = drop_cap
         if (block.type === 'quote') {
             return (
                 <blockquote class="chronicle__quote">
-                    <p set:html={formatChronicleText(block.text)} />
-                    {(block.character_id || block.attribution || block.source) && (
-                        <footer class="chronicle__quote-attribution">
-                            {block.character_id && (
-                                <CharacterPicture
-                                    character_id={block.character_id}
-                                    character_name={block.character_name}
-                                    size={64}
-                                    icon_quality={128}
-                                    inert={true}
-                                />
-                            )}
-                            <span class="chronicle__quote-attribution-text">
-                                {block.character_name && (
-                                    <cite class="chronicle__quote-author">{block.character_name}</cite>
-                                )}
-                                {block.attribution && !block.source && (
-                                    <span class="chronicle__quote-attribution-detail">{block.attribution}</span>
-                                )}
-                                {block.source && (
+                    {block.character_id && (
+                        <CharacterPicture
+                            character_id={block.character_id}
+                            character_name={block.character_name}
+                            size={128}
+                            icon_quality={256}
+                            inert={true}
+                        />
+                    )}
+                    <div class="chronicle__quote-words">
+                        <p class="chronicle__quote-text" set:html={formatChronicleText(block.text)} />
+                        {(block.character_name || block.attribution || block.source) && (
+                            <footer class="chronicle__quote-by">
+                                {block.character_name && <cite class="chronicle__quote-author">{block.character_name}</cite>}
+                                {block.source ? (
                                     <RatChroniclePieceLink piece={block.source} class="chronicle__quote-source">
                                         {block.attribution ?? block.source.title}
                                     </RatChroniclePieceLink>
-                                )}
-                            </span>
-                        </footer>
-                    )}
+                                ) : block.attribution && <span>{block.attribution}</span>}
+                            </footer>
+                        )}
+                    </div>
                 </blockquote>
             )
         }
 
         if (block.type === 'pieces') {
+            const pictures = block.items.filter((piece) => piece.picture)
+            const links = block.items.filter((piece) => !piece.picture)
             return (
                 <aside class="chronicle__pieces" aria-label={block.label}>
-                    <p class="chronicle__pieces-label">{block.label}</p>
-                    <ul class="chronicle__pieces-list">
-                        {block.items.map((piece) => (
-                            <li class="chronicle__piece">
-                                <RatChroniclePieceLink piece={piece} class="chronicle__piece-link">
-                                    {piece.kind && <span class="chronicle__piece-kind">{piece.kind}</span>}
-                                    <span class="chronicle__piece-title">{piece.title}</span>
-                                </RatChroniclePieceLink>
-                            </li>
-                        ))}
-                    </ul>
+                    <h3 class="chronicle__pieces-label">{block.label}</h3>
+                    {pictures.length > 0 && (
+                        <XFadeScroll class="chronicle__pieces-scroller" fade_size="var(--page-gutter)" below="891px">
+                            <ul class="chronicle__pictures">
+                                {pictures.map((piece) => (
+                                    <li>
+                                        <RatChroniclePieceLink piece={piece} data-tippy-content={piece.title}>
+                                            <img
+                                                class:list={['chronicle__picture', { 'chronicle__picture--wide': piece.wide }]}
+                                                src={piece.picture}
+                                                alt={piece.title}
+                                                loading="lazy"
+                                                decoding="async"
+                                            />
+                                        </RatChroniclePieceLink>
+                                    </li>
+                                ))}
+                            </ul>
+                        </XFadeScroll>
+                    )}
+                    {links.length > 0 && (
+                        <ul class="chronicle__links">
+                            {links.map((piece) => <li><RatChroniclePieceLink piece={piece} /></li>)}
+                        </ul>
+                    )}
                 </aside>
             )
         }
@@ -89,130 +104,95 @@ const first_paragraph_index = drop_cap
 
 <style lang="scss">
     .chronicle__paragraph {
-        margin: 0 0 1.35em;
+        margin: 0 0 1.25em;
+        color: var(--neutral-200);
         font-size: var(--step-0);
-        line-height: 1.75;
-        color: var(--foreground);
+        line-height: 1.6;
         text-wrap: pretty;
     }
 
-    @media (min-width: 56rem) {
-        .chronicle__paragraph {
-            font-size: var(--step-1);
-            line-height: 1.7;
-        }
+    .chronicle__illustration {
+        margin: 0 0 var(--space-m);
 
-        .chronicle__beat {
-            font-size: var(--step-1);
+        img {
+            display: block;
+            inline-size: 100%;
+            block-size: auto;
         }
-    }
-
-    .chronicle__paragraph--drop-cap::first-letter {
-        float: left;
-        margin: 0.08em 0.12em 0 0;
-        font-family: var(--heading-font);
-        font-size: 3.4em;
-        line-height: 0.82;
-        color: var(--highlight);
-        text-transform: uppercase;
     }
 
     .chronicle__beat {
-        margin: 0.25em 0 1.1em;
-        padding-inline-start: var(--space-l);
-        border-inline-start: 1px solid color-mix(in srgb, var(--fleet-yellow) var(--tint-medium), transparent);
+        margin: 0 0 var(--space-xs);
+        color: var(--neutral-200);
         font-family: var(--chronicle-font);
         font-size: var(--step-0);
         font-style: italic;
         line-height: 1.5;
-        color: color-mix(in srgb, var(--foreground) 88%, white);
+
+        & + .chronicle__paragraph {
+            margin-block-start: var(--space-s);
+        }
     }
 
     .chronicle__quote {
-        margin: var(--space-l) 0 var(--space-xl);
-        padding: var(--space-m) var(--space-l);
-        border-inline-start: 2px solid var(--fleet-red);
-        background: color-mix(in srgb, var(--component-background) var(--tint-heavy), transparent);
+        display: flex;
+        gap: var(--space-s);
+        margin: var(--space-m) 0;
+        padding: 0;
+        border: 0;
 
-        p {
-            margin: 0;
-            font-family: var(--chronicle-font);
-            font-size: var(--step-1);
-            font-style: italic;
-            line-height: 1.55;
-            color: var(--highlight);
+        > :global(picture),
+        > :global(span) {
+            flex: 0 0 auto;
+        }
+
+        :global(:is(picture, img)) {
+            inline-size: 6rem;
+            block-size: 6rem;
         }
     }
 
-    .chronicle__quote-attribution {
+    .chronicle__quote-text {
+        margin: 0;
+        color: var(--foreground);
+        font-family: var(--chronicle-font);
+        font-size: var(--step-1);
+        font-style: italic;
+        line-height: 1.4;
+    }
+
+    .chronicle__quote-by {
         display: flex;
-        align-items: center;
-        gap: var(--space-m);
-        margin-top: var(--space-m);
-        font-style: normal;
-    }
+        flex-wrap: wrap;
+        gap: 0 var(--space-2xs);
+        margin-block-start: var(--space-2xs);
+        color: var(--neutral-300);
+        font-size: var(--step--1);
 
-    .chronicle__quote-attribution :global(picture) {
-        flex-shrink: 0;
-    }
-
-    .chronicle__quote-attribution :global(img) {
-        border: 1px solid color-mix(in srgb, var(--fleet-yellow) var(--tint-medium), transparent);
-    }
-
-    .chronicle__quote-attribution-text {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
+        :global(a) {
+            color: inherit;
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
     }
 
     .chronicle__quote-author {
-        font-family: var(--heading-font);
-        font-size: var(--step-0);
-        font-style: normal;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
         color: var(--highlight);
+        font-style: normal;
     }
 
-    .chronicle__quote-attribution-detail,
-    .chronicle__quote-attribution :global(.chronicle__quote-source) {
-        font-size: var(--step--1);
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        color: var(--text-color-secondary, var(--faded));
-    }
-
-    // A quote whose source can be opened: the attribution is the link.
-    .chronicle__quote-attribution :global(a.chronicle__quote-source) {
-        text-decoration: underline;
-        text-decoration-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-medium), transparent);
-        text-underline-offset: 0.2em;
-
-        @media (hover: hover) {
-            &:hover {
-                color: var(--highlight);
-            }
-        }
-    }
-
-    // A row of things the passage draws on: papers, comics, videos, battle reports.
     .chronicle__pieces {
-        margin: var(--space-l) 0 var(--space-xl);
-        padding-block: var(--space-m);
-        border-block: 1px solid color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+        margin-block-start: var(--space-l);
     }
 
     .chronicle__pieces-label {
-        margin: 0 0 var(--space-s);
-        font-family: var(--heading-font);
-        font-size: var(--step--1);
-        letter-spacing: 0.14em;
+        margin: 0 0 var(--space-2xs);
+        color: var(--highlight);
+        font-size: var(--step-0);
         text-transform: uppercase;
-        color: var(--fleet-red);
     }
 
-    .chronicle__pieces-list {
+    .chronicle__pictures {
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-xs);
@@ -221,36 +201,51 @@ const first_paragraph_index = drop_cap
         list-style: none;
     }
 
-    .chronicle__piece :global(.chronicle__piece-link) {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        max-width: 22rem;
-        padding: var(--space-xs) var(--space-s);
-        border: 1px solid color-mix(in srgb, var(--border-color) var(--tint-heavy), transparent);
-        background: color-mix(in srgb, var(--component-background) var(--tint-strong), transparent);
-        color: inherit;
-        text-decoration: none;
-        transition: border-color var(--fast-transition);
-    }
+    .chronicle__picture {
+        display: block;
+        block-size: 11.5rem;
+        inline-size: auto;
+        aspect-ratio: 5 / 7;
+        object-fit: cover;
+        object-position: top;
+        transition: filter var(--fast-transition);
 
-    @media (hover: hover) {
-        .chronicle__piece :global(a.chronicle__piece-link:hover) {
-            border-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
+        @media (hover: hover) {
+            &:hover {
+                filter: brightness(1.12);
+            }
         }
     }
 
-    .chronicle__piece-kind {
-        font-size: var(--step--2);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--text-color-secondary, var(--faded));
+    .chronicle__picture--wide {
+        aspect-ratio: 16 / 9;
     }
 
-    .chronicle__piece-title {
-        font-family: var(--chronicle-font);
+    .chronicle__links {
+        margin: var(--space-xs) 0 0;
+        padding: 0;
         font-size: var(--step--1);
-        line-height: 1.3;
-        color: var(--highlight);
+        list-style: none;
+    }
+
+    @media (max-width: 890px) {
+        .chronicle__quote :global(:is(picture, img)) {
+            inline-size: 4rem;
+            block-size: 4rem;
+        }
+
+        /* One row that slides sideways, to the screen's edge. */
+        :global(.rat-chronicle--paged .chronicle__pieces-scroller) {
+            margin-inline: calc(-1 * var(--page-gutter));
+        }
+
+        :global(.rat-chronicle--paged) .chronicle__pictures {
+            padding-inline: var(--page-gutter);
+        }
+
+        .chronicle__pictures {
+            flex-wrap: nowrap;
+            inline-size: max-content;
+        }
     }
 </style>

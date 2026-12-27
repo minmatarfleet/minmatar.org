@@ -36,8 +36,8 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
         }}
         wide={true}
     >
-        <Flexblock gap="var(--space-xl)">
-            <LearningHeader active="mentors" />
+        <Flexblock gap="var(--space-m)">
+            <LearningHeader active="settings" />
             <LazyPartial url={partial_url} swap="outerHTML">
                 <p class="[ mentors-loading ]">{t('loading')}</p>
             </LazyPartial>

@@ -4,14 +4,17 @@
  * the Rat Bible (the list the Discord bot quotes from), so the two never drift.
  */
 import { describe, expect, test } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+    chronicle_cover,
+    chronicle_dates,
     ratChronicleChapters,
     rat_chronicle_eras,
     legacy_chronicle_chapter_ids,
     resolve_chronicle_chapter_id,
     get_chronicle_eras_with_chapters,
+    split_chronicle_description,
 } from '@/data/rat-chronicle'
 import type { ChronicleBlock } from '@/data/rat-chronicle'
 
@@ -54,10 +57,38 @@ describe('the Rat Chronicle', () => {
         expect(get_chronicle_eras_with_chapters().flatMap((group) => group.chapters)).toEqual(ratChronicleChapters)
     })
 
-    test('every era with chapters has an intro', () => {
+    const in_public = (path: string) => existsSync(join(process.cwd(), 'public', path))
+
+    test('every era has its line and a sky of ours', () => {
         for (const { era } of get_chronicle_eras_with_chapters()) {
-            expect(era.intro.length, `${era.name} needs an intro`).toBeGreaterThan(0)
+            expect(era.line.length, `${era.name} needs its line`).toBeGreaterThan(0)
+            expect(in_public(era.sky), era.sky).toBe(true)
         }
+    })
+
+    test('every chapter has a cover, and every picture is our own copy', () => {
+        for (const chapter of ratChronicleChapters) {
+            expect(in_public(chronicle_cover(chapter)), `${chapter.title} needs a cover`).toBe(true)
+            for (const block of blocks_of(chapter)) {
+                if (block.type !== 'pieces') continue
+                for (const piece of block.items) if (piece.picture) expect(in_public(piece.picture), piece.title).toBe(true)
+            }
+        }
+    })
+
+    test('the dates read as words, with both years when a chapter crosses into the next', () => {
+        const dates = Object.fromEntries(ratChronicleChapters.map((chapter) => [chapter.id, chronicle_dates(chapter)]))
+        expect(dates['the-waifu-wars']).toBe('June to August YC127')
+        expect(dates.dronelands).toBe('November YC127 to July YC128')
+    })
+
+    test('a pilot has one line, then a sentence of their own', () => {
+        expect(split_chronicle_description('The one holding the fleet — led the **Watermelon** defense.')).toEqual({
+            line: 'The one holding the fleet', more: 'Led the **Watermelon** defense.',
+        })
+        expect(split_chronicle_description('Tenured — **Sedition** pilot').more).toBe('**Sedition** pilot')
+        expect(split_chronicle_description('Nothing promised legend. He took it.')).toEqual({ line: 'Nothing promised legend.', more: 'He took it.' })
+        expect(split_chronicle_description('Just this')).toEqual({ line: 'Just this', more: '' })
     })
 
     test('addresses from before the regrouping lead to a current chapter', () => {

@@ -11,7 +11,7 @@ const { user } = get_request_user(Astro)
 if (!user)
     return login_redirect(Astro)
 
-// Classes are set up in Settings by learning managers.
+// Classes are set up in Admin by learning managers.
 if (!can(await get_gates(Astro), 'learning.manage'))
     return HTTP_403_Forbidden()
 
@@ -41,7 +41,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
         }}
         wide={true}
     >
-        <Flexblock gap="var(--space-xl)">
+        <Flexblock gap="var(--space-m)">
             <LearningHeader active="mentors" />
             <LazyPartial url={partial_url} swap="outerHTML">
                 <p class="[ mentors-loading ]">{t('loading')}</p>

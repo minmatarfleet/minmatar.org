@@ -58,6 +58,13 @@ class FindSettingsTestCase(ManageApiTestCase):
             row,
         )
 
+    def test_buyback_stations_are_found_by_place(self):
+        settings = EveBuybackSettings.load()
+        settings.extra_locations.set([self.place(1, "Rens")])
+        [row] = self.find("rens")
+        self.assertEqual("Further stations", row["label"])
+        self.assertEqual("Rens IV - Trade Hub", row["value"])
+
     def test_a_place_finds_its_routes_and_what_mentions_it(self):
         jita, rens = self.place(1, "Jita"), self.place(2, "Rens")
         hek = self.place(3, "Hek")
@@ -137,7 +144,7 @@ class FindSettingsTestCase(ManageApiTestCase):
         for query, label in (
             ("83%25", "In demand, share of Jita buy"),
             ("437", "Jita → Rens"),
-            ("buyback amamake", "Contracts go to"),
+            ("buyback amamake", "Main station"),
         ):
             with self.subTest(query):
                 self.assertEqual(

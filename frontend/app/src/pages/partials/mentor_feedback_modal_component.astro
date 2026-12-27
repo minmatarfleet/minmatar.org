@@ -13,15 +13,15 @@ if (!user)
 import type { MentorRequest } from '@dtypes/api.minmatar.org'
 import { get_mentoring, get_mentors_home } from '@helpers/api.minmatar.org/mentors'
 import { get_player_icon } from '@helpers/eve_image'
-import { MENTORS_HOME_PARTIAL, MENTORS_MENTEES_PARTIAL, MENTOR_FEEDBACK_MODAL, mentors_url } from '@helpers/mentors'
+import { MENTORS_HOME_PARTIAL, MENTOR_FEEDBACK_MODAL, mentors_url } from '@helpers/mentors'
 
 /**
- * After a class: the pilot rates it (`on=home`) or the mentor closes it
- * (`on=mentees`). Both answers go to learning managers, never to the other
+ * After a class: the pilot rates it (`side=pilot`) or the mentor closes it
+ * (`side=mentor`). Both answers go to learning managers, never to the other
  * person.
  */
 const request_id = parseInt(Astro.url.searchParams.get('request_id') ?? '0') || 0
-const as_mentor = Astro.url.searchParams.get('on') === 'mentees'
+const as_mentor = Astro.url.searchParams.get('side') === 'mentor'
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
 if (!request_id)
@@ -50,7 +50,7 @@ const answers = as_mentor
 const name = other?.name ?? ''
 const title = (as_mentor ? t('mentors.feedback.mentor_title') : t('mentors.feedback.pilot_title')).replace('{name}', name)
 const privacy = (as_mentor ? t('mentors.feedback.mentor_private') : t('mentors.feedback.pilot_private')).replaceAll('{name}', name)
-const post_url = translatePath(mentors_url(as_mentor ? MENTORS_MENTEES_PARTIAL : MENTORS_HOME_PARTIAL, { mode: 'feedback', request_id }))
+const post_url = translatePath(mentors_url(MENTORS_HOME_PARTIAL, { mode: 'feedback', request_id }))
 
 import Button from '@components/blocks/Button.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -65,7 +65,7 @@ import MentorModalStyles from '@components/blocks/mentors/MentorModalStyles.astr
 {fetch_error || !request || !other ?
     <ErrorRefetch
         args={{
-            partial: translatePath(mentors_url(MENTOR_FEEDBACK_MODAL, { request_id, on: as_mentor ? 'mentees' : 'home' })),
+            partial: translatePath(mentors_url(MENTOR_FEEDBACK_MODAL, { request_id, side: as_mentor ? 'mentor' : 'pilot' })),
             error: fetch_error || new Error(''),
             delay,
             target: '#modal-description',
@@ -75,7 +75,7 @@ import MentorModalStyles from '@components/blocks/mentors/MentorModalStyles.astr
     <form
         class="[ mentor-modal ]"
         hx-post={post_url}
-        hx-target={as_mentor ? '#mentors-mentees' : '#mentors-home'}
+        hx-target="#mentors-home"
         hx-swap="outerHTML"
         hx-on--after-request="if (event.detail.successful) close_modal()"
     >

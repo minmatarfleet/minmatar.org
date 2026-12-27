@@ -509,6 +509,23 @@ class MentorApiTestCase(TestCase):
         self.assertEqual("", person["discord_handle"])
         self.assertEqual(0, person["user_id"])
 
+    def test_a_mentor_without_community_access_still_answers_requests(
+        self, *_
+    ):
+        former = _user("former", 90000010, 40, member=False)
+        profile = _mentor(former)
+        MentorRequest.objects.create(
+            pilot=self.pilot, mentor=profile, mentor_class=self.mc
+        )
+        headers = auth_headers(former)
+        body = self.client.get(BASE, **headers).json()
+        self.assertTrue(body["is_mentor"])
+        self.assertEqual(1, body["open_asks"])
+        self.assertFalse(body["can_request"])
+        self.assertIsNone(body["mentors"][0]["person"]["discord_id"])
+        asking = self.client.get(f"{BASE}/mentoring", **headers).json()
+        self.assertEqual(1, len(asking["asks"]))
+
     def test_guests_read_a_published_class(self, *_):
         response = self.client.get(f"{BASE}/classes/multi-boxing")
         self.assertEqual(200, response.status_code)

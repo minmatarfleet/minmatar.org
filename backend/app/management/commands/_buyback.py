@@ -26,6 +26,7 @@ from eveonline.models import (
 )
 
 AMO = 1035000000817
+GUKARLA = 1_035_000_000_818
 SELLERS = {
     99381701: "Sten Orlo",
     99381702: "Mira Tash",
@@ -109,6 +110,18 @@ def seed_buyback(coordinator: User, buyer: User, buyer_character_id: int):
         is_structure=True,
     )
     settings.save()
+    settings.extra_locations.set(
+        [
+            EveLocation.objects.create(
+                location_id=GUKARLA,
+                location_name="Gukarla - E2E Freeport of the Republic Fleet",
+                short_name="Gukarla",
+                solar_system_id=30002514,
+                solar_system_name="Gukarla",
+                is_structure=True,
+            )
+        ]
+    )
     settings.coordinators.add(coordinator)
 
     corporation, _ = EveCorporation.objects.get_or_create(

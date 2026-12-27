@@ -45,9 +45,8 @@ const BODIES: Record<ViewerSource, AstroComponentFactory> = {
     story: RatChronicle,
 }
 
-// RatChronicle predates the snake_case props; the reports' phone tabs keep out of the address here.
+// The reports' phone tabs keep out of the address here.
 function body_props(source: ViewerSource, props: Record<string, any>): Record<string, any> {
-    if (source === 'story') return { activeChapterId: props.chapter_id }
     return source === 'warzone' || source === 'market' ? { ...props, in_viewer: true } : props
 }
 
