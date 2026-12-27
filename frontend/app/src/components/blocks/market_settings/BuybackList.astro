@@ -1,0 +1,160 @@
+---
+/**
+ * The open body of Admin › Buyback's Stations and Coordinators: what it
+ * means, one row for each with its buttons, and a picker that adds one.
+ * Every button and pick saves right away and swaps this body.
+ */
+import type { ManageEntityKind } from '@helpers/api.minmatar.org/manage'
+
+interface Action {
+    label:  string;
+    /** What a screen reader hears: the button with the row's name. */
+    name:   string;
+    vals:   Record<string, string | number>;
+}
+
+interface Row {
+    name:           string;
+    character_id?:  number | null;
+    tag?:           string;
+    actions:        Action[];
+}
+
+interface Props {
+    /** The section's id: "bb-stations". */
+    id:         string;
+    url:        string;
+    hint:       string;
+    rows:       Row[];
+    /** What the list says with nobody and nothing in it. */
+    empty:      string;
+    picker:     { kind: ManageEntityKind, name: string, label: string, placeholder: string };
+    summary:    string;
+    portraits?: boolean;
+    saved?:     boolean;
+    error?:     string;
+}
+
+const {
+    id,
+    url,
+    hint,
+    rows,
+    empty,
+    picker,
+    summary,
+    portraits = false,
+    saved = false,
+    error,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_player_icon } from '@helpers/eve_image'
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Tag from '@components/blocks/Tag.astro'
+import EntityPicker from '@components/blocks/manage/EntityPicker.astro'
+import SectionSummary from '@components/blocks/manage/SectionSummary.astro'
+
+// EVE's default portrait, for a pilot with no main character.
+const NO_PILOT = 1
+const body_id = `${id}-body`
+const swap = { 'hx-post': url, 'hx-target': `#${body_id}`, 'hx-swap': 'outerHTML' }
+const answered = saved || Boolean(error)
+---
+
+<div id={body_id} class="[ manage-section__body buyback-list ]">
+    {/* The pressed button is gone after a save, so the keyboard starts again here. */}
+    <p class="[ buyback-list__hint ]" tabindex={answered ? '-1' : undefined} autofocus={answered}>{hint}</p>
+    {rows.length === 0
+        ? <EmptyState title={empty} />
+        : (
+            <ul class="[ buyback-list__rows ]" role="list">
+                {rows.map((row) => (
+                    <li class="[ buyback-list__row ]">
+                        {portraits && <img src={get_player_icon(row.character_id ?? NO_PILOT, 64)} alt="" width="36" height="36" loading="lazy" />}
+                        <span class="[ buyback-list__name ]">{row.name}</span>
+                        {row.tag && <Tag text={row.tag} variant="outline" color="highlight" />}
+                        {row.actions.length > 0 &&
+                            <span class:list={['[ buyback-list__actions ]', { 'is-many': row.actions.length > 1 }]}>
+                                {row.actions.map((action) => (
+                                    <Button type="button" size="sm" aria-label={action.name} hx-vals={JSON.stringify(action.vals)} {...swap}>{action.label}</Button>
+                                ))}
+                            </span>
+                        }
+                    </li>
+                ))}
+            </ul>
+        )
+    }
+    <form hx-trigger={`change[target.name=='${picker.name}']`} {...swap}>
+        <EntityPicker id={`${id}-add`} {...picker} />
+    </form>
+    {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
+    {saved && <p class="[ manage-saved ]" role="status">{t('manage.kit.saved')}</p>}
+    {answered && <SectionSummary section_id={id} text={summary} />}
+</div>
+
+<style lang="scss">
+    .buyback-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .buyback-list__hint {
+        max-width: none;
+        font-size: var(--step--1);
+
+        &:focus {
+            outline: none;
+        }
+    }
+
+    .buyback-list__rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .buyback-list__row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-xs);
+        min-height: 3.5rem;
+        padding-block: var(--space-2xs);
+        border-block-start: 1px solid var(--border-color);
+
+        img {
+            flex: none;
+        }
+    }
+
+    .buyback-list__name {
+        flex: 1 1 auto;
+        min-width: 0;
+        color: var(--highlight);
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .buyback-list__actions {
+        display: flex;
+        flex: none;
+        gap: var(--space-2xs);
+    }
+
+    @media (max-width: 48rem) {
+        // Two buttons go under a station's long name.
+        .buyback-list__row:has(.is-many) {
+            flex-wrap: wrap;
+
+            .buyback-list__name {
+                flex-basis: 100%;
+            }
+        }
+    }
+</style>

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.errors import ErrorResponse
 from buyback.models import BuybackAcceptedItem, EveBuybackSettings
+from eveonline.helpers.characters.identity import primary_refs_for_users
 from eveonline.models import EveLocation
 from groups.helpers.feature_access import can_use_feature
 
@@ -43,10 +44,27 @@ class ManageItem(BaseModel):
     pays_rate: Optional[float] = None
 
 
+class ManageStation(BaseModel):
+    """Where contracts are accepted. The main one comes first."""
+
+    location_id: int
+    name: str
+    short_name: str
+    main: bool
+
+
+class ManageCoordinator(BaseModel):
+    user_id: int
+    character_id: Optional[int] = None
+    name: str
+
+
 class ManageSettings(BaseModel):
     active: bool
     location_id: Optional[int]
     location_name: Optional[str] = None
+    stations: list[ManageStation] = []
+    coordinators: list[ManageCoordinator] = []
     ore_refine: float
     demand_jita_buy: float
     surplus_jita_buy: float
@@ -59,6 +77,12 @@ class SettingsPatchRequest(BaseModel):
     active: Optional[bool] = None
     location_id: Optional[int] = None
     clear_location: bool = False
+    # Further stations. The first one ever added becomes the main one.
+    add_location_id: Optional[int] = None
+    remove_location_id: Optional[int] = None
+    # A character of the pilot to add; the user to remove.
+    add_coordinator_character_id: Optional[int] = None
+    remove_coordinator_user_id: Optional[int] = None
     ore_refine: Optional[float] = Field(default=None, ge=0, le=1)
     demand_jita_buy: Optional[float] = Field(default=None, ge=0, le=1)
     surplus_jita_buy: Optional[float] = Field(default=None, ge=0, le=1)
@@ -128,6 +152,20 @@ def item_schema(item: BuybackAcceptedItem, settings=None) -> ManageItem:
     )
 
 
+def coordinator_rows(settings) -> list[ManageCoordinator]:
+    users = dict(settings.coordinators.values_list("pk", "username"))
+    mains = primary_refs_for_users(users)
+    rows = [
+        ManageCoordinator(
+            user_id=pk,
+            character_id=mains[pk][0] if pk in mains else None,
+            name=mains[pk][1] if pk in mains else username,
+        )
+        for pk, username in users.items()
+    ]
+    return sorted(rows, key=lambda row: row.name.lower())
+
+
 def settings_schema() -> ManageSettings:
     settings = EveBuybackSettings.load()
     items = BuybackAcceptedItem.objects.select_related("eve_type").order_by(
@@ -139,6 +177,16 @@ def settings_schema() -> ManageSettings:
         location_name=(
             settings.location.location_name if settings.location else None
         ),
+        stations=[
+            ManageStation(
+                location_id=loc.location_id,
+                name=loc.location_name,
+                short_name=loc.short_name or loc.location_name,
+                main=loc.location_id == settings.location_id,
+            )
+            for loc in settings.accepted_locations()
+        ],
+        coordinators=coordinator_rows(settings),
         ore_refine=settings.ore_refine,
         demand_jita_buy=settings.demand_jita_buy,
         surplus_jita_buy=settings.surplus_jita_buy,

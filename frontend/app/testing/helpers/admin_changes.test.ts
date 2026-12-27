@@ -23,6 +23,8 @@ test.each([
     ['nothing set', field(null, 5), 'none → 5'],
     ['an emptied list', field(['Rens', 'Hek'], []), 'Rens, Hek → none'],
     ['ids use their name', field(4, 9, ['Rens', 'Hek']), 'Rens → Hek'],
+    ['a list of names is shown however long it is', field([1], [1, 2], ['Auner VIII - Moon 10 - Factory', 'Auner VIII - Moon 10 - Factory, Gukarla - Hydra Freeport']), 'Auner VIII - Moon 10 - Factory → Auner VIII - Moon 10 - Factory, Gukarla - Hydra Freeport'],
+    ['the last name taken off a list', field([1], [], ['Tovi Karsk', '']), 'Tovi Karsk → none'],
     ['long text only says it changed', field('a', 'b'.repeat(200)), 'New text'],
     ['two values that read the same are not shown as a change', field('0.80', '0.8'), 'New text'],
 ])('%s', (_, row, expected) => {

@@ -196,6 +196,35 @@ class ChangesTestCase(ManageApiTestCase):
         self.assertEqual(200, self.undo(row["id"]).status_code)
         self.assertEqual(0.77, EveBuybackSettings.load().demand_jita_buy)
 
+    def test_undo_of_buyback_stations_and_coordinators(self):
+        settings = EveBuybackSettings.load()
+        settings.extra_locations.clear()
+        settings.coordinators.clear()
+        places = [
+            EveLocation.objects.create(
+                location_id=number,
+                location_name=f"Station {number}",
+                solar_system_id=number,
+                solar_system_name="Somewhere",
+            )
+            for number in (71, 72)
+        ]
+        settings.location = places[0]
+        settings.save()
+        settings.extra_locations.add(places[1])
+        settings.coordinators.add(self.user)
+        self.patch("/buyback/manage/settings", {"location_id": 72})
+        self.patch(
+            "/buyback/manage/settings",
+            {"remove_coordinator_user_id": self.user.pk},
+        )
+        removed_row, swapped = self.changes()
+        self.assertEqual(200, self.undo(removed_row["id"]).status_code)
+        self.assertEqual(200, self.undo(swapped["id"]).status_code)
+        settings = EveBuybackSettings.load()
+        self.assertEqual([self.user], list(settings.coordinators.all()))
+        self.assertEqual(places, settings.accepted_locations())
+
     def test_undo_of_a_removed_row_brings_it_back(self):
         ship = self.ship()
         item = BuybackAcceptedItem.objects.create(
