@@ -125,6 +125,7 @@ class TimerboardApiTestCase(TestCase):
         self.assertEqual(
             rows[0]["repair_ends"] - rows[0]["at"], timedelta(minutes=30)
         )
+        self.assertTrue(rows[0]["repair_known"])
         self.assertEqual(
             [row["name"] for row in next_timers(self.campaign)],
             ["Big Box", "Later Box"],

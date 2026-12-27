@@ -2,9 +2,10 @@
 /**
  * The structure timers manage screen's htmx partial (/intel/timers/manage/).
  *
- * part=list   GET: the Timers tab list (?view=upcoming|past, q, page)
+ * part=list   GET: the Timers tab list (?view=upcoming|past|duplicates, q, page)
  * part=row    GET: a timer's open-row form (?id=)
  *             POST action=update: correct it; answers with the row, open
+ *             POST action=verify: mark it checked; answers with the row, open
  *             POST action=delete: delete it; answers with the row, dimmed
  * part=pings  GET: the Pings tab (?view=all|failed)
  *
@@ -26,9 +27,9 @@ if (!can(gates, 'structures.timers.correct')) return HTTP_403_Forbidden()
 
 import type { StructurePing, StructureTimer } from '@dtypes/api.minmatar.org'
 import type { StructureTimerCorrection } from '@helpers/api.minmatar.org/structures'
-import { delete_structure_timer, get_structure_pings, get_structure_timers, update_structure_timer } from '@helpers/api.minmatar.org/structures'
+import { delete_structure_timer, get_structure_pings, get_structure_timers, update_structure_timer, verify_structure_timer } from '@helpers/api.minmatar.org/structures'
 import type { TimerView } from '@helpers/manage_intel'
-import { parse_iso } from '@helpers/manage_intel'
+import { parse_iso, TIMER_VIEWS } from '@helpers/manage_intel'
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import StructurePingsPanel from '@components/blocks/StructurePingsPanel.astro'
@@ -100,6 +101,13 @@ if (is_post) {
             }
             row_timer = await update_structure_timer(auth_token, timer_id, changes) ?? row_timer
             saved = true
+        } else if (action === 'verify') {
+            if (!can(gates, 'structures.timers.verify')) return HTTP_403_Forbidden()
+            // The owner goes back as it is: verifying changes nothing else.
+            row_timer = await verify_structure_timer(auth_token, timer_id, {
+                corporation_name: row_timer.corporation_name ?? '',
+                alliance_name: row_timer.alliance_name,
+            }) ?? row_timer
         } else if (action === 'delete') {
             if (!(await delete_structure_timer(auth_token, timer_id, text('reason'))))
                 return new Response(t('manage.timers.not_found'), { status: 404 })
@@ -114,7 +122,7 @@ if (is_post) {
     }
 }
 
-const view: TimerView = params.get('view') === 'past' ? 'past' : 'upcoming'
+const view: TimerView = TIMER_VIEWS.find((name) => name === params.get('view')) ?? 'upcoming'
 const pings_view = params.get('view') === 'failed' ? 'failed' : 'all'
 const query = params.get('q') ?? ''
 const page = parseInt(params.get('page') ?? '1') || 1

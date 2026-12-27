@@ -17,7 +17,7 @@ test("an alliance pilot's Already reported links to the timer on the board", asy
     props: { step: "owner", state: STATE, already_reported: { id: 77 } },
   });
   expect(html).toContain("Already reported.");
-  expect(html).toContain('href="/intel/timers/active/#structure-timer-77"');
+  expect(html).toContain('href="/universe/#timer-77"');
 });
 
 test("Already reported without a visible timer shows no link", async () => {

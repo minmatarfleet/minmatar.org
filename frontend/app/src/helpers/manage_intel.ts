@@ -54,18 +54,27 @@ export function countdown_parts(iso: string | null | undefined, now: Date = new 
     }
 }
 
-export type TimerView = 'upcoming' | 'past'
+export type TimerView = 'upcoming' | 'past' | 'duplicates'
 
-export const TIMER_VIEWS: TimerView[] = ['upcoming', 'past']
+export const TIMER_VIEWS: TimerView[] = ['upcoming', 'past', 'duplicates']
 
 const WEEK_MS = 7 * 24 * 3_600_000
 
-/** Does the timer belong in a view: upcoming, or due in the past 7 days. */
-export function timer_in_view(timer: StructureTimer, view: TimerView, now: Date = new Date()): boolean {
+/** Does the timer belong in a view: upcoming (until its structure repairs), or due in the past 7 days. */
+export function timer_in_view(timer: StructureTimer, view: 'upcoming' | 'past', now: Date = new Date()): boolean {
     const when = parse_iso(timer.timer)?.getTime()
     if (when === undefined) return false
-    if (view === 'upcoming') return when >= now.getTime()
-    return when < now.getTime() && when >= now.getTime() - WEEK_MS
+    const upcoming = when >= now.getTime() || (parse_iso(timer.repair_ends)?.getTime() ?? when) > now.getTime()
+    if (view === 'upcoming') return upcoming
+    return !upcoming && when >= now.getTime() - WEEK_MS
+}
+
+/** Timers reported more than once: the same system, to the second. */
+export function duplicate_timers(timers: StructureTimer[]): StructureTimer[] {
+    const key = (timer: StructureTimer) => `${timer.system_name.toLowerCase()} ${parse_iso(timer.timer)?.getTime()}`
+    const seen = new Map<string, number>()
+    timers.forEach((timer) => seen.set(key(timer), (seen.get(key(timer)) ?? 0) + 1))
+    return timers.filter((timer) => (seen.get(key(timer)) ?? 0) > 1)
 }
 
 /** Search across system, structure name and owner (corporation or alliance). */
@@ -76,10 +85,10 @@ export function timer_matches(timer: StructureTimer, query: string): boolean {
         .some((value) => (value ?? '').toLowerCase().includes(needle))
 }
 
-/** Upcoming soonest first; the past week most recent first. */
+/** Soonest first; the past week most recent first. */
 export function sort_timers(timers: StructureTimer[], view: TimerView): StructureTimer[] {
     const time = (timer: StructureTimer) => parse_iso(timer.timer)?.getTime() ?? 0
-    return [...timers].sort((a, b) => view === 'upcoming' ? time(a) - time(b) : time(b) - time(a))
+    return [...timers].sort((a, b) => view === 'past' ? time(b) - time(a) : time(a) - time(b))
 }
 
 /** The owner shown in the list: the alliance when known, else the corporation. */
