@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, test } from 'vitest'
-import { find_dialog_title, keyboard_height, sync_dialog_title } from '@helpers/drawer'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { find_dialog_title, keyboard_height, start_drawers, sync_dialog_title, watch_dialog } from '@helpers/drawer'
 
 /** A Dialog as Dialog.astro draws it, around `content`. */
 const dialog = (content:string, dialog_title = '') => {
@@ -14,7 +14,11 @@ const dialog = (content:string, dialog_title = '') => {
 const bar_title = () => document.querySelector('.dialog-bar__title')?.textContent
 const hidden = () => [...document.querySelectorAll('[data-in-dialog-bar]')]
 
-afterEach(() => { document.body.innerHTML = '' })
+afterEach(() => {
+    document.body.innerHTML = ''
+    vi.unstubAllGlobals()
+    delete window.watch_dialog
+})
 
 describe('the drawer title', () => {
     test('is the first heading, which leaves the content', () => {
@@ -77,5 +81,57 @@ describe('keyboard_height', () => {
         expect(keyboard_height(844, { height: 844, offsetTop: 0, scale: 1 })).toBe(0)
         expect(keyboard_height(844, { height: 860, offsetTop: 0, scale: 1 })).toBe(0)
         expect(keyboard_height(844, { height: 422, offsetTop: 0, scale: 2 })).toBe(0)
+    })
+})
+
+/** Lets a MutationObserver report. */
+const observed = () => new Promise((resolve) => setTimeout(resolve, 5))
+const screen_is = (phone:boolean) => vi.stubGlobal('matchMedia', () => ({ matches: phone }))
+
+describe('watch_dialog', () => {
+    beforeEach(() => screen_is(true))
+
+    test('follows content that arrives while the dialog is open, and stops when it closes', async () => {
+        const box = dialog('<p>Loading</p>')
+        const content = box.querySelector('.wrapper') as HTMLElement
+        box.classList.remove('open')
+        watch_dialog(box.querySelector('.dialog-bar') as Element)
+        expect(bar_title()).toBe('')
+
+        box.classList.add('open')
+        await observed()
+        content.innerHTML = '<h3>What to bring</h3><p>Rifter</p>'
+        await observed()
+        expect(bar_title()).toBe('What to bring')
+
+        box.classList.remove('open')
+        await observed()
+        content.innerHTML = '<h3>Form-up</h3>'
+        await observed()
+        expect(bar_title()).toBe('What to bring')
+    })
+
+    test('leaves the heading alone on desktop', async () => {
+        screen_is(false)
+        watch_dialog(dialog('<h3>Copy this fleet</h3>').querySelector('.dialog-bar') as Element)
+        await observed()
+        expect(bar_title()).toBe('')
+        expect(hidden()).toEqual([])
+    })
+})
+
+describe('start_drawers', () => {
+    test('picks up dialogs already on the page, and moves drawers above the keyboard', () => {
+        screen_is(true)
+        const visible = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 })
+        vi.stubGlobal('visualViewport', visible)
+        dialog('<h3>Add a timer</h3><p>Paste</p>')
+        start_drawers()
+        expect(bar_title()).toBe('Add a timer')
+        expect(window.watch_dialog).toBe(watch_dialog)
+
+        visible.height -= 300
+        visible.dispatchEvent(new Event('resize'))
+        expect(document.documentElement.style.getPropertyValue('--keyboard-height')).toBe('300px')
     })
 })
