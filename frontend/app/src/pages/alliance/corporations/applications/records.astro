@@ -48,7 +48,6 @@ import { applications_tabs } from '@helpers/page_tabs';
 import Flexblock from '@components/compositions/Flexblock.astro';
 
 import CorporationApplicationsList from '@components/blocks/CorporationApplicationsList.astro';
-import TextBox from '@components/layout/TextBox.astro';
 import Input from '@components/blocks/Input.astro';
 import Select from '@components/blocks/Select.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
@@ -67,7 +66,8 @@ const page_title = t('corporations.applications.records.page_title')
 >
     <PageLayout
         layout="list"
-        title={page_title}
+        title={t('applications')}
+        bar_title={page_title}
         tabs={applications_tabs(t, translatePath)}
         tabs_label={t('page_tabs.applications_label')}
         cover={{
@@ -142,10 +142,6 @@ const page_title = t('corporations.applications.records.page_title')
         </Select>
 
         <Flexblock gap="var(--space-xl)">
-            <TextBox>
-                <p>{t('corporations.applications.records.leading_text')}</p>
-            </TextBox>
-
             {data_fetching_error ?
                 <ErrorRefetch
                     args={{

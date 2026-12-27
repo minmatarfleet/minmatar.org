@@ -7474,7 +7474,6 @@ export const ui = {
         'corporations.associates.leading_text': 'Corporations supplying the Minmatar Fleet war machine with industry, resources and logistics.',
 
         'corporations.applications.page_title': 'Corporation applications',
-        'corporations.applications.leading_text': 'Here is a list of all the applications to join alliance corporations.',
 
         'corporations.members.page_title': 'Alliance members',
         'corporations.members.leading_text': 'Here is a list of all the members in the alliance.',
@@ -7531,7 +7530,6 @@ export const ui = {
         'corporations.members.mains.leading_text': 'Here is a list of all the main characters in the alliance.',
 
         'corporations.applications.records.page_title': 'Application records',
-        'corporations.applications.records.leading_text': 'Here is a list of all the processed applications.',
         'corporations.applications.links.page_title': 'Quiz links',
         'quiz_links.link': 'Link',
         'quiz_links.opened': 'Opened',

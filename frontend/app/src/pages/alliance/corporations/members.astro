@@ -54,7 +54,7 @@ import Flexblock from '@components/compositions/Flexblock.astro';
 import CorporationMembersList from '@components/blocks/CorporationMembersList.astro';
 import Input from '@components/blocks/Input.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-import SelectFinder from '@components/blocks/SelectFinder.astro';
+import Select from '@components/blocks/Select.astro';
 
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 
@@ -124,7 +124,6 @@ const page_title = t('corporations.members.page_title')
                 })
             },
         }`}
-        x-effect="corporation_filter && filter()"
     >
         <Input slot="toolbar" type="search" size="sm"
             placeholder={t('search')}
@@ -134,13 +133,18 @@ const page_title = t('corporations.members.page_title')
         >
             <MagnifierIcon slot="icon" />
         </Input>
-        <SelectFinder slot="toolbar"
-            size={32}
-            placeholder={t('corporations')}
-            options="corporations_options"
-            model="corporation_filter"
+        <Select
+            slot="toolbar"
+            x-model="corporation_filter"
+            size="sm"
             width='280px'
-        />
+            x-on:change="filter()"
+        >
+            <option selected value="-1">{t('corporations')}</option>
+            <template x-for="corporation in corporations_options">
+                <option x-bind:value="corporation.value" x-text="corporation.label" />
+            </template>
+        </Select>
 
         <Flexblock gap="var(--space-xl)">
             {data_fetching_error ?
