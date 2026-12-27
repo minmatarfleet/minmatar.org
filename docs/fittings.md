@@ -75,7 +75,7 @@ MCP. An edit to the tags alone applies at once, on the edit page and with the MC
 categories shouldn't require a approval flow"), for whoever may propose or review fits; it is in the fit's history like
 any other edit. A change request waiting on the fit gets the new tags too, so approving it doesn't bring the old ones back.
 
-- **Areas** (`FITTING_AREAS`): Solo, Faction warfare, Small gang, Fleets (the Fleet Composition tag), Capitals, Industry,
+- **Areas** (`FITTING_AREAS`): Solo, Small gang, Fleets (the Fleet Composition tag), Capitals, Faction warfare, Industry,
   Exploration and PVE. A fit can be in several. A structure's fit needs no tag: its hull says so.
 - **Style** (`FITTING_STYLES`): Brawl, Kite, Tackle, Remote repair and so on. A fit shows one, the first it has.
 - Highsec, Nullsec, Nanogang and New Player Friendly are neither.
@@ -84,12 +84,12 @@ any other edit. A change request waiting on the fit gets the new tags too, so ap
 (`market_categories`), which decides what its sell orders cover, so tagging fits can change that.
 
 The list (`/ships/fittings/`, `FittingBrowser`, rules in `frontend/app/src/helpers/fitting_browse.ts`) shows one area at
-a time. The first visit asks which; later visits open on the last pick, kept in the `fittings_area` cookie. New player
+a time. The first four areas are tabs; the others are in More, and show as a tab while open. The whole card opens the fit. The first visit asks which; later visits open on the last pick, kept in the `fittings_area` cookie. New player
 friendly fits come first, then tech 1 hulls, then the rest. An area with 13 fits or more also asks for a ship size. A
 search looks in every area, by name, hull, ship class and tags. A fit no area holds is under Other, which is gone once
 every fit has one. Old links with `?tag=` or `?ship_type=` open that area, or search for it.
 
-**Download** (`FittingDownload`) gives the fits shown, or every fit, as one file in EVE's fitting XML, for pyfa and the EVE
+**Download** (`FittingDownload`, the icon after share on the title) gives the fits shown, or every fit, as one file in EVE's fitting XML, for pyfa and the EVE
 client: `GET /api/fittings/xml`, open to everyone like the list (`backend/fittings/helpers/fitting_xml.py`). Each refit is
 its own entry and structures are left out. The format has no loaded charges, so a full load goes in the cargo. An item the
 site doesn't know is left out, and the fit's description names it. The file is a snapshot: importing it again adds the fits

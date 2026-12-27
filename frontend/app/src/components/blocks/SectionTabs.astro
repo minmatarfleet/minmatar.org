@@ -16,6 +16,11 @@ interface SectionTab {
     flag?: 'attention' | 'live'
     /** An icon-only tab at the end of the row; `label` becomes its accessible name and tooltip. */
     icon?: 'cog'
+    /**
+     * Always in the More menu, however wide the row; while it is the open tab it shows just before More.
+     * For the default `tabs` row, on its last tabs.
+     */
+    more?: boolean
     /** Makes the tab a link to another page. When any tab has one, the component renders a `<nav>` of links (no panels). */
     href?: string
 }
@@ -34,7 +39,7 @@ interface Props {
     /**
      * `pills` for sub-tabs inside a tab panel; `compact` for small in-card toggles.
      * The default `tabs` row keeps the tabs that fit and puts the rest in a "More" menu, except an
-     * `icon` tab (Settings), which stays at the right end.
+     * `icon` tab (Settings), which stays at the right end. A `more` tab is in the menu from the start.
      */
     variant?: 'tabs' | 'pills' | 'compact'
     /** Link mode: the id of the active tab. Otherwise the tab whose `href` is the longest prefix of the page path. */
@@ -113,7 +118,7 @@ const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => req
                     <a
                         href={tab.href}
                         id={`${id_prefix}-tab-${tab.id}`}
-                        class:list={['[ section-tab ]', { 'is-active': tab.id === current_tab, 'section-tab--icon': tab.icon }]}
+                        class:list={['[ section-tab ]', { 'is-active': tab.id === current_tab, 'section-tab--icon': tab.icon, 'section-tab--more': overflow && tab.more }]}
                         title={tab.icon ? tab.label : undefined}
                         aria-current={tab.id === current_tab ? 'page' : undefined}
                         data-tab={tab.id}
@@ -251,7 +256,7 @@ const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => req
                         type="button"
                         role="tab"
                         id={`${id_prefix}-tab-${tab.id}`}
-                        class:list={['[ section-tab ]', { 'is-active': tab.id === default_tab, 'section-tab--icon': tab.icon }]}
+                        class:list={['[ section-tab ]', { 'is-active': tab.id === default_tab, 'section-tab--icon': tab.icon, 'section-tab--more': overflow && tab.more }]}
                         title={tab.icon ? tab.label : undefined}
                         aria-controls={`${id_prefix}-panel-${tab.id}`}
                         aria-selected={tab.id === default_tab ? 'true' : 'false'}
@@ -391,6 +396,20 @@ const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => req
     @keyframes section-tabs-unmeasured {
         to {
             flex-wrap: wrap;
+        }
+    }
+
+    // The tabs that go into More don't show before they do either.
+    @media (scripting: enabled) {
+        .section-tabs-bar--overflow:not(.is-measured) .section-tab--more:not(.is-active) {
+            visibility: hidden;
+            animation: section-tabs-unmeasured-more 0s linear 2s forwards;
+        }
+    }
+
+    @keyframes section-tabs-unmeasured-more {
+        to {
+            visibility: visible;
         }
     }
 

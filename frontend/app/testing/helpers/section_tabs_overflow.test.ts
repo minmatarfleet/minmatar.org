@@ -57,6 +57,21 @@ describe('section_tabs_overflow', () => {
         expect(section_tabs_overflow(five, 439, 80, 0, 20)).toEqual([2, 3, 4])
     })
 
+    test('a tab that is always in More goes there however wide the row is', () => {
+        expect(section_tabs_overflow(five, 2000, 80, 0, 0, [3, 4])).toEqual([3, 4])
+        // 300 - 80 leaves 220: two of the other three fit.
+        expect(section_tabs_overflow(five, 300, 80, 0, 0, [3, 4])).toEqual([2, 3, 4])
+        expect(section_tabs_overflow(five, 2000, 80, -1, 0, [3, 4])).toEqual([3, 4])
+    })
+
+    test('while it is open it is in the row, just before More', () => {
+        expect(section_tabs_overflow(five, 2000, 80, 4, 0, [3, 4])).toEqual([3])
+        // 400 - 80 leaves 320: it pushes out the last of the others.
+        expect(section_tabs_overflow(five, 400, 80, 4, 0, [3, 4])).toEqual([2, 3])
+        // Nothing is left for the menu.
+        expect(section_tabs_overflow(five, 500, 80, 4, 0, [4])).toEqual([])
+    })
+
     test('no tabs', () => {
         expect(section_tabs_overflow([], 300, 80, -1)).toEqual([])
     })

@@ -9,18 +9,18 @@ import { short_fit_name } from '@helpers/doctrine_groups'
 import { fitting_tag_label } from '@helpers/fitting_tags'
 import { SHIP_SIZES, ship_group_index, ship_size_rank, type ShipSize } from '@helpers/ship_groups'
 
-/** In the order of the tabs. The hull is the picture on the area's tile. */
+/** In the order of the tabs and the tiles. The hull is the picture on the area's tile; `more` areas are in the tabs' More menu. */
 export const FITTING_AREAS = [
-    { id: 'solo', hull: 587 },
-    { id: 'faction_warfare', hull: 626 },
-    { id: 'small_gang', hull: 17634 },
-    { id: 'fleet_composition', hull: 24702 },
-    { id: 'capitals', hull: 19722 },
-    { id: 'industry', hull: 17478 },
-    { id: 'exploration', hull: 605 },
-    { id: 'pve', hull: 12005 },
-    { id: 'structures', hull: 35833 },
-    { id: 'other', hull: 588 },
+    { id: 'solo', hull: 587, more: false },
+    { id: 'small_gang', hull: 17634, more: false },
+    { id: 'fleet_composition', hull: 24702, more: false },
+    { id: 'capitals', hull: 19722, more: false },
+    { id: 'faction_warfare', hull: 626, more: true },
+    { id: 'industry', hull: 17478, more: true },
+    { id: 'exploration', hull: 605, more: true },
+    { id: 'pve', hull: 12005, more: true },
+    { id: 'structures', hull: 35833, more: true },
+    { id: 'other', hull: 588, more: true },
 ] as const
 
 export type FittingArea = typeof FITTING_AREAS[number]['id']

@@ -1,6 +1,6 @@
 ---
 /**
- * The fits as one XML file for pyfa and EVE: those FittingBrowser shows, or
+ * The icon after share on the page's title: the fits as one XML file for pyfa and EVE: those FittingBrowser shows, or
  * every fit. The browser's `fittings-shown` event says which it shows now.
  */
 import { i18n } from '@helpers/i18n'
@@ -8,8 +8,9 @@ const { t } = i18n(Astro.url)
 
 import { browse_shows, browse_sizes, download_ids, fittings_xml_url, type BrowseFit, type FittingArea } from '@helpers/fitting_browse'
 
-import ActionMenu from '@components/blocks/ActionMenu.astro'
 import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+import Dropdown from '@components/blocks/Dropdown.astro'
+import DownloadIcon from '@components/icons/buttons/DownloadIcon.astro'
 
 interface Props {
     /** The same as FittingBrowser's, so both start with the same fits. */
@@ -34,12 +35,13 @@ const state = `{
 ---
 
 {all.length > 0 &&
-    <div
+    <span
         class="[ fitting-download ]"
         x-data={state}
         x-on:fittings-shown.window="shown = $event.detail.filter((id) => all.includes(id))"
     >
-        <ActionMenu label={t('fittings.download')}>
+        <Dropdown class="[ fitting-download__menu ]" trigger_label={t('fittings.download')}>
+            <span slot="button" class="[ fitting-download__icon ]" title={t('fittings.download')}><DownloadIcon /></span>
             <ActionMenuItem text_only variant="muted">{t('fittings.download_for')}</ActionMenuItem>
             <ActionMenuItem
                 href={fittings_xml_url(shown)}
@@ -52,14 +54,74 @@ const state = `{
             <ActionMenuItem href={fittings_xml_url()} x-on:click="close()">
                 {t('fittings.download_all').replace('{count}', String(all.length))}
             </ActionMenuItem>
-        </ActionMenu>
-    </div>
+        </Dropdown>
+    </span>
 }
 
-<style lang="scss">
+<style lang="scss" is:global>
+    // As small as the share icon before it, with room around it to tap.
+    .fitting-download .fitting-download__menu > button {
+        position: relative;
+        display: block;
+        inline-size: var(--space-s);
+        block-size: var(--space-s);
+        color: var(--tab-color);
+        transition: var(--fast-transition);
+
+        > .fluid-fixed {
+            display: contents;
+
+            // The icon is the whole button: no caret.
+            > svg {
+                display: none;
+            }
+        }
+
+        &[aria-expanded='true'] {
+            color: var(--highlight);
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+    }
+
+    @media (hover: hover) {
+        .fitting-download .fitting-download__menu > button:hover {
+            color: var(--highlight);
+        }
+    }
+
+    // The room goes over what follows, not over share. On the icon, so its tooltip shows there too.
+    .fitting-download__icon::after {
+        content: '';
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-start: calc(var(--space-3xs) * -1);
+        inline-size: 2.75rem;
+        block-size: 2.75rem;
+        translate: 0 -50%;
+    }
+
+    .fitting-download__icon svg {
+        display: block;
+        inline-size: 100%;
+        block-size: 100%;
+    }
+
+    // The panel hangs from the icon's right edge; moved over, it leaves the title in view.
+    .fitting-download__menu.dropdown-panel {
+        min-inline-size: 12rem;
+        background: var(--background);
+        translate: calc(100% - var(--space-s)) 0;
+    }
+
     @media (max-width: 48rem) {
-        .fitting-download :global(button) {
-            min-block-size: 2.75rem;
+        // No room for all of it beside the icon: up to the page's edge.
+        .fitting-download__menu.dropdown-panel {
+            inset-inline: auto var(--page-gutter) !important;
+            translate: none;
         }
     }
 </style>
