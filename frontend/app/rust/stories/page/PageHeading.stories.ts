@@ -6,7 +6,6 @@ import Input from '@components/blocks/Input.astro'
 
 const ORDERS_TABS = [
     { id: 'orders', label: 'Orders', href: '/industry/orders/' },
-    { id: 'summary', label: 'Summary', href: '/industry/orders/summary/' },
     { id: 'history', label: 'History', href: '/industry/orders/history/' },
 ]
 

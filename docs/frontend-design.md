@@ -345,6 +345,9 @@ full page, width) and how wide the viewer opens.
 - A `ContentViewerLink` to any viewable `href` opens it in the viewer; other hrefs stay plain links.
 - Inside the viewer, a link to another viewable page (the next chapter, an older issue) opens in the viewer, and a
   section link (`#pilots`) scrolls the viewer.
+- On phones a long body is tabs (`reports/PhoneReport.astro`) or closed rows (`data-fold`, `styles/components/_phone-fold.scss`), so
+  it isn't one long scroll. `helpers/page_sections.ts` opens the tab or row a section link points at. `--phone-bleed` is how far a
+  picture runs over the edge, `--phone-pinned-top` where a pinned title sits. See `docs/design/phone-page-previews/`.
 - A body has no `<script>` (htmx swaps it in and would not run it) and no page frame or progress rail.
 - To make a page viewable: give it a body component its route renders, add a source to `content_viewer_sources.ts`,
   and add the body to the partial's `BODIES`. `testing/helpers/content_viewer_sources.test.ts` checks each source's
