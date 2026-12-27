@@ -33,7 +33,7 @@ const page_url = (path: string) => with_link_code(translatePath(path), via)
 const lines = quiz_lines(t, lang, answers, match.corporation)
 const others = match.others.map((other) => ({
     ...other,
-    ...quiz_other_text(t, answers, other),
+    ...quiz_other_text(t, other),
     href: page_url(corporation_path(other.corporation_id, other.corporation_name)),
 }))
 ---
@@ -79,7 +79,7 @@ const others = match.others.map((other) => ({
                         <span class="[ other-words ]">
                             <span class="[ reason ]">{other.reason}</span>
                             <span class="[ other-name ]">{other.corporation_name}</span>
-                            <span class="[ other-pilots ]">{other.pilots}</span>
+                            <span class="[ other-when ]">{other.when}</span>
                         </span>
                         <CaretIcon aria-hidden="true" />
                     </a>

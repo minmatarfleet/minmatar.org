@@ -1,6 +1,6 @@
 # "When do you play?": what changed, and what it builds on
 
-Status: approved design, to build in [#4010](https://github.com/minmatarfleet/minmatar.org/issues/4010). It changes one step of [the corporation quiz](../corporation-quiz/README.md) and one
+Status: approved design, built in [#4010](https://github.com/minmatarfleet/minmatar.org/issues/4010). It changes one step of [the corporation quiz](../corporation-quiz/README.md) and one
 line of its result. The screens are the images in this folder. The percentages on the result are made up. Sizes are measured on
 the boards, in pixels: use the nearest token, not the number.
 
@@ -57,12 +57,15 @@ Tried on the 255 sets of picks from three timezones (765 in all), with the eight
 
 With the median, each corporation fits in 384 of the 765.
 
-## What it builds on, and what is missing
+## Settled while building
 
-- **Kills by EVE weekday and hour:** `_heatmap` in `backend/eveonline/helpers/corporations/about.py` already counts them for the
-  corporation page. The quiz doesn't read it yet (`backend/recruitment/quiz_corporations.py`).
-- **The rule:** `fits_region` and `region_pilots` in `backend/recruitment/quiz.py`. Both decide the points, the tie and which
-  other corporations are shown.
-- **The saved answer:** `QuizResult.when` holds one choice. It has to hold several, and keep the old ones readable.
-- **The page:** `CorporationQuiz.astro` and `frontend/app/src/helpers/corporations/quiz.ts`. The page has no question with several
-  answers today, and `Next` is new.
+- **Too few kills** is under 300 in 90 days, the same rate as the test's 100 in 30 days. Tried again on the 90 days before
+  December 27, 2026, it gives the same numbers as the table above.
+- **Half an hour off EVE time:** the first and the last hour count half.
+- **A corporation matched on its timezones** says "63 pilots in USTZ", as before, instead of a share.
+
+## What it built on
+
+- **Kills by EVE weekday and hour:** `_heatmap` in `backend/eveonline/helpers/corporations/about.py` counts them for the
+  corporation page.
+- **How it works now:** [the corporation quiz](../../applications/corporation-quiz.md).

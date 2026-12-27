@@ -66247,6 +66247,90 @@
         "title": "QueueStatsSchema",
         "type": "object"
       },
+      "QuizAnswers": {
+        "properties": {
+          "activity": {
+            "enum": [
+              "small_gangs",
+              "big_fleets",
+              "black_ops",
+              "capitals",
+              "mining",
+              "everything"
+            ],
+            "title": "Activity",
+            "type": "string"
+          },
+          "characters": {
+            "anyOf": [
+              {
+                "enum": [
+                  "main",
+                  "alts",
+                  "capital_alts"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Characters"
+          },
+          "experience": {
+            "enum": [
+              "new_to_eve",
+              "new_to_pvp",
+              "experienced"
+            ],
+            "title": "Experience",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "maximum": 840,
+            "minimum": -840,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "size": {
+            "enum": [
+              "small",
+              "big",
+              "either"
+            ],
+            "title": "Size",
+            "type": "string"
+          },
+          "when": {
+            "items": {
+              "enum": [
+                "weekday_mornings",
+                "weekend_mornings",
+                "weekday_afternoons",
+                "weekend_afternoons",
+                "weekday_evenings",
+                "weekend_evenings",
+                "weekday_late_nights",
+                "weekend_late_nights"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "When",
+            "type": "array"
+          }
+        },
+        "required": [
+          "activity",
+          "when",
+          "experience",
+          "size"
+        ],
+        "title": "QuizAnswers",
+        "type": "object"
+      },
       "QuizCorporation": {
         "description": "What the result page says about the matched corporation, answer by\nanswer. An answer that rules nothing out has no line on the page.",
         "properties": {
@@ -66285,12 +66369,12 @@
             "title": "Fits Experience",
             "type": "boolean"
           },
-          "fits_region": {
-            "title": "Fits Region",
-            "type": "boolean"
-          },
           "fits_size": {
             "title": "Fits Size",
+            "type": "boolean"
+          },
+          "fits_when": {
+            "title": "Fits When",
             "type": "boolean"
           },
           "need": {
@@ -66318,6 +66402,22 @@
             ],
             "title": "Pilots"
           },
+          "region": {
+            "anyOf": [
+              {
+                "enum": [
+                  "US",
+                  "EU",
+                  "AU"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
           "region_pilots": {
             "title": "Region Pilots",
             "type": "integer"
@@ -66333,6 +66433,17 @@
             },
             "title": "Regions",
             "type": "array"
+          },
+          "when_kills": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "When Kills"
           }
         },
         "required": [
@@ -66340,7 +66451,7 @@
           "corporation_name",
           "fits_activity",
           "activity_measure",
-          "fits_region",
+          "fits_when",
           "regions",
           "region_pilots",
           "fits_experience",
@@ -66430,15 +66541,42 @@
             "enum": [
               "need",
               "after_academy",
-              "region",
+              "when",
               "also_fits"
             ],
             "title": "Reason",
             "type": "string"
           },
+          "region": {
+            "anyOf": [
+              {
+                "enum": [
+                  "US",
+                  "EU",
+                  "AU"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
           "region_pilots": {
             "title": "Region Pilots",
             "type": "integer"
+          },
+          "when_kills": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "When Kills"
           }
         },
         "required": [
@@ -66510,14 +66648,12 @@
             "title": "Experience",
             "type": "string"
           },
-          "region": {
-            "enum": [
-              "US",
-              "EU",
-              "AU"
-            ],
-            "title": "Region",
-            "type": "string"
+          "offset": {
+            "default": 0,
+            "maximum": 840,
+            "minimum": -840,
+            "title": "Offset",
+            "type": "integer"
           },
           "size": {
             "enum": [
@@ -66534,20 +66670,28 @@
             "type": "string"
           },
           "when": {
-            "enum": [
-              "daytime",
-              "evenings",
-              "late_nights",
-              "weekends"
-            ],
+            "items": {
+              "enum": [
+                "weekday_mornings",
+                "weekend_mornings",
+                "weekday_afternoons",
+                "weekend_afternoons",
+                "weekday_evenings",
+                "weekend_evenings",
+                "weekday_late_nights",
+                "weekend_late_nights"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
             "title": "When",
-            "type": "string"
+            "type": "array"
           }
         },
         "required": [
           "activity",
           "when",
-          "region",
           "experience",
           "size"
         ],
@@ -139166,16 +139310,38 @@
           },
           {
             "in": "query",
-            "name": "region",
+            "name": "when",
             "required": true,
             "schema": {
-              "enum": [
-                "US",
-                "EU",
-                "AU"
-              ],
-              "title": "Region",
-              "type": "string"
+              "items": {
+                "enum": [
+                  "weekday_mornings",
+                  "weekend_mornings",
+                  "weekday_afternoons",
+                  "weekend_afternoons",
+                  "weekday_evenings",
+                  "weekend_evenings",
+                  "weekday_late_nights",
+                  "weekend_late_nights"
+                ],
+                "type": "string"
+              },
+              "maxItems": 8,
+              "minItems": 1,
+              "title": "When",
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 840,
+              "minimum": -840,
+              "title": "Offset",
+              "type": "integer"
             }
           },
           {

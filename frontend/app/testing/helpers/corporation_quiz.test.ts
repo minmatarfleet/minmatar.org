@@ -2,23 +2,23 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ui } from '@i18n/ui'
 import type { QuizMatch } from '@dtypes/api.minmatar.org'
-import { in_hours, link_code, QUIZ_HOURS, quiz_answers, quiz_lines, quiz_other_text, quiz_region, with_link_code } from '@helpers/corporations/quiz'
+import { link_code, QUIZ_TIMES, quiz_answers, quiz_hours_text, quiz_lines, quiz_other_text, with_link_code } from '@helpers/corporations/quiz'
 import type { QuizAnswers } from '@helpers/corporations/quiz'
 import { get_quiz_match } from '@helpers/api.minmatar.org/recruitment'
 import { is_noindex_path } from '@helpers/seo'
 
 const t = (key: keyof typeof ui['en']) => ui.en[key] as string
-const BERLIN = 60
 const NEW_YORK = -300
-const SYDNEY = 600
 
-const answers: QuizAnswers = { activity: 'small_gangs', when: 'evenings', experience: 'new_to_pvp', characters: null, size: 'small', offset: NEW_YORK }
+const answers: QuizAnswers = { activity: 'small_gangs', when: ['weekday_evenings', 'weekend_mornings'], experience: 'new_to_pvp', characters: null, size: 'small', offset: NEW_YORK }
 const soltech: QuizMatch['corporation'] = {
     corporation_id: 1,
     corporation_name: 'Soltech Armada',
     fits_activity: true,
     activity_measure: 51,
-    fits_region: true,
+    fits_when: true,
+    when_kills: 46,
+    region: 'US',
     region_pilots: 63,
     regions: ['US', 'EU'],
     fits_experience: true,
@@ -32,32 +32,22 @@ const soltech: QuizMatch['corporation'] = {
 const texts = (corporation = soltech, given = answers) =>
     quiz_lines(t, 'en', given, corporation).map(({ fits, label, detail }) => `${fits ? '+' : '-'} ${label}: ${detail}`)
 
-describe('the region a pilot plays in', () => {
-    it.each([
-        ['evenings', NEW_YORK, 'US'],
-        ['evenings', BERLIN, 'EU'],
-        ['evenings', SYDNEY, 'AU'],
-        ['weekends', BERLIN, 'EU'],
-        // Mornings in Sydney are evenings in New York.
-        ['daytime', SYDNEY, 'US'],
-        ['late_nights', BERLIN, 'US'],
-        ['late_nights', NEW_YORK, 'AU'],
-        ['daytime', BERLIN, 'AU'],
-    ] as const)('%s at %i minutes from EVE time is %s', (when, offset, region) => {
-        expect(quiz_region(when, offset)).toBe(region)
-    })
-
-    it('lights late nights on both sides of midnight', () => {
-        const lit = Array.from({ length: 24 }, (_, hour) => hour).filter((hour) => in_hours(hour, QUIZ_HOURS.late_nights))
-        expect(lit).toEqual([0, 1, 2, 3, 23])
+describe('the hours of each time', () => {
+    it('says them in both styles of clock', () => {
+        expect(QUIZ_TIMES.map((time) => quiz_hours_text(t, time))).toEqual([
+            { h12: '6 AM to noon', h24: '06:00 to 12:00' },
+            { h12: 'noon to 6 PM', h24: '12:00 to 18:00' },
+            { h12: '6 PM to 11 PM', h24: '18:00 to 23:00' },
+            { h12: '11 PM to 6 AM', h24: '23:00 to 06:00' },
+        ])
     })
 })
 
 describe("the answers in the result's address", () => {
-    const params = (extra = {}) => new URLSearchParams({ activity: 'mining', when: 'weekends', experience: 'experienced', size: 'either', offset: '600', ...extra })
+    const params = (extra = {}) => new URLSearchParams({ activity: 'mining', when: 'weekend_evenings,weekday_mornings', experience: 'experienced', size: 'either', offset: '600', ...extra })
 
     it('reads the answers', () => {
-        expect(quiz_answers(params())).toEqual({ activity: 'mining', when: 'weekends', experience: 'experienced', characters: null, size: 'either', offset: 600 })
+        expect(quiz_answers(params())).toEqual({ activity: 'mining', when: ['weekday_mornings', 'weekend_evenings'], experience: 'experienced', characters: null, size: 'either', offset: 600 })
     })
 
     it('reads alts and capitals from experienced pilots only', () => {
@@ -73,7 +63,22 @@ describe("the answers in the result's address", () => {
         expect(quiz_answers(missing)).toBeNull()
     })
 
-    it.each(['99999', 'abc', '', 'Infinity'])('plays on EVE time when the offset is "%s"', (offset) => {
+    it.each([
+        ['daytime', ['weekday_mornings', 'weekend_mornings', 'weekday_afternoons', 'weekend_afternoons']],
+        ['evenings', ['weekday_evenings', 'weekend_evenings']],
+        ['late_nights', ['weekday_late_nights', 'weekend_late_nights']],
+        ['weekends', ['weekend_mornings', 'weekend_afternoons', 'weekend_evenings', 'weekend_late_nights']],
+    ])('still opens a result shared with the old answer "%s"', (when, picks) => {
+        expect(quiz_answers(params({ when }))?.when).toEqual(picks)
+    })
+
+    it('leaves out unknown times, and needs one it knows', () => {
+        expect(quiz_answers(params({ when: 'nights,weekday_evenings,weekday_evenings' }))?.when).toEqual(['weekday_evenings'])
+        for (const when of ['', ',', 'toString', 'weekday_evening'])
+            expect(quiz_answers(params({ when }))).toBeNull()
+    })
+
+    it.each(['99999', '1.5', 'abc', '', 'Infinity'])('plays on EVE time when the offset is "%s"', (offset) => {
         expect(quiz_answers(params({ offset }))?.offset).toBe(0)
     })
 
@@ -97,7 +102,7 @@ describe('the lines of a result', () => {
     it('says why each answer fits, and shows the one that does not', () => {
         expect(texts()).toEqual([
             '+ Small gangs: 51% of their kills',
-            '+ US evenings: 63 pilots in USTZ',
+            '+ When you play: 46% of their kills',
             '+ New to PvP: Free ships in their hangars',
             '- Small and close-knit: 108 pilots',
         ])
@@ -105,12 +110,12 @@ describe('the lines of a result', () => {
 
     it('leaves out the answers that fit anyone', () => {
         expect(texts(soltech, { ...answers, activity: 'everything', experience: 'experienced', size: 'either' }))
-            .toEqual(['+ US evenings: 63 pilots in USTZ'])
+            .toEqual(['+ When you play: 46% of their kills'])
     })
 
-    it('says what they ask for, and when they fly instead', () => {
-        const strict = { ...soltech, fits_region: false, fits_experience: false, need: { kind: 'skill_points' as const, amount: 50_000_000 } }
-        expect(texts(strict).slice(1, 3)).toEqual(['- US evenings: USTZ and EUTZ', '- New to PvP: Asks for 50M skill points'])
+    it('says what they ask for, and how little they fly then', () => {
+        const strict = { ...soltech, fits_when: false, when_kills: 12, fits_experience: false, need: { kind: 'skill_points' as const, amount: 50_000_000 } }
+        expect(texts(strict).slice(1, 3)).toEqual(['- When you play: 12% of their kills', '- New to PvP: Asks for 50M skill points'])
     })
 
     it('tells an experienced pilot what the corporation asks for', () => {
@@ -132,8 +137,12 @@ describe('the lines of a result', () => {
         expect(texts(miners, { ...answers, experience: 'new_to_eve' })[2]).toBe('+ New to EVE: Made for new pilots')
     })
 
-    it('names no region for hours that are somebody else\'s evening', () => {
-        expect(texts(soltech, { ...answers, when: 'late_nights', offset: BERLIN })[1]).toBe('+ Late nights: 63 pilots in USTZ')
+    it('says who plays then, or when they fly instead, with too few kills', () => {
+        const quiet = { ...soltech, when_kills: null }
+        expect(texts(quiet)[1]).toBe('+ When you play: 63 pilots in USTZ')
+        expect(texts({ ...quiet, region_pilots: 1 })[1]).toBe('+ When you play: 1 pilot in USTZ')
+        expect(texts({ ...quiet, region_pilots: 0 })[1]).toBe('+ When you play: USTZ and EUTZ')
+        expect(texts({ ...quiet, fits_when: false, region: null, region_pilots: 0 })[1]).toBe('- When you play: USTZ and EUTZ')
     })
 
     it('claims nothing while the stats are missing', () => {
@@ -156,17 +165,16 @@ describe('the lines of a result', () => {
 })
 
 describe('the other corporations', () => {
-    const other = { corporation_id: 2, corporation_name: 'Rattini Tribe', region_pilots: 23 }
+    const other = { corporation_id: 2, corporation_name: 'Rattini Tribe', when_kills: 44, region: 'US' as const, region_pilots: 23 }
 
     it('says why each is worth a look', () => {
-        const text = (reason: object, given = answers) => quiz_other_text(t, given, { ...other, need: null, ...reason } as any)
-        expect(text({ reason: 'also_fits' })).toEqual({ reason: 'Also a good fit', pilots: '23 pilots in USTZ' })
+        const text = (reason: object) => quiz_other_text(t, { ...other, need: null, ...reason } as any)
+        expect(text({ reason: 'also_fits' })).toEqual({ reason: 'Also a good fit', when: '44% of kills when you play' })
+        expect(text({ reason: 'also_fits', when_kills: null }).when).toBe('23 pilots in USTZ')
         expect(text({ reason: 'after_academy' }).reason).toBe('After the Academy')
         expect(text({ reason: 'need', need: { kind: 'kills', amount: null } }).reason).toBe('Once you have some kills')
         expect(text({ reason: 'need', need: { kind: 'skill_points', amount: 50_000_000 } }).reason).toBe('Once you have 50M skill points')
-        expect(text({ reason: 'region' }).reason).toBe('Flies in US evenings')
-        expect(text({ reason: 'region' }, { ...answers, when: 'weekends', offset: SYDNEY }).reason).toBe('Flies on AU weekends')
-        expect(text({ reason: 'region' }, { ...answers, when: 'daytime', offset: SYDNEY }).reason).toBe('Flies in USTZ')
+        expect(text({ reason: 'when' }).reason).toBe('Flies when you play')
     })
 })
 
@@ -178,9 +186,11 @@ describe('asking the API for the match', () => {
         const fetch_mock = vi.fn(async () => new Response('{}', { status: 200 }))
         vi.stubGlobal('fetch', fetch_mock)
         for (const characters of [null, 'alts'] as const)
-            await get_quiz_match({ activity: 'mining', region: 'EU', experience: 'experienced', characters, size: 'big' })
+            await get_quiz_match({ activity: 'mining', when: ['weekday_evenings', 'weekend_mornings'], offset: -300, experience: 'experienced', characters, size: 'big' })
         const sent = (fetch_mock.mock.calls as unknown as [string][]).map(([url]) => new URL(url, 'http://api').searchParams)
         expect(sent.map((query) => query.get('characters'))).toEqual([null, 'alts'])
         expect(sent[0].get('size')).toBe('big')
+        expect(sent[0].getAll('when')).toEqual(['weekday_evenings', 'weekend_mornings'])
+        expect(sent[0].get('offset')).toBe('-300')
     })
 })

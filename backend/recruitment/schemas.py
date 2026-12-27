@@ -2,8 +2,10 @@ from datetime import datetime
 from typing import Dict, List, Literal, Optional
 
 from ninja import Schema
+from pydantic import Field
 
 from recruitment import quiz
+from recruitment.quiz_times import MAX_OFFSET, WHEN_CHOICES
 
 
 class CorporationForumPost(Schema):
@@ -106,7 +108,17 @@ QuizActivity = Literal[
     "mining",
     "everything",
 ]
-QuizWhen = Literal["daytime", "evenings", "late_nights", "weekends"]
+# On the pilot's own clock.
+QuizWhen = Literal[
+    "weekday_mornings",
+    "weekend_mornings",
+    "weekday_afternoons",
+    "weekend_afternoons",
+    "weekday_evenings",
+    "weekend_evenings",
+    "weekday_late_nights",
+    "weekend_late_nights",
+]
 QuizRegion = Literal["US", "EU", "AU"]
 QuizExperience = Literal["new_to_eve", "new_to_pvp", "experienced"]
 # Only experienced pilots are asked.
@@ -130,8 +142,13 @@ class QuizCorporation(Schema):
     # Percent of kills (small gangs, big fleets) or pilots who do it. Null
     # for black ops: that tribe hides its roster, so its size stays out too.
     activity_measure: int | None
-    fits_region: bool
+    fits_when: bool
+    # Percent of its kills when the pilot plays. Null with too few kills:
+    # then it is matched on the timezones it lists.
+    when_kills: Optional[int] = None
     regions: List[QuizRegion]
+    # The listed timezone the pilot plays in, and who else plays then.
+    region: Optional[QuizRegion] = None
     region_pilots: int
     fits_experience: bool
     need: Optional[QuizNeed] = None
@@ -148,8 +165,11 @@ class QuizCorporation(Schema):
 class QuizOther(Schema):
     corporation_id: int
     corporation_name: str
-    reason: Literal["need", "after_academy", "region", "also_fits"]
+    reason: Literal["need", "after_academy", "when", "also_fits"]
     need: Optional[QuizNeed] = None
+    # As on QuizCorporation.
+    when_kills: Optional[int] = None
+    region: Optional[QuizRegion] = None
     region_pilots: int
 
 
@@ -161,13 +181,17 @@ class QuizMatch(Schema):
     others: List[QuizOther]
 
 
-class QuizResultRequest(Schema):
+class QuizAnswers(Schema):
     activity: QuizActivity
-    when: QuizWhen
-    region: QuizRegion
+    when: List[QuizWhen] = Field(min_length=1, max_length=len(WHEN_CHOICES))
+    # Minutes the pilot's clock is ahead of EVE time.
+    offset: int = Field(0, ge=-MAX_OFFSET, le=MAX_OFFSET)
     experience: QuizExperience
     size: QuizSize
     characters: Optional[QuizCharacters] = None
+
+
+class QuizResultRequest(QuizAnswers):
     corporation_id: Optional[int] = None
     # The code of the recruitment link they came through.
     code: str = ""
@@ -179,6 +203,7 @@ def quiz_match_response(
     result: quiz.Match, answers: quiz.Answers
 ) -> QuizMatch:
     best = result.best
+    playtime = result.playtime
     return QuizMatch(
         fits=result.fits,
         corporation=QuizCorporation(
@@ -190,9 +215,11 @@ def quiz_match_response(
                 if answers.activity == quiz.BLACK_OPS
                 else best.activity_measure(answers.activity)
             ),
-            fits_region=best.fits_region(answers.region),
+            fits_when=best.fits_when(playtime),
+            when_kills=_when_kills(best, playtime),
             regions=best.regions,
-            region_pilots=best.region_pilots.get(answers.region, 0),
+            region=best.region_played(playtime),
+            region_pilots=best.pilots_when(playtime),
             fits_experience=best.fits_experience(answers),
             need=_need(best),
             new_pilots_line=best.new_pilots,
@@ -207,13 +234,20 @@ def quiz_match_response(
                 corporation_name=other.candidate.name,
                 reason=other.reason,
                 need=_need(other.candidate),
-                region_pilots=other.candidate.region_pilots.get(
-                    answers.region, 0
-                ),
+                when_kills=_when_kills(other.candidate, playtime),
+                region=other.candidate.region_played(playtime),
+                region_pilots=other.candidate.pilots_when(playtime),
             )
             for other in result.others
         ],
     )
+
+
+def _when_kills(
+    candidate: quiz.Candidate, playtime: quiz.Playtime
+) -> int | None:
+    share = candidate.kills_share(playtime.hours)
+    return None if share is None else round(100 * share)
 
 
 def _need(candidate: quiz.Candidate) -> QuizNeed | None:
