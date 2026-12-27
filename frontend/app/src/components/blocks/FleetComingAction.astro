@@ -5,9 +5,8 @@ const { t, translatePath } = i18n(Astro.url)
 import { can_sign_up, is_own_fleet, my_ships, opens_modal, ships_action, ships_modal_url, SIGNED_UP, type FleetShipsView } from '@helpers/fleet_coming'
 
 /**
- * The fleet page's one action: I'm coming signs every character up in one
- * press. After it, phones keep Change in the bottom bar; wider screens have it
- * on the card (FleetComing).
+ * The fleet page's one action, beside the title and in the bottom bar: I'm
+ * coming signs every character up in one press; after it, Change ship.
  */
 interface Props {
     view:               FleetShipsView;
@@ -30,12 +29,14 @@ const state =
 import Button from '@components/blocks/Button.astro'
 ---
 
-{/* `hidden` lets the phone's bottom bar drop when there is nothing in it. */}
-<div id="fleet-coming-action" class="[ fleet-coming-action ]" hidden={state === null} data-state={state} {...attributes}>
+{/* With nothing to do, the off button keeps the bottom bar shut (PageHeading's has_buttons). */}
+<div id="fleet-coming-action" hidden={state === null} data-state={state} x-data x-init="$dispatch('page-heading:buttons')" {...attributes}>
+    {state === null && <span class="[ button ]" style="display: none"></span>}
     {state === 'ask' &&
         <Button
             type="button"
             variant="primary"
+            size="sm"
             {...ships_action(translatePath, view, { action: 'coming' })}
             {...SIGNED_UP}
         >
@@ -43,22 +44,26 @@ import Button from '@components/blocks/Button.astro'
         </Button>
     }
     {state === 'change' &&
-        <Button type="button" {...opens_modal(ships_modal_url(translatePath, view, { view: 'flying' }))}>
+        <Button type="button" size="sm" {...opens_modal(ships_modal_url(translatePath, view, { view: 'flying' }))}>
             {t(ships > 1 ? 'fleets.coming.change' : ships === 1 ? 'fleets.coming.change_ship' : 'fleets.coming.pick_button')}
         </Button>
     }
     {state === 'waiting' &&
-        <Button type="button" {...ships_action(translatePath, view, { action: 'cant_make_it' })}>
+        <Button type="button" size="sm" {...ships_action(translatePath, view, { action: 'cant_make_it' })}>
             {t('fleets.coming.cant_make_it')}
         </Button>
     }
 </div>
 
 <style lang="scss">
-    // The card has these on wider screens.
-    @media (min-width: 1280px) {
-        .fleet-coming-action:is([data-state="change"], [data-state="waiting"]) {
-            display: none;
+    /* The button is laid out as the header's or the bar's own. */
+    #fleet-coming-action:not([hidden]) {
+        display: contents;
+    }
+
+    @media (max-width: 890px) {
+        #fleet-coming-action > :global(.button) {
+            flex: 1 1 0;
         }
     }
 </style>

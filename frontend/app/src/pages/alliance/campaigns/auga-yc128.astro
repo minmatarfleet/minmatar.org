@@ -8,8 +8,7 @@ import { buildAugaSiegeJsonLd } from '@/data/campaigns/auga-seo'
 import { get_site_origin } from '@helpers/seo'
 
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import TextBox from '@components/layout/TextBox.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import AugaSiegeCampaign from '@components/blocks/campaigns/auga/AugaSiegeCampaign.astro'
@@ -54,8 +53,9 @@ const structured_data = buildAugaSiegeJsonLd({
 >
     <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
 
-    <PageLanding
-        wide={true}
+    <PageLayout
+        layout="guide"
+        title={page_title}
         cover={{
             video: get_location_video_cover('auga') ?? undefined,
 			video_thumb: get_location_video_cover_thumb('auga') ?? undefined,
@@ -69,18 +69,15 @@ const structured_data = buildAugaSiegeJsonLd({
     >
         <Flexblock gap="var(--space-2xl)">
             <TextBox>
-                <Flexblock gap="var(--space-xl)">
-                    <Flexblock gap="var(--space-3xs)">
-                        <PageTitle is_landing={true}>{page_title}</PageTitle>
-                        <Tag text={campaign_period} color='fleet-yellow' />
-                    </Flexblock>
+                <Flexblock gap="var(--space-s)">
+                    <Tag text={campaign_period} color='fleet-yellow' />
                     <p class="[ excerpt ]">{page_description}</p>
                 </Flexblock>
             </TextBox>
 
             <AugaSiegeCampaign />
         </Flexblock>
-    </PageLanding>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

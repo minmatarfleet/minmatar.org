@@ -161,9 +161,8 @@ const publish_as = show_publish_as
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageWide from '@components/page/PageWide.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
+import PageFormButton from '@components/page/PageFormButton.astro';
 
 import TextBox from '@components/layout/TextBox.astro';
 
@@ -179,6 +178,8 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro';
 import MarkdownIcon from '@components/icons/buttons/MarkdownIcon.astro';
 
 const page_title = post?.title ?? t('new_post')
+const form_title = post_id > 0 ? t('edit_post') : t('create_post')
+const is_published = post_id > 0 && post?.state === 'published'
 ---
 
 <Viewport
@@ -206,10 +207,10 @@ const page_title = post?.title ?? t('new_post')
         }`}
         x-init="update_disable()"
     >
-        <PageWide
-            fullscreen={true}
-            wide={true}
-            cover={{
+        <PageLayout
+            layout="form"
+            title={form_title}
+                cover={{
                 image: "/images/propaganda-cover.jpg",
                 image_990: "/images/propaganda-cover.jpg",
                 scrollable: true,
@@ -221,63 +222,19 @@ const page_title = post?.title ?? t('new_post')
                 }
             }`}
         >
-            <FlexInline
-                slot="header"
-                justification='space-between'
-                class="[ w-full ]"
-            >
+            <Flexblock>
                 <TextBox>
-                    <PageTitle>
-                        <Textarea variant="bare"
+                    <Flexblock gap='var(--space-s)'>
+                        <Textarea
+                            variant="bare"
                             placeholder={t('add_title')}
-                            class="[ uppercase !text-[var(--highlight)] !max-h-fit text-balance ]"
+                            aria-label={t('add_title')}
+                            class="[ post-editor-title ]"
                             name="title"
                             x-model="title"
                             x-on:keyup="update_disable()"
                         >{title ? title : undefined}</Textarea>
-                    </PageTitle>
-                </TextBox>
-                
-                <PageActions>
-                    {/* /posts/<id>/ is the editor: a published post links to how readers see it (#3417). */}
-                    {post?.state === 'published' &&
-                        <Button
-                            href={translatePath(post_page_path(post))}
-                            outline={true}
-                        >
-                            {t('view')}
-                        </Button>
-                    }
-                    <Button
-                        type="button"
-                        color='transparent'
-                        x-on:click.prevent="form_submit('draft')"
-                        x-bind:disabled="disabled_draft"
-                    >
-                        {post?.state === 'published' ?
-                            t('switch_to_draft') :
-                            t('save_draft')
-                        }
-                    </Button>
-                    <Button
-                        type="button"
-                        color='green'
-                        x-on:click.prevent="form_submit('published')"
-                        x-bind:disabled="disabled_publish"
-                    >
-                        {(post_id > 0 && post?.state === 'published') ?
-                            t('update') :
-                            t('publish')
-                        }
-                    </Button>
 
-                    <input type="hidden" name="state" x-model="state" value={state} />
-                </PageActions>
-            </FlexInline>
-
-            <Flexblock>
-                <TextBox>
-                    <Flexblock gap='var(--space-s)'>
                         {publish_as &&
                             <PostPublishAs
                                 groups={publishable_groups}
@@ -352,15 +309,48 @@ const page_title = post?.title ?? t('new_post')
                 <TuiEditor content={content} />
                 <Textarea class="[ hidden ]" name="content" id="post-content" />
 
+                <input type="hidden" name="state" x-model="state" value={state} />
+                <PageFormButton
+                    type="button"
+                    title={form_title}
+                    label={is_published ? t('save') : t('publish')}
+                    disabled_when="disabled_publish"
+                    x-on:click.prevent="form_submit('published')"
+                >
+                    <Button
+                        type="button"
+                        size="sm"
+                        color='transparent'
+                        x-on:click.prevent="form_submit('draft')"
+                        x-bind:disabled="disabled_draft"
+                    >
+                        {is_published ? t('switch_to_draft') : t('save_draft')}
+                    </Button>
+                </PageFormButton>
+
                 {post_id > 0 &&
                     <input type="hidden" name="post_id" value={post_id} />
                 }
             </Flexblock>
-        </PageWide>
+
+            <Fragment slot="foot">
+                {/* /posts/<id>/ is the editor: a published post links to how readers see it (#3417). */}
+                {post?.state === 'published' && <a href={translatePath(post_page_path(post))}>{t('view')}</a>}
+            </Fragment>
+        </PageLayout>
     </form>
 </Viewport>
 
 <style lang="scss">
+    :global(.post-editor-title) {
+        max-block-size: none !important;
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+        text-transform: uppercase;
+        text-wrap: balance;
+        color: var(--highlight) !important;
+    }
+
     // The tag and group pickers are labelled like the site's other form
     // fields, not as bare "groups:" text (#3417).
     .post-editor-field {

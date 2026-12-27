@@ -32,20 +32,11 @@ import {
 import { ACTIVITY_PAGE_SIZE, paginate } from '@helpers/fetching/campaigns'
 
 import Viewport from '@layouts/Viewport.astro'
-import PageWide from '@components/page/PageWide.astro'
-import PageTitle from '@components/page/PageTitle.astro'
-import PageActions from '@components/page/PageActions.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Button from '@components/blocks/Button.astro'
-import TextGroup from '@components/blocks/TextGroup.astro'
-import TimeAlternator from '@components/blocks/TimeAlternator.astro'
-import LocalTimeGroup from '@components/blocks/LocalTimeGroup.astro'
-import Countdown from '@components/blocks/Countdown.astro'
 import ContentViewer from '@components/blocks/ContentViewer.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import CampaignDetailBody from '@components/blocks/CampaignDetail.astro'
-import Tag from '@components/blocks/Tag.astro'
 import CampaignComingSoon from '@components/blocks/CampaignComingSoon.astro'
 
 const { auth_token, user } = get_request_user(Astro)
@@ -84,8 +75,6 @@ const is_redacted = campaign?.redacted ?? false
 /** An undisclosed campaign seen by anyone but its managers and coordinators: an Upcoming Campaign. */
 const is_coming_soon = is_redacted && (campaign?.undisclosed ?? false)
 const before_start = campaign !== null && new Date(campaign.start_at).getTime() > Date.now()
-/** Before the start the header counts to the start, then to the end. */
-const header_time = campaign ? (before_start ? campaign.start_at : campaign.end_at) : ''
 
 let week:CampaignWeek | null = null
 let fleets:CampaignFleet[] = []
@@ -143,7 +132,9 @@ const breadcrumbs = [
         confirm_dialog: true,
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="item"
+        title={page_title}
         cover={{
             image: '/images/warzone-cover.jpg',
             image_990: '/images/warzone-cover.jpg',
@@ -153,53 +144,6 @@ const breadcrumbs = [
         }}
         breadcrumbs={breadcrumbs}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full items-end ]">
-            <Flexblock gap='var(--space-3xs)' class="[ campaign-header-title ]">
-                {can_manage_campaign && campaign && (campaign.status === 'draft' || campaign.undisclosed) &&
-                    <FlexInline gap='var(--space-3xs)'>
-                        {campaign.status === 'draft' && <Tag text={t('draft')} variant='outline' />}
-                        {campaign.undisclosed && <Tag text={t('campaigns.undisclosed')} variant='outline' />}
-                    </FlexInline>
-                }
-                <PageTitle>
-                    {page_title}
-                </PageTitle>
-                {campaign?.tagline && (
-                    <p class="[ campaign-header-tagline ]">{campaign.tagline}</p>
-                )}
-            </Flexblock>
-            <FlexInline gap='var(--space-m)' class="[ items-end ]">
-                {campaign && (
-                    // The same time block as a fleet: EVE time, then local time and the countdown taking turns.
-                    // It stays in the header on phones too, not in the bottom action bar.
-                    <FlexInline gap='var(--space-m)' class="[ campaign-header-time items-start ]">
-                        <TextGroup title={before_start ? t('campaigns.starts') : t('campaigns.ends')} class="[ sentence-cap ]">
-                            {new Date(header_time).toLocaleDateString(lang, JSON.parse(import.meta.env.DATETIME_FORMAT))}
-                        </TextGroup>
-                        <TimeAlternator>
-                            <div slot="time">
-                                <LocalTimeGroup eve_time={new Date(header_time)} />
-                            </div>
-                            <div slot="countdown" class="[ -ml-2.5 ]">
-                                <Countdown date={header_time} id={campaign.id} tag='countdown-campaign' expired_text={t('campaigns.ended')} />
-                            </div>
-                        </TimeAlternator>
-                    </FlexInline>
-                )}
-                <PageActions class="[ !items-end ]">
-                    {can_manage_campaign && campaign?.kind === 'faction_warfare' && (
-                        <Button
-                            href={translatePath('/campaigns/event-codes/')}
-                            color="transparent"
-                            size="sm"
-                        >
-                            {t('campaigns.manage.payout_codes')}
-                        </Button>
-                    )}
-                </PageActions>
-            </FlexInline>
-        </FlexInline>
-
         {campaign && is_coming_soon ?
             <CampaignComingSoon />
             :
@@ -226,33 +170,17 @@ const breadcrumbs = [
                 can_view_campaigns={can_view_campaigns}
             />
         }
-    </PageWide>
+
+        <Fragment slot="foot">
+            {can_manage_campaign && campaign?.kind === 'faction_warfare' &&
+                <Button href={translatePath('/campaigns/event-codes/')} color="transparent" size="sm">
+                    {t('campaigns.manage.payout_codes')}
+                </Button>
+            }
+        </Fragment>
+    </PageLayout>
 
     <ContentViewer />
 
 </Viewport>
 
-<style lang="scss">
-    .campaign-header-title {
-        min-width: 0;
-        flex: 1 1 24rem;
-    }
-
-    .campaign-header-tagline {
-        margin: 0;
-        font-family: var(--heading-font);
-        font-size: var(--step-0);
-        line-height: 1.35;
-        color: var(--highlight);
-        max-width: 60ch;
-    }
-
-    /* Phones: keep the countdown on one line. */
-    @media (max-width: 48rem) {
-        .campaign-header-time :global(.countdown) {
-            font-size: var(--step-0);
-            letter-spacing: 0.1em;
-            text-indent: 0;
-        }
-    }
-</style>

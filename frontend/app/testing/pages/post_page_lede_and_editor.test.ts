@@ -77,7 +77,7 @@ test('a lede that says more than the title stays', async () => {
 
 test('the editor of a published post links to the post as readers see it', async () => {
     const { status, doc } = await render(PostEditor, 'http://localhost:4321/posts/399', '399')
-    const view = [...doc.querySelectorAll('a.button')].find((link) => link.textContent?.trim() === 'View')
+    const view = [...doc.querySelectorAll('.page-foot a')].find((link) => link.textContent?.trim() === 'View')
 
     expect(status).toBe(200)
     expect(view?.getAttribute('href')).toBe('/alliance/propaganda/cva-blinks-first-399')
@@ -88,7 +88,7 @@ test('the editor of a draft has no View link', async () => {
     const { status, doc } = await render(PostEditor, 'http://localhost:4321/posts/399', '399')
 
     expect(status).toBe(200)
-    expect([...doc.querySelectorAll('a.button')].some((link) => link.textContent?.trim() === 'View')).toBe(false)
+    expect([...doc.querySelectorAll('.page-foot a')].some((link) => link.textContent?.trim() === 'View')).toBe(false)
 })
 
 test('the tag picker is a labelled group of checkboxes', async () => {

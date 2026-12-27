@@ -39,15 +39,19 @@ const structured_data = buildLandingCollectionJsonLd({
 // A pilot on trial gets the Start here guides instead of their category's tile.
 const categories = open_categories().filter((category) => !reading || category !== START_HERE_CATEGORY)
 
+import { LEARNING_HUB_PATH } from '@/data/guides/urls'
+import { learning_tabs } from '@helpers/page_tabs'
+import { get_learning_mentor } from '@helpers/learning_mentor'
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import LearningHeader from '@components/blocks/LearningHeader.astro'
 import GuideSearch from '@components/blocks/guides/GuideSearch.astro'
 import GuideTile from '@components/blocks/guides/GuideTile.astro'
 import GuideTiles from '@components/blocks/guides/GuideTiles.astro'
 import KeepReading from '@components/blocks/guides/KeepReading.astro'
 import MostReadGuides from '@components/blocks/guides/MostReadGuides.astro'
+
+const mentor = await get_learning_mentor(Astro)
 ---
 
 <Viewport
@@ -58,17 +62,21 @@ import MostReadGuides from '@components/blocks/guides/MostReadGuides.astro'
     components={{ alert_dialog: true }}
 >
     <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
-    <PageLanding
+    <PageLayout
+        layout="list"
+        title={t('learning.center_title')}
+        title_path={translatePath(LEARNING_HUB_PATH)}
+        tabs={learning_tabs(t, translatePath, mentor)}
+        tabs_label={t('learning.tabs.label')}
+        active_tab="guides"
         cover={{
             image: '/images/guides-cover.jpg',
             image_990: '/images/guides-cover.jpg',
             overlay: true,
             scrollable: true,
         }}
-        wide={true}
     >
         <Flexblock gap="var(--space-m)">
-            <LearningHeader active="guides" />
             {unavailable && <p>{t('learning_center.certificate_unavailable')}</p>}
             <GuideSearch query={Astro.url.searchParams.get('q')}>
                 {reading?.keep_reading && <KeepReading reading={reading.keep_reading} />}
@@ -100,5 +108,5 @@ import MostReadGuides from '@components/blocks/guides/MostReadGuides.astro'
                 </GuideTiles>
             </GuideSearch>
         </Flexblock>
-    </PageLanding>
+    </PageLayout>
 </Viewport>

@@ -146,7 +146,7 @@ LEARNINGS = [
         "summary": "Who we are and how we expect pilots to show up.",
         "url": "/alliance/values/",
         "content_kind": "page",
-        "estimated_minutes": 5,
+        "estimated_minutes": 1,
     },
     {
         "slug": "alliance-playstyle",

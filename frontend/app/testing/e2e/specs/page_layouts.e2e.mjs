@@ -161,3 +161,75 @@ test('with two deployments, the tab opens the one it names', async ({ visit }) =
     await page.waitForURL('**/market/buyback/')
     assert.equal(await page.evaluate(() => localStorage.getItem('deployment_update_opened')), '[":900"]')
 })
+
+test('posts, learning, tasks and account pages have the shared header at both widths', async ({ visit }) => {
+    const pages = [
+        ['admin', '/posts/', 'Posts'],
+        ['admin', '/alliance/propaganda/my_posts/', 'Propaganda'],
+        ['anonymous', '/learning/', 'Learning Center'],
+        ['member', '/learning/fleet-roles/', 'Learning Center'],
+        ['anonymous', '/learning/guides/navy-frigate-guide/', 'Faction Warfare Frigate Guide'],
+        ['member', '/learning/guides/mumble-guide/', 'Mumble guide'],
+        ['anonymous', '/legal/privacy/', 'Privacy Policy'],
+        ['admin', '/tasks/', 'Tasks'],
+        ['admin', '/media/submissions/', 'My media submissions'],
+        ['admin', '/account/', 'Test Pilot'],
+        ['anonymous', '/voice/', 'Fleet voice'],
+    ]
+    for (const width of ['desktop', 'phone']) {
+        let top
+        for (const [who, path, title] of pages) {
+            const { page } = await visit(who, path, { width, expect_status: 200 })
+            const heading = page.locator('.page-heading').getByRole('heading', { level: 1, name: title })
+            await heading.waitFor()
+            assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1, `${path}: one title`)
+            const { top: actual } = await box(heading)
+            top ??= actual
+            near(actual, top, `${path} @${width}: top of the title`)
+            await no_sideways_scroll(page)
+        }
+    }
+})
+
+test('the post editor opens at its title, not down in the text @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/posts/new/', { width: 'phone', expect_status: 200 })
+    await page.locator('#editor .toastui-editor-md-container').waitFor()
+    assert.equal(await page.evaluate(() => window.scrollY), 0)
+})
+
+test('publishing setup fits a phone @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/media/setup/', { width: 'phone', expect_status: 200 })
+    await page.locator('.media-setup__checks').first().waitFor()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+})
+
+test("a new post is published from the form's button, and edited from the foot of the post @desktop", async ({ visit }) => {
+    const { page } = await visit('admin', '/posts/new/', { expect_status: 200 })
+    await page.getByRole('heading', { level: 1, name: 'Create post' }).waitFor()
+    const publish = page.locator('.page-form-button').getByRole('button', { name: 'Publish', exact: true })
+    assert.equal(await publish.isDisabled(), true)
+
+    await page.getByRole('textbox', { name: 'Add title' }).pressSequentially('A layout test post')
+    await page.getByPlaceholder('Add excerpt').pressSequentially('What it is about')
+    await page.keyboard.press('End')
+    // The bar presses the form's button.
+    await bar(page).getByRole('button', { name: 'Publish', exact: true }).click()
+    await page.waitForURL(/\/posts\/\d+/)
+    await page.getByRole('heading', { level: 1, name: 'Edit post' }).waitFor()
+    await page.locator('.page-form-button').getByRole('button', { name: 'Save', exact: true }).waitFor()
+
+    const foot = page.locator('.page-foot')
+    await foot.getByRole('link', { name: 'View', exact: true }).click()
+    await page.waitForURL(/\/alliance\/propaganda\//)
+    await page.locator('.page-heading').getByRole('heading', { level: 1, name: 'A layout test post' }).waitFor()
+    await foot.getByRole('link', { name: 'Edit post' }).waitFor()
+})
+
+test('on Tasks, Settings is the gear beside the tabs @desktop', async ({ visit }) => {
+    const { page } = await visit('admin', '/tasks/', { expect_status: 200 })
+    const gear = page.getByRole('tab', { name: 'Settings' })
+    assert.ok(await gear.locator('svg').isVisible())
+    await gear.click()
+    await page.waitForURL('**#settings')
+    await page.getByRole('heading', { name: 'My settings' }).waitFor()
+})

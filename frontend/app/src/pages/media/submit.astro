@@ -44,35 +44,28 @@ const terms = status?.terms_text ?? ''
 const MINE_URL = translatePath('/media/submissions/')
 
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageFormButton from '@components/page/PageFormButton.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
-import SectionTabs from '@components/blocks/SectionTabs.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import Input from '@components/blocks/Input.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import Select from '@components/blocks/Select.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
-import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Progress from '@components/blocks/Progress.astro'
 ---
 
 <Viewport title={page_title} meta_description={t('media.submit.lead')}>
-    <PageDefault>
-        <Flexblock slot="header" gap="var(--space-3xs)">
-            <PageTitle>{page_title}</PageTitle>
-            <p class="[ media-submit__lead ]">{t('media.submit.lead')}</p>
-        </Flexblock>
-
+    <PageLayout
+        layout="form"
+        title={page_title}
+        tabs={tabs}
+        tabs_label={page_title}
+        active_tab={kind}
+    >
         <Flexblock gap="var(--space-m)">
-            <FlexInline justification="space-between">
-                <SectionTabs tabs={tabs} aria_label={page_title} id_prefix="media-kind" active_tab={kind} variant="pills" />
-                <Button size="sm" variant="tertiary" href={MINE_URL}>{t('media.submit.mine')}</Button>
-            </FlexInline>
-
             {fetch_error ?
                 <EmptyState title={t('media.submit.status_failed')} hint={fetch_error} />
             : closed ?
@@ -191,15 +184,15 @@ import Progress from '@components/blocks/Progress.astro'
                             <p id="media-submit-status" class="[ media-submit__status ]" role="status" aria-live="polite"></p>
                             <Progress id="media-submit-progress" class="[ media-submit__progress ]" max="100" value="0" hidden />
 
-                            <FlexInline>
-                                <Button variant="primary" type="submit">{t('media.submit.send')}</Button>
-                            </FlexInline>
+                            <PageFormButton label={t('media.submit.send')} title={page_title} />
                         </Flexblock>
                     </form>
                 </ComponentBlock>
             }
         </Flexblock>
-    </PageDefault>
+
+        <a slot="foot" href={MINE_URL}>{t('media.submit.mine')}</a>
+    </PageLayout>
 </Viewport>
 
 <script>
@@ -217,12 +210,6 @@ import Progress from '@components/blocks/Progress.astro'
     // Hidden until Alpine starts, so the music source doesn't flash.
     :global([x-cloak]) {
         display: none !important;
-    }
-
-    .media-submit__lead {
-        margin: 0;
-        font-size: var(--step-1);
-        color: var(--foreground);
     }
 
     .media-submit__terms {
