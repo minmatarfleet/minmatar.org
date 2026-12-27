@@ -10,6 +10,7 @@ import { get_fitting_by_id, get_fitting_check, get_fitting_skill_plan } from '@h
 import { HTTP_404_Not_Found } from '@helpers/http_responses'
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
+import { get_site_origin } from '@helpers/seo'
 import { fitting_path } from '@helpers/ship_paths'
 import { query_string } from '@helpers/string'
 
@@ -50,7 +51,7 @@ import FittingSkillPlan from '@components/blocks/FittingSkillPlan.astro'
 ) : (
     <>
         {check.checked &&
-            <FittingCheck fitting_id={fitting_id} check={check} signed_in={Boolean(auth_token)} page_url={new URL(translatePath(fitting_path(fitting.id, fitting.name)), Astro.url.origin).href} />
+            <FittingCheck fitting_id={fitting_id} check={check} signed_in={Boolean(auth_token)} page_url={`${get_site_origin(Astro.url.origin)}${translatePath(fitting_path(fitting.id, fitting.name))}`} />
         }
         <FittingCopy place="header" eft={fitting.eft_format} check={check} oob />
         <FittingCopy place="bar" eft={fitting.eft_format} check={check} oob />
