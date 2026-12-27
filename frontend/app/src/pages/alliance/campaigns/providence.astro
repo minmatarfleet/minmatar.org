@@ -8,10 +8,8 @@ import { buildProvidenceCampaignJsonLd } from '@/data/campaigns/providence-seo'
 import { get_site_origin } from '@helpers/seo'
 
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import TextBox from '@components/layout/TextBox.astro'
-import Wrapper from '@components/compositions/Wrapper.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import ProvidenceCampaign from '@components/blocks/campaigns/providence/ProvidenceCampaign.astro'
 import Tag from '@components/blocks/Tag.astro'
@@ -56,8 +54,9 @@ const structured_data = buildProvidenceCampaignJsonLd({
 >
     <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
 
-    <PageLanding
-        wide={true}
+    <PageLayout
+        layout="guide"
+        title={page_title}
         cover={{
             video: get_location_video_cover('watermellon') ?? undefined,
 			video_thumb: get_location_video_cover_thumb('watermellon') ?? undefined,
@@ -71,18 +70,15 @@ const structured_data = buildProvidenceCampaignJsonLd({
     >
         <Flexblock gap="var(--space-2xl)">
             <TextBox>
-                <Flexblock gap="var(--space-xl)">
-                    <Flexblock gap="var(--space-3xs)">
-                        <PageTitle is_landing={true}>{page_title}</PageTitle>
-                        <Tag text={campaign_period} color='fleet-yellow' />
-                    </Flexblock>
+                <Flexblock gap="var(--space-s)">
+                    <Tag text={campaign_period} color='fleet-yellow' />
                     <p class="[ excerpt ]">{page_description}</p>
                 </Flexblock>
             </TextBox>
 
             <ProvidenceCampaign />
         </Flexblock>
-    </PageLanding>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

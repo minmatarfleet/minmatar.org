@@ -1,6 +1,6 @@
 # Admin: what changed, and how it is built up
 
-Status: approved design, being built in parts ([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)). The screens are
+Status: approved and built ([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)). The screens are
 the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number. The pilots,
 changes, routes, rates and percentages are made up.
 
@@ -12,7 +12,10 @@ ISK, and a requirement is one row that opens. "Ask Claude" is on Freight, SRP am
 Campaigns, Help tickets, and the requirements of a corporation or tribe group (`frontend/app/src/helpers/admin_ask.ts`). It shows
 only while the assistant tool behind it works for that person, so a superuser first turns the area's "Changes" on
 ([agent-pilot-sign-in.md](../../auth/agent-pilot-sign-in.md#tools-that-change-something)). Onboarding gets it once it
-has a tool. Still to come: Buyback's stations, coordinators and contract text, which have no setting behind them yet.
+has a tool. Buyback's Stations and Coordinators open in place, as in `buyback-rows.webp` (approved on Dec 27, 2026): every button
+saves right away, and Changes names what came and went. The "Contract text" row on the boards is left out: nothing says what it
+was for, the pilot's contract steps say to leave the description blank, and the only text stored for buyback
+(`EveBuybackSettings.leading_text`) shows on no page.
 
 ## What we found first
 
@@ -50,7 +53,7 @@ The button counts what is ticked. A change that isn't a number, such as a new ch
 gets one Discord message for each request, with a button to that page.
 
 **Assistants.** Under Site, for superusers. Every action by area, with one switch: Needs approval. When it is on, the line under
-the name says who approves. The closed areas show how many of their actions need approval.
+the name says who approves. An action without a switch gets one when three of its changes were undone in a day. The closed areas show how many of their actions need approval.
 
 **Changes.** A change made through an assistant names both people: who asked, and who approved.
 

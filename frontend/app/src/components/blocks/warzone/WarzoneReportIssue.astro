@@ -35,7 +35,7 @@ interface Props {
 const { issue, in_viewer = false } = Astro.props
 
 const { newer, older } = get_adjacent_issues(issue.slug)
-const ALL_REPORTS_PATH = '/alliance/content#WarzoneReports'
+const ALL_REPORTS_PATH = '/alliance/content/reports/'
 
 const SECTION_NAV = [
     { id: 'scoreboard', label: 'Scoreboard' },

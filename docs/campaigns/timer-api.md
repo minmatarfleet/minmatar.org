@@ -54,14 +54,14 @@ Content-Type: application/json
 
 ### Reading the board
 
-The same token reads every timer on its campaign's board: upcoming ones soonest first, then finished ones newest first, including the timers other parties and the alliance added.
+The same token reads every timer on its campaign's board: active ones first (out now, soonest to repair first), then upcoming ones soonest first, then finished ones newest first, including the timers other parties and the alliance added.
 
 ```
 GET https://api.minmatar.org/api/campaigns/<campaign-slug>/timers
 Authorization: Bearer mtt_...
 ```
 
-Each row has `id`, `name`, `structure_type`, `type_name`, `type_id` (null when unknown), `system`, `state`, `at` (EVE time), `stage`, `final`, `alliance_id` (null when unknown), `alliance_ticker`, `done`, `outcome` and `submitted_by` (the party that sent it; empty for the alliance's own).
+Each row has `id`, `name`, `structure_type`, `type_name`, `type_id` (null when unknown), `system`, `state`, `at` (EVE time), `repair_ends` (when the structure has repaired; the timer is active from `at` until then), `stage`, `final`, `alliance_id` (null when unknown), `alliance_ticker`, `corporation_id` (null when unknown), `corporation_name`, `ours` (one of Minmatar Fleet's own structures), `done` (true once it has repaired), `outcome` and `submitted_by` (the party that sent it; empty for the alliance's own).
 
 | Answer | Meaning |
 |---|---|

@@ -23,11 +23,9 @@ const FORM_PARTIAL_URL = translatePath('/partials/fitting_proposal_form_componen
 
 import Viewport from '@layouts/Viewport.astro'
 
-import PageWide from '@components/page/PageWide.astro'
-import PageActions from '@components/page/PageActions.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
+import PageFormButton from '@components/page/PageFormButton.astro'
 
-import FlexInline from '@components/compositions/FlexInline.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 
 import Button from '@components/blocks/Button.astro'
@@ -40,7 +38,9 @@ const page_title = t('doctrine_changes.propose_fitting_title')
 ---
 
 <Viewport title={page_title}>
-    <PageWide
+    <PageLayout
+        layout="form"
+        title={page_title}
         cover={{
             image: '/images/doctrines-cover.jpg',
             image_990: '/images/doctrines-cover.jpg',
@@ -49,18 +49,6 @@ const page_title = t('doctrine_changes.propose_fitting_title')
             overlay: true,
         }}
     >
-        <FlexInline slot="header" justification="space-between" class="[ w-full ]">
-            <Flexblock gap="var(--space-3xs)">
-                <PageTitle>{page_title}</PageTitle>
-                <small>{t('doctrine_changes.propose_fitting_leading')}</small>
-            </Flexblock>
-            <PageActions>
-                <Button href={translatePath('/ships/doctrines/mine/')}>
-                    {t('doctrine_changes.my_proposals')}
-                </Button>
-            </PageActions>
-        </FlexInline>
-
         <ComponentBlock>
             <form
                 hx-post={FORM_PARTIAL_URL}
@@ -86,23 +74,26 @@ const page_title = t('doctrine_changes.propose_fitting_title')
                         <label for="note">{t('doctrine_changes.proposal_note')}</label>
                         <Input id="note" type="text" name="note" maxlength="1000" />
                     </Flexblock>
-                    <FlexInline gap="var(--space-xs)">
+                    <div>
                         <Button type="submit" name="intent" value="preview">
                             {t('doctrine_changes.preview')}
                         </Button>
-                        <Button type="submit" name="intent" value="submit" variant="primary">
-                            {t('doctrine_changes.submit')}
-                        </Button>
+                    </div>
+                    <PageFormButton label={t('doctrine_changes.submit')} title={page_title} name="intent" value="submit">
                         {is_admin &&
                             <Button type="submit" name="intent" value="create_now">
                                 {t('doctrine_changes.create_now')}
                             </Button>
                         }
-                    </FlexInline>
+                    </PageFormButton>
                 </Flexblock>
             </form>
         </ComponentBlock>
 
         <div id="fitting-proposal-result" class="[ mt-[var(--space-m)] ]" aria-live="polite"></div>
-    </PageWide>
+
+        <Fragment slot="foot">
+            <a href={translatePath('/ships/doctrines/mine/')}>{t('doctrine_changes.my_proposals')}</a>
+        </Fragment>
+    </PageLayout>
 </Viewport>

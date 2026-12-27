@@ -35,22 +35,24 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
    first, and never full names mixed with tickers.
 9. **Colours:** blue is friendly and red is hostile, never green for our side. No decorative bars or gradient headers.
 10. **Extremes drawn:** nothing, a normal amount, a very large amount, and the limit reached. Also what we don't know (no
-    ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles. The longest looks as calm as
-    the shortest.
-11. **What it replaces:** name the live pages, and where each of their actions goes. For a form, list every question it asks
-    today, text fields included, and tick each one off on the board.
+    ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles. For anything with a time,
+    also what is happening right now, on the main board. For anything that fills the screen, the shortest window too: 1280 by
+    700. The longest looks as calm as the shortest.
+11. **What it replaces:** name the live pages, and where each of their actions, filters, columns and facts goes. Simpler means
+    moved, not dropped. For a form, list every question it asks today, text fields included, and tick each one off on the board.
 12. **The page before and the next page:** draw how the pilot gets here. Open what the main button leads to, and draw it if it
     changes. It must not repeat what the pilot
     has just read. A list isn't finished until the thing it lists is drawn, along with how the pilot gets back to the list.
 13. **The phone, drawn for itself:** its own layout with room between elements, not the desktop squeezed. The menu and
     top bar count as part of the screen. Anything shown on hover has another place here, and nothing asks for a link.
     Look at one full screen and count what repeats on every row: a label, a border, a second button. Draw it once or cut it.
-14. **Pictures stay behind the words:** one brightness across a set and one head size across a row of people, with every
+14. **Pictures stay behind the words:** the site's own dark skies (`docs/design/guide-covers/README.md`), one brightness across a set and one head size across a row of people, with every
     name and arrow easy to see on top.
 15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
     sizes match. Icons, arrows and labels in a row share a centre line. Every card in a set has the same size, picture crop and
     number of lines. A line drawn around or above things starts and ends on their edges. Measure with a script, and again
-    after moving or resizing anything. Measure the gaps too, on both sizes, before the first share: the page edge, tabs to
+    after moving or resizing anything. List every text style on the board with the same script (font, size, weight, color): one
+    heading size, one reading size, one small size, and bold on a few things only. Measure the gaps too, on both sizes, before the first share: the page edge, tabs to
     content, between sections, inside cards. The site's defaults are too loose, so use the ones under "Style" in
     `docs/design/buyback-and-orders/README.md`.
 
@@ -160,10 +162,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   real page.
 - **Draw real alliances with their real logos.** Make up the pilots and the numbers, not the groups, and say so beside the
   screens.
-  *Why:* made-up alliances with made-up logos were sent back.
+  Check that each one is still with us. A picture or a name left in the code doesn't mean that they are.
+  *Why:* made-up alliances with made-up logos were sent back. So was a corporation that had left, picked for its long name.
 - **When the subject is sensitive, make a second set for GitHub.** Where we stand with a real group, or where it lives, stays on the
   private canvas. Swap every name, logo, system and pilot for an invented one with a script, then search the visible text, the
   search fields and the quotes for the old ones, and look at each sheet.
+  Do this for anything only members can see, such as timers: change the times and the number of rows too.
   *Why:* the swapped screens still had a real group's name typed in a search box, and another's in the name of a structure.
 - **Find each control on the live site before you draw it.** Copy where it sits and how it behaves, not just its look: the
   arrow that opens a row is where that page's other tables have it (the right edge on the market pages), settings are the
@@ -175,8 +179,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   hover and gaps against two live pages that use it. Using the right component isn't enough: what it sits in can change it.
   *Why:* a caret was the shared icon, but gold and the wrong size, and "is this the same style as we normally do?" came back. The fix was
   still 2px too small, because the button around it shrinks icons, and a full check had to be asked for.
-- **List the live card's icons and marks before you redraw it.** Keep each one, or say that you dropped it and why.
-  *Why:* the doctrine type icons were replaced with words without a mention, and had to be asked for.
+- **List the live card's icons, colors and small charts before you redraw it.** Keep each one by using its live component, or say that
+  you dropped it and why. Too much on a page doesn't mean its parts were disliked.
+  *Why:* the doctrine type icons were replaced with words without a mention, and had to be asked for. So were the colored
+  segments that compare a pilot with others, and the site's timezone labels.
 - **Being live doesn't make a badge right.** Don't copy one onto a new tab, and expect the live one to be questioned as well.
   *Why:* the one on the fleet page's Checklist tab was copied to a new tab. The live one was what had to go.
 - **Start from the live form's questions.** Open the form's code and write out every question, in order, with its kind (one
@@ -237,6 +243,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   screens to.
   *Why:* a fifth tab fitted on a fit's page and fell into "More" in the narrower viewer over the list. Very wide screens open a
   third page for the same fit, with no tabs at all.
+- **Limit the space as well as the text.** When something runs into its neighbour, measure every item in the set in a short laptop
+  window (1280 by 700), with the tabs and bars pinned over the page. Then set how tall each part may be, not only how long the words are.
+  *Why:* the ask was to shorten a slide's description. All 13 slides ran under the row below them, even those with no description.
+- **When a limit cuts what people wrote, say what goes.** Give the limit in sentences beside the characters, name the lines that are
+  lost and whether they show anywhere else, and put the same limit in the form so the writer picks what stays.
+  *Why:* "how many sentences is 160 characters?" was the only question before the yes.
 - **Check the lines around your change, not only your change.** Look at the whole panel for text that wraps or doesn't line
   up, even when the live page already does it, and fix it on the board.
   *Why:* two savings lines beside a new note broke differently. The live page did it too, and it still cost a comment.
@@ -245,8 +257,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* a tab nobody drew gets no review, and it is usually the one that was wrong.
 - **Name the live pages a design replaces.** List what each one does today and where it goes in the new design, or say
   that the page stays as it is.
+  Read them out of the code, not off a screenshot: menus, filters, bulk forms and hidden states too. Make the list before drawing,
+  and put it in the README as "Where everything went".
+  List every other page with the same list too, and say for each one: replaced, kept in the new look, or left alone. Draw the ones
+  that change.
   *Why:* the character roles grid was drawn on the tab that holds ESI access, set main and remove, without any of
-  them, and the reviewer had to ask what happened to those.
+  them, and the reviewer had to ask what happened to those. A simpler members list later lost a filter, the kill split, standings and
+  three actions, and "I don't want them to lose any actions" came back. A timers design went to sign-off with
+  one page. The older one was to go and the campaign's own was to match, and both had to be said afterwards.
 - **Update boards in place.** Never fork a v2.
   *Why:* comments are anchored to boards, and a second copy splits the discussion.
 - **Draw where the flow really starts.** Look at how people reach it today, in Discord too, and at what our automatic replies
@@ -295,7 +313,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   member does in a month, aren't public either: use made-up ones in the exported screens and say so. Sample data counts too,
   because it is often copied from production: compare it, and use round numbers. One set had made-up pilots beside the real
   stock levels and an order's real prices. Export from a copy of the boards' source with every place, count and
-  portrait swapped, then search that copy for the real names.
+  portrait swapped, then search that copy for the real names. A made-up name still needs a made-up face: draw simple ones.
 - **Write down the design's structure and style, not only the lessons.** Put a README beside the exported screens: what changed
   from the first boards and why, the grid and sizes, how the phone differs, the tokens, and which components it builds on and
   what they lack. `docs/design/fittings-page/README.md` and `docs/design/share-the-fight/README.md` are examples.
@@ -338,6 +356,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   It opens the comparison, and the pilot still decides. Show one suggestion at a time, and none when nothing is better.
 - **Work the example out before you draw it.** Run the real numbers for the case the person gave.
   *Why:* the example was 24 instead of 20. The numbers showed 24 still wasted nearly as much, and 25 was better.
+- **Ask whether a number leads to what people will do.** Before you rank a page by it, say in one sentence why a high number means a pilot
+  should act, and look for a case where it doesn't.
+  *Why:* ships were ranked by how many we lose, and a lost ship isn't always one that someone would buy or fly.
+- **When pilots weigh it differently, show the facts and leave out the verdict.** A verdict fits a check with one right answer, such as
+  whether a ship fits. What to build or sell depends on the pilot, so show the amount and where it comes from.
+  *Why:* two rounds sorted ships into groups such as "Running out". What was wanted was how much ISK moves, and how.
 - **Run a matching rule on every set of answers.** Before you draw a result, count how often each option comes first, and list
   the ones that never do and what they are missing. Show a miss on the result as plainly as a match.
   *Why:* in a quiz that picks a corporation, three could never win because their profiles were empty. No board would have shown it.
@@ -412,10 +436,25 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Keep the row for what decides.** Three numbers at most, in the full version too, and each one ranks the list. Amounts,
   quantities and costs go in the breakdown that opens on click.
   *Why:* the advanced version of a market list had ten columns, "death by columns", when only the simple one had been kept to three.
+- **A list longer than one screen has filters, sorting and a way to load more from the first round.** Take the controls from the live
+  list pilots already filter. When a filter names the chart's colors, it can be the color key as well.
+  *Why:* a list of 37 ships was drawn with search alone, and filters, scrolling and better columns each took a comment.
 - **A list of events is one row each: when, what, who.** Everything else opens on a click, on desktop too. "What" names the thing that
   changed, not how many things did.
   *Why:* a fit's change history was drawn with every module swap open on desktop, and closed rows only on the phone. The
   reviewer asked for the rows. When the phone's board is the calmer one, start the desktop from it.
+- **Draw the plain list well before you try something clever.** When a list is hard to read, the first board is one row for each
+  item, with better pictures, type and spacing. Put grouping, cards or a timeline beside it, not in its place.
+  *Why:* a list of timers came back grouped by place, as cards and as a timeline. The answer was simple rows, one for each timer,
+  with "a bit more design love".
+- **Start a row with what the pilot acts on.** For something in space, that is where it is, down to the planet. Its name comes second.
+  *Why:* most rows began with the same words, "Orbital Skyhook", and the place had to be asked for.
+- **Something that has started isn't done.** Give what is open right now its own section at the top, with a countdown to when it
+  closes. Look in the code for when that is. Leave the section out when it is empty.
+  *Why:* the live page called a timer done the moment it came out, the first boards did the same, and it is the minute pilots need it.
+- **An owner's logo sits small in the corner of the picture.** About 24px, with a soft dark spot behind it, and none when the owner
+  is unknown. It doesn't need a column.
+  *Why:* it moved from a column to the picture, and was then still too big.
 - **Ask for an amount after the pick, not in the list.** The list is for choosing. The next step has the amount, filled in and
   editable, beside what it costs and earns.
   *Why:* a "Bring" column told every pilot the same number before they had picked anything.
@@ -497,6 +536,20 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Fold what only some pilots need.** Cargo, refits and missing skills are closed rows with a count, not blocks of text.
 - **Give the thing its room and the answers a fixed column.** On a detail page, the long list goes on the left and the panels
   that answer questions go in one fixed column on the right, in the order a pilot asks them.
+- **Use the picture pilots know from the game.** When the game already shows the same thing, such as a ship's fitting, draw it the
+  game's way before you invent a layout, with the same places for each part. Then check each part of it on our page: the game's
+  "free / total" wasn't understood, and its colors were too dark on our black.
+  *Why:* several layouts for a fit were drawn, and the fitting ring won at once because "people are very familiar with this".
+- **Decide the text styles before you draw the board.** Write down one size each for the title, headings, reading text and side
+  notes, and what may be bold. White is for reading, grey for what sits beside it, red for a problem, gold for small accents.
+  *Why:* after many small fixes a page had text "all over the place", and nothing in it came first.
+- **What is about one pilot goes in one tab.** Whether it fits them, what they are missing and what to swap belong together. The first
+  tab keeps what is true for everyone, with one line that links there when something is wrong.
+  *Why:* the pilot picker and the swaps were each drawn on the first tab, and each had to be moved.
+- **One switch on a page that looks like tabs.** Make the second a dropdown beside the heading it changes.
+- **A total is the last row of its list.** Not a heading above it.
+- **Long text shows its first paragraph, then Read more on a line of its own.**
+  *Why:* "show all of it" was asked for, and taken back on seeing it.
 - **Separate with one thing.** A fill, a line or a gap, not all three. Cards are a fill with no border, and plain rows are a line
   with no fill. Leave a bigger gap between rows when a label sits on an outline, so it never touches the card above.
 - **Pictures first when pilots choose a ship or a doctrine.** Small pictures with names beat rows of text and a list with a
@@ -511,6 +564,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* it took six versions. The last comment was that the lines were right "but crudely done": they didn't meet anything.
 - **Search belongs on the list.** A page short enough to look over doesn't need its own.
 - **Keep the list in view while the detail scrolls.** The queue is sticky so the next pilot is one click away.
+- **Picking several is in plain view.** When people act on many rows at once, every row has its checkbox and ticking one opens the
+  bottom bar with the count and the actions. Dim an action that fits nobody ticked. The confirm names who changes and counts who won't.
+  *Why:* a calmer list hid picking behind a "Pick pilots" link, and the checkboxes and the bar had to be asked for.
+- **An opened row is laid out on the row above it.** A strip of the short facts, then two or three headed columns that start on the row's
+  own column edges, then the actions at the foot. On a phone the columns fold, with one open.
+  *Why:* the same facts as one loose block "need to be more structured", and then took another round to line up.
 - **An action in a row looks like a button.** Give it a fill or a border. Coloured text at the end of a row reads as a label.
 - **A card's action goes at its foot, after what it acts on.** The button names the action ("Offer minerals"), and side by side
   cards keep their buttons on one line.
@@ -584,6 +643,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   read the words on a poster, and check its size. Show the picks as a set.
   *Why:* covers were taken from the posters a page already linked. The style was liked at once, and the covers were sent back for "the best
   possible". A poster naming the very system, and the page's own drawing, had both been missed.
+- **A cover says its topic without the title.** Hide the name and ask someone what the page is about. Show the thing itself (rising gold
+  for ISK, a camera frame for recording), and a face only when the page is about people.
+  *Why:* a cover about earning ISK "didn't seem very ISK clear", and a portrait on a guide to recording fights was weird.
+- **Don't draw what isn't written.** A "coming soon" entry gets no picture or card. Suggest cutting it.
+  *Why:* a guide that had waited for its text got a new cover, and was cut entirely.
 - **Fit a poster to the frame without cutting its words.** Set each crop by hand. When a crop would cut the lettering, extend the
   poster's own border. Don't show the same picture twice on one screen.
 - **Keep a mascot drawing to one idea.** Thin line arms, a plain body, at most two props and nothing bulky, like the drawings already on
@@ -627,6 +691,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   now. Write the pilot's in their own 12 or 24 hour style, and make EVE time quieter, not yellow, which reads as picked.
   *Why:* the live quiz said "18:00 to 23:00" and turned it into EVE time behind the page. Most pilots convert times all day, so
   nobody could tell which one it was.
+- **In a list of times, show EVE time only.** Say "EVE time" once, in the heading, and put the pilot's own time on hover, or in the
+  opened row on a phone. Both side by side is for when a pilot picks a time.
+  *Why:* two times on every row were cut to one, because the countdown already says how long there is.
 - **One question per list of choices.** Hours and days are two questions, so give each its own direction in a grid. Cover the
   whole range with no gaps, and split a choice that holds two kinds of people.
   *Why:* "Weekends" sat beside "Evenings", so a weekend evening was both. "Daytime" ran from 9 to 17, left out the early morning, and
@@ -638,12 +705,17 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw the large case and the limit.** Show what happens with fifty times the usual amount, and when there is nothing
   left to suggest.
   *Why:* the first question on a finished-looking board was what it does with a lot of LP. It left most of it unused.
+- **A choice says what it is for.** Read each option without its heading. "Ready to fly" and "Fully trained" stand alone, "Minimum"
+  and "Optimal" don't.
 - **Show each fact once, across the whole flow.** When a count appeared in a heading and again in a summary line, the
   reviewer asked for one to go. The same goes for two pages in a row: the first gets the pilot to click, and the details
   belong on the second. Two tabs are the same: give each one a job (Overview is what to bring, Participants is who is
   coming), and keep the other's content off it.
 - **Round in the simple version, exact in the full one.** 890K in Basic, 894,000 in Advanced.
   *Why:* exact figures looked like a live ticker to pilots who only needed the size of it.
+- **Set the unit letter apart from the amount.** One decimal, a small gap, and the letter lighter: 79.5 B. Look at it at the size and in
+  the font it is used.
+  *Why:* "80B" read as 808.
 - **Use the trade's own term for a measure.** Look up what traders or the industry call it: "Days of supply", not "Runs out in".
 - **Put the live figures and the archive in one place.** The current month opens the page, and the past reports are listed under it.
   *Why:* a tab of sales and the monthly reports told the same story in two places.
@@ -653,6 +725,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   same source.
   *Why:* a board said 78 US pilots where the corporation's own page said 84, and the numbers had to be corrected after
   they were shared.
+- **When you add up sources, look for one event in two of them.** Pull the largest items and follow a few by hand. Write the rule that
+  counts each once in the issue.
+  *Why:* a ship order handed over by contract was in both totals, and one large delivery put its hull at the top.
 - **Work out every choice with a script before you draw it.** When a page offers plans to compare, calculate all of them with the
   real formula, the awkward cases as well, and check that the advice still holds.
   *Why:* a plan to rest on the way was drawn for a pilot who already had jump fatigue. The sums showed that waiting before the
@@ -702,7 +777,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Fit the content to the stage.** A request shows the trial summary and background. A member shows Activity
   (inside the group and across the alliance) instead, because their trial no longer matters.
 - **Choose the window that matches how chiefs think.** Comparisons use the last 90 days, against the pilot's own
-  corp.
+  corp. Every number on the page covers the same days, even when a live part of it covers fewer. Say in the issue what has to change.
+  *Why:* a pilot's comparison covered 30 days beside fleets and kills over 90, because the live page did.
+- **How long matters more than since when.** Write time in a corporation as "2 yr 4 mo 6 d" and put the date on hover, with another
+  place for it on phones.
 - **Name things the way chiefs talk.** "Decided" became "Audit log", the first member tab became "Capabilities", and
   decline reasons use the chiefs' own words ("Needs more alliance activity", "Still on trial").
 - **Prefill text, but let the chief edit it.** A chief sets the welcome note once in Settings, and each approval
@@ -724,12 +802,26 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 
 - **Orange is reserved for colour-blind mode.** Show a shortfall (a skill one level short) in faded text with
   "· short", not in a new warning colour.
+- **Measure a color from the game on our black before you use it.** Lighten it until it reaches 3 to 1 for a bar and 4.5 to 1 for
+  text, and compare it with our red.
+  *Why:* the game's power grid red was almost invisible, and what could be seen of it looked like a warning.
 - **Keep to the site's colours.** Green means yes, fleet-red means a destructive action, and the fleet-yellow chip
   means a warning. Buttons are solid fills, and transparent is the only quiet variant.
 
 - **Colour the number that ranks a list.** In a table of profits, colour the profit by how good it is, so the best and
   worst stand out without reading. Colour only that number and its margin, and put the cut-offs in the `?` modal. The
   build planner uses orange for a thin margin, which is an exception to the orange rule above.
+- **Colours that tell kinds apart have to look different at a glance.** Check them side by side, as thin as they are drawn, with a colour
+  blindness checker. Two pale tints of the site's colours aren't enough.
+  *Why:* pale blue, pale gold and grey ran together in a 12px bar.
+
+- **New art keeps the original artist's palette.** Measure the site's first pictures (hue, strength of color, brightness) before you draw,
+  and make a set differ by its subject, not its color. The skies and limits are in `docs/design/guide-covers/README.md`.
+  *Why:* a set drawn to be distinct gave each picture its own bright sky. It was sent back as too colorful, and the same drift had been
+  flagged before.
+- **A style rule that slipped twice becomes a check.** Draw it as a page in the component library with a do and a don't, find a number
+  that the original work passes, and fail the pull request that breaks it. Say what the number can't judge.
+  *Why:* the style had been written down once, was applied to one page, and new pictures kept drifting.
 
 ## Messages to pilots
 

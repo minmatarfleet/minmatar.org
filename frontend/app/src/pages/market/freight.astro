@@ -1,64 +1,8 @@
 ---
+/* Freight opens on its first tab. */
+
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { translatePath } = i18n(Astro.url)
 
-import { is_prod_mode } from '@helpers/env'
-import { HTTP_404_Not_Found } from '@helpers/http_responses'
-
-if (is_prod_mode())
-    return HTTP_404_Not_Found()
-
-import Viewport from '@layouts/Viewport.astro';
-
-import PageShare from '@components/page/PageShare.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
-import PageLanding from '@components/page/PageLanding.astro';
-
-import Flexblock from '@components/compositions/Flexblock.astro';
-
-import ButtonStack from '@components/blocks/ButtonStack.astro';
-import Button from '@components/blocks/Button.astro';
-
-import AddIcon from '@components/icons/buttons/AddIcon.astro';
-import HistoryIcon from '@components/icons/buttons/HistoryIcon.astro';
-
-const page_title = t('freight.page_title');
-const page_description = t('freight.leading_text');
+return Astro.redirect(`${translatePath('/market/freight/calculator/')}${Astro.url.search}`, 301)
 ---
-
-<Viewport title={page_title} meta_description={t('freight.meta_description')}>
-    <PageLanding
-        cover={{
-            image: "/images/freight-service-cover.jpg",
-            image_990: "/images/freight-service-cover.jpg",
-            overlay: true
-        }}
-    >
-        <Flexblock gap='var(--space-2xl)'>
-            <Flexblock>
-                <FlexInline gap="var(--space-xs)" class="[ flex-nowrap! items-start! ]">
-                    <h1>{page_title}</h1>
-                    <PageShare />
-                </FlexInline>
-                <p class="[ excerpt ]">{page_description}</p>
-            </Flexblock>
-
-            <ButtonStack>
-                <Button variant="primary" href={translatePath('/market/freight/calculator/')}>
-                    <AddIcon slot="icon" />
-                    {t('standard_freight')}
-                </Button>
-
-                <Button href={translatePath('/market/freight/wormhole/')}>
-                    <AddIcon slot="icon" />
-                    {t('wormhole_freight')}
-                </Button>
-                
-                <Button href={translatePath('/market/freight/summary/')}>
-                    <HistoryIcon slot="icon" />
-                    {t('30_day_summary')}
-                </Button>
-            </ButtonStack>
-        </Flexblock>
-    </PageLanding>
-</Viewport>

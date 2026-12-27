@@ -17,6 +17,7 @@ export const YC128_11: NewsletterIssue = {
     share_image: `/images/newsletter/${SLUG}/share.jpg`,
     eyebrow: "What's new on my.minmatar.org",
     period_label: 'November YC 128',
+    headline: 'A Training tab that tells you what you can fly and what to train next',
     dek: 'This month: a Training tab that tells you what you can fly and what to train next, fleet invites straight to your Discord DMs, a Trial tab for new pilots, and the story of our first quiet fleet.',
     lead_video: {
         kicker: 'Watch first',

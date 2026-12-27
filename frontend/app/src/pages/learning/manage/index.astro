@@ -5,6 +5,8 @@ const { t, translatePath } = i18n(Astro.url)
 import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
+import { get_mentors_admin } from '@helpers/api.minmatar.org/mentors'
+import { MENTORS_ADMIN_PARTIAL, MENTORS_METRICS_PARTIAL, NEW_MENTOR_CLASS_PATH, mentor_program_section, mentor_program_tabs, mentors_url } from '@helpers/mentors'
 
 const { auth_token, user } = get_request_user(Astro)
 if (!auth_token || !user) return login_redirect(Astro)
@@ -17,6 +19,10 @@ if (!can_learning && !can_skillsets) return HTTP_403_Forbidden()
 // "New guide" in the hero opens a blank guide row at the top of Guides.
 const new_guide = Astro.url.searchParams.get('new_guide') === '1'
 
+// Mentors has sections of its own: ?screen=mentors&section=classes.
+const section = mentor_program_section(Astro.url.searchParams.get('section'))
+const period = Astro.url.searchParams.get('period') ?? undefined
+
 // One screen at a time: ?screen=certificates. The old tabs were hashes
 // (/learning/manage/#certificates), which only the browser sees.
 const screens = [
@@ -28,9 +34,16 @@ const screens = [
     ...(can_skillsets ? [
         { id: 'skillsets' as const, partial: '/partials/learning_manage_skillsets_component/' },
     ] : []),
+    ...(can_learning ? [
+        { id: 'mentors' as const, partial: mentors_url(section === 'metrics' ? MENTORS_METRICS_PARTIAL : MENTORS_ADMIN_PARTIAL, { section, period }) },
+    ] : []),
 ]
 const requested = Astro.url.searchParams.get('screen')
 const screen = screens.find(({ id }) => id === requested) ?? screens[0]
+// The tab still opens when the count can't be read; the screen below says what went wrong.
+const program_tabs = screen.id === 'mentors'
+    ? mentor_program_tabs(t, translatePath, await get_mentors_admin(auth_token).then(({ applications }) => applications.length, () => 0))
+    : undefined
 const page_title = t(t_key('learning_manage.tab_', screen.id))
 
 import AdminPage from '@components/blocks/admin/AdminPage.astro'
@@ -38,9 +51,19 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 import Button from '@components/blocks/Button.astro'
 ---
 
-<AdminPage screen={screen.id} page_title={page_title} meta_description={t('learning_manage.description')}>
+<AdminPage
+    screen={screen.id}
+    page_title={page_title}
+    meta_description={t('learning_manage.description')}
+    components={screen.id === 'mentors' ? { alert_dialog: true, confirm_dialog: true } : undefined}
+    tabs={program_tabs}
+    active_tab={section}
+>
     {screen.id === 'guides' &&
         <Button slot="actions" size="sm" href={`${translatePath('/learning/manage/')}?screen=guides&new_guide=1`}>{t('learning_manage.guides_new')}</Button>
+    }
+    {screen.id === 'mentors' && section === 'classes' &&
+        <Button slot="actions" size="sm" href={translatePath(NEW_MENTOR_CLASS_PATH)}>{t('mentors.admin.create')}</Button>
     }
 
     <LazyPartial url={translatePath(screen.partial)} swap="outerHTML">

@@ -16,6 +16,7 @@ PRICE_STEP = "price step"
 PRICE_DRIFT = "price drift"
 REQUEST_SIZE = "changes in one request"
 REQUESTS_WAITING = "requests waiting"
+TRUST = "trust is earned"
 
 
 class RuleRefused(Exception):

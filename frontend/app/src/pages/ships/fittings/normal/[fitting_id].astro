@@ -69,13 +69,11 @@ import { sanitize_html } from '@helpers/safe_html'
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageDefault from '@components/page/PageDefault.astro';
-import PageFoot from '@components/page/PageFoot.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import TextBox from '@components/layout/TextBox.astro';
 
-import Button from '@components/blocks/Button.astro';
+import StylessButton from '@components/blocks/StylessButton.astro';
 import FittingCopy from '@components/blocks/FittingCopy.astro';
 import FittingDetails from '@components/blocks/FittingDetails.astro';
 
@@ -133,7 +131,9 @@ const canonical_url = seo_input.canonicalUrl
 >
     <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
 
-    <PageDefault
+    <PageLayout
+        layout="item"
+        title={short_name}
         breadcrumb_page_title={short_name}
         cover={{
             image: "/images/fits-cover.jpg",
@@ -148,30 +148,11 @@ const canonical_url = seo_input.canonicalUrl
             show_rendering_options: $persist(true),
         }`}
     >
-        <div slot="header" class="[ fitting-hero ]">
-            <img src={get_type_render(fitting.ship_id, 512)} width="262" height="188" alt={ship_display_name} />
-            <div class="[ fitting-hero__text ]">
-                <PageTitle>{short_name}</PageTitle>
-                {lead.short && <p>{lead.short}</p>}
-                <div class="[ fitting-hero__actions ]">
-                    <FittingCopy place="header" eft={fitting.eft_format} check={details.check} />
-                    <div
-                        x-show="window.innerWidth > 1820"
-                        style="display: none"
-                    >
-                        <Button
-                            variant="secondary"
-                            class="[ animate-fade-in ]"
-                            x-on:click=`render_enabled = true; show_rendering_options = true; window.location.href = '${render_view}'`
-                        >
-                            {t('enable_rendering')}
-                        </Button>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <img slot="media" class="[ fitting-ship ]" src={get_type_render(fitting.ship_id, 256)} width="256" height="256" alt={ship_display_name} />
+        <FittingCopy slot="primary" place="header" eft={fitting.eft_format} check={details.check} />
 
         <div class="[ fitting-page ]">
+            {lead.short && <p class="[ fitting-page__lead ]">{lead.short}</p>}
             {lead.long &&
                 <TextBox>
                     <div class="[ fitting-page__guide ]" set:html={sanitize_html(marked.parse(lead.long) as string)} />
@@ -187,44 +168,27 @@ const canonical_url = seo_input.canonicalUrl
             />
         </div>
 
-        <PageFoot>
+        <Fragment slot="foot">
             {can_edit &&
                 <a href={translatePath(`/ships/fittings/edit/${fitting.id}/`)}>{t('doctrine_changes.edit')}</a>
             }
-        </PageFoot>
-    </PageDefault>
+            <StylessButton
+                type="button"
+                x-show="window.innerWidth > 1820"
+                style="display: none"
+                x-on:click=`render_enabled = true; show_rendering_options = true; window.location.href = '${render_view}'`
+            >
+                {t('enable_rendering')}
+            </StylessButton>
+        </Fragment>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">
-    .fitting-hero {
-        display: flex;
-        align-items: flex-start;
-        gap: var(--space-m);
-
-        > img {
-            flex: none;
-            object-fit: cover;
-        }
-
-        p {
-            max-width: 32rem;
-            margin: 0;
-            color: var(--fleet-yellow);
-        }
-    }
-
-    .fitting-hero__text {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-        min-width: 0;
-    }
-
-    .fitting-hero__actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2xs);
-        margin-top: var(--space-2xs);
+    .fitting-ship {
+        width: 3.5rem;
+        height: 3.5rem;
+        object-fit: cover;
     }
 
     .fitting-page {
@@ -233,7 +197,12 @@ const canonical_url = seo_input.canonicalUrl
         flex-direction: column;
         gap: var(--space-l);
         width: 100%;
-        max-width: 70rem;
+    }
+
+    .fitting-page__lead {
+        max-width: 32rem;
+        margin: 0;
+        color: var(--fleet-yellow);
     }
 
     .fitting-page__guide {
@@ -242,15 +211,10 @@ const canonical_url = seo_input.canonicalUrl
         gap: var(--space-s);
     }
 
-    @media (max-width: 60rem) {
-        .fitting-hero {
-            flex-direction: column;
-            gap: var(--space-s);
-
-            > img {
-                width: 100%;
-                height: 10rem;
-            }
+    @media (max-width: 48rem) {
+        .fitting-ship {
+            width: 2.5rem;
+            height: 2.5rem;
         }
     }
 </style>

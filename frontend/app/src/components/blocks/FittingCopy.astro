@@ -29,7 +29,7 @@ const with_swaps = place === 'bar' ? check?.eft_with_swaps : null
     {with_swaps &&
         <ClipboardButton id="fitting-swaps-eft-bar" text={t('fitting_view.copy_swaps')} source="fitting-view-swaps" variant="primary">{with_swaps}</ClipboardButton>
     }
-    <ClipboardButton id={`fitting-eft-${place}`} text={t('fitting_view.copy')} source="fitting-view" variant={works ? 'primary' : 'secondary'} iconed={!with_swaps}>{eft}</ClipboardButton>
+    <ClipboardButton id={`fitting-eft-${place}`} text={t('fitting_view.copy')} source="fitting-view" variant={works ? 'primary' : 'secondary'} iconed={place === 'bar' && !with_swaps}>{eft}</ClipboardButton>
 </div>
 
 <style lang="scss" is:global>

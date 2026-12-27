@@ -1,30 +1,23 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import { get_gates, can } from '@helpers/gates'
+import { tools_cards } from '@helpers/landing_cards'
 const gates = await get_gates(Astro)
 
 const can_view_timers = can(gates, 'structures.timers.view#strict')
-const can_add_timers = can(gates, 'structures.timers.manage')
-const can_add_moons = can(gates, 'moons.manage#strict')
 const can_view_moons = can(gates, 'moons.view#strict')
 const can_view_affiliations = can(gates, 'intel.standings') || can(gates, 'intel.affiliations')
 const can_view_capitals = can(gates, 'intel.capitals')
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageLanding from '@components/page/PageLanding.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
-import TextBox from '@components/layout/TextBox.astro';
-
-import Flexblock from '@components/compositions/Flexblock.astro';
-
-import IntelTiles from '@components/blocks/IntelTiles.astro';
+import LandingCards from '@components/blocks/LandingCards.astro';
 
 const page_title = t('intel.page_title');
-const leading_text = t('intel.leading_text');
 ---
 
 <Viewport
@@ -35,32 +28,16 @@ const leading_text = t('intel.leading_text');
         confirm_dialog: true,
     }}
 >
-    <PageLanding
+    <PageLayout
+        layout="menu"
+        title={page_title}
         cover={{
             image: "/images/intel-cover.jpg",
             image_990: "/images/intel-cover.jpg",
             overlay: true,
             scrollable: true,
         }}
-        wide={true}
     >
-        <Flexblock gap='var(--space-2xl)'>
-            <TextBox>
-                <PageTitle is_landing={true}>{page_title}</PageTitle>
-            </TextBox>
-            
-            <TextBox>
-                <p class="[ excerpt ]">{leading_text}</p>
-            </TextBox>
-            
-            <IntelTiles
-                can_view_timers={can_view_timers}
-                can_add_timers={can_add_timers}
-                can_add_moons={can_add_moons}
-                can_view_moons={can_view_moons}
-                can_view_affiliations={can_view_affiliations}
-                can_view_capitals={can_view_capitals}
-            />
-        </Flexblock>
-    </PageLanding>
+        <LandingCards cards={tools_cards(t, translatePath, { can_view_timers, can_view_moons, can_view_capitals, can_view_affiliations })} />
+    </PageLayout>
 </Viewport>

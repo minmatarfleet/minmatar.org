@@ -7,9 +7,9 @@ export const guideMeta = {
     originalEdition: 'First Edition · YC 128',
     publisher: 'Minmatar Fleet Alliance Thinkspeak Editions',
     location: 'Sosala, The Bleak Lands',
-    coverImage: '/images/fits-cover.jpg',
+    coverImage: '/images/guides/covers/navy-frigate-guide.webp',
     seoImage: '/images/guides/seo/navy-frigate-guide.png',
-    coverAlt: 'EVE Online faction warfare frigates in a Scout complex fight',
+    coverAlt: 'A Minmatar frigate under a night blue sky',
     firstEditionUrl: 'https://my.minmatar.org/learning/guides/navy-frigate-guide/',
     firstEditionRedditUrl: 'https://patreon.com/EVEFrigates',
 }

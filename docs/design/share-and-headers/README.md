@@ -50,7 +50,6 @@ alone on a line. It was tested on 65 title lengths at both widths.
 ## What the site has to build on, and what it lacks
 
 - **Title:** `PageTitle` is on nearly every page, so the icon goes there once. A page with two titles shows it on the first.
-  The corporation page has its own header (`CorporationDetailHero`) and still needs it.
 - **Link:** `PageShare` adds the code to the address and keeps the page's other settings.
 - **Counting:** `check_referral_url` records each page people can share under its own name (`helpers/share_pages.ts`). Other
   pages still count as their section, as every page did before.

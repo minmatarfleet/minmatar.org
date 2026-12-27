@@ -365,7 +365,10 @@ def fetch_agent_media(submission_id: int):
 
 def _queue_summary() -> str:
     waiting = Submission.objects.filter(status=SubmissionStatus.WAITING)
-    private = Submission.objects.filter(status=SubmissionStatus.PRIVATE)
+    # A private video with a slot goes public by itself (publish_due).
+    private = Submission.objects.filter(
+        status=SubmissionStatus.PRIVATE, youtube_post__publish_at__isnull=True
+    )
     parts = []
     if waiting.exists():
         oldest = waiting.order_by("created_at").first()

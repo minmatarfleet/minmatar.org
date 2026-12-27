@@ -64,6 +64,8 @@ function post_key(title: string): string {
     return title.replace(/\s*\((reddit|discord|forums?|copy)\)\s*$/i, '').trim().toLowerCase()
 }
 
+const is_marked_copy = (title: string): boolean => post_key(title) !== title.trim().toLowerCase()
+
 /**
  * One card per story: cross-posts like "Title (Reddit)" or a second post with
  * the same cover image collapse into the first. When the kept copy is the
@@ -82,7 +84,7 @@ export function dedupe_posts<T extends { title: string; image?: string }>(posts:
             kept.push(post)
             continue
         }
-        if (post_key(post.title) === post.title.trim().toLowerCase() && kept[index].title.trim().toLowerCase() !== key)
+        if (!is_marked_copy(post.title) && is_marked_copy(kept[index].title))
             kept[index] = post
     }
     return kept

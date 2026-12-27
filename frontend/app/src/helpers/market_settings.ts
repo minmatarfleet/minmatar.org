@@ -309,9 +309,12 @@ type Translate = ReturnType<typeof i18n>['t']
 /** The buyback settings sections' header summaries. */
 export function buyback_summaries(settings: BuybackEditorSettings, t: Translate) {
     const accepting = settings.items.filter((item) => item.active).length
+    const main = settings.stations.find((station) => station.main)
+    const further = settings.stations.length - 1
     return {
         open: settings.active ? t('manage.buyback.open') : t('manage.buyback.closed'),
-        location: settings.location_name ?? t('manage.buyback.location_unset'),
+        stations: main ? [main.short_name, further > 0 && `+ ${further}`].filter(Boolean).join(' ') : t('manage.buyback.location_unset'),
+        coordinators: String(settings.coordinators.length),
         items: t('manage.buyback.items_summary')
             .replace('~COUNT', String(settings.items.length))
             .replace('~ACCEPTING', String(accepting)),

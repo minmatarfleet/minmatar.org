@@ -24,9 +24,9 @@ const ready = is_past(running?.ready_at)
 const helper = current.is_helper ? current.refiner?.character_name : undefined
 const isk = (key: 'collateral' | 'reward', amount: number) => ({ key, label: t(`industry.planner.${key}`), value: number_thousand_separator(amount), copy: String(amount) })
 
+import FlexInline from '@components/compositions/FlexInline.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import ItemPicture from '@components/blocks/ItemPicture.astro'
-import PageActions from '@components/page/PageActions.astro'
 import PlanButton from '@components/blocks/build_planner/PlanButton.astro'
 import PlanBuy from '@components/blocks/build_planner/PlanBuy.astro'
 import PlanJobs from '@components/blocks/build_planner/PlanJobs.astro'
@@ -53,12 +53,12 @@ import PlanValues from '@components/blocks/build_planner/PlanValues.astro'
                     {name}
                 </span>
             )}
-            <PageActions>
+            <FlexInline gap="var(--space-2xs)">
                 {step_buttons(plan).map(({ label, main, ...button }) =>
                     <PlanButton plan_id={plan.id} variant={main ? 'primary' : 'secondary'} {...button}>{t(`industry.planner.${label}`)}</PlanButton>
                 )}
                 {here && kind === 'buy' && current.lines.length > 0 && <ClipboardButton id="copy-multibuy" variant="primary" text={t('industry.planner.copy_multibuy')}>{multibuy(current.lines)}</ClipboardButton>}
-            </PageActions>
+            </FlexInline>
         </header>
         {kind === 'buy' && <PlanBuy stage={current} />}
         {(kind === 'ship' || kind === 'return') &&

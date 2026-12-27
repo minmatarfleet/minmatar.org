@@ -14,9 +14,9 @@ if (is_guest && (Astro.request.method !== 'GET' || Astro.url.searchParams.get('v
 
 const login_href = is_guest ? login_url(Astro, login_return_url(Astro.request)) : null
 
-import type { MentorRequest, MentorsHome } from '@dtypes/api.minmatar.org'
-import { get_mentors_home, get_mentors_past } from '@helpers/api.minmatar.org/mentors'
-import { MENTORS_HOME_PARTIAL, MENTOR_FEEDBACK_MODAL, mentors_url, modal_click } from '@helpers/mentors'
+import type { MentorRequest, MentoringView, MentorsHome } from '@dtypes/api.minmatar.org'
+import { get_mentoring, get_mentors_home, get_mentors_past } from '@helpers/api.minmatar.org/mentors'
+import { MENTORS_HOME_PARTIAL, MENTOR_ACCEPT_MODAL, MENTOR_FEEDBACK_MODAL, mentors_url, modal_click, needs_answer, your_classes } from '@helpers/mentors'
 import { handle_mentor_post } from '@helpers/mentors_actions'
 
 const token = auth_token || ''
@@ -26,14 +26,18 @@ const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 const result = is_guest ? null : await handle_mentor_post(Astro.request, Astro.url, token)
 
 let home: MentorsHome | null = null
+let mentoring: MentoringView | null = null
 let past: MentorRequest[] = []
 let fetch_error: Error | false = false
 
 try {
     if (view === 'past')
         past = await get_mentors_past(token)
-    else
+    else {
         home = await get_mentors_home(token)
+        if (home.is_mentor)
+            mentoring = await get_mentoring(token)
+    }
 } catch (error) {
     fetch_error = error as Error
 }
@@ -41,8 +45,17 @@ try {
 const self_url = translatePath(MENTORS_HOME_PARTIAL)
 const post_url = (mode: string, params: Record<string, string | number> = {}) =>
     translatePath(mentors_url(MENTORS_HOME_PARTIAL, { mode, ...params }))
-const feedback_url = (request_id: number) =>
-    translatePath(mentors_url(MENTOR_FEEDBACK_MODAL, { request_id, on: 'home' }))
+const accept_url = (request_id: number) => translatePath(mentors_url(MENTOR_ACCEPT_MODAL, { request_id }))
+const feedback_url = (request_id: number, side: 'pilot' | 'mentor') =>
+    translatePath(mentors_url(MENTOR_FEEDBACK_MODAL, { request_id, side }))
+
+const classes = home ? your_classes(home.classes, mentoring) : []
+// The first row that needs an answer starts open.
+const open_index = classes.findIndex(({ state }) => needs_answer(state))
+// The page's tabs carry the count, so an action here brings them along.
+const refresh = result !== null || Astro.url.searchParams.has('changed')
+
+const other_pilot = (request: MentorRequest, side: 'pilot' | 'mentor') => side === 'pilot' ? request.mentor : request.pilot
 
 const fit = home?.mentors.filter(card => card.fit !== 'none') ?? []
 const other = home?.mentors.filter(card => card.fit === 'none') ?? []
@@ -54,73 +67,83 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Grid from '@components/compositions/Grid.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import MentorCard from '@components/blocks/mentors/MentorCard.astro'
-import MentorRequestRow from '@components/blocks/mentors/MentorRequestRow.astro'
+import MentorClassRow from '@components/blocks/mentors/MentorClassRow.astro'
 import MentorCalendarMenu from '@components/blocks/mentors/MentorCalendarMenu.astro'
-import MentorsNav from '@components/blocks/mentors/MentorsNav.astro'
 import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
 import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
 ---
 
 {view === 'past' ?
-    <div class="[ mentors-list ]">
+    <div>
         {fetch_error ?
             <ErrorRefetch args={{ partial: translatePath(mentors_url(MENTORS_HOME_PARTIAL, { view: 'past' })), error: fetch_error, delay }} />
             : past.length === 0 ?
             <EmptyState title={t('mentors.past_classes_title')} />
-            : past.map(request => <MentorRequestRow request={request} side="pilot" />)
+            : past.map(request => <MentorClassRow request={request} side="pilot" group="past-classes" />)
         }
     </div>
     :
     <div
         id="mentors-home"
         class="[ mentors-page ]"
-        hx-get={self_url}
+        hx-get={`${self_url}?changed=1`}
         hx-trigger="mentors-changed from:body"
         hx-swap="outerHTML"
     >
         {fetch_error || !home ?
             <ErrorRefetch args={{ partial: self_url, error: fetch_error || new Error(''), delay, target: '#mentors-home' }} />
-            : !home.can_request && !is_guest ?
-            <EmptyState title={t('mentors.no_access')} hint="" />
             :
             <>
-                <MentorsNav active="find" me={home} />
                 {is_guest && home.mentors.length > 0 &&
                     <p class="[ mentors-muted ]"><a href={login_href}>{t('mentors.guest_lead')}</a></p>
                 }
                 <MentorsNotice result={result} />
 
-                {(home.classes.length > 0 || home.past_count > 0) &&
+                {(classes.length > 0 || home.past_count > 0) &&
                     <MentorsSection title={t('mentors.your_classes')}>
-                        <div class="[ mentors-list ]">
-                            {home.classes.map(request =>
-                                <MentorRequestRow request={request} side="pilot">
-                                    <MentorCalendarMenu calendar={request.calendar} trigger_label={t('mentors.calendar.add_for').replace('{class}', request.mentor_class.title)} />
-                                    {request.status === 'booked' && request.mentor.discord_id &&
-                                        <Button size="sm" color="transparent" href={`https://discord.com/users/${request.mentor.discord_id}`} external={true} new_tab={true}>
-                                            {t('mentors.message')}
-                                        </Button>
-                                    }
-                                    {request.can_give_feedback &&
-                                        <Button type="button" size="sm" x-data x-on:click={modal_click(feedback_url(request.id))}>
-                                            {t('mentors.how_did_it_go')}
-                                        </Button>
-                                    }
-                                    {(request.status === 'asked' || request.status === 'booked') &&
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            color="transparent"
-                                            hx-post={post_url('cancel', { request_id: request.id })}
-                                            hx-target="#mentors-home"
-                                            hx-swap="outerHTML"
-                                        >
-                                            {t('mentors.cancel_class')}
-                                        </Button>
-                                    }
-                                </MentorRequestRow>
-                            )}
-                        </div>
+                        {classes.length > 0 &&
+                            <div>
+                                {classes.map(({ request, side, state }, index) =>
+                                    <MentorClassRow request={request} side={side} state={state} open={index === open_index} group="your-classes">
+                                        {state === 'asking' &&
+                                            <>
+                                                <Button type="button" size="sm" color="green" x-data x-on:click={modal_click(accept_url(request.id))}>
+                                                    {t('mentors.accept')}
+                                                </Button>
+                                                <Button type="button" size="sm" color="transparent" hx-post={post_url('pass', { request_id: request.id })} hx-target="#mentors-home" hx-swap="outerHTML">
+                                                    {t('mentors.pass')}
+                                                </Button>
+                                            </>
+                                        }
+                                        {state === 'feedback' &&
+                                            <Button type="button" size="sm" x-data x-on:click={modal_click(feedback_url(request.id, side))}>
+                                                {t('mentors.answer')}
+                                            </Button>
+                                        }
+                                        {(state === 'booked' || (state === 'feedback' && side === 'pilot')) &&
+                                            <>
+                                                {other_pilot(request, side).discord_id &&
+                                                    <Button size="sm" color="transparent" href={`https://discord.com/users/${other_pilot(request, side).discord_id}`} external={true} new_tab={true}>
+                                                        {t('mentors.message')}
+                                                    </Button>
+                                                }
+                                                <MentorCalendarMenu calendar={request.calendar} trigger_label={t('mentors.calendar.add_for').replace('{class}', side === 'mentor' ? `${request.mentor_class.title}, ${request.pilot.name}` : request.mentor_class.title)} />
+                                            </>
+                                        }
+                                        {state === 'booked' && side === 'mentor' &&
+                                            <Button type="button" size="sm" color="transparent" x-data x-on:click={modal_click(accept_url(request.id))}>
+                                                {t('mentors.change_time')}
+                                            </Button>
+                                        }
+                                        {(side === 'pilot' || state === 'booked') &&
+                                            <Button type="button" size="sm" color="transparent" hx-post={post_url('cancel', { request_id: request.id })} hx-target="#mentors-home" hx-swap="outerHTML">
+                                                {t('mentors.cancel_class')}
+                                            </Button>
+                                        }
+                                    </MentorClassRow>
+                                )}
+                            </div>
+                        }
                         {home.past_count > 0 &&
                             <details class="[ mentors-past ]">
                                 <summary>{t('mentors.past_classes').replace('{count}', home.past_count.toString())}</summary>
@@ -130,7 +153,9 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
                     </MentorsSection>
                 }
 
-                {home.mentors.length === 0 ?
+                {!home.can_request && !is_guest ?
+                    <EmptyState title={t('mentors.no_access')} hint="" />
+                    : home.mentors.length === 0 ?
                     <EmptyState title={t('mentors.empty')} hint={t('mentors.empty_hint')} />
                     :
                     <>
@@ -151,7 +176,7 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
                     </>
                 }
 
-                {!is_guest && !home.is_mentor && (home.mentor_status === 'applied' ?
+                {!is_guest && home.can_request && !home.is_mentor && (home.mentor_status === 'applied' ?
                     <p class="[ mentors-muted ]">{t('mentors.become_sent')}</p>
                     : !home.mentor_status &&
                     <MentorsSection title={t('mentors.become')} hint={t('mentors.become_lead')}>
@@ -174,17 +199,16 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
     </div>
 }
 
+{/* The count on the page's Mentors tab, and on its copy in the More menu. */}
+{refresh && home?.is_mentor &&
+    <span hx-swap-oob={`${home.open_asks ? 'innerHTML' : 'delete'}:.page-heading__tabs [data-tab=mentors] .section-tab__meta`}>{home.open_asks || ''}</span>
+}
+
 <style lang="scss">
     .mentors-page {
         display: flex;
         flex-direction: column;
         gap: var(--space-xl);
-    }
-
-    .mentors-list {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
     }
 
     .mentors-past summary {

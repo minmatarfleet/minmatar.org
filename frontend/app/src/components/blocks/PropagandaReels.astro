@@ -1,35 +1,30 @@
 ---
+/** An editor's own posts, a row per series (My posts and Trash). Everyone else's view is Our content. */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import type { PostListUI } from '@dtypes/layout_components'
-import { dedupe_posts, drop_shown_posts } from '@helpers/landing'
 
 interface Props {
     posts:              Record<string, PostListUI[]>;
     editor_id?:         number;
     is_editing:         boolean;
-    show_section_header?: boolean;
 }
 
 const {
     posts,
     editor_id,
     is_editing,
-    show_section_header = false,
 } = Astro.props
 
-// The public hub shows each story once (#3417): a "(Reddit)" copy folds into
-// its post, and the Videos feed leaves out the episodes The Cope and Metro
-// Daily News already show. Editors still see every post they can act on.
-const feed = (tag: string): PostListUI[] => is_editing ? (posts[tag] ?? []) : dedupe_posts(posts[tag] ?? [])
+const feed = (tag: string): PostListUI[] => posts[tag] ?? []
 
 const metropolis_posts:PostListUI[] = feed('Metropolis')
 const frontlines_posts:PostListUI[] = feed('Frontlines')
 const propaganda_posts:PostListUI[] = feed('Propaganda')
 const mdn_posts_posts:PostListUI[] = feed('Metro Daily News')
 const the_cope_posts:PostListUI[] = feed('The Cope')
-const videos_posts:PostListUI[] = is_editing ? feed('Videos') : drop_shown_posts(feed('Videos'), [...the_cope_posts, ...mdn_posts_posts])
+const videos_posts:PostListUI[] = feed('Videos')
 const rust_and_blood_posts:PostListUI[] = feed('Rust and Blood')
 const waifu_wars_posts:PostListUI[] = feed('Waifu Wars')
 const dispatches_posts:PostListUI[] = feed('Dispatches')
@@ -42,20 +37,12 @@ for (var i in posts) {
     }
 }
 
-import TextBox from '@components/layout/TextBox.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';
-import Wrapper from '@components/compositions/Wrapper.astro';
 
 import PropagandaSection from '@components/blocks/PropagandaSection.astro';
-import MarkeeDragonBanner from '@components/blocks/MarkeeDragonBanner.astro';
 ---
 
 <Flexblock gap='var(--space-xl)'>
-    {show_section_header &&
-        <TextBox>
-            <h2 id="Our_propaganda">{t('content.propaganda.section_title')}</h2>
-        </TextBox>
-    }
     {propaganda_posts.length > 0 &&
         <PropagandaSection
             title="Propaganda Poster"
@@ -64,7 +51,6 @@ import MarkeeDragonBanner from '@components/blocks/MarkeeDragonBanner.astro';
             editor_id={editor_id ? editor_id : undefined}
             is_editing={is_editing}
             hash='Propaganda_Poster'
-            as_subsection={show_section_header}
         />
     }
     {metropolis_posts.length > 0 &&
@@ -76,7 +62,6 @@ import MarkeeDragonBanner from '@components/blocks/MarkeeDragonBanner.astro';
             editor_id={editor_id ? editor_id : undefined}
             is_editing={is_editing}
             hash='Metropolis'
-            as_subsection={show_section_header}
         />
     }
     {frontlines_posts.length > 0 &&
@@ -88,7 +73,6 @@ import MarkeeDragonBanner from '@components/blocks/MarkeeDragonBanner.astro';
             editor_id={editor_id ? editor_id : undefined}
             is_editing={is_editing}
             hash='Frontlines'
-            as_subsection={show_section_header}
         />
     }
     {dispatches_posts.length > 0 &&
@@ -99,7 +83,6 @@ import MarkeeDragonBanner from '@components/blocks/MarkeeDragonBanner.astro';
             editor_id={editor_id ? editor_id : undefined}
             is_editing={is_editing}
             hash='Dispatches'
-            as_subsection={show_section_header}
         />
     }
     {mdn_posts_posts.length > 0 &&
@@ -112,7 +95,6 @@ import MarkeeDragonBanner from '@components/blocks/MarkeeDragonBanner.astro';
             editor_id={editor_id ? editor_id : undefined}
             is_editing={is_editing}
             hash='Metro_Daily_News'
-            as_subsection={show_section_header}
         />
     }
     {the_cope_posts.length > 0 &&
@@ -125,7 +107,6 @@ import MarkeeDragonBanner from '@components/blocks/MarkeeDragonBanner.astro';
             editor_id={editor_id ? editor_id : undefined}
             is_editing={is_editing}
             hash='The_Cope'
-            as_subsection={show_section_header}
         />
     }
     {videos_posts.length > 0 &&
@@ -137,13 +118,7 @@ import MarkeeDragonBanner from '@components/blocks/MarkeeDragonBanner.astro';
             editor_id={editor_id ? editor_id : undefined}
             is_editing={is_editing}
             hash='Videos'
-            as_subsection={show_section_header}
         />
-    }
-    {!is_editing &&
-        <Wrapper class="[ w-full ]" max_width="700px" padding_inline="0" padding_block="0" centered={true}>
-            <MarkeeDragonBanner thin={true} />
-        </Wrapper>
     }
     {rust_and_blood_posts.length > 0 &&
         <PropagandaSection
@@ -154,7 +129,6 @@ import MarkeeDragonBanner from '@components/blocks/MarkeeDragonBanner.astro';
             editor_id={editor_id ? editor_id : undefined}
             is_editing={is_editing}
             hash='Rust_and_Blood'
-            as_subsection={show_section_header}
         />
     }
     {waifu_wars_posts.length > 0 &&
@@ -166,14 +140,7 @@ import MarkeeDragonBanner from '@components/blocks/MarkeeDragonBanner.astro';
             editor_id={editor_id ? editor_id : undefined}
             is_editing={is_editing}
             hash='Waifu_Wars'
-            as_subsection={show_section_header}
         />
     }
     {empty && <p>{t('no_post_to_display')}</p>}
 </Flexblock>
-
-<style lang="scss">
-    h2 {
-        font-size: var(--step-3);
-    }
-</style>

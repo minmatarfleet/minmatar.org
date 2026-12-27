@@ -19,9 +19,11 @@ const { t, translatePath } = i18n(Astro.url)
 import Switch from '@components/blocks/Switch.astro'
 
 const id = `assistant-${action.key.replaceAll('.', '-')}`
-const approver = action.approver
-    ? t('admin.assistants_chiefs').replace('{group}', action.approver)
-    : t('admin.assistants_superusers')
+const approver = action.by_pilot
+    ? t('admin.assistants_by_pilot')
+    : action.approver
+        ? t('admin.assistants_chiefs').replace('{group}', action.approver)
+        : t('admin.assistants_superusers')
 ---
 
 <li class="[ admin-assistant ]">

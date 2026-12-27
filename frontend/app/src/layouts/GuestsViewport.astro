@@ -1,6 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
-import { get_site_origin, public_url, site_title } from '@helpers/seo'
+import { get_site_origin, public_url } from '@helpers/seo'
+import { share_tags } from '@helpers/link_preview'
 const { t } = i18n(Astro.url)
 
 const middleware_error = Astro.cookies.has('middleware_error') ? (Astro.cookies.get('middleware_error')?.value as string) : false
@@ -12,6 +13,7 @@ import GuestsHeadScripts from '@components/partials/GuestsHeadScripts.astro';
 import Analytics from '@components/partials/Analytics.astro';
 import AnalyticsConsentBar from '@components/blocks/AnalyticsConsentBar.astro';
 import GuestsFooterScripts from '@components/partials/GuestsFooterScripts.astro';
+import ShareTags from '@components/partials/ShareTags.astro';
 import AlertDialog from '@components/blocks/AlertDialog.astro';
 import ConfirmDialog from '@components/blocks/ConfirmDialog.astro';
 import Modal from '@components/blocks/Modal.astro';
@@ -40,12 +42,20 @@ interface Props {
 
 const {
 	title,
-	meta_image = `${get_site_origin(Astro.url.origin)}/images/fleet-logo.png`,
+	meta_image,
 	meta_description = t('generic.meta_description'),
 	robots,
 	analytics = true,
 	components = {},
 } = Astro.props
+
+const share = share_tags({
+	path: Astro.url.pathname,
+	title,
+	description: meta_description,
+	meta_image,
+	origin: get_site_origin(Astro.url.origin),
+}, t)
 
 components.modal = components.modal ?? true
 
@@ -66,22 +76,14 @@ import RifterIcon from '@components/icons/RifterIcon.astro';
 >
 	<head>
 		<meta charset="UTF-8" />
-		{meta_description && <meta name="description" content={meta_description} />}
 		{robots && <meta name="robots" content={robots} />}
 		<meta name="viewport" content="width=device-width" />
 		<link rel="icon" type="image/svg+xml" href="/images/fleet-logo.png" />
 		<meta name="generator" content={Astro.generator} />
-		<title>{site_title(title, t('index.page_title'))}</title>
+		<title>{share.document_title}</title>
 		<ClientRouter />
 
-		<meta property="og:title" content={title}>
-		{meta_description && <meta property="og:description" content={meta_description} />}
-		<meta property="og:image" content={meta_image}>
-		<meta property="og:type" content="website">
-		<meta property="og:url" content={public_url(Astro.url)}>
-		<meta name="twitter:title" content={title}>
-		{meta_description && <meta name="twitter:description" content={meta_description} />}
-		<meta name="twitter:image" content={meta_image}>
+		<ShareTags share={share} url={public_url(Astro.url).href} />
 		<link rel="preload" href="/fonts/norwester-webfont.woff2" as="font" type="font/woff" crossorigin>
 
 		<GuestsHeadScripts />

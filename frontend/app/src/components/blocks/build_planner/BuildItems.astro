@@ -27,7 +27,6 @@ import SellTime from '@components/blocks/build_planner/SellTime.astro'
 ---
 
 <BuildForm choice={choice} items={items} class="[ build-items ]">
-    <h1 class="[ visually-hidden ]">{t('industry.planner.title')}</h1>
     <ul role="list">
         {items.map((item, index) =>
             <li class="[ build-item ]">

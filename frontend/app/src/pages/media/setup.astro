@@ -25,37 +25,23 @@ const PANEL_URL = translatePath('/partials/media_setup_component/')
 const page_title = t('media.setup.title')
 
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
-import Button from '@components/blocks/Button.astro'
 ---
 
 <Viewport title={page_title} meta_description={t('media.setup.lead')} components={{ confirm_dialog: true }}>
-    <PageDefault>
-        <Flexblock slot="header" gap="var(--space-3xs)">
-            <PageTitle>{page_title}</PageTitle>
-            <p class="[ media-setup__lead ]">{t('media.setup.lead')}</p>
-        </Flexblock>
-
+    <PageLayout
+        layout="list"
+        title={page_title}
+    >
         <Flexblock gap="var(--space-m)">
             {banner && <p role="status">{banner}</p>}
-            <FlexInline>
-                <Button size="sm" variant="tertiary" href={translatePath('/media/approvals/')}>{t('media.setup.approvals')}</Button>
-            </FlexInline>
             <LazyPartial url={PANEL_URL}>
                 <p>{t('loading')}</p>
             </LazyPartial>
         </Flexblock>
-    </PageDefault>
-</Viewport>
 
-<style lang="scss">
-    .media-setup__lead {
-        margin: 0;
-        font-size: var(--step-1);
-        color: var(--foreground);
-    }
-</style>
+        <a slot="foot" href={translatePath('/media/approvals/')}>{t('media.setup.approvals')}</a>
+    </PageLayout>
+</Viewport>

@@ -666,6 +666,11 @@
             "title": "Area",
             "type": "string"
           },
+          "by_pilot": {
+            "default": false,
+            "title": "By Pilot",
+            "type": "boolean"
+          },
           "key": {
             "title": "Key",
             "type": "string"
@@ -8699,6 +8704,19 @@
         "title": "CampaignActivePilotsSidesOut",
         "type": "object"
       },
+      "CampaignAddress": {
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "title": "CampaignAddress",
+        "type": "object"
+      },
       "CampaignAreaCreateRequest": {
         "properties": {
           "constellation_id": {
@@ -13007,6 +13025,22 @@
             "title": "At",
             "type": "string"
           },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "default": "",
+            "title": "Corporation Name",
+            "type": "string"
+          },
           "done": {
             "default": false,
             "title": "Done",
@@ -13024,6 +13058,11 @@
             "title": "Name",
             "type": "string"
           },
+          "ours": {
+            "default": false,
+            "title": "Ours",
+            "type": "boolean"
+          },
           "outcome": {
             "enum": [
               "destroyed",
@@ -13031,6 +13070,11 @@
               "passed"
             ],
             "title": "Outcome",
+            "type": "string"
+          },
+          "repair_ends": {
+            "format": "date-time",
+            "title": "Repair Ends",
             "type": "string"
           },
           "stage": {
@@ -13080,6 +13124,7 @@
           "stage",
           "final",
           "at",
+          "repair_ends",
           "outcome"
         ],
         "title": "CampaignTimerOut",
@@ -27991,6 +28036,28 @@
           "image": {
             "title": "Image",
             "type": "string"
+          },
+          "image_height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Height"
+          },
+          "image_width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Width"
           },
           "members_only": {
             "default": false,
@@ -49991,6 +50058,35 @@
         "title": "ManageCertificateSchema",
         "type": "object"
       },
+      "ManageCoordinator": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "name"
+        ],
+        "title": "ManageCoordinator",
+        "type": "object"
+      },
       "ManageDoctrineSkillPlansRequest": {
         "description": "A doctrine's plans. A null id clears that slot.",
         "properties": {
@@ -50772,6 +50868,14 @@
             "title": "Categories",
             "type": "array"
           },
+          "coordinators": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ManageCoordinator"
+            },
+            "title": "Coordinators",
+            "type": "array"
+          },
           "demand_jita_buy": {
             "title": "Demand Jita Buy",
             "type": "number"
@@ -50815,6 +50919,14 @@
           "ore_refine": {
             "title": "Ore Refine",
             "type": "number"
+          },
+          "stations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ManageStation"
+            },
+            "title": "Stations",
+            "type": "array"
           },
           "surplus_jita_buy": {
             "title": "Surplus Jita Buy",
@@ -51122,6 +51234,35 @@
           "skills"
         ],
         "title": "ManageSkillsetSchema",
+        "type": "object"
+      },
+      "ManageStation": {
+        "description": "Where contracts are accepted. The main one comes first.",
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "main": {
+            "title": "Main",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "name",
+          "short_name",
+          "main"
+        ],
+        "title": "ManageStation",
         "type": "object"
       },
       "ManageSummaryResponse": {
@@ -75934,10 +76075,27 @@
             ],
             "title": "Active"
           },
-          "clear_location": {
-            "default": false,
-            "title": "Clear Location",
-            "type": "boolean"
+          "add_coordinator_character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Add Coordinator Character Id"
+          },
+          "add_location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Add Location Id"
           },
           "demand_jita_buy": {
             "anyOf": [
@@ -75975,6 +76133,28 @@
               }
             ],
             "title": "Ore Refine"
+          },
+          "remove_coordinator_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remove Coordinator User Id"
+          },
+          "remove_location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remove Location Id"
           },
           "surplus_jita_buy": {
             "anyOf": [
@@ -86669,6 +86849,17 @@
       },
       "UniverseTimer": {
         "properties": {
+          "alliance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Id"
+          },
           "alliance_name": {
             "default": "",
             "title": "Alliance Name",
@@ -86688,6 +86879,17 @@
             "default": "",
             "title": "Campaign Slug",
             "type": "string"
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
           },
           "corporation_name": {
             "default": "",
@@ -86709,6 +86911,16 @@
           },
           "name": {
             "title": "Name",
+            "type": "string"
+          },
+          "ours": {
+            "default": false,
+            "title": "Ours",
+            "type": "boolean"
+          },
+          "repair_ends": {
+            "format": "date-time",
+            "title": "Repair Ends",
             "type": "string"
           },
           "stage": {
@@ -86752,7 +86964,8 @@
           "state",
           "stage",
           "final",
-          "at"
+          "at",
+          "repair_ends"
         ],
         "title": "UniverseTimer",
         "type": "object"
@@ -92643,6 +92856,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
           "403": {
             "content": {
               "application/json": {
@@ -92669,7 +92892,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Edit buyback rates and location",
+        "summary": "Edit buyback rates, stations and coordinators",
         "tags": [
           "Buyback",
           "Buyback"
@@ -93365,6 +93588,33 @@
           }
         ],
         "summary": "List Choices",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/disclosed": {
+      "get": {
+        "description": "Where the campaigns anyone may open are, newest first, for the\nwebsite's sitemap. Drafts and undisclosed campaigns are never here.",
+        "operationId": "campaigns_endpoints_public_list_disclosed_campaigns",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignAddress"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "List Disclosed Campaigns",
         "tags": [
           "Campaigns"
         ]
@@ -98233,7 +98483,7 @@
     },
     "/api/campaigns/{slug}/timers": {
       "get": {
-        "description": "The campaign timerboard: upcoming soonest first, then done. Parties outside the alliance may read it with the campaign's timer API token (Authorization: Bearer mtt_...), 120 reads an hour per token.",
+        "description": "The campaign timerboard: active now, then upcoming soonest first, then done. Parties outside the alliance may read it with the campaign's timer API token (Authorization: Bearer mtt_...), 120 reads an hour per token.",
         "operationId": "campaigns_endpoints_get_timers_get_campaign_timers",
         "parameters": [
           {
@@ -155882,7 +156132,7 @@
     },
     "/api/universe/timers": {
       "get": {
-        "description": "Every structure timer, across all campaigns: upcoming soonest first,\nthen the last week's finished timers, newest first.",
+        "description": "Every structure timer, across all campaigns: active now first (soonest\nto repair first), then upcoming soonest first, then the last week's\nfinished timers, newest first.",
         "operationId": "universe_router_list_timers",
         "parameters": [],
         "responses": {

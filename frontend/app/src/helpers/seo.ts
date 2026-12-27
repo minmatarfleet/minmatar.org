@@ -112,11 +112,9 @@ export function page_seo_for_path(pathname: string, t: Translate): PageSeo | nul
     const path = normalize_pathname(pathname)
     const fleet_detail = path.match(FLEET_DETAIL_PATH)
     if (fleet_detail) {
-        const parent_slug = fleet_detail[1] === 'upcoming' ? 'fleets.upcoming' : 'fleets.history'
-        const parent = (sitemap as SitemapPage[]).find((page) => page.slug === parent_slug)
         return {
             title: `${t('fleet')} ${fleet_detail[2]}`,
-            description: description_for_slug(parent_slug, t, parent?.description),
+            description: t('link_preview.fleet_page.description'),
         }
     }
 

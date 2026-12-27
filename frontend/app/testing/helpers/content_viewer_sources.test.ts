@@ -70,7 +70,8 @@ describe('viewable paths', () => {
         expect(resolve_viewer_path('/amamake-market/')).toEqual({ source: 'market', id: market.get_latest_issue().slug })
         expect(resolve_viewer_path('/newsletter/')).toEqual({ source: 'newsletter', id: newsletter.get_latest_issue().slug })
         expect(resolve_viewer_path('/alliance/values/')).toEqual({ source: 'values', id: '' })
-        expect(resolve_viewer_path('/alliance/story/')?.source).toBe('story')
+        // Its front page is a page to go to; only the chapters open over another page.
+        expect(resolve_viewer_path('/alliance/story/')).toBeNull()
         expect(resolve_viewer_path('/alliance/story/sosala/')).toEqual({ source: 'story', id: 'sosala' })
         // An address from before the eras opens the chapter its content moved to.
         expect(resolve_viewer_path('/alliance/story/chapter-3/')).toEqual({ source: 'story', id: 'amarr-collapses' })
@@ -114,7 +115,7 @@ describe('resolving a target', () => {
             status: 'ok', page_path: issue.permalink_path, width: 'wide',
         })
         await expect(resolve_viewer_target({ source: 'values', id: '' }, { t })).resolves.toMatchObject({
-            status: 'ok', title: 'Our values', width: 'reading',
+            status: 'ok', title: 'alliance.values.page_title', width: 'reading',
         })
         await expect(resolve_viewer_target({ source: 'story', id: 'rat-genesis' }, { t })).resolves.toMatchObject({
             status: 'ok', page_path: '/alliance/story/rat-genesis/',
@@ -141,7 +142,7 @@ describe('the partial', () => {
         ['source=market&id=' + market.get_latest_issue().slug, 'market', 'wide'],
         ['source=newsletter&id=' + newsletter.get_latest_issue().slug, 'newsletter', 'wide'],
         ['source=values&id=', 'values', 'reading'],
-        ['source=story&id=the-siege-of-auga', 'story', 'wide'],
+        ['source=story&id=the-siege-of-auga', 'story', 'reading'],
         ['path=%2Falliance%2Fvalues%2F', 'values', 'reading'],
         ['post=275', 'post', 'fit'],
     ])('?%s renders the %s body', async (query, source, width) => {

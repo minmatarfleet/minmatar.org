@@ -38,6 +38,17 @@ const is_uncovered = (locator) => locator.evaluate((element) => {
     return element.contains(hit) || !!hit?.contains(element)
 })
 
+/** The page scrolls smoothly to a section; this waits until it has stopped. */
+const scroll_ended = (page) => page.evaluate(() => new Promise((resolve) => {
+    let [last, still] = [scrollY, 0]
+    const look = () => {
+        still = scrollY === last ? still + 1 : 0
+        last = scrollY
+        if (still < 15) requestAnimationFrame(look); else resolve()
+    }
+    look()
+}))
+
 test('the frontline report opens on a phone as five tabs, with the month in one line', async ({ visit }) => {
     const { page, viewer } = await phone_preview(visit, FRONTLINE)
     assert.deepEqual(await tab_names(viewer), ['overview', 'systems', 'pilots', 'ships', 'groups'])
@@ -61,6 +72,11 @@ test('a link to a report section opens the tab it is in', async ({ visit }) => {
 
     const { page } = await visit('anonymous', `${FRONTLINE}#groups`, { width: 'phone', expect_status: 200 })
     await page.getByRole('tabpanel', { name: 'Groups' }).waitFor()
+    // A tall tab, so the page can scroll to it: its first title isn't behind the pinned tabs.
+    const { page: pilots } = await visit('anonymous', `${FRONTLINE}#pilots`, { width: 'phone', expect_status: 200 })
+    await pilots.waitForFunction(() => scrollY > 100)
+    await scroll_ended(pilots)
+    assert.equal(await is_uncovered(pilots.getByRole('tabpanel', { name: 'Pilots' }).getByRole('heading').first()), true, 'the tabs cover the first title')
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
 })
 
@@ -125,20 +141,11 @@ test('the newsletter page on a phone opens the row its address names', async ({ 
     await page.evaluate((id) => { location.hash = id }, id)
     const button = row.locator('[data-fold-button]')
     // The page scrolls smoothly to it. It lands at the top, or under the phone's bar if that was showing.
-    const scroll_ended = () => page.evaluate(() => new Promise((resolve) => {
-        let [last, still] = [scrollY, 0]
-        const look = () => {
-            still = scrollY === last ? still + 1 : 0
-            last = scrollY
-            if (still < 15) requestAnimationFrame(look); else resolve()
-        }
-        look()
-    }))
     await page.waitForFunction((id) => {
         const top = document.getElementById(id).getBoundingClientRect().top
         return document.getElementById(id).classList.contains('is-open') && top >= -1 && top <= 60
     }, id)
-    await scroll_ended()
+    await scroll_ended(page)
     assert.equal(await is_uncovered(button), true, 'the page covers the title the link opened')
 
     // Further down the title stays at the top; back up, it moves under the bar that returns.
@@ -148,7 +155,7 @@ test('the newsletter page on a phone opens the row its address names', async ({ 
     }, id)
     for (const distance of [300, -80]) {
         await page.evaluate((top) => window.scrollBy({ top, behavior: 'instant' }), distance)
-        await scroll_ended()
+        await scroll_ended(page)
         await title_is_pinned()
         assert.equal(await is_uncovered(button), true, `the page covers the open title after scrolling ${distance}px`)
     }

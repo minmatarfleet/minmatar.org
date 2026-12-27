@@ -21,15 +21,19 @@ async function no_sideways_scroll(page) {
 }
 
 for (const width of ['desktop', 'phone'])
-    test(`Apply is a link after the tabs, and People a tab (${width})`, async ({ visit }) => {
+    test(`Apply is the page's red button, and People a tab (${width})`, async ({ visit }) => {
         const { page } = await visit('anonymous', CINDER, { width, expect_status: 200 })
         const apply = link(page, 'Apply')
         await apply.waitFor()
         assert.equal(await page.getByRole('tab', { name: 'Apply' }).count(), 0)
         const about = await page.getByRole('tab', { name: 'About' }).boundingBox()
+        const title = await page.locator('main h1').boundingBox()
         const box = await apply.boundingBox()
-        assert.ok(box.x > about.x, 'Apply comes after About')
-        assert.ok(Math.abs(box.y + box.height - about.y - about.height) < 2, 'Apply sits on the tab row')
+        if (width === 'desktop') {
+            assert.ok(box.y < about.y && box.x > title.x + title.width, 'Apply is in line with the title')
+        } else {
+            assert.ok(box.y > page.viewportSize().height - 100, 'Apply is in the bottom bar')
+        }
         await no_sideways_scroll(page)
 
         await apply.click()

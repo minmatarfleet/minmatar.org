@@ -1,0 +1,37 @@
+---
+/** Videos and write-ups three across; on phones a list with the first card full width. */
+import type { ContentCard } from '@helpers/our_content'
+
+import ContentPostCard from '@components/blocks/our_content/ContentPostCard.astro'
+
+interface Props {
+    cards:              ContentCard[];
+    /** Show the first card full width on phones. */
+    lead?:              boolean;
+    [propName: string]: any;
+}
+
+const { cards, lead = false } = Astro.props
+---
+
+<ul class:list={['[ content-card-grid ]', Astro.props.class]} role="list">
+    {cards.map((card, index) => <li><ContentPostCard card={card} lead={lead && index === 0 ? 'phone' : undefined} /></li>)}
+</ul>
+
+<style lang="scss">
+    .content-card-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-l) var(--space-m);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    @media (max-width: 890px) {
+        .content-card-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-s);
+        }
+    }
+</style>

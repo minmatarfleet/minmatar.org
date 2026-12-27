@@ -36,6 +36,33 @@ test('the five layouts share one header: same title, same tabs, same left edge @
     }
 })
 
+// One page of each kind from the sections that moved on (#4007).
+const MOVED = [
+    ['admin', '/industry/orders/'], ['member', '/industry/blueprints/'], ['member', '/industry/loyalty/'],
+    ['member', '/market/ops/'], ['member', '/market/freight/calculator/'], ['member', '/market/fitting_orders/'],
+    ['admin', '/ships/doctrines/mine/'], ['member', '/ships/fittings/'], ['member', '/ships/srp/'],
+    ['admin', '/alliance/corporations/members/'], ['admin', '/alliance/corporations/applications/'],
+    ['member', '/alliance/tribes/'], ['member', '/alliance/tribes/901/'],
+]
+for (const width of ['desktop', 'phone'])
+    test(`the title of every moved section is in the same place @${width}`, async ({ visit }) => {
+        const [left, top] = width === 'desktop' ? [168, 92] : [16, 76]
+        for (const [who, path] of MOVED) {
+            const { page } = await visit(who, path, { width, expect_status: 200 })
+            const titles = page.locator('main h1')
+            assert.equal(await titles.count(), 1, `${path}: more than one title`)
+            const title = await box(titles)
+            near(title.left, left, `${path}: left edge of the title`)
+            near(title.top, top, `${path}: top of the title`)
+            await no_sideways_scroll(page)
+        }
+    })
+
+test('the front of Freight is its calculator', async ({ visit }) => {
+    const { page } = await visit('member', '/market/freight/')
+    await page.waitForURL('**/market/freight/calculator/')
+})
+
 test('on desktop the bar appears once the button beside the title has scrolled away @desktop', async ({ visit }) => {
     const { page } = await visit('admin', TIMERS, { expect_status: 200 })
     await page.setViewportSize({ width: 1280, height: 420 })
@@ -123,7 +150,7 @@ test('with two deployments, the tab opens the one it names', async ({ visit }) =
     await page.route('**/partials/deployment_update_component*', async (route) => {
         const response = await route.fetch()
         const body = (await response.text()).replace(/deployments: \[/,
-            'deployments: [{&#34;key&#34;:&#34;:900&#34;,&#34;name&#34;:&#34;The first one&#34;,&#34;href&#34;:&#34;/market/freight/&#34;},')
+            'deployments: [{&#34;key&#34;:&#34;:900&#34;,&#34;name&#34;:&#34;The first one&#34;,&#34;href&#34;:&#34;/market/buyback/&#34;},')
         await route.fulfill({ response, body })
     })
     await page.evaluate(() => localStorage.setItem('deployment_update_opened', '[]'))
@@ -131,6 +158,78 @@ test('with two deployments, the tab opens the one it names', async ({ visit }) =
     const tab = page.getByRole('link', { name: /^Deployment Update/ })
     await tab.filter({ hasText: 'The first one' }).waitFor()
     await tab.click()
-    await page.waitForURL('**/market/freight/')
+    await page.waitForURL('**/market/buyback/')
     assert.equal(await page.evaluate(() => localStorage.getItem('deployment_update_opened')), '[":900"]')
+})
+
+test('posts, learning, tasks and account pages have the shared header at both widths', async ({ visit }) => {
+    const pages = [
+        ['admin', '/posts/', 'Posts'],
+        ['admin', '/alliance/propaganda/my_posts/', 'Propaganda'],
+        ['anonymous', '/learning/', 'Learning Center'],
+        ['member', '/learning/fleet-roles/', 'Learning Center'],
+        ['anonymous', '/learning/guides/navy-frigate-guide/', 'Faction Warfare Frigate Guide'],
+        ['member', '/learning/guides/mumble-guide/', 'Mumble guide'],
+        ['anonymous', '/legal/privacy/', 'Privacy Policy'],
+        ['admin', '/tasks/', 'Tasks'],
+        ['admin', '/media/submissions/', 'My media submissions'],
+        ['admin', '/account/', 'Test Pilot'],
+        ['anonymous', '/voice/', 'Fleet voice'],
+    ]
+    for (const width of ['desktop', 'phone']) {
+        let top
+        for (const [who, path, title] of pages) {
+            const { page } = await visit(who, path, { width, expect_status: 200 })
+            const heading = page.locator('.page-heading').getByRole('heading', { level: 1, name: title })
+            await heading.waitFor()
+            assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1, `${path}: one title`)
+            const { top: actual } = await box(heading)
+            top ??= actual
+            near(actual, top, `${path} @${width}: top of the title`)
+            await no_sideways_scroll(page)
+        }
+    }
+})
+
+test('the post editor opens at its title, not down in the text @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/posts/new/', { width: 'phone', expect_status: 200 })
+    await page.locator('#editor .toastui-editor-md-container').waitFor()
+    assert.equal(await page.evaluate(() => window.scrollY), 0)
+})
+
+test('publishing setup fits a phone @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/media/setup/', { width: 'phone', expect_status: 200 })
+    await page.locator('.media-setup__checks').first().waitFor()
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+})
+
+test("a new post is published from the form's button, and edited from the foot of the post @desktop", async ({ visit }) => {
+    const { page } = await visit('admin', '/posts/new/', { expect_status: 200 })
+    await page.getByRole('heading', { level: 1, name: 'Create post' }).waitFor()
+    const publish = page.locator('.page-form-button').getByRole('button', { name: 'Publish', exact: true })
+    assert.equal(await publish.isDisabled(), true)
+
+    await page.getByRole('textbox', { name: 'Add title' }).pressSequentially('A layout test post')
+    await page.getByPlaceholder('Add excerpt').pressSequentially('What it is about')
+    await page.keyboard.press('End')
+    // The bar presses the form's button.
+    await bar(page).getByRole('button', { name: 'Publish', exact: true }).click()
+    await page.waitForURL(/\/posts\/\d+/)
+    await page.getByRole('heading', { level: 1, name: 'Edit post' }).waitFor()
+    await page.locator('.page-form-button').getByRole('button', { name: 'Save', exact: true }).waitFor()
+
+    const foot = page.locator('.page-foot')
+    await foot.getByRole('link', { name: 'View', exact: true }).click()
+    await page.waitForURL(/\/alliance\/propaganda\//)
+    await page.locator('.page-heading').getByRole('heading', { level: 1, name: 'A layout test post' }).waitFor()
+    await foot.getByRole('link', { name: 'Edit post' }).waitFor()
+})
+
+test('on Tasks, Settings is the gear beside the tabs @desktop', async ({ visit }) => {
+    const { page } = await visit('admin', '/tasks/', { expect_status: 200 })
+    const gear = page.getByRole('tab', { name: 'Settings' })
+    assert.ok(await gear.locator('svg').isVisible())
+    await gear.click()
+    await page.waitForURL('**#settings')
+    await page.getByRole('heading', { name: 'My settings' }).waitFor()
 })

@@ -40,16 +40,16 @@ Mark each section in the DOM with `id` and `data-section-id` set to the same val
 
 ### Example A — Markdown page with `##` headings
 
-Best for long-form docs that already use `##` as section breaks (guides, values, etc.).
+Best for long-form docs that already use `##` as section breaks (guides).
 
 ```astro
 ---
 import { pageProgressFromMarkdown } from '@helpers/pageProgress'
 import PageProgress from '@components/blocks/guides/PageProgress.astro'
 
-const page_title = 'Alliance Values'
+const page_title = 'Bookmarks'
 const { html, ...progress } = pageProgressFromMarkdown({
-  page_key: 'alliance/values',
+  page_key: 'guides/bookmarks',
   page_title,
   markdown: rawMarkdown,
 })
@@ -70,7 +70,7 @@ const { html, ...progress } = pageProgressFromMarkdown({
 
 Destructure `html` out before spreading into `<PageProgress />` so you do not pass HTML as a component prop.
 
-**Live reference:** `frontend/app/src/pages/guides/[name].astro`, `frontend/app/src/pages/alliance/values.astro` (its body, `AllianceValues.astro`, renders the tagged HTML so the ContentViewer can show it too)
+**Live reference:** `frontend/app/src/pages/guides/[name].astro`
 
 ---
 
@@ -120,7 +120,7 @@ const progress = pageProgressFromSections({
 
 `sections` may be a list of id strings or `{ id, title? }` objects. Every id in the manifest must exist as `data-section-id` somewhere under `data-page-progress-root` (missing nodes are simply not observed until present).
 
-**Live reference:** `frontend/app/src/pages/guides/navy-destroyer-metagame/index.astro`
+**Live reference:** `frontend/app/src/pages/guides/navy-destroyer-metagame/index.astro`, and `frontend/app/src/pages/alliance/values.astro`, which keeps progress without showing it: `<PageProgress {...progress} require_ack={false} />` in a `hidden` element
 
 ---
 
@@ -147,7 +147,7 @@ const progress = pageProgressFromSections({
 <div data-page-progress-root>
   <PageProgress {...progress} />
   <!-- Current chapter only renders some of the section nodes -->
-  <RatChronicle activeChapterId={chapter.id} />
+  <RatChronicle chapter_id={chapter.id} paged={true} />
 </div>
 ```
 

@@ -888,7 +888,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit buyback rates and location */
+        /** Edit buyback rates, stations and coordinators */
         patch: operations["buyback_endpoints_manage_patch_manage_settings_patch_manage_settings"];
         trace?: never;
     };
@@ -1111,6 +1111,27 @@ export interface paths {
          * @description The labels of every stored choice, so forms never show raw values.
          */
         get: operations["campaigns_endpoints_get_choices_list_choices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/disclosed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Disclosed Campaigns
+         * @description Where the campaigns anyone may open are, newest first, for the
+         *     website's sitemap. Drafts and undisclosed campaigns are never here.
+         */
+        get: operations["campaigns_endpoints_public_list_disclosed_campaigns"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2439,7 +2460,7 @@ export interface paths {
         };
         /**
          * Get Campaign Timers
-         * @description The campaign timerboard: upcoming soonest first, then done. Parties outside the alliance may read it with the campaign's timer API token (Authorization: Bearer mtt_...), 120 reads an hour per token.
+         * @description The campaign timerboard: active now, then upcoming soonest first, then done. Parties outside the alliance may read it with the campaign's timer API token (Authorization: Bearer mtt_...), 120 reads an hour per token.
          */
         get: operations["campaigns_endpoints_get_timers_get_campaign_timers"];
         put?: never;
@@ -17082,8 +17103,9 @@ export interface paths {
         };
         /**
          * List Timers
-         * @description Every structure timer, across all campaigns: upcoming soonest first,
-         *     then the last week's finished timers, newest first.
+         * @description Every structure timer, across all campaigns: active now first (soonest
+         *     to repair first), then upcoming soonest first, then the last week's
+         *     finished timers, newest first.
          */
         get: operations["universe_router_list_timers"];
         put?: never;
@@ -17853,6 +17875,11 @@ export interface components {
             approver: string;
             /** Area */
             area: string;
+            /**
+             * By Pilot
+             * @default false
+             */
+            by_pilot?: boolean;
             /** Key */
             key: string;
             /** Label */
@@ -20873,6 +20900,11 @@ export interface components {
              */
             third_party?: number;
         };
+        /** CampaignAddress */
+        CampaignAddress: {
+            /** Slug */
+            slug: string;
+        };
         /** CampaignAreaCreateRequest */
         CampaignAreaCreateRequest: {
             /** Constellation Id */
@@ -23024,6 +23056,13 @@ export interface components {
              * Format: date-time
              */
             at: string;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
             /**
              * Done
              * @default false
@@ -23036,10 +23075,20 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Ours
+             * @default false
+             */
+            ours?: boolean;
+            /**
              * Outcome
              * @enum {string}
              */
             outcome: "destroyed" | "survived" | "passed";
+            /**
+             * Repair Ends
+             * Format: date-time
+             */
+            repair_ends: string;
             /** Stage */
             stage: number;
             /** State */
@@ -29002,6 +29051,10 @@ export interface components {
             host_group?: components["schemas"]["HostGroupRef"] | null;
             /** Image */
             image: string;
+            /** Image Height */
+            image_height?: number | null;
+            /** Image Width */
+            image_width?: number | null;
             /**
              * Members Only
              * @default false
@@ -37581,6 +37634,15 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ManageCoordinator */
+        ManageCoordinator: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Name */
+            name: string;
+            /** User Id */
+            user_id: number;
+        };
         /**
          * ManageDoctrineSkillPlansRequest
          * @description A doctrine's plans. A null id clears that slot.
@@ -37881,6 +37943,11 @@ export interface components {
             active: boolean;
             /** Categories */
             categories: string[];
+            /**
+             * Coordinators
+             * @default []
+             */
+            coordinators?: components["schemas"]["ManageCoordinator"][];
             /** Demand Jita Buy */
             demand_jita_buy: number;
             /** Items */
@@ -37893,6 +37960,11 @@ export interface components {
             locations: components["schemas"]["LocationOption"][];
             /** Ore Refine */
             ore_refine: number;
+            /**
+             * Stations
+             * @default []
+             */
+            stations?: components["schemas"]["ManageStation"][];
             /** Surplus Jita Buy */
             surplus_jita_buy: number;
         };
@@ -38005,6 +38077,20 @@ export interface components {
             skills: components["schemas"]["ManageSkillLine"][];
             /** Total Skill Points */
             total_skill_points: number;
+        };
+        /**
+         * ManageStation
+         * @description Where contracts are accepted. The main one comes first.
+         */
+        ManageStation: {
+            /** Location Id */
+            location_id: number;
+            /** Main */
+            main: boolean;
+            /** Name */
+            name: string;
+            /** Short Name */
+            short_name: string;
         };
         /** ManageSummaryResponse */
         ManageSummaryResponse: {
@@ -47655,17 +47741,20 @@ export interface components {
         SettingsPatchRequest: {
             /** Active */
             active?: boolean | null;
-            /**
-             * Clear Location
-             * @default false
-             */
-            clear_location?: boolean;
+            /** Add Coordinator Character Id */
+            add_coordinator_character_id?: number | null;
+            /** Add Location Id */
+            add_location_id?: number | null;
             /** Demand Jita Buy */
             demand_jita_buy?: number | null;
             /** Location Id */
             location_id?: number | null;
             /** Ore Refine */
             ore_refine?: number | null;
+            /** Remove Coordinator User Id */
+            remove_coordinator_user_id?: number | null;
+            /** Remove Location Id */
+            remove_location_id?: number | null;
             /** Surplus Jita Buy */
             surplus_jita_buy?: number | null;
         };
@@ -52049,6 +52138,8 @@ export interface components {
         };
         /** UniverseTimer */
         UniverseTimer: {
+            /** Alliance Id */
+            alliance_id?: number | null;
             /**
              * Alliance Name
              * @default
@@ -52069,6 +52160,8 @@ export interface components {
              * @default
              */
             campaign_slug?: string;
+            /** Corporation Id */
+            corporation_id?: number | null;
             /**
              * Corporation Name
              * @default
@@ -52085,6 +52178,16 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            /**
+             * Ours
+             * @default false
+             */
+            ours?: boolean;
+            /**
+             * Repair Ends
+             * Format: date-time
+             */
+            repair_ends: string;
             /** Stage */
             stage: number;
             /** State */
@@ -55240,6 +55343,15 @@ export interface operations {
                     "application/json": components["schemas"]["ManageSettings"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Forbidden */
             403: {
                 headers: {
@@ -55744,6 +55856,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampaignChoicesOut"];
+                };
+            };
+        };
+    };
+    campaigns_endpoints_public_list_disclosed_campaigns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignAddress"][];
                 };
             };
         };

@@ -6,7 +6,7 @@ import type { IntelStandingGroupPage } from '@dtypes/api.minmatar.org'
 import { get_standing_group } from '@helpers/api.minmatar.org/intel_standings'
 import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
-import { intel_entity_path, parse_entity_kind, parse_id } from '@helpers/intel_affiliations'
+import { intel_entity_image, intel_entity_path, parse_entity_kind, parse_id } from '@helpers/intel_affiliations'
 import { get_request_user } from '@helpers/request_user'
 import { query_string } from '@helpers/string'
 
@@ -34,14 +34,18 @@ try {
 
 const list_title = t('intel.affiliations.page_title')
 const page_title = group?.name ?? list_title
+const url = translatePath(`/partials/affiliation_group_component/?${query_string({ kind, eve_id })}`)
 
 import Viewport from '@layouts/Viewport.astro'
-import PageWide from '@components/page/PageWide.astro'
+import PageLayout from '@components/page/PageLayout.astro'
+import StandingAction from '@components/blocks/affiliations/StandingAction.astro'
 import StandingGroup from '@components/blocks/affiliations/StandingGroup.astro'
 ---
 
 <Viewport title={page_title} meta_description={t('page_finder.intel.affiliations.description')}>
-    <PageWide
+    <PageLayout
+        layout="item"
+        title={page_title}
         cover={{
             image: '/images/intel-cover.jpg',
             image_990: '/images/intel-cover-990.jpg',
@@ -56,10 +60,16 @@ import StandingGroup from '@components/blocks/affiliations/StandingGroup.astro'
             { page_title, accumulated_path: Astro.url.pathname },
         ]}
     >
-        <Fragment slot="header" />
+        <Fragment slot="media">
+            {group && <img src={intel_entity_image(group.kind, group.id, 128)} alt="" width="48" height="48" />}
+        </Fragment>
+        <Fragment slot="primary">
+            {group?.can_edit && <StandingAction group={group} url={url} />}
+        </Fragment>
+
         {group
-            ? <StandingGroup group={group} url={translatePath(`/partials/affiliation_group_component/?${query_string({ kind, eve_id })}`)} />
+            ? <StandingGroup group={group} url={url} />
             : <p role="alert">{error_message}</p>
         }
-    </PageWide>
+    </PageLayout>
 </Viewport>

@@ -10,7 +10,6 @@ interface Props {
     editor_id?:     number;
     is_editing:     boolean;
     hash:           string;
-    as_subsection?: boolean;
 }
 
 const {
@@ -22,10 +21,7 @@ const {
     editor_id,
     is_editing,
     hash,
-    as_subsection = false,
 } = Astro.props
-
-const HeadingTag = as_subsection ? 'h3' : 'h2'
 
 import TextBox from '@components/layout/TextBox.astro';
 
@@ -52,7 +48,7 @@ import PostersReel from '@components/blocks/PostersReel.astro';
     <Flexblock gap='var(--space-l)'>
         <TextBox>
             <Flexblock>
-                <HeadingTag id={hash}>{title}</HeadingTag>
+                <h2 id={hash}>{title}</h2>
                 {!is_editing && <p>{description}</p>}
             </Flexblock>
         </TextBox>
@@ -92,9 +88,5 @@ import PostersReel from '@components/blocks/PostersReel.astro';
 
     h2 {
         font-size: var(--step-3);
-    }
-
-    h3 {
-        font-size: var(--step-1);
     }
 </style>

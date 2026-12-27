@@ -51,7 +51,7 @@ export function build_warzone_report_json_ld(options: WarzoneReportJsonLdOptions
                         '@type': 'ListItem',
                         position: 2,
                         name: 'Warzone Reports',
-                        item: `${site_origin}/alliance/content`,
+                        item: `${site_origin}/alliance/content/reports/`,
                     },
                     {
                         '@type': 'ListItem',

@@ -138,8 +138,7 @@ import {
 const location_name = order?.location?.location_name
 
 import Viewport from '@layouts/Viewport.astro';
-import PageDefault from '@components/page/PageDefault.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import TextBox from '@components/layout/TextBox.astro';
 import Markdown from '@components/blocks/Markdown.astro';
@@ -259,7 +258,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         confirm_dialog: true,
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="form"
+        title={page_title}
         cover={{
 			video: location_name ? get_location_video_cover(location_name) : undefined,
 			video_thumb: location_name ? get_location_video_cover_thumb(location_name) : undefined,
@@ -273,12 +274,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         breadcrumbs={breadcrumbs}
     >
         {alert && <ShowAlert alert={alert} />}
-
-        <Flexblock slot="header" gap="var(--space-s)" class="[ w-full ]">
-            <PageTitle>
-                {page_title}
-            </PageTitle>
-        </Flexblock>
 
         <BlockList gap='var(--space-xl)'>
             {data_fetching_error !== false ?
@@ -1939,7 +1934,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 </>
             }
         </BlockList>
-    </PageDefault>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

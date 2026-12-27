@@ -16,8 +16,6 @@ export interface BreadcrumbLinkProps {
 }
 
 /** A sibling page in a PageHeading's tab row. */
-/** The Learning Center's tabs (LearningTabs). */
-export type LearningTab = 'guides' | 'roles' | 'mentors' | 'skillplans'
 
 export interface PageHeadingTab {
     id:         string;
@@ -793,6 +791,9 @@ export interface PostListUI {
     tags:               string[];
     /** The first image in the post body; cards show the author when there is none. */
     image?:             string;
+    /** The image's own size in pixels, once the backend has read it. */
+    image_width?:       number;
+    image_height?:      number;
     /** The tribe group a group post is published as; null or absent for alliance posts. */
     host_group?:        TribeGroupRefUI | null;
     members_only?:      boolean;

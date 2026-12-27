@@ -80,9 +80,7 @@ import { number_name } from '@helpers/numbers.ts';
 import { query_string } from '@helpers/string';
 
 import Viewport from '@layouts/Viewport.astro';
-import PageAside from '@components/page/PageAside.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
 import Context from '@components/layout/Context.astro';
 import TextBox from '@components/layout/TextBox.astro';
@@ -102,7 +100,9 @@ const page_title = t('freight.contract.page_title');
 ---
 
 <Viewport title={page_title} meta_description={t('freight.contract.meta_description')}>
-    <PageAside
+    <PageLayout
+        layout="form"
+        title={page_title}
         cover={{
             video: get_location_video_cover(location_name) ?? undefined,
 			video_thumb: get_location_video_cover_thumb(location_name) ?? undefined,
@@ -114,19 +114,6 @@ const page_title = t('freight.contract.page_title');
             align: get_location_video_cover(location_name) ? 'right' : 'left',
         }}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <PageTitle>
-                    {page_title}
-                </PageTitle>
-            </FlexInline>
-            <PageActions>
-                <Button href={translatePath(`/market/freight/contracts?${query_string({ location_name: location_name })}`)}>
-                    {t('freight_contracts')}
-                </Button>
-            </PageActions>
-        </FlexInline>
-
         <Flexblock gap='var(--space-xl)'>
             <TextBox>
                 <p>{t('freight.contract.instruction_paragraph')}</p>
@@ -269,7 +256,7 @@ const page_title = t('freight.contract.page_title');
         <ComponentBlock slot="aside">
             <FreightFAQs is_contract_page={true} />
         </ComponentBlock>
-    </PageAside>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

@@ -11,10 +11,7 @@ import { certificateProgressPercent } from '@helpers/learning'
 import { LEARNING_HUB_PATH } from '@/data/guides/urls'
 
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
-import PageTitle from '@components/page/PageTitle.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import LearningCertificateDetail from '@components/blocks/LearningCertificateDetail.astro'
 
 const { slug } = Astro.params
@@ -75,7 +72,9 @@ const breadcrumbs = [
         alert_dialog: true,
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="item"
+        title={page_title}
         cover={{
             image: '/images/alliance-cover.jpg',
             image_990: '/images/alliance-cover.jpg',
@@ -84,17 +83,11 @@ const breadcrumbs = [
         }}
         breadcrumbs={breadcrumbs}
     >
-        <FlexInline slot="header" justification="space-between" class="[ w-full ]">
-            <Flexblock gap="var(--space-3xs)">
-                <PageTitle>{page_title}</PageTitle>
-            </Flexblock>
-        </FlexInline>
-
         <LearningCertificateDetail
             certificate={certificate}
             completed_slugs={completed_slugs}
             signed_in={Boolean(auth_token)}
             percent={percent}
         />
-    </PageDefault>
+    </PageLayout>
 </Viewport>

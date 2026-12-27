@@ -18,6 +18,7 @@ export const YC128_10: NewsletterIssue = {
     share_image: `/images/newsletter/${SLUG}/share.jpg`,
     eyebrow: "What's new on my.minmatar.org",
     period_label: 'October YC 128',
+    headline: 'Campaigns, a desktop overlay, and after-action reports for every fleet',
     dek: 'Campaigns, a desktop overlay, after-action reports for every fleet, and a lot for tribes. Several of the biggest pieces are things you asked for in the Q3 survey.',
     lead_video: {
         kicker: 'Watch first',

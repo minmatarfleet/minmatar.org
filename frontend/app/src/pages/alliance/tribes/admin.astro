@@ -47,12 +47,12 @@ const breadcrumbs = [
     { page_title, accumulated_path: ADMIN_URL },
 ]
 
+import { tribes_tabs } from '@helpers/page_tabs'
+
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 import TribeStructureButton from '@components/blocks/TribeStructureButton.astro'
 import TribeAdminSettings from '@components/blocks/TribeAdminSettings.astro'
 import TribeConfigLogBlock from '@components/blocks/TribeConfigLog.astro'
@@ -72,16 +72,16 @@ import Tag from '@components/blocks/Tag.astro'
         modal: true,
     }}
 >
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            <ManageHero title={page_title}>
-                <Fragment slot="actions">
-                    <TribeStructureButton mode="new_tribe" configure={true} can_link_channel={can_link_channel} />
-                </Fragment>
-            </ManageHero>
-        </Flexblock>
+    <PageLayout
+        layout="list"
+        title={t('tribes.page_title')}
+        bar_title={page_title}
+        tabs={tribes_tabs(t, translatePath, rows.map(({ tribe }) => tribe).filter((tribe) => tribe.is_active), true)}
+        tabs_label={t('page_tabs.tribes_label')}
+        active_tab="admin"
+        breadcrumbs={breadcrumbs}
+    >
+        <TribeStructureButton slot="primary" color="fleet-red" mode="new_tribe" configure={true} can_link_channel={can_link_channel} />
 
         {load_error ?
             <ErrorRefetch args={{ partial: ADMIN_URL, error: load_error, delay: 0 }} />
@@ -120,6 +120,5 @@ import Tag from '@components/blocks/Tag.astro'
                 {log && <TribeConfigLogBlock log={log} />}
             </Flexblock>
         }
-    </Flexblock>
-</PageLanding>
+    </PageLayout>
 </Viewport>

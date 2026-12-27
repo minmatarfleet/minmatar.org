@@ -33,16 +33,11 @@ const FLET_START_PARTIAL_URL = translatePath('/partials/fleet_start_component/')
 
 import Viewport from '@layouts/Viewport.astro'
 
-import PageDefault from '@components/page/PageDefault.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 
-import TextBox from '@components/layout/TextBox.astro'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 
-import Button from '@components/blocks/Button.astro'
-import FleetIcon from '@components/icons/buttons/FleetIcon.astro'
 import StartFleet from '@components/blocks/StartFleet.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 
@@ -55,7 +50,9 @@ const page_title = t('fleets.start.page_title')
         alert_dialog: true,
     }}
 >
-    <PageDefault
+    <PageLayout
+        layout="form"
+        title={page_title}
         cover={{
             image: '/images/fleets-cover.jpg',
             image_990: '/images/fleets-cover.jpg',
@@ -64,18 +61,8 @@ const page_title = t('fleets.start.page_title')
             overlay: true,
         }}
     >
-        <FlexInline slot="header" justification="space-between" class="[ w-full ]">
-            <PageTitle>{page_title}</PageTitle>
-            <Button href={translatePath('/fleets/upcoming/')}>
-                <FleetIcon slot="icon" />
-                {t('upcoming_fleets')}
-            </Button>
-        </FlexInline>
-
         <Flexblock gap="var(--space-xl)">
-            <TextBox>
-                <p class="[ excerpt ]">{t('fleets.start.choose_character')}</p>
-            </TextBox>
+            <p>{t('fleets.start.choose_character')}</p>
 
             <div
                 id="fleet-start"
@@ -94,5 +81,5 @@ const page_title = t('fleets.start.page_title')
                 }
             </div>
         </Flexblock>
-    </PageDefault>
+    </PageLayout>
 </Viewport>
