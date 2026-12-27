@@ -8,6 +8,7 @@ const HAULERS_PARTIAL_URL = translatePath('/partials/freight_haulers_component')
 import Viewport from '@layouts/Viewport.astro';
 
 import PageWide from '@components/page/PageWide.astro';
+import PageFoot from '@components/page/PageFoot.astro'
 import PageHeading from '@components/page/PageHeading.astro';
 
 import Input from '@components/blocks/Input.astro'
@@ -80,16 +81,6 @@ const can_download_csv = Boolean(auth_token && user) && (can(gates, 'freight.con
             >
                 <MagnifierIcon slot="icon" />
             </Input>
-            {can_download_csv &&
-                <Button
-                    slot="toolbar"
-                    href={csv_url}
-                    size="sm"
-                    data-tippy-content={t('download_freight_contracts_csv_tip')}
-                >
-                    {t('download_freight_contracts_csv')}
-                </Button>
-            }
         </PageHeading>
 
         <LazyPartial
@@ -99,6 +90,18 @@ const can_download_csv = Boolean(auth_token && user) && (can(gates, 'freight.con
         >
             <FreightContractsSkeleton show_metrics={false} />
         </LazyPartial>
+        <PageFoot label={t('page_foot.more')} label_hidden={true}>
+            {can_download_csv &&
+                <Button
+                    href={csv_url}
+                    size="sm"
+                    color="transparent"
+                    data-tippy-content={t('download_freight_contracts_csv_tip')}
+                >
+                    {t('download_freight_contracts_csv')}
+                </Button>
+            }
+        </PageFoot>
         <LazyPartial url={HAULERS_PARTIAL_URL} indicator={false} />
     </PageWide>
 </Viewport>

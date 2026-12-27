@@ -71,13 +71,6 @@ import IntelScanReport from '@components/blocks/IntelScanReport.astro'
             </Flexblock>
             <PageActions>
                 <Button href={translatePath('/dscan/')} color="transparent">{t('dscan.new_scan')}</Button>
-                <Button
-                    type="button"
-                    x-data="{ copied: false }"
-                    x-on:click="navigator.clipboard.writeText(window.location.href).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
-                >
-                    <span x-text={`copied ? ${JSON.stringify(t('dscan.copied'))} : ${JSON.stringify(t('dscan.copy_link'))}`}>{t('dscan.copy_link')}</span>
-                </Button>
             </PageActions>
         </FlexInline>
 

@@ -1,6 +1,6 @@
 # Share and page headers: what changed, and how it is built up
 
-Status: approved design, not built yet ([#3979](https://github.com/minmatarfleet/minmatar.org/issues/3979)). The screens are
+Status: built, except the pages #4007 still moves to the shared header ([#3979](https://github.com/minmatarfleet/minmatar.org/issues/3979)). The screens are
 the images in this folder, with made-up pilots and numbers. Sizes are measured on the boards, in pixels: use the nearest
 token, not the number.
 
@@ -51,10 +51,11 @@ alone on a line. It was tested on 65 title lengths at both widths.
 
 - **Title:** `PageTitle` is on nearly every page, so the icon goes there once. A page with two titles shows it on the first.
   The corporation page has its own header (`CorporationDetailHero`) and still needs it.
-- **Link:** `referral_url` in `helpers/referral_link.ts` already adds the code and keeps the page's other settings.
-- **Counting:** `check_referral_url` only records pages in `sitemap.json`, by the longest matching path. Battle reports, D-scan,
-  fleets, timers, moons and voice match nothing, and one fit or guide is counted as its whole section.
-- **Storage:** `ReferralClick` can be reused. Its `page` field holds 60 characters, and the list needs a name and a type.
+- **Link:** `PageShare` adds the code to the address and keeps the page's other settings.
+- **Counting:** `check_referral_url` records each page people can share under its own name (`helpers/share_pages.ts`). Other
+  pages still count as their section, as every page did before.
+- **Storage:** `ReferralClick` can be reused. Its `page` field holds a sitemap slug or an address, up to 255
+  characters; `backend/referrals/pages.py` adds the name and type.
 - **Names:** a page's name can say something its viewers aren't allowed to see any more. Check access before showing it.
 - **Shared parts:** the change touches `PageTitle`, `PageHeading`, `SectionTabs` and a width token, so a person has to write the
   justification.

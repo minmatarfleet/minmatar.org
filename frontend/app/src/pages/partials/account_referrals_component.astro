@@ -9,15 +9,14 @@ const { auth_token, user } = get_request_user(Astro)
 
 if (!auth_token || !user) return login_redirect(Astro)
 
-import { get_external_referrals, get_referral_stats } from '@helpers/fetching/referrals'
+import { get_referral_stats } from '@helpers/fetching/referrals'
 import type { ReferralLinkStatsUI } from '@dtypes/layout_components'
 
-const external_referrals = get_external_referrals(user.user_id, lang)
 let referral_stats:ReferralLinkStatsUI[] = []
 let get_referral_stats_error: Error | false = false
 
 try {
-    referral_stats = await get_referral_stats(auth_token, user.user_id, lang)
+    referral_stats = await get_referral_stats(auth_token, lang)
 } catch (error) {
     get_referral_stats_error = error
 }
@@ -39,9 +38,5 @@ import AccountReferrals from '@components/blocks/AccountReferrals.astro';
         }}
     />
     :
-    <AccountReferrals
-        links={external_referrals}
-        stats={referral_stats}
-        ref_code={`?ref=${user.user_id}`}
-    />
+    <AccountReferrals stats={referral_stats} />
 }

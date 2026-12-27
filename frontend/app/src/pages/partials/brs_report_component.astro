@@ -13,7 +13,7 @@ if (!slug)
 
 import type { Alert } from '@dtypes/layout_components'
 import type { BattleReport } from '@dtypes/api.minmatar.org'
-import { sides_from_form } from '@helpers/brs'
+import { report_title, sides_from_form } from '@helpers/brs'
 import {
     delete_battle_report,
     get_battle_report,
@@ -23,7 +23,7 @@ import {
 
 // GET re-renders the report (it polls while building). POST runs the
 // creator's edit, group move (« »), rebuild or delete, then re-renders it; a refused change
-// shows as an alert over the report as it was.
+// shows as an alert over the report as it was. A changed title reloads the page.
 let report: BattleReport | null = null
 let alert: Alert | false = false
 let fetch_error: Error | false = false
@@ -35,7 +35,7 @@ if (Astro.request.method === 'POST') {
     try {
         if (action === 'delete') {
             await delete_battle_report(auth_token, slug)
-            return new Response(null, { status: 200, headers: { 'HX-Redirect': translatePath('/brs/?mine=1') } })
+            return new Response(null, { status: 200, headers: { 'HX-Redirect': translatePath('/brs/') } })
         }
         if (action === 'rebuild')
             report = await rebuild_battle_report(auth_token, slug)
@@ -73,6 +73,11 @@ if (!report) {
     if (!report && !fetch_error)
         return HTTP_404_Not_Found()
 }
+
+// The title is on the page, outside what this re-renders: a new one (an edit, a finished build) needs the page.
+const shown = Astro.url.searchParams.get('shown')
+if (report && !alert && shown !== null && shown !== report_title(report, t('brs.untitled'), t('brs.report'), t('brs.multiple_locations')))
+    return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true' } })
 
 const PARTIAL_URL = `${translatePath('/partials/brs_report_component')}?slug=${encodeURIComponent(slug)}`
 

@@ -127,7 +127,6 @@ import Cargohold from '@components/blocks/CargoHold.astro';
 import FittingHistory from '@components/blocks/FittingHistory.astro';
 import CollapsibleBlock from '@components/blocks/CollapsibleBlock.astro';
 import ClipboardButton from '@components/blocks/ClipboardButton.astro';
-import FittingShareButton from '@components/blocks/FittingShareButton.astro';
 
 import FitsEvEIcon from '@components/icons/FitsEvEIcon.astro';
 import CargoHoldEvEIcon from '@components/icons/CargoHoldEvEIcon.astro';
@@ -202,7 +201,6 @@ import FlexInlineSiblings from '@components/compositions/FlexInlineSiblings.astr
                         </PageTitle>
                         <small>{t('last_updated')} {format_date_short(lang, fitting?.updated_at as Date)}</small>
                         <FlexInline>                            
-                            <FittingShareButton fitting_id={fitting.id} fitting_name={fitting.name} />
                             <ClipboardButton id="fit-clipboard" text={t('copy_eft')} source="fitting">
                                 {fitting?.eft_format as string}
                             </ClipboardButton>

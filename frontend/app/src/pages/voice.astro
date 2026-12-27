@@ -32,6 +32,7 @@ const sign_in_steps: VoiceProgressStep[] = [
 ]
 
 import Viewport from '@layouts/Viewport.astro'
+import PageShare from '@components/page/PageShare.astro'
 import PageLanding from '@components/page/PageLanding.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -69,7 +70,10 @@ import VoiceProgress from '@components/blocks/VoiceProgress.astro'
                     <img class="[ voice-mark ]" src="/images/fleet-logo-square.svg" alt="" width="36" height="36" />
                     <span class="[ voice-brand ]">{t('voice.brand')}</span>
                 </FlexInline>
-                <h1 class="[ voice-title ]">{page_title}</h1>
+                <FlexInline gap="var(--space-xs)" class="[ flex-nowrap! items-start! ]">
+                    <h1 class="[ voice-title ]">{page_title}</h1>
+                    <PageShare />
+                </FlexInline>
                 <p class="[ voice-lead ]">{returning ? t('voice.welcome_back') : t('voice.lead')}</p>
             </Flexblock>
 

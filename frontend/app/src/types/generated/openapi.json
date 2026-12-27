@@ -45679,7 +45679,19 @@
         "type": "object"
       },
       "LinkStats": {
+        "description": "One page's views. ``name`` is the page as it was recorded: its address,\nor a short name the website knows. It is empty when the pilot can't open\nthe page any more, since the address of a campaign can say its name.",
         "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -45688,6 +45700,17 @@
             "default": 0,
             "title": "Referrals",
             "type": "integer"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           },
           "user_id": {
             "default": 0,
@@ -68550,6 +68573,7 @@
             "type": "string"
           },
           "page": {
+            "maxLength": 255,
             "title": "Page",
             "type": "string"
           },

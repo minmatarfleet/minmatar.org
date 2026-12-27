@@ -7,7 +7,6 @@ import { get_request_user } from '@helpers/request_user'
 const { auth_token, user } = get_request_user(Astro)
 
 import { query_string } from '@helpers/string'
-import { public_url } from '@helpers/seo'
 import { fetch_post_access } from '@helpers/fetching/posts'
 import { get_group_apply_context } from '@helpers/fetching/group_apply_context'
 import { group_posts_href, host_group_ref_ui } from '@helpers/post_publishing'
@@ -82,7 +81,6 @@ import BlockList from '@components/compositions/BlockList.astro';
 
 import PilotBadge from '@components/blocks/PilotBadge.astro';
 import Button from '@components/blocks/Button.astro';
-import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 
 import MembersOnlyGate from '@components/blocks/MembersOnlyGate.astro'
 import TribeGroupApplyHint from '@components/blocks/TribeGroupApplyHint.astro'
@@ -91,9 +89,6 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro'
 
 const page_title = post?.title ?? gate_group?.name ?? t('new_post')
 const page_description = post?.excerpt ?? page_title
-
-const share_url = public_url(Astro.url)
-if (user) share_url.searchParams.set('ref', user.user_id.toString())
 ---
 
 <Viewport
@@ -118,25 +113,14 @@ if (user) share_url.searchParams.set('ref', user.user_id.toString())
                     <TextBox>
                         <PageTitle is_landing={true}>{post?.title}</PageTitle>
                     </TextBox>
-                    <FlexInline class="[ !items-start ]">
-                        <ClipboardButton
-                            id="share-post-button"
-                            size='lg'
-                            text={t('share_post')}
-                            copied_text={t('post_url_copied')}
-                            iconed={false}
+                    {is_user_post &&
+                        <Button
+                            type="button"
+                            href={`${translatePath('/redirect')}?${query_string({ route: `/posts/${post?.post_id}` })}`}
                         >
-                            {share_url.href}
-                        </ClipboardButton>
-                        {is_user_post &&
-                            <Button
-                                type="button"
-                                href={`${translatePath('/redirect')}?${query_string({ route: `/posts/${post?.post_id}` })}`}
-                            >
-                                {t('edit_post')}
-                            </Button>
-                        }
-                    </FlexInline>
+                            {t('edit_post')}
+                        </Button>
+                    }
                 </FlexInline>
                 <TextBox>
                     <BlockList gap='var(--space-xl)'>

@@ -68,10 +68,11 @@ describe('the address of the site behind its proxy', () => {
         expect(public_url(new URL('http://localhost:4321/fleets/?tab=x')).href).toBe('https://my.minmatar.org/fleets/?tab=x')
     })
 
-    test('the link to share a post names the public site', async () => {
+    // A post is shared from its title, with the address the browser shows (#3979).
+    test('a post never names the internal address', async () => {
         const doc = await render(PostPage, '/alliance/propaganda/crawl-post-399/', { params: { post_id: 'crawl-post-399' } })
 
-        expect(doc.body.innerHTML).toContain('https://my.minmatar.org/alliance/propaganda/crawl-post-399/')
+        expect(doc.querySelector('.page-share__button')).not.toBeNull()
         expect(doc.documentElement.innerHTML).not.toContain('localhost:4321')
     })
 

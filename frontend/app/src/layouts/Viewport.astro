@@ -10,13 +10,15 @@ import { get_request_user } from '@helpers/request_user'
 const { auth_token, user } = get_request_user(Astro)
 
 import { check_referral_url } from '@helpers/fetching/referrals'
-await check_referral_url(
-	user ? user.user_id : 0,
-	Astro.url.pathname,
-	Astro.url.searchParams,
-	(Astro.locals as any)?.clientIP,
-	lang
-)
+// The 404 page keeps the address that was asked for, which isn't a page.
+if ((Astro.response.status ?? 200) < 400)
+	await check_referral_url(
+		user ? user.user_id : 0,
+		Astro.url.pathname,
+		Astro.url.searchParams,
+		(Astro.locals as any)?.clientIP,
+		lang
+	)
 
 import { get_gates } from '@helpers/gates'
 const gates = await get_gates(Astro)

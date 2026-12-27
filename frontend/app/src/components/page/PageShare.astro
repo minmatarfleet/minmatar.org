@@ -1,0 +1,171 @@
+---
+/**
+ * The share icon on the end of a page's title (#3979). `PageTitle` draws it on
+ * every page people can share (`helpers/share_pages.ts`), so pages don't add
+ * it themselves; a page with a title of its own puts it right after the text.
+ *
+ * It copies the page's address with the pilot's referral code, or opens the
+ * phone's share sheet. Signed out, the address is plain. It is drawn once a
+ * page, beside the first title.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { PAGE_BAR_PHONE } from '@helpers/page_bar'
+import { share_page } from '@helpers/share_pages'
+
+interface Props {
+    /** The page the icon is on, in a partial or a story. The current page otherwise. */
+    path?:  string;
+}
+
+const { path } = Astro.props
+
+const { user } = get_request_user(Astro)
+const page_state = Astro.locals as { page_share_drawn?: boolean }
+const shown = share_page(path ?? Astro.url.pathname) !== null && !page_state.page_share_drawn
+if (shown) page_state.page_share_drawn = true
+
+const COPIED_MS = 2000
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CheckIcon from '@components/icons/buttons/CheckIcon.astro'
+import ShareIcon from '@components/icons/buttons/ShareIcon.astro'
+---
+
+{shown &&
+    <span
+        class="[ page-share ]"
+        x-data={`{
+            message: '',
+            timer: null,
+            link() {
+                const url = new URL(window.location.href)
+                url.searchParams.delete('ref')
+                ${user ? `url.searchParams.set('ref', '${user.user_id}')` : ''}
+                return url.href
+            },
+            say(message) {
+                this.message = message
+                clearTimeout(this.timer)
+                this.timer = setTimeout(() => this.message = '', ${COPIED_MS})
+            },
+            async share() {
+                const url = this.link()
+                if (navigator.share && window.matchMedia('${PAGE_BAR_PHONE}').matches) {
+                    try {
+                        await navigator.share({ title: document.title, url })
+                        return
+                    } catch (error) {
+                        /* The pilot closed the sheet. */
+                        if (error.name === 'AbortError') return
+                    }
+                }
+                try {
+                    await navigator.clipboard.writeText(url)
+                    this.say('copied')
+                } catch {
+                    this.say('failed')
+                }
+            },
+        }`}
+    >
+        <StylessButton
+            type="button"
+            class="[ page-share__button ]"
+            aria-label={t('page_share.label')}
+            title={t('page_share.label')}
+            x-on:click="share()"
+        >
+            <span x-show="message !== 'copied'"><ShareIcon /></span>
+            <span x-show="message === 'copied'" style="display: none"><CheckIcon /></span>
+        </StylessButton>
+        <span class="[ page-share__message ]" role="status">
+            <span x-show="message === 'copied'" style="display: none">{t('page_share.copied')}</span>
+            <span x-show="message === 'failed'" style="display: none">{t('page_share.failed')}</span>
+        </span>
+    </span>
+}
+
+<style lang="scss">
+    .page-share {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    // The size of the ? beside it, with room around it to tap.
+    :global(.page-share__button) {
+        position: relative;
+        display: inline-flex;
+        inline-size: var(--space-s);
+        block-size: var(--space-s);
+        color: var(--tab-color);
+        transition: var(--fast-transition);
+
+        :global(svg) {
+            display: block;
+            inline-size: 100%;
+            block-size: 100%;
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 50% auto auto 50%;
+            inline-size: 2.75rem;
+            block-size: 2.75rem;
+            translate: -50% -50%;
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+    }
+
+    @media (hover: hover) {
+        :global(.page-share__button:hover) {
+            color: var(--highlight);
+        }
+    }
+
+    // Over what follows the title, so the page doesn't move while it shows.
+    .page-share__message {
+        position: absolute;
+        z-index: 1;
+        inset-block-start: 50%;
+        inset-inline-start: calc(100% + var(--space-2xs));
+        translate: 0 -50%;
+        font-family: var(--content-font);
+        font-size: var(--step--2);
+        font-weight: 600;
+        line-height: 1.4;
+        letter-spacing: normal;
+        text-transform: none;
+        white-space: nowrap;
+        color: var(--highlight);
+
+        > span {
+            display: block;
+            padding: var(--space-3xs) var(--space-2xs);
+            background-color: var(--background);
+        }
+    }
+
+    @media (max-width: 890px) {
+        // The room to tap goes over the title instead: past the edge of a phone it would scroll the page sideways.
+        :global(.page-share__button)::after {
+            inset-inline: auto calc(var(--space-3xs) * -1);
+            translate: 0 -50%;
+        }
+
+        // Under the icon: a title can end at the edge of a phone.
+        .page-share__message {
+            inset-block-start: calc(100% + var(--space-2xs));
+            inset-inline: auto 0;
+            translate: none;
+        }
+    }
+</style>

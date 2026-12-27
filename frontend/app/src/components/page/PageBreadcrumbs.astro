@@ -144,7 +144,7 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro';
 import StylessButton from '@components/blocks/StylessButton.astro';
 import TextBadge from '@components/blocks/TextBadge.astro';
 
-import SystemsEvEIcon from '@components/icons/SystemsEvEIcon.astro';
+import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 ---
 
 <div
@@ -163,7 +163,7 @@ import SystemsEvEIcon from '@components/icons/SystemsEvEIcon.astro';
             <XFadeScroll flex>
                 <FixedFluid width='32px' gap='0' class="[ breadcrumbs ][ items-center! ]">
                     <StylessButton x-on:click="show_pages_finder()" data-tippy-content={t('quick_navigation')} aria-label={t('quick_navigation')}>
-                        <SystemsEvEIcon />
+                        <MagnifierIcon />
                     </StylessButton>
                     <nav aria-label={t('breadcrumb.site')}>
                     <ol class="[ crumbs ]">

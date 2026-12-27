@@ -76,7 +76,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
     :
     <>
         {!upcoming &&
-            <small id="count-text-oob" hx-swap-oob="true">{count_text}</small>
+            <span id="count-text-oob" hx-swap-oob="true">{count_text}</span>
         }
         {upcoming ?
             <FleetSchedule schedule={schedule as FleetScheduleData} /> :

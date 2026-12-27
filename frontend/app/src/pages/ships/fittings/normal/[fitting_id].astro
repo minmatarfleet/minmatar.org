@@ -78,7 +78,6 @@ import TextBox from '@components/layout/TextBox.astro';
 import Button from '@components/blocks/Button.astro';
 import FittingCopy from '@components/blocks/FittingCopy.astro';
 import FittingDetails from '@components/blocks/FittingDetails.astro';
-import FittingShareButton from '@components/blocks/FittingShareButton.astro';
 
 const render_view = translatePath(fitting_render_path(fitting.id, fitting.name))
 
@@ -156,7 +155,6 @@ const canonical_url = seo_input.canonicalUrl
                 {lead.short && <p>{lead.short}</p>}
                 <div class="[ fitting-hero__actions ]">
                     <FittingCopy place="header" eft={fitting.eft_format} check={details.check} />
-                    <FittingShareButton fitting_id={fitting.id} fitting_name={fitting.name} />
                     <div
                         x-show="window.innerWidth > 1820"
                         style="display: none"
