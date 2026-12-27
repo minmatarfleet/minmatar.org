@@ -11,10 +11,17 @@ _assisted: ContextVar[dict] = ContextVar("assisted", default={})
 
 
 @contextmanager
-def with_assistant(assistant: str, asked_by=None):
+def with_assistant(assistant: str, asked_by=None, action: str = ""):
     """Entries written in this block say an assistant was used, and who
-    asked when that isn't the person saving."""
-    token = _assisted.set({"assistant": assistant[:100], "asked_by": asked_by})
+    asked when that isn't the person saving. ``action`` is the key of what it
+    did right away, with nobody's approval."""
+    token = _assisted.set(
+        {
+            "assistant": assistant[:100],
+            "asked_by": asked_by,
+            "assistant_action": action,
+        }
+    )
     try:
         yield
     finally:

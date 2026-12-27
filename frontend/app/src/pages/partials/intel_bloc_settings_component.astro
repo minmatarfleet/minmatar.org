@@ -63,7 +63,7 @@ import IntelBlocSettings from '@components/blocks/IntelBlocSettings.astro'
 ---
 
 {bloc && action === 'save' && status?.kind === 'success' &&
-    <span id="intel-bloc-title" hx-swap-oob="true">{bloc.name}</span>
+    <span hx-swap-oob="innerHTML:.page-heading h1 a">{bloc.name}</span>
 }
 
 {bloc ?

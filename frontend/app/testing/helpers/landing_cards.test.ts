@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { i18n } from '@helpers/i18n'
-import { alliance_cards, industry_cards, market_cards, restock_line, ships_cards } from '@helpers/landing_cards'
+import { alliance_cards, industry_cards, market_cards, restock_line, ships_cards, tools_cards } from '@helpers/landing_cards'
 
 const { t, translatePath } = i18n(new URL('https://my.minmatar.org/market/'))
 const count = (items: number, ships: number) => ({ location_id: 1, location_name: 'Amamake', items, ships })
@@ -49,4 +49,12 @@ test('the Ship orders card is only for pilots who can order', () => {
     const hrefs = (can_order: boolean) => market_cards(t, translatePath, null, can_order).map((card) => card.href)
     expect(hrefs(true).at(-1)).toBe('/market/ship-orders/')
     expect(hrefs(false)).not.toContain('/market/ship-orders/')
+})
+
+test('Tools shows only the cards of pages the pilot can open', () => {
+    const hrefs = (gates = {}) => tools_cards(t, translatePath, gates).map((card) => card.href)
+    expect(hrefs()).toEqual(['/intel/combatlog/', '/market/fitting_orders/'])
+    expect(hrefs({ can_view_timers: true, can_view_moons: true, can_view_capitals: true, can_view_affiliations: true })).toEqual([
+        '/intel/timers/active/', '/intel/moons/', '/intel/capitals/', '/intel/affiliations/', '/intel/combatlog/', '/market/fitting_orders/',
+    ])
 })

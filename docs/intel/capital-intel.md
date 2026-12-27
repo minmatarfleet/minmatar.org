@@ -89,23 +89,26 @@ Designed as a mockup and approved before the pages were built, then restyled to 
 text, with made-up names:
 
 ```text
-Capital intel                                    Fleet commanders and scouts only
-[ Overview ] [ Local check ] [ Tracked ]
+Capital intel
+[ Alliances ] [ Local check ] [ Tracked ]
+Fleet commanders and intel scouts only
 Alliance        Active  Pilots  Dread  Lancer  Carrier  FAX  Super  Titan  Time zone
 Hostile One         41      96     52      11       14   20      6      2  EU
   Northern bloc
 Hostile Two          7      30     12       0        3    5      0      0  US
   Still loading: counts are partial
 
-Capital intel > Hostile One                      Fleet commanders and scouts only
+Hostile One
+Fleet commanders and intel scouts only
 Updated 2026-12-10
+[ Search                         ]
 [All] [Active] [Inactive] [Pending] [Moved on]
 [All hulls] [Dread] [Lancer] [Carrier] [FAX] [Super] [Titan]
 [Any zone] [EU] [US] [AU]
 [Capital seen in 12 months]
-[ Search          ] [ Export CSV ]
 Pilot        Corporation    Hulls         Last capital  Last active  Time zone
 Pilot Alpha  Example Corp   Dread, Titan  Nov 2026      Dec 2026     EU
+Export CSV
 ```
 
 Time zone: most frequent capital sighting hour, EU 15-22, US 23-06, AU 07-14 UTC (as cap-track).

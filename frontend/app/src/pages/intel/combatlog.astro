@@ -59,12 +59,8 @@ const COMBATLOG_LIST_PARTIAL_URL = translatePath('/partials/combatlog_list_compo
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageWide from '@components/page/PageWide.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 
-import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 import Grid from '@components/compositions/Grid.astro';
 
 import AnalizeCombatLogButton from '@components/blocks/AnalizeCombatLogButton.astro';
@@ -86,7 +82,9 @@ const page_description = t('intel.combatlog.leading_text');
         confirm_dialog: true,
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={page_title}
         cover={{
             image: "/images/combatlog-cover.jpg",
             image_990: "/images/combatlog-cover.jpg",
@@ -95,26 +93,15 @@ const page_description = t('intel.combatlog.leading_text');
             overlay: true
         }}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                </Flexblock>
-            </FlexInline>
-            <PageActions>
-                <AnalizeCombatLogButton
-                    color={'green'}
-                    target="#combatlog"
-                    fitting_options={fitting_options}
-                    fleets_options={fleets_options}
-                >
-                    {t('paste_combatlog')}
-                </AnalizeCombatLogButton>
-            </PageActions>
-        </FlexInline>
-        
+        <AnalizeCombatLogButton
+            slot="primary"
+            size="sm"
+            variant="primary"
+            target="#combatlog"
+            fitting_options={fitting_options}
+            fleets_options={fleets_options}
+        />
+
         <div id="combatlog">
             {combatlog_selects_error ?
                 <ErrorRefetch
@@ -155,5 +142,5 @@ const page_description = t('intel.combatlog.leading_text');
                 
             }
         </div>
-	</PageWide>
+	</PageLayout>
 </Viewport>
