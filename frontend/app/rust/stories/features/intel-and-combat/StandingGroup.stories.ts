@@ -8,14 +8,13 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'One group\'s page under `/intel/affiliations/`: where we stand, where they stage, their structures, notes and who they fly with. The API only sends what the pilot may see. Fleet Commanders and Diplomats add and change things in dialogs; every save redraws the block.',
+                component: 'One group\'s page under `/intel/affiliations/`, below its title: where we stand, where they stage, their structures, notes and who they fly with. The API only sends what the pilot may see. Fleet Commanders and Diplomats change things in dialogs; every save redraws the block, and the button beside the title (`StandingAction`).',
             },
         },
     },
     argTypes: {
         group: { control: 'object', description: 'What this pilot may see of the group (IntelStandingGroupPage).' },
         url: { control: 'text', description: 'Partial that takes every change.' },
-        open_at: { control: 'text', description: 'The kind of record whose empty form opens at once, after "Save and add another".' },
     },
     args: { group: fixtures.enemy, url: '/partials/affiliation_group_component/?kind=alliance&eve_id=110' },
 }
@@ -28,11 +27,10 @@ const overview = async (canvas: ReturnType<typeof within>) => userEvent.click(ca
 export const EnemyForAnFc = {
     play: async ({ canvasElement }: Play) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('heading', { name: 'Glass Lantern' })).toBeVisible()
         await overview(canvas)
         await waitFor(() => expect(canvas.getByText('40 Abaddon, 12 Damnation')).toBeVisible())
         await expect(canvas.getByText('Likely pet')).toBeVisible()
-        await expect(canvas.getByRole('button', { name: 'Add' })).toBeVisible()
+        await expect(canvas.getByRole('button', { name: 'Edit group' })).toBeVisible()
         await userEvent.click(canvas.getByRole('tab', { name: 'Structures' }))
         await waitFor(() => expect(canvas.getByText('Armor timer, Dec 26 18:45')).toBeVisible())
         await userEvent.click(canvas.getByRole('tab', { name: 'Notes' }))
@@ -95,7 +93,6 @@ export const ReadingTheirKills = {
     play: async ({ canvasElement }: Play) => {
         const canvas = within(canvasElement)
         await expect(canvas.getAllByText('Reading their kills')[0]).toBeVisible()
-        await expect(canvas.getByRole('button', { name: 'Set standing' })).toBeVisible()
         await expect(canvas.queryByRole('tab', { name: 'Notes' })).toBeNull()
     },
 }

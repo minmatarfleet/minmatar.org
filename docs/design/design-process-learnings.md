@@ -45,7 +45,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 13. **The phone, drawn for itself:** its own layout with room between elements, not the desktop squeezed. The menu and
     top bar count as part of the screen. Anything shown on hover has another place here, and nothing asks for a link.
     Look at one full screen and count what repeats on every row: a label, a border, a second button. Draw it once or cut it.
-14. **Pictures stay behind the words:** one brightness across a set and one head size across a row of people, with every
+14. **Pictures stay behind the words:** the site's own dark skies (`docs/design/guide-covers/README.md`), one brightness across a set and one head size across a row of people, with every
     name and arrow easy to see on top.
 15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
     sizes match. Icons, arrows and labels in a row share a centre line. Every card in a set has the same size, picture crop and
@@ -172,6 +172,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* one round had all three somewhere else, and each cost a comment. Swapping a disliked badge for plain text
   didn't help either: it was still "ugly" until it used the site's own status style. In another round, a highlight was drawn
   with a key above the list, when the site already had an outline with its label set into the border.
+- **Check the boards against Rust before the first share, part by part.** For each part, name the component, and measure its size, colour,
+  hover and gaps against two live pages that use it. Using the right component isn't enough: what it sits in can change it.
+  *Why:* a caret was the shared icon, but gold and the wrong size, and "is this the same style as we normally do?" came back. The fix was
+  still 2px too small, because the button around it shrinks icons, and a full check had to be asked for.
 - **List the live card's icons and marks before you redraw it.** Keep each one, or say that you dropped it and why.
   *Why:* the doctrine type icons were replaced with words without a mention, and had to be asked for.
 - **Being live doesn't make a badge right.** Don't copy one onto a new tab, and expect the live one to be questioned as well.
@@ -492,7 +496,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* a chief learns one screen. Two layouts for "look at a pilot and act" doubled what they had to learn.
 - **One action on each item in a list.** It opens the item, and copy, share and the rest live there. When someone asks for
   another button on a card, draw the page it opens as well, and ask whether the button belongs there instead.
-  *Why:* fitting cards went from Copy, to Copy and Share, to a single View.
+  When opening it is the only action, make the whole card the link and leave the button out: a white caret at its right edge says it opens.
+  *Why:* fitting cards went from Copy, to Copy and Share, to a single View, and then to a caret.
+- **Tabs that fit can still be too many.** Keep about four in the row, the ones most pilots came for, and put the rest under More at
+  every width. Order the first-visit choices the same way.
+  *Why:* nine fittings tabs were measured, fitted in one row, and were drawn that way. The answer was four and a More menu, so that
+  pilots aren't faced with too many choices.
+- **A small tool for the whole page is an icon after share.** Download, for example: the same size and grey, on the end of the title,
+  with its words in the menu it opens. Look at the header's leftovers when you redraw what is under it.
+  *Why:* Download stayed between the title and the search for three rounds, on a line of its own on phones, until it was asked about.
 - **Open an item over its list.** Use the site's viewers (`FittingView`, `ContentViewer`), so Back returns the pilot to the same
   place. A shared link opens the full page. Draw both.
   *Why:* the page for one fitting was drawn on its own first, and the way back to the list had to be asked for.
@@ -588,6 +600,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   read the words on a poster, and check its size. Show the picks as a set.
   *Why:* covers were taken from the posters a page already linked. The style was liked at once, and the covers were sent back for "the best
   possible". A poster naming the very system, and the page's own drawing, had both been missed.
+- **A cover says its topic without the title.** Hide the name and ask someone what the page is about. Show the thing itself (rising gold
+  for ISK, a camera frame for recording), and a face only when the page is about people.
+  *Why:* a cover about earning ISK "didn't seem very ISK clear", and a portrait on a guide to recording fights was weird.
+- **Don't draw what isn't written.** A "coming soon" entry gets no picture or card. Suggest cutting it.
+  *Why:* a guide that had waited for its text got a new cover, and was cut entirely.
 - **Fit a poster to the frame without cutting its words.** Set each crop by hand. When a crop would cut the lettering, extend the
   poster's own border. Don't show the same picture twice on one screen.
 - **Keep a mascot drawing to one idea.** Thin line arms, a plain body, at most two props and nothing bulky, like the drawings already on
@@ -737,6 +754,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Colour the number that ranks a list.** In a table of profits, colour the profit by how good it is, so the best and
   worst stand out without reading. Colour only that number and its margin, and put the cut-offs in the `?` modal. The
   build planner uses orange for a thin margin, which is an exception to the orange rule above.
+
+- **New art keeps the original artist's palette.** Measure the site's first pictures (hue, strength of color, brightness) before you draw,
+  and make a set differ by its subject, not its color. The skies and limits are in `docs/design/guide-covers/README.md`.
+  *Why:* a set drawn to be distinct gave each picture its own bright sky. It was sent back as too colorful, and the same drift had been
+  flagged before.
+- **A style rule that slipped twice becomes a check.** Draw it as a page in the component library with a do and a don't, find a number
+  that the original work passes, and fail the pull request that breaks it. Say what the number can't judge.
+  *Why:* the style had been written down once, was applied to one page, and new pictures kept drifting.
 
 ## Messages to pilots
 

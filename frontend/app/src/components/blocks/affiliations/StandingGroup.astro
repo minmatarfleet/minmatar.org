@@ -1,6 +1,6 @@
 ---
 /**
- * One group's page: who they are, where we stand, and what this pilot may
+ * One group's page under its title: where we stand, and what this pilot may
  * see of what we know. Every change posts to `url` and redraws the whole
  * block; the open tab is kept in the address.
  * Those swaps settle at once: settling later, htmx puts back the tabs' first
@@ -11,17 +11,14 @@ import type { IntelRecordKind, IntelStandingGroupPage } from '@dtypes/api.minmat
 interface Props {
     group:      IntelStandingGroupPage;
     url:        string;
-    /** Open Add at this form, after "Save and add another". */
-    open_at?:   IntelRecordKind;
 }
 
-const { group, url, open_at } = Astro.props
+const { group, url } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
 import { eve_day_short } from '@helpers/date'
-import { intel_entity_image } from '@helpers/intel_affiliations'
 import { sneak_picture } from '@helpers/sneak'
 
 const { can_edit, standing } = group
@@ -48,14 +45,11 @@ const tabs = [
     ...(recommendations ? [{ id: 'recommendations', label: t('intel.standings.tab.recommendations') }] : []),
 ]
 
-import PageShare from '@components/page/PageShare.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ExternalLink from '@components/blocks/ExternalLink.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
-import StandingAdd from '@components/blocks/affiliations/StandingAdd.astro'
 import StandingAgreements from '@components/blocks/affiliations/StandingAgreements.astro'
 import StandingContacts from '@components/blocks/affiliations/StandingContacts.astro'
 import StandingEdit from '@components/blocks/affiliations/StandingEdit.astro'
@@ -69,30 +63,18 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
 ---
 
 <div id="standing-group" class="[ standing-group ]">
-    <header class="[ standing-group__header ]">
-        <img src={intel_entity_image(group.kind, group.id, 128)} alt="" width="120" height="120" />
-        <div class="[ standing-group__name ]">
-            <FlexInline gap="var(--space-xs)" class="[ flex-nowrap! items-start! ]">
-                <h1>{group.name}</h1>
-                <PageShare path={`/intel/affiliations/${group.kind}/${group.id}/`} />
-            </FlexInline>
-            <p>
-                <strong data-standing={standing}>{standing ? t(t_key('intel.standings.standing.', standing)) : t('intel.standings.no_standing')}</strong>
-                <ExternalLink class="[ standing-group__external ]" href={`https://zkillboard.com/${group.kind}/${group.id}/`}>zKillboard<ExternalPageIcon size={16} /></ExternalLink>
+    <div class="[ standing-group__about ]">
+        <p>
+            <strong data-standing={standing}>{standing ? t(t_key('intel.standings.standing.', standing)) : t('intel.standings.no_standing')}</strong>
+            <ExternalLink class="[ standing-group__external ]" href={`https://zkillboard.com/${group.kind}/${group.id}/`}>zKillboard<ExternalPageIcon size={16} /></ExternalLink>
+        </p>
+        {blue_warning &&
+            <p class="[ standing-group__warning ]">
+                <strong>{t(t_key('intel.standings.blue_warning.', blue_warning.state))}</strong>
+                <span>{t(t_key('intel.standings.blue_warning_hint.', blue_warning.state)).replace('~DAY', blue_warning.ended_on ? eve_day_short(lang, blue_warning.ended_on) : '')}</span>
             </p>
-            {blue_warning &&
-                <p class="[ standing-group__warning ]">
-                    <strong>{t(t_key('intel.standings.blue_warning.', blue_warning.state))}</strong>
-                    <span>{t(t_key('intel.standings.blue_warning_hint.', blue_warning.state)).replace('~DAY', blue_warning.ended_on ? eve_day_short(lang, blue_warning.ended_on) : '')}</span>
-                </p>
-            }
-        </div>
-        {can_edit &&
-            <div class="[ standing-group__action ]">
-                {standing ? <StandingAdd name={group.name} picture={intel_entity_image(group.kind, group.id, 128)} url={url} standing={standing} open_at={open_at} /> : <StandingEdit group={group} url={url} />}
-            </div>
         }
-    </header>
+    </div>
 
     <SectionTabs tabs={tabs} aria_label={t('intel.standings.tabs').replace('~GROUP', group.name)} id_prefix="standing">
         <SectionTabPanel id="overview" id_prefix="standing" is_default={true}>
@@ -149,36 +131,22 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
         gap: var(--space-l);
     }
 
-    .standing-group__header {
-        display: flex;
-        align-items: center;
-        gap: var(--space-m);
-
-        img { flex: none; }
-    }
-
-    .standing-group__name {
-        flex: 1;
-        min-width: 0;
-        overflow-wrap: anywhere;
-
-        h1 {
-            margin: 0;
-            font-size: var(--step-4);
-            line-height: 1.1;
-        }
-
+    .standing-group__about {
         p {
             display: flex;
             flex-wrap: wrap;
             gap: var(--space-s);
-            margin: var(--space-3xs) 0 0;
+            margin: 0;
         }
 
         strong { color: var(--highlight); }
         strong[data-standing="friend"] { color: var(--alliance-blue-300); }
         strong[data-standing="enemy"] { color: var(--fleet-red-300); }
-        .standing-group__warning strong { color: var(--fleet-red-300); }
+        .standing-group__warning {
+            margin-block-start: var(--space-3xs);
+
+            strong { color: var(--fleet-red-300); }
+        }
     }
 
     :global(.standing-group__external) {
@@ -228,39 +196,5 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
         font-size: var(--step--1);
         text-decoration: underline;
         text-underline-offset: 0.2em;
-    }
-
-    @media (max-width: 48rem) {
-        // Add moves to the end of the page, at full width.
-        .standing-group__header { display: contents; }
-
-        .standing-group {
-            grid-template-columns: auto minmax(0, 1fr);
-            align-items: center;
-            gap: var(--space-m) var(--space-s);
-
-            > :global(*) { grid-column: 1 / -1; }
-
-            .standing-group__header > img {
-                grid-area: 1 / 1;
-                width: 4.75rem;
-                height: 4.75rem;
-            }
-
-            .standing-group__header > .standing-group__name {
-                grid-area: 1 / 2;
-
-                h1 { font-size: var(--step-2); }
-            }
-
-            .standing-group__action {
-                order: 1;
-                grid-column: 1 / -1;
-
-                :global(:is(.standing-add, .flex, button)) { width: 100%; }
-            }
-
-            > footer { order: 2; }
-        }
     }
 </style>
