@@ -18,7 +18,7 @@ class DirectorTokenResponse(Schema):
     holders: List[DirectorHolderResponse]
     # The permissions the best token lacks, as scope names.
     missing_scopes: List[str]
-    # What the missing permissions are used for, e.g. "corporation projects".
+    # What the missing permissions are used for, e.g. "corporation medals".
     missing_labels: List[str]
 
 

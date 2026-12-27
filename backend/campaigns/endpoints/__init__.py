@@ -42,7 +42,6 @@ from campaigns.endpoints import delete_battle_report  # noqa: F401
 from campaigns.endpoints import post_battle_open_report  # noqa: F401
 from campaigns.endpoints import get_coordination  # noqa: F401
 from campaigns.endpoints import put_coordination  # noqa: F401
-from campaigns.endpoints import projects  # noqa: F401
 from campaigns.endpoints import post_coordinator  # noqa: F401
 from campaigns.endpoints import delete_coordinator  # noqa: F401
 from campaigns.endpoints import post_doctrine  # noqa: F401

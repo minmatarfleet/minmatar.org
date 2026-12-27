@@ -1,9 +1,7 @@
 """Feature switches: kind presets, the migration, and the settings patch."""
 
-import importlib
 import json
 
-from django.apps import apps
 from django.contrib.auth.models import User
 from django.test import Client, TestCase
 
@@ -26,7 +24,6 @@ class FeaturePresetTestCase(TestCase):
                 "fleets": True,
                 "destruction": False,
                 "pilots": True,
-                "projects": True,
             },
         )
 
@@ -42,7 +39,6 @@ class FeaturePresetTestCase(TestCase):
                 "fleets": True,
                 "destruction": True,
                 "pilots": False,
-                "projects": False,
             },
         )
 
@@ -61,30 +57,6 @@ class FeaturePresetTestCase(TestCase):
         campaign.save()
         campaign.refresh_from_db()
         self.assertTrue(campaign.timers_enabled)
-
-
-class FeatureMigrationTestCase(TestCase):
-    def test_existing_campaigns_keep_todays_tabs(self):
-        fw = make_campaign(slug="old-fw", short_code="OFW")
-        strategic = make_campaign(
-            slug="old-strat", short_code="OST", kind=CampaignKind.STRATEGIC
-        )
-        migration = importlib.import_module(
-            "campaigns.migrations.0035_campaign_features"
-        )
-        migration.existing_campaigns_keep_their_tabs(apps, None)
-        fw.refresh_from_db()
-        strategic.refresh_from_db()
-        for campaign in (fw, strategic):
-            self.assertTrue(campaign.weekly_progress_enabled)
-            self.assertTrue(campaign.theater_enabled)
-            self.assertTrue(campaign.fleets_enabled)
-            self.assertTrue(campaign.pilots_enabled)
-            self.assertTrue(campaign.projects_enabled)
-            self.assertFalse(campaign.timers_enabled)
-            self.assertFalse(campaign.destruction_enabled)
-        self.assertFalse(fw.structures_enabled)
-        self.assertTrue(strategic.structures_enabled)
 
 
 class FeatureSettingsApiTestCase(TestCase):

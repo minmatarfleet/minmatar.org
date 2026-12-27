@@ -22,7 +22,6 @@ from eveonline.helpers.standings import (
     SCOPE_CORPORATION_STANDINGS,
     update_corporation_standings,
 )
-from eveonline.helpers.corporations import projects
 from eveonline.helpers.corporations.discord_bot import (
     refresh_bot_invite,
     release_guild,
@@ -54,11 +53,8 @@ def update_corporations():
 
 @app.task
 def sync_corporations_projects():
-    """Queue a projects sync for each allied corporation."""
-    for corporation_id in member_corporations().values_list(
-        "corporation_id", flat=True
-    ):
-        sync_corporation_projects.apply_async(args=[corporation_id])
+    """Does nothing: corporation projects are gone. Kept for one release, for
+    runs the last one still queues while it is being replaced."""
 
 
 @app.task(exclusive=60 * 60, expires=6 * 60 * 60)
@@ -117,12 +113,11 @@ def release_corporation_discord_guild(guild_id: int, invite_code: str = ""):
     return release_guild(guild_id, invite_code)
 
 
-@app.task(rate_limit="20/m")
-def sync_corporation_projects(corporation_id):
-    """Mirror one corporation's in-game projects and their contributors."""
-    status = projects.sync_corporation_projects(corporation_id)
-    logger.info("Corporation %s projects sync: %s", corporation_id, status)
-    return status
+@app.task
+def sync_corporation_projects(
+    corporation_id,
+):  # pylint: disable=unused-argument
+    """Does nothing, as sync_corporations_projects."""
 
 
 @app.task

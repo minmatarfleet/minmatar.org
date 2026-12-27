@@ -12,8 +12,8 @@ OPEN_CHANNELS = ("Open 1", "Open 2")
 COMMAND = "Command"  # the branch channel itself ("Fleet N")
 MAINLINE = "Mainline"
 LOGISTICS = "Logistics"
-AUXILIARY = ("Auxiliary A", "Auxiliary B", "Auxiliary C")
-BRANCH_SUBCHANNELS = (MAINLINE, LOGISTICS, *AUXILIARY)
+SCOUTS = "Scouts"
+BRANCH_SUBCHANNELS = (MAINLINE, LOGISTICS, SCOUTS)
 # Where placement may send a pilot inside a branch.
 PLACEMENT_CHANNELS = (COMMAND, *BRANCH_SUBCHANNELS)
 

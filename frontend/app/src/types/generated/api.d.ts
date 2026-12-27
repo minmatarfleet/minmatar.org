@@ -1990,44 +1990,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/campaigns/{slug}/projects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Campaign Projects
-         * @description Every attached project, finished ones included, with contributors.
-         */
-        get: operations["campaigns_endpoints_projects_get_campaign_projects"];
-        put?: never;
-        /** Attach Campaign Project */
-        post: operations["campaigns_endpoints_projects_attach_campaign_project"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/campaigns/{slug}/projects/{project_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Detach Campaign Project */
-        delete: operations["campaigns_endpoints_projects_detach_campaign_project"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/campaigns/{slug}/roles": {
         parameters: {
             query?: never;
@@ -4270,40 +4232,6 @@ export interface paths {
         /** Edit the corporation page's headline and sections; profanity is refused (CEO and directors) */
         put: operations["eveonline_endpoints_corporations_put_corporation_page_text_put_corporation_page_text"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/eveonline/corporations/corporations/{corporation_id}/projects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A corporation's in-game projects (leadership only) */
-        get: operations["eveonline_endpoints_corporations_get_corporation_projects_get_corporation_projects"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/eveonline/corporations/corporations/{corporation_id}/projects/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Queue a projects sync from ESI (CEO and directors) */
-        post: operations["eveonline_endpoints_corporations_get_corporation_projects_refresh_corporation_projects"];
         delete?: never;
         options?: never;
         head?: never;
@@ -19107,14 +19035,6 @@ export interface components {
             /** Type Name */
             type_name: string;
         };
-        /** AttachProjectRequest */
-        AttachProjectRequest: {
-            /**
-             * Project Id
-             * Format: uuid
-             */
-            project_id: string;
-        };
         /** AuditEventSchema */
         AuditEventSchema: {
             /** At */
@@ -21645,7 +21565,6 @@ export interface components {
              *       "destruction": false,
              *       "fleets": true,
              *       "pilots": true,
-             *       "projects": true,
              *       "structures": false,
              *       "theater": true,
              *       "timers": false,
@@ -21860,11 +21779,6 @@ export interface components {
              */
             pilots?: boolean;
             /**
-             * Projects
-             * @default true
-             */
-            projects?: boolean;
-            /**
              * Structures
              * @default false
              */
@@ -21893,8 +21807,6 @@ export interface components {
             fleets?: boolean | null;
             /** Pilots */
             pilots?: boolean | null;
-            /** Projects */
-            projects?: boolean | null;
             /** Structures */
             structures?: boolean | null;
             /** Theater */
@@ -22707,7 +22619,6 @@ export interface components {
              *       "destruction": false,
              *       "fleets": true,
              *       "pilots": true,
-             *       "projects": true,
              *       "structures": false,
              *       "theater": true,
              *       "timers": false,
@@ -25084,11 +24995,6 @@ export interface components {
              */
             can_edit_settings?: boolean;
             /**
-             * Can Manage Projects
-             * @default false
-             */
-            can_manage_projects?: boolean;
-            /**
              * Can Promote Trials
              * @default false
              */
@@ -25122,11 +25028,6 @@ export interface components {
             can_view_graduation?: boolean;
             /** Can View Members */
             can_view_members: boolean;
-            /**
-             * Can View Projects
-             * @default false
-             */
-            can_view_projects?: boolean;
             /**
              * Recruitment Active
              * @default true
@@ -25466,125 +25367,6 @@ export interface components {
              * @default 0
              */
             total_value_isk?: number;
-        };
-        /** CorporationProject */
-        CorporationProject: {
-            /**
-             * Campaigns
-             * @default []
-             */
-            campaigns?: components["schemas"]["CorporationProjectCampaign"][];
-            /**
-             * Contributors
-             * @default []
-             */
-            contributors?: components["schemas"]["CorporationProjectContributor"][];
-            /** Corporation Id */
-            corporation_id: number;
-            /** Corporation Name */
-            corporation_name: string;
-            /** Created */
-            created?: string | null;
-            /** Creator Id */
-            creator_id?: number | null;
-            /**
-             * Creator Name
-             * @default
-             */
-            creator_name?: string;
-            /**
-             * Description
-             * @default
-             */
-            description?: string;
-            /** Expires */
-            expires?: string | null;
-            /** Finished */
-            finished?: string | null;
-            /**
-             * Kind
-             * @default
-             */
-            kind?: string;
-            /**
-             * Last Modified
-             * Format: date-time
-             */
-            last_modified: string;
-            /** Name */
-            name: string;
-            /** Participation Limit */
-            participation_limit?: number | null;
-            /**
-             * Progress Current
-             * @default 0
-             */
-            progress_current?: number;
-            /**
-             * Progress Desired
-             * @default 0
-             */
-            progress_desired?: number;
-            /** Project Id */
-            project_id: string;
-            /** Reward Initial */
-            reward_initial?: number | null;
-            /** Reward Per Contribution */
-            reward_per_contribution?: number | null;
-            /** Reward Remaining */
-            reward_remaining?: number | null;
-            /** State */
-            state: string;
-            /**
-             * Targets
-             * @default []
-             */
-            targets?: components["schemas"]["CorporationProjectTarget"][];
-        };
-        /** CorporationProjectCampaign */
-        CorporationProjectCampaign: {
-            /** Name */
-            name: string;
-            /** Slug */
-            slug: string;
-            /** Status */
-            status: string;
-        };
-        /** CorporationProjectContributor */
-        CorporationProjectContributor: {
-            /** Character Id */
-            character_id: number;
-            /** Character Name */
-            character_name: string;
-            /** Contributed */
-            contributed: number;
-        };
-        /** CorporationProjectTarget */
-        CorporationProjectTarget: {
-            /** Kind */
-            kind: string;
-            /** Names */
-            names: string[];
-        };
-        /** CorporationProjectsResponse */
-        CorporationProjectsResponse: {
-            /** Campaigns */
-            campaigns: components["schemas"]["CorporationProjectCampaign"][];
-            /** Can Manage */
-            can_manage: boolean;
-            /** Corporation Id */
-            corporation_id: number;
-            /** Has Token */
-            has_token: boolean;
-            /** Projects */
-            projects: components["schemas"]["CorporationProject"][];
-            /**
-             * Refreshing
-             * @default false
-             */
-            refreshing?: boolean;
-            /** Synced At */
-            synced_at?: string | null;
         };
         /** CorporationPublicSummary */
         CorporationPublicSummary: {
@@ -57553,137 +57335,6 @@ export interface operations {
             };
         };
     };
-    campaigns_endpoints_projects_get_campaign_projects: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CorporationProject"][];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    campaigns_endpoints_projects_attach_campaign_project: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AttachProjectRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    campaigns_endpoints_projects_detach_campaign_project: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     campaigns_endpoints_get_roles_get_roles: {
         parameters: {
             query?: never;
@@ -63682,102 +63333,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorporationPageTextError"];
-                };
-            };
-        };
-    };
-    eveonline_endpoints_corporations_get_corporation_projects_get_corporation_projects: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                corporation_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CorporationProjectsResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    eveonline_endpoints_corporations_get_corporation_projects_refresh_corporation_projects: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                corporation_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

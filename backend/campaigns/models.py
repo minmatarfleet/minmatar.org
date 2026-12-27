@@ -64,7 +64,6 @@ CAMPAIGN_FEATURES = (
     "fleets",
     "destruction",
     "pilots",
-    "projects",
 )
 FEATURE_PRESETS = {
     "faction_warfare": {
@@ -72,7 +71,6 @@ FEATURE_PRESETS = {
         "theater",
         "fleets",
         "pilots",
-        "projects",
     },
     "strategic": {"structures", "timers", "fleets", "destruction"},
 }
@@ -374,9 +372,6 @@ class Campaign(models.Model):
     )
     pilots_enabled = models.BooleanField(
         default=True, help_text="The Pilots tab."
-    )
-    projects_enabled = models.BooleanField(
-        default=True, help_text="The Projects tab."
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1845,39 +1840,6 @@ class CampaignAward(models.Model):
 
     def __str__(self) -> str:
         return f"{self.label} — {self.user}"
-
-
-class CampaignProject(models.Model):
-    """An in-game corporation project a director put toward a campaign.
-
-    The project's own ISK is the reward; attaching it only puts the project
-    and its contributors on the campaign page.
-    """
-
-    campaign = models.ForeignKey(
-        Campaign, on_delete=models.CASCADE, related_name="projects"
-    )
-    project = models.ForeignKey(
-        "eveonline.EveCorporationProject",
-        on_delete=models.CASCADE,
-        related_name="campaign_links",
-    )
-    attached_by = models.ForeignKey(
-        User, on_delete=models.SET_NULL, null=True, blank=True
-    )
-    attached_at = models.DateTimeField(default=timezone.now)
-
-    class Meta:
-        ordering = ["-attached_at"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["campaign", "project"],
-                name="campaign_project_unique",
-            ),
-        ]
-
-    def __str__(self) -> str:
-        return f"{self.project_id} in {self.campaign.slug}"
 
 
 class CampaignRoleKind(models.TextChoices):
