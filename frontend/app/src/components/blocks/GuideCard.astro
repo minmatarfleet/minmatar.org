@@ -139,7 +139,7 @@ const cover = getGuideCoverImage(guide)
             object-fit: cover;
             display: block;
             // Quiet the cover so it reads as atmosphere, not the focal point
-            object-position: 66% 42%;
+            filter: brightness(0.4) saturate(0.75);
         }
 
         &::after {
@@ -147,7 +147,11 @@ const cover = getGuideCoverImage(guide)
             position: absolute;
             inset: 0;
             pointer-events: none;
-            background: none;
+            background: linear-gradient(
+                to bottom,
+                rgb(0 0 0 / 35%) 0%,
+                rgb(0 0 0 / 55%) 100%
+            );
         }
     }
 

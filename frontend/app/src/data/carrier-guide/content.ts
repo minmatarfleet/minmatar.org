@@ -5,7 +5,7 @@ export const guideMeta = {
     edition: 'Web Edition',
     yc: 'YC 128',
     publisher: 'Minmatar Fleet Alliance',
-    coverImage: '/images/guides/covers/carrier-guide.webp',
+    coverImage: '/images/carriers-cover.webp',
     seoImage: '/images/carriers-cover.webp',
     coverAlt: 'Carriers suitcasing and fighting in capital warfare',
 }

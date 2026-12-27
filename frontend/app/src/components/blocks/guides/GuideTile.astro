@@ -55,7 +55,7 @@ const src = ship_id ? get_type_render(ship_id, 512) : image
             width: 100%;
             height: 100%;
             object-fit: cover;
-            object-position: 66% 42%;
+            object-position: center 40%;
             transition: var(--slow-transition);
         }
 
@@ -64,7 +64,7 @@ const src = ship_id ? get_type_render(ship_id, 512) : image
             content: '';
             position: absolute;
             inset: 0;
-            background: linear-gradient(to top, rgb(13 13 13 / 88%), rgb(13 13 13 / 62%) 28%, rgb(13 13 13 / 0%) 68%);
+            background: linear-gradient(to top, color-mix(in srgb, var(--background) var(--tint-dense), transparent), color-mix(in srgb, var(--background) var(--tint-medium), transparent) 75%);
         }
 
         @media (hover: hover) {
