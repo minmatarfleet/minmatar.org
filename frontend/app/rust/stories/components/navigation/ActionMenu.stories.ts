@@ -157,7 +157,7 @@ export const ConfirmItem = {
         await userEvent.click(first_step)
         await waitFor(() => expect(confirm).toBeVisible())
         await waitFor(() => expect(first_step).not.toBeVisible())
-        // (Focus moving to the confirm button is asserted in ActionMenuItem's stories; in the real browser it does not land while the menu panel is open, see report.)
+        await waitFor(() => expect(confirm).toHaveFocus())
         await expect(confirm).toHaveClass('is-confirm')
 
         // Escape disarms (and closes the menu); reopening shows the first step again.
