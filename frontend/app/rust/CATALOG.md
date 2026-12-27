@@ -929,7 +929,7 @@ The one bar at the foot of every page (#4006).
 
 - Import: `import PageBar from '@components/page/PageBar.astro'`
 - Slots: `default`
-- Stories (4): `frontend/app/rust/stories/page/PageBar.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagebar--docs: No action, no bar, The page's action, Hidden while the page's own button shows, Unfinished work takes it over
+- Stories (5): `frontend/app/rust/stories/page/PageBar.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagebar--docs: No action, no bar, The page's action, Hidden while the page's own button shows, Unfinished work takes it over, The page's action is back after a save
 
 ### PageFormButton
 

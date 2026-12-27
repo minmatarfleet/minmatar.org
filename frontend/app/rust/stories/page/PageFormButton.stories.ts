@@ -5,7 +5,7 @@ import Button from '@components/blocks/Button.astro'
 type Ctx = { canvasElement: HTMLElement }
 
 const in_form = (Story: () => unknown) => `
-<form id="story-form" x-data="{ link: '' }" onsubmit="event.preventDefault()">
+<form id="story-form" x-data="{ link: '' }">
     <label for="story-link">Killmail link</label>
     <input id="story-link" name="link" x-model="link" />
     ${Story()}
@@ -37,7 +37,8 @@ export default {
 
 export const Default = {
     play: async ({ canvasElement }: Ctx) => {
-        const sent = fn()
+        // The browser would load the answer over the story.
+        const sent = fn((event: Event) => event.preventDefault())
         canvasElement.querySelector('form')?.addEventListener('submit', sent)
         const button = within(canvasElement).getByRole('button', { name: 'Create report' })
         await expect(button).toHaveAttribute('type', 'submit')
