@@ -24,10 +24,10 @@ import FeedbackModal from '@/pages/partials/mentor_feedback_modal_component.astr
 
 const AUTH_TOKEN = new jose.UnsecuredJWT({ user_id: 2, username: 'pilot' }).encode()
 
-async function render(on: 'home' | 'mentees') {
+async function render(side: 'pilot' | 'mentor') {
     const container = await AstroContainer.create()
     const response = await container.renderToResponse(FeedbackModal, {
-        request: new Request(`http://localhost:4321/partials/mentor_feedback_modal_component/?request_id=5&on=${on}`, {
+        request: new Request(`http://localhost:4321/partials/mentor_feedback_modal_component/?request_id=5&side=${side}`, {
             headers: { cookie: `auth_token=${AUTH_TOKEN}` },
         }),
     })
@@ -35,7 +35,7 @@ async function render(on: 'home' | 'mentees') {
 }
 
 test('the pilot class feedback starts with no answer picked', async () => {
-    const html = await render('home')
+    const html = await render('pilot')
 
     expect(html).toContain('value="really"')
     expect(html).not.toMatch(/<input[^>]*name="answer"[^>]*checked/)
@@ -43,7 +43,7 @@ test('the pilot class feedback starts with no answer picked', async () => {
 })
 
 test('the mentor class feedback starts with no answer picked', async () => {
-    const html = await render('mentees')
+    const html = await render('mentor')
 
     expect(html).toContain('value="done"')
     expect(html).not.toMatch(/<input[^>]*name="answer"[^>]*checked/)

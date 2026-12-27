@@ -19,6 +19,7 @@
         { "key": "certificates", "group": "learning", "path": "/learning/manage/?screen=certificates", "gate": "learning.manage" },
         { "key": "onboarding", "group": "learning", "path": "/learning/manage/?screen=onboarding", "gate": "learning.manage" },
         { "key": "skillsets", "group": "learning", "path": "/learning/manage/?screen=skillsets", "gate": "skillsets.manage" },
+        { "key": "mentors", "group": "learning", "path": "/learning/manage/?screen=mentors", "gate": "learning.manage" },
         { "key": "help_tickets", "group": "content", "path": "/alliance/help-tickets/", "gate": "help_tickets.manage" },
         { "key": "post_tags", "group": "content", "path": "/alliance/propaganda/tags/", "gate": "posts.tags.manage" },
         { "key": "reddit", "group": "content", "path": "/alliance/reddit-review/", "gate": "reddit.approvals.manage" },

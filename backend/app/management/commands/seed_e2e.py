@@ -114,6 +114,7 @@ from ._lp_purchases import seed_lp_purchases
 from ._mining import seed_mining
 from ._affiliations import seed_standings
 from ._jump_planner import seed_jump_planner
+from ._mentors import seed_mentors
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
 from ._fleet_media import seed_fleet_media
@@ -381,6 +382,15 @@ class Command(BaseCommand):
         seed_standings(admin, fc)
         seed_jump_planner(member, cyno_pilots=[fc, admin])
         hoarder = seed_idle_assets(fc)
+        seed_mentors(
+            admin,
+            mentor=fc,
+            other_mentor=fitter,
+            member=member,
+            asking=[scout, hoarder],
+            taught=admin,
+            applying=leader,
+        )
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()

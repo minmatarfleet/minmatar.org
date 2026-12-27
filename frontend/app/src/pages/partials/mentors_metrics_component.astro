@@ -11,8 +11,8 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user || !can(await get_gates(Astro), 'learning.manage'))
     return HTTP_403_Forbidden()
 
-import type { MentorsMe, MentorsMetrics } from '@dtypes/api.minmatar.org'
-import { get_mentors_me, get_mentors_metrics } from '@helpers/api.minmatar.org/mentors'
+import type { MentorsMetrics } from '@dtypes/api.minmatar.org'
+import { get_mentors_metrics } from '@helpers/api.minmatar.org/mentors'
 import { get_player_icon } from '@helpers/eve_image'
 import { MENTORS_METRICS_PARTIAL, brackets_text, mentors_url } from '@helpers/mentors'
 
@@ -22,12 +22,11 @@ const period = PERIODS.includes(asked) ? asked : 90
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 const token = auth_token as string
 
-let me: MentorsMe | null = null
 let metrics: MentorsMetrics | null = null
 let fetch_error: Error | false = false
 
 try {
-    ;[me, metrics] = await Promise.all([get_mentors_me(token), get_mentors_metrics(token, period)])
+    metrics = await get_mentors_metrics(token, period)
 } catch (error) {
     fetch_error = error as Error
 }
@@ -62,17 +61,14 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Grid from '@components/compositions/Grid.astro'
 import StatCard from '@components/blocks/StatCard.astro'
 import DataTable from '@components/blocks/DataTable.astro'
-import MentorsNav from '@components/blocks/mentors/MentorsNav.astro'
 import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
 ---
 
 <div id="mentors-metrics" class="[ mentors-page ]">
-    {fetch_error || !me || !metrics ?
+    {fetch_error || !metrics ?
         <ErrorRefetch args={{ partial: self_url, error: fetch_error || new Error(''), delay, target: '#mentors-metrics' }} />
         :
         <>
-            <MentorsNav active="metrics" me={me} />
-
             <nav aria-label={t('mentors.metrics.period')}>
                 <ChipGroup wrap={true}>
                     {PERIODS.map(days =>
@@ -90,12 +86,12 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
                 <EmptyState title={t('mentors.metrics.empty')} />
                 :
                 <>
-                    <Grid class="[ w-full ]" row_gap="var(--space-xs)" column_gap="var(--space-xs)" min_item_width="200px">
+                    <Grid class="[ w-full ]" row_gap="var(--space-xs)" column_gap="var(--space-xs)" min_item_width="160px">
                         {tiles.map(tile => <StatCard label={tile.label} value={tile.value} hint={tile.hint || undefined} />)}
                     </Grid>
 
                     <MentorsSection title={t('mentors.metrics.mentors')}>
-                        <DataTable class="[ mentors-table ]" density="dense" columns={[{ key: 'c0', label: t('mentors.metrics.col.mentor') }, { key: 'c1', label: t('mentors.metrics.col.timezones') }, { key: 'c2', label: t('mentors.metrics.col.classes') }, { key: 'c3', label: t('mentors.metrics.col.pilots') }, { key: 'c4', label: t('mentors.metrics.col.answers') }, { key: 'c5', label: t('mentors.metrics.col.passed'), title: t('mentors.metrics.col.passed_hint') }]}>
+                        <DataTable class="[ mentors-table ]" density="dense" columns={[{ key: 'c0', label: t('mentors.metrics.col.mentor') }, { key: 'c1', label: t('mentors.metrics.col.timezones'), hide_below: '48rem' }, { key: 'c2', label: t('mentors.metrics.col.classes') }, { key: 'c3', label: t('mentors.metrics.col.pilots') }, { key: 'c4', label: t('mentors.metrics.col.answers'), hide_below: '48rem' }, { key: 'c5', label: t('mentors.metrics.col.passed'), title: t('mentors.metrics.col.passed_hint') }]}>
                                     {metrics.mentors.map(row =>
                                         <tr>
                                             <th scope="row">
@@ -186,7 +182,8 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
     .mentors-page {
         display: flex;
         flex-direction: column;
-        gap: var(--space-xl);
+        gap: var(--space-l);
+        inline-size: 100%;
     }
 
     .mentors-muted {

@@ -1,0 +1,210 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { MentorRequest } from '@dtypes/api.minmatar.org'
+import { get_player_icon } from '@helpers/eve_image'
+import { class_time, needs_answer, plays_text, type YourClassState } from '@helpers/mentors'
+
+/**
+ * One row of "Your classes": who, which class and its state, opening on what
+ * was said and the buttons (the default slot). The mentor's row leads with the
+ * pilot, the pilot's with the class. Rows with the same `group` open one at a
+ * time. A row with nothing more to say doesn't open.
+ */
+interface Props {
+    request: MentorRequest;
+    side: 'pilot' | 'mentor';
+    /** Without one it is a past class, which shows how it ended. */
+    state?: YourClassState;
+    open?: boolean;
+    group?: string;
+    [propName: string]: any;
+}
+
+const { request, side, state, open = false, group, ...attributes } = Astro.props
+
+delete attributes.class
+
+const other = side === 'pilot' ? request.mentor : request.pilot
+const title = side === 'pilot' ? request.mentor_class.title : other.name
+const line = side === 'pilot' ? t('mentors.with').replace('{name}', other.name) : request.mentor_class.title
+
+const date = state === 'booked' && request.starts_at ? class_time(lang, request.starts_at) : ''
+const status_text =
+    state === 'asking' ? t('mentors.asking') :
+    state === 'feedback' ? t('mentors.how_did_it_go') :
+    state === 'waiting' ? t('mentors.status.asked') :
+    date || t(t_key('mentors.status.', request.status))
+
+const facts = [
+    state === 'asking' && t('mentors.plays').replace('{times}', plays_text(request.availability, { weekdays: t('mentors.weekdays'), weekends: t('mentors.weekends') })),
+    state === 'feedback' && request.starts_at && class_time(lang, request.starts_at),
+    request.status === 'booked' && other.discord_handle && t('mentors.discord_handle').replace('{handle}', other.discord_handle),
+    request.passed_from_name && t('mentors.moved_from').replace('{name}', request.passed_from_name),
+].filter((fact): fact is string => Boolean(fact))
+
+const has_actions = Astro.slots.has('default')
+const opens = has_actions || facts.length > 0 || Boolean(request.note || request.bring)
+const Row = opens ? 'details' : 'div'
+const Head = opens ? 'summary' : 'div'
+---
+
+<Row
+    class:list={['[ mentor-row ]', Astro.props.class]}
+    open={opens && open ? true : undefined}
+    name={opens ? group : undefined}
+    {...attributes}
+>
+    <Head class="[ mentor-row__head ]">
+        <img src={get_player_icon(other.character_id ?? 1, 64)} alt="" width="40" height="40" loading="lazy" />
+        <span class="[ mentor-row__who ]">
+            <strong>{title}</strong>
+            <span>{line}</span>
+        </span>
+        <span class:list={['[ mentor-row__state ]', { 'is-waiting': state && needs_answer(state), 'is-date': date }]}>
+            {date ? date.split(' · ').map((part) => <span>{part}</span>) : status_text}
+        </span>
+    </Head>
+    {opens &&
+        <div class="[ mentor-row__details ]">
+            {request.note && <p>“{request.note}”</p>}
+            {request.bring && <p>{request.bring}</p>}
+            {facts.map((fact) => <p class="[ mentor-row__fact ]">{fact}</p>)}
+            {has_actions && <div class="[ mentor-row__actions ]"><slot /></div>}
+        </div>
+    }
+</Row>
+
+<style lang="scss">
+    .mentor-row {
+        --mentor-row-caret: var(--space-m);
+        --mentor-row-portrait: 2.5rem;
+
+        margin: 0;
+        padding: 0;
+        border-block-start: 1px solid var(--border-color);
+    }
+
+    .mentor-row__head {
+        display: grid;
+        grid-template-columns: var(--mentor-row-caret) auto minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: var(--space-2xs);
+        min-block-size: var(--space-2xl);
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        img {
+            grid-column: 2;
+            inline-size: var(--mentor-row-portrait);
+            block-size: var(--mentor-row-portrait);
+            border-radius: var(--space-3xs);
+        }
+    }
+
+    summary.mentor-row__head {
+        cursor: pointer;
+
+        &::before {
+            content: '';
+            justify-self: start;
+            inline-size: 0.45em;
+            block-size: 0.45em;
+            margin-inline-start: 0.15em;
+            border: solid var(--highlight);
+            border-width: 2px 2px 0 0;
+            transform: rotate(45deg);
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+    }
+
+    details[open] > summary.mentor-row__head::before {
+        transform: rotate(135deg);
+    }
+
+    .mentor-row__who {
+        display: flex;
+        flex-direction: column;
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+
+        strong {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+
+        span {
+            color: var(--faded);
+            font-size: var(--step--1);
+        }
+    }
+
+    .mentor-row__state {
+        display: flex;
+        gap: var(--space-3xs);
+        color: var(--faded);
+        font-size: var(--step--1);
+        text-align: end;
+
+        &.is-waiting {
+            color: var(--fleet-yellow);
+            font-weight: 600;
+        }
+
+        &.is-date {
+            color: var(--highlight);
+        }
+
+        &.is-date > span + span::before {
+            content: '· ';
+        }
+    }
+
+    .mentor-row__details {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        // Under the name: the caret, the portrait and the gaps after them.
+        padding-inline-start: calc(var(--mentor-row-caret) + var(--mentor-row-portrait) + 2 * var(--space-2xs));
+        padding-block-end: var(--space-s);
+    }
+
+    .mentor-row__fact {
+        color: var(--faded);
+    }
+
+    .mentor-row__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding-block-start: var(--space-3xs);
+    }
+
+    @media (max-width: 47.99rem) {
+        .mentor-row__state.is-date {
+            flex-direction: column;
+            gap: 0;
+
+            > span + span::before {
+                content: none;
+            }
+        }
+
+        .mentor-row__details {
+            padding-inline-start: 0;
+        }
+
+        .mentor-row__actions > :global(*) {
+            flex: 1 1 40%;
+        }
+    }
+</style>
