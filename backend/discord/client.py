@@ -319,6 +319,12 @@ class RequestDiscordClient:
     def get_roles(self):
         return self._get(f"{BASE_URL}/guilds/{self._client.guild_id}/roles")
 
+    def get_guild_channels_raw(self, guild_id):
+        return self._get(f"{BASE_URL}/guilds/{guild_id}/channels")
+
+    def get_guild_member_raw(self, guild_id, user_id):
+        return self._get(f"{BASE_URL}/guilds/{guild_id}/members/{user_id}")
+
     def get_guild_channels(self):
         """The server's text channels as ``{id, name, type}``."""
         rows = self._get(f"{BASE_URL}/guilds/{self._client.guild_id}/channels")

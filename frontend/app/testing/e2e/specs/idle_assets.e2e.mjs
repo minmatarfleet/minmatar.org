@@ -26,7 +26,7 @@ const line = (page, name) => page.locator('#assets-list').getByRole('button', { 
 for (const width of ['desktop', 'phone']) {
     test(`Assets: every ship over all my characters (${width})`, async ({ visit }) => {
         const { page } = await visit('hoarder', MINE, { width })
-        await page.getByRole('heading', { name: /^\d+ ships, / }).waitFor()
+        await page.getByRole('link', { name: /^All ships [\d.]+[KMBT] ISK$/ }).waitFor()
         await page.locator('#assets-list').getByText('Hoarder Scout').waitFor()
         await line(page, /^Hoarder Alt/).click()
         const ships = page.locator('#assets-list')
@@ -36,27 +36,26 @@ for (const width of ['desktop', 'phone']) {
         await shot(page, `${width}-mine`)
         await fits(page)
 
-        // Search and grouping load only the list, and the address follows.
-        await page.getByText('Ship', { exact: true }).first().click()
-        await page.waitForURL(/by=ship/)
+        // One search over characters, ships and places loads only the list, and the address follows.
+        assert.equal(await page.getByRole('radio').count(), 0)
         const find = page.getByRole('searchbox', { name: /^Find/ })
         await find.fill('drake')
         await page.waitForURL(/find=drake/)
-        await line(page, /^Drake/).waitFor()
-        assert.equal(await line(page, /^Stabber/).count(), 0)
+        await line(page, /^Hoarder Alt/).waitFor({ state: 'detached' })
+        await line(page, /^Hoarder Pilot/).waitFor()
         assert.equal(await page.locator('.assets-reasons').isVisible(), false)
         await shot(page, `${width}-search`)
         await page.reload()
-        await line(page, /^Drake/).click()
+        await line(page, /^Hoarder Pilot/).click()
+        await ships.getByText('Drake').first().waitFor()
         await ships.getByText('Can’t fly it').first().waitFor()
         await fits(page)
 
         // The reasons keep up with the list, and stay on the page while one is picked.
         await find.fill('')
-        await page.getByText('Place', { exact: true }).first().click()
-        await page.waitForURL((url) => url.search === '?by=place')
+        await page.waitForURL((url) => url.search === '')
         await page.getByRole('link', { name: /Can’t fly it/ }).click()
-        await page.waitForURL(/by=place&reason=cannot_fly/)
+        await page.waitForURL(/\?reason=cannot_fly/)
         await find.fill('stabber')
         await page.getByText('Nothing matches “stabber”').waitFor()
         assert.equal(await page.getByRole('link', { name: /Can’t fly it/ }).isVisible(), true)
@@ -70,7 +69,7 @@ for (const width of ['desktop', 'phone']) {
         assert.equal(await bring.getByRole('link', { name: 'Plan the jump' }).count(), 2)
         await shot(page, `${width}-wrong-place`)
         await fits(page)
-        await page.getByRole('link', { name: 'Show all ships' }).click()
+        await page.getByRole('link', { name: /^All ships/ }).click()
         await line(page, /^Hoarder Pilot/).waitFor()
     })
 
@@ -100,7 +99,7 @@ test('Assets: keep mine to myself is saved', async ({ visit }) => {
 test('Assets: nobody else gets in, by the page or by the partial', async ({ visit }) => {
     const { page } = await visit('member', '/')
     for (const path of [MINE, CORPORATION, ALLIANCE, SETTINGS]) assert.equal((await page.request.get(path)).status(), 403)
-    for (const partial of ['assets_component/?tab=mine', 'assets_component/?tab=alliance', 'assets_groups_component/?tab=alliance&by=pilot', 'assets_ships_component/?tab=alliance&by=ship&key=19720', 'assets_pilots_component/?tab=alliance&by=ship&key=19720', 'assets_organizers_component/']) {
+    for (const partial of ['assets_component/?tab=mine', 'assets_component/?tab=alliance', 'assets_groups_component/?tab=alliance&find=pilot', 'assets_ships_component/?tab=alliance&find=revelation&key=1', 'assets_pilots_component/?tab=alliance&find=revelation&key=1', 'assets_organizers_component/']) {
         const body = await (await page.request.get(`/partials/${partial}`)).text()
         assert.doesNotMatch(body, /id="assets" class|Hoarder|Stasher|Revelation/, partial)
     }
@@ -109,23 +108,27 @@ test('Assets: nobody else gets in, by the page or by the partial', async ({ visi
 
 for (const width of ['desktop', 'phone']) {
     test(`Assets: an executor finds who has a ship, and asks (${width})`, async ({ visit }) => {
-        const { page } = await visit('hoarder', `${ALLIANCE}?by=ship`, { width })
-        await line(page, /^Revelation/).click()
-        await page.locator('#assets-list').getByText('Keeper Pilot').first().waitFor()
+        const { page } = await visit('hoarder', ALLIANCE, { width })
+        await page.locator('#assets-list').getByRole('link', { name: /E2E Hoarders/ }).waitFor()
+        await page.getByRole('searchbox', { name: /^Find/ }).fill('revelation')
+        // Each width asks another pilot: nobody is asked twice in a month.
+        const name = width === 'desktop' ? 'Keeper' : 'Stasher'
+        await line(page, new RegExp(`^${name} Pilot`)).click()
+        await page.locator('#assets-list').getByText('Revelation', { exact: true }).first().waitFor()
+        assert.equal(await page.locator('#assets-list').getByText('Typhoon', { exact: true }).count(), 0)
         await shot(page, `${width}-alliance-ship`)
         await fits(page)
         await page.getByRole('button', { name: /^Ask about \d+ idle ships?$/ }).click()
-        // Each width asks another pilot: nobody is asked twice in a month.
-        const name = width === 'desktop' ? 'Keeper' : 'Stasher'
         await page.getByRole('checkbox', { name: new RegExp(`^Ask ${name} Pilot`) }).waitFor({ state: 'attached' })
         const ticked = page.locator('.assets-pilots input:checked')
         while (await ticked.count()) await ticked.first().dispatchEvent('click')
         await page.getByRole('checkbox', { name: new RegExp(`^Ask ${name} Pilot`) }).dispatchEvent('click')
-        await page.getByRole('button', { name: 'Ask 1 pilot', exact: true }).click()
-        await page.getByRole('heading', { name: 'Ask 1 pilot' }).waitFor()
+        const about = width === 'desktop' ? 'Ask about 2 ships' : 'Ask about 1 ship'
+        await page.getByRole('button', { name: about, exact: true }).click()
+        await page.getByRole('heading', { name: about, exact: true }).waitFor()
         await shot(page, `${width}-ask`)
         await page.getByRole('button', { name: 'Send on Discord' }).click()
-        await page.getByText('1 pilot asked.').waitFor()
+        await page.getByText('Asked on Discord.').waitFor()
         await page.locator('.assets-pilots li', { hasText: `${name} Pilot` }).getByText('Asked', { exact: true }).waitFor()
         await shot(page, `${width}-asked`)
         await fits(page)

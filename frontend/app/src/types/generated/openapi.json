@@ -10043,16 +10043,6 @@
             "title": "Can Manage Content",
             "type": "boolean"
           },
-          "characters_included": {
-            "default": 0,
-            "title": "Characters Included",
-            "type": "integer"
-          },
-          "characters_tracked": {
-            "default": 0,
-            "title": "Characters Tracked",
-            "type": "integer"
-          },
           "commander_order_is_draft": {
             "default": true,
             "title": "Commander Order Is Draft",
@@ -10119,11 +10109,6 @@
           "id": {
             "title": "Id",
             "type": "integer"
-          },
-          "is_enlisted": {
-            "default": false,
-            "title": "Is Enlisted",
-            "type": "boolean"
           },
           "kind": {
             "default": "faction_warfare",
@@ -10338,10 +10323,27 @@
             ],
             "title": "Intel Channel Id"
           },
+          "last_posted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Posted At"
+          },
           "linked_by": {
             "default": "",
             "title": "Linked By",
             "type": "string"
+          },
+          "post_failed": {
+            "default": false,
+            "title": "Post Failed",
+            "type": "boolean"
           },
           "schedule_channel_id": {
             "anyOf": [
@@ -10845,19 +10847,9 @@
             "title": "End At",
             "type": "string"
           },
-          "enlisted": {
-            "default": 0,
-            "title": "Enlisted",
-            "type": "integer"
-          },
           "id": {
             "title": "Id",
             "type": "integer"
-          },
-          "is_enlisted": {
-            "default": false,
-            "title": "Is Enlisted",
-            "type": "boolean"
           },
           "isk_destroyed": {
             "default": 0,
@@ -10897,6 +10889,11 @@
             },
             "title": "Parties",
             "type": "array"
+          },
+          "pilots": {
+            "default": 0,
+            "title": "Pilots",
+            "type": "integer"
           },
           "short_code": {
             "title": "Short Code",
@@ -13442,11 +13439,6 @@
             "title": "Complexes",
             "type": "integer"
           },
-          "enlisted": {
-            "default": 0,
-            "title": "Enlisted",
-            "type": "integer"
-          },
           "isk_destroyed": {
             "default": 0,
             "title": "Isk Destroyed",
@@ -13465,6 +13457,11 @@
           "losses": {
             "default": 0,
             "title": "Losses",
+            "type": "integer"
+          },
+          "pilots": {
+            "default": 0,
+            "title": "Pilots",
             "type": "integer"
           },
           "structure_kills": {
@@ -13487,7 +13484,7 @@
         "type": "object"
       },
       "CampaignWarOut": {
-        "description": "The war's totals by side, counted from the killfeed and battle\nreports: every kill in the campaign's scope, enlisted pilot or not.",
+        "description": "The war's totals by side, counted from the killfeed and battle\nreports: every kill in the campaign's scope, one of our pilots on it or not.",
         "properties": {
           "allies": {
             "default": [],
@@ -14469,83 +14466,6 @@
           "name"
         ],
         "title": "CharacterProducerRef",
-        "type": "object"
-      },
-      "CharacterReadiness": {
-        "properties": {
-          "action_url": {
-            "default": "",
-            "title": "Action Url",
-            "type": "string"
-          },
-          "character_id": {
-            "title": "Character Id",
-            "type": "integer"
-          },
-          "character_name": {
-            "title": "Character Name",
-            "type": "string"
-          },
-          "corporation_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Corporation Id"
-          },
-          "corporation_name": {
-            "default": "",
-            "title": "Corporation Name",
-            "type": "string"
-          },
-          "counts_for": {
-            "default": "",
-            "title": "Counts For",
-            "type": "string"
-          },
-          "included": {
-            "default": true,
-            "title": "Included",
-            "type": "boolean"
-          },
-          "is_primary": {
-            "default": false,
-            "title": "Is Primary",
-            "type": "boolean"
-          },
-          "refresh_labels": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Refresh Labels",
-            "type": "array"
-          },
-          "refresh_url": {
-            "default": "",
-            "title": "Refresh Url",
-            "type": "string"
-          },
-          "state": {
-            "default": "missing",
-            "title": "State",
-            "type": "string"
-          },
-          "token_type": {
-            "default": "",
-            "title": "Token Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "character_id",
-          "character_name"
-        ],
-        "title": "CharacterReadiness",
         "type": "object"
       },
       "CharacterRef": {
@@ -16355,6 +16275,24 @@
         "title": "CorporationCeoResponse",
         "type": "object"
       },
+      "CorporationChannelViewer": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "reason"
+        ],
+        "title": "CorporationChannelViewer",
+        "type": "object"
+      },
       "CorporationCommunitySummary": {
         "properties": {
           "humans": {
@@ -16932,6 +16870,155 @@
           }
         },
         "title": "CorporationForumPostUpdate",
+        "type": "object"
+      },
+      "CorporationForwardingPauseUpdate": {
+        "properties": {
+          "pause_exposed": {
+            "title": "Pause Exposed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pause_exposed"
+        ],
+        "title": "CorporationForwardingPauseUpdate",
+        "type": "object"
+      },
+      "CorporationForwardingRule": {
+        "description": "A channel registered for the fleet schedule or fleet pings.",
+        "properties": {
+          "channel_id": {
+            "title": "Channel Id",
+            "type": "string"
+          },
+          "channel_name": {
+            "title": "Channel Name",
+            "type": "string"
+          },
+          "event": {
+            "title": "Event",
+            "type": "string"
+          },
+          "exposed": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationChannelViewer"
+            },
+            "title": "Exposed",
+            "type": "array"
+          },
+          "last_error": {
+            "default": "",
+            "title": "Last Error",
+            "type": "string"
+          },
+          "last_posted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Posted At"
+          },
+          "own_fleets_only": {
+            "title": "Own Fleets Only",
+            "type": "boolean"
+          },
+          "paused_reason": {
+            "default": "",
+            "title": "Paused Reason",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "event",
+          "channel_id",
+          "channel_name",
+          "own_fleets_only",
+          "warnings",
+          "exposed"
+        ],
+        "title": "CorporationForwardingRule",
+        "type": "object"
+      },
+      "CorporationForwardingRuleUpdate": {
+        "properties": {
+          "channel_id": {
+            "title": "Channel Id",
+            "type": "string"
+          },
+          "own_fleets_only": {
+            "default": false,
+            "title": "Own Fleets Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "channel_id"
+        ],
+        "title": "CorporationForwardingRuleUpdate",
+        "type": "object"
+      },
+      "CorporationForwardingRules": {
+        "properties": {
+          "bot_ready": {
+            "title": "Bot Ready",
+            "type": "boolean"
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/FleetFollowChannel"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "exposure_check_failed": {
+            "default": false,
+            "title": "Exposure Check Failed",
+            "type": "boolean"
+          },
+          "exposure_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exposure Checked At"
+          },
+          "pause_exposed": {
+            "default": false,
+            "title": "Pause Exposed",
+            "type": "boolean"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationForwardingRule"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bot_ready",
+          "channels",
+          "rules"
+        ],
+        "title": "CorporationForwardingRules",
         "type": "object"
       },
       "CorporationGroupOut": {
@@ -24600,61 +24687,6 @@
           }
         },
         "title": "DoneResponse",
-        "type": "object"
-      },
-      "EnlistRequest": {
-        "properties": {
-          "digest_hour": {
-            "default": 18,
-            "maximum": 23,
-            "minimum": 0,
-            "title": "Digest Hour",
-            "type": "integer"
-          },
-          "source": {
-            "default": "web",
-            "enum": [
-              "fleet_prompt",
-              "gang_ping",
-              "web",
-              "admin"
-            ],
-            "title": "Source",
-            "type": "string"
-          }
-        },
-        "title": "EnlistRequest",
-        "type": "object"
-      },
-      "EnlistResponse": {
-        "properties": {
-          "characters_included": {
-            "default": 0,
-            "title": "Characters Included",
-            "type": "integer"
-          },
-          "characters_missing_scopes": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Characters Missing Scopes",
-            "type": "array"
-          },
-          "enlisted": {
-            "title": "Enlisted",
-            "type": "boolean"
-          },
-          "token_chain_url": {
-            "default": "",
-            "title": "Token Chain Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "enlisted"
-        ],
-        "title": "EnlistResponse",
         "type": "object"
       },
       "EntityProfileResponse": {
@@ -36207,6 +36239,17 @@
             ],
             "title": "Audience Id"
           },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
+          },
           "description": {
             "default": "",
             "title": "Description",
@@ -40115,6 +40158,28 @@
             ],
             "title": "Fleets Enabled"
           },
+          "invite_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Only"
+          },
+          "posts_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Posts Enabled"
+          },
           "require_off_trial": {
             "anyOf": [
               {
@@ -40181,6 +40246,16 @@
           "fleets_enabled": {
             "default": true,
             "title": "Fleets Enabled",
+            "type": "boolean"
+          },
+          "invite_only": {
+            "default": false,
+            "title": "Invite Only",
+            "type": "boolean"
+          },
+          "posts_enabled": {
+            "default": true,
+            "title": "Posts Enabled",
             "type": "boolean"
           },
           "require_off_trial": {
@@ -66789,30 +66864,6 @@
         "title": "ReactionsResponse",
         "type": "object"
       },
-      "ReadinessOut": {
-        "properties": {
-          "characters": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/CharacterReadiness"
-            },
-            "title": "Characters",
-            "type": "array"
-          },
-          "total": {
-            "default": 0,
-            "title": "Total",
-            "type": "integer"
-          },
-          "tracked": {
-            "default": 0,
-            "title": "Tracked",
-            "type": "integer"
-          }
-        },
-        "title": "ReadinessOut",
-        "type": "object"
-      },
       "RecalculationChangeResponse": {
         "properties": {
           "character_id": {
@@ -71114,11 +71165,6 @@
             "title": "Advantage Sites",
             "type": "integer"
           },
-          "characters_included": {
-            "default": 0,
-            "title": "Characters Included",
-            "type": "integer"
-          },
           "complexes": {
             "default": 0,
             "title": "Complexes",
@@ -71198,16 +71244,6 @@
               }
             ],
             "title": "Character Id"
-          },
-          "characters_included": {
-            "default": 0,
-            "title": "Characters Included",
-            "type": "integer"
-          },
-          "characters_tracked": {
-            "default": 0,
-            "title": "Characters Tracked",
-            "type": "integer"
           },
           "complexes": {
             "default": 0,
@@ -84688,6 +84724,11 @@
             "title": "Id",
             "type": "integer"
           },
+          "invite_only": {
+            "default": false,
+            "title": "Invite Only",
+            "type": "boolean"
+          },
           "is_active": {
             "title": "Is Active",
             "type": "boolean"
@@ -84705,6 +84746,11 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "posts_enabled": {
+            "default": true,
+            "title": "Posts Enabled",
+            "type": "boolean"
           },
           "ranks": {
             "default": [],
@@ -92821,55 +92867,6 @@
         ]
       }
     },
-    "/api/campaigns/readiness": {
-      "get": {
-        "description": "Every character on one row, with the one action each of them needs.",
-        "operationId": "campaigns_endpoints_member_get_readiness",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "redirect_url",
-            "required": false,
-            "schema": {
-              "default": "/account/campaigns/",
-              "title": "Redirect Url",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReadinessOut"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Get Readiness",
-        "tags": [
-          "Campaigns"
-        ]
-      }
-    },
     "/api/campaigns/{slug}": {
       "get": {
         "operationId": "campaigns_endpoints_public_get_campaign",
@@ -93804,122 +93801,6 @@
           }
         ],
         "summary": "Post Campaign Battle Open Report",
-        "tags": [
-          "Campaigns"
-        ]
-      }
-    },
-    "/api/campaigns/{slug}/characters/{character_id}": {
-      "delete": {
-        "description": "Stop counting this character. History already attributed stays.",
-        "operationId": "campaigns_endpoints_member_exclude_character",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "title": "Slug",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "character_id",
-            "required": true,
-            "schema": {
-              "title": "Character Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Exclude Character",
-        "tags": [
-          "Campaigns"
-        ]
-      },
-      "put": {
-        "description": "Count this character from now on.",
-        "operationId": "campaigns_endpoints_member_include_character",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "title": "Slug",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "character_id",
-            "required": true,
-            "schema": {
-              "title": "Character Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Include Character",
         "tags": [
           "Campaigns"
         ]
@@ -95013,111 +94894,6 @@
         ]
       }
     },
-    "/api/campaigns/{slug}/enlist": {
-      "delete": {
-        "operationId": "campaigns_endpoints_member_leave",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "title": "Slug",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Leave",
-        "tags": [
-          "Campaigns"
-        ]
-      },
-      "post": {
-        "description": "Enlist, and include every character that is not already excluded.",
-        "operationId": "campaigns_endpoints_member_enlist",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "title": "Slug",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EnlistRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EnlistResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Enlist",
-        "tags": [
-          "Campaigns"
-        ]
-      }
-    },
     "/api/campaigns/{slug}/fittings": {
       "post": {
         "operationId": "campaigns_endpoints_post_fitting_add_fitting",
@@ -95378,7 +95154,7 @@
     },
     "/api/campaigns/{slug}/gangs": {
       "post": {
-        "description": "Four fields and a line. Anyone enlisted can start one.",
+        "description": "Four fields and a line. Anyone in the Alliance can start one.",
         "operationId": "campaigns_endpoints_member_form_gang",
         "parameters": [
           {
@@ -97945,7 +97721,7 @@
     },
     "/api/campaigns/{slug}/war": {
       "get": {
-        "description": "The war's totals by side: every kill in the campaign's scope and\nevery added battle report, enlisted pilot or not.",
+        "description": "The war's totals by side: every kill in the campaign's scope and\nevery added battle report, one of our pilots on it or not.",
         "operationId": "campaigns_endpoints_get_war_get_campaign_war",
         "parameters": [
           {
@@ -103557,6 +103333,292 @@
           }
         ],
         "summary": "Ask for a tribe group's fleet posts in a channel of this corporation's Discord (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/forwarding-rules": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_corporation_forwarding_rules_get_corporation_forwarding_rules",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationForwardingRules"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Channels this corporation registered for the fleet schedule and pings (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      },
+      "put": {
+        "operationId": "eveonline_endpoints_corporations_put_corporation_channel_pause_put_corporation_channel_pause",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporationForwardingPauseUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationForwardingRules"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Pause posting while someone who shouldn't can see a channel (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/forwarding-rules/{event}": {
+      "delete": {
+        "operationId": "eveonline_endpoints_corporations_delete_corporation_forwarding_rule_delete_corporation_forwarding_rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "event",
+            "required": true,
+            "schema": {
+              "title": "Event",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationForwardingRules"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Stop posting the fleet schedule or fleet pings (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      },
+      "put": {
+        "operationId": "eveonline_endpoints_corporations_put_corporation_forwarding_rule_put_corporation_forwarding_rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "event",
+            "required": true,
+            "schema": {
+              "title": "Event",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporationForwardingRuleUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationForwardingRules"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Register a channel for the fleet schedule or fleet pings (CEO and directors)",
         "tags": [
           "Corporations",
           "Corporations"

@@ -1,7 +1,7 @@
 """Data model for live, multi-system Faction Warfare campaigns.
 
 A campaign is a named operation over a handful of warzone systems that runs
-for a month or two. Everything an enlisted pilot does inside those systems is
+for a month or two. Everything a pilot does inside those systems is
 counted: kills, losses, complex captures, advantage sites, fleets. See
 ``docs/campaigns/fw-campaigns-plan.md`` for the product specification.
 """
@@ -266,6 +266,8 @@ class Campaign(models.Model):
     discord_channel_id = models.BigIntegerField(null=True, blank=True)
     # Coordination Discord (admins only): the server the campaign is run
     # from, ours unless set, and its timers and fleet pings channels.
+    # The four channels are copied into forwarding rules on save, which is
+    # what posting reads; they go once nothing edits them here (#3556).
     coordination_guild_id = models.BigIntegerField(null=True, blank=True)
     coordination_timers_channel_id = models.BigIntegerField(
         null=True, blank=True
@@ -1122,6 +1124,7 @@ class CampaignDiscordLink(models.Model):
     )
     guild_id = models.BigIntegerField()
     guild_name = models.CharField(max_length=255, blank=True, default="")
+    # Copied into forwarding rules on save, as on Campaign (#3556).
     timers_channel_id = models.BigIntegerField(null=True, blank=True)
     fleets_channel_id = models.BigIntegerField(null=True, blank=True)
     intel_channel_id = models.BigIntegerField(null=True, blank=True)
@@ -1168,6 +1171,9 @@ class CampaignDiscordBoard(models.Model):
         ]
 
 
+# Retired: pilots used to enlist per campaign, and now every Alliance pilot
+# counts (``helpers.CampaignPilots``). Nothing reads or writes these three
+# models; a later release drops their tables (docs/architecture/deploys.md).
 class CampaignEnlistment(models.Model):
     class Source(models.TextChoices):
         FLEET_PROMPT = "fleet_prompt", "Fleet prompt"
@@ -1506,7 +1512,7 @@ class CampaignKillmail(models.Model):
 
 
 class CampaignKillmailParticipant(models.Model):
-    """Only stored when an enlisted pilot is on the mail."""
+    """Only stored when one of our pilots is on the mail."""
 
     killmail = models.ForeignKey(
         CampaignKillmail, on_delete=models.CASCADE, related_name="participants"
@@ -1984,7 +1990,7 @@ class CampaignRoleMember(models.Model):
 # Battles ----------------------------------------------------------------
 # Every killmail in a campaign's kill scope, scored by the side of each
 # party on it (``CampaignParty``), and grouped into battles. This sits beside
-# ``CampaignKillmail``, which only holds mails an enlisted pilot is on, so
+# ``CampaignKillmail``, which only holds mails one of our pilots is on, so
 # the war's totals count the coalition's fights too. See
 # ``campaigns/services/battles.py``.
 

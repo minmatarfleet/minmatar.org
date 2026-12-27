@@ -15,7 +15,7 @@ export const GROUP_TOOLS = {
     industry: ['plan_industry_job', 'quote_invention', 'list_industry_facilities', 'get_system_industry', 'get_refine_rate', 'list_industry_orders', 'get_industry_order', 'get_product', 'take_industry_work', 'save_build_plan', 'ask_a_refiner'],
     market: ['get_market', 'get_lp', 'change_market_order', 'order_lp'],
     structures: ['list_structures', 'list_timers', 'get_intel', 'get_affiliations', 'add_timer', 'report_structure', 'suggest_location', 'share_intel'],
-    campaigns: ['get_campaign', 'join_campaign', 'report_campaign_system', 'start_gang'],
+    campaigns: ['get_campaign', 'report_campaign_system', 'start_gang'],
     learning: ['get_learning', 'find_a_mentor', 'book_a_class', 'teach_a_class'],
     tasks: ['get_my_tasks', 'act_on_task', 'change_my_preferences', 'open_help_ticket', 'search_site'],
     applicants: ['list_group_applicants', 'decide_tribe_application', 'invite_to_group', 'change_group_rank'],

@@ -14,14 +14,12 @@ from django.core.management.base import BaseCommand
 from django.db.models import Max
 from django.utils import timezone
 
+from campaigns.management.seed_pilots import seed_pilots
 from campaigns.models import (
     AreaScope,
     Campaign,
     CampaignAdvantageReading,
     CampaignArea,
-    CampaignEnlistment,
-    CampaignEnlistmentCharacter,
-    CampaignEnlistmentPeriod,
     CampaignKillmail,
     CampaignKind,
     CampaignParty,
@@ -205,7 +203,8 @@ class Command(BaseCommand):
             )
             structure_service.ensure_feed_monitoring(system_id, name)
 
-        enlisted = self._enlist(campaign, pilots, days)
+        seeded = seed_pilots(campaign, pilots, days)
+        self._personas(seeded)
         attributed = self._attribute(campaign, days)
         shifted = self._bring_activity_current(campaign)
         self._snapshots(campaign)
@@ -221,7 +220,7 @@ class Command(BaseCommand):
         totals = stats.campaign_totals(campaign)
 
         self.stdout.write(
-            f"  Hed: {enlisted} enlisted, {attributed} mails "
+            f"  Hed: {len(seeded)} pilots, {attributed} mails "
             f"(shifted {shifted}), {days_written} day rows, "
             f"{totals.get('kills', 0)} kills, "
             f"{campaign.systems.count()} systems"
@@ -326,7 +325,8 @@ class Command(BaseCommand):
         plan.propose_week(campaign)
         plan.update_week_progress(campaign)
 
-        enlisted = self._enlist(campaign, pilots, days)
+        seeded = seed_pilots(campaign, pilots, days)
+        self._personas(seeded)
         attributed = self._attribute(campaign, days)
         shifted = self._bring_activity_current(campaign)
         snapshots.mirror_feed_events(campaign, hours=24 * days)
@@ -335,7 +335,7 @@ class Command(BaseCommand):
         totals = stats.campaign_totals(campaign)
 
         self.stdout.write(
-            f"  CVA: {enlisted} enlisted, {attributed} mails "
+            f"  CVA: {len(seeded)} pilots, {attributed} mails "
             f"(shifted {shifted}), {days_written} day rows, "
             f"{totals.get('kills', 0)} kills, "
             f"{campaign.structures.count()} structures, "
@@ -400,62 +400,7 @@ class Command(BaseCommand):
             ).update(reported_at=timezone.now() - timedelta(hours=2))
             advantage.recompute_state(system)
 
-    def _enlist(self, campaign: Campaign, limit: int, days: int) -> int:
-        since = timezone.now() - timedelta(days=days)
-        system_ids = campaign.system_ids()
-        character_ids: set[int] = set()
-        for attackers, victim_id in FeedKillmail.objects.filter(
-            solar_system_id__in=system_ids, killmail_time__gte=since
-        ).values_list("attacker_summary", "victim_character_id"):
-            if victim_id:
-                character_ids.add(victim_id)
-            for attacker in attackers or []:
-                if attacker.get("character_id"):
-                    character_ids.add(attacker["character_id"])
-
-        characters = (
-            EveCharacter.objects.filter(
-                character_id__in=character_ids, user__isnull=False
-            )
-            .select_related("user")
-            .order_by("character_name")
-        )
-        seen_users: dict[int, User] = {}
-        for character in characters:
-            seen_users.setdefault(character.user_id, character.user)
-            if len(seen_users) >= limit:
-                break
-
-        enlisted = 0
-        for user in seen_users.values():
-            enlistment, created = CampaignEnlistment.objects.get_or_create(
-                campaign=campaign,
-                user=user,
-                defaults={"status": "active", "source": "admin"},
-            )
-            if not enlistment.periods.exists():
-                CampaignEnlistmentPeriod.objects.create(
-                    enlistment=enlistment, enlisted_at=campaign.start_at
-                )
-            for character in EveCharacter.objects.filter(
-                user=user, esi_deleted=False
-            ):
-                CampaignEnlistmentCharacter.objects.get_or_create(
-                    enlistment=enlistment,
-                    character=character,
-                    defaults={"included_from": campaign.start_at},
-                )
-            enlisted += int(created)
-
-        self._personas(campaign)
-        return enlisted
-
-    def _personas(self, campaign: Campaign) -> None:
-        user_ids = list(
-            CampaignEnlistment.objects.filter(
-                campaign=campaign, status="active"
-            ).values_list("user_id", flat=True)
-        )
+    def _personas(self, user_ids: list[int]) -> None:
         faced = set(
             EvePlayer.objects.filter(
                 user_id__in=user_ids, primary_character__isnull=False
@@ -479,14 +424,6 @@ class Command(BaseCommand):
             )
             player.primary_character = character
             player.save(update_fields=["primary_character"])
-            enlistment = CampaignEnlistment.objects.get(
-                campaign=campaign, user=user
-            )
-            CampaignEnlistmentCharacter.objects.get_or_create(
-                enlistment=enlistment,
-                character=character,
-                defaults={"included_from": campaign.start_at},
-            )
 
     def _attribute(self, campaign: Campaign, days: int) -> int:
         since = timezone.now() - timedelta(days=days)

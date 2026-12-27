@@ -135,13 +135,11 @@ class CampaignDeploymentTestCase(TestCase):
             [2],
         )
 
-    def test_enlisted_outsider_sees_station(self):
+    def test_coordinator_from_outside_sees_station(self):
         # pylint: disable=import-outside-toplevel
-        from campaigns.models import CampaignEnlistment
+        from campaigns.tests.helpers import make_coordinator
 
-        CampaignEnlistment.objects.create(
-            campaign=self.campaign, user=self.user, status="active"
-        )
+        make_coordinator(self.campaign, self.user)
         body = self._get(self.token)
         self.assertEqual(
             [row["short_name"] for row in body["campaigns"][0]["locations"]],

@@ -7,6 +7,9 @@ from django.conf import settings
 from app.links import site_url
 from discord.client import DiscordClient, mention_only_roles
 from eveonline.helpers.characters import user_primary_character
+from eveonline.helpers.corporations.discord_bot import bot_invite_url
+from eveonline.helpers.corporations.discord_invite import public_invite_url
+from eveonline.helpers.corporations.slugs import corporation_slug
 from eveonline.models import EveCorporation
 from groups.models import EveCorporationGroup
 
@@ -140,11 +143,45 @@ def create_application_thread(application) -> int:
     return int(response.json()["id"])
 
 
-def application_accepted_message() -> str:
+# A server limited to corporation members removes anyone who isn't in yet
+# (discord.guild_access), so an accepted applicant is told to wait.
+ACCEPTED_LEAD = "Once you're in the corporation in game, join"
+
+
+def corporation_discord_line(corporation, lead: str = "Join") -> str:
+    """Where to find the corporation's own Discord server, or nothing.
+
+    Only for applicants who are in: never in the first post. The pasted
+    invite goes first because it doesn't expire; the bot's does, so it
+    comes with the corporation page, which always shows a current one.
+    """
+    if corporation is None:
+        return ""
+    label = f"- {lead} the {corporation.name} Discord: "
+    url = public_invite_url(corporation)
+    if url:
+        return f"{label}{url}\n"
+    url = bot_invite_url(corporation)
+    if not url:
+        return ""
+    page = site_url(
+        f"/alliance/corporations/{corporation_slug(corporation.name)}/"
+    )
+    return f"{label}{url} (expires; [current link]({page}))\n"
+
+
+def _corporation_of(application):
+    return EveCorporation.objects.filter(
+        corporation_id=application.corporation_id
+    ).first()
+
+
+def application_accepted_message(corporation=None) -> str:
     return (
         ":tada: Your application has been accepted!\n"
         f"- Read our [alliance values]({site_url('/alliance/values/')})\n"
         "- Apply in-game\n"
+        f"{corporation_discord_line(corporation, ACCEPTED_LEAD)}"
         f"- Start with the [Learning Center]({site_url('/learning/')}) "
         "for guides and certificates\n"
         "- [We are Minmatar (FL33T Alliance)]"
@@ -153,17 +190,18 @@ def application_accepted_message() -> str:
 
 
 def notify_application_accepted(application) -> None:
-    message = application_accepted_message()
+    message = application_accepted_message(_corporation_of(application))
     discord.create_message(
         channel_id=application.discord_thread_id, message=message
     )
     discord.close_thread(channel_id=application.discord_thread_id)
 
 
-def application_joined_message() -> str:
+def application_joined_message(corporation=None) -> str:
     return (
         ":tada: You've joined the corporation, so this application is "
         "closed. Welcome!\n"
+        f"{corporation_discord_line(corporation)}"
         f"- Read our [alliance values]({site_url('/alliance/values/')})\n"
         f"- Start with the [Learning Center]({site_url('/learning/')}) "
         "for guides and certificates"
@@ -173,7 +211,7 @@ def application_joined_message() -> str:
 def notify_application_joined(application) -> None:
     discord.create_message(
         channel_id=application.discord_thread_id,
-        message=application_joined_message(),
+        message=application_joined_message(_corporation_of(application)),
     )
     discord.close_thread(channel_id=application.discord_thread_id)
 

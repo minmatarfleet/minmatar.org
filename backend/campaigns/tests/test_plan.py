@@ -25,7 +25,7 @@ from campaigns.models import (
 )
 from campaigns.helpers import day_bounds
 from campaigns.services import plan, stats
-from campaigns.tests.helpers import enlist, make_campaign
+from campaigns.tests.helpers import make_pilot, make_campaign
 
 
 class WeeklyPlanTests(TestCase):
@@ -189,7 +189,7 @@ class OrderTests(TestCase):
     def setUp(self):
         self.campaign = make_campaign()
         self.system = self.campaign.systems.first()
-        self.user, _ = enlist(self.campaign, "pilot", 4001)
+        self.user, _ = make_pilot("pilot", 4001)
         CampaignSystemSnapshot.objects.create(
             campaign_system=self.system,
             captured_at=timezone.now(),
@@ -340,7 +340,7 @@ class WeeklyActiveOrderTests(TestCase):
 
     def setUp(self):
         self.campaign = make_campaign()
-        self.user, _ = enlist(self.campaign, "steady", 6101)
+        self.user, _ = make_pilot("steady", 6101)
         self.order = CampaignDailyOrder.objects.create(
             campaign=self.campaign,
             day=self.WEEK_START,
@@ -442,7 +442,7 @@ class WeeklyActiveOrderTests(TestCase):
 
     def test_weekly_progress_is_one_query_not_one_per_pilot(self):
         for n in range(5):
-            user, _ = enlist(self.campaign, f"pilot{n}", 6200 + n)
+            user, _ = make_pilot(f"pilot{n}", 6200 + n)
             for offset in range(3):
                 CampaignParticipantDay.objects.create(
                     campaign=self.campaign,

@@ -148,9 +148,8 @@ intel and campaign tools below are **right away** unless the table says who appr
 | `structures` | `share_intel` | shares a D-scan or Local list. For `intel.report` |
 | `structures` | `work_intel_task` | a fleet's scouting requests: ask, take back, take, hand back, report. For Recon and Fleet Commanders (`scouting_pilot`) |
 | `structures` | `change_intel_records` | a bloc's name and notes, a wrong link, who is looked into next, tracked alliances. For the intel team; Recon and Fleet Commanders the last one |
-| `campaigns` | `join_campaign` | joins or leaves, and which of the pilot's own characters count. For `campaigns.enlist` |
-| `campaigns` | `report_campaign_system` | one reading of each side's advantage in a system. For pilots in the campaign |
-| `campaigns` | `start_gang` | the pilot approves: a gang the campaign's page tells about. For pilots in the campaign with `campaigns.form_gang` |
+| `campaigns` | `report_campaign_system` | one reading of each side's advantage in a system. For `campaigns.enlist` |
+| `campaigns` | `start_gang` | the pilot approves: a gang the campaign's page tells about. For `campaigns.enlist` with `campaigns.form_gang` |
 | `campaigns` | `change_campaign_details`, `change_campaign_plan` | name, description, dates; systems, structures, timers, ships, posts, week targets. For the campaign's managers |
 | `campaigns` | `write_commander_order`, `publish_commander_order` | drafts the order; the pilot approves publishing it. For the campaign's managers |
 | `campaigns` | `change_campaign_people`, `change_campaign_status` | superusers approve: coordinators and role members; a new campaign, going live, pausing, closing, hiding. For the campaign's managers |

@@ -68,6 +68,7 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'fleets.delete': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('fleets.delete_evefleet'),
     'fleets.manage_any': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('fleets.manage_any_fleet'),
     'campaigns.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('campaigns.view_campaign'),
+    'campaigns.enlist': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('campaigns.add_campaignenlistment'),
     'campaigns.create': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('campaigns.add_campaign'),
     'campaigns.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('campaigns.change_campaign'),
     'posts.create': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('posts.add_evepost'),

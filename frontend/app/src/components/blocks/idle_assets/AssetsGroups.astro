@@ -15,7 +15,7 @@ const { overview, query, offset = 0 } = Astro.props
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { group_row, partial_params } from '@helpers/assets_overview'
+import { group_row, grouped_by, partial_params } from '@helpers/assets_overview'
 import { log_in_path } from '@helpers/assets_log_in'
 import { get_type_icon } from '@helpers/eve_image'
 import { assets_isk } from '@helpers/idle_assets'
@@ -30,13 +30,14 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
 
 const stale = new Set(overview.others.filter(({ is_read }) => !is_read).map(({ character_id }) => character_id))
 const PAGE = 50
+const by = grouped_by(query)
 const { auth_token } = get_request_user(Astro)
 ---
 
 {overview.groups.map((group) => {
     const row = group_row(group, query, t, overview.corporations)
-    const id = `assets-group-${query.by}-${row.key}`
-    const old = query.by === 'character' && stale.has(row.key)
+    const id = `assets-group-${by}-${row.key}`
+    const old = by === 'character' && stale.has(row.key)
     const opens = row.href ? {} : {
         'x-on:click': 'open = !open',
         'hx-get': `${translatePath('/partials/assets_ships_component/')}?${partial_params(query, { key: row.key })}`,
@@ -60,7 +61,7 @@ const { auth_token } = get_request_user(Astro)
                     </span>
                 </div>
                 <div role="cell" class="[ assets-group__best assets-list__wide ]" x-bind:style="open && 'visibility: hidden'">
-                    {query.by !== 'ship' && group.best.map((kind) => <img src={get_type_icon(kind.type_id, 64)} width="64" height="64" alt={kind.type_name} title={kind.type_name} loading="lazy" />)}
+                    {group.best.map((kind) => <img src={get_type_icon(kind.type_id, 64)} width="64" height="64" alt={kind.type_name} title={kind.type_name} loading="lazy" />)}
                 </div>
                 <span role="cell" class="[ assets-list__wide ]">{number_thousand_separator(group.ships)}</span>
                 <span role="cell" class="[ assets-list__worth ]">{group.worth > 0 && assets_isk(group.worth)}</span>
@@ -78,7 +79,7 @@ const { auth_token } = get_request_user(Astro)
                 hx-get={`${translatePath('/partials/assets_groups_component/')}?${partial_params(query, { offset: offset + overview.groups.length })}`}
                 hx-target="closest .assets-groups__more"
                 hx-swap="outerHTML"
-            >{counted(t, `assets_page.more_groups.${query.by}`, Math.min(PAGE, overview.more))}</Button>
+            >{counted(t, `assets_page.more_groups.${by}`, Math.min(PAGE, overview.more))}</Button>
         </div>
     </div>
 }
@@ -123,9 +124,13 @@ const { auth_token } = get_request_user(Astro)
         color: var(--faded);
     }
 
+    /* One row of pictures: what doesn't fit is left out, not laid over the count. */
     .assets-group__best {
         display: flex;
+        flex-wrap: wrap;
         gap: var(--space-3xs);
+        height: var(--space-l);
+        overflow: hidden;
 
         img {
             width: var(--space-l);

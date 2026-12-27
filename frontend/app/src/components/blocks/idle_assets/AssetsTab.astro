@@ -9,10 +9,12 @@ interface Props {
 const { assets: { query, overview, mine, items } } = Astro.props
 
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { lang, t, translatePath } = i18n(Astro.url)
 
-import { assets_path, reason_path } from '@helpers/assets_overview'
+import { ago } from '@helpers/admin_requests'
+import { assets_path } from '@helpers/assets_overview'
 import { sneak_picture } from '@helpers/sneak'
+import { fill } from '@helpers/text'
 
 import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -48,14 +50,11 @@ const bring = reason === 'wrong_place' && !find ? mine?.bring ?? [] : []
                 <Button slot="action" variant="primary" href={translatePath('/account/')}>{t('assets_page.share')}</Button>
             </EmptyState>
             : <>
-                <AssetsHeading overview={overview} query={query} />
+                {query.corporation && <AssetsHeading overview={overview} corporation={query.corporation} />}
                 <div class="[ assets-tab ]" x-data={JSON.stringify({ find })}>
-                    <AssetsReasons reasons={overview.reasons} query={query} />
+                    <AssetsReasons overview={overview} query={query} />
                     {bring.length > 0
-                        ? <>
-                            <AssetsToBring ships={bring} />
-                            <div><Button size="sm" href={translatePath(reason_path(query))}>{t('assets_page.show_all')}</Button></div>
-                        </>
+                        ? <AssetsToBring ships={bring} />
                         : <>
                             {!nothing && <AssetsFind query={query} />}
                             <AssetsList overview={overview} query={query} />
@@ -67,10 +66,13 @@ const bring = reason === 'wrong_place' && !find ? mine?.bring ?? [] : []
         {mine && whole && mine.hangars.length > 0 && <AssetsBuyers hangars={mine.hangars} />}
         {mine && whole && mine.items.length > 0 && <AssetsNeeded items={mine.items} contracts={mine.item_contracts} />}
         {mine
-            ? <AssetsWhoSees is_private={mine.private} organizers={mine.organizers} />
+            ? <div class="[ assets-foot ]">
+                <AssetsWhoSees is_private={mine.private} organizers={mine.organizers} />
+                {overview.read_at && fill(t('assets_page.read_ago'), { ago: ago(overview.read_at, lang) })}
+            </div>
             : <p class="[ assets-foot ]">
                 {t('assets_page.not_listed')}
-                <a href={translatePath(assets_path({ tab, by: tab === 'alliance' ? 'corporation' : 'pilot', find: '', items: true }))}>{t('assets_page.items_link')}</a>
+                <a href={translatePath(assets_path({ tab, find: '', items: true }))}>{t('assets_page.items_link')}</a>
             </p>
         }
     </AssetsRoot>
@@ -89,6 +91,7 @@ const bring = reason === 'wrong_place' && !find ? mine?.bring ?? [] : []
         justify-content: space-between;
         gap: var(--space-2xs) var(--space-m);
         margin: 0;
+        font-size: var(--step--1);
         color: var(--faded);
 
         a {

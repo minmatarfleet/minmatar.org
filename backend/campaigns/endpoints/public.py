@@ -281,12 +281,6 @@ def get_campaign(request, slug: str):
                 )
             return detail
 
-    enlistment = (
-        campaign.enlistments.filter(user=user, status="active").first()
-        if user
-        else None
-    )
-
     parties = list(campaign.parties.all())
     structures = list(
         campaign.structures.select_related("timer", "killmail").all()
@@ -361,17 +355,6 @@ def get_campaign(request, slug: str):
             else []
         ),
         "totals": stats.campaign_totals(campaign),
-        "is_enlisted": enlistment is not None,
-        "characters_included": (
-            enlistment.characters.filter(included_until__isnull=True).count()
-            if enlistment
-            else 0
-        ),
-        "characters_tracked": (
-            serializers.tracked_character_counts([user.id]).get(user.id, 0)
-            if enlistment
-            else 0
-        ),
         "standing_fleet_up": False,
         "standing_fleet_members": 0,
         "standing_fleet_boss": None,

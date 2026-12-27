@@ -7,9 +7,8 @@ drawn.
 
 **Days fought** is one count, used by the stamps, their ranking and the Ever
 Present award: campaign days (they roll over at 11:00 EVE) with a kill, a loss
-or a fleet in the area, over all of a pilot's characters, whether or not they
-enlisted. A campaign page's "active days" is another number: it also counts
-plexing, and only for enlisted pilots.
+or a fleet in the area, over all of a pilot's characters. A campaign
+page's "active days" is another number: it also counts plexing.
 """
 
 from __future__ import annotations

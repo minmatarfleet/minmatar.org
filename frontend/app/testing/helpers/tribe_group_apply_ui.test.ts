@@ -70,6 +70,26 @@ describe('tribe_group_apply_ui_state', () => {
         expect(state.can_show_apply).toBe(false)
         expect(state.blocked_by_trial).toBe(true)
     })
+
+    it.each([true, false])('offers nobody Apply in an invite-only group (signed in: %s)', (is_auth) => {
+        const state = tribe_group_apply_ui_state({
+            group: group({ can_apply: false, invite_only: true }),
+            membership: null,
+            is_auth,
+            is_leader: false,
+            user_on_trial: false,
+        })
+
+        expect(state.can_show_apply).toBe(false)
+        expect(state.show_ineligible).toBe(false)
+        expect(state.show_invite_only).toBe(true)
+    })
+
+    it('does not tell members or chiefs of an invite-only group to wait for an invite', () => {
+        const args = { group: group({ invite_only: true }), is_auth: true, user_on_trial: false }
+        expect(tribe_group_apply_ui_state({ ...args, membership: membership('active'), is_leader: false }).show_invite_only).toBe(false)
+        expect(tribe_group_apply_ui_state({ ...args, membership: null, is_leader: true }).show_invite_only).toBe(false)
+    })
 })
 
 describe('tribe_group_shows_membership_action', () => {
@@ -77,6 +97,11 @@ describe('tribe_group_shows_membership_action', () => {
 
     it('shows Log in to apply to a logged-out pilot', () => {
         expect(tribe_group_shows_membership_action({ ...base, is_auth: false })).toBe(true)
+    })
+
+    it('shows no Log in to apply on an invite-only group, but keeps the membership button', () => {
+        expect(tribe_group_shows_membership_action({ ...base, is_auth: false, invite_only: true })).toBe(false)
+        expect(tribe_group_shows_membership_action({ ...base, has_open_membership: true, invite_only: true })).toBe(true)
     })
 
     it('shows Apply when the pilot can apply', () => {

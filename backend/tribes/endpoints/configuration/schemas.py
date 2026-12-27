@@ -19,6 +19,8 @@ class GroupRulesSchema(BaseModel):
     require_off_trial: bool = False
     # Empty uses the tribes.apply affiliations.
     allowed_affiliation_ids: List[int] = []
+    invite_only: bool = False
+    posts_enabled: bool = True
     fleets_enabled: bool = True
     events_enabled: bool = True
     allow_open_fleets: bool = False
@@ -35,6 +37,8 @@ class GroupRulesPatch(BaseModel):
     allowed_affiliation_ids: Optional[List[int]] = Field(
         default=None, max_length=50
     )
+    invite_only: Optional[bool] = None
+    posts_enabled: Optional[bool] = None
     fleets_enabled: Optional[bool] = None
     events_enabled: Optional[bool] = None
     allow_open_fleets: Optional[bool] = None

@@ -311,7 +311,7 @@ def serialize_tribe_group(
     if request_user is not None and getattr(
         request_user, "is_authenticated", False
     ):
-        can_apply = can_use_feature(
+        can_apply = not tg.invite_only and can_use_feature(
             request_user, "tribes.apply", tribe_group=tg
         )
         can_manage = user_can_manage_group(request_user, tg)
@@ -356,11 +356,13 @@ def serialize_tribe_group(
         allowed_affiliations=effective_allowed_affiliations(
             tg, affiliation_names
         ),
+        invite_only=bool(tg.invite_only),
         can_apply=can_apply,
         can_manage=can_manage,
         roster_hidden=bool(tg.roster_hidden),
         allow_alliance_posts=bool(tg.allow_alliance_posts),
         allow_open_fleets=bool(tg.allow_open_fleets),
+        posts_enabled=bool(tg.posts_enabled),
         fleets_enabled=bool(tg.fleets_enabled),
         events_enabled=bool(tg.events_enabled),
         effective_discord_channel_id=(

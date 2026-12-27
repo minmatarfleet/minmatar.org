@@ -4,12 +4,10 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from django.db.models import Count, Q
 from django.utils import timezone
 
 from campaigns.models import (
     Campaign,
-    CampaignEnlistment,
     CampaignKillmail,
     CampaignKillmailParticipant,
     CampaignParticipantStat,
@@ -21,7 +19,7 @@ from campaigns.models import (
 from campaigns.services import advantage, disclosure, snapshots, stats
 from campaigns.services import structures as structure_service
 from campaigns.services.tickers import alliance_tickers, owner_alliance
-from eveonline.models import EveCorporation, EveCharacter, EvePlayer
+from eveonline.models import EveCorporation, EvePlayer
 from feed.models import FeedKillmail
 from fittings.models import EveFitting
 from timezones.brackets import BRACKET_CODES
@@ -192,16 +190,15 @@ def list_item(campaign: Campaign, user=None) -> dict:
         "structures_remaining": totals["structures_remaining"],
         "structures_destroyed": totals["structures_destroyed"],
         "next_timer_at": next_timer,
-        "enlisted": totals["enlisted"],
+        "pilots": totals["pilots"],
         "kills": totals["kills"],
         "isk_destroyed": totals["isk_destroyed"],
-        "is_enlisted": is_enlisted(campaign, user),
     }
 
 
 def redacted_list_item(campaign: Campaign, user=None) -> dict:
     """An undisclosed campaign for someone who may not see it: the start
-    time and their own enlistment, nothing else."""
+    time, nothing else."""
     return {
         "id": 0,
         "slug": campaign.public_key,
@@ -220,16 +217,14 @@ def redacted_list_item(campaign: Campaign, user=None) -> dict:
         "structures_remaining": 0,
         "structures_destroyed": 0,
         "next_timer_at": None,
-        "enlisted": 0,
+        "pilots": 0,
         "kills": 0,
         "isk_destroyed": 0,
-        "is_enlisted": is_enlisted(campaign, user),
     }
 
 
 def redacted_detail(campaign: Campaign, user=None) -> dict:
-    """The Upcoming Campaign page: a countdown and Enlist."""
-    enlisted = is_enlisted(campaign, user)
+    """The Upcoming Campaign page: a countdown."""
     return {
         "id": 0,
         "slug": campaign.public_key,
@@ -255,9 +250,6 @@ def redacted_detail(campaign: Campaign, user=None) -> dict:
         "structures": [],
         "fittings": [],
         "totals": {},
-        "is_enlisted": enlisted,
-        "characters_included": 0,
-        "characters_tracked": 0,
         "standing_fleet_up": False,
         "standing_fleet_members": 0,
         "standing_fleet_boss": None,
@@ -422,12 +414,6 @@ def structure_out(structure, parties=None, tickers=None) -> dict:
     }
 
 
-def is_enlisted(campaign: Campaign, user) -> bool:
-    if not user or not getattr(user, "is_authenticated", False):
-        return False
-    return campaign.enlistments.filter(user=user, status="active").exists()
-
-
 COMPLEX_SIZES = ("Scout", "Small", "Medium", "Large", "Open", "FRF")
 # When a payout tier fits several variants, the plainest one wins: NVY-1
 # plexes are by far the most run, then NVY-5, then the advanced variants.
@@ -505,7 +491,7 @@ def coverage_window(campaign: Campaign, days: int = 7):
 
 
 def coverage_by_hour(campaign: Campaign, days: int = 7) -> list[dict]:
-    """Enlisted activity per UTC hour against hostile activity per hour.
+    """Our activity per UTC hour against hostile activity per hour.
 
     The hole where they play and we do not is the point of this chart.
     """
@@ -557,20 +543,6 @@ ROSTER_COUNTS = (
 ROSTER_ACTIVE_DAYS = 7
 
 
-def tracked_character_counts(user_ids) -> dict[int, int]:
-    """Characters per pilot whose notifications we can read, which is what
-    site completions are attributed from. Worked out live, never stored."""
-    return dict(
-        EveCharacter.objects.filter(
-            user_id__in=list(user_ids),
-            token__scopes__name="esi-characters.read_notifications.v1",
-        )
-        .values_list("user_id")
-        .annotate(n=Count("id", distinct=True))
-        .values_list("user_id", "n")
-    )
-
-
 def roster_timezones(rows: list[dict]) -> list[dict]:
     """Pilots per timezone bracket, in bracket order, then those with none.
 
@@ -596,30 +568,23 @@ def roster_timezones(rows: list[dict]) -> list[dict]:
 
 
 def roster_rows(campaign: Campaign) -> list[dict]:
-    """The roster, in a handful of queries rather than three per pilot."""
-    enlistments = list(
-        CampaignEnlistment.objects.filter(
-            campaign=campaign, status="active"
-        ).annotate(
-            included=Count(
-                "characters", filter=Q(characters__included_until__isnull=True)
-            )
+    """Every pilot who did something in the campaign, in a handful of
+    queries rather than three per pilot."""
+    pilots = list(
+        CampaignParticipantStat.objects.filter(
+            campaign=campaign, last_active_day__isnull=False
         )
     )
-    if not enlistments:
+    if not pilots:
         return []
 
-    user_ids = [enlistment.user_id for enlistment in enlistments]
+    user_ids = [stat.user_id for stat in pilots]
 
     players = {
         player.user_id: player
         for player in EvePlayer.objects.filter(
             user_id__in=user_ids
         ).select_related("primary_character")
-    }
-    stats_by_user = {
-        row.user_id: row
-        for row in CampaignParticipantStat.objects.filter(campaign=campaign)
     }
     corporation_names = dict(
         EveCorporation.objects.filter(
@@ -631,18 +596,16 @@ def roster_rows(campaign: Campaign) -> list[dict]:
             ]
         ).values_list("corporation_id", "name")
     )
-    tracked_by_user = tracked_character_counts(user_ids)
     timezones = timezone_tags_for(user_ids)
 
     rows = []
-    for enlistment in enlistments:
-        player = players.get(enlistment.user_id)
+    for stat in pilots:
+        player = players.get(stat.user_id)
         primary = player.primary_character if player else None
-        stat = stats_by_user.get(enlistment.user_id)
 
         rows.append(
             {
-                "user_id": enlistment.user_id,
+                "user_id": stat.user_id,
                 "primary_character": (
                     primary.character_name if primary else ""
                 ),
@@ -653,28 +616,16 @@ def roster_rows(campaign: Campaign) -> list[dict]:
                     if primary
                     else ""
                 ),
-                "timezone": timezones.get(enlistment.user_id) or TimezoneTag(),
-                "last_active_day": stat.last_active_day if stat else None,
-                "characters_included": enlistment.included,
-                "characters_tracked": tracked_by_user.get(
-                    enlistment.user_id, 0
-                ),
-                **{
-                    field: getattr(stat, field) if stat else 0
-                    for field in ROSTER_COUNTS
-                },
+                "timezone": timezones.get(stat.user_id) or TimezoneTag(),
+                "last_active_day": stat.last_active_day,
+                **{field: getattr(stat, field) for field in ROSTER_COUNTS},
             }
         )
 
     return sorted(
         rows,
         key=lambda row: (
-            row["last_active_day"] is None,
-            (
-                0
-                if row["last_active_day"] is None
-                else -row["last_active_day"].toordinal()
-            ),
+            -row["last_active_day"].toordinal(),
             row["primary_character"].lower(),
             row["user_id"],
         ),
@@ -713,13 +664,11 @@ def roster_corporations(
                 "corporation_name": row["corporation_name"],
                 "pilots": 0,
                 "active_pilots": 0,
-                "characters_included": 0,
                 "last_active_day": None,
                 **{field: 0 for field in ROSTER_COUNTS},
             },
         )
         corporation["pilots"] += 1
-        corporation["characters_included"] += row["characters_included"]
         for field in ROSTER_COUNTS:
             if field not in ROSTER_POOLED_COUNTS:
                 corporation[field] += row[field]

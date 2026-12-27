@@ -42,7 +42,7 @@ from discord.guild_roles import (
     role_sync_payload,
     snapshot_guild_roles,
 )
-from discord.models import DiscordGuild
+from discord.models import DiscordChannelForwardingRule, DiscordGuild
 from eveonline.helpers.corporations.discord_invite import (
     discord_settings,
     icon_url,
@@ -236,7 +236,15 @@ def link_guild(
     if previous is not None:
         old = DiscordGuild.objects.filter(guild_id=previous.guild_id).first()
         clear_role_mappings(old)
+        _drop_rules(corporation)
     return previous
+
+
+def _drop_rules(corporation: EveCorporation) -> None:
+    """Channels of a server the corporation left get no more fleets."""
+    DiscordChannelForwardingRule.objects.filter(
+        corporation=corporation
+    ).delete()
 
 
 def unlink_guild(corporation: EveCorporation) -> Release | None:
@@ -261,6 +269,7 @@ def unlink_guild(corporation: EveCorporation) -> Release | None:
     corporation.discord_bot_linked_by = None
     corporation.save(update_fields=BOT_FIELDS)
     clear_role_mappings(released_guild)
+    _drop_rules(corporation)
     return release
 
 

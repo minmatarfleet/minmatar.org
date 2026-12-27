@@ -63,10 +63,13 @@ marks it.
 
 ## Website
 
-- Manage membership (`/alliance/tribes/<t>/<g>/members`): **Invite pilots**
+- Manage membership (`/alliance/tribes/<t>/<g>/members`): **Invite members**
   opens the picker (`ButtonInvitePilots`, search results from
   `tribe_invitation_candidates_component`); the Invitations list
   (`tribe_group_invitations_component`) sits between requests and members.
+- Group page of an invite-only group (`invite_only`, [group-settings.md](group-settings.md)):
+  **Invite members** is at the top right for people who manage the group, and
+  a line above the tabs says the invites were sent.
 - Group page: a waiting invite shows above the tabs
   (`TribeGroupInvitationBanner`). Join opens the apply dialog in invite mode;
   accepting reloads the page.

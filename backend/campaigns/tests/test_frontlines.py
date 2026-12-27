@@ -7,7 +7,7 @@ from django.test import TestCase
 from campaigns.models import CampaignAdvantageReading, CampaignSystem
 from campaigns.services import advantage, frontlines, snapshots
 from campaigns.tasks import poll_frontlines_advantage
-from campaigns.tests.helpers import KAMELA, enlist, make_campaign
+from campaigns.tests.helpers import KAMELA, make_pilot, make_campaign
 
 
 def _entry(system_id, ours, theirs, contested=0.5):
@@ -76,7 +76,7 @@ class FrontlinesAdvantageTests(TestCase):
         self.assertEqual(advantage.card_for(self.system)["our_pct"], 98.0)
 
     def test_the_frontlines_number_is_not_averaged_with_pilot_guesses(self):
-        user, _ = enlist(self.campaign, "guesser", 7001)
+        user, _ = make_pilot("guesser", 7001)
         advantage.record_reading(self.system, user, 40.0, 40.0)
         frontlines.record_advantage([_entry(KAMELA, 96, 53)])
 

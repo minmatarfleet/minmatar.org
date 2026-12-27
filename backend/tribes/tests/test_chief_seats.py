@@ -106,7 +106,8 @@ def _pilot(username, character_id, home=None, brackets=None):
 @override_settings(ALLIANCE_EXECUTOR_CHARACTER_ID=EXECUTOR_CHARACTER_ID)
 class ChiefSeatTests(TestCase):
     def setUp(self):
-        # Another test's features can outlive it, with ids that match these.
+        # Feature grants are cached in the process: another test's snapshot
+        # must not grant anything here.
         clear_feature_cache()
         self.addCleanup(clear_feature_cache)
         notify = patch("tribes.helpers.chiefs.notify_user")

@@ -22,15 +22,16 @@ import DialogButton from '@components/blocks/DialogButton.astro'
 import ContractFields from '@components/blocks/freight/ContractFields.astro'
 
 const total = assets_isk(items.reduce((sum, item) => sum + item.isk, 0))
-const columns = ['item', 'have', 'need', 'get'] as const
+const columns = ['have', 'need', 'get'] as const
 ---
 
-<section class="[ assets-needed ]" aria-labelledby="assets-needed">
-    <h2 id="assets-needed">{t('assets_page.needed')}</h2>
+<section class="[ assets-needed assets-boxed ]" aria-labelledby="assets-needed">
+    <h2 id="assets-needed" class="[ visually-hidden ]">{t('assets_page.needed')}</h2>
     <DataGrid columns={[]} template="var(--assets_needed_columns)" min_width="0" variant="ledger" aria-labelledby="assets-needed">
         <Fragment slot="header">
-            {columns.map((column, index) =>
-                <span role="columnheader" class:list={{ 'data-grid-numeric': index > 0, 'assets-needed__wide': index === 1 || index === 2 }}>{t(`assets_page.col.${column}`)}</span>
+            <span role="columnheader">{t('assets_page.needed')}</span>
+            {columns.map((column) =>
+                <span role="columnheader" class:list={['[ data-grid-numeric ]', { 'assets-needed__wide': column !== 'get' }]}>{t(`assets_page.col.${column}`)}</span>
             )}
         </Fragment>
         {items.map((item) =>

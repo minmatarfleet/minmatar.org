@@ -38,6 +38,8 @@ FEATURE = "tribes.configure"
 CONTENT_MAX = 20000
 
 TOGGLES = (
+    "invite_only",
+    "posts_enabled",
     "fleets_enabled",
     "events_enabled",
     "allow_open_fleets",

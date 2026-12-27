@@ -12,7 +12,6 @@ import type {
     CampaignKillmail,
     CampaignSite,
     CampaignRoster,
-    CampaignReadiness,
 } from '@dtypes/api.minmatar.org'
 import { campaign_totals_stats, sort_systems_by_contest, fw_objective_systems, ops_theater_systems } from '@helpers/fetching/campaigns'
 import { format_isk } from '@helpers/numbers'
@@ -27,8 +26,6 @@ interface Props {
     killmails:          { rows:CampaignKillmail[]; has_more:boolean };
     sites:              { rows:CampaignSite[]; has_more:boolean };
     roster:             CampaignRoster | null;
-    readiness:          CampaignReadiness | null;
-    token_error?:       string | false;
     /** Managers get the Settings tab. */
     can_manage?:        boolean;
     /** Nothing counts yet: the hero is the checklist (managers) or the fittings. */
@@ -47,8 +44,6 @@ const {
     killmails,
     sites,
     roster,
-    readiness,
-    token_error = false,
     can_manage = false,
     before_start = false,
     can_view_campaigns = false,
@@ -84,7 +79,6 @@ const TABS = campaign_tabs({
     reads_as_member: (can_view_campaigns || campaign.viewer_ally === true) && !campaign.undisclosed,
     has_roles: (campaign.viewer_roles ?? []).length > 0,
     can_link_discord: (campaign.can_edit ?? []).includes('discord'),
-    is_ally: campaign.viewer_ally === true,
     is_public,
 })
 const tab_label = (tab:string) => tab === 'settings'
@@ -135,7 +129,6 @@ import CampaignLeaderboard from '@components/blocks/CampaignLeaderboard.astro'
 import CampaignKillfeed from '@components/blocks/CampaignKillfeed.astro'
 import CampaignCorporationBoard from '@components/blocks/CampaignCorporationBoard.astro'
 import CampaignCoverageChart from '@components/blocks/CampaignCoverageChart.astro'
-import CampaignYouPanel from '@components/blocks/CampaignYouPanel.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
@@ -145,7 +138,10 @@ import CampaignPanelSkeleton from '@components/blocks/CampaignPanelSkeleton.astr
 import { get_gates, can } from '@helpers/gates'
 import { get_request_user } from '@helpers/request_user'
 
-const can_coordinate = can_manage && can(await get_gates(Astro), 'campaigns.coordination')
+const gates = await get_gates(Astro)
+const can_coordinate = can_manage && can(gates, 'campaigns.coordination')
+/** The gate every pilot whose activity counts holds; the API refuses the rest, and a campaign that has ended. */
+const can_report = can(gates, 'campaigns.enlist') && ['scheduled', 'active', 'paused'].includes(campaign.status)
 const { auth_token } = get_request_user(Astro)
 ---
 
@@ -185,7 +181,7 @@ const { auth_token } = get_request_user(Astro)
                             <Flexblock gap='var(--space-s)'>
                                 {fw_systems.map(system =>
                                     <div id={`campaign-system-${system.id}`}>
-                                        <CampaignSystemCard system={system} slug={campaign.slug} can_report={campaign.is_enlisted} />
+                                        <CampaignSystemCard system={system} slug={campaign.slug} can_report={can_report} />
                                     </div>
                                 )}
                             </Flexblock>
@@ -384,11 +380,6 @@ const { auth_token } = get_request_user(Astro)
         </SectionTabPanel>
         }
 
-        {TABS.includes('you') &&
-        <SectionTabPanel id="you" id_prefix="campaign" is_default={default_tab === 'you'}>
-            <CampaignYouPanel campaign={campaign} readiness={readiness} flash={token_error} />
-        </SectionTabPanel>
-        }
 
         {TABS.includes('discord') &&
         <SectionTabPanel id="discord" id_prefix="campaign" is_default={default_tab === 'discord'}>

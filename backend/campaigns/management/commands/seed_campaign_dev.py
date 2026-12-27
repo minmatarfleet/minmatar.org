@@ -17,12 +17,10 @@ from django.db.models import signals
 from django.utils import timezone
 
 from campaigns.helpers import campaign_day
+from campaigns.management.seed_pilots import seed_pilots
 from campaigns.models import (
     Campaign,
     CampaignAdvantageReading,
-    CampaignEnlistment,
-    CampaignEnlistmentCharacter,
-    CampaignEnlistmentPeriod,
     CampaignKillmail,
     CampaignStatus,
     CampaignSystem,
@@ -73,13 +71,13 @@ class Command(BaseCommand):
         campaign = self._campaign(slug, options["days"])
         self._systems(campaign)
         self._snapshots(campaign)
-        enlisted = self._enlist(campaign, options["pilots"], options["days"])
-        self._personas(campaign)
+        pilots = seed_pilots(campaign, options["pilots"], options["days"])
+        self._personas(pilots)
         attributed = self._attribute(campaign, options["days"])
         self._fleets(campaign)
         self._advantage(campaign)
         sites.seed_event_codes()
-        payouts = self._payouts(campaign)
+        payouts = self._payouts(campaign, pilots)
 
         plan.propose_week(campaign)
         plan.update_week_progress(campaign)
@@ -96,7 +94,7 @@ class Command(BaseCommand):
         totals = stats.campaign_totals(campaign)
         self.stdout.write(
             self.style.SUCCESS(
-                f"Seeded {campaign.name}: {enlisted} pilots enlisted, "
+                f"Seeded {campaign.name}: {len(pilots)} pilots, "
                 f"{attributed} mails attributed, {payouts} LP payouts, "
                 f"{days_written} day rows, {totals['kills']} kills, "
                 f"{totals['complexes']} complexes"
@@ -178,61 +176,8 @@ class Command(BaseCommand):
                     operational_state=OperationalState.FRONTLINE,
                 )
 
-    def _enlist(self, campaign: Campaign, limit: int, days: int) -> int:
-        """Enlist the pilots who actually fought in these systems."""
-        since = timezone.now() - timedelta(days=days)
-        system_ids = campaign.system_ids()
-
-        character_ids: set[int] = set()
-        mails = FeedKillmail.objects.filter(
-            solar_system_id__in=system_ids, killmail_time__gte=since
-        ).values_list("attacker_summary", "victim_character_id")
-        for attackers, victim_id in mails.iterator():
-            if victim_id:
-                character_ids.add(victim_id)
-            for attacker in attackers or []:
-                if attacker.get("character_id"):
-                    character_ids.add(attacker["character_id"])
-
-        characters = (
-            EveCharacter.objects.filter(
-                character_id__in=character_ids, user__isnull=False
-            )
-            .select_related("user")
-            .order_by("character_name")
-        )
-
-        seen_users: dict[int, User] = {}
-        for character in characters:
-            seen_users.setdefault(character.user_id, character.user)
-            if len(seen_users) >= limit:
-                break
-
-        enlisted = 0
-        for user in seen_users.values():
-            enlistment, created = CampaignEnlistment.objects.get_or_create(
-                campaign=campaign,
-                user=user,
-                defaults={"status": "active", "source": "admin"},
-            )
-            if not enlistment.periods.exists():
-                CampaignEnlistmentPeriod.objects.create(
-                    enlistment=enlistment, enlisted_at=campaign.start_at
-                )
-            for character in EveCharacter.objects.filter(
-                user=user, esi_deleted=False
-            ):
-                CampaignEnlistmentCharacter.objects.get_or_create(
-                    enlistment=enlistment,
-                    character=character,
-                    defaults={"included_from": campaign.start_at},
-                )
-            enlisted += int(created)
-
-        return enlisted
-
-    def _personas(self, campaign: Campaign) -> int:
-        """Give every enlisted pilot a face.
+    def _personas(self, user_ids: list[int]) -> int:
+        """Give every pilot a face.
 
         The boards show a pilot's primary character, so a synthetic pilot
         with no character would render as a bare username. The dev database
@@ -240,11 +185,6 @@ class Command(BaseCommand):
         adopts one as their main. No token is involved, so nothing about
         them is tracked; they only exist to be looked at.
         """
-        user_ids = list(
-            CampaignEnlistment.objects.filter(
-                campaign=campaign, status="active"
-            ).values_list("user_id", flat=True)
-        )
         faced = set(
             EvePlayer.objects.filter(
                 user_id__in=user_ids, primary_character__isnull=False
@@ -272,14 +212,6 @@ class Command(BaseCommand):
             )
             player.primary_character = character
             player.save(update_fields=["primary_character"])
-            enlistment = CampaignEnlistment.objects.get(
-                campaign=campaign, user=user
-            )
-            CampaignEnlistmentCharacter.objects.get_or_create(
-                enlistment=enlistment,
-                character=character,
-                defaults={"included_from": campaign.start_at},
-            )
             adopted += 1
         return adopted
 
@@ -303,7 +235,7 @@ class Command(BaseCommand):
 
         Take the three busiest kill hours in the campaign, put a strategic
         fleet up around each one led by the pilot with the most kills, seat
-        every enlisted pilot who was on those mails in it, and let the real
+        every pilot of ours who was on those mails in it, and let the real
         fleet linker attach the kills. The Fleets tab then shows pilots and
         ISK the way it would after a real op.
         """
@@ -412,7 +344,7 @@ class Command(BaseCommand):
             ).update(reported_at=timezone.now() - timedelta(hours=2))
             advantage.recompute_state(system)
 
-    def _payouts(self, campaign: Campaign) -> int:
+    def _payouts(self, campaign: Campaign, pilots: list[int]) -> int:
         """Synthetic LP payout notifications.
 
         The dev database has no character notifications, so nothing would
@@ -423,9 +355,7 @@ class Command(BaseCommand):
         15,000.
         """
         characters = list(
-            CampaignEnlistmentCharacter.objects.filter(
-                enlistment__campaign=campaign
-            ).select_related("character")[:25]
+            EveCharacter.objects.filter(user_id__in=pilots).order_by("id")[:25]
         )
         if not characters:
             return 0

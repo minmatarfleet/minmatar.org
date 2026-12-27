@@ -1,20 +1,15 @@
-"""API smoke tests: permissions, shapes and the enlistment round trip."""
+"""API smoke tests: permissions and shapes."""
 
 from datetime import timedelta
 
 from django.contrib.auth.models import User
-from django.db import connection
 from django.db.models import signals
 from django.test import Client, TestCase
-from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 import factory
-from esi.models import Scope, Token
 
 from campaigns.models import (
-    CampaignEnlistment,
-    CampaignEnlistmentCharacter,
     CampaignEvent,
     CampaignFitting,
     CampaignKillmail,
@@ -34,18 +29,12 @@ from campaigns.tests.helpers import (
     KAMELA,
     KOURMONEN,
     auth_headers,
-    enlist,
+    make_pilot,
     grant,
     make_campaign,
     make_feed_killmail,
 )
 from eveonline.models import EveCharacter, EveCorporation, EvePlayer
-from eveonline.endpoints.characters._helpers import build_character_response
-from eveonline.scopes import (
-    BASIC_SCOPES,
-    CAMPAIGN_SCOPES,
-    FACTION_WARFARE_SCOPES,
-)
 from fittings.models import EveFitting
 from fleets.models import EveFleet
 
@@ -56,7 +45,7 @@ class CampaignApiTests(TestCase):
     def setUp(self):
         self.client = Client()
         self.campaign = make_campaign()
-        self.user, self.character = enlist(self.campaign, "pilot", 3001)
+        self.user, self.character = make_pilot("pilot", 3001)
         grant(
             self.user,
             "view_campaign",
@@ -128,289 +117,6 @@ class CampaignApiTests(TestCase):
             f"{BASE}/{self.campaign.slug}", **auth_headers(self.user)
         )
         self.assertEqual(response.status_code, 404)
-
-    def test_readiness_lists_every_character_with_its_state(self):
-        response = self.client.get(
-            f"{BASE}/readiness", **auth_headers(self.user)
-        )
-        self.assertEqual(response.status_code, 200)
-        body = response.json()
-        self.assertEqual(body["total"], 1)
-        row = body["characters"][0]
-        self.assertEqual(row["character_name"], "Pilot")
-        # No token at all, so it counts for nothing and needs one action.
-        self.assertEqual(row["state"], "lapsed")
-
-    def test_readiness_names_each_character_corporation(self):
-        """#3418: the corporation column showed a bare logo with no name."""
-        EveCorporation.objects.create(corporation_id=98000001, name="Rattini")
-        self.character.corporation_id = 98000001
-        self.character.save()
-
-        response = self.client.get(
-            f"{BASE}/readiness", **auth_headers(self.user)
-        )
-        row = response.json()["characters"][0]
-        self.assertEqual(row["corporation_id"], 98000001)
-        self.assertEqual(row["corporation_name"], "Rattini")
-
-    def test_readiness_unknown_corporation_has_no_name(self):
-        self.character.corporation_id = 98000002
-        self.character.save()
-
-        response = self.client.get(
-            f"{BASE}/readiness", **auth_headers(self.user)
-        )
-        self.assertEqual(
-            response.json()["characters"][0]["corporation_name"], ""
-        )
-
-    def test_notification_scope_is_enough_to_count(self):
-        """Structure search is a Basic scope. Campaigns do not use it."""
-        token = Token.objects.create(
-            user=self.user,
-            character_id=self.character.character_id,
-            character_name=self.character.character_name,
-        )
-        for scope_name in CAMPAIGN_SCOPES:
-            scope, _ = Scope.objects.get_or_create(name=scope_name)
-            token.scopes.add(scope)
-        self.character.token = token
-        self.character.save()
-
-        response = self.client.get(
-            f"{BASE}/readiness", **auth_headers(self.user)
-        )
-        row = response.json()["characters"][0]
-        self.assertEqual(row["state"], "ready")
-        self.assertEqual(row["action_url"], "")
-
-        # The detail page counts the same character as tracked. That used to
-        # read a stat column nothing wrote, so it was always 0.
-        response = self.client.get(
-            f"{BASE}/{self.campaign.slug}", **auth_headers(self.user)
-        )
-        self.assertEqual(response.json()["characters_tracked"], 1)
-
-    def test_a_basic_token_without_notifications_still_needs_an_update(self):
-        token = Token.objects.create(
-            user=self.user,
-            character_id=self.character.character_id,
-            character_name=self.character.character_name,
-        )
-        for scope_name in BASIC_SCOPES:
-            scope, _ = Scope.objects.get_or_create(name=scope_name)
-            token.scopes.add(scope)
-        self.character.token = token
-        self.character.save()
-
-        response = self.client.get(
-            f"{BASE}/readiness", **auth_headers(self.user)
-        )
-        row = response.json()["characters"][0]
-        self.assertEqual(row["state"], "needs_update")
-        self.assertIn("token_type=FactionWarfare", row["action_url"])
-
-    def _token_with(self, scope_names):
-        token = Token.objects.create(
-            user=self.user,
-            character_id=self.character.character_id,
-            character_name=self.character.character_name,
-        )
-        for scope_name in scope_names:
-            scope, _ = Scope.objects.get_or_create(name=scope_name)
-            token.scopes.add(scope)
-        self.character.token = token
-        self.character.esi_token_level = "Basic"
-        self.character.save()
-
-    def test_readiness_flags_the_refresh_the_account_page_flags(self):
-        """#3414: campaign-ready but outdated reads "Needs refresh" on both pages."""
-        self._token_with(CAMPAIGN_SCOPES)
-
-        response = self.client.get(
-            f"{BASE}/readiness", **auth_headers(self.user)
-        )
-        row = response.json()["characters"][0]
-        self.assertEqual(row["state"], "ready")
-        self.assertNotEqual(row["refresh_labels"], [])
-        self.assertIn(
-            f"character_id={self.character.character_id}", row["refresh_url"]
-        )
-        self.assertNotIn("token_type=", row["refresh_url"])
-
-        self.character.tag_count = 1
-        account_row = build_character_response(self.character, None)
-        self.assertIn("SCOPES_OUTDATED", account_row.flags)
-
-    def test_readiness_has_no_refresh_for_an_up_to_date_token(self):
-        self._token_with([*BASIC_SCOPES, *FACTION_WARFARE_SCOPES])
-
-        response = self.client.get(
-            f"{BASE}/readiness", **auth_headers(self.user)
-        )
-        row = response.json()["characters"][0]
-        self.assertEqual(row["state"], "ready")
-        self.assertEqual(row["refresh_labels"], [])
-        self.assertEqual(row["refresh_url"], "")
-
-        self.character.tag_count = 1
-        account_row = build_character_response(self.character, None)
-        self.assertNotIn("SCOPES_OUTDATED", account_row.flags)
-
-    def test_readiness_queries_do_not_grow_per_character(self):
-        self._token_with(CAMPAIGN_SCOPES)
-
-        def count_queries():
-            with CaptureQueriesContext(connection) as queries:
-                response = self.client.get(
-                    f"{BASE}/readiness", **auth_headers(self.user)
-                )
-            self.assertEqual(response.status_code, 200)
-            return len(queries), response.json()["total"]
-
-        one, total = count_queries()
-        self.assertEqual(total, 1)
-        for character_id in (3101, 3102):
-            token = Token.objects.create(
-                user=self.user,
-                character_id=character_id,
-                character_name=f"Alt {character_id}",
-            )
-            token.scopes.add(*self.character.token.scopes.all())
-            EveCharacter.objects.create(
-                character_id=character_id,
-                character_name=f"Alt {character_id}",
-                user=self.user,
-                token=token,
-                esi_token_level="Basic",
-            )
-        three, total = count_queries()
-        self.assertEqual(total, 3)
-        self.assertEqual(three, one)
-
-    def test_readiness_route_is_not_swallowed_by_the_slug_route(self):
-        """``/readiness`` must not resolve as a campaign called readiness."""
-        response = self.client.get(
-            f"{BASE}/readiness", **auth_headers(self.user)
-        )
-        self.assertIn("characters", response.json())
-
-    def test_a_pilot_can_enlist_and_leave(self):
-        newcomer = User.objects.create(username="newcomer")
-        grant(newcomer, "view_campaign", "add_campaignenlistment")
-        EveCharacter.objects.create(
-            character_id=3002, character_name="Newcomer", user=newcomer
-        )
-
-        response = self.client.post(
-            f"{BASE}/{self.campaign.slug}/enlist",
-            data={"source": "web"},
-            content_type="application/json",
-            **auth_headers(newcomer),
-        )
-        self.assertEqual(response.status_code, 200)
-        body = response.json()
-        self.assertTrue(body["enlisted"])
-        self.assertEqual(body["characters_included"], 1)
-        # No campaign token yet, so we say so rather than silently dropping it.
-        self.assertEqual(body["characters_missing_scopes"], ["Newcomer"])
-
-        enlistment = CampaignEnlistment.objects.get(
-            campaign=self.campaign, user=newcomer
-        )
-        self.assertEqual(enlistment.periods.count(), 1)
-
-        response = self.client.delete(
-            f"{BASE}/{self.campaign.slug}/enlist", **auth_headers(newcomer)
-        )
-        self.assertEqual(response.status_code, 200)
-        enlistment.refresh_from_db()
-        self.assertEqual(enlistment.status, "left")
-        self.assertIsNotNone(enlistment.periods.first().left_at)
-
-    def test_re_enlisting_keeps_stored_notify_choices(self):
-        """The web client still sends notify_* defaults; nothing reads them,
-        so the API ignores them instead of overwriting what is stored."""
-        newcomer = User.objects.create(username="returning")
-        grant(newcomer, "view_campaign", "add_campaignenlistment")
-        url = f"{BASE}/{self.campaign.slug}/enlist"
-        body = {
-            "source": "web",
-            "notify_gang_forming": True,
-            "notify_standing_fleet": True,
-            "notify_activity_nearby": False,
-        }
-        response = self.client.post(
-            url,
-            data=body,
-            content_type="application/json",
-            **auth_headers(newcomer),
-        )
-        self.assertEqual(response.status_code, 200)
-        enlistment = CampaignEnlistment.objects.get(
-            campaign=self.campaign, user=newcomer
-        )
-        # New enlistments get the same defaults as before.
-        self.assertTrue(enlistment.notify_gang_forming)
-        self.assertTrue(enlistment.notify_standing_fleet)
-        self.assertFalse(enlistment.notify_activity_nearby)
-
-        CampaignEnlistment.objects.filter(pk=enlistment.pk).update(
-            notify_gang_forming=False, notify_activity_nearby=True
-        )
-        response = self.client.post(
-            url,
-            data=body,
-            content_type="application/json",
-            **auth_headers(newcomer),
-        )
-        self.assertEqual(response.status_code, 200)
-        enlistment.refresh_from_db()
-        self.assertFalse(enlistment.notify_gang_forming)
-        self.assertTrue(enlistment.notify_activity_nearby)
-
-    def test_excluding_a_character_closes_its_inclusion_period(self):
-        response = self.client.delete(
-            f"{BASE}/{self.campaign.slug}/characters/3001",
-            **auth_headers(self.user),
-        )
-        self.assertEqual(response.status_code, 200)
-        row = CampaignEnlistmentCharacter.objects.get(character=self.character)
-        self.assertIsNotNone(row.included_until)
-
-    def test_re_enlisting_after_excluding_a_character_does_not_break(self):
-        """A character can be excluded and re-included many times.
-
-        Each cycle opens a new inclusion period, so anything that assumes one
-        row per character falls over the second time round.
-        """
-        url = f"{BASE}/{self.campaign.slug}/characters/3001"
-        for _ in range(2):
-            self.assertEqual(
-                self.client.delete(url, **auth_headers(self.user)).status_code,
-                200,
-            )
-            self.assertEqual(
-                self.client.put(url, **auth_headers(self.user)).status_code,
-                200,
-            )
-
-        response = self.client.post(
-            f"{BASE}/{self.campaign.slug}/enlist",
-            data={"source": "web"},
-            content_type="application/json",
-            **auth_headers(self.user),
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["characters_included"], 1)
-
-        open_rows = CampaignEnlistmentCharacter.objects.filter(
-            enlistment__campaign=self.campaign,
-            character=self.character,
-            included_until__isnull=True,
-        )
-        self.assertEqual(open_rows.count(), 1)
 
     def test_reporting_advantage_records_a_reading(self):
         system = self.campaign.systems.first()
@@ -624,7 +330,7 @@ class CampaignApiTests(TestCase):
         self.assertEqual(body[0]["value"], 3)
 
     def _pilot_in(self, username, character_id, corporation_id):
-        user, character = enlist(self.campaign, username, character_id)
+        user, character = make_pilot(username, character_id)
         character.corporation_id = corporation_id
         character.save()
         EvePlayer.objects.create(
@@ -640,7 +346,7 @@ class CampaignApiTests(TestCase):
         big_a = self._pilot_in("big_a", 4001, 1)
         big_b = self._pilot_in("big_b", 4002, 1)
         small = self._pilot_in("small", 4003, 2)
-        no_main, _ = enlist(self.campaign, "no_main", 4005)
+        no_main, _ = make_pilot("no_main", 4005)
         # Kill boards read the mails: big_a and big_b share two of Big's
         # three kills, which count once each for the corporation.
         for killmail_id, attacker_ids in (
@@ -795,7 +501,6 @@ class CampaignApiTests(TestCase):
                 "user_id": user_id,
                 "corporation_id": corporation_id,
                 "corporation_name": name,
-                "characters_included": 2,
                 "last_active_day": last_active_day,
                 "kills": kills,
                 "losses": 1,
@@ -832,7 +537,6 @@ class CampaignApiTests(TestCase):
         self.assertEqual(big["fleets_attended"], 2)
         self.assertEqual(big["losses"], 2)
         self.assertEqual(big["complexes"], 6)
-        self.assertEqual(big["characters_included"], 4)
         self.assertEqual(big["last_active_day"], today - timedelta(days=1))
         self.assertIsNone(rows[1]["last_active_day"])
         self.assertEqual(rows[1]["fleets_attended"], 0)
@@ -844,15 +548,8 @@ class CampaignApiTests(TestCase):
             EveCorporation.objects.create(corporation_id=1, name="Big")
         big_a = self._pilot_in("big_a", 4001, 1)
         self._pilot_in("big_b", 4002, 1)
-        alt = EveCharacter.objects.create(
+        EveCharacter.objects.create(
             character_id=4011, character_name="Big A Alt", user=big_a
-        )
-        CampaignEnlistmentCharacter.objects.create(
-            enlistment=CampaignEnlistment.objects.get(
-                campaign=self.campaign, user=big_a
-            ),
-            character=alt,
-            included_from=self.campaign.start_at,
         )
         attribute_feed_killmail(
             make_feed_killmail(
@@ -881,6 +578,24 @@ class CampaignApiTests(TestCase):
         ).json()
         self.assertEqual(board[0]["value"], big["kills"])
 
+    def test_the_roster_and_totals_hold_only_pilots_who_did_something(self):
+        make_pilot("idle", 4021)
+        attribute_feed_killmail(
+            make_feed_killmail(
+                712, victim_character_id=9999, attacker_ids=[3001]
+            )
+        )
+        stats.materialise_recent(self.campaign)
+        stats.rebuild_stats(self.campaign)
+
+        roster = self.client.get(
+            f"{BASE}/{self.campaign.slug}/roster", **auth_headers(self.staff)
+        ).json()
+        self.assertEqual(
+            [row["user_id"] for row in roster["pilots"]], [self.user.id]
+        )
+        self.assertEqual(stats.campaign_totals(self.campaign)["pilots"], 1)
+
     def test_roster_carries_the_corporation_roll_up(self):
         response = self.client.get(
             f"{BASE}/{self.campaign.slug}/roster", **auth_headers(self.staff)
@@ -899,7 +614,7 @@ class CampaignAccessTests(TestCase):
         self.client = Client()
         self.campaign = make_campaign()
         self.outsider = User.objects.create(username="outsider")
-        self.member, _ = enlist(self.campaign, "member", 7001)
+        self.member, _ = make_pilot("member", 7001)
         grant(self.member, "view_campaign", "add_campaignenlistment")
 
     def _subresources(self):
@@ -975,12 +690,12 @@ class CampaignAccessTests(TestCase):
 
 
 class CampaignWriteGuardTests(TestCase):
-    """Holding a feature is not the same as being in the campaign."""
+    """Any Alliance pilot acts in a campaign; nobody else does."""
 
     def setUp(self):
         self.client = Client()
         self.campaign = make_campaign()
-        self.member, _ = enlist(self.campaign, "member", 7101)
+        self.member, _ = make_pilot("member", 7101)
         grant(
             self.member,
             "view_campaign",
@@ -988,32 +703,37 @@ class CampaignWriteGuardTests(TestCase):
             "add_campaignevent",
         )
         self.bystander = User.objects.create(username="bystander")
-        grant(
-            self.bystander,
-            "view_campaign",
-            "add_campaignenlistment",
-            "add_campaignevent",
-        )
+        grant(self.bystander, "view_campaign")
         self.system = self.campaign.systems.first()
 
-    def test_a_non_participant_cannot_report_advantage(self):
-        response = self.client.post(
+    def _report(self, user):
+        return self.client.post(
             f"{BASE}/{self.campaign.slug}/systems/{self.system.id}/advantage",
             data={"our_pct": 40.0, "enemy_pct": 10.0},
             content_type="application/json",
-            **auth_headers(self.bystander),
+            **auth_headers(user),
         )
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(response.json()["detail"], "not_enlisted")
 
-    def test_a_non_participant_cannot_form_a_gang(self):
-        response = self.client.post(
-            f"{BASE}/{self.campaign.slug}/gangs",
+    def _form_gang(self, user, address=None):
+        return self.client.post(
+            f"{BASE}/{address or self.campaign.slug}/gangs",
             data={"ships": "Thrashers"},
             content_type="application/json",
-            **auth_headers(self.bystander),
+            **auth_headers(user),
         )
-        self.assertEqual(response.status_code, 403)
+
+    def test_an_alliance_pilot_reports_without_signing_up(self):
+        self.assertEqual(self._report(self.member).status_code, 200)
+
+    def test_a_pilot_outside_the_alliance_cannot_act(self):
+        self.assertEqual(self._report(self.bystander).status_code, 403)
+        self.assertEqual(self._form_gang(self.bystander).status_code, 403)
+
+    def test_an_undisclosed_campaign_takes_nothing_from_members(self):
+        self.campaign.undisclosed = True
+        self.campaign.save()
+        response = self._form_gang(self.member, self.campaign.public_key)
+        self.assertEqual(response.status_code, 404)
 
     def test_a_participant_can(self):
         response = self.client.post(
@@ -1044,24 +764,6 @@ class CampaignWriteGuardTests(TestCase):
         )
         self.assertEqual(response.status_code, 422)
 
-    def test_an_out_of_range_digest_hour_is_rejected(self):
-        response = self.client.post(
-            f"{BASE}/{self.campaign.slug}/enlist",
-            data={"digest_hour": 99999},
-            content_type="application/json",
-            **auth_headers(self.member),
-        )
-        self.assertEqual(response.status_code, 422)
-
-    def test_readiness_refuses_an_offsite_redirect(self):
-        response = self.client.get(
-            f"{BASE}/readiness?redirect_url=https://evil.example/x",
-            **auth_headers(self.member),
-        )
-        self.assertEqual(response.status_code, 200)
-        for row in response.json()["characters"]:
-            self.assertNotIn("evil.example", row["action_url"])
-
 
 class AdvantageConsensusTests(TestCase):
     """One pilot, one vote."""
@@ -1069,8 +771,8 @@ class AdvantageConsensusTests(TestCase):
     def setUp(self):
         self.campaign = make_campaign()
         self.system = self.campaign.systems.first()
-        self.loud, _ = enlist(self.campaign, "loud", 7301)
-        self.quiet, _ = enlist(self.campaign, "quiet", 7302)
+        self.loud, _ = make_pilot("loud", 7301)
+        self.quiet, _ = make_pilot("quiet", 7302)
 
     def test_repeating_a_reading_does_not_outvote_the_alliance(self):
         advantage.record_reading(self.system, self.quiet, 20.0, 10.0)
@@ -1126,7 +828,7 @@ class CoverageWindowTests(TestCase):
         self.campaign = make_campaign(
             start_at=timezone.now() - timedelta(days=40)
         )
-        self.user, _ = enlist(self.campaign, "pilot", 7401)
+        self.user, _ = make_pilot("pilot", 7401)
         grant(self.user, "view_campaign")
         self.client = Client()
 
