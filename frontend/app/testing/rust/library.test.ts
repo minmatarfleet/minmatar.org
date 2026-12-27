@@ -65,6 +65,7 @@ const UNUSED_ALLOWLIST: Record<string, string> = {
     'blocks/sde/SolarSystemResults': 'the search partials emit Combobox options now; read-only and linking result lists wait for a caller (W9)',
     // Not in the W2 brief's list: no src/ file references it on this branch. Confirm with the owner before W5/W6 land.
     'blocks/InputError': 'no caller under src/ on feat/rust-library-alignment; confirm with the owner',
+    'page/PageActions': 'the shared page layouts replaced it; the last step of #4007 deletes it',
 }
 
 const COMPONENTS_DIR = 'src/components'
