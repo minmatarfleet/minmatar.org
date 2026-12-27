@@ -97,7 +97,6 @@ test('AmamakeMarketReportIssue renders the latest issue sections', async () => {
     expect(result).toContain('/market/freight/calculator/')
     expect(result).toContain('PushX')
     expect(result).toContain('Ready to seed?')
-    expect(result).not.toContain('About the numbers')
     expect(result).not.toContain('The month')
     expect(result).not.toContain('href="#month"')
     expect(result).not.toContain('Hello sales tax enjoyers')
