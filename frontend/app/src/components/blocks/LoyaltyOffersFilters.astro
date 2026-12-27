@@ -43,7 +43,7 @@ const hides = [
                 <div class="[ loyalty-offers-filters__options filter-sheet__choices ]">
                     {sides.map((side) => (
                         <RadioCheckInput type="radio" name="side" value={side.value} checked={side.checked}>
-                            <small>{side.short ? <><span class="[ loyalty-offers-filters__wide ]">{side.label}</span><span class="[ loyalty-offers-filters__short ]">{side.short}</span></> : side.label}</small>
+                            <small class="[ loyalty-offers-filters__side ]">{side.short ? <><span class="[ loyalty-offers-filters__wide ]">{side.label}</span><span class="[ loyalty-offers-filters__short ]">{side.short}</span></> : side.label}</small>
                         </RadioCheckInput>
                     ))}
                 </div>
@@ -112,6 +112,16 @@ const hides = [
         font-size: var(--step--1);
         font-weight: 600;
         color: var(--highlight);
+    }
+
+    /* As RadioCheckInput draws its own label. */
+    .loyalty-offers-filters__side {
+        color: var(--fleet-yellow);
+
+        :global(:checked) ~ & {
+            font-weight: 600;
+            color: var(--highlight);
+        }
     }
 
     .loyalty-offers-filters__short {
