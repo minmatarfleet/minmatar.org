@@ -9,6 +9,7 @@
  *   page's own access checks; the rest are named here.
  */
 import sitemap from '@json/sitemap.json'
+import { find_content_tab } from '@helpers/content_hub'
 import { t_key } from '@helpers/i18n'
 import type { PageFinderUI } from '@dtypes/layout_components'
 
@@ -86,7 +87,10 @@ const ITEM_PAGES: ItemPage[] = [
     {
         kind: 'news',
         pattern: path('/alliance/content/([^/]+)'),
-        title: ([, tag]) => decode(tag),
+        title: ([, slug], t) => {
+            const tab = find_content_tab(slug)
+            return tab ? t(`our_content.tab.${tab}`) : decode(slug)
+        },
     },
     { kind: 'guide', pattern: path('/learning/guides/[\\w-]+') },
 ]

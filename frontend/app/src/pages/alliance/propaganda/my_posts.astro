@@ -42,8 +42,9 @@ const PROPAGANDA_POSTS_LIST_PARTIAL_URL = `${translatePath('/partials/propaganda
 import Viewport from '@layouts/Viewport.astro';
 
 import PageWide from '@components/page/PageWide.astro';
+import PageFoot from '@components/page/PageFoot.astro';
 import PageHeading from '@components/page/PageHeading.astro';
-import { propaganda_tabs } from '@helpers/page_tabs';
+import { content_tabs } from '@helpers/page_tabs';
 
 import TextBox from '@components/layout/TextBox.astro';
 
@@ -81,8 +82,8 @@ const leading_text = t('propaganda.my_posts.leading_text');
         <PageHeading
             slot="header"
             title={t('propaganda.page_title')}
-            tabs={propaganda_tabs(t, translatePath)}
-            tabs_label={t('page_tabs.propaganda_label')}
+            tabs={content_tabs(t, translatePath)}
+            tabs_label={t('our_content.tabs_label')}
         >
             <span slot="count" x-text="count_text">{count_text}</span>
 
@@ -116,6 +117,9 @@ const leading_text = t('propaganda.my_posts.leading_text');
                     is_editing={true}
                 />
             }
+            <PageFoot label={t('page_foot.more')} label_hidden={true}>
+                <a href={translatePath('/alliance/propaganda/trash/')}>{t('trash')}</a>
+            </PageFoot>
         </Flexblock>
     </PageWide>
 </Viewport>

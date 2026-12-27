@@ -5,12 +5,12 @@ import {
     assets_tabs,
     blueprints_tabs,
     buyback_tabs,
+    content_tabs,
     freight_tabs,
     order_tabs,
     orders_tabs,
     posts_tabs,
     products_tabs,
-    propaganda_tabs,
     timers_tabs,
 } from '@helpers/page_tabs'
 
@@ -23,7 +23,7 @@ describe('page tab groups', () => {
             orders: orders_tabs(t, translatePath),
             timers: timers_tabs(t, translatePath),
             posts: posts_tabs(t, translatePath),
-            propaganda: propaganda_tabs(t, translatePath),
+            content: content_tabs(t, translatePath),
             blueprints: blueprints_tabs(t, translatePath),
             products: products_tabs(t, translatePath),
             buyback: buyback_tabs(t, translatePath, true),
@@ -42,7 +42,7 @@ describe('page tab groups', () => {
         expect(groups.timers.map((tab) => tab.href)).toEqual(['/en/intel/timers/active/', '/en/intel/timers/history/'])
         expect(assets_tabs(t, translatePath).map((tab) => tab.id)).toEqual(['mine'])
         expect(groups.assets.map((tab) => tab.id)).toEqual(['mine', 'corporation', 'alliance', 'settings'])
-        expect(groups.propaganda[0].href).toBe('/en/alliance/content/')
+        expect(groups.content[0].href).toBe('/en/alliance/content/')
         expect(groups.applications[1].href).toBe('/en/alliance/corporations/applications/records/')
     })
 

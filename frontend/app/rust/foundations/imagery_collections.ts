@@ -30,6 +30,7 @@ export const IMAGERY_COLLECTIONS: ImageryCollection[] = [
     { id: 'guides', title: 'Guides', description: 'Screenshots, maps and diagrams in the guides.', root: 'public', dir: 'images/guides', recursive: true, layout: 'wide' },
     { id: 'newsletter', title: 'Newsletter', description: 'Images in the monthly Fleet Dispatch issues.', root: 'public', dir: 'images/newsletter', recursive: true, layout: 'wide' },
     { id: 'campaigns', title: 'Campaigns', description: 'Campaign write-up and Reddit post images.', root: 'public', dir: 'images/campaigns', recursive: true, layout: 'wide' },
+    { id: 'content-series', title: 'Series logos', description: 'White wordmarks of our shows, papers and comics, on Our content.', root: 'public', dir: 'images/content-series', recursive: true, layout: 'grid' },
     { id: 'warzone', title: 'Warzone report', description: 'Logos and art in the monthly Warzone Report.', root: 'public', dir: 'images/warzone', recursive: true, layout: 'grid' },
     { id: 'rat-chronicle', title: 'Rat Chronicle', description: 'Art in the Rat Chronicle.', root: 'public', dir: 'images/rat-chronicle', recursive: true, layout: 'wide' },
     { id: 'bug-icons', title: 'Bug icons', description: 'The icons the bug-report easter egg uses.', root: 'public', dir: 'images/bug_icons', recursive: true, layout: 'grid' },

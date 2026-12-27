@@ -1,0 +1,88 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+/** Narrows Videos or Newspapers to one series, picked by its logo. */
+import type { ContentTab } from '@helpers/our_content'
+import { CONTENT_SERIES } from '@helpers/our_content'
+import { content_tab_path } from '@helpers/content_hub'
+
+interface Props {
+    tab:        ContentTab;
+    series:     string | null;
+}
+
+const { tab, series } = Astro.props
+---
+
+<nav class="[ series-filter ]" aria-label={t('our_content.series_label')}>
+    <a class="[ series-filter__link ]" href={translatePath(content_tab_path(tab))} aria-current={series ? undefined : 'page'}>
+        {t('our_content.all_series')}
+    </a>
+    {CONTENT_SERIES.filter((option) => option.tab === tab).map(({ id, name, logo, logo_width }) => (
+        <a class="[ series-filter__link ]" href={translatePath(content_tab_path(tab, id))} aria-current={series === id ? 'page' : undefined}>
+            <img src={logo} alt={name} width={logo_width} height="96" />
+        </a>
+    ))}
+</nav>
+
+<style lang="scss">
+    .series-filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+    }
+
+    .series-filter__link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-block-size: 2.75rem;
+        padding-inline: var(--space-s);
+        border: 1px solid var(--border-color-hover);
+        background: var(--component-background);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+        text-decoration: none;
+
+        img {
+            inline-size: auto;
+            block-size: 1.35rem;
+            opacity: 0.7;
+        }
+
+        &[aria-current] {
+            border-color: var(--highlight);
+
+            img {
+                opacity: 1;
+            }
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+    }
+
+    @media (hover: hover) {
+        .series-filter__link:hover {
+            border-color: var(--fleet-yellow);
+
+            img {
+                opacity: 1;
+            }
+        }
+    }
+
+    @media (max-width: 890px) {
+        .series-filter__link {
+            padding-inline: var(--space-xs);
+
+            img {
+                block-size: 1.15rem;
+            }
+        }
+    }
+</style>

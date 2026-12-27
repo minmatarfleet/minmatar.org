@@ -342,6 +342,8 @@ and Our story. `src/helpers/content_viewer_sources.ts` lists every viewable page
 full page, width) and how wide the viewer opens.
 
 - A `ContentViewerLink` to any viewable `href` opens it in the viewer; other hrefs stay plain links.
+- Put `data-viewer-list` on the element around a set of links to let readers go through them without closing the viewer: on
+  desktop an arrow on each side, and the arrow keys, open the previous or next link in page order. Phones have no arrows.
 - Inside the viewer, a link to another viewable page (the next chapter, an older issue) opens in the viewer, and a
   section link (`#pilots`) scrolls the viewer.
 - On phones a long body is tabs (`reports/PhoneReport.astro`) or closed rows (`data-fold`, `styles/components/_phone-fold.scss`), so

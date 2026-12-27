@@ -28979,6 +28979,10 @@ export interface components {
             host_group?: components["schemas"]["HostGroupRef"] | null;
             /** Image */
             image: string;
+            /** Image Height */
+            image_height?: number | null;
+            /** Image Width */
+            image_width?: number | null;
             /**
              * Members Only
              * @default false

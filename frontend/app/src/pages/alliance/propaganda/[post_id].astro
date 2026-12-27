@@ -8,6 +8,7 @@ const { auth_token, user } = get_request_user(Astro)
 
 import { query_string } from '@helpers/string'
 import { fetch_post_access } from '@helpers/fetching/posts'
+import { CONTENT_PATH, content_tag_path } from '@helpers/content_hub'
 import { get_group_apply_context } from '@helpers/fetching/group_apply_context'
 import { group_posts_href, host_group_ref_ui } from '@helpers/post_publishing'
 import type { PostUI } from '@dtypes/layout_components'
@@ -172,9 +173,7 @@ const page_description = post?.excerpt ?? page_title
                             class="[ w-fit! ]"
                             href={(post?.members_only && group_href)
                                 ? group_href
-                                : post?.tags[0]
-                                    ? `${translatePath('/alliance/content/')}#${post.tags[0] === 'Propaganda' ? 'Propaganda_Poster' : post.tags[0].replaceAll(' ', '_')}`
-                                    : translatePath('/alliance/content/')}
+                                : translatePath(content_tag_path(post?.tags[0]) ?? CONTENT_PATH)}
                         >
                             {t('content.back_to_content')}
                         </Button>

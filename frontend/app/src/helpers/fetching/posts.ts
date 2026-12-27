@@ -39,6 +39,7 @@ export async function fetch_posts(post_request:PostRequest, access_token?:string
             },
             // The API sends the first image in the post body as its cover.
             ...(post.image && { image: post.image }),
+            ...(post.image_width && post.image_height && { image_width: post.image_width, image_height: post.image_height }),
             ...post_host_fields(post),
         } as PostListUI
     })
@@ -72,6 +73,23 @@ export async function fetch_latest_published_posts(page_size:number):Promise<Pos
         fetch_posts({ page_num: 1, page_size: page_size, status: 'published' })
     )
     return structuredClone(posts)
+}
+
+const ALL_PUBLISHED = 'published:all'
+
+/** Every published post, as every visitor sees them, cached like fetch_latest_published_posts. */
+export async function fetch_all_published_posts():Promise<PostListUI[]> {
+    if (latest_posts_ttl_ms === null)
+        latest_posts_ttl_ms = ttl_ms_from_env('HOME_POSTS_CACHE_TTL_SECONDS', 60)
+
+    const { chunk } = await latest_posts_cache.get(ALL_PUBLISHED, latest_posts_ttl_ms, () => fetch_posts({ status: 'published' }))
+    return structuredClone(chunk)
+}
+
+/** The same posts when they are cached, or null: a page draws them at once instead of a skeleton. */
+export function cached_published_posts():PostListUI[] | null {
+    const posts = latest_posts_cache.peek(ALL_PUBLISHED)
+    return posts ? structuredClone(posts.chunk) : null
 }
 
 const tagged_posts_cache = create_memo_cache<Posts>(10)
@@ -218,29 +236,6 @@ export async function fetch_posts_grouped_by_tags(post_request:PostRequest, filt
         posts_by_tag: posts_by_tag,
         post_count: total_post_count,
     }
-}
-
-/**
- * Which of `tag_names` have at least one published post this viewer can see.
- * Asks for one post per tag. A tag that is missing or fails to load counts
- * as having none.
- */
-export async function tags_with_published_posts(posts_tags:PostTag[], tag_names:string[], access_token?:string | false | null): Promise<Set<string>> {
-    const published = new Set<string>()
-
-    await Promise.all(tag_names.map(async (tag_name) => {
-        const post_tag = posts_tags.find(post_tag => post_tag.tag === tag_name)
-        if (!post_tag) return
-
-        try {
-            const { posts } = await get_posts({ tag_id: post_tag.tag_id, status: 'published', page_size: 1, page_num: 1 }, access_token)
-            if (posts.length > 0) published.add(tag_name)
-        } catch (error) {
-            console.log(error)
-        }
-    }))
-
-    return published
 }
 
 export async function fetch_posts_by_tags(tag_id:number, filter_trash:boolean = false) {
