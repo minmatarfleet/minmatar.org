@@ -186,7 +186,6 @@ export const guides: GuideMeta[] = [
     },
     {
         slug: "faction-warfare-basics",
-        full_row: true,
         title: "Faction Warfare Basics",
         excerpt: "An overview of the basic mechanics of faction warfare in EVE Online.",
         category: "Faction Warfare Mechanics",
@@ -247,7 +246,6 @@ export const guides: GuideMeta[] = [
     },
     {
         slug: "isk-ladder",
-        full_row: true,
         title: "The ISK Ladder",
         excerpt: "Every income method for a warzone pilot on one scale: ISK per hour per pilot, from day-one plexing to T6 abyssals.",
         category: "ISK Generation",
@@ -438,6 +436,19 @@ export const guides: GuideMeta[] = [
             id: 99011978,
             entity: 'alliance',
         }],
+    },
+    {
+        slug: "subcapital-basics",
+        title: "Subcapital Basics",
+        excerpt: "Fundamentals of flying subcapital ships in Minmatar Fleet doctrines.",
+        category: "Subcapital Ships",
+        author: "Minmatar Fleet",
+        authors: [{
+            name: "Minmatar Fleet",
+            id: 99011978,
+            entity: 'alliance',
+        }],
+        comingSoon: true,
     },
     {
         slug: "new-player-fleet-guide",

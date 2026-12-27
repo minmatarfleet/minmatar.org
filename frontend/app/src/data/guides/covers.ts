@@ -46,6 +46,7 @@ const GUIDE_COVERS: Record<string, string> = {
     'record-a-fight': '/images/srp-cover.jpg',
     'selling-loyalty-points': '/images/loyalty-points-cover.webp',
     'isk-ladder': '/images/loyalty-points-cover.webp',
+    'subcapital-basics': '/images/readiness-cover.webp',
     'isk-generation': '/images/loyalty-points-cover.webp',
     'faction-warfare-isk-guide': '/images/warzone-cover.jpg',
     'abyss-isk-guide': '/images/fitting-cover-wormhole.jpg',

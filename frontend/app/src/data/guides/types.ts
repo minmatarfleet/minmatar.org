@@ -17,8 +17,6 @@ export type GuideMeta = {
     authors: Author[]
     path?: string
     hiddenFromIndex?: boolean
-    /** The overview its category starts with: its card takes the whole row on All guides. */
-    full_row?: boolean
     /**
      * Built but not linked anywhere yet: left out of the catalog, the hubs and
      * the sitemap, and marked noindex. The page still opens by direct link.
