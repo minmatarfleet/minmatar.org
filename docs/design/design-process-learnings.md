@@ -554,6 +554,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw the picture for the page it is on.** Pick the prop by what is missing (a clock for timers, a wrench for
   orders), in the same style as the original. One pose may cover one meaning, such as every search with no match.
   *Why:* the first round reused three poses on eighteen pages, and new ones that fit were asked for.
+- **Look at every picture we have before you pick one.** Put all the site's post pictures on contact sheets
+  (`/api/blog/posts?page_size=300` lists them), and choose for how well each fits and how good it looks. Try the page's own picture first,
+  read the words on a poster, and check its size. Show the picks as a set.
+  *Why:* covers were taken from the posters a page already linked. The style was liked at once, and the covers were sent back for "the best
+  possible". A poster naming the very system, and the page's own drawing, had both been missed.
+- **Fit a poster to the frame without cutting its words.** Set each crop by hand. When a crop would cut the lettering, extend the
+  poster's own border. Don't show the same picture twice on one screen.
 - **Say which place a location is.** Pick up, deliver to and refine in are three different places. Name the job in the label, and
   put the place the pilot has to go to first.
   *Why:* a form opened with "Location: Amamake", where the ore is refined, while the stock was in Amo.
