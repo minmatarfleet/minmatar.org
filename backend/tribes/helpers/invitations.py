@@ -379,9 +379,11 @@ def accept_invitation(
 
     now = timezone.now()
     with transaction.atomic():
-        membership = TribeGroupMembership.objects.filter(
-            user=user, tribe_group=tribe_group
-        ).first()
+        membership = (
+            TribeGroupMembership.objects.select_for_update()
+            .filter(user=user, tribe_group=tribe_group)
+            .first()
+        )
         if (
             membership
             and membership.status == TribeGroupMembership.STATUS_ACTIVE

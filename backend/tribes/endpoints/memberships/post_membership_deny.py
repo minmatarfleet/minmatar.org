@@ -1,5 +1,6 @@
 """POST "/{tribe_id}/groups/{group_id}/memberships/{membership_id}/deny"."""
 
+from django.db import transaction
 from ninja import Router
 
 from authentication import AuthBearer
@@ -11,7 +12,11 @@ from tribes.endpoints.memberships.schemas import (
 )
 from tribes.endpoints.memberships.serializers import serialize_membership
 from tribes.helpers import user_can_manage_group
-from tribes.helpers.membership_decisions import decline_fields, notify_declined
+from tribes.helpers.membership_decisions import (
+    decline_fields,
+    locked_membership,
+    notify_declined,
+)
 from tribes.models import TribeGroup, TribeGroupMembership
 
 PATH = "/{tribe_id}/groups/{group_id}/memberships/{membership_id}/deny"
@@ -30,6 +35,39 @@ ROUTE_SPEC = {
 router = Router(tags=["Tribes - Memberships"])
 
 
+def _deny(request, tg, membership_id: int):
+    """``(membership, None)`` once declined, else ``(None, error response)``.
+    Call inside atomic(): the row stays locked until the decline is saved."""
+    membership = locked_membership(tg, membership_id)
+    if not membership:
+        return None, (404, {"detail": "Membership not found."})
+    if membership.status != TribeGroupMembership.STATUS_PENDING:
+        return None, (
+            400,
+            {
+                "detail": f"Cannot deny a membership with status '{membership.status}'."
+            },
+        )
+
+    payload, error = optional_body(request, DenyMembershipRequest)
+    if error:
+        return None, (400, {"detail": error})
+    error = decline_fields(
+        membership,
+        reason=payload.reason,
+        message=payload.message,
+        cooldown_days=payload.cooldown_days,
+    )
+    if error:
+        return None, (400, {"detail": error})
+
+    membership.status = TribeGroupMembership.STATUS_INACTIVE
+    membership.history_inactive_reason = "denied"
+    membership.history_changed_by = request.user
+    membership.save()
+    return membership, None
+
+
 def post_membership_deny(
     request,
     tribe_id: int,
@@ -44,32 +82,10 @@ def post_membership_deny(
             "detail": "You do not have permission to deny memberships here."
         }
 
-    membership = TribeGroupMembership.objects.filter(
-        pk=membership_id, tribe_group=tg
-    ).first()
-    if not membership:
-        return 404, {"detail": "Membership not found."}
-    if membership.status != TribeGroupMembership.STATUS_PENDING:
-        return 400, {
-            "detail": f"Cannot deny a membership with status '{membership.status}'."
-        }
-
-    payload, error = optional_body(request, DenyMembershipRequest)
+    with transaction.atomic():
+        membership, error = _deny(request, tg, membership_id)
     if error:
-        return 400, {"detail": error}
-    error = decline_fields(
-        membership,
-        reason=payload.reason,
-        message=payload.message,
-        cooldown_days=payload.cooldown_days,
-    )
-    if error:
-        return 400, {"detail": error}
-
-    membership.status = TribeGroupMembership.STATUS_INACTIVE
-    membership.history_inactive_reason = "denied"
-    membership.history_changed_by = request.user
-    membership.save()
+        return error
     notify_declined(membership, request.user)
 
     membership = (
