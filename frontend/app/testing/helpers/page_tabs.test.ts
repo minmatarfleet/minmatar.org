@@ -12,6 +12,7 @@ import {
     posts_tabs,
     products_tabs,
     timers_tabs,
+    tribes_tabs,
 } from '@helpers/page_tabs'
 
 const t = (key: string) => `t:${key}`
@@ -53,6 +54,12 @@ describe('page tab groups', () => {
     it('buyback settings is a gear at the end, for buyback managers only', () => {
         expect(buyback_tabs(t, translatePath, false).map((tab) => tab.id)).toEqual(['sell', 'buy', 'history'])
         expect(buyback_tabs(t, translatePath, true).at(-1)).toMatchObject({ id: 'settings', icon: 'cog' })
+    })
+
+    it('tribes are a tab each after All, and the gear is for whoever sets tribes up', () => {
+        const tribes = [{ slug: 'capitals', name: 'Capitals' }]
+        expect(tribes_tabs(t, translatePath, tribes, false).map((tab) => tab.href)).toEqual(['/en/alliance/tribes/', '/en/alliance/tribes/?tribe=capitals'])
+        expect(tribes_tabs(t, translatePath, tribes, true).at(-1)).toMatchObject({ href: '/en/alliance/tribes/admin/', icon: 'cog' })
     })
 
     it('an order has three tabs, and a gear for its managers', () => {

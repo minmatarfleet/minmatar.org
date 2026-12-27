@@ -22,8 +22,7 @@ import { get_corporation_logo } from '@helpers/eve_image'
 import { semantic_list } from '@helpers/array'
 
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import Button from '@components/blocks/Button.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import ButtonAddPrimary from '@components/blocks/ButtonAddPrimary.astro'
@@ -141,91 +140,83 @@ const title = t('corporations.about.apply_to').replace('~NAME', name)
     meta_description={t('corporations.application.meta_description').replace('~NAME', name)}
     components={{ alert_dialog: true, confirm_dialog: true, modal: true }}
 >
-<PageLanding wide={true} lang={lang} fullscreen={true}>
-    <div class="[ application-page ]">
-        <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-        <div class="[ application ]" x-data={step_state} x-on:hashchange.window="follow_hash()" x-on:astro:page-load.document="follow_hash()">
-            <header class="[ head ]">
-                <img src={get_corporation_logo(corporation_id, 128)} alt="" width="64" height="64" />
-                <h1>{title}</h1>
-                <a class="[ close ]" href={page_path} aria-label={t('close')}>
-                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.6" /></svg>
-                </a>
-            </header>
+<PageLayout layout="form" title={title} breadcrumbs={breadcrumbs}>
+    <img slot="media" class="[ corporation-logo ]" src={get_corporation_logo(corporation_id, 128)} alt="" width="56" height="56" />
+    <Button slot="secondary" size="sm" href={page_path}>{t('close')}</Button>
 
-            <ol class="[ steps ]" role="list">
-                {steps.map((label, index) =>
-                    <li
-                        class="[ step ]"
-                        data-state={index === 0 ? 'now' : 'todo'}
-                        x-bind:data-state={`step === ${index + 1} ? 'now' : step > ${index + 1} ? 'done' : 'todo'`}
-                        x-bind:aria-current={`step === ${index + 1} ? 'step' : null`}
-                    >
-                        {index === 0
-                            ? <StylessButton type="button" x-on:click="go(1)" x-bind:disabled="step === 1">{`${index + 1}. ${label}`}</StylessButton>
-                            : <span>{`${index + 1}. ${label}`}</span>
-                        }
-                    </li>
-                )}
-            </ol>
+    <div class="[ application ]" x-data={step_state} x-on:hashchange.window="follow_hash()" x-on:astro:page-load.document="follow_hash()">
+        <ol class="[ steps ]" role="list">
+            {steps.map((label, index) =>
+                <li
+                    class="[ step ]"
+                    data-state={index === 0 ? 'now' : 'todo'}
+                    x-bind:data-state={`step === ${index + 1} ? 'now' : step > ${index + 1} ? 'done' : 'todo'`}
+                    x-bind:aria-current={`step === ${index + 1} ? 'step' : null`}
+                >
+                    {index === 0
+                        ? <StylessButton type="button" x-on:click="go(1)" x-bind:disabled="step === 1">{`${index + 1}. ${label}`}</StylessButton>
+                        : <span>{`${index + 1}. ${label}`}</span>
+                    }
+                </li>
+            )}
+        </ol>
 
-            <section class="[ panel ]" aria-labelledby="application-requirements" x-show="step === 1">
-                <h2 id="application-requirements" tabindex="-1" x-ref="step_1">{heading()}</h2>
-                {checks.length > 0 && <CorporationRequirementChecks checks={checks} />}
-                {topics.length > 0 &&
-                    <div class="[ topics ]">
-                        <h3>{t('corporations.requirements.group_interview')}</h3>
-                        <p>{semantic_list(lang, topics)}</p>
-                    </div>
-                }
-
-                <div class="[ actions ]">
-                    {needs_main && <ButtonAddPrimary dialog_title={title} redirect={return_path}>{t('corporations.application.add_main')}</ButtonAddPrimary>}
-                    {next_step && <Button variant="primary" {...next_step.attributes}>{next_step.label}</Button>}
-                    {can_answer && state === 'blocked' && <Button type="button" x-on:click="go(2)">{t('corporations.requirements.apply_anyway')}</Button>}
+        <section class="[ panel ]" aria-labelledby="application-requirements" x-show="step === 1">
+            <h2 id="application-requirements" tabindex="-1" x-ref="step_1">{heading()}</h2>
+            {checks.length > 0 && <CorporationRequirementChecks checks={checks} />}
+            {topics.length > 0 &&
+                <div class="[ topics ]">
+                    <h3>{t('corporations.requirements.group_interview')}</h3>
+                    <p>{semantic_list(lang, topics)}</p>
                 </div>
-                {can_answer && state === 'blocked' && <p class="[ note ]">{t('corporations.application.anyway_note')}</p>}
-            </section>
-
-            {form_state &&
-                <section class="[ panel ]" aria-labelledby="application-about-you" x-show="step === 2" x-cloak>
-                    <h2 id="application-about-you" class="[ visually-hidden ]" tabindex="-1" x-ref="step_2">{steps[1]}</h2>
-                    <form
-                        class="[ form ]"
-                        novalidate
-                        hx-post={send_url}
-                        hx-trigger="send-application"
-                        hx-target="find .application-error"
-                        hx-swap="innerHTML"
-                        x-data={form_state}
-                        x-on:submit.prevent="send($el)"
-                        x-on:htmx:before-on-load={`if ($event.detail.xhr.getResponseHeader('${APPLICATION_SENT_HEADER}')) sent()`}
-                        x-on:htmx:after-request.self="answered($event)"
-                    >
-                        <CorporationApplicationForm
-                            corporation_name={name}
-                            academy={academy}
-                            other_corporations={other_corporations.map((other) => other.corporation_name)}
-                        />
-                        {state === 'blocked' && <input type="hidden" name="override_requirements" value="1" />}
-                        {via && <input type="hidden" name="via" value={via} />}
-                    </form>
-                </section>
             }
-        </div>
+
+            <div class="[ actions ]">
+                {needs_main && <ButtonAddPrimary dialog_title={title} redirect={return_path}>{t('corporations.application.add_main')}</ButtonAddPrimary>}
+                {next_step && <Button variant="primary" {...next_step.attributes}>{next_step.label}</Button>}
+                {can_answer && state === 'blocked' && <Button type="button" x-on:click="go(2)">{t('corporations.requirements.apply_anyway')}</Button>}
+            </div>
+            {can_answer && state === 'blocked' && <p class="[ note ]">{t('corporations.application.anyway_note')}</p>}
+        </section>
+
+        {form_state &&
+            <section class="[ panel ]" aria-labelledby="application-about-you" x-show="step === 2" x-cloak>
+                <h2 id="application-about-you" class="[ visually-hidden ]" tabindex="-1" x-ref="step_2">{steps[1]}</h2>
+                <form
+                    class="[ form ]"
+                    novalidate
+                    hx-post={send_url}
+                    hx-trigger="send-application"
+                    hx-target="find .application-error"
+                    hx-swap="innerHTML"
+                    x-data={form_state}
+                    x-on:submit.prevent="send($el)"
+                    x-on:htmx:before-on-load={`if ($event.detail.xhr.getResponseHeader('${APPLICATION_SENT_HEADER}')) sent()`}
+                    x-on:htmx:after-request.self="answered($event)"
+                >
+                    <CorporationApplicationForm
+                        corporation_name={name}
+                        academy={academy}
+                        other_corporations={other_corporations.map((other) => other.corporation_name)}
+                    />
+                    {state === 'blocked' && <input type="hidden" name="override_requirements" value="1" />}
+                    {via && <input type="hidden" name="via" value={via} />}
+                </form>
+            </section>
+        }
     </div>
-</PageLanding>
+</PageLayout>
 </Viewport>
 
 <style lang="scss">
-    .application-page {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-m);
-        width: 100%;
-        max-width: 72rem;
-        margin-inline: auto;
-        padding-block: 0 var(--space-2xl);
+    .corporation-logo {
+        inline-size: 3.5rem;
+        block-size: 3.5rem;
+
+        @media (max-width: 48rem) {
+            inline-size: 2.5rem;
+            block-size: 2.5rem;
+        }
     }
 
     .application {
@@ -233,46 +224,6 @@ const title = t('corporations.about.apply_to').replace('~NAME', name)
         flex-direction: column;
         gap: var(--space-m);
         width: 100%;
-        max-width: 50rem;
-        margin-inline: auto;
-    }
-
-    .head {
-        display: flex;
-        align-items: center;
-        gap: var(--space-s);
-
-        img {
-            flex: none;
-            width: var(--space-xl);
-            height: var(--space-xl);
-        }
-
-        h1 {
-            flex: 1;
-            min-width: 0;
-            margin: 0;
-            font-size: var(--step-3);
-            line-height: 1.05;
-        }
-    }
-
-    .close {
-        flex: none;
-        display: grid;
-        place-items: center;
-        width: 2.75rem;
-        height: 2.75rem;
-        margin-inline-end: calc(-1 * var(--space-2xs));
-        color: var(--highlight);
-
-        svg {
-            width: var(--space-xs);
-        }
-
-        &:focus-visible {
-            outline: 2px solid var(--fleet-yellow);
-        }
     }
 
     .steps {
@@ -364,27 +315,7 @@ const title = t('corporations.about.apply_to').replace('~NAME', name)
         gap: var(--space-l);
     }
 
-    @media (max-width: 890px) {
-        // Room for the bar with the logo and menu at the top.
-        .application-page {
-            padding-block-start: var(--space-xl);
-        }
-    }
-
     @media (max-width: 48rem) {
-        .head {
-            gap: var(--space-2xs);
-
-            img {
-                width: var(--space-l);
-                height: var(--space-l);
-            }
-
-            h1 {
-                font-size: var(--step-2);
-            }
-        }
-
         .actions {
             flex-direction: column;
             align-items: stretch;

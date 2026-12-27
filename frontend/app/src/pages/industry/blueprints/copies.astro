@@ -37,8 +37,7 @@ const BLUEPRINTS_PARTIAL_URL = translatePath('/partials/blueprints_component?is_
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageWide from '@components/page/PageWide.astro';
-import PageHeading from '@components/page/PageHeading.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 import { blueprints_tabs } from '@helpers/page_tabs';
 
 import FlexInline from '@components/compositions/FlexInline.astro';
@@ -60,14 +59,17 @@ const page_title = t('industry.blueprint.copies.page_title');
     title={page_title}
     meta_description={t('industry.blueprint.copies.meta_description')}
 >
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={page_title}
+        tabs={blueprints_tabs(t, translatePath)}
+        tabs_label={t('page_tabs.blueprints_label')}
         cover={{
             image: "/images/blueprint-copies-cover.jpg",
             image_990: "/images/blueprint-copies-cover.jpg",
             overlay: true,
             scrollable: true,
         }}
-        sticky={true}
         x-data={`{
             blueprints: ${JSON.stringify(blueprints)},
             blueprints_sorted: [],
@@ -103,57 +105,51 @@ const page_title = t('industry.blueprint.copies.page_title');
         }`}
         x-init={blueprint_query ? 'filter()' : undefined}
     >
-        <PageHeading
-            slot="header"
-            title={page_title}
-            tabs={blueprints_tabs(t, translatePath)}
-            tabs_label={t('page_tabs.blueprints_label')}
+        <Form
+            slot="toolbar"
+            hx-get={BLUEPRINTS_PARTIAL_URL}
+            hx-trigger="submit"
+            hx-target="#blueprint-table"
+            hx-indicator=".loader"
+            block_submit={true}
         >
-            <Form
-                slot="toolbar"
-                hx-get={BLUEPRINTS_PARTIAL_URL}
-                hx-trigger="submit"
-                hx-target="#blueprint-table"
-                hx-indicator=".loader"
-                block_submit={true}
-            >
-                <FlexInline gap="var(--space-2xs)" class="[ blueprint-search ][ flex-nowrap! ]">
-                    <Input
-                        type="text"
-                        placeholder={t('find_blueprint_copies_placeholder')}
-                        aria-label={t('find_blueprint_copies_placeholder')}
-                        name="blueprint_query"
-                        x-model="blueprint_query"
-                        x-init="$el.focus()"
-                        size="sm"
-                        width='320px'
-                    >
-                        <MagnifierIcon slot="icon" />
-                    </Input>
-                    <Button
-                        type="submit"
-                        size="sm"
-                        off_disable={true}
-                        x-bind:disabled="blueprint_query.trim().length < 2"
-                        disabled
-                    >
-                        {t('search')}
-                    </Button>
-                </FlexInline>
-            </Form>
+            <FlexInline gap="var(--space-2xs)" class="[ blueprint-search ][ flex-nowrap! ]">
+                <Input
+                    type="text"
+                    placeholder={t('find_blueprint_copies_placeholder')}
+                    aria-label={t('find_blueprint_copies_placeholder')}
+                    name="blueprint_query"
+                    x-model="blueprint_query"
+                    x-init="$el.focus()"
+                    size="sm"
+                    width='320px'
+                >
+                    <MagnifierIcon slot="icon" />
+                </Input>
+                <Button
+                    type="submit"
+                    size="sm"
+                    off_disable={true}
+                    x-bind:disabled="blueprint_query.trim().length < 2"
+                    disabled
+                >
+                    {t('search')}
+                </Button>
+            </FlexInline>
+        </Form>
 
-            <Select
-                slot="toolbar"
-                size="sm"
-                aria-label={t('sort_by')}
-                x-model="sorting"
-                x-on:change="filter()"
-            >
-                <option value="best_efficiency" selected>{t('sort_by')} {t('best_efficiency')}</option>
-                <option value="material_efficiency">{t('sort_by')} {t('material_efficiency')}</option>
-                <option value="time_efficiency">{t('sort_by')} {t('time_efficiency')}</option>
-            </Select>
-        </PageHeading>
+        <Select
+            slot="toolbar"
+            size="sm"
+            aria-label={t('sort_by')}
+            x-model="sorting"
+            x-on:change="filter()"
+        >
+            <option value="best_efficiency" selected>{t('sort_by')} {t('best_efficiency')}</option>
+            <option value="material_efficiency">{t('sort_by')} {t('material_efficiency')}</option>
+            <option value="time_efficiency">{t('sort_by')} {t('time_efficiency')}</option>
+        </Select>
+
         
         <BlockList>
             <FlexInline justification='space-between' class="[ items-start! ]">
@@ -224,7 +220,7 @@ const page_title = t('industry.blueprint.copies.page_title');
                 }
             </BlueprintTableAlpine>
         </BlockList>
-    </PageWide>
+    </PageLayout>
 
     <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="0" height="0">
         <defs>

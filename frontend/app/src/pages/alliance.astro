@@ -6,13 +6,7 @@ import { alliance_cards } from '@helpers/landing_cards'
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageLanding from '@components/page/PageLanding.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-
-import TextBox from '@components/layout/TextBox.astro';
-
-import Flexblock from '@components/compositions/Flexblock.astro';
-
+import PageLayout from '@components/page/PageLayout.astro';
 import LandingCards from '@components/blocks/LandingCards.astro';
 
 const page_title = t('alliance.page_title');
@@ -25,7 +19,9 @@ const page_title = t('alliance.page_title');
         modal: true,
     }}
 >
-    <PageLanding
+    <PageLayout
+        layout="menu"
+        title={page_title}
         cover={{
             image: "/images/corporations-cover.webp",
             image_990: "/images/corporations-cover-990.jpg",
@@ -33,35 +29,7 @@ const page_title = t('alliance.page_title');
             scrollable: true,
             align: 'right',
         }}
-        wide={true}
     >
-        <Flexblock gap='var(--space-l)'>
-            <TextBox>
-                <PageTitle is_landing={true}>{page_title}</PageTitle>
-            </TextBox>
-
-            <LandingCards cards={alliance_cards(t, translatePath)} />
-        </Flexblock>
-    </PageLanding>
+        <LandingCards cards={alliance_cards(t, translatePath)} />
+    </PageLayout>
 </Viewport>
-
-<style lang="scss">
-    .cover-credits {
-        position: fixed;
-        bottom: var(--space-s);
-        right: var(--space-s);
-
-        span {
-            color: var(--highlight);
-            cursor: pointer;
-        }
-    }
-
-    h2 {
-        font-size: var(--step-3);
-    }
-
-    h3 {
-        font-size: var(--step-1);
-    }
-</style>

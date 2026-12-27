@@ -24,8 +24,7 @@ try {
 }
 
 import Viewport from '@layouts/Viewport.astro'
-import PageDefault from '@components/page/PageDefault.astro'
-import PageHeading from '@components/page/PageHeading.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import QuizLinkMake from '@components/blocks/quiz_links/QuizLinkMake.astro'
 import QuizLinks from '@components/blocks/quiz_links/QuizLinks.astro'
@@ -34,7 +33,11 @@ const PARTIAL = translatePath('/partials/quiz_links_component/')
 ---
 
 <Viewport title={t('corporations.applications.links.page_title')}>
-    <PageDefault
+    <PageLayout
+        layout="list"
+        title={t('applications')}
+        tabs={applications_tabs(t, translatePath)}
+        tabs_label={t('page_tabs.applications_label')}
         cover={{
             image: '/images/alliance-cover.jpg',
             image_990: '/images/alliance-cover.jpg',
@@ -42,16 +45,8 @@ const PARTIAL = translatePath('/partials/quiz_links_component/')
             scrollable: true,
             overlay: true,
         }}
-        sticky={true}
     >
-        <PageHeading
-            slot="header"
-            title={t('corporations.applications.page_title')}
-            tabs={applications_tabs(t, translatePath)}
-            tabs_label={t('page_tabs.applications_label')}
-        >
-            <QuizLinkMake slot="primary" />
-        </PageHeading>
+        <QuizLinkMake slot="primary" />
 
         <div id="quiz-links" hx-get={PARTIAL} hx-trigger={`${LINKS_CHANGED} from:body`} hx-swap="innerHTML">
             {fetching_error
@@ -59,5 +54,5 @@ const PARTIAL = translatePath('/partials/quiz_links_component/')
                 : <QuizLinks links={links} />
             }
         </div>
-    </PageDefault>
+    </PageLayout>
 </Viewport>

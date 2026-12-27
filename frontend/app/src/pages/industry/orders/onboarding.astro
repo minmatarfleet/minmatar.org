@@ -54,17 +54,14 @@ import * as orders_overview_md from '@markdown/orders-overview.md';
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageLanding from '@components/page/PageLanding.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageLayout from '@components/page/PageLayout.astro';
+import PageFormButton from '@components/page/PageFormButton.astro';
 
 import TextBox from '@components/layout/TextBox.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import BlockList from '@components/compositions/BlockList.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
-import Wrapper from '@components/compositions/Wrapper.astro';
 
-import Button from '@components/blocks/Button.astro';
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import Markdown from '@components/blocks/Markdown.astro'
 import ShowAlert from '@components/blocks/ShowAlert.astro'
@@ -87,14 +84,15 @@ const acknowledgments = [
         modal: true,
     }}
 >
-    <PageLanding
+    <PageLayout
+        layout="form"
+        title={page_title}
         cover={{
             image: "/images/industry-cover.jpg",
             image_990: "/images/industry-cover.jpg",
             overlay: true,
             scrollable: true,
         }}
-        wide={true}
     >
         {submit_error && <ShowAlert alert={{ title: t('industry.orders.onboarding.title'), content: submit_error }} />}
 
@@ -105,13 +103,7 @@ const acknowledgments = [
                 onboarding_ack: []
             }`}
         >
-            <BlockList gap='var(--space-2xl)' class="[ pb-[90px] ]">
-                <FlexInline class="[ !items-start ]" justification='space-between'>
-                    <TextBox>
-                        <PageTitle is_landing={true}>{page_title}</PageTitle>
-                    </TextBox>
-                </FlexInline>
-
+            <BlockList gap='var(--space-xl)'>
                 <TextBox>
                     <p class="[ excerpt ]">{t('industry.orders.onboarding.required_message')}</p>
                 </TextBox>
@@ -152,46 +144,9 @@ const acknowledgments = [
                         </Flexblock>
                     </TextBox>
                 </div>
+
+                <PageFormButton label={t('industry.orders.onboarding.submit_button')} title={page_title} off_disable={true} disabled_when="onboarding_ack.length < 3" />
             </BlockList>
-
-            <div
-                class="[ bottom-bar ][ card component light-transparency animate-slide-in-bottom ]"
-            >
-                <Wrapper
-                    neocom={true}
-                    max_width='var(--max-content-width)'
-                    centered={true}
-                    padding_block='var(--space-2xs)'
-                >
-                    <FlexInline>
-                        <div
-                            class="[ accept-terms-tooltip ]"
-                            x-bind:data-tippy-content={`onboarding_ack.length < 3 ? ${JSON.stringify(t('accept_terms_tooltip'))} : ''`}
-                        >
-                            <Button
-                                variant="primary"
-                                type="submit"
-                                off_disable={true}
-                                x-bind:disabled="onboarding_ack.length < 3"
-                                disabled
-                            >
-                                {t('industry.orders.onboarding.submit_button')}
-                            </Button>
-                        </div>
-                    </FlexInline>
-                </Wrapper>
-            </div>
         </form>
-    </PageLanding>
+    </PageLayout>
 </Viewport>
-
-<style lang="scss">
-    .bottom-bar {
-        position: fixed;
-        left: 0;
-        // Sit above the Deployment Update, whose dock publishes its top edge.
-        bottom: var(--bottom-bar-height, 0px);
-        width: 100%;
-        z-index: var(--sticky-z-index);
-    }
-</style>

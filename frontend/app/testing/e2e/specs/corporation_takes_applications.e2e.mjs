@@ -24,7 +24,7 @@ for (const width of ['desktop', 'phone']) {
         await set_open(page, false)
         try {
             await page.goto(new URL(PAGE, page.url()).href)
-            await page.locator('.corporation-hero', { hasText: 'Not taking applications' }).waitFor()
+            await page.locator('.corporation-facts', { hasText: 'Not taking applications' }).waitFor()
             assert.equal(await page.locator('main a[href*="/apply/"]').count(), 0, 'a closed corporation still offers to apply')
         } finally {
             await page.goto(new URL(`${PAGE}#settings`, page.url()).href)
@@ -32,6 +32,6 @@ for (const width of ['desktop', 'phone']) {
             await set_open(page, true)
         }
         await page.goto(new URL(PAGE, page.url()).href)
-        assert.equal(await page.locator('.corporation-hero', { hasText: 'Not taking applications' }).count(), 0)
+        assert.equal(await page.locator('.corporation-facts', { hasText: 'Not taking applications' }).count(), 0)
     })
 }

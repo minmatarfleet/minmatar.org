@@ -116,6 +116,15 @@ export function products_tabs(
     ]
 }
 
+/** One product. Only one with a blueprint has a Build tab. */
+export function product_tabs(t: Translate, translatePath: TranslatePath, product_id: number): PageHeadingTab[] {
+    const path = `/industry/products/${product_id}`
+    return [
+        { id: 'overview', label: t('industry.product.view_overview'), href: translatePath(`${path}/`) },
+        { id: 'build', label: t('industry.product.view_build'), href: translatePath(`${path}/build/`) },
+    ]
+}
+
 export function applications_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
         { id: 'active', label: t('page_tabs.active'), href: translatePath('/alliance/corporations/applications/') },
@@ -216,5 +225,42 @@ export function market_seeding_tabs(t: Translate, translatePath: TranslatePath):
         { id: 'items', label: t('seeding.tab.items'), href: translatePath('/market/ops/') },
         { id: 'fits', label: t('seeding.tab.fits'), href: translatePath('/market/ops/contracts/') },
         { id: 'report', label: t('seeding.tab.report'), href: translatePath('/market/ops/report/') },
+    ]
+}
+
+/** The alliance's member lists. Unregistered pilots are the ones to act on, so their count stands out. */
+export function alliance_members_tabs(
+    t: Translate,
+    translatePath: TranslatePath,
+    counts: { members: number; unregistered: number; mains: number },
+): PageHeadingTab[] {
+    return [
+        { id: 'members', label: t('members'), href: translatePath('/alliance/corporations/members/'), meta: String(counts.members) },
+        {
+            id: 'unregistered',
+            label: t('unregistered'),
+            href: translatePath('/alliance/corporations/members/unregistered/'),
+            meta: String(counts.unregistered),
+            ...(counts.unregistered > 0 ? { flag: 'attention' as const } : {}),
+        },
+        { id: 'mains', label: t('mains'), href: translatePath('/alliance/corporations/members/mains/'), meta: String(counts.mains) },
+    ]
+}
+
+/** All tribe groups, then one tab per tribe. The gear is the tribes admin page, for `tribes.configure` only. */
+export function tribes_tabs(
+    t: Translate,
+    translatePath: TranslatePath,
+    tribes: { slug: string; name: string }[],
+    can_configure: boolean,
+): PageHeadingTab[] {
+    return [
+        { id: 'all', label: t('content.filter.all'), href: translatePath('/alliance/tribes/') },
+        ...tribes.map(({ slug, name }) => ({
+            id: slug,
+            label: name,
+            href: translatePath(`/alliance/tribes/?tribe=${encodeURIComponent(slug)}`),
+        })),
+        ...(can_configure ? [{ id: 'admin', label: t('tribes.admin.link'), href: translatePath('/alliance/tribes/admin/'), icon: 'cog' as const }] : []),
     ]
 }

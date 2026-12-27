@@ -2,14 +2,8 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import {
-    get_market_health,
-    get_market_character_statistics,
-} from '@helpers/api.minmatar.org/market'
-import type {
-    MarketHealth,
-    MarketOperatorStatistics,
-} from '@dtypes/api.minmatar.org'
+import { get_market_health } from '@helpers/api.minmatar.org/market'
+import type { MarketHealth } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import { get_market_locations } from '@helpers/api.minmatar.org/locations'
 import { get_request_user } from '@helpers/request_user'
@@ -20,7 +14,6 @@ let locations: Awaited<ReturnType<typeof get_market_locations>> = []
 let active_location_id: number | undefined
 let active_location: Location | undefined
 let health: MarketHealth | null = null
-let market_operators: MarketOperatorStatistics[] = []
 let fetching_error: Error | false = false
 
 
@@ -32,16 +25,7 @@ try {
         active_location_id = locations[0]?.location_id
     }
 
-    const [health_result, operators_result] = await Promise.all([
-        get_market_health(active_location_id, { days: HISTORY_DAYS }),
-        get_market_character_statistics().catch((error) => {
-            console.log(error)
-            return [] as MarketOperatorStatistics[]
-        }),
-    ])
-
-    health = health_result
-    market_operators = operators_result
+    health = await get_market_health(active_location_id, { days: HISTORY_DAYS })
 } catch (error) {
     fetching_error = error as Error
 }
@@ -57,8 +41,6 @@ const partial_url = translatePath(
 import PageCover from "@components/page/partials/PageCover.astro";
 
 import MarketHealthContent from '@components/blocks/MarketHealthContent.astro'
-import RankingReel from '@components/blocks/RankingReel.astro'
-import { market_operators_reel } from '@helpers/ranking_reels'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import DebugTag from '@components/blocks/DebugTag.astro'
 
@@ -92,16 +74,11 @@ import {
         />
 
         {health ?
-            <div class={market_operators.length > 0 ? 'compensate-bottom-bar': undefined}>
-                <MarketHealthContent
-                    health={health}
-                    history={health.chart}
-                    location_id={active_location_id}
-                />
-                {market_operators.length > 0 &&
-                    <RankingReel {...market_operators_reel(market_operators, t, translatePath)} />
-                }
-            </div> :
+            <MarketHealthContent
+                health={health}
+                history={health.chart}
+                location_id={active_location_id}
+            /> :
             <DebugTag>{t('no_market_health_unexpected_error')}</DebugTag>
         }
     </>

@@ -33,7 +33,6 @@ const UNLISTED_PAGES: Record<string, string> = {
     '/learning/mentors/':           'mentors.page_title',
     '/learning/skillplans/':        'learning.skillplans_page_title',
     '/learning/fleet-roles/':       'learning.tabs.roles',
-    '/market/freight/':             'freight.title',
     '/industry/loyalty/':           'industry.loyalty.page_title',
     '/industry/loyalty/buy/':       'industry.loyalty.page_title',
     '/industry/loyalty/offers/':    'industry.loyalty.offers.page_title',

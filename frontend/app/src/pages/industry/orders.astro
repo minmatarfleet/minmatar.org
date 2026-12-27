@@ -22,7 +22,6 @@ import { can, get_gates } from '@helpers/gates'
 const {
     orders_locations,
     fetching_error,
-    manufacturers,
 } = await load_industry_orders_page(auth_token, t('industry.orders.no_location'))
 
 const can_manage_orders = user ? can(await get_gates(Astro), 'industry.order.manage') : false
@@ -36,8 +35,7 @@ if (orders_locations.length > 0) {
 
 const active_orders_locations = orders_locations.find(location => location.location_name === active_location_name)
 const orders_count = active_orders_locations?.orders.length ?? 0
-// The count is for the selected location, so name it: the reel beside it
-// shows every location's own count.
+// The count is for the selected location, so name it.
 const orders_plural_text = t('showing_orders_plural').replace(active_location_name ? '{location}' : ' at {location}', active_location_name)
 const orders_singular_text = t('showing_orders_singular').replace(active_location_name ? '{location}' : ' at {location}', active_location_name)
 const orders_count_text = (orders_count != 1 ? orders_plural_text : orders_singular_text).replace('{count}', String(orders_count))
@@ -59,8 +57,7 @@ import {
 
 import Viewport from '@layouts/Viewport.astro';
 
-import PageWide from '@components/page/PageWide.astro';
-import PageHeading from '@components/page/PageHeading.astro';
+import PageLayout from '@components/page/PageLayout.astro';
 import { orders_tabs } from '@helpers/page_tabs';
 
 import BlockList from '@components/compositions/BlockList.astro'
@@ -70,16 +67,12 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import OrdersTable from '@components/blocks/OrdersTable.astro'
 import Button from '@components/blocks/Button.astro'
 import ButtonOrdersLearnMore from '@components/blocks/ButtonOrdersLearnMore.astro'
-import TextBox from '@components/layout/TextBox.astro'
-import RankingReel from '@components/blocks/RankingReel.astro'
-import { industry_manufacturers_reel } from '@helpers/ranking_reels'
 
 import { sneak_picture } from '@helpers/sneak'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 
 const page_title = t('industry.orders.page_title');
-const leading_text = t('industry.orders.leading_text');
 const breadcrumbs = [
     { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
     { page_title: page_title, accumulated_path: Astro.url.pathname },
@@ -94,7 +87,11 @@ const breadcrumbs = [
         modal: true,
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={page_title}
+        tabs={orders_tabs(t, translatePath)}
+        tabs_label={t('page_tabs.orders_label')}
         cover={{
 			video: get_location_video_cover(active_location_name) ?? undefined,
 			video_thumb: get_location_video_cover_thumb(active_location_name) ?? undefined,
@@ -105,7 +102,6 @@ const breadcrumbs = [
             overlay: true,
             align: get_location_video_cover(active_location_name) ? 'right' : 'left',
         }}
-        sticky={true}
         breadcrumbs={breadcrumbs}
         x-data={`{
             orders_count: ${orders_count},
@@ -131,57 +127,35 @@ const breadcrumbs = [
             },
         }`}
     >
-        <PageHeading
-            slot="header"
-            title={page_title}
-            tabs={orders_tabs(t, translatePath)}
-            tabs_label={t('page_tabs.orders_label')}
-        >
-            <span slot="count" x-show="orders_count > 0" style={orders_count === 0 ? 'display: none' : undefined} x-text="(orders_count != 1 ? orders_plural : orders_singular).replace('{count}', String(orders_count))">{orders_count_text}</span>
-            <ButtonOrdersLearnMore slot="help" help={true} />
+        <span slot="count" x-show="orders_count > 0" style={orders_count === 0 ? 'display: none' : undefined} x-text="(orders_count != 1 ? orders_plural : orders_singular).replace('{count}', String(orders_count))">{orders_count_text}</span>
+        <ButtonOrdersLearnMore slot="help" help={true} />
 
-            {can_manage_orders &&
-                <Button
-                    href={translatePath('/industry/orders/manage/')}
-                    size='sm'
-                >
-                    {t('industry.manage.page_title')}
-                </Button>
-            }
+        {can_submit_order &&
+            <Button
+                slot="primary"
+                variant="primary"
+                href={translatePath('/industry/orders/create/')}
+                size='sm'
+            >
+                {t('industry.orders.create.button')}
+            </Button>
+        }
 
-            {can_submit_order &&
-                <Button
-                    slot="primary"
-                    variant="primary"
-                    href={translatePath('/industry/orders/create/')}
-                    size='sm'
-                >
-                    {t('industry.orders.create.button')}
-                </Button>
-            }
+        {(orders_count > 0 || fetching_error !== false) &&
+            <Input type="text"
+                slot="toolbar"
+                placeholder={t('search')}
+                x-model="item_name_filter"
+                x-on:keyup="setTimeout(function () { orders_count = countVisibleElements('.order-item') })"
+                x-init="$el.focus()"
+                size="sm"
+                width='250px'
+            >
+                <MagnifierIcon slot="icon" />
+            </Input>
+        }
 
-            {(orders_count > 0 || fetching_error !== false) &&
-                <Input type="text"
-                    slot="toolbar"
-                    placeholder={t('search')}
-                    x-model="item_name_filter"
-                    x-on:keyup="setTimeout(function () { orders_count = countVisibleElements('.order-item') })"
-                    x-init="$el.focus()"
-                    size="sm"
-                    width='250px'
-                >
-                    <MagnifierIcon slot="icon" />
-                </Input>
-            }
-        </PageHeading>
-
-        <BlockList gap="var(--space-xl)" class="[ compensate-bottom-bar ]">
-            {orders_count > 0 &&
-                <TextBox x-show="orders_count > 0">
-                    <p class="[ excerpt ]">{leading_text}</p>
-                </TextBox>
-            }
-
+        <BlockList gap="var(--space-xl)">
             {fetching_error !== false ?
                 <ErrorRefetch
                     args={{
@@ -204,7 +178,10 @@ const breadcrumbs = [
                     </EmptyState>
             }
         </BlockList>
-    </PageWide>
 
-    <RankingReel {...industry_manufacturers_reel(manufacturers, t, translatePath)} />
+        <Fragment slot="foot">
+            <a href={translatePath('/alliance/tribes/?tribe=supply')}>{t('become_a_supplier')}</a>
+            {can_manage_orders && <a href={translatePath('/industry/orders/manage/')}>{t('industry.manage.page_title')}</a>}
+        </Fragment>
+    </PageLayout>
 </Viewport>

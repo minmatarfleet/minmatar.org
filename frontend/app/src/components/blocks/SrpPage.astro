@@ -8,14 +8,12 @@ import { srp_tabs } from '@helpers/page_tabs'
 
 interface Props {
     active_tab:         'overview' | 'losses' | 'queue' | 'amounts';
-    /** The heading stays at the top while the page scrolls. */
-    sticky?:            boolean;
     /** Off where the page has its own bar at the bottom. */
     support_bar?:       boolean;
     [propName: string]: any;
 }
 
-const { active_tab, sticky = false, support_bar = true, ...attributes } = Astro.props
+const { active_tab, support_bar = true, ...attributes } = Astro.props
 
 const gates = await get_gates(Astro)
 const tabs = srp_tabs(t, translatePath, {
@@ -24,14 +22,11 @@ const tabs = srp_tabs(t, translatePath, {
 })
 
 import Viewport from '@layouts/Viewport.astro'
-import PageHeading from '@components/page/PageHeading.astro'
-import PageWide from '@components/page/PageWide.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import SrpSupportBar from '@components/blocks/SrpSupportBar.astro'
 
 const title = t('ships.srp.page_title')
 const tab = tabs.find(({ id }) => id === active_tab)
-const heading = { title, tabs, tabs_label: t('page_tabs.srp_label'), active_tab }
-const has_toolbar = Astro.slots.has('toolbar')
 ---
 
 <Viewport
@@ -39,25 +34,23 @@ const has_toolbar = Astro.slots.has('toolbar')
     meta_description={t('page_finder.ships.srp.description')}
     components={{ alert_dialog: true, confirm_dialog: true, modal: true }}
 >
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={title}
+        tabs={tabs}
+        tabs_label={t('page_tabs.srp_label')}
+        active_tab={active_tab}
         cover={{ image: '/images/srp-cover.jpg', image_990: '/images/srp-cover.jpg', overlay: true, scrollable: true }}
-        sticky={sticky}
-        padding_block={support_bar ? 'var(--space-s) 0' : undefined}
         data-spacing="compact"
         {...attributes}
     >
-        <Fragment slot="header">
-            {has_toolbar ?
-                <PageHeading {...heading}><slot name="toolbar" slot="toolbar" /></PageHeading> :
-                <PageHeading {...heading} />
-            }
-        </Fragment>
+        <slot name="toolbar" slot="toolbar" />
 
         <div class:list={['[ srp-page ]', { 'srp-page--bar': support_bar }]}>
             <slot />
             {support_bar && <SrpSupportBar />}
         </div>
-    </PageWide>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">

@@ -68,8 +68,7 @@ const breadcrumbs = [
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-import PageWide from '@components/page/PageWide.astro'
-import PageHeading from '@components/page/PageHeading.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import BuybackHistorySkeleton from '@components/blocks/buyback/BuybackHistorySkeleton.astro'
 ---
@@ -81,7 +80,12 @@ import BuybackHistorySkeleton from '@components/blocks/buyback/BuybackHistorySke
         alert_dialog: true,
     }}
 >
-    <PageWide
+    <PageLayout
+        layout="list"
+        title={t('buyback.page_title')}
+        tabs={buyback_tabs(t, translatePath, can_manage)}
+        tabs_label={t('page_tabs.buyback_label')}
+        active_tab="history"
         cover={{
             image: '/images/buyback-cover.jpg',
             image_990: '/images/buyback-cover.jpg',
@@ -97,19 +101,11 @@ import BuybackHistorySkeleton from '@components/blocks/buyback/BuybackHistorySke
             }
         }`}
     >
-        <PageHeading
-            slot="header"
-            title={t('buyback.page_title')}
-            tabs={buyback_tabs(t, translatePath, can_manage)}
-            tabs_label={t('page_tabs.buyback_label')}
-            active_tab="history"
-        />
-
         <LazyPartial
             id="buyback-history"
             url={translatePath(`/partials/buyback_history_component/${buyback_history_query(params)}`)}
         >
             <BuybackHistorySkeleton />
         </LazyPartial>
-    </PageWide>
+    </PageLayout>
 </Viewport>
