@@ -644,7 +644,6 @@ SETTINGS: dict[str, Setting] = {
             "fleets_enabled",
             "destruction_enabled",
             "pilots_enabled",
-            "projects_enabled",
             "weekly_progress_enabled",
             "coordinator_scopes",
             "phases",

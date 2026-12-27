@@ -51,9 +51,9 @@ class CharacterHelperTests(TestCase):
 
         add_scopes(TokenType.DIRECTOR, char.token)
 
-        self.assertEqual(47, len(scope_names(char.token)))
+        self.assertEqual(46, len(scope_names(char.token)))
 
-        self.assertEqual(52, len(scopes_for(TokenType.EXECUTOR)))
+        self.assertEqual(51, len(scopes_for(TokenType.EXECUTOR)))
 
     def test_merge_scope_groups(self):
         self.assertEqual(

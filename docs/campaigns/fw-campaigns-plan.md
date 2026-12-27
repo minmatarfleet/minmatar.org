@@ -7,7 +7,7 @@
 > - Event codes 516, 359 and 373 are confirmed alongside 371 and 367 (#2801).
 > - A kill counts once per pilot and once per corporation (#2851).
 > - Objective rows show the move since the week opened (#2839).
-> - Corporation projects can be attached to a campaign (#2840).
+> - Corporation projects (#2840) were removed in December 2026.
 > - Enlisting is gone (December 2026): every Alliance pilot counts on every character, and `/account/campaigns/` with it.
 > - The ESI budget gate is shared with the structure notification poller (#2792).
 

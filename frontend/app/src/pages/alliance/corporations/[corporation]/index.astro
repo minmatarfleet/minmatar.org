@@ -95,7 +95,7 @@ const showcase = await showcase_promise
 const logo_items = corporation_logo_items(showcase, translatePath)
 const selected_logo = showcase.findIndex((item) => item.corporation_id === corporation.corporation_id)
 
-type CorporationTab = 'about' | 'activity' | 'members' | 'projects' | 'departures' | 'graduation' | 'people' | 'settings'
+type CorporationTab = 'about' | 'activity' | 'members' | 'departures' | 'graduation' | 'people' | 'settings'
 
 const has_activity = Boolean(corporation.activity_summary)
 const has_about = Boolean(biography)
@@ -128,13 +128,6 @@ const settings_groups = corporation_settings_groups(t, translatePath, {
 const returned_section = corporation_returned_section(Astro.url.searchParams)
 const settings_section = returned_section ?? Astro.url.searchParams.get('section') ?? 'page'
 
-// Leadership tracks the corp's in-game projects; directors put them toward campaigns.
-const can_view_projects = member_access?.can_view_projects ?? false
-const projects_partial = translatePath(`/partials/corporation_projects_component/?${new URLSearchParams({
-    corporation_id: String(corporation_id),
-    corporation: corporation_slug(corporation.corporation_name),
-})}`)
-
 // Departures: the CEO of a tracked corporation says why pilots left (#3198).
 const can_view_departures = member_access?.can_view_departures ?? false
 const departures_partial = translatePath(`/partials/corporation_departures_component/?${new URLSearchParams({
@@ -152,7 +145,6 @@ const tabs: CorporationTab[] = [
     ...(has_about ? ['about' as const] : []),
     ...(has_activity ? ['activity' as const] : []),
     ...(can_view_members ? ['members' as const] : []),
-    ...(can_view_projects ? ['projects' as const] : []),
     ...(can_view_departures ? ['departures' as const] : []),
     ...(can_view_graduation ? ['graduation' as const] : []),
     ...(has_people ? ['people' as const] : []),
@@ -172,8 +164,6 @@ function tab_label(tab: CorporationTab) {
             return t('corporations.detail.people')
         case 'members':
             return t('corporations.detail.members')
-        case 'projects':
-            return t('corporations.detail.projects')
         case 'departures':
             return t('corporations.detail.departures')
         case 'graduation':
@@ -298,18 +288,6 @@ const breadcrumbs = [
                             >
                                 <p class="corp-loading">{t('corporations.detail.loading_members')}</p>
                             </div>
-                        </div>
-                    </SectionTabPanel>
-                }
-
-                {can_view_projects &&
-                    <SectionTabPanel id="projects" id_prefix="corporation" is_default={default_tab === 'projects'}>
-                        <div
-                            hx-get={projects_partial}
-                            hx-trigger="intersect once"
-                            hx-swap="outerHTML"
-                        >
-                            <p class="corp-loading">{t('corporations.projects.loading')}</p>
                         </div>
                     </SectionTabPanel>
                 }

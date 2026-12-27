@@ -18,8 +18,6 @@ from eveonline.helpers.alliances import (
 )
 from eveonline.models import EveAlliance, EveCorporation
 from eveonline.tasks.corporations import (
-    sync_corporation_projects,
-    sync_corporations_projects,
     update_corporation,
     update_corporations,
 )
@@ -152,13 +150,6 @@ class MemberCorporationTasksTestCase(TestCase):
     def test_update_corporations_queues_member_corps(self):
         with patch.object(update_corporation, "apply_async") as queued:
             update_corporations()
-        self.assertEqual(
-            [11], [c.kwargs["args"][0] for c in queued.call_args_list]
-        )
-
-    def test_projects_sync_queues_member_corps(self):
-        with patch.object(sync_corporation_projects, "apply_async") as queued:
-            sync_corporations_projects()
         self.assertEqual(
             [11], [c.kwargs["args"][0] for c in queued.call_args_list]
         )

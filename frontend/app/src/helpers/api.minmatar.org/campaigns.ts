@@ -23,7 +23,6 @@ import type {
     CampaignStructureOwnerCheck,
     CampaignStructureOwnerCheckRequest,
     UniverseEntityMatch,
-    CorporationProject,
     CampaignSettings,
     CampaignCreate,
     CampaignPayoutCodes,
@@ -329,22 +328,6 @@ export async function attach_campaign_structure(
     })
 }
 
-export async function get_campaign_projects(slug:string, access_token:string | false = false) {
-    return await api_request<CorporationProject[]>(`${API_ENDPOINT}/${slug}/projects`, {
-        token: access_token,
-        error: 'Error fetching campaign projects',
-    })
-}
-
-export async function attach_campaign_project(slug:string, access_token:string, project_id:string) {
-    return await api_request<null>(`${API_ENDPOINT}/${slug}/projects`, {
-        method: 'POST',
-        token: access_token,
-        body: { project_id: project_id },
-        error: 'Error fetching campaign project',
-    })
-}
-
 export async function get_campaign_settings(slug:string, access_token:string) {
     return await api_request<CampaignSettings>(`${API_ENDPOINT}/${slug}/settings`, {
         token: access_token,
@@ -390,14 +373,6 @@ export async function set_campaign_payout_code(access_token:string, event_code:n
         token: access_token,
         body: code,
         error: 'Error saving payout code',
-    })
-}
-
-export async function detach_campaign_project(slug:string, access_token:string, project_id:string) {
-    return await api_request<null>(`${API_ENDPOINT}/${slug}/projects/${project_id}`, {
-        method: 'DELETE',
-        token: access_token,
-        error: 'Error fetching campaign project',
     })
 }
 
