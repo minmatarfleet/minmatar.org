@@ -1,0 +1,89 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+/**
+ * Items sold on a phone: the month's items, best sellers first, a page at a time.
+ * "Show more" adds the next page under this one, so a later page is rows only.
+ */
+import type { AmamakeMarketIssue } from '@/data/amamake-market/types'
+import { SOLD_CLASS_ALL, format_markup_pct } from '@/data/amamake-market'
+import { get_inferred_sales_monthly_types } from '@helpers/api.minmatar.org/market'
+import { SEEDING_PATHS, seeding_url } from '@helpers/seeding'
+import { query_string } from '@helpers/string'
+import { number_thousand_separator } from '@helpers/numbers'
+
+import Button from '@components/blocks/Button.astro'
+import ButtonAuth from '@components/blocks/ButtonAuth.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+
+interface Props {
+    issue:          AmamakeMarketIssue
+    page?:          number
+    sold_class?:    string
+    q?:             string
+    access_token?:  string | false
+}
+
+const { issue, page = 1, sold_class = SOLD_CLASS_ALL, q = '', access_token = false } = Astro.props
+
+const url_for = (to: number) =>
+    `${translatePath('/partials/amamake_market_phone_items_component/')}?${query_string({ issue: issue.slug, page: to, sold_class, ...(q ? { q } : {}) })}`
+
+let sign_in = false
+let fetch_error: Error | null = null
+let items: Awaited<ReturnType<typeof get_inferred_sales_monthly_types>> | null = null
+
+try {
+    items = await get_inferred_sales_monthly_types(issue.volume.location_id, issue.volume.year, issue.volume.month, {
+        page, sort: 'isk', sold_class, q, access_token,
+    })
+} catch (error) {
+    const { cause } = error as Error
+    // Visitors get a number of pages before they are asked to sign in.
+    if (cause === 401 || (cause === 429 && !access_token)) sign_in = true
+    else fetch_error = error as Error
+}
+
+const ITEMS_PATH = translatePath(SEEDING_PATHS.items)
+const rows = items?.rows ?? []
+const has_more = items ? items.page < items.total_pages : false
+---
+
+{rows.length > 0 &&
+    <ol class="[ phone-report__rows ]">
+        {rows.map((row) =>
+            <li>
+                <ItemPicture item_id={row.type_id} item_name={row.name} size={32} icon_quality={64} />
+                <span>
+                    <a class="[ phone-report__name ]" href={seeding_url(ITEMS_PATH, { view: 'advanced', item: row.type_id })}>{row.name}</a>
+                    <span class="[ phone-report__note ]">{number_thousand_separator(row.units)}{row.markup_pct !== null && ` · ${format_markup_pct(row.markup_pct)}`}</span>
+                </span>
+                <span class="[ phone-report__value ]">{row.isk_label}</span>
+            </li>
+        )}
+    </ol>
+}
+
+{items && rows.length === 0 && <EmptyState title={t('phone_report.no_items')} />}
+
+{fetch_error && <ErrorRefetch args={{ partial: url_for(page), error: fetch_error, delay: 0 }} />}
+
+{sign_in &&
+    <EmptyState title={t('phone_report.items_sign_in')}>
+        <ButtonAuth slot="action" size="sm" return_url={translatePath(issue.permalink_path)}>{t('sign_in.title')}</ButtonAuth>
+    </EmptyState>
+}
+
+{has_more &&
+    <Button
+        class="[ phone-report__action ]"
+        type="button"
+        size="sm"
+        hx-get={url_for(page + 1)}
+        hx-target="this"
+        hx-swap="outerHTML"
+    >{t('phone_report.show_more')}</Button>
+}
