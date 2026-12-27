@@ -4,7 +4,6 @@ import { SHORT_AMOUNT, format_compact, format_isk } from '@helpers/numbers'
 import { format_standing } from '@helpers/standings'
 import {
     corporation_member_attention,
-    corporation_member_characters,
     corporation_member_lowest_standing,
     corporation_member_primary,
     days_since,
@@ -242,11 +241,7 @@ export function member_labels(t: Translate, now: Date = new Date()) {
         }
     }
 
-    function character_count(row: CorporationMemberRow): number {
-        return 1 + (row.hidden_character_count || corporation_member_characters(row).length)
-    }
-
-    return { status, sort, directions, column, tenure, days_ago, figure, note, attention_group, problem, character_count }
+    return { status, sort, directions, column, tenure, days_ago, figure, note, attention_group, problem }
 }
 
 export type MemberLabels = ReturnType<typeof member_labels>
