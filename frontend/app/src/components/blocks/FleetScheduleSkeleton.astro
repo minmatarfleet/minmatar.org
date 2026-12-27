@@ -117,7 +117,11 @@ const chip_widths = ['5rem', '9rem', '11rem', '9rem', '7rem']
 
     .skel-chip {
         flex-shrink: 0;
-        height: 2.5rem;
+        height: 2.25rem;
+
+        @media (max-width: 48rem) {
+            height: 2.75rem;
+        }
     }
 
     .skel-day {

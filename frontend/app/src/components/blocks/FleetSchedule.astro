@@ -9,13 +9,15 @@ import type { FleetTypes } from '@dtypes/api.minmatar.org'
 import type { FleetItem } from '@dtypes/layout_components'
 import { fleet_types } from '@dtypes/api.minmatar.org'
 import { eve_day } from '@helpers/fetching/fleet_schedule'
-import { FLEET_HOST_FILTERS, type FleetHostFilter } from '@helpers/fleet_hosts'
+import { schedule_filters, type FleetKind } from '@helpers/fleet_hosts'
 
 /**
  * The fleets page: live fleets and the next one as spotlight cards, then
- * the rest of the schedule grouped by EVE day. Type chips filter the rows
- * already on the page; host pills (shown once the viewer can see a tribe
- * group fleet) re-render the list on the server through htmx.
+ * the rest of the schedule grouped by EVE day. One row of filters, with only
+ * the kinds of fleet and the form-up places in the list below it, shows and
+ * hides the rows already on the page. The picks live in the address
+ * (`?kind=strategic&kind=tribe&place=…`), so the refresh and a shared link
+ * keep them (docs/design/fleet-schedule-filters/README.md).
  */
 interface Props {
     schedule:       FleetSchedule;
@@ -25,27 +27,9 @@ const {
     schedule,
 } = Astro.props
 
-const { fleets, live, next, rest, doctrines, next_signups, host_filter, host_counts } = schedule
-// Older callers (and tests) may not pass locations: then there is no location filter.
-const locations = schedule.locations ?? []
-const show_location_filter = rest.length > 0 && locations.length > 1
-const location_index = (fleet:FleetItem) => locations.findIndex(location => location.name === fleet.location)
-
-const show_host_filter = host_counts.tribe > 0
-const SCHEDULE_PARTIAL_URL = translatePath('/partials/upcoming_fleets_component/')
-const HUB_URL = translatePath('/fleets/upcoming/')
-const host_query = (filter:FleetHostFilter) => filter === 'all' ? '' : `?host=${filter}`
-const host_label = (filter:FleetHostFilter) =>
-    filter === 'alliance' ? t('fleets.host.filter_alliance') :
-    filter === 'tribe' ? t('fleets.host.filter_tribe') :
-    filter === 'mine' ? t('fleets.host.filter_mine') :
-    t('fleets.host.filter_all')
-// Each count is the chip's own muted number (FilterChip `count`), not glued to the label.
-const host_count = (filter:FleetHostFilter) =>
-    filter === 'alliance' ? host_counts.alliance :
-    filter === 'tribe' ? host_counts.tribe :
-    filter === 'mine' ? undefined :
-    host_counts.all
+const { fleets, live, next, rest, doctrines, next_signups, my_group_ids, locations } = schedule
+const filters = schedule_filters(rest, my_group_ids)
+const show_filters = filters.buttons.length > 0 || locations.length > 1
 
 const today = eve_day(new Date())
 const tomorrow = eve_day(new Date(Date.now() + 24 * 60 * 60 * 1000))
@@ -57,39 +41,82 @@ const day_label = (day:string) => {
     return pretty
 }
 
-const days:{ key:string, label:string, fleets:typeof rest, types:FleetTypes[], pairs:[string, number][] }[] = []
-rest.forEach(fleet => {
+// `index` is the fleet's place in `rows`, which the filters read.
+const days:{ key:string, label:string, fleets:{ fleet:FleetItem, index:number }[] }[] = []
+rest.forEach((fleet, index) => {
     const key = eve_day(fleet.start_time)
     let day = days.find(d => d.key === key)
     if (!day) {
-        day = { key, label: day_label(key), fleets: [], types: [], pairs: [] }
+        day = { key, label: day_label(key), fleets: [] }
         days.push(day)
     }
-    day.fleets.push(fleet)
-    if (fleet.type && !day.types.includes(fleet.type)) day.types.push(fleet.type)
-    day.pairs.push([fleet.type ?? '', location_index(fleet)])
+    day.fleets.push({ fleet, index })
 })
 
-// A day shows while one of its fleets passes both filters.
-const day_show = (day:typeof days[number]) => show_location_filter ?
-    `${JSON.stringify(day.pairs)}.some(([type, location]) => (fleet_type === 'all' || type === fleet_type) && (fleet_location === -1 || location === fleet_location))` :
-    `fleet_type === 'all' || ${JSON.stringify(day.types)}.includes(fleet_type)`
-const row_show = (fleet:FleetItem) => show_location_filter ?
-    `(fleet_type === 'all' || fleet_type === '${fleet.type}') && (fleet_location === -1 || fleet_location === ${location_index(fleet)})` :
-    `fleet_type === 'all' || fleet_type === '${fleet.type}'`
-
-const type_counts = fleet_types.map(type => ({
-    type,
-    count: fleets.filter(fleet => fleet.type === type).length,
-}))
-const type_label = (type:FleetTypes) =>
-    type === 'strategic' ? t('strategic') :
-    type === 'training' ? t('training') :
-    type === 'npsi' ? t('npsi') :
+const kind_label = (kind:FleetKind) =>
+    kind === 'tribe' ? t('fleets.host.filter_tribe') :
+    kind === 'mine' ? t('fleets.host.filter_mine') :
+    kind === 'strategic' ? t('strategic') :
+    kind === 'training' ? t('training') :
+    kind === 'npsi' ? t('npsi') :
     t('non_strategic')
+const count_of = (kind:FleetKind) => filters.kinds.filter(kinds => kinds.includes(kind)).length
+
+const rows = rest.map((fleet, index) => ({ kinds: filters.kinds[index], place: fleet.location ?? '' }))
+
+// The list is never empty: a pick that leaves nothing with the other filter clears the other one.
+const x_data = `{
+    rows: ${JSON.stringify(rows)},
+    buttons: ${JSON.stringify(filters.buttons)},
+    places: ${JSON.stringify(locations.map(location => location.name))},
+    old_links: ${JSON.stringify(filters.old_links)},
+    picked: [],
+    place: '',
+    init() {
+        const query = new URLSearchParams(window.location.search)
+        const old_link = Object.hasOwn(this.old_links, query.get('host')) ? this.old_links[query.get('host')] : []
+        const kinds = query.has('kind') ? query.getAll('kind') : old_link
+        this.picked = this.buttons.filter(kind => kinds.some(asked => (asked === 'mine' ? '${filters.mine}' : asked) === kind))
+        this.place = this.places.find(place => place === query.get('place')) ?? ''
+        if (!this.rows.some(row => this.passes(row))) {
+            this.picked = []
+            this.place = ''
+        }
+        if (['host', 'kind', 'place'].some(name => query.has(name))) this.remember()
+        this.$nextTick(() => this.reveal_pick())
+    },
+    in_place(row) { return this.place === '' || row.place === this.place },
+    passes(row) { return this.in_place(row) && (this.picked.length === 0 || row.kinds.some(kind => this.picked.includes(kind))) },
+    count(kind) { return this.rows.filter(row => this.in_place(row) && (kind === 'all' || row.kinds.includes(kind))).length },
+    show_count(chip, kind) { chip.querySelector('.filter-chip__count').textContent = this.count(kind) },
+    toggle(kind) {
+        this.picked = this.picked.includes(kind) ? this.picked.filter(other => other !== kind) : [...this.picked, kind]
+        if (!this.rows.some(row => this.passes(row))) this.place = ''
+        this.remember()
+    },
+    clear() {
+        this.picked = []
+        this.remember()
+    },
+    place_changed() {
+        if (!this.rows.some(row => this.passes(row))) this.picked = []
+        this.remember()
+    },
+    remember() {
+        const url = new URL(window.location.href)
+        ;['host', 'kind', 'place'].forEach(name => url.searchParams.delete(name))
+        this.picked.forEach(kind => url.searchParams.append('kind', kind))
+        if (this.place) url.searchParams.set('place', this.place)
+        window.history.replaceState(window.history.state, '', url)
+    },
+    reveal_pick() {
+        const chip = this.$root.querySelector('.fleet-schedule__chip.is-active')
+        const scroller = chip?.closest('.xfade-scroll')
+        if (scroller) scroller.scrollLeft += chip.getBoundingClientRect().left - scroller.getBoundingClientRect().left - scroller.clientWidth / 4
+    },
+}`
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import FleetSpotlight from '@components/blocks/FleetSpotlight.astro'
@@ -97,9 +124,10 @@ import FleetScheduleRow from '@components/blocks/FleetScheduleRow.astro'
 import FleetTypeFlag from '@components/blocks/FleetTypeFlag.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Button from '@components/blocks/Button.astro'
+import Select from '@components/blocks/Select.astro'
 ---
 
-<Flexblock gap='var(--space-l)' x-data="{ fleet_type: 'all', fleet_location: -1 }">
+<Flexblock gap='var(--space-l)' x-data={x_data}>
     {live.map(fleet =>
         <FleetSpotlight
             fleet={fleet}
@@ -116,87 +144,82 @@ import Button from '@components/blocks/Button.astro'
         />
     }
 
-    {show_host_filter &&
-        <ChipGroup wrap={true} scroll_below="48rem" aria_label={t('fleets.host.filter')}>
-            {FLEET_HOST_FILTERS.map(filter =>
-                <FilterChip
-                    active={filter === host_filter}
-                    hx-get={`${SCHEDULE_PARTIAL_URL}${host_query(filter)}`}
-                    hx-target="#upcoming-fleets"
-                    hx-swap="innerHTML transition:true"
-                    hx-push-url={`${HUB_URL}${host_query(filter)}`}
-                    hx-indicator=".loader"
-                    count={host_count(filter)}
-                >{host_label(filter)}</FilterChip>
-            )}
-        </ChipGroup>
-    }
-
     {rest.length > 0 &&
-        <FlexInline justification='space-between' gap='var(--space-2xs)' class="[ w-full ]">
-            <ChipGroup wrap={true} scroll_below="48rem" aria_label={t('fleets.schedule.filter')}>
-                <FilterChip
-                    x-bind:aria-pressed="fleet_type === 'all'"
-                    x-bind:class="{ 'is-active': fleet_type === 'all' }"
-                    x-on:click="fleet_type = 'all'"
-                    count={fleets.length}
-                >{t('fleets.schedule.all')}</FilterChip>
-                {type_counts.map(({ type, count }) =>
-                    <FilterChip
-                        class:list={[{ 'fleet-schedule__type--empty': count === 0 }]}
-                        x-bind:aria-pressed={`fleet_type === '${type}'`}
-                        x-bind:class={`{ 'is-active': fleet_type === '${type}' }`}
-                        x-on:click={`fleet_type = '${type}'`}
-                        count={count}
-                    >
-                        <FleetTypeFlag type={type} size={22} aria-hidden="true" />
-                        {type_label(type)}
-                    </FilterChip>
-                )}
-            </ChipGroup>
-            {show_location_filter &&
-                <ChipGroup wrap={true} scroll_below="48rem" aria_label={t('fleets.schedule.location_filter')}>
-                    <FilterChip
-                        x-bind:aria-pressed="fleet_location === -1"
-                        x-bind:class="{ 'is-active': fleet_location === -1 }"
-                        x-on:click="fleet_location = -1"
-                    >{t('fleets.schedule.all_locations')}</FilterChip>
-                    {locations.map((location, index) =>
+        <Flexblock gap='var(--space-s-m)'>
+            {show_filters &&
+                <ChipGroup
+                    wrap={true}
+                    scroll_below="48rem"
+                    aria_label={t('fleets.schedule.filter')}
+                    class="[ fleet-schedule__filters w-full ]"
+                >
+                    {filters.buttons.length > 0 &&
                         <FilterChip
-                            x-bind:aria-pressed={`fleet_location === ${index}`}
-                            x-bind:class={`{ 'is-active': fleet_location === ${index} }`}
-                            x-on:click={`fleet_location = ${index}`}
-                            data-tippy-content={location.name}
-                        >{location.label}</FilterChip>
+                            class="[ fleet-schedule__chip ]"
+                            x-bind:aria-pressed="picked.length === 0"
+                            x-bind:class="{ 'is-active': picked.length === 0 }"
+                            x-on:click="clear()"
+                            x-effect="show_count($el, 'all')"
+                            count={rest.length}
+                        >{t('fleets.schedule.all')}</FilterChip>
+                    }
+                    {filters.buttons.map(kind =>
+                        <FilterChip
+                            class="[ fleet-schedule__chip ]"
+                            x-bind:aria-pressed={`picked.includes('${kind}')`}
+                            x-bind:class={`{ 'is-active': picked.includes('${kind}') }`}
+                            x-on:click={`toggle('${kind}')`}
+                            x-effect={`show_count($el, '${kind}')`}
+                            count={count_of(kind)}
+                        >
+                            {kind !== 'tribe' && kind !== 'mine' && <FleetTypeFlag type={kind} size={18} aria-hidden="true" />}
+                            {kind_label(kind)}
+                        </FilterChip>
                     )}
+                    {locations.length > 1 &&
+                        <div class="[ fleet-schedule__place ]">
+                            <Select
+                                size="sm"
+                                class="[ fleet-schedule__select ]"
+                                aria-label={t('fleets.schedule.location_filter')}
+                                x-model="place"
+                                x-on:change="place_changed()"
+                            >
+                                <option value="">{t('fleets.schedule.all_locations')}</option>
+                                {locations.map(location => <option value={location.name}>{location.label}</option>)}
+                            </Select>
+                        </div>
+                    }
                 </ChipGroup>
             }
-        </FlexInline>
-    }
 
-    {days.map(day =>
-        <section
-            class="[ fleet-schedule-day ]"
-            x-show={day_show(day)}
-        >
-            <h3>{day.label}</h3>
-            <div role="list">
-                {day.fleets.map(fleet =>
-                    <FleetScheduleRow
-                        role="listitem"
-                        fleet={fleet}
-                        doctrine={fleet.doctrine_id ? doctrines[fleet.doctrine_id] : null}
-                        x-show={row_show(fleet)}
-                    />
+            <Flexblock gap='var(--space-l)'>
+                {days.map(day =>
+                    <section
+                        class="[ fleet-schedule-day ]"
+                        x-show={`${JSON.stringify(day.fleets.map(({ index }) => index))}.some(index => passes(rows[index]))`}
+                    >
+                        <h3>{day.label}</h3>
+                        <div role="list">
+                            {day.fleets.map(({ fleet, index }) =>
+                                <FleetScheduleRow
+                                    role="listitem"
+                                    fleet={fleet}
+                                    doctrine={fleet.doctrine_id ? doctrines[fleet.doctrine_id] : null}
+                                    x-show={`passes(rows[${index}])`}
+                                />
+                            )}
+                        </div>
+                    </section>
                 )}
-            </div>
-        </section>
-    )}
+            </Flexblock>
+        </Flexblock>
+    }
 
     {fleets.length === 0 &&
         <EmptyState
             class="[ pt-(--space-m) ]"
-            title={host_filter === 'mine' ? t('fleets.host.mine_empty') : t('fleets.upcoming.empty_message')}
+            title={t('fleets.upcoming.empty_message')}
             hint={t('fleets.upcoming.empty_hint')}
         >
             <img slot="picture" {...sneak_picture('grass')} />
@@ -208,8 +231,23 @@ import Button from '@components/blocks/Button.astro'
 </Flexblock>
 
 <style lang="scss">
-    .fleet-schedule__type--empty {
-        opacity: 0.55;
+    .fleet-schedule__chip,
+    .fleet-schedule__select {
+        height: 2.25rem;
+
+        @media (max-width: 48rem) {
+            height: 2.75rem;
+        }
+    }
+
+    .fleet-schedule__place {
+        flex-shrink: 0;
+        margin-inline-start: auto;
+
+        /* The height above sets the box; the select's own padding would clip its text. */
+        .fleet-schedule__select {
+            padding-block: 0;
+        }
     }
 
     .fleet-schedule-day h3 {
