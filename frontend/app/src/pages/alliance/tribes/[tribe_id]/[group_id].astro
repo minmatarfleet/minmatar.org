@@ -832,11 +832,13 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
             }
         </Flexblock>
 
-        {tribe_group && chief_links.map((link) =>
-            link === 'manage_membership'
-                ? <a slot="foot" href={members_href}>{t('manage_membership')}</a>
-                : <TribeStructureButton slot="foot" styless={true} mode={link} tribe_id={tribe_id} group_id={group_id} name={tribe_group.name} />
-        )}
+        <Fragment slot="foot">
+            {tribe_group && chief_links.map((link) =>
+                link === 'manage_membership'
+                    ? <a href={members_href}>{t('manage_membership')}</a>
+                    : <TribeStructureButton styless={true} mode={link} tribe_id={tribe_id} group_id={group_id} name={tribe_group.name} />
+            )}
+        </Fragment>
     </PageLayout>
 </Viewport>
 
