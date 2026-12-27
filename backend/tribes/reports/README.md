@@ -34,6 +34,8 @@ API: `GET /api/tribes/{tribe_id}/groups/{group_id}/reports/{view}?period=30d&sco
 
 Bindings are keyed by `TribeGroup.code` in `REPORT_BINDINGS`. Groups with nothing stored to measure yet (Tournaments, Fanfest, Recon, Diplomacy, Structures) set `manual=True`; their pages show coming soon. Capitals groups use qualifying ship types from group asset requirements.
 
+The Mining group's Activity tab has its own month figures and doesn't read these bindings: see [the Mining leaderboard](../../../docs/tribes/mining-leaderboard.md).
+
 ## Archived runbooks
 
 The one-off Industry + Market → Supply tribe merge (July 2026, `merge_supply_tribe`) is in [docs/archive/runbooks/supply-tribe-merge.md](../../../docs/archive/runbooks/supply-tribe-merge.md).

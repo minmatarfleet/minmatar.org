@@ -17,7 +17,8 @@ from applications.discord import (
 )
 from applications.models import EveCorporationApplication
 from discord.client import DiscordClient, mention_only_roles
-from discord.forum_threads import flagged_channel_row
+from discord.forwarding.lookup import channel_for
+from discord.forwarding.matching import Event
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCharacter, EveCorporation
 from exits.helpers.history import active_flags_for, history_for
@@ -91,7 +92,7 @@ def send_alert(application_id: int) -> bool:
     ).first()
     if corporation is None:
         return False
-    channel = flagged_channel_row("receive_recruiter_alerts")
+    channel = channel_for(Event.RECRUITER_ALERT)
     if channel is None:
         logger.info(
             "No recruiter alerts channel: not alerting on application %s (%s)",

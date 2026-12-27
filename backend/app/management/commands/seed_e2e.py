@@ -111,6 +111,7 @@ from ._industry_order import (
     seed_order_with_navy_ship,
 )
 from ._lp_purchases import seed_lp_purchases
+from ._mining import seed_mining
 from ._affiliations import seed_standings
 from ._jump_planner import seed_jump_planner
 from ._market_report import seed_market_report
@@ -349,6 +350,7 @@ class Command(BaseCommand):
         for user in (admin, member, outsider, coordinator, fc):
             update_affiliation(user.id)
         join_fleet_commanders(fc, admin)
+        seed_mining(admin, [admin, member, fc])
         review_personas = seed_membership_review(admin)
         fitter = seed_opened_fit(corp)
         seed_ship_hauling(member, fc)
