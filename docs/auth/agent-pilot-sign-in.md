@@ -237,6 +237,8 @@ it and no more. Both must be on for its tools here.
 | Requests waiting | 3 for each pilot and area, and one for each item, whoever asked |
 | Changes right away | `changes_per_day` on **Agent pilot sign-in settings**, 50 in 24 hours for each pilot |
 | No hammering | The same mistake about the same thing three times in 15 minutes pauses that tool for 15 minutes |
+| Trust is earned | Three requests turned down in 30 days, and everything the pilot's assistant changes needs approval for 30 days ([when it goes wrong](../architecture/assistant-actions.md#when-it-goes-wrong)) |
+| Automatic stop | Three undone changes to one action in a day set it to needs approval, and superusers are told |
 
 The price and request limits are fields on **Agent pilot sign-in settings** too (`price_rules.py`, `drafts.py`).
 

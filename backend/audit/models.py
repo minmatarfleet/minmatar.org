@@ -74,6 +74,11 @@ class AuditEntry(models.Model):
         blank=True,
         related_name="+",
     )
+    # What the assistant did right away, as manage_hub.assistant_safety counts
+    # it. Blank when a person approved it.
+    assistant_action = models.CharField(
+        max_length=64, blank=True, default="", db_default=""
+    )
     undoes = models.OneToOneField(
         "self",
         null=True,

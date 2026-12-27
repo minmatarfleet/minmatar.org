@@ -633,10 +633,24 @@ def _change_tool(tool: rules.ChangeTool) -> PilotTool:
     )
 
 
+def _while_trusted(handler: Callable) -> Callable:
+    """A change that isn't a ChangeTool can't wait for approval, so it is
+    refused while the pilot's assistant has to ask for everything."""
+
+    def run(user, args: dict):
+        try:
+            rules.check_trust(user)
+        except rules.RuleRefused as error:
+            return None, str(error)
+        return handler(user, args)
+
+    return run
+
+
 def _get_rules(principal: Principal, args: dict, meta: dict):
     # pylint: disable=unused-argument
     offered = _asking_tools(principal).values()
-    return rules.described(list(offered)), None
+    return rules.described(list(offered), principal.user), None
 
 
 def _asking_tools(principal: Principal) -> dict[str, rules.ChangeTool]:
@@ -860,9 +874,12 @@ PILOT_TOOLS = [
             properties,
             required,
             doctrine_browser if name in OPEN_DOCTRINE_TOOLS else gate,
-            lambda principal, args, meta, _run=handler: _run(
-                principal.user, args
-            ),
+            lambda principal, args, meta, _run=(
+                _while_trusted(handler)
+                if specs
+                in (fitting_tools.TAG_SPECS, fitting_tools.REVIEW_SPECS)
+                else handler
+            ): _run(principal.user, args),
             read_only=specs is fitting_tools.READ_SPECS,
         )
         for gate, specs in (

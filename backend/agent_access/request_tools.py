@@ -21,6 +21,7 @@ from manage_hub.assistant_requests import (
     change_settings,
     sees_values,
 )
+from manage_hub.assistant_safety import asks_until
 from manage_hub.models import AssistantRequest
 
 from . import drafts, oauth, rules, site_calls
@@ -149,7 +150,8 @@ def _send(principal, code: str, offered: dict) -> dict:
                 "with the code it has there.",
             )
         keys = {row.ask["action"] for row in rows}
-        waits = {key for key in keys if needs_approval(key)}
+        ask_first = asks_until(user) is not None
+        waits = {key for key in keys if ask_first or needs_approval(key)}
         for screen in {ACTIONS[key].screen for key in waits}:
             drafts.check_requests_waiting(user, screen)
         now = sum(row.ask["action"] not in waits for row in rows)
@@ -162,7 +164,10 @@ def _send(principal, code: str, offered: dict) -> dict:
             target_of(ACTIONS[key], target_id, lock=True)
         asks = [_checked_again(row, user, offered) for row in rows]
         done = change_settings(
-            user, oauth.client_app_name(principal.grant.client), asks
+            user,
+            oauth.client_app_name(principal.grant.client),
+            asks,
+            ask_first=ask_first,
         )
         saved = {(ask.action, ask.target_id) for ask in done.saved}
         for row in rows:

@@ -64,7 +64,7 @@ The right column has the cover and the part titles, and follows the reader. Then
 
 Write it in `frontend/app/src/data/rat-chronicle/` and add it to `index.ts`. It needs a cover at
 `frontend/app/public/images/rat-chronicle/covers/<id>.webp`, 640 by 896, cropped by hand from a poster of the time; give each
-post in its `pieces` a `picture` in `pieces/`, 360 wide. A new era needs its line and its sky in `eras.ts`.
+post in its `pieces` a `picture` in `frontend/app/public/images/rat-chronicle/pieces/`, 360 wide. A new era needs its line and its sky in `eras.ts`.
 
 ## What the site had to build on, and what it lacked
 
