@@ -72,6 +72,8 @@ interface Props {
 	title: 					string;
 	/** The page's own picture for shared links. Most pages need none: see docs/link-previews.md. */
 	meta_image?: 			string;
+	/** The picture made for this one corporation, doctrine or campaign: its address on this site. */
+	share_picture?: 		string;
 	/** The title of a shared link, when it isn't the page's title (which is Google's). */
 	share_title?: 			string;
 	/** The page a shared link stands for, when it isn't this one (the sign-in screen). */
@@ -92,6 +94,7 @@ const {
 	title,
 	meta_image,
 	share_title,
+	share_picture,
 	share_path,
 	meta_description = t('generic.meta_description'),
 	canonical_url,
@@ -111,6 +114,7 @@ const share = share_tags({
 	description: meta_description,
 	meta_image,
 	share_title,
+	share_picture,
 	origin: site_origin,
 }, t)
 

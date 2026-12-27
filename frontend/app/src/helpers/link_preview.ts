@@ -89,6 +89,8 @@ export function title_without_site(title: string, site_name: string): string {
 }
 
 export interface ShareTagsInput {
+    /** The picture made for this one page, 1200 by 630: an address on this site. */
+    share_picture?:     string
     /** The page's address; null when it isn't a page (404). */
     path:               string | null
     title:              string
@@ -144,7 +146,7 @@ export function share_tags(input: ShareTagsInput, t: Translate): ShareTags {
     const document_title = (key && translated(`${key}.google`, t)) ?? site_title(input.title, site_name)
 
     const nearest = nearest_entry(path ?? '/')
-    const template = (item ? `${PICTURES}/${item.file}.jpg` : undefined)
+    const template = input.share_picture ?? (item ? `${PICTURES}/${item.file}.jpg` : undefined)
         ?? (entry || nearest.issues || !input.meta_image ? `${PICTURES}/${(entry ?? nearest).key}.jpg` : undefined)
 
     return {

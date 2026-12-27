@@ -1,7 +1,7 @@
 /**
  * Draws a link picture, 1200 by 630: our logo and name, the page's name, one
  * small line, and art on the right (docs/link-previews.md). Used by
- * scripts/link_preview_pictures.mjs.
+ * scripts/link_preview_pictures.mjs and scripts/link_preview_item_pictures.mjs.
  */
 import path from 'node:path'
 
@@ -20,9 +20,8 @@ const BRAND_LOGO = 72
 const BRAND_NAME = 'MINMATAR FLEET'
 const LINE_SIZE = 34
 const LINE_BOTTOM = 52
+const TAGLINE_SIZE = 42
 const MAX_LINES = 3
-const NAME_SIZES = [112, 96, 80, 64, 52, 44]
-const NAME_WIDTH = 660
 
 /** Where the fonts and our logo are on disk. */
 export interface PictureFiles {
@@ -43,8 +42,15 @@ export const picture_files = (public_dir: string): PictureFiles => ({
 export interface LinkPicture {
     name:       string
     line:       string
-    /** A cover: drawn on the right, `width` wide, fading out under the words. */
-    art:        { image: Buffer | string, width?: number }
+    art:
+        /** A cover: drawn on the right, `width` wide, fading out under the words. */
+        | { kind: 'cover', image: Buffer | string, width?: number }
+        /** A picture that is already 1200 by 630, with its words' side empty. */
+        | { kind: 'full', image: Buffer | string }
+        /** Up to four ships in a grid. */
+        | { kind: 'ships', images: Buffer[] }
+    /** The corporation's own logo and tagline, above and below its name. */
+    corporation?: { logo?: Buffer | null, tagline?: string | null }
 }
 
 interface Drawn { image: Buffer, width: number, height: number }
@@ -121,24 +127,66 @@ function cover_fade(width: number): Buffer {
     </svg>`)
 }
 
-async function draw_art({ image, width = COVER_WIDTH }: LinkPicture['art']): Promise<OverlayOptions[]> {
-    const cover = await sharp(image).resize(width, PICTURE_HEIGHT, { fit: 'cover' }).toBuffer()
-    return [{ input: cover, left: PICTURE_WIDTH - width, top: 0 }, { input: cover_fade(width), left: 0, top: 0 }]
+const GRID_LEFT = 560
+const GRID_WIDTH = PICTURE_WIDTH - GRID_LEFT
+
+/** Each ship's place in the grid: one fills it, three are one tall and two small. */
+export function ship_cells(count: number): { left: number, top: number, width: number, height: number }[] {
+    const half_width = GRID_WIDTH / 2
+    const half_height = PICTURE_HEIGHT / 2
+    const right = GRID_LEFT + half_width
+    if (count <= 1) return [{ left: GRID_LEFT, top: 0, width: GRID_WIDTH, height: PICTURE_HEIGHT }].slice(0, count)
+    const tall = (left: number) => ({ left, top: 0, width: half_width, height: PICTURE_HEIGHT })
+    const small = (left: number, top: number) => ({ left, top, width: half_width, height: half_height })
+    if (count === 2) return [tall(GRID_LEFT), tall(right)]
+    if (count === 3) return [tall(GRID_LEFT), small(right, 0), small(right, half_height)]
+    return [small(GRID_LEFT, 0), small(right, 0), small(GRID_LEFT, half_height), small(right, half_height)]
+}
+
+const grid_fade = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${PICTURE_WIDTH}" height="${PICTURE_HEIGHT}">
+    <defs><linearGradient id="side"><stop offset="0.466" stop-color="${BACKGROUND}"/><stop offset="0.72" stop-color="${BACKGROUND}" stop-opacity="0"/></linearGradient></defs>
+    <rect width="100%" height="100%" fill="url(#side)"/>
+</svg>`)
+
+async function draw_art(art: LinkPicture['art']): Promise<OverlayOptions[]> {
+    if (art.kind === 'full') return [{ input: art.image, left: 0, top: 0 }]
+    if (art.kind === 'cover') {
+        const width = art.width ?? COVER_WIDTH
+        const image = await sharp(art.image).resize(width, PICTURE_HEIGHT, { fit: 'cover' }).toBuffer()
+        return [{ input: image, left: PICTURE_WIDTH - width, top: 0 }, { input: cover_fade(width), left: 0, top: 0 }]
+    }
+    const images = art.images.slice(0, 4)
+    const ships = await Promise.all(ship_cells(images.length).map(async ({ left, top, width, height }, index) => ({
+        input: await sharp(images[index]).resize(width, height, { fit: 'cover' }).toBuffer(),
+        left,
+        top,
+    })))
+    return [...ships, { input: grid_fade, left: 0, top: 0 }]
 }
 
 export async function draw_link_picture(picture: LinkPicture, files: PictureFiles): Promise<Buffer> {
     const heading = (text: string, size: number, color: string) => draw_text(text, 'Norwester', files.heading_font, size, color)
     const measure = async (text: string, size: number) => (await heading(text, size, WHITE)).width
 
-    const [name, brand, line, logo, art] = await Promise.all([
-        fit_name(picture.name, NAME_SIZES, NAME_WIDTH, measure),
+    const { corporation } = picture
+    const fit = async (max: number) => fit_name(picture.name, corporation ? [96, 74, 60, 48, 40] : [112, 96, 80, 64, 52, 44], max, measure)
+    const [name, brand, line, tagline, logo, art] = await Promise.all([
+        fit(corporation ? 540 : 660),
         heading(BRAND_NAME, 44, YELLOW),
         draw_text(picture.line, 'Montserrat SemiBold 600', files.text_font, LINE_SIZE, YELLOW),
+        corporation?.tagline?.trim() ? heading(corporation.tagline.trim().toUpperCase(), TAGLINE_SIZE, YELLOW) : null,
         sharp(files.logo).resize(BRAND_LOGO, BRAND_LOGO).png().toBuffer(),
         draw_art(picture.art),
     ])
-    const lines = await Promise.all(name.lines.map((text) => heading(text, name.size, WHITE)))
-    const cap_height = (await heading('H', name.size, WHITE)).height
+    // A short name next to a slide's art goes over two lines, clear of the ships.
+    if (corporation && name.lines.length === 1 && name.lines[0].includes(' ')) {
+        const width = await measure(name.lines[0], name.size)
+        if (width > 400) name.lines = (await fit(width - 1)).lines
+    }
+    // Three lines are drawn smaller, to leave room for the logo above them.
+    const size = corporation && name.lines.length === MAX_LINES ? Math.min(name.size, 74) : name.size
+    const lines = await Promise.all(name.lines.map((text) => heading(text, size, WHITE)))
+    const cap_height = (await heading('H', size, WHITE)).height
 
     const layers: OverlayOptions[] = [
         ...art,
@@ -146,15 +194,25 @@ export async function draw_link_picture(picture: LinkPicture, files: PictureFile
         { input: brand.image, left: LEFT + BRAND_LOGO + 20, top: TOP + Math.round((BRAND_LOGO - brand.height) / 2) },
     ]
 
-    // From the bottom up: the small line, then the name.
+    // From the bottom up: the small line, the tagline, the name, the logo.
     let top = PICTURE_HEIGHT - LINE_BOTTOM - LINE_SIZE
     layers.push({ input: line.image, left: LEFT, top: top })
-    top -= 26
+    if (tagline) {
+        top -= 16 + tagline.height
+        layers.push({ input: tagline.image, left: LEFT, top })
+    }
+    top -= tagline ? 14 : 26
     for (const drawn of [...lines].reverse()) {
         top -= cap_height
         layers.push({ input: drawn.image, left: LEFT, top })
-        top -= Math.round(name.size * 0.14)
+        top -= Math.round(size * 0.14)
     }
+    if (corporation?.logo) {
+        const height = lines.length === MAX_LINES ? 88 : 104
+        const image = await sharp(corporation.logo).resize(height, height, { fit: 'inside' }).png().toBuffer()
+        layers.push({ input: image, left: LEFT, top: Math.max(TOP + BRAND_LOGO + 8, top - height - 10) })
+    }
+
     return await sharp({ create: { width: PICTURE_WIDTH, height: PICTURE_HEIGHT, channels: 3, background: BACKGROUND } })
         .composite(layers)
         .jpeg({ quality: 84, mozjpeg: true })

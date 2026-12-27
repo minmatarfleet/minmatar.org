@@ -2,7 +2,7 @@
 import sharp from 'sharp'
 import { describe, expect, test } from 'vitest'
 
-import { draw_link_picture, fit_name, picture_files } from '@helpers/link_picture'
+import { draw_link_picture, fit_name, picture_files, ship_cells } from '@helpers/link_picture'
 
 const files = picture_files('public')
 /** Every letter is as wide as half its size. */
@@ -28,12 +28,17 @@ describe('the name on a link picture', () => {
     })
 })
 
+test.each([[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [9, 4]])('%i ships fill %i cells', (ships, cells) => {
+    expect(ship_cells(ships)).toHaveLength(cells)
+})
+
 test('a picture is a 1200 by 630 JPEG, whatever is in the name', async () => {
     const image = await sharp({ create: { width: 64, height: 64, channels: 3, background: 'red' } }).png().toBuffer()
     const drawn = await draw_link_picture({
         name: 'Tom & <b>Jerry</b>',
         line: 'When they fly & how',
-        art: { image, width: 760 },
+        art: { kind: 'ships', images: [image, image, image] },
+        corporation: { logo: image, tagline: '<PvP>' },
     }, files)
     expect(await sharp(drawn).metadata()).toMatchObject({ format: 'jpeg', width: 1200, height: 630 })
 })

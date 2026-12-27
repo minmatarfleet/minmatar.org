@@ -48,7 +48,7 @@ try {
         if (drawn.has(file) || (wanted.length > 0 && !wanted.includes(file))) continue
         drawn.add(file)
         const picture = await draw_link_picture(
-            { name, line, art: { image: await art_for(art), width: art_width } },
+            { name, line, art: { kind: 'cover', image: await art_for(art), width: art_width } },
             picture_files(path.join(APP, 'public')),
         )
         const target = path.join(OUT, `${file}.jpg`)

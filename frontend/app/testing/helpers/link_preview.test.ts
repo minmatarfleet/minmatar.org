@@ -61,6 +61,11 @@ describe('what a shared link shows (#4025)', () => {
             .toMatchObject({ title: 'Rattini Tribe', image: picture('corporations') })
     })
 
+    test('the picture made for one corporation, doctrine or campaign wins', () => {
+        const share_picture = '/images/link-previews/doctrines/59.jpg'
+        expect(tags({ path: '/ships/doctrines/59/', share_picture, meta_image: `${ORIGIN}/images/x.jpg` }))
+            .toMatchObject({ image: `${ORIGIN}${share_picture}`, from_template: true })
+    })
     test('titles and descriptions fit what Discord shows', () => {
         for (const { path } of LINK_PREVIEWS) {
             const { title, description } = tags({ path })

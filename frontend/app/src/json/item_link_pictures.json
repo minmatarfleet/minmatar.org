@@ -1,0 +1,28 @@
+{
+    "corporations": {
+        "98530454": "Redux.",
+        "98647659": "Soltech Armada",
+        "98680859": "Every Little Helps.",
+        "98726134": "Rattini Tribe",
+        "98741376": "Minmatar Fleet Academy",
+        "98794203": "Banshee Squadron",
+        "98834427": "Belt to Asteroid",
+        "98838663": "Minmatar Extraction Company",
+        "98840500": "Solaris Expeditionary Corps",
+        "98843834": "Adeptus pinguinus",
+        "98849119": "Wizards And Warlocks",
+        "1413715023": "The Dark Tribe"
+    },
+    "doctrines": {
+        "13": "TFIs",
+        "19": "Assfrigs",
+        "45": "Napocs",
+        "55": "Torpfields",
+        "58": "Cruisefields",
+        "59": "Plexing",
+        "63": "Typhoons",
+        "64": "Sacs",
+        "65": "Maelstroms"
+    },
+    "campaigns": {}
+}

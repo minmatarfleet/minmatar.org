@@ -7,7 +7,7 @@ import { useTranslations } from '@i18n/utils'
 const t = useTranslations('en')
 
 test('a corporation: the start of its introduction, or of its biography', async () => {
-    const corporation = { corporation_name: 'Rattini Tribe', introduction: 'A cult of pilots. More about it.', biography: 'Long **ago**. And so on.' }
+    const corporation = { corporation_id: 1, corporation_name: 'Rattini Tribe', introduction: 'A cult of pilots. More about it.', biography: 'Long **ago**. And so on.' }
     expect(await corporation_share(corporation, t)).toEqual({
         title: 'Rattini Tribe',
         document_title: 'Rattini Tribe | EVE Online corporation | Minmatar Fleet',
@@ -19,16 +19,16 @@ test('a corporation: the start of its introduction, or of its biography', async 
 })
 
 test('a doctrine, which may already be called one', () => {
-    expect(doctrine_share({ name: 'Plexing', description: 'Armor ships. Often used.' }, t)).toEqual({
+    expect(doctrine_share({ id: 1, name: 'Plexing', description: 'Armor ships. Often used.' }, t)).toEqual({
         title: 'Plexing doctrine',
         document_title: 'Plexing doctrine | EVE Online fleet fits | Minmatar Fleet',
         description: 'Armor ships. See every ship and fit you can bring.',
     })
-    expect(doctrine_share({ name: 'Kikimora Doctrine', description: '' }, t).title).toBe('Kikimora doctrine')
+    expect(doctrine_share({ id: 1, name: 'Kikimora Doctrine', description: '' }, t).title).toBe('Kikimora doctrine')
 })
 
 test('a campaign: the start of its briefing, or its tagline', async () => {
-    const campaign = { name: 'Second Providence War', tagline: 'For the holy land', description_md: 'A **holy** war. More.' }
+    const campaign = { slug: 'spw', name: 'Second Providence War', tagline: 'For the holy land', description_md: 'A **holy** war. More.' }
     expect(await campaign_share(campaign, t)).toEqual({
         title: 'Second Providence War',
         document_title: 'Second Providence War | EVE Online campaign | Minmatar Fleet',
