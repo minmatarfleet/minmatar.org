@@ -150,7 +150,7 @@ describe('the fitting page of a structure', () => {
             request: new Request(`http://localhost${path}`),
         })
 
-        expect(html).toContain(`types/${FORTIZAR}/render?size=512`)
+        expect(html).toContain(`types/${FORTIZAR}/render?size=256`)
         expect(html).toContain('alt="Fortizar"')
         expect(html).toContain('Standup Market Hub I')
         expect(html).not.toContain('<model-viewer')

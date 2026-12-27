@@ -31,7 +31,6 @@ for (const width of ['desktop', 'phone']) {
     test(`a search looks in every area and stays in the link @${width}`, async ({ visit }) => {
         const { page } = await visit('member', '/ships/fittings/?area=pve', { width, expect_status: 200 })
         await page.getByText('No fits here yet.').waitFor()
-        if (width === 'phone') await page.getByRole('button', { name: 'Search every fit' }).click()
         const search = page.getByRole('searchbox', { name: 'Search every fit' })
         await search.fill('battlecruiser BRUTIX')
         await page.getByRole('heading', { name: 'Rail Links Brutix' }).waitFor()
@@ -64,7 +63,6 @@ for (const width of ['desktop', 'phone']) {
         assert.match(shown, /<shipType value="Brutix Navy Issue" \/>/)
         assert.ok(fits_in(await download(/^Every fit/)).length > fits_in(shown).length)
 
-        if (width === 'phone') await page.getByRole('button', { name: 'Search every fit' }).click()
         const search = page.getByRole('searchbox', { name: 'Search every fit' })
         await search.fill('rifter')
         await page.getByRole('heading', { name: 'Rail Links Brutix' }).waitFor({ state: 'hidden' })
