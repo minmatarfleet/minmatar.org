@@ -667,6 +667,18 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   decline reasons use the chiefs' own words ("Needs more alliance activity", "Still on trial").
 - **Prefill text, but let the chief edit it.** A chief sets the welcome note once in Settings, and each approval
   starts from it.
+- **A picture that stands for all of us says what we are proud of.** Ask what the alliance wants to be known for, look at how it already
+  describes itself, and show three headlines side by side in the first round.
+  *Why:* a home page picture went through "Faction warfare" and "The fleet never sleeps" before "Where the content is". We fight in faction
+  warfare, but that isn't who we are, and "content-driven alliance" was already on the live page.
+- **"What to expect" means words, not figures.** Before a click, one small line says what is on the page ("Four questions, then your
+  match"). Leave metrics out unless someone asks for them.
+  *Why:* live numbers were put on link pictures when a few plain words were wanted.
+- **Make a picture of a page from the page itself.** When something already has a look people like, such as a corporation's slide,
+  take the picture's art, order and words from it, so it can be made automatically for all of them.
+  *Why:* a corporation's picture was a ship and a name. The slide already had its people, ships, logo and tagline.
+- **Read the owner's rules before you use someone else's logo.** Say what they allow, and use the name in words when the logo isn't
+  allowed. CCP's are in `docs/desktop/ccp-third-party-guidelines.md`.
 
 ## Colour
 
