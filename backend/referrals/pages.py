@@ -164,7 +164,7 @@ def _structures(request, keys) -> Names:
 
 
 def _standings(request, keys) -> Names:
-    """Keys are the group's kind and EVE id, as in ``alliance/99011978``."""
+    """Keys are the group's kind and EVE id, as in ``alliance/<id>``."""
     if not viewer_for(request.user).can_view:
         return {}
     ids = [int(key.split("/")[1]) for key in keys]
