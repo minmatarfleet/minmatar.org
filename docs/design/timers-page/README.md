@@ -32,6 +32,7 @@ active. Then the next timer is the one tall gold row, so the page always has one
 | Arrows for the stage | Words: "Final timer", "Armor timer", "Anchoring" |
 | Done timers | Past timers, a quiet link at the foot |
 | Manage structures | Manage timers, a quiet link at the foot |
+| The older page, `/intel/timers/active/` | Replaced by this one. Its address leads here. History, Manage and Add timer stay |
 | Add timer beside the search | Level with the title. In the bottom bar on phones |
 
 ## Style
@@ -50,10 +51,10 @@ A Skyhook is tall and thin, so its picture is a small sharp copy over a large bl
 
 ## What the site has to build on, and what it lacks
 
-- **When a structure repairs** is in `backend/structures/repair_window.py`, and only the older list at `/intel/timers/active/` uses
-  it. `list_timers` in `backend/universe/router.py` needs `repair_ends` too.
+- **When a structure repairs** is in `backend/structures/repair_window.py`, and only the older list uses it. `list_timers` in `backend/universe/router.py` needs `repair_ends` too.
 - **One hour for a Skyhook isn't confirmed.** The code says so. Check it before the page counts down to it.
 - **The planet is only in a Skyhook's name,** and older timers don't have it.
 - **Another page uses the table:** `CampaignTimersTable` is also on a campaign's own page.
-- **Not drawn:** verify a timer, show duplicates and copy every timer, which are on `/intel/timers/active/`.
+- **Not drawn:** verify a timer, show duplicates and copy every timer, which are only on the page this replaces. The issue says
+  where they could go.
 - **The title, tabs and bottom bar** follow [the standard layouts](../page-layouts/README.md).
