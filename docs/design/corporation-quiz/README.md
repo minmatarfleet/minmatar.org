@@ -23,7 +23,9 @@ were on Dec 23, 2026.
 - Four, in this order: what, when, experience, size. A tap answers and moves on, so there is no Next button. Back keeps the
   answers.
 - Four bars show the progress. The question is the page's heading, with no text under it.
-- "When do you play?" is in the pilot's own time. The browser's timezone turns the answer into EU, US or AU.
+- "When do you play?" is in the pilot's own time. The browser's timezone turns the answer into EU, US or AU. Changed in #4010:
+  pilots tick every time that fits, then press Next, and it is matched on kills. See
+  [quiz-when-you-play](../quiz-when-you-play/README.md).
 
 **The result**
 

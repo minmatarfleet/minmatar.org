@@ -1,5 +1,5 @@
 import type { Fitting, FittingCheck, FittingSkillPlan, FittingSupplyPlace, HullPilot } from '@dtypes/api.minmatar.org'
-import { api_request, type ApiToken } from '@helpers/api.minmatar.org/client'
+import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/fittings`
 
@@ -7,6 +7,13 @@ export async function get_fittings() {
     return await api_request<Fitting[]>(API_ENDPOINT, {
         error: 'Error fetching sigs',
     })
+}
+
+/** The given fits, or every fit, as one XML file for pyfa and EVE; null when there is none to give. */
+export async function get_fittings_xml(ids:number[] = []): Promise<string | null> {
+    const params = new URLSearchParams(ids.map((id) => ['ids', String(id)]))
+    const response = await api_response(`${API_ENDPOINT}/xml?${params}`, { allow: [404], error: 'Error fetching the fittings file' })
+    return response.ok ? await response.text() : null
 }
 
 export async function get_fitting_by_id(id:number) {

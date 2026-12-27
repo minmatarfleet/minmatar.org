@@ -34,7 +34,7 @@ from recruitment.quiz import (
 
 # Anyone can ask, and every answer needs the same corporations.
 CANDIDATES = CachedRollup(
-    key="corporation_quiz_candidates:v2",
+    key="corporation_quiz_candidates:v3",
     ttl=5 * 60,
     lock_key="corporation_quiz_candidates:refreshing",
     lock_ttl=30,
@@ -97,14 +97,21 @@ def _kill_shares(stats: dict) -> dict[str, int]:
     }
 
 
+def _kill_hours(stats: dict) -> list[int]:
+    """The corporation page's kills by EVE weekday and hour, in one row."""
+    heatmap = (stats.get("about") or {}).get("heatmap") or []
+    return [kills for day in heatmap for kills in day]
+
+
 def quiz_candidates() -> list[Candidate]:
     """Who the quiz can end on, at most five minutes old."""
     return CANDIDATES.get_or_compute(_compute_candidates)
 
 
 def _compute_candidates() -> list[Candidate]:
-    """Fight sizes and pilot counts come from the cached corporation stats;
-    a corporation whose stats aren't there yet just doesn't fit on them."""
+    """Fight sizes, kill times and pilot counts come from the cached corporation stats;
+    a corporation whose stats aren't there yet doesn't fit on size, and is
+    matched on the timezones it lists."""
     corporations = _recruiting()
     regions = prime_timezones(corporations)
     pilots = timezone_pilots()
@@ -126,6 +133,7 @@ def _compute_candidates() -> list[Candidate]:
                 kill_shares=_kill_shares(stats),
                 activity_pilots=stats.get("activity_pilots") or {},
                 regions=regions[corporation_id],
+                kill_hours=_kill_hours(stats),
                 region_pilots=pilots.get(corporation_id, {}),
                 need=needs.get(corporation.pk),
                 new_pilots=corporation.new_pilots_line,

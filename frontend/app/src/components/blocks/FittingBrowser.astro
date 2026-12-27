@@ -2,7 +2,8 @@
 /**
  * The fittings page's list. The area is in the URL and remembered; the ship
  * size and the search filter what is already here. Every fit is on the page,
- * so a search finds one in any area.
+ * so a search finds one in any area. Each change of the list tells
+ * FittingDownload the ids it now shows, with `fittings-shown`.
  */
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -62,7 +63,7 @@ const state = `{
     },
     apply() {
         const words = this.query.toLowerCase().split(/\\s+/).filter(Boolean)
-        this.count = 0
+        const ids = []
         for (const card of this.$root.querySelectorAll('.fitting-card')) {
             const { areas, size, search } = card.dataset
             const show = words.length > 0
@@ -70,9 +71,11 @@ const state = `{
                 : areas.split(' ').includes(this.area) && (!this.size || size === this.size)
             card.hidden = !show
             if (!show) continue
-            this.count++
+            ids.push(Number(card.dataset.id))
             card.querySelectorAll('p > span').forEach((line) => this.mark(line, words))
         }
+        this.count = ids.length
+        this.$dispatch('fittings-shown', ids)
     },
     mark(line, words) {
         const text = line.textContent

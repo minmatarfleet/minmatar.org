@@ -20,6 +20,7 @@ from fittings.endpoints.eve_fittings import (
     get_fitting_pilots,
     get_fitting_skill_plan,
     get_fitting_supply,
+    get_fittings_xml,
     post_fitting_change_request,
 )
 
@@ -40,6 +41,12 @@ router = Router(tags=["Ships"])
 
 _ROUTES = (
     (get_fittings_method, get_fittings_path, get_fittings_spec, get_fittings),
+    (
+        get_fittings_xml.METHOD,
+        get_fittings_xml.PATH,
+        get_fittings_xml.ROUTE_SPEC,
+        get_fittings_xml.get_fittings_xml,
+    ),
     (get_fitting_method, get_fitting_path, get_fitting_spec, get_fitting),
     (
         get_fitting_skill_plan.METHOD,

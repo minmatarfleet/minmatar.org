@@ -89,6 +89,12 @@ friendly fits come first, then tech 1 hulls, then the rest. An area with 13 fits
 search looks in every area, by name, hull, ship class and tags. A fit no area holds is under Other, which is gone once
 every fit has one. Old links with `?tag=` or `?ship_type=` open that area, or search for it.
 
+**Download** (`FittingDownload`) gives the fits shown, or every fit, as one file in EVE's fitting XML, for pyfa and the EVE
+client: `GET /api/fittings/xml`, open to everyone like the list (`backend/fittings/helpers/fitting_xml.py`). Each refit is
+its own entry and structures are left out. The format has no loaded charges, so a full load goes in the cargo. An item the
+site doesn't know is left out, and the fit's description names it. The file is a snapshot: importing it again adds the fits
+again rather than updating them.
+
 ## What an opened fit answers
 
 | Question | Endpoint | Who | Code |
