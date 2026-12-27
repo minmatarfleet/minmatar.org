@@ -110,7 +110,7 @@ const x_data = `{
         window.history.replaceState(window.history.state, '', url)
     },
     reveal_pick() {
-        const chip = this.$root.querySelector('.fleet-schedule__chip.is-active')
+        const chip = this.$root.querySelector('.fleet-schedule__kind.is-active')
         const scroller = chip?.closest('.xfade-scroll')
         if (scroller) scroller.scrollLeft += chip.getBoundingClientRect().left - scroller.getBoundingClientRect().left - scroller.clientWidth / 4
     },
@@ -155,7 +155,7 @@ import Select from '@components/blocks/Select.astro'
                 >
                     {filters.buttons.length > 0 &&
                         <FilterChip
-                            class="[ fleet-schedule__chip ]"
+                            class="[ fleet-schedule__kind ]"
                             x-bind:aria-pressed="picked.length === 0"
                             x-bind:class="{ 'is-active': picked.length === 0 }"
                             x-on:click="clear()"
@@ -165,7 +165,7 @@ import Select from '@components/blocks/Select.astro'
                     }
                     {filters.buttons.map(kind =>
                         <FilterChip
-                            class="[ fleet-schedule__chip ]"
+                            class="[ fleet-schedule__kind ]"
                             x-bind:aria-pressed={`picked.includes('${kind}')`}
                             x-bind:class={`{ 'is-active': picked.includes('${kind}') }`}
                             x-on:click={`toggle('${kind}')`}
@@ -231,7 +231,7 @@ import Select from '@components/blocks/Select.astro'
 </Flexblock>
 
 <style lang="scss">
-    .fleet-schedule__chip,
+    .fleet-schedule__kind,
     .fleet-schedule__select {
         height: 2.25rem;
 

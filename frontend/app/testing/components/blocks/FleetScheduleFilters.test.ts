@@ -51,7 +51,7 @@ async function render(rest:FleetScheduleData['fleets'], { my_group_ids = [] as n
 }
 
 const labels = (page:Document) =>
-    [...page.querySelectorAll('.fleet-schedule__chip')].map(chip => chip.textContent!.trim().replace(/\s*(\d+)$/, ' $1'))
+    [...page.querySelectorAll('.fleet-schedule__kind')].map(chip => chip.textContent!.trim().replace(/\s*(\d+)$/, ' $1'))
 
 let address = ''
 
