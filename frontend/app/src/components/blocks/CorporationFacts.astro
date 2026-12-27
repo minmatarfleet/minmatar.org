@@ -21,5 +21,13 @@ const facts = [
 ---
 
 {facts.length > 0 &&
-    <span class="[ corporation-facts ]">{facts.join(' · ')}</span>
+    <p class="[ corporation-facts ]">{facts.join(' · ')}</p>
 }
+
+<style lang="scss">
+    .corporation-facts {
+        margin: 0;
+        font-size: var(--step--1);
+        color: var(--foreground);
+    }
+</style>

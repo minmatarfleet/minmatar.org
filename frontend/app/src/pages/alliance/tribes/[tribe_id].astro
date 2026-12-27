@@ -146,7 +146,7 @@ import TribeAboutGrowth from '@components/blocks/tribe_about/TribeAboutGrowth.as
                 </div>
             </TribeChiefSwap>
         }
-        {!tribe.is_active && <Tag slot="fact" text={t('tribes.structure.archived')} color="fleet-yellow" />}
+        {!tribe.is_active && <Tag slot="help" text={t('tribes.structure.archived')} color="fleet-yellow" />}
         {tribe.is_active &&
             <Button slot="primary" variant="primary" size="sm" href={groups_url}>{t('tribes.about.browse_groups')}</Button>
         }

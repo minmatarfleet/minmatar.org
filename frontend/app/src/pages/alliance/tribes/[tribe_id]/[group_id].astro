@@ -492,8 +492,8 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                 )}
             </div>
         }
-        {tribe_group && !tribe_group.is_active && <Tag slot="fact" text={t('tribes.structure.archived')} color="fleet-yellow" />}
-        {tribe_group?.invite_only && <Tag slot="fact" text={t('tribes.detail.invite_only')} variant="outline" />}
+        {tribe_group && !tribe_group.is_active && <Tag slot="help" text={t('tribes.structure.archived')} color="fleet-yellow" />}
+        {tribe_group?.invite_only && <Tag slot="help" text={t('tribes.detail.invite_only')} variant="outline" />}
 
         {show_primary && tribe_group && new_menu_items.length > 0 &&
             <TribeGroupNewMenu slot="secondary" group_name={tribe_group.name} items={new_menu_items} />

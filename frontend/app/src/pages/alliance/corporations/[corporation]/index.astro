@@ -208,7 +208,6 @@ const breadcrumbs = [
     breadcrumbs={breadcrumbs}
 >
     <img slot="media" class="[ corporation-logo ]" src={get_corporation_logo(corporation_id, 128)} alt="" width="56" height="56" />
-    <CorporationFacts slot="fact" corporation={corporation} />
     {safe_href(corporation.discord_invite_url) &&
         <Button slot="secondary" size="sm" href={safe_href(corporation.discord_invite_url) as string} external={true} new_tab={true}>
             {t('corporations.detail.discord')}
@@ -222,14 +221,17 @@ const breadcrumbs = [
             variant="primary"
             href={apply_href}
             data-apply-link
-            x-data
-            x-init="if (location.hash === '#apply') location.replace($el.href)"
         >
             {t('corporations.detail.application_process')}
         </Button>
     }
 
+    {/* Applying used to be a tab here. */}
+    {can_apply && <div hidden x-data x-init={`if (location.hash === '#apply') location.replace(${JSON.stringify(apply_href)})`} />}
+
     <Flexblock gap="var(--space-s)">
+        <CorporationFacts corporation={corporation} />
+
         {user && can_apply &&
             <CorporationApplicationDraft corporation_id={corporation_id} user_id={user.user_id} href={`${apply_href}#about-you`} />
         }
