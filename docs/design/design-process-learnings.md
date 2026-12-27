@@ -35,8 +35,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
    first, and never full names mixed with tickers.
 9. **Colours:** blue is friendly and red is hostile, never green for our side. No decorative bars or gradient headers.
 10. **Extremes drawn:** nothing, a normal amount, a very large amount, and the limit reached. Also what we don't know (no
-    ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles. The longest looks as calm as
-    the shortest. For anything that fills the screen, the shortest window too: 1280 by 700.
+    ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles. For anything with a time,
+    also what is happening right now, on the main board. For anything that fills the screen, the shortest window too: 1280 by
+    700. The longest looks as calm as the shortest.
 11. **What it replaces:** name the live pages, and where each of their actions goes. For a form, list every question it asks
     today, text fields included, and tick each one off on the board.
 12. **The page before and the next page:** draw how the pilot gets here. Open what the main button leads to, and draw it if it
@@ -166,6 +167,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **When the subject is sensitive, make a second set for GitHub.** Where we stand with a real group, or where it lives, stays on the
   private canvas. Swap every name, logo, system and pilot for an invented one with a script, then search the visible text, the
   search fields and the quotes for the old ones, and look at each sheet.
+  Do this for anything only members can see, such as timers: change the times and the number of rows too.
   *Why:* the swapped screens still had a real group's name typed in a search box, and another's in the name of a structure.
 - **Find each control on the live site before you draw it.** Copy where it sits and how it behaves, not just its look: the
   arrow that opens a row is where that page's other tables have it (the right edge on the market pages), settings are the
@@ -253,8 +255,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* a tab nobody drew gets no review, and it is usually the one that was wrong.
 - **Name the live pages a design replaces.** List what each one does today and where it goes in the new design, or say
   that the page stays as it is.
+  List every other page with the same list too, and say for each one: replaced, kept in the new look, or left alone. Draw the ones
+  that change.
   *Why:* the character roles grid was drawn on the tab that holds ESI access, set main and remove, without any of
-  them, and the reviewer had to ask what happened to those.
+  them, and the reviewer had to ask what happened to those. A timers design went to sign-off with
+  one page. The older one was to go and the campaign's own was to match, and both had to be said afterwards.
 - **Update boards in place.** Never fork a v2.
   *Why:* comments are anchored to boards, and a second copy splits the discussion.
 - **Draw where the flow really starts.** Look at how people reach it today, in Discord too, and at what our automatic replies
@@ -433,6 +438,18 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   changed, not how many things did.
   *Why:* a fit's change history was drawn with every module swap open on desktop, and closed rows only on the phone. The
   reviewer asked for the rows. When the phone's board is the calmer one, start the desktop from it.
+- **Draw the plain list well before you try something clever.** When a list is hard to read, the first board is one row for each
+  item, with better pictures, type and spacing. Put grouping, cards or a timeline beside it, not in its place.
+  *Why:* a list of timers came back grouped by place, as cards and as a timeline. The answer was simple rows, one for each timer,
+  with "a bit more design love".
+- **Start a row with what the pilot acts on.** For something in space, that is where it is, down to the planet. Its name comes second.
+  *Why:* most rows began with the same words, "Orbital Skyhook", and the place had to be asked for.
+- **Something that has started isn't done.** Give what is open right now its own section at the top, with a countdown to when it
+  closes. Look in the code for when that is. Leave the section out when it is empty.
+  *Why:* the live page called a timer done the moment it came out, the first boards did the same, and it is the minute pilots need it.
+- **An owner's logo sits small in the corner of the picture.** About 24px, with a soft dark spot behind it, and none when the owner
+  is unknown. It doesn't need a column.
+  *Why:* it moved from a column to the picture, and was then still too big.
 - **Ask for an amount after the pick, not in the list.** The list is for choosing. The next step has the amount, filled in and
   editable, beside what it costs and earns.
   *Why:* a "Bring" column told every pilot the same number before they had picked anything.
@@ -663,6 +680,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   now. Write the pilot's in their own 12 or 24 hour style, and make EVE time quieter, not yellow, which reads as picked.
   *Why:* the live quiz said "18:00 to 23:00" and turned it into EVE time behind the page. Most pilots convert times all day, so
   nobody could tell which one it was.
+- **In a list of times, show EVE time only.** Say "EVE time" once, in the heading, and put the pilot's own time on hover, or in the
+  opened row on a phone. Both side by side is for when a pilot picks a time.
+  *Why:* two times on every row were cut to one, because the countdown already says how long there is.
 - **One question per list of choices.** Hours and days are two questions, so give each its own direction in a grid. Cover the
   whole range with no gaps, and split a choice that holds two kinds of people.
   *Why:* "Weekends" sat beside "Evenings", so a weekend evening was both. "Daytime" ran from 9 to 17, left out the early morning, and
