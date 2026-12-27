@@ -35,7 +35,7 @@ describe('a visit through a shared link', () => {
     })
 })
 
-describe('Account > Referrals', () => {
+describe('the list of shared pages', () => {
     const rows = async (...stats: object[]) => {
         api.get_link_stats.mockResolvedValue(stats)
         return get_referral_stats('token', 'en')
