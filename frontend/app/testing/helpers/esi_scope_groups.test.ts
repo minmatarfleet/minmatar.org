@@ -44,7 +44,7 @@ describe('requested scope groups', () => {
     it('counts each scope once', () => {
         expect(requested_scope_count([])).toBe(26)
         expect(requested_scope_count(['Industry', 'Market'])).toBe(37)
-        expect(requested_scope_count(['Industry', 'Market', 'Director'])).toBe(55)
+        expect(requested_scope_count(['Industry', 'Market', 'Director'])).toBe(54)
         expect(requested_scope_count(['Industry', 'Market', 'Desktop'])).toBe(43)
     })
 })

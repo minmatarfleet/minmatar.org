@@ -456,7 +456,7 @@ class ZeroOutTests(TestCase):
             self.assertFalse(getattr(row, field), field)
 
     def test_community_layer_columns_are_left_alone(self):
-        """Supply and corp-project figures are written by other code."""
+        """Supply figures are written by other code."""
         CampaignParticipantDay.objects.create(
             campaign=self.campaign,
             user=self.user,

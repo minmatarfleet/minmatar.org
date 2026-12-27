@@ -17,8 +17,8 @@ describe('voice helpers', () => {
     })
 
     it('parse_wings reads one wing per line and skips the rest', () => {
-        expect(parse_wings('1234 = Auxiliary A\n\n5678=Logistics\nnot a line')).toEqual({
-            '1234': 'Auxiliary A',
+        expect(parse_wings('1234 = Scouts\n\n5678=Logistics\nnot a line')).toEqual({
+            '1234': 'Scouts',
             '5678': 'Logistics',
         })
         expect(parse_wings('')).toEqual({})

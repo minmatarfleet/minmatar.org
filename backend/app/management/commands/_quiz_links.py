@@ -24,7 +24,7 @@ def seed_quiz_links() -> None:
                 corporation_id=corporation_id
             ),
             activity="small_gangs",
-            when="evenings",
+            when="weekday_evenings,weekend_evenings",
             region="EU",
             experience="experienced",
             size="small",

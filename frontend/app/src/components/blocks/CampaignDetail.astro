@@ -95,8 +95,6 @@ const default_tab = TABS[0]
 const show_systems_tab = TABS.includes('systems')
 const show_structures_tab = TABS.includes('structures')
 
-// Corporation projects directors put toward the campaign; loaded when the tab opens.
-const PROJECTS_PARTIAL_URL = translatePath(`/partials/campaign_projects_component?slug=${encodeURIComponent(campaign.slug)}`)
 const TIMERS_PARTIAL_URL = translatePath(`/partials/campaign_timers_component?slug=${encodeURIComponent(campaign.slug)}`)
 const PEOPLE_PARTIAL_URL = translatePath(`/partials/campaign_people_component?slug=${encodeURIComponent(campaign.slug)}`)
 const ROLES_PARTIAL_URL = translatePath(`/partials/campaign_roles_component?slug=${encodeURIComponent(campaign.slug)}`)
@@ -365,18 +363,6 @@ const { auth_token } = get_request_user(Astro)
                     <CampaignCoverageChart coverage={roster?.coverage ?? []} />
                 </ComponentBlock>
             </Flexblock>
-        </SectionTabPanel>
-        }
-
-        {TABS.includes('projects') &&
-        <SectionTabPanel id="projects" id_prefix="campaign" is_default={default_tab === 'projects'}>
-            <div
-                hx-get={PROJECTS_PARTIAL_URL}
-                hx-trigger="intersect once"
-                hx-swap="outerHTML"
-            >
-                <p class="[ campaign-panel-label ]">{t('campaigns.projects.loading')}</p>
-            </div>
         </SectionTabPanel>
         }
 

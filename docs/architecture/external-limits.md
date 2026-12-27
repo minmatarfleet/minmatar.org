@@ -20,7 +20,6 @@ ESI enforces two limits independently (`backend/eveonline/esi_budget.py`):
 | `char-social` (sending mail) | 600 | 300 |
 | `factional-warfare` | 150 | 75 |
 | `char-wallet` (character wallet, journal, transactions) | 150 | 75 |
-| `corp-project` | 600 | 300 |
 | `fleet` | 1,800 | 900 |
 | `killmail` | 3,600 | 1,800 |
 | `market-order` (a region's public orders) | 12,000 | 6,000 |

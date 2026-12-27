@@ -99,7 +99,7 @@ class ContractTest(VoiceTestCase):
         _, logi = self.pilot("Contract Logi", user=False)
         fleet = self.fleet(fc_user)
         lease = self.lease(fleet, branch=1)
-        lease.wing_channels = {"2001": channels.AUXILIARY[0]}
+        lease.wing_channels = {"2001": channels.SCOUTS}
         lease.save()
         VoiceGrant.objects.create(
             character_id=fc_char.character_id,

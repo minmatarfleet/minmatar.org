@@ -458,11 +458,30 @@ class FleetToolsTest(VoiceApiTestCase):
                 "post",
                 path,
                 make_token(self.fc_user),
-                {"wing_channels": {"1": "Auxiliary A"}},
+                {"wing_channels": {"1": "Scouts"}},
             )
         self.assertEqual(ok.status_code, 204)
         # The republish is queued for this fleet, not done in the request.
         task.apply_async.assert_called_once_with(args=(self.fleet_.id,))
+
+    def test_a_retired_channel_is_refused_and_left_out_of_the_mapping(self):
+        path = f"/fleets/{self.fleet_.id}"
+        bad = self.call(
+            "post",
+            f"{path}/wings",
+            make_token(self.fc_user),
+            {"wing_channels": {"1": "Auxiliary A"}},
+        )
+        self.assertEqual(bad.status_code, 400)
+        # Saved before the channel was removed, on a fleet still running.
+        VoiceChannelLease.objects.filter(fleet=self.fleet_).update(
+            wing_channels={"1": "Auxiliary A", "2": "Scouts"}
+        )
+        voice = self.call("get", path, make_token(self.fc_user)).json()
+        self.assertEqual(voice["wing_channels"], {"2": "Scouts"})
+        self.assertEqual(
+            voice["channel_choices"], ["Mainline", "Logistics", "Scouts"]
+        )
 
     def test_wing_republish_covers_this_fleets_wing_pilots_only(self):
         other = self.fleet(self.fc_user)

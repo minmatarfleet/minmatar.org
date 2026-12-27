@@ -1990,44 +1990,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/campaigns/{slug}/projects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Campaign Projects
-         * @description Every attached project, finished ones included, with contributors.
-         */
-        get: operations["campaigns_endpoints_projects_get_campaign_projects"];
-        put?: never;
-        /** Attach Campaign Project */
-        post: operations["campaigns_endpoints_projects_attach_campaign_project"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/campaigns/{slug}/projects/{project_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Detach Campaign Project */
-        delete: operations["campaigns_endpoints_projects_detach_campaign_project"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/campaigns/{slug}/roles": {
         parameters: {
             query?: never;
@@ -4276,40 +4238,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/eveonline/corporations/corporations/{corporation_id}/projects": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A corporation's in-game projects (leadership only) */
-        get: operations["eveonline_endpoints_corporations_get_corporation_projects_get_corporation_projects"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/eveonline/corporations/corporations/{corporation_id}/projects/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Queue a projects sync from ESI (CEO and directors) */
-        post: operations["eveonline_endpoints_corporations_get_corporation_projects_refresh_corporation_projects"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/eveonline/corporations/corporations/{corporation_id}/refresh": {
         parameters: {
             query?: never;
@@ -4676,6 +4604,26 @@ export interface paths {
          * @description Propose a NEW fitting. Approval makes it live.
          */
         post: operations["fittings_endpoints_eve_fittings_post_fitting_proposal_post_fitting_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fittings Xml
+         * @description Download fits in EVE's fitting XML, each refit as its own entry. Without ids, every fit. Structures are left out.
+         */
+        get: operations["fittings_endpoints_eve_fittings_get_fittings_xml_get_fittings_xml"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -19107,14 +19055,6 @@ export interface components {
             /** Type Name */
             type_name: string;
         };
-        /** AttachProjectRequest */
-        AttachProjectRequest: {
-            /**
-             * Project Id
-             * Format: uuid
-             */
-            project_id: string;
-        };
         /** AuditEventSchema */
         AuditEventSchema: {
             /** At */
@@ -21645,7 +21585,6 @@ export interface components {
              *       "destruction": false,
              *       "fleets": true,
              *       "pilots": true,
-             *       "projects": true,
              *       "structures": false,
              *       "theater": true,
              *       "timers": false,
@@ -21860,11 +21799,6 @@ export interface components {
              */
             pilots?: boolean;
             /**
-             * Projects
-             * @default true
-             */
-            projects?: boolean;
-            /**
              * Structures
              * @default false
              */
@@ -21893,8 +21827,6 @@ export interface components {
             fleets?: boolean | null;
             /** Pilots */
             pilots?: boolean | null;
-            /** Projects */
-            projects?: boolean | null;
             /** Structures */
             structures?: boolean | null;
             /** Theater */
@@ -22707,7 +22639,6 @@ export interface components {
              *       "destruction": false,
              *       "fleets": true,
              *       "pilots": true,
-             *       "projects": true,
              *       "structures": false,
              *       "theater": true,
              *       "timers": false,
@@ -25084,11 +25015,6 @@ export interface components {
              */
             can_edit_settings?: boolean;
             /**
-             * Can Manage Projects
-             * @default false
-             */
-            can_manage_projects?: boolean;
-            /**
              * Can Promote Trials
              * @default false
              */
@@ -25122,11 +25048,6 @@ export interface components {
             can_view_graduation?: boolean;
             /** Can View Members */
             can_view_members: boolean;
-            /**
-             * Can View Projects
-             * @default false
-             */
-            can_view_projects?: boolean;
             /**
              * Recruitment Active
              * @default true
@@ -25466,125 +25387,6 @@ export interface components {
              * @default 0
              */
             total_value_isk?: number;
-        };
-        /** CorporationProject */
-        CorporationProject: {
-            /**
-             * Campaigns
-             * @default []
-             */
-            campaigns?: components["schemas"]["CorporationProjectCampaign"][];
-            /**
-             * Contributors
-             * @default []
-             */
-            contributors?: components["schemas"]["CorporationProjectContributor"][];
-            /** Corporation Id */
-            corporation_id: number;
-            /** Corporation Name */
-            corporation_name: string;
-            /** Created */
-            created?: string | null;
-            /** Creator Id */
-            creator_id?: number | null;
-            /**
-             * Creator Name
-             * @default
-             */
-            creator_name?: string;
-            /**
-             * Description
-             * @default
-             */
-            description?: string;
-            /** Expires */
-            expires?: string | null;
-            /** Finished */
-            finished?: string | null;
-            /**
-             * Kind
-             * @default
-             */
-            kind?: string;
-            /**
-             * Last Modified
-             * Format: date-time
-             */
-            last_modified: string;
-            /** Name */
-            name: string;
-            /** Participation Limit */
-            participation_limit?: number | null;
-            /**
-             * Progress Current
-             * @default 0
-             */
-            progress_current?: number;
-            /**
-             * Progress Desired
-             * @default 0
-             */
-            progress_desired?: number;
-            /** Project Id */
-            project_id: string;
-            /** Reward Initial */
-            reward_initial?: number | null;
-            /** Reward Per Contribution */
-            reward_per_contribution?: number | null;
-            /** Reward Remaining */
-            reward_remaining?: number | null;
-            /** State */
-            state: string;
-            /**
-             * Targets
-             * @default []
-             */
-            targets?: components["schemas"]["CorporationProjectTarget"][];
-        };
-        /** CorporationProjectCampaign */
-        CorporationProjectCampaign: {
-            /** Name */
-            name: string;
-            /** Slug */
-            slug: string;
-            /** Status */
-            status: string;
-        };
-        /** CorporationProjectContributor */
-        CorporationProjectContributor: {
-            /** Character Id */
-            character_id: number;
-            /** Character Name */
-            character_name: string;
-            /** Contributed */
-            contributed: number;
-        };
-        /** CorporationProjectTarget */
-        CorporationProjectTarget: {
-            /** Kind */
-            kind: string;
-            /** Names */
-            names: string[];
-        };
-        /** CorporationProjectsResponse */
-        CorporationProjectsResponse: {
-            /** Campaigns */
-            campaigns: components["schemas"]["CorporationProjectCampaign"][];
-            /** Can Manage */
-            can_manage: boolean;
-            /** Corporation Id */
-            corporation_id: number;
-            /** Has Token */
-            has_token: boolean;
-            /** Projects */
-            projects: components["schemas"]["CorporationProject"][];
-            /**
-             * Refreshing
-             * @default false
-             */
-            refreshing?: boolean;
-            /** Synced At */
-            synced_at?: string | null;
         };
         /** CorporationPublicSummary */
         CorporationPublicSummary: {
@@ -43924,6 +43726,33 @@ export interface components {
             /** Queued */
             queued: number;
         };
+        /** QuizAnswers */
+        QuizAnswers: {
+            /**
+             * Activity
+             * @enum {string}
+             */
+            activity: "small_gangs" | "big_fleets" | "black_ops" | "capitals" | "mining" | "everything";
+            /** Characters */
+            characters?: ("main" | "alts" | "capital_alts") | null;
+            /**
+             * Experience
+             * @enum {string}
+             */
+            experience: "new_to_eve" | "new_to_pvp" | "experienced";
+            /**
+             * Offset
+             * @default 0
+             */
+            offset?: number;
+            /**
+             * Size
+             * @enum {string}
+             */
+            size: "small" | "big" | "either";
+            /** When */
+            when: ("weekday_mornings" | "weekend_mornings" | "weekday_afternoons" | "weekend_afternoons" | "weekday_evenings" | "weekend_evenings" | "weekday_late_nights" | "weekend_late_nights")[];
+        };
         /**
          * QuizCorporation
          * @description What the result page says about the matched corporation, answer by
@@ -43944,19 +43773,23 @@ export interface components {
             fits_characters: boolean;
             /** Fits Experience */
             fits_experience: boolean;
-            /** Fits Region */
-            fits_region: boolean;
             /** Fits Size */
             fits_size: boolean;
+            /** Fits When */
+            fits_when: boolean;
             need?: components["schemas"]["QuizNeed"] | null;
             /** New Pilots Line */
             new_pilots_line: string;
             /** Pilots */
             pilots?: number | null;
+            /** Region */
+            region?: ("US" | "EU" | "AU") | null;
             /** Region Pilots */
             region_pilots: number;
             /** Regions */
             regions: ("US" | "EU" | "AU")[];
+            /** When Kills */
+            when_kills?: number | null;
         };
         /** QuizMatch */
         QuizMatch: {
@@ -43987,9 +43820,13 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "need" | "after_academy" | "region" | "also_fits";
+            reason: "need" | "after_academy" | "when" | "also_fits";
+            /** Region */
+            region?: ("US" | "EU" | "AU") | null;
             /** Region Pilots */
             region_pilots: number;
+            /** When Kills */
+            when_kills?: number | null;
         };
         /** QuizResultRequest */
         QuizResultRequest: {
@@ -44018,10 +43855,10 @@ export interface components {
              */
             experience: "new_to_eve" | "new_to_pvp" | "experienced";
             /**
-             * Region
-             * @enum {string}
+             * Offset
+             * @default 0
              */
-            region: "US" | "EU" | "AU";
+            offset?: number;
             /**
              * Size
              * @enum {string}
@@ -44032,11 +43869,8 @@ export interface components {
              * @default
              */
             user_agent?: string;
-            /**
-             * When
-             * @enum {string}
-             */
-            when: "daytime" | "evenings" | "late_nights" | "weekends";
+            /** When */
+            when: ("weekday_mornings" | "weekend_mornings" | "weekday_afternoons" | "weekend_afternoons" | "weekday_evenings" | "weekend_evenings" | "weekday_late_nights" | "weekend_late_nights")[];
         };
         /** RankIn */
         RankIn: {
@@ -57553,137 +57387,6 @@ export interface operations {
             };
         };
     };
-    campaigns_endpoints_projects_get_campaign_projects: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CorporationProject"][];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    campaigns_endpoints_projects_attach_campaign_project: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AttachProjectRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    campaigns_endpoints_projects_detach_campaign_project: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     campaigns_endpoints_get_roles_get_roles: {
         parameters: {
             query?: never;
@@ -63686,102 +63389,6 @@ export interface operations {
             };
         };
     };
-    eveonline_endpoints_corporations_get_corporation_projects_get_corporation_projects: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                corporation_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CorporationProjectsResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    eveonline_endpoints_corporations_get_corporation_projects_refresh_corporation_projects: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                corporation_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Accepted */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     eveonline_endpoints_corporations_get_corporation_refresh_get_corporation_refresh: {
         parameters: {
             query?: never;
@@ -64756,6 +64363,35 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_get_fittings_xml_get_fittings_xml: {
+        parameters: {
+            query?: {
+                ids?: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -86400,7 +86036,8 @@ export interface operations {
         parameters: {
             query: {
                 activity: "small_gangs" | "big_fleets" | "black_ops" | "capitals" | "mining" | "everything";
-                region: "US" | "EU" | "AU";
+                when: ("weekday_mornings" | "weekend_mornings" | "weekday_afternoons" | "weekend_afternoons" | "weekday_evenings" | "weekend_evenings" | "weekday_late_nights" | "weekend_late_nights")[];
+                offset?: number;
                 experience: "new_to_eve" | "new_to_pvp" | "experienced";
                 size: "small" | "big" | "either";
                 characters?: ("main" | "alts" | "capital_alts") | null;

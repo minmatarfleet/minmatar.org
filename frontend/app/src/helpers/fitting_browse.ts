@@ -117,3 +117,11 @@ export function browse_shows(fit:BrowseFit, { area, size, query }:{ area:Fitting
     if (words.length > 0) return words.every((word) => fit.search.includes(word))
     return area !== null && fit.areas.includes(area) && (size === null || fit.size === size)
 }
+
+/** Where the fits download as one XML file: the given ones, or every fit. */
+export const fittings_xml_url = (ids:number[] = []) =>
+    ['/api/fittings/fittings.xml', new URLSearchParams(ids.map((id) => ['ids', String(id)])).toString()].filter(Boolean).join('?')
+
+/** The ids the file can hold: a structure's fit is left out of it. */
+export const download_ids = (fits:BrowseFit[]) =>
+    fits.filter(({ areas }) => !areas.includes('structures')).map(({ id }) => id)

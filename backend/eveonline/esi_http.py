@@ -3,7 +3,7 @@
 django-esi's OpenAPI operations already send a User-Agent and the
 compatibility date, and handle ESI's error limit. The routes we call with
 ``requests`` instead (paginated corporation reads, planets, clones,
-notifications, fittings, corporation projects, killmails by hash) go through
+notifications, fittings, killmails by hash) go through
 ``esi_request`` so every one of them:
 
 - identifies the app with the same User-Agent django-esi sends,

@@ -1,7 +1,7 @@
 // Which fits the fittings page lists, and where it opens (#3802).
 import { describe, expect, it } from 'vitest'
 import type { FittingItem } from '@dtypes/layout_components'
-import { browse_areas, browse_fits, browse_shows, browse_sizes, browse_start } from '@helpers/fitting_browse'
+import { browse_areas, browse_fits, browse_shows, browse_sizes, browse_start, download_ids, fittings_xml_url } from '@helpers/fitting_browse'
 
 const t = (key: string) => ({ 'fitting.tag.kite': 'Kite', 'fitting.tag.solo': 'Solo', 'fitting.tag.nullsec': 'Nullsec' })[key] ?? key
 
@@ -70,6 +70,18 @@ describe('what is shown', () => {
         for (const query of ['kite frigate', 'FRIGATE  arty', 'solo wolf'])
             expect(browse_shows(kite, { area: 'pve', size: 'cruiser', query }), query).toBe(true)
         expect(browse_shows(kite, { area: 'solo', size: null, query: 'kite cruiser' })).toBe(false)
+    })
+})
+
+describe('the download', () => {
+    it('links the given fits, or every fit', () => {
+        expect(fittings_xml_url([4, 12])).toBe('/api/fittings/fittings.xml?ids=4&ids=12')
+        expect(fittings_xml_url()).toBe('/api/fittings/fittings.xml')
+    })
+
+    it('leaves structures out', () => {
+        const fits = browse_fits([fit('Kite', { id: 1, areas: ['solo'] }), fit('Home', { id: 2, is_structure: true })], t)
+        expect(download_ids(fits)).toEqual([1])
     })
 })
 

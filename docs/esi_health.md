@@ -33,7 +33,7 @@ On 2026-11-24 Basic gained seven read-only scopes in one go (corporation roles, 
 
 On 2026-12-18 Basic gained the pilot's own wallet, structure access lists, activities and owned structures, and took character contracts and orders from Market; loyalty points moved from Basic to Faction Warfare; Fleet Commander gained character contacts (temporary standings); Executor gained alliance contacts and its own mail (no pilot's mail is ever asked for). The new Basic scopes share one label (`0005_seed_wallet_and_contacts_labels`): "A newer login adds your wallet, contracts and structures"; the Fleet Commander ones read "contacts".
 
-Seeded (`0002_seed_scope_rollouts`): structure search in Basic, not asked (only structure search uses it, and 664 of 824 tokens predate it); corporation projects in Director, required.
+Seeded (`0002_seed_scope_rollouts`): structure search in Basic, not asked (only structure search uses it, and 664 of 824 tokens predate it). Corporation projects in Director was required until the site stopped reading them (`0006_forget_corporation_projects`, December 2026).
 
 ## The token dialog
 

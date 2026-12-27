@@ -1,4 +1,4 @@
-import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, CorporationProjects, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationDiscordInvites, CorporationDiscordInvitesSent, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationForwardingRules, CorporationForwardingRuleUpdate, CorporationForwardingPauseUpdate, CorporationMemberAccess, CorporationMemberStatusBulk, CorporationMemberStatusBulkAction, CorporationTakesApplications, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
+import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationDiscordInvites, CorporationDiscordInvitesSent, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationForwardingRules, CorporationForwardingRuleUpdate, CorporationForwardingPauseUpdate, CorporationMemberAccess, CorporationMemberStatusBulk, CorporationMemberStatusBulkAction, CorporationTakesApplications, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/eveonline/corporations`
@@ -118,14 +118,6 @@ export async function get_corporation_open_applications(access_token: string, id
         allow: [403, 404],
     })
 }
-export async function get_corporation_projects(access_token: string, id: number) {
-    const endpoint = `${API_ENDPOINT}/corporations/${id}/projects`
-    return await api_request<CorporationProjects | null>(endpoint, {
-        token: access_token,
-        allow: [403, 404],
-    })
-}
-
 /** The Academy's graduation pipeline; null when the viewer can't see it or
  *  the corporation isn't the Academy. */
 export async function get_corporation_graduation(access_token: string, id: number) {
@@ -143,22 +135,6 @@ export async function post_corporation_graduation_review(access_token: string, i
         body,
         allow: [400],
     })
-    return response.status
-}
-
-/** Queue a sync from ESI. Resolves to the API status: 202 queued, 409 no token, 429 already pending. */
-export async function refresh_corporation_projects(access_token: string, id: number) {
-    const endpoint = `${API_ENDPOINT}/corporations/${id}/projects/refresh`
-    const response = await api_response(endpoint, {
-        method: 'POST',
-        token: access_token,
-        allow: [409, 429],
-    })
-    if (![202, 409, 429].includes(response.status)) {
-        throw new Error(`HTTP error! Status — ${response.status}`, {
-            cause: response.status,
-        })
-    }
     return response.status
 }
 
