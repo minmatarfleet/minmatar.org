@@ -69,9 +69,9 @@ shows the controls. Each opens a dialog (`TribeStructureButton`) that posts to
 `/partials/tribe_structure_component`, which sends the pilot to the changed
 page, or shows the API's reason inside the dialog.
 
-- **Tribes admin** (`/alliance/tribes/admin/`, gate `tribes.configure`, linked from the tribes index): every tribe and its groups, **Create tribe** and **Create group**, a tribe's description, Discord server and channel, and the latest configuration changes ([group-settings.md](group-settings.md#superuser-configuration)).
+- **Tribes admin** (`/alliance/tribes/admin/`, gate `tribes.configure`, behind the gear at the end of the tribe tabs): every tribe and its groups, **Create tribe** and **Create group**, a tribe's description, Discord server and channel, and the latest configuration changes ([group-settings.md](group-settings.md#superuser-configuration)).
 - Admin › **Tribes** (`/tasks/settings/tribes/`): **Create tribe**, and links to the archived tribes. The public catalog (`/alliance/tribes/`) has no controls.
-- A tribe page: **Rename**, **Create group** and **Archive** (or **Restore** on an
+- A tribe page, under Chief tools at the foot: **Create group**, **Rename** and **Archive** (or **Restore** on an
   archived tribe, tagged Archived), plus links to its archived groups.
-- A group page: **Rename** and **Archive** (or **Restore**).
+- A group page, in the same place: **Rename** and **Archive** (or **Restore**).
 - Chiefs: click the chief's portrait, as before (`TribeChiefSwap`).
