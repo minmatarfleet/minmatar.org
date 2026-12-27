@@ -9,11 +9,14 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { get_gates, can } from '@helpers/gates'
 import { JUMP_PLANNER_TAB } from '@helpers/jump_planner'
+import { tab_button } from '@helpers/tab_button'
 
 // Signed out, the page shows the public locations; the other tabs are gated.
 const gates = await get_gates(Astro)
 const show_structures = can(gates, 'universe.structures')
 const show_timers = can(gates, 'structures.timers.view')
+const can_add_timer = can(gates, 'structures.timers.manage')
+const can_correct_timers = can(gates, 'structures.timers.correct')
 const show_moons = can(gates, 'moons.view')
 
 // The structure browser keeps its view and rig filters in the page query.
@@ -34,27 +37,21 @@ const tabs = [
     { id: 'wormholes', label: t('universe.tab.wormholes'), meta: t('universe.soon') },
 ]
 
-// Add a structure belongs to Locations. Tabs inside a tab send the same event, so only this page's tabs count.
-const on_locations = `{
-    tabs: ${JSON.stringify(tabs.map(({ id }) => id))},
-    shown: true,
-    init() { this.follow(window.location.hash.slice(1)) },
-    follow(tab) {
-        if (!this.tabs.includes(tab)) return
-        this.shown = tab === 'locations'
-        this.$nextTick(() => this.$dispatch('page-heading:buttons'))
-    },
-}`
+// Each button belongs to one tab: Add a structure to Locations, Add timer to Timers.
+const HASH_ALIASES = { 'timer-': 'timers' }
+const on_tab = (id: string) => tab_button(id, tabs.map((tab) => tab.id), HASH_ALIASES)
 
 const page_title = t('universe.page_title')
 
 import Viewport from '@layouts/Viewport.astro'
 import PageLayout from '@components/page/PageLayout.astro'
+import PageFoot from '@components/page/PageFoot.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import Button from '@components/blocks/Button.astro'
 import StructureAddDialog from '@components/blocks/structures/StructureAddDialog.astro'
+import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro'
@@ -73,15 +70,23 @@ import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro
     >
         <Fragment slot="primary">
             {show_structures &&
-                <StructureAddDialog x-data={on_locations} x-show="shown" x-on:section-tabs:change.window="follow($event.detail.tab)" />
+                <StructureAddDialog x-data={on_tab('locations')} x-show="shown" x-on:section-tabs:change.window="follow($event.detail.tab)" />
+            }
+            {show_timers && can_add_timer &&
+                <TimerAddDialog label={t('universe.timers.add')} x-data={on_tab('timers')} x-show="shown" x-on:section-tabs:change.window="follow($event.detail.tab)" />
             }
         </Fragment>
 
-        <SectionTabs aria_label={t('universe.tabs_label')} id_prefix="universe" tabs={tabs}>
+        <SectionTabs aria_label={t('universe.tabs_label')} id_prefix="universe" tabs={tabs} hash_aliases={HASH_ALIASES}>
             <SectionTabPanel id="locations" id_prefix="universe" is_default={true}>
                 <LazyPartial url={partial('locations', locations_query.toString())} swap="outerHTML">
                     <UniverseSkeleton variant="cards" />
                 </LazyPartial>
+                {can(gates, 'structures.locations.manage') &&
+                    <PageFoot>
+                        <Button size="sm" color="transparent" href={translatePath('/structures/manage/')}>{t('structures.manage')}</Button>
+                    </PageFoot>
+                }
             </SectionTabPanel>
 
             {show_structures &&
@@ -97,6 +102,10 @@ import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro
                     <LazyPartial url={partial('timers')} trigger="reveal" swap="outerHTML">
                         <UniverseSkeleton variant="table" />
                     </LazyPartial>
+                    <PageFoot label={t('page_foot.more')} label_hidden={true}>
+                        <a href={translatePath('/intel/timers/history/')}>{t('timers.board.past')}</a>
+                        {can_correct_timers && <a href={translatePath('/intel/timers/manage/')}>{t('structure_timers_manage.link')}</a>}
+                    </PageFoot>
                 </SectionTabPanel>
             }
 
@@ -122,9 +131,12 @@ import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro
                 </ComponentBlock>
             </SectionTabPanel>
         </SectionTabs>
-
-        <Fragment slot="foot">
-            {can(gates, 'structures.locations.manage') && <Button size="sm" color="transparent" href={translatePath('/structures/manage/')}>{t('structures.manage')}</Button>}
-        </Fragment>
     </PageLayout>
 </Viewport>
+
+<style is:global>
+    /* The button of a tab that isn't open leaves its half of the phone's bar to the other. */
+    .page-heading__buttons > :has(> .button[style*="display: none"]) {
+        display: none;
+    }
+</style>

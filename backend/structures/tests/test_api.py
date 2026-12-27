@@ -538,8 +538,8 @@ class ActiveTimersRepairWindowTest(StructureTimertests):
         self._timer("armor repaired", -20)
         self._timer("hull out", -25, state="hull")
         self._timer("hull repaired", -35, state="hull")
-        self._timer("skyhook out", -50, structure_type="orbital_skyhook")
-        self._timer("skyhook repaired", -70, structure_type="orbital_skyhook")
+        self._timer("skyhook out", -10, structure_type="orbital_skyhook")
+        self._timer("skyhook repaired", -20, structure_type="orbital_skyhook")
         self._timer("unanchored", -1, state="unanchoring")
 
         timers = self._active()
@@ -560,7 +560,7 @@ class ActiveTimersRepairWindowTest(StructureTimertests):
             delta=timedelta(milliseconds=1),
         )
         self.assertAlmostEqual(
-            skyhook.timer + timedelta(hours=1),
+            skyhook.timer + timedelta(minutes=15),
             datetime.fromisoformat(timers["skyhook"]["repair_ends"]),
             delta=timedelta(milliseconds=1),
         )

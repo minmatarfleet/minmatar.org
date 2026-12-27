@@ -61,6 +61,6 @@ test('Tools shows only the cards of pages the pilot can open', () => {
     const hrefs = (gates = {}) => tools_cards(t, translatePath, gates).map((card) => card.href)
     expect(hrefs()).toEqual(['/intel/combatlog/', '/market/fitting_orders/'])
     expect(hrefs({ can_view_timers: true, can_view_moons: true, can_view_capitals: true, can_view_affiliations: true })).toEqual([
-        '/intel/timers/active/', '/intel/moons/', '/intel/capitals/', '/intel/affiliations/', '/intel/combatlog/', '/market/fitting_orders/',
+        '/universe/#timers', '/intel/moons/', '/intel/capitals/', '/intel/affiliations/', '/intel/combatlog/', '/market/fitting_orders/',
     ])
 })
