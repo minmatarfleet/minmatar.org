@@ -24,5 +24,7 @@
         "64": "Sacs",
         "65": "Maelstroms"
     },
-    "campaigns": {}
+    "campaigns": {
+        "second-providence-war": "Second Providence War"
+    }
 }

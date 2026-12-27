@@ -85,7 +85,7 @@ for (const width of ['desktop', 'phone']) {
         assert.match(html, /Their Fortizar/)
         assert.doesNotMatch(html, /Hidden Keepstar|Bridges from|leader wants|Abaddon|Diplomats|Moon Drill|Not theirs/)
         assert.match(html, /142 kills/)
-        assert.equal(await member.locator('#standing-group').getByRole('button', { name: 'Add' }).count(), 0)
+        assert.equal(await member.locator('#standing-action').count(), 0)
         await member.screenshot({ path: shot(`enemy-member-${width}`), fullPage: true })
     })
 }
@@ -129,7 +129,7 @@ for (const width of ['desktop', 'phone']) {
     test(`an FC saves an agreement with two groups, changes it and ends it @${width}`, async ({ visit }) => {
         const { page } = await visit('fc', FRENEMY, { width, expect_status: 200 })
         const group = page.locator('#standing-group')
-        await group.getByRole('button', { name: 'Add', exact: true }).click()
+        await page.locator('#standing-action').getByRole('button', { name: 'Add', exact: true }).click()
         const dialog = page.getByRole('dialog').filter({ visible: true })
         await dialog.getByRole('button', { name: 'Agreement' }).click()
         await dialog.getByRole('radio', { name: 'Non-interference' }).check()
@@ -181,7 +181,7 @@ test('an FC adds stagings one after another, changes one and removes it', async 
     const { page } = await visit('fc', FRIEND, { width: 'desktop', expect_status: 200 })
     const group = page.locator('#standing-group')
     await page.screenshot({ path: shot('friend'), fullPage: true })
-    await group.getByRole('button', { name: 'Add', exact: true }).click()
+    await page.locator('#standing-action').getByRole('button', { name: 'Add', exact: true }).click()
     const dialog = page.getByRole('dialog').filter({ visible: true })
     await dialog.getByRole('button', { name: 'Staging' }).waitFor()
     await page.waitForTimeout(500)
@@ -212,7 +212,7 @@ test('an FC adds stagings one after another, changes one and removes it', async 
 
 test('a refused record keeps the form open with what was typed', async ({ visit }) => {
     const { page } = await visit('fc', FRIEND, { width: 'phone', expect_status: 200 })
-    await page.locator('#standing-group').getByRole('button', { name: 'Add', exact: true }).click()
+    await page.locator('#standing-action').getByRole('button', { name: 'Add', exact: true }).click()
     const dialog = page.getByRole('dialog').filter({ visible: true })
     await dialog.getByRole('button', { name: 'Ship cache' }).click()
     await pick_system(dialog, 'Huola')
@@ -227,7 +227,7 @@ test('an FC sets a standing, writes a note and takes the group off the list', as
     const { page } = await visit('fc', UNSAVED, { width: 'desktop', expect_status: 200 })
     const group = page.locator('#standing-group')
     await page.screenshot({ path: shot('unsaved'), fullPage: true })
-    await group.getByRole('button', { name: 'Set standing' }).click()
+    await page.locator('#standing-action').getByRole('button', { name: 'Set standing' }).click()
     const dialog = page.getByRole('dialog').filter({ visible: true })
     const talks = dialog.getByRole('textbox', { name: /talking about/ })
     assert.equal(await talks.isVisible(), false)
@@ -243,8 +243,8 @@ test('an FC sets a standing, writes a note and takes the group off the list', as
     await page.screenshot({ path: shot('set-standing') })
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
     // The page is drawn again; a dialog opened before that goes with the old one.
-    await group.locator('header').getByText('Neutral').first().waitFor()
-    await group.getByRole('button', { name: 'Add', exact: true }).click()
+    await group.locator('.standing-group__about').getByText('Neutral').first().waitFor()
+    await page.locator('#standing-action').getByRole('button', { name: 'Add', exact: true }).click()
     await dialog.getByRole('button', { name: 'Note' }).click()
     await dialog.getByRole('textbox', { name: 'Note' }).fill('Sings at midnight.')
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()

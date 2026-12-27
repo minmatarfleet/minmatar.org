@@ -334,6 +334,15 @@ def undo(user, entry_id: int) -> AuditEntry:
         result = AuditEntry.objects.filter(undoes=entry).first()
         if result is None:
             raise UndoRefused(MOVED)
+        if entry.assistant_action:
+            # manage_hub.assistant_safety builds on this module.
+            # pylint: disable-next=import-outside-toplevel,cyclic-import
+            from manage_hub.assistant_safety import stop_if_undone
+
+            # robust: the undo is done, whatever comes of this.
+            transaction.on_commit(
+                lambda: stop_if_undone(entry.assistant_action), robust=True
+            )
         return result
 
 

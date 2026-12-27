@@ -3,6 +3,8 @@
 Status: approved design, not built yet ([#3802](https://github.com/minmatarfleet/minmatar.org/issues/3802)). The screens are
 the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number.
 
+The list's tabs, cards and Download were changed later: see [fittings-cards-and-tabs](../fittings-cards-and-tabs/README.md).
+
 ## What changed between the first boards and the approved ones
 
 | Part | First | Approved | Why |

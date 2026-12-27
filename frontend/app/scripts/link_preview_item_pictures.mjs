@@ -93,9 +93,11 @@ try {
     if (wants_kind('campaigns')) {
         // Read signed out, so a secret campaign can't get a picture.
         const { get_campaign, get_disclosed_campaigns } = await vite.ssrLoadModule('/src/helpers/api.minmatar.org/campaigns.ts')
-        for (const { slug } of await get_disclosed_campaigns()) {
-            if (!wants('campaigns', slug)) continue
-            const { name, cover_image_url } = await get_campaign(slug)
+        const named = wanted.filter((item) => item.startsWith('campaigns/')).map((item) => item.slice('campaigns/'.length))
+        const slugs = named.length > 0 ? named : (await get_disclosed_campaigns()).map(({ slug }) => slug)
+        for (const slug of slugs) {
+            const { name, cover_image_url, undisclosed } = await get_campaign(slug)
+            if (undisclosed) continue
             // Only a cover of ours: an address on another site isn't fetched.
             const own = cover_image_url?.startsWith('/images/') && existsSync(path.join(PUBLIC, cover_image_url))
             await save('campaigns', slug, name, { kind: 'cover', image: path.join(PUBLIC, own ? cover_image_url : CAMPAIGN_COVER) })
