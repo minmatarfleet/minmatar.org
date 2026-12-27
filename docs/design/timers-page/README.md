@@ -31,8 +31,8 @@ It stays, and has the same rows, sections and countdowns (`campaign.webp`). What
 - Search, the three filters, the Upcoming, Past and All switch, sorting and pages are gone. Past timers is the link at the foot, for
   this campaign only.
 - The heading, the line under it and the count are gone. The tab is the heading.
-- Add timer is level with the campaign's title, only while this tab is open, and in the bottom bar on phones. The campaign's dates
-  step aside for it, because a longer name wouldn't fit beside both.
+- Add timer is level with the campaign's title, only while this tab is open, and in the bottom bar on phones. "Today" in
+  the picture is from before the campaign page moved to the shared layout, which took the dates out of the header.
 - Everyone in the campaign can add a timer here, allies too, as today.
 
 ## Where the rest went
