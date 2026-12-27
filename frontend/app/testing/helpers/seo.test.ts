@@ -40,11 +40,11 @@ describe('seo', () => {
     it('uses the fleet id title for fleet detail paths', () => {
         expect(page_seo_for_path('/fleets/upcoming/42', t)).toEqual({
             title: 'Fleet 42',
-            description: t('page_finder.fleets.upcoming.meta_description'),
+            description: t('link_preview.fleet_page.description'),
         })
         expect(page_seo_for_path('/fleets/history/7/', t)).toEqual({
             title: 'Fleet 7',
-            description: t('page_finder.fleets.history.description'),
+            description: t('link_preview.fleet_page.description'),
         })
     })
 

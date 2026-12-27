@@ -1,0 +1,36 @@
+---
+/** The tags Discord, Reddit and Google read, for both layouts (docs/link-previews.md). */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { ShareTags } from '@helpers/link_preview'
+import { FLEET_RED_HEX, PICTURE_HEIGHT, PICTURE_WIDTH } from '@helpers/link_picture_size'
+
+interface Props {
+    share:      ShareTags;
+    /** The page's own address. */
+    url:        string;
+    og_type?:   string;
+}
+
+const { share, url, og_type = 'website' } = Astro.props
+---
+
+{share.description && <meta name="description" content={share.description} />}
+<meta name="theme-color" content={FLEET_RED_HEX} />
+<meta property="og:title" content={share.title} />
+{share.description && <meta property="og:description" content={share.description} />}
+<meta property="og:image" content={share.image} />
+{share.from_template && <>
+    <meta property="og:image:width" content={String(PICTURE_WIDTH)} />
+    <meta property="og:image:height" content={String(PICTURE_HEIGHT)} />
+</>}
+<meta property="og:image:alt" content={share.image_alt} />
+<meta property="og:type" content={og_type} />
+<meta property="og:url" content={url} />
+<meta property="og:site_name" content={t('link_preview.site_name')} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={share.title} />
+{share.description && <meta name="twitter:description" content={share.description} />}
+<meta name="twitter:image" content={share.image} />
+<meta name="twitter:image:alt" content={share.image_alt} />

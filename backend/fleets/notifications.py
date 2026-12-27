@@ -3,7 +3,6 @@ from app.links import (
     fleet_share_url,
     fleet_url,
     new_player_fleet_guide_url,
-    site_url,
 )
 
 # The bot answers this button (bot/app/fleet_coming/views.py): its prefix
@@ -142,12 +141,12 @@ def get_fleet_discord_notification(
                 "type": "rich",
                 "title": title,
                 "description": description,
-                "color": 0x18ED09,
+                "color": 0xB7321E,
                 "author": {
                     "name": f"{fleet_commander_name}",
                     "icon_url": f"https://images.evetech.net/characters/{fleet_commander_id}/portrait?size=32",
                 },
-                "url": site_url("/"),
+                "url": fleet_url(fleet_id, ended=True),
                 "footer": {
                     "text": "Minmatar Fleet FC Team",
                     "icon_url": "https://minmatar.org/wp-content/uploads/2023/04/Logo13.png",

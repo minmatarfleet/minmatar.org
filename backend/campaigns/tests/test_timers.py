@@ -7,8 +7,14 @@ from django.test import Client, TestCase
 from django.utils import timezone
 
 from campaigns.models import CampaignKind, CampaignStructure
-from campaigns.services.timers import TIMER_STAGES, timer_stage
+from campaigns.services.timers import (
+    TIMER_STAGES,
+    campaign_timers,
+    next_timers,
+    timer_stage,
+)
 from campaigns.tests.helpers import KAMELA, auth_headers, grant, make_campaign
+from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
 from structures.models import EveStructureTimer
 
 
@@ -96,3 +102,41 @@ class TimerboardApiTestCase(TestCase):
         self.assertTrue(dead["done"])
         self.assertEqual(dead["outcome"], "destroyed")
         self.assertEqual(big["type_name"], "Fortizar")
+
+    def test_an_active_timer_is_on_top_but_not_a_next_one(self):
+        EveStructureTimer.objects.create(
+            name="Open Box",
+            type="raitaru",
+            state="hull",
+            timer=timezone.now() - timedelta(minutes=20),
+            system_name="Kamela",
+            campaign=self.campaign,
+        )
+        rows = campaign_timers(self.campaign)
+        self.assertEqual(
+            [(row["name"], row["done"]) for row in rows],
+            [
+                ("Open Box", False),
+                ("Big Box", False),
+                ("Later Box", False),
+                ("Dead Box", True),
+            ],
+        )
+        self.assertEqual(
+            rows[0]["repair_ends"] - rows[0]["at"], timedelta(minutes=30)
+        )
+        self.assertEqual(
+            [row["name"] for row in next_timers(self.campaign)],
+            ["Big Box", "Later Box"],
+        )
+
+    def test_the_recon_row_names_the_owner(self):
+        CampaignStructure.objects.filter(name="Dead Box").update(
+            alliance_id=MINMATAR_FLEET_ALLIANCE_ID,
+            corporation_id=98000001,
+            corporation_name="Our Corporation",
+        )
+        dead = campaign_timers(self.campaign)[-1]
+        self.assertTrue(dead["ours"])
+        self.assertEqual(dead["corporation_id"], 98000001)
+        self.assertEqual(dead["corporation_name"], "Our Corporation")
