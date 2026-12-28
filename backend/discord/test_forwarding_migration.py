@@ -7,7 +7,11 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase, override_settings, tag
 from django.utils import timezone
 
-from discord.models import DiscordChannel, DiscordChannelForwardingRule
+from discord.models import (
+    DiscordChannel,
+    DiscordChannelForwardingRule,
+    DiscordGuild,
+)
 
 BEFORE = [("discord", "0034_boards_pings_exposure")]
 # The state of that time has a campaign column that campaigns 0058 drops.
@@ -241,3 +245,52 @@ class ShipHaulSwitchMigrationTest(TransactionTestCase):
             channel_type="text",
         )
         self.assertTrue(channel.pk)
+
+
+@tag("migration")
+class DroppedColumnsMigrationTest(TransactionTestCase):
+    def tearDown(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def _columns(self, table):
+        with connection.cursor() as cursor:
+            return {
+                column.name
+                for column in connection.introspection.get_table_description(
+                    cursor, table
+                )
+            }
+
+    def _left(self):
+        """Which of the retired columns and tables the database still has."""
+        with connection.cursor() as cursor:
+            tables = connection.introspection.table_names(cursor)
+        return (
+            "campaigns_campaigndiscordboard" in tables,
+            "coordination_intel_channel_id"
+            in self._columns("campaigns_campaign"),
+            "intel_channel_id"
+            in self._columns("campaigns_campaigndiscordlink"),
+            "discord_channel_id" in self._columns("fleets_evefleetaudience"),
+            "receive_buyback" in self._columns("discord_discordchannel"),
+        )
+
+    def test_the_columns_go_and_a_reverse_brings_them_back(self):
+        guild = DiscordGuild.objects.create(guild_id=900_355_820, name="G")
+        DiscordChannel.objects.create(
+            channel_id=9, guild=guild, name="n", channel_type="text"
+        )
+        self.assertEqual(self._left(), (False,) * 5)
+
+        executor = MigrationExecutor(connection)
+        executor.migrate(
+            [
+                ("campaigns", "0059_forget_channel_columns"),
+                ("discord", "0038_switches_off_channels"),
+                ("fleets", "0080_forget_audience_channel"),
+            ]
+        )
+        self.assertEqual(self._left(), (True,) * 5)
+        self.assertEqual(DiscordChannel.objects.get().channel_id, 9)
