@@ -62,7 +62,6 @@ SHORT_MEMBER_FIELDS = (
     "needs_readd",
     "esi_suspended",
     "trial_ready",
-    "can_promote",
     "characters_hidden",
     "hidden_character_count",
 )
@@ -155,21 +154,40 @@ def list_corporations(user) -> dict:
     }
 
 
+def _says(value, needle: str) -> bool:
+    """Whether the text is in something the row says. Field names don't
+    count: every row has `trial_ready`, so "trial" would match them all."""
+    if isinstance(value, dict):
+        return any(_says(item, needle) for item in value.values())
+    if isinstance(value, list):
+        return any(_says(item, needle) for item in value)
+    return needle in str(value).lower()
+
+
 def list_members(user, corporation: EveCorporation, args: dict) -> dict:
     rows = sorted(
         member_rows(user, corporation),
         key=lambda r: (r.character_name.lower(), r.character_id),
     )
     fields = None if args.get("full") else set(SHORT_MEMBER_FIELDS)
+    # can_promote is the Members tab's bulk button; promote_trial_member
+    # follows the single endpoint, which differs in edge cases.
     members = [
-        row.model_dump(mode="json", exclude_none=True, include=fields)
+        row.model_dump(
+            mode="json",
+            exclude_none=True,
+            include=fields,
+            exclude={"can_promote"},
+        )
         for row in rows
     ]
-    data = site_calls.only_containing(
-        {"corporation": _corporation_ref(corporation), "members": members},
-        args.get("contains", ""),
-        args.get("skip", 0),
-    )
+    needle = args.get("contains", "").strip().lower()
+    if needle:
+        members = [row for row in members if _says(row, needle)]
+    data = {
+        "corporation": _corporation_ref(corporation),
+        "members": members[args.get("skip", 0) :],
+    }
     data, cut = site_calls.cut_to_fit(data, MEMBER_ANSWER_CHARS)
     if cut:
         data["cut"] = [*cut, "Use contains to narrow it, or skip to read on."]

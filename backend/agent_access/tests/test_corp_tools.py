@@ -314,6 +314,24 @@ class MemberListSizeTest(PilotTestCase):
         self.assertIn("status_history", full_row)
         self.assertEqual(short_row, {k: full_row[k] for k in short_row})
 
+    def test_contains_searches_what_a_row_says_not_its_field_names(self):
+        trialist = self.member("trialist")
+        self.main_in(trialist, 8000, 98000001)
+        UserCommunityStatus.objects.create(user=trialist, status="trial")
+        self.assertEqual(
+            self.names(self.answer(contains="trial")), ["Pilot 8000"]
+        )
+
+    def test_rows_leave_the_promote_offer_to_the_site(self):
+        """The Members tab's buttons and promote_trial_member follow
+        different rules, so the list doesn't say who can be promoted."""
+        for full in (False, True):
+            with self.subTest(full=full):
+                row = self.answer(contains="pilot 7005", full=full)
+                self.assertNotIn(
+                    "can_promote", row["structuredContent"]["members"][0]
+                )
+
     def test_full_rows_are_cut_to_the_same_limit(self):
         answer = self.answer(full=True)
         self.assertLess(len(answer["content"][0]["text"]), 41_000)

@@ -187,7 +187,19 @@ class CorporationToolsTest(ReadCase):
                             # The tool lists them by name, the site doesn't.
                             self.assertEqual(
                                 by_character(without_nulls(told)),
-                                by_character(without_nulls(shown)),
+                                # The tool leaves the site's buttons out.
+                                by_character(
+                                    without_nulls(
+                                        [
+                                            {
+                                                k: v
+                                                for k, v in row.items()
+                                                if k != "can_promote"
+                                            }
+                                            for row in shown
+                                        ]
+                                    )
+                                ),
                             )
                             histories += sum(
                                 row["has_alliance_history"] for row in told

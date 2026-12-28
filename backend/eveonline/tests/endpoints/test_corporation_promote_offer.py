@@ -18,7 +18,7 @@ from app.testing import make_token
 from eveonline.endpoints.corporations.get_corp_member_details import (
     promotable_user_ids,
 )
-from eveonline.models import EveCharacter
+from eveonline.models import EveCharacter, EvePlayer
 from groups.models import UserCommunityStatus
 
 __all__ = ["setUpModule", "tearDownModule"]
@@ -59,6 +59,15 @@ class PromoteOfferTestCase(MembersTabTestCase):
         self._parked()
         self.other.directors.add(self.director.eveplayer.primary_character)
         self.assertTrue(self._rows(self.director)[4102]["can_promote"])
+
+    def test_a_trial_pilot_with_no_main_is_not_offered(self):
+        user = self._trial("adrift", 4005, "No Main")
+        EvePlayer.objects.filter(user=user).update(primary_character=None)
+        self.assertFalse(self._rows(self.director)[4005]["can_promote"])
+        self.assertEqual(
+            self._outcomes(self._post(self.director, "promote", 4005)),
+            ["denied"],
+        )
 
     def test_a_superuser_can(self):
         self._parked()
