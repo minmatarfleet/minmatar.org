@@ -14,10 +14,9 @@ if (!user)
 import { get_gates, can } from '@helpers/gates'
 import { start_early } from '@helpers/early_fetch'
 import { fetch_fleet_schedule, type FleetSchedule as FleetScheduleData } from '@helpers/fetching/fleet_schedule'
-import { parse_host_filter } from '@helpers/fleet_hosts'
 
 // Requested while the gates load, not after them; a denied pilot's schedule is discarded.
-const schedule_promise = start_early(fetch_fleet_schedule(auth_token as string, parse_host_filter(Astro.url.searchParams.get('host'))))
+const schedule_promise = start_early(fetch_fleet_schedule(auth_token as string))
 
 const gates = await get_gates(Astro)
 

@@ -2,17 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
     CAMPAIGN_HOST_TYPES,
     campaign_host_value,
-    count_fleets_by_host,
-    filter_fleets_by_host,
     fleet_host_fields,
     fleet_host_groups,
     fleet_types_for_host,
     fleet_visibility,
     host_group_ref,
     parse_campaign_host,
-    parse_host_filter,
     parse_host_param,
     ping_preview_request,
+    schedule_filters,
     tribe_group_path,
 } from '@helpers/fleet_hosts'
 
@@ -50,27 +48,51 @@ describe('tribe_group_path', () => {
     })
 })
 
-describe('hub host filter', () => {
-    it('parses the query param, defaulting to all', () => {
-        expect(parse_host_filter('tribe')).toBe('tribe')
-        expect(parse_host_filter('mine')).toBe('mine')
-        expect(parse_host_filter('alliance')).toBe('alliance')
-        expect(parse_host_filter('nope')).toBe('all')
-        expect(parse_host_filter(null)).toBe('all')
-    })
-
-    it('splits alliance, tribe and my-group fleets', () => {
-        expect(filter_fleets_by_host(FLEETS, 'all').map(f => f.id)).toEqual([10, 11, 12])
-        expect(filter_fleets_by_host(FLEETS, 'alliance').map(f => f.id)).toEqual([10])
-        expect(filter_fleets_by_host(FLEETS, 'tribe').map(f => f.id)).toEqual([11, 12])
-        expect(filter_fleets_by_host(FLEETS, 'mine', [6]).map(f => f.id)).toEqual([12])
-        expect(filter_fleets_by_host(FLEETS, 'mine').map(f => f.id)).toEqual([])
-    })
-
-    it('counts before filtering, and lists each host group once', () => {
-        expect(count_fleets_by_host(FLEETS)).toEqual({ all: 3, alliance: 1, tribe: 2 })
-        expect(count_fleets_by_host([ALLIANCE_FLEET])).toEqual({ all: 1, alliance: 1, tribe: 0 })
+describe('fleet_host_groups', () => {
+    it('lists each host group once', () => {
         expect(fleet_host_groups([...FLEETS, { id: 13, host_group: DREADS }]).map(g => g.id)).toEqual([1, 6])
+    })
+})
+
+describe('schedule filters', () => {
+    const strategic = { type: 'strategic', host_group: null } as const
+    const training = { type: 'training', host_group: null } as const
+    const dreads = { type: 'non_strategic', host_group: DREADS } as const
+    const mining = { type: 'training', host_group: MINING } as const
+
+    it('has no buttons without fleets, or with one kind of fleet', () => {
+        expect(schedule_filters([]).buttons).toEqual([])
+        expect(schedule_filters([strategic, strategic]).buttons).toEqual([])
+        expect(schedule_filters([dreads, mining]).buttons).toEqual([])
+    })
+
+    it('has a button for each kind on the schedule, in a fixed order', () => {
+        expect(schedule_filters([dreads, training, strategic]).buttons).toEqual(['strategic', 'training', 'tribe'])
+    })
+
+    it('counts a tribe fleet as a tribe fleet, not under its type', () => {
+        const { kinds, buttons } = schedule_filters([strategic, mining])
+        expect(kinds).toEqual([['strategic'], ['tribe']])
+        expect(buttons).toEqual(['strategic', 'tribe'])
+    })
+
+    it('shows My groups only to a pilot in some of the groups, not in none or all', () => {
+        const fleets = [strategic, dreads, mining]
+        expect(schedule_filters(fleets, []).buttons).toEqual(['strategic', 'tribe'])
+        expect(schedule_filters(fleets, [DREADS.id]).buttons).toEqual(['strategic', 'tribe', 'mine'])
+        expect(schedule_filters(fleets, [DREADS.id, MINING.id]).buttons).toEqual(['strategic', 'tribe'])
+        // With tribe fleets alone, My groups still narrows the list.
+        expect(schedule_filters([dreads, mining], [DREADS.id]).buttons).toEqual(['tribe', 'mine'])
+    })
+
+    it('maps the old links to the kinds they showed', () => {
+        const fleets = [strategic, training, dreads, mining]
+        expect(schedule_filters(fleets, [DREADS.id]).old_links).toEqual({
+            alliance: ['strategic', 'training'], tribe: ['tribe'], mine: ['mine'],
+        })
+        expect(schedule_filters(fleets, [DREADS.id, MINING.id]).old_links.mine).toEqual(['tribe'])
+        expect(schedule_filters(fleets, []).old_links.mine).toEqual([])
+        expect(schedule_filters([strategic, training]).old_links.alliance).toEqual([])
     })
 })
 

@@ -110,13 +110,33 @@ test('the doctrines and the next fleet signups are requested together, each once
     expect(api.get_fleets_metrics).toHaveBeenCalledTimes(1)
 })
 
-test('with ?host=mine, doctrines are fetched for the filtered fleets only', async () => {
-    api.get_tribe_group.mockResolvedValue({ is_member: true })
+test('the pilot\'s groups come with every load, asked only for the tribe fleets in the list', async () => {
+    api.get_fleets_v3.mockResolvedValue([
+        fleet(1, { host_group: { id: 4, tribe_id: 3, name: 'Up next' } }),
+        fleet(2, { host_group: { id: 5, tribe_id: 3, name: 'Mine' } }),
+        fleet(3, { host_group: { id: 6, tribe_id: 3, name: 'Not mine' } }),
+        fleet(4, { host_group: { id: 7, tribe_id: 3, name: 'Fails' } }),
+        fleet(5),
+    ])
+    api.get_tribe_group.mockImplementation(async (_tribe: number, id: number) => {
+        if (id === 7) throw new Error('boom')
+        return { is_member: id === 5 }
+    })
 
-    const result = await fetch_fleet_schedule('token', 'mine')
+    const result = await fetch_fleet_schedule('token')
 
-    expect(result.fleets.map((f) => f.id)).toEqual([2])
-    expect(api.get_doctrine_by_id.mock.calls.map(([id]) => id)).toEqual([20])
+    expect(result.my_group_ids).toEqual([5])
+    expect(api.get_tribe_group.mock.calls.map(([, id]) => id)).toEqual([5, 6, 7])
+})
+
+test('the places are those of the list, without the fleet up next', async () => {
+    api.get_fleets_v3.mockResolvedValue([
+        fleet(1, { location: 'Home - Station' }),
+        fleet(2, { location: 'Forward - Outpost' }),
+        fleet(3, { location: 'Forward - Outpost' }),
+    ])
+
+    expect((await fetch_fleet_schedule('token')).locations).toEqual([])
 })
 
 test('a failed signups lookup still leaves the schedule with 0 signups', async () => {
