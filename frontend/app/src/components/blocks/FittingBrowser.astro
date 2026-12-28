@@ -37,7 +37,7 @@ const shown = (fit:BrowseFit) => browse_shows(fit, { area, size, query })
 const count = fits.filter(shown).length
 
 const area_url = (id:string) => `${translatePath('/ships/fittings/')}?area=${id}`
-const tabs = areas.map(({ id }) => ({ id, label: t(t_key('fittings.area.', id)), href: area_url(id) }))
+const tabs = areas.map(({ id, more }) => ({ id, label: t(t_key('fittings.area.', id)), href: area_url(id), more }))
 const groups = [
     { id: 'new', fits: fits.filter(({ new_player }) => new_player) },
     { id: 'rest', fits: fits.filter(({ new_player }) => !new_player) },
@@ -75,6 +75,9 @@ const state = `{
             card.querySelectorAll('p > span').forEach((line) => this.mark(line, words))
         }
         this.count = ids.length
+        const tab = this.area && this.$root.querySelector('.section-tab[data-tab=' + this.area + ']')
+        if (tab && words.length > 0) tab.removeAttribute('aria-current')
+        else if (tab) tab.setAttribute('aria-current', 'page')
         this.$dispatch('fittings-shown', ids)
     },
     mark(line, words) {
@@ -172,13 +175,9 @@ const state = `{
                 display: none;
             }
 
-            .section-tab.is-active {
+            .section-tabs-bar .section-tab.is-active {
                 border-color: transparent;
-                color: var(--fleet-yellow);
-
-                &::after {
-                    display: none;
-                }
+                color: var(--tab-color);
             }
         }
 
@@ -191,14 +190,8 @@ const state = `{
             content: ', ';
         }
 
-        // Ten areas fit in one row in the small type.
-        .section-tabs .section-tab,
-        .section-tabs .section-tabs-more .section-tabs-more-menu > button {
-            padding-inline: var(--space-xs);
-            font-family: var(--content-font);
-            font-size: var(--step--1);
-            font-weight: 600;
-            text-transform: none;
+        > .section-tabs {
+            margin-block-end: calc(var(--page-content-gap) - var(--space-s));
         }
 
         .fitting-card b {

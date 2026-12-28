@@ -11,7 +11,6 @@ import * as jose from 'jose'
 import Page from '@/pages/fleets/upcoming.astro'
 import InitialPartial from '@/pages/partials/upcoming_fleets_initial_component.astro'
 import RefreshPartial from '@/pages/partials/upcoming_fleets_component.astro'
-import FleetListPartial from '@/pages/partials/fleet_list_component.astro'
 
 const AUTH = `auth_token=${new jose.UnsecuredJWT({ user_id: 1, username: 'pilot', is_superuser: true }).encode()}`
 const AMAMAKE = 'Amamake - 5 times nearly AT winners'
@@ -77,10 +76,10 @@ test('the page shell does not wait for the schedule and loads it behind the skel
     expect(requested.filter((p) => p.startsWith('/api/fleets/') && p !== '/api/fleets/audiences')).toEqual([])
 })
 
-test('the page passes its host filter to the partial', async () => {
-    const { html } = await render(Page, 'http://localhost:4321/fleets/upcoming/?host=alliance')
+test('a link with filters loads the same schedule: the page filters it in the browser', async () => {
+    const { html } = await render(Page, 'http://localhost:4321/fleets/upcoming/?host=alliance&kind=tribe')
 
-    expect(html).toContain('hx-get="/partials/upcoming_fleets_initial_component/?host=alliance"')
+    expect(html).toContain('hx-get="/partials/upcoming_fleets_initial_component/"')
 })
 
 test('the page still shows the flash-form error alert', async () => {
@@ -139,10 +138,10 @@ test('the 240s refresh is unchanged: refresh label, and a 500 on failure', async
     expect(failed.response.status).toBe(500)
 })
 
-test('fleet_list_component keeps the host filter, for the list and its retry URL', async () => {
+test('an old ?host= link sends every fleet, for the page to filter', async () => {
     fleets = [NEXT, fleet(3, { host_group: { id: 5, tribe_id: 3, name: 'G' } })]
-    const { html } = await render(FleetListPartial, 'http://localhost:4321/partials/fleet_list_component?upcoming=true&host=tribe')
+    const { html } = await render(InitialPartial, 'http://localhost:4321/partials/upcoming_fleets_initial_component/?host=tribe')
 
     expect(html).toContain('FC 3')
-    expect(html).not.toContain('FC 2')
+    expect(html).toContain('FC 2')
 })

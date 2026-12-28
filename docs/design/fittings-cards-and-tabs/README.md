@@ -1,6 +1,6 @@
 # Fittings cards and tabs: what changed, and how it is built up
 
-Status: approved design, not built yet ([#4046](https://github.com/minmatarfleet/minmatar.org/issues/4046)). The screens are
+Status: built ([#4046](https://github.com/minmatarfleet/minmatar.org/issues/4046)). The screens are
 the images in this folder. They are captures of a prototype on the site's own code, with real fits. It changes the list designed in
 [fittings-page](../fittings-page/README.md); the viewer and a fit's own page stay as they are.
 

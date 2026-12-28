@@ -77,11 +77,37 @@ for (const width of ['desktop', 'phone']) {
         await no_overflow(page)
     }, SDE)
 
-    test(`View opens the fit over the list @${width}`, async ({ visit }) => {
+    test(`four areas are tabs and the rest are in More @${width}`, async ({ visit }) => {
         const { page } = await visit('member', '/ships/fittings/?area=small_gang', { width, expect_status: 200 })
-        // On a phone the whole row is the link.
-        if (width === 'phone') await cards(page).locator('img').click({ force: true })
-        else await page.getByRole('link', { name: 'View Rail Links Brutix' }).click()
+        const row = () => page.locator('.section-tab:visible').allInnerTexts().then((labels) => labels.map((label) => label.trim().toLowerCase()))
+        const more = page.getByRole('button', { name: 'More sections' })
+        await more.click()
+        await page.locator('.section-tabs-more-menu a:visible').first().waitFor()
+        assert.deepEqual(await row(), ['solo', 'small gang', 'fleets', 'capitals'])
+        const listed = (await page.locator('.section-tabs-more-menu a:visible').allInnerTexts()).map((label) => label.trim())
+        assert.deepEqual(listed.slice(0, 5), ['Faction warfare', 'Industry', 'Exploration', 'PVE', 'Structures'])
+        await no_overflow(page)
+
+        await page.locator('.section-tabs-more-menu a:visible', { hasText: 'Faction warfare' }).click()
+        await page.waitForURL(/area=faction_warfare/)
+        await more.waitFor()
+        const open = await row()
+        assert.equal(open.at(-1), 'faction warfare')
+        assert.deepEqual(open.slice(0, -1), width === 'phone' ? ['solo', 'small gang'] : ['solo', 'small gang', 'fleets', 'capitals'])
+        await no_overflow(page)
+    }, SDE)
+
+    test(`the whole card opens the fit over the list @${width}`, async ({ visit }) => {
+        const { page } = await visit('member', '/ships/fittings/?area=small_gang', { width, expect_status: 200 })
+        assert.equal(await page.getByText('View', { exact: true }).count(), 0)
+        // The ship's picture and the far edge are both the link.
+        const card = cards(page).first()
+        const box = await card.boundingBox()
+        for (const x of [20, box.width - 4]) {
+            const name = await page.evaluate(([left, top]) => document.elementFromPoint(left, top).closest('a')?.textContent, [box.x + x, box.y + box.height / 2])
+            assert.equal(name, 'Rail Links Brutix Navy Issue')
+        }
+        await card.click({ position: { x: 20, y: box.height / 2 } })
         const viewer = page.locator('dialog.fitting-view')
         await viewer.getByRole('tab', { name: 'Fitting' }).waitFor()
         // Its page is an icon, sized for a thumb, beside the X.
@@ -94,6 +120,19 @@ for (const width of ['desktop', 'phone']) {
         assert.equal(new URL(page.url()).pathname, '/ships/fittings/')
     }, SDE)
 }
+
+test('no tab looks open during a search @desktop', async ({ visit }) => {
+    const { page } = await visit('member', '/ships/fittings/?area=small_gang', { width: 'desktop', expect_status: 200 })
+    const look = (name) => page.locator('.section-tab', { hasText: name }).evaluate((tab) => {
+        const { color, borderBottomColor } = getComputedStyle(tab)
+        return `${color} ${borderBottomColor}`
+    })
+    assert.notEqual(await look('Small gang'), await look('Solo'))
+    await page.getByRole('searchbox', { name: 'Search every fit' }).fill('rifter')
+    await page.getByRole('heading', { name: 'Rail Links Brutix' }).waitFor({ state: 'hidden' })
+    assert.equal(await look('Small gang'), await look('Solo'))
+    assert.equal(await page.locator('.section-tab[aria-current]').count(), 0)
+}, SDE)
 
 test('the label for the new player box on a phone stays hidden on a desktop @desktop', async ({ visit }) => {
     const { page } = await visit('member', '/ships/fittings/?area=pve', { width: 'desktop', expect_status: 200 })
