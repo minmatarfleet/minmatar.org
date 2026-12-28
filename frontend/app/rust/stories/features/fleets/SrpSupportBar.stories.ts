@@ -7,7 +7,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The bar at the bottom of the Ship Reimbursement tabs: the Markee Dragon code (press to copy) and one button that opens the shop. It sticks to the bottom of the screen inside a parent as tall as the screen (SrpPage).',
+                component: 'What the bottom bar (PageBar) shows on the Ship Reimbursement tabs: the Markee Dragon code (press to copy) and one button that opens the shop. SrpPage puts it there with `Viewport`\'s `bar_switcher` slot.',
             },
         },
     },

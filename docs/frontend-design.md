@@ -283,7 +283,7 @@ too long), at most one live fact (`fact` slot), then the buttons. A page with no
 - Anything else that has to sit at the foot of the screen goes above `--bottom-bar-height`, which the bar keeps up to date.
 - `Viewport`'s `bar_switcher` slot moves between pages like this one. It takes the place of the page's name and keeps the bar
   there at every width. A corporation's page has the corporations' logos in it, only when opened from Our corporations
-  (`browsing_corporations_path`).
+  (`browsing_corporations_path`). The Ship Reimbursement tabs have `SrpSupportBar` there.
 - The Deployment Update tab (`DeploymentUpdate`) sits on its top edge. It is lit until opened, and again when the deployment
   changes.
 
