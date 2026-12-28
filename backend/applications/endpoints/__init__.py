@@ -9,6 +9,7 @@ from applications.endpoints import (
     get_associate_request,
     get_associates,
     get_my_application,
+    get_recruits,
     post_associate,
     post_associate_action,
     post_associate_discord_action,
@@ -20,6 +21,7 @@ router = Router(tags=["Applications"])
 for module in (
     get_application_activity,
     get_my_application,
+    get_recruits,
     post_move_application,
     get_associates,
     post_associate,
