@@ -248,6 +248,7 @@ Where everything goes, as `PageLayout` props and slots:
 - **Title**, with an identifying picture before it when the page is about one thing (`media`: the ship, the character, the
   system's sun), then share and the page's help as a `?` (`help`, a `PageHelp`; `ButtonOrdersLearnMore` and
   `ButtonSRPLearnMore` take `help={true}`) attached to its end. No "Learn more" button.
+  A corporation's Discord is its logo there too (`CorporationDiscordLink`), never a button.
 - **Share** is drawn by `PageTitle` on every page people can share, so pages add no share or copy link button of their own;
   a page with its own `<h1>` puts a `PageShare` beside it. `src/helpers/share_pages.ts` says which pages those are and what a
   visit through a shared link is recorded as: a page in `sitemap.json` has the icon unless it says `"share": false` (pages
