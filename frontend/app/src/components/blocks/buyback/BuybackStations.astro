@@ -1,0 +1,41 @@
+---
+/** The stations buyback takes contracts at, each with the picture of its structure. */
+import type { BuybackLocation } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    locations: BuybackLocation[];
+}
+
+const { locations } = Astro.props
+
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+---
+
+<ul class="[ buyback-stations ]">
+    {locations.map((location) =>
+        <li>
+            {location.type_id != null &&
+                <ItemPicture item_id={location.type_id} item_name="" size={32} icon_quality={64} />
+            }
+            <span>{location.name}</span>
+        </li>
+    )}
+</ul>
+
+<style lang="scss">
+    .buyback-stations {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            color: var(--highlight);
+        }
+    }
+</style>

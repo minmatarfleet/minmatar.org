@@ -20,6 +20,8 @@ from agent_access.models import (
 )
 from agent_access.tests.pilot_helpers import PilotTestCase
 from battlereports.models import BattleReport
+from buyback.models import BuybackAcceptedItem
+from buyback.tests.helpers import ensure_type
 from campaigns.models import Campaign, CampaignBattle, CampaignStatus
 from eveonline.models import EveLocation
 from eveuniverse.models import EveCategory, EveGroup, EveType
@@ -402,6 +404,33 @@ class AnswerTest(ReadCase):
         self.assertIn(
             "at least 1 character",
             self.error(token, "appraise_buyback", paste=""),
+        )
+
+    def test_buyback_names_the_three_products_ordered_most(self):
+        eve_type = ensure_type(
+            type_id=62516,
+            name="Compressed Veldspar",
+            group_id=462,
+            group_name="Veldspar",
+            category_id=25,
+            category_name="Asteroid",
+        )
+        products = [
+            {"type_id": n, "name": f"Ship {n}", "quantity": 9 - n}
+            | {"is_ship": True}
+            for n in range(1, 6)
+        ]
+        BuybackAcceptedItem.objects.create(
+            eve_type=eve_type, category="ore", demand_products=products
+        )
+        answer = self.data(
+            self.token(self.member()), "appraise_buyback", section="settings"
+        )
+        item = next(
+            row for row in answer["accepted_items"] if row["type_id"] == 62516
+        )
+        self.assertEqual(
+            [row["type_id"] for row in item["demand_products"]], [1, 2, 3]
         )
 
 

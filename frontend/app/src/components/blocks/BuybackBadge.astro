@@ -17,7 +17,6 @@ import FixedFluid from '@components/compositions/FixedFluid.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 
 import ItemBadge from '@components/blocks/ItemBadge.astro'
-import NotificationBadge from '@components/blocks/NotificationBadge.astro'
 ---
 
 <FixedFluid class="[ buyback-badge ][ items-center! w-full ]" width='10px' gap='var(--space-2xs)'>
@@ -37,15 +36,6 @@ import NotificationBadge from '@components/blocks/NotificationBadge.astro'
                 class="[ buyback-badge__quantity ]"
                 data-tippy-content={item.isk_value == null ? undefined : `${format_isk(item.isk_value)} ISK`}
             >{number_thousand_separator(item.quantity)}</span>
-        }
-
-        {item.in_demand && item.used_in && item.used_in.length > 0 &&
-            <NotificationBadge
-                class="[ inline-flex! ]"
-                number={item.used_in.length}
-                color='fleet-yellow'
-                text_color='var(--background)'
-            />
         }
     </FlexInline>
 </FixedFluid>

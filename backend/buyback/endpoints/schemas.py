@@ -9,6 +9,8 @@ class BuybackLocationResponse(BaseModel):
     location_id: int
     name: str
     short_name: str
+    # The structure or station type, for its icon. Null when nobody recorded it.
+    type_id: Optional[int] = None
 
 
 class BuybackRateRules(BaseModel):
@@ -43,19 +45,23 @@ class BuybackAppraisalResponse(BaseModel):
     rate_rules: BuybackRateRules
 
 
-class BuybackUsedInProduct(BaseModel):
+class BuybackDemandProduct(BaseModel):
     type_id: int
     name: str
+    # How many were ordered in the last 90 days.
+    quantity: int
+    is_ship: bool
 
 
 class BuybackAcceptedItemResponse(BaseModel):
     type_id: int
     name: str
     category: str
-    used_in: List[BuybackUsedInProduct] = []
     in_demand: bool = False
     demand_status: str = "surplus"
     demand_quantity: int = 0
+    # The orders that put it in demand, most ordered first.
+    demand_products: List[BuybackDemandProduct] = []
     stockpile_quantity: int = 0
 
 

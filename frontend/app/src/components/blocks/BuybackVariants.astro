@@ -1,7 +1,5 @@
 ---
-import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
-
+/** The kinds of one ore in stock, with how many of each. */
 import type { DisplayItem } from '@dtypes/layout_components'
 
 interface Props {
@@ -24,7 +22,6 @@ import ItemBadge from '@components/blocks/ItemBadge.astro'
         padding_inline='var(--space-2xs)'
     >
         <Flexblock gap='var(--space-3xs)'>
-            {item.quantity === undefined && <small>{t('buyback.info.ore_variants')}</small>}
             {item.variants.map(variant =>
                 <ItemBadge
                     item_name={variant.name}

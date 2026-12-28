@@ -7246,6 +7246,14 @@
             "title": "Category",
             "type": "string"
           },
+          "demand_products": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BuybackDemandProduct"
+            },
+            "title": "Demand Products",
+            "type": "array"
+          },
           "demand_quantity": {
             "default": 0,
             "title": "Demand Quantity",
@@ -7273,14 +7281,6 @@
           "type_id": {
             "title": "Type Id",
             "type": "integer"
-          },
-          "used_in": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/BuybackUsedInProduct"
-            },
-            "title": "Used In",
-            "type": "array"
           }
         },
         "required": [
@@ -7597,6 +7597,34 @@
           "finished_isk"
         ],
         "title": "BuybackContractsStatsResponse",
+        "type": "object"
+      },
+      "BuybackDemandProduct": {
+        "properties": {
+          "is_ship": {
+            "title": "Is Ship",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "quantity",
+          "is_ship"
+        ],
+        "title": "BuybackDemandProduct",
         "type": "object"
       },
       "BuybackHistoryResponse": {
@@ -7963,6 +7991,17 @@
           "short_name": {
             "title": "Short Name",
             "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
           }
         },
         "required": [
@@ -8608,24 +8647,6 @@
           "turnover_value"
         ],
         "title": "BuybackStockStatsResponse",
-        "type": "object"
-      },
-      "BuybackUsedInProduct": {
-        "properties": {
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "type_id": {
-            "title": "Type Id",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "type_id",
-          "name"
-        ],
-        "title": "BuybackUsedInProduct",
         "type": "object"
       },
       "CampaignActivePilotPartyOut": {

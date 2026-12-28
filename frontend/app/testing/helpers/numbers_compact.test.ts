@@ -116,7 +116,7 @@ function legacy_isk_or_dash(value: number | null | undefined, suffix = ''): stri
     return `${legacy_format_isk(value)}${suffix}`
 }
 
-// market/buyback/appraisal.astro local format_isk
+// The old Buyback offer page, local format_isk
 function legacy_appraisal_full(value: number | null): string {
     if (value == null) return '—'
     return Math.round(value).toLocaleString('en-US')

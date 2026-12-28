@@ -2,7 +2,9 @@
 /**
  * Buyback items in a column for each category: what Sell accepts, and what
  * Buy has in stock (items with a `quantity`). A green triangle is in demand,
- * a grey one surplus; an ore with variants opens them in place.
+ * a grey one surplus. On Buy an ore with variants opens them in place. On Sell
+ * (`why`) an item in demand opens to what was ordered that needs it, and
+ * phones start with every category closed.
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
@@ -11,35 +13,72 @@ import type { DisplayItem } from '@dtypes/layout_components'
 
 interface Props {
     groups: { label: string, items: DisplayItem[] }[];
+    why?:   boolean;
 }
 
-const { groups } = Astro.props
+const { groups, why = false } = Astro.props
 
 import Grid from '@components/compositions/Grid.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInlineSiblings from '@components/compositions/FlexInlineSiblings.astro'
-import BuybackItem from '@components/blocks/BuybackItem.astro'
+import BuybackBadge from '@components/blocks/BuybackBadge.astro'
 import BuybackVariants from '@components/blocks/BuybackVariants.astro'
+import BuybackDemand from '@components/blocks/buyback/BuybackDemand.astro'
 import CollapsableButton from '@components/blocks/CollapsableButton.astro'
+
+const has_reason = (item: DisplayItem) =>
+    Boolean(item.in_demand && (item.demand_products?.length || item.variants?.length))
 ---
 
 <Grid
     row_gap="var(--space-m)"
     column_gap="var(--space-m)"
     min_item_width="290px"
-    class="[ grid-fill ][ buyback-item-grid ]"
+    class:list={['[ grid-fill ][ buyback-item-grid ]', { 'buyback-item-grid--why': why }]}
 >
     {groups.map((group) =>
-        <Flexblock gap="var(--space-2xs)">
+        <Flexblock gap="var(--space-2xs)" class="[ buyback-item-grid__group ]" x-data="{ expanded: false }">
+            {why &&
+                <CollapsableButton
+                    class="[ buyback-item-grid__toggle ]"
+                    x-bind:aria-expanded="expanded.toString()"
+                    x-on:click="expanded = !expanded"
+                >
+                    <span class="[ buyback-item-grid__toggle-label ]">
+                        <span>{group.label}</span>
+                        <span class="[ buyback-item-grid__marks ]">
+                            {group.items.some((item) => item.in_demand) &&
+                                <span class="[ text-green green-glow ]" role="img" aria-label={t('buyback.info.in_demand')}>▲</span>
+                            }
+                            {group.items.some((item) => !item.in_demand) &&
+                                <span class="[ text-muted ]" role="img" aria-label={t('buyback.info.surplus')}>▼</span>
+                            }
+                        </span>
+                    </span>
+                </CollapsableButton>
+            }
             <h4>{group.label}</h4>
             <hr class="[ border-bottom ]" />
-            <Flexblock gap="0">
+            <Flexblock gap="0" class="[ buyback-item-grid__items ]" x-bind:class={why ? "{ 'is-open': expanded }" : undefined}>
                 {group.items.map((item) =>
                     <div
                         class:list={['[ w-full ]', item.in_demand ? 'demand' : 'surplus']}
                         x-data="{ expanded: false }"
                     >
-                        {item.variants && item.variants.length > 0 ?
+                        {why && has_reason(item) ?
+                            <Fragment>
+                                <CollapsableButton
+                                    class="[ buyback-item-grid__item ]"
+                                    x-bind:aria-expanded="expanded.toString()"
+                                    x-on:click="expanded = !expanded"
+                                >
+                                    <BuybackBadge item={item} />
+                                </CollapsableButton>
+                                <div x-show="expanded" style="display: none">
+                                    <BuybackDemand item={item} />
+                                </div>
+                            </Fragment>
+                            : !why && item.variants && item.variants.length > 0 ?
                             <Fragment>
                                 <FlexInlineSiblings
                                     min-shink-width="0"
@@ -47,7 +86,7 @@ import CollapsableButton from '@components/blocks/CollapsableButton.astro'
                                     gap="0"
                                     class="[ flex-nowrap! ]"
                                 >
-                                    <BuybackItem item={item} />
+                                    <BuybackBadge item={item} />
                                     <CollapsableButton
                                         class="[ px-[12px]! py-[14px]! ]"
                                         aria-label={t('buyback.info.toggle_variants').replace('~NAME', item.name)}
@@ -60,7 +99,7 @@ import CollapsableButton from '@components/blocks/CollapsableButton.astro'
                                 </div>
                             </Fragment>
                             :
-                            <BuybackItem item={item} />
+                            <BuybackBadge item={item} />
                         }
                     </div>
                 )}
@@ -72,5 +111,46 @@ import CollapsableButton from '@components/blocks/CollapsableButton.astro'
 <style lang="scss">
     .demand + .surplus {
         border-top: solid 1px var(--border-color);
+    }
+
+    :global(html .buyback-item-grid__toggle.buyback-item-grid__toggle) {
+        display: none;
+    }
+
+    :global(html .buyback-item-grid__item.buyback-item-grid__item) {
+        display: block;
+        width: 100%;
+        padding-inline-end: var(--space-3xs);
+        box-sizing: border-box;
+    }
+
+    .buyback-item-grid__toggle-label {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-s);
+        color: var(--highlight);
+    }
+
+    .buyback-item-grid__marks {
+        display: flex;
+        gap: var(--space-3xs);
+    }
+
+    @media (max-width: 890px) {
+        :global(.buyback-item-grid--why) {
+            row-gap: 0;
+        }
+
+        :global(html .buyback-item-grid--why .buyback-item-grid__toggle.buyback-item-grid__toggle) {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+            padding-block: var(--space-s);
+        }
+
+        :global(.buyback-item-grid--why h4),
+        :global(.buyback-item-grid--why .buyback-item-grid__items:not(.is-open)) {
+            display: none;
+        }
     }
 </style>

@@ -1,6 +1,6 @@
 # Buyback sell page: what changes, and what it builds on
 
-Status: approved design, not built yet ([#4079](https://github.com/minmatarfleet/minmatar.org/issues/4079)). The screens are the images in this folder. The pasted
+Status: built ([#4079](https://github.com/minmatarfleet/minmatar.org/issues/4079)). The screens are the images in this folder. The pasted
 items and the numbers of ships in them are made up, so don't use them to check a build.
 
 A pilot comes here to turn a hangar of ore and planetary goods into ISK: paste, see the offer, make the contract. This replaces the
@@ -49,15 +49,14 @@ It follows the List layout in [page-layouts](../page-layouts/README.md).
 - **Type:** Norwester at 48 for the title and rates, 40 for the offer (32 from ten billion ISK) and 24 for headings. Montserrat at 16, and 14 in grey.
 - **One red button:** Appraise, then Copy price.
 
-## What the site has to build on, and what it lacks
+## How it is built
 
-- `BuybackItemGrid`, `ItemPicture`, `ClipboardButton`, `PageHelp`, `PageLayout` and `DialogButton` cover the screens.
-- `demand_quantities_from_recent_orders` (`backend/buyback/helpers/metrics.py`) decides what is in demand from the last 90 days of orders. It
-  adds up materials and forgets which product they were for. The page needs the product and how many, worked out in the same pass and stored.
-- `used_in` (`backend/buyback/helpers/annotate.py`) lists every product an item could go into. Don't use it for the reason.
-- **Orders hold more than ships.** Change "For ships ordered" when an item is wanted for something else.
-- **Structure types** aren't in the buyback settings. They hold the station's id and name.
-- **Two stations are accepted** and the live FAQ names one. Always list what the settings return.
-- **Fixed text** in `ui.ts` (`buyback.intro_short`, `buyback.faq.1_text`) says "full Jita buy". It isn't what the settings pay.
-- **The old addresses** for the offer and the contract should lead to the Sell tab.
-- **Not drawn:** a name in the paste that we don't know, and an appraisal that fails. Keep the pasted text in both.
+- `BuybackSell` (`frontend/app/src/components/blocks/buyback/`) is the whole tab. The page draws it, and a paste swaps it for the same block with
+  the offer (`/partials/buyback_offer_component/`). `frontend/app/src/helpers/buyback_sell.ts` sorts the items and splits the offer.
+- **Why an item is in demand:** `demand_from_recent_orders` (`backend/buyback/helpers/metrics.py`) keeps which products the last 90 days of orders
+  needed each item for. The weekly metrics refresh stores them on the item (`BuybackAcceptedItem.demand_products`), so the page works nothing out.
+- **Orders hold more than ships.** When an item went into something else too, the heading says "For items ordered in the last 90 days".
+- **Stations** are what the settings return, one or many, each with its structure type. "From either station" is for exactly two.
+- **A name we don't know** gets its own red box, "We don't know these names", with the line as pasted. When the offer fails, the reason shows
+  under the paste box. Both keep the pasted text.
+- **The old addresses** of the offer and the contract lead to the Sell tab.

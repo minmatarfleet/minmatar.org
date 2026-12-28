@@ -4,18 +4,28 @@ from ninja import Router
 
 from buyback.endpoints.schemas import (
     BuybackAcceptedItemResponse,
+    BuybackDemandProduct,
     BuybackLocationResponse,
     BuybackRateRules,
     BuybackSettingsResponse,
-    BuybackUsedInProduct,
 )
-from buyback.helpers.annotate import annotate_active_accepted_items
 from buyback.models import (
     BUYBACK_CORPORATION_ID,
+    BuybackAcceptedItem,
     EveBuybackSettings,
 )
+from eveonline.models import EveLocation
 
 router = Router(tags=["Buyback"])
+
+
+def _location(loc: EveLocation) -> BuybackLocationResponse:
+    return BuybackLocationResponse(
+        location_id=loc.location_id,
+        name=loc.location_name,
+        short_name=loc.short_name or loc.location_name,
+        type_id=loc.type_id,
+    )
 
 
 @router.get(
@@ -25,14 +35,7 @@ router = Router(tags=["Buyback"])
 )
 def get_settings(request):
     settings = EveBuybackSettings.load()
-    location = None
-    if settings.location_id:
-        loc = settings.location
-        location = BuybackLocationResponse(
-            location_id=loc.location_id,
-            name=loc.location_name,
-            short_name=loc.short_name or loc.location_name,
-        )
+    location = _location(settings.location) if settings.location_id else None
 
     active = bool(settings.active and location)
     rates = settings.rates()
@@ -42,33 +45,25 @@ def get_settings(request):
         assignee_name=settings.assignee_name,
         corporation_id=BUYBACK_CORPORATION_ID,
         location=location,
-        locations=[
-            BuybackLocationResponse(
-                location_id=loc.location_id,
-                name=loc.location_name,
-                short_name=loc.short_name or loc.location_name,
-            )
-            for loc in settings.accepted_locations()
-        ],
+        locations=[_location(loc) for loc in settings.accepted_locations()],
         accepted_categories=settings.accepted_categories,
         accepted_items=[
             BuybackAcceptedItemResponse(
-                type_id=item.type_id,
-                name=item.name,
+                type_id=item.eve_type_id,
+                name=item.eve_type.name,
                 category=item.category,
-                used_in=[
-                    BuybackUsedInProduct(
-                        type_id=entry.type_id,
-                        name=entry.name,
-                    )
-                    for entry in item.used_in
-                ],
                 in_demand=item.in_demand,
                 demand_status=item.demand_status,
                 demand_quantity=item.demand_quantity,
+                demand_products=[
+                    BuybackDemandProduct(**product)
+                    for product in item.demand_products
+                ],
                 stockpile_quantity=item.stockpile_quantity,
             )
-            for item in annotate_active_accepted_items()
+            for item in BuybackAcceptedItem.objects.filter(active=True)
+            .select_related("eve_type")
+            .order_by("category", "eve_type__name")
         ],
         rate_rules=BuybackRateRules(
             ore_refine=rates["ore_refine"],

@@ -1,0 +1,143 @@
+---
+/**
+ * The Sell tab of Buyback: the paste box beside the rates and stations, and
+ * what we buy. With an appraisal, the offer and the contract's fields take the
+ * card, and the items go under the paste. The paste's answer
+ * (`buyback_offer_component`) is this block again, so it says the same as the page.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BuybackAppraisal, BuybackSettings } from '@dtypes/api.minmatar.org'
+import { BUYBACK_PASTE_FORMS, buyback_groups, buyback_offer } from '@helpers/buyback_sell'
+
+interface Props {
+    settings:       BuybackSettings;
+    paste?:         string;
+    appraisal?:     BuybackAppraisal | null;
+}
+
+const { settings, paste = '', appraisal = null } = Astro.props
+
+const answer = appraisal ? buyback_offer(appraisal.lines, appraisal.offer_total) : null
+const offer = answer?.offer ?? 0
+const groups = buyback_groups(settings.accepted_items ?? [])
+    .map(({ category, items }) => ({ label: t(t_key('buyback.info.group.', category)), items }))
+
+import BuybackItemGrid from '@components/blocks/BuybackItemGrid.astro'
+import BuybackLeftOut from '@components/blocks/buyback/BuybackLeftOut.astro'
+import BuybackOfferLines from '@components/blocks/buyback/BuybackOfferLines.astro'
+import BuybackPasteForm from '@components/blocks/buyback/BuybackPasteForm.astro'
+import BuybackSideCard from '@components/blocks/buyback/BuybackSideCard.astro'
+import CollapsableButton from '@components/blocks/CollapsableButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+---
+
+<div
+    id="buyback-sell"
+    class:list={['[ buyback-sell ]', { 'buyback-sell--answered': answer }]}
+    x-data={`{ expanded: ${!offer} }`}
+    x-init={`$nextTick(() => $dispatch('buyback-offer', { offer: ${offer} }))`}
+>
+    {settings.active &&
+        <div class="[ buyback-sell__main ]">
+            <div class="[ buyback-sell__paste ]">
+                <BuybackPasteForm id={BUYBACK_PASTE_FORMS.page} paste={paste} is_answered={Boolean(answer)} />
+            </div>
+            {answer && answer.unknown.length > 0 &&
+                <BuybackLeftOut title={t('buyback.sell.unknown')} hint={t('buyback.sell.unknown_hint')} lines={answer.unknown} />
+            }
+            {answer && answer.left_out.length > 0 &&
+                <BuybackLeftOut title={t(offer ? 'buyback.sell.leave_out' : 'buyback.sell.not_bought')} lines={answer.left_out} />
+            }
+            {answer && offer > 0 && <BuybackOfferLines lines={answer.accepted} />}
+        </div>
+        <div class="[ buyback-sell__side ]">
+            <BuybackSideCard settings={settings} offer={offer} is_long={answer?.is_long} />
+        </div>
+    }
+
+    <section class="[ buyback-sell__items ]" aria-label={t('buyback.sell.what_we_buy')}>
+        {offer > 0 ?
+            <CollapsableButton class="[ buyback-sell__toggle ]" x-bind:aria-expanded="expanded.toString()" x-on:click="expanded = !expanded">
+                <span class="[ buyback-sell__toggle-label ]">{t('buyback.sell.what_we_buy')}</span>
+            </CollapsableButton>
+            :
+            <h2>{t('buyback.sell.what_we_buy')}</h2>
+        }
+        <div x-show="expanded" style={offer ? 'display: none' : undefined}>
+            {groups.length > 0 ? <BuybackItemGrid groups={groups} why={true} /> : <EmptyState title={t('buyback.info.no_items')} />}
+        </div>
+    </section>
+</div>
+
+<style lang="scss">
+    .buyback-sell {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--page-aside-width);
+        gap: var(--space-l) var(--space-m);
+    }
+
+    .buyback-sell__main {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+        min-width: 0;
+    }
+
+    .buyback-sell:not(.buyback-sell--answered) .buyback-sell__paste {
+        flex: 1 1 auto;
+    }
+
+    .buyback-sell--answered .buyback-sell__side {
+        position: sticky;
+        inset-block-start: var(--space-s);
+        align-self: start;
+        max-block-size: calc(100vh - var(--space-s) - var(--bottom-bar-height, 0px));
+        overflow-y: auto;
+    }
+
+    .buyback-sell__items {
+        grid-column: 1 / -1;
+        min-width: 0;
+
+        h2 {
+            margin-block-end: var(--space-s);
+            font-size: var(--step-1);
+        }
+    }
+
+    :global(html .buyback-sell__toggle.buyback-sell__toggle) {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        padding-block: var(--space-s);
+        border-top: 1px solid var(--border-color);
+        color: var(--highlight);
+    }
+
+    .buyback-sell__toggle-label {
+        flex: 1 1 auto;
+    }
+
+    @media (max-width: 890px) {
+        .buyback-sell {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-m);
+        }
+
+        .buyback-sell__side {
+            order: -1;
+        }
+
+        .buyback-sell--answered .buyback-sell__side {
+            position: static;
+            max-block-size: none;
+        }
+
+        .buyback-sell__paste,
+        .buyback-sell:not(.buyback-sell--answered) .buyback-sell__main {
+            display: none;
+        }
+    }
+</style>

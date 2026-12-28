@@ -56,13 +56,30 @@ STOCK = (
     (2312, "Supertensile Plastics", 1.5, P2, "p2", "high", 80_000),
     (3725, "Livestock", 1.5, P2, "p2", "surplus", 60_000),
 )
+# What was ordered in the last 90 days that needs the items in demand.
+SHIPS_ORDERED = (
+    (24694, "Maelstrom", 400),
+    (644, "Typhoon", 350),
+    (24702, "Hurricane", 300),
+    (587, "Rifter", 250),
+    (22456, "Sabre", 40),
+)
+# Nanites also went into something that isn't a ship.
+MODULES_ORDERED = ((2048, "Damage Control II", 500),)
+# Jita prices of the planetary goods. Livestock has none, so it can't be priced.
+PRICES = {2393: 500, 2396: 600, NANITES: 10_000, 2312: 9_000.5}
 # Finished sales, so History has a second page.
 FINISHED_SALES = 52
 
 
 def seed_buyback(coordinator: User, buyer: User, buyer_character_id: int):
     # pylint: disable=import-outside-toplevel
-    from eveuniverse.models import EveCategory, EveGroup, EveType
+    from eveuniverse.models import (
+        EveCategory,
+        EveGroup,
+        EveMarketPrice,
+        EveType,
+    )
 
     now = timezone.now()
     for _, _, _, group, _, _, _ in STOCK:
@@ -87,15 +104,32 @@ def seed_buyback(coordinator: User, buyer: User, buyer_character_id: int):
                 "published": True,
             },
         )
+        ordered = SHIPS_ORDERED if demand != "surplus" else ()
+        if type_id == NANITES:
+            ordered = MODULES_ORDERED + SHIPS_ORDERED[:1]
         BuybackAcceptedItem.objects.update_or_create(
             eve_type_id=type_id,
             defaults={
                 "category": category,
                 "demand_status": demand,
+                "demand_products": [
+                    {
+                        "type_id": product_id,
+                        "name": product,
+                        "quantity": count,
+                        "is_ship": product_id != 2048,
+                    }
+                    for product_id, product, count in ordered
+                ],
                 "stockpile_quantity": quantity,
                 "metrics_updated_at": now,
             },
         )
+        if type_id in PRICES:
+            EveMarketPrice.objects.update_or_create(
+                eve_type_id=type_id,
+                defaults={"average_price": PRICES[type_id]},
+            )
     BuybackHangarSnapshot.objects.create(
         taken_at=now, quantities={str(row[0]): row[-1] for row in STOCK}
     )
@@ -108,6 +142,7 @@ def seed_buyback(coordinator: User, buyer: User, buyer_character_id: int):
         solar_system_id=30002526,
         solar_system_name="Amo",
         is_structure=True,
+        type_id=35835,
     )
     settings.save()
     settings.extra_locations.set(
@@ -119,6 +154,7 @@ def seed_buyback(coordinator: User, buyer: User, buyer_character_id: int):
                 solar_system_id=30002514,
                 solar_system_name="Gukarla",
                 is_structure=True,
+                type_id=35826,
             )
         ]
     )

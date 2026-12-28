@@ -1425,11 +1425,7 @@ export interface FreightContractsStats {
     window_days:                number;
 }
 
-export interface BuybackLocation {
-    location_id:    number;
-    name:           string;
-    short_name:     string;
-}
+export type BuybackLocation = ApiResponse<'BuybackLocationResponse'>
 
 export interface BuybackRateRules {
     ore_refine:         number;
@@ -1437,21 +1433,9 @@ export interface BuybackRateRules {
     surplus_jita_buy:   number;
 }
 
-export interface BuybackUsedInProduct {
-    type_id:    number;
-    name:       string;
-}
+export type BuybackDemandProduct = ApiResponse<'BuybackDemandProduct'>
 
-export interface BuybackAcceptedItem {
-    type_id:    number;
-    name:       string;
-    category:   string;
-    used_in?:   BuybackUsedInProduct[];
-    in_demand?: boolean;
-    demand_status?: string;
-    demand_quantity?: number;
-    stockpile_quantity?: number;
-}
+export type BuybackAcceptedItem = ApiResponse<'BuybackAcceptedItemResponse'>
 
 export interface BuybackSettings {
     active:                 boolean;
@@ -1487,19 +1471,7 @@ export type BuybackStockStats = ApiResponse<'BuybackStockStatsResponse'>
 export type BuybackHistoryRow = ApiResponse<'BuybackHistoryRowResponse'>
 export type BuybackHistory = ApiResponse<'BuybackHistoryResponse'>
 
-export interface BuybackAppraisalLine {
-    type_id:            number | null;
-    name:               string;
-    quantity:           number;
-    category:           string;
-    rate:               number | null;
-    jita_buy:           number | null;
-    unit_price:         number | null;
-    line_total:         number | null;
-    accepted:           boolean;
-    reject_reason:      string | null;
-    rate_reason?:       string | null;
-}
+export type BuybackAppraisalLine = ApiResponse<'BuybackAppraisalLine'>
 
 export interface BuybackAppraisal {
     lines:              BuybackAppraisalLine[];

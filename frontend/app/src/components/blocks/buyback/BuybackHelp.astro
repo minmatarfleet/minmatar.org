@@ -1,0 +1,29 @@
+---
+/** How we set the price, behind the ? on the title. The rates are the ones in the buyback settings. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BuybackRateRules } from '@dtypes/api.minmatar.org'
+import { rate_percent } from '@helpers/buyback_sell'
+
+interface Props {
+    rates: BuybackRateRules;
+}
+
+const { rates } = Astro.props
+const lines = [
+    t('buyback.help.start'),
+    t('buyback.help.demand').replace('{rate}', rate_percent(rates.demand_jita_buy)),
+    t('buyback.help.surplus').replace('{rate}', rate_percent(rates.surplus_jita_buy)),
+    t('buyback.help.ore').replace('{rate}', rate_percent(rates.ore_refine)),
+    t('buyback.help.contract'),
+]
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import Markdown from '@components/blocks/Markdown.astro'
+---
+
+<Flexblock gap="var(--space-s)">
+    <h2>{t('buyback.help.title')}</h2>
+    {lines.map((line) => <Markdown markdown={line} />)}
+</Flexblock>

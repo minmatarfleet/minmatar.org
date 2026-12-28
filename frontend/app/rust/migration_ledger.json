@@ -1076,14 +1076,6 @@
     "batch": "w8-sonnet-tables-2"
   },
   {
-    "file": "src/pages/market/buyback/appraisal.astro",
-    "selector": ".buyback-appraisal-table",
-    "path": "converge",
-    "pattern": "data-table",
-    "note": "Accepted and rejected line tables use DataTable (dense): boxed cells and library header chrome replace the bottom-rule rows and yellow small-caps header. Row hover, numeric/total emphasis and rejected dimming are kept.",
-    "batch": "w8-sonnet-tables-2"
-  },
-  {
     "file": "src/pages/partials/campaign_settings_component.astro",
     "selector": ".manage-table",
     "path": "converge",

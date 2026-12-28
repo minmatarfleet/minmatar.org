@@ -237,6 +237,18 @@ def one_market(rows: list) -> dict:
     return rows[0]
 
 
+def most_ordered(data: dict) -> dict:
+    """What puts an item in demand, three of each: every kind of ore repeats
+    the same long list, and all of them don't fit in one answer."""
+    return {
+        **data,
+        "accepted_items": [
+            {**item, "demand_products": item["demand_products"][:3]}
+            for item in data["accepted_items"]
+        ],
+    }
+
+
 def lp_store(loyalty_point_id: int) -> int:
     """The LP store of a currency: the store's offers go by corporation."""
     corporation_id = (
@@ -652,7 +664,7 @@ READ_TOOLS = (
                 body=lambda args: BuybackAppraiseRequest(paste=args["paste"]),
                 needs=("paste",),
             ),
-            "settings": Section(buyback_settings),
+            "settings": Section(buyback_settings, trim=most_ordered),
             "stock": Section(buyback_stock),
             "contracts": Section(buyback_contracts),
         },

@@ -1001,9 +1001,9 @@ export interface DisplayItem {
     /** How much is in stock, on the Buy tab. */
     quantity?: number
     isk_value?: number | null
-    used_in?: { type_id: number; name: string }[]
-    used_in_is_ore?: boolean
     in_demand?: boolean
+    /** On the Sell tab: what was ordered that needs it, most ordered first. */
+    demand_products?: { type_id: number; name: string; quantity: number; is_ship: boolean }[]
 }
 // Discord preview: the payload shape the bot sends (fleet ping) and the
 // event card Discord shows under an event announcement.

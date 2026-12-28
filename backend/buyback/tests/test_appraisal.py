@@ -18,7 +18,6 @@ from buyback.helpers.pricing import (
 from buyback.models import BuybackAcceptedItem, EveBuybackSettings
 from buyback.tests.helpers import BASE_URL, ensure_type
 from eveonline.models import EveLocation
-from industry.models import IndustryProduct
 from market.models import EveMarketItemHistory, EveMarketItemLocationPrice
 
 
@@ -599,47 +598,3 @@ class AppraiseEndpointTestCase(TestCase):
         )
         self.assertIn("in_demand", water)
         self.assertFalse(water["in_demand"])
-
-    def test_settings_accepted_items_include_used_in(self):
-        product = _ensure_type(
-            type_id=999002,
-            name="Used-In Hull",
-            group_id=25,
-            group_name="Frigate",
-            category_id=6,
-            category_name="Ship",
-        )
-        IndustryProduct.objects.create(
-            eve_type=product,
-            strategy="imported",
-            breakdown={
-                "name": "Used-In Hull",
-                "type_id": product.id,
-                "quantity": 1,
-                "children": [
-                    {
-                        "name": "Water",
-                        "type_id": self.p1.id,
-                        "quantity": 10,
-                        "children": [],
-                    },
-                    {
-                        "name": "Coolant",
-                        "type_id": self.p2.id,
-                        "quantity": 2,
-                        "children": [],
-                    },
-                ],
-            },
-        )
-        response = self.client.get(f"{BASE_URL}/settings")
-        self.assertEqual(response.status_code, 200)
-        by_name = {
-            item["name"]: item for item in response.json()["accepted_items"]
-        }
-        water_used = {entry["name"] for entry in by_name["Water"]["used_in"]}
-        coolant_used = {
-            entry["name"] for entry in by_name["Coolant"]["used_in"]
-        }
-        self.assertIn("Used-In Hull", water_used)
-        self.assertIn("Used-In Hull", coolant_used)
