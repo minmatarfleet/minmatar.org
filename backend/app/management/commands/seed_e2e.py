@@ -378,7 +378,11 @@ class Command(BaseCommand):
             "We believe in learning through experience, sharing knowledge "
             "freely, and helping every member become more self-sufficient."
         )
-        corp.save(update_fields=["tagline", "introduction"])
+        # The only corporation with a Discord: its title has the logo.
+        corp.discord_invite_url = "https://discord.gg/megacorp"
+        corp.save(
+            update_fields=["tagline", "introduction", "discord_invite_url"]
+        )
         character = EveCharacter.objects.create(
             character_id=MEMBER_CHARACTER_ID, character_name="Member Pilot"
         )

@@ -41,11 +41,14 @@ const marks = Astro.slots.has('marks') ? (await Astro.slots.render('marks')).tri
     }
 
     // Inline, so the marks follow the last word. The title is a row without them.
+    // Only the title's own words wrap: U+2060 alone doesn't keep a box with the word before it.
     :global(.page-title:has(> .page-title__marks > *)) {
         display: block;
+        white-space: nowrap;
 
         h1 {
             display: inline;
+            white-space: normal;
         }
     }
 
