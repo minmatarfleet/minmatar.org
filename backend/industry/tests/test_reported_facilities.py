@@ -691,13 +691,9 @@ class RigTextTestCase(TestCase):
 
     def test_each_rig_shows_its_own_bonus(self):
         material = (
-            "Standup M-Set Basic Medium Ship Manufacturing "
-            "Material Efficiency I"
+            "Standup M-Set Equipment Manufacturing Material Efficiency I"
         )
-        faster = (
-            "Standup M-Set Basic Medium Ship Manufacturing "
-            "Time Efficiency II"
-        )
+        faster = "Standup M-Set Equipment Manufacturing Time Efficiency II"
         report_structure(
             ASSAH_SYSTEM_ID,
             "Assah",
@@ -706,8 +702,12 @@ class RigTextTestCase(TestCase):
             rigs((material, 0), (faster, 0)),
         )
         texts = _rig_texts("assah")
-        self.assertEqual(texts[material], ["Ship manufacturing ME +3.8%"])
-        self.assertEqual(texts[faster], ["Ship manufacturing TE +45.6%"])
+        self.assertEqual(
+            texts[material], ["Module, ammo and drone manufacturing ME +3.8%"]
+        )
+        self.assertEqual(
+            texts[faster], ["Module, ammo and drone manufacturing TE +45.6%"]
+        )
 
     def test_a_thukker_rig_shows_both_of_its_bonuses(self):
         report_structure(
