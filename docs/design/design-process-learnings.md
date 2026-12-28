@@ -31,8 +31,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
    counts the same thing in every row (a result column can differ by kind, see "Fleets and doctrines"), and doesn't repeat
    what a map or chart beside it already shows. For each
    amount in ISK, can you say who should see it?
-8. **Real EVE art:** the right in-game icon for each ship class, role and item. Logos instead of names, Minmatar Fleet
-   first, and never full names mixed with tickers.
+8. **Real EVE art:** the right in-game icon for each ship class, role and item, and the structure's icon wherever a station is
+   named. Logos instead of names, Minmatar Fleet first, and never full names mixed with tickers.
 9. **Colours:** blue is friendly and red is hostile, never green for our side. No decorative bars or gradient headers.
 10. **Extremes drawn:** nothing, a normal amount, a very large amount, and the limit reached. Also what we don't know (no
     ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles. For anything with a time,
@@ -49,7 +49,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 14. **Pictures stay behind the words:** the site's own dark skies (`docs/design/guide-covers/README.md`), one brightness across a set and one head size across a row of people, with every
     name and arrow easy to see on top.
 15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
-    sizes match. Icons, arrows and labels in a row share a centre line. Every card in a set has the same size, picture crop and
+    sizes match. Two boxes side by side end level, buttons included. Icons, arrows and labels in a row share a centre line. Every card in a set has the same size, picture crop and
     number of lines. A line drawn around or above things starts and ends on their edges. Measure with a script, and again
     after moving or resizing anything. List every text style on the board with the same script (font, size, weight, color): one
     heading size, one reading size, one small size, and bold on a few things only. Measure the gaps too, on both sizes, before the first share: the page edge, tabs to
@@ -184,7 +184,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* the doctrine type icons were replaced with words without a mention, and had to be asked for. So were the colored
   segments that compare a pilot with others, and the site's timezone labels.
 - **Being live doesn't make a badge right.** Don't copy one onto a new tab, and expect the live one to be questioned as well.
-  *Why:* the one on the fleet page's Checklist tab was copied to a new tab. The live one was what had to go.
+  Say in one sentence what it tells the pilot. If you have to read the code to answer, take it off before you share.
+  *Why:* the one on the fleet page's Checklist tab was copied to a new tab. The live one was what had to go. Later the numbers on
+  the buyback list were kept, and "what are they even for?" came back.
 - **Start from the live form's questions.** Open the form's code and write out every question, in order, with its kind (one
   answer, several, text) and the fields that only appear after an answer. Draw them all, or say which one goes and why.
   *Why:* a redrawn application had only its buttons and lists. Both text boxes were gone without a word, and one question
@@ -774,6 +776,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   character, with its location and whether it counts. One required skill became a table of every skill with each
   character's level.
 - **Show the whole account.** List every character on the account, including the ones that didn't apply.
+- **Let a status open to its reason.** Show the three largest causes with their amounts, and the rest behind "16 more". Take them from
+  the rule that sets the status, not from a list that sounds close.
+  *Why:* "in demand" gave no reason. The live pop-up listed everything an item could go into, when the rule was what had been ordered.
+- **Never write a figure into the copy when a setting holds it.** Compare the page's text with the live settings, and draw the figure
+  from there.
+  *Why:* a page promised "full Jita buy" while the settings paid 95%, and named one of the two stations it accepted.
 - **Use binary status words.** The queue reads Qualified (green) or Unqualified (warning), with no softer
   in-between labels like "needs a look". The reason is one click in, not another label.
 - **Mark the exception, not every item.** When most ships aren't ready, mark the ones that are. If a mark is on nearly every

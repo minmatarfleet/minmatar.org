@@ -1,6 +1,6 @@
 # Corporation slides: what changed, and how they are built up
 
-Status: approved design, not built yet ([#4064](https://github.com/minmatarfleet/minmatar.org/issues/4064)). The screens are
+Status: approved design, built ([#4064](https://github.com/minmatarfleet/minmatar.org/issues/4064)). The screens are
 the images in this folder: captures of a prototype on the site's own code, with the slides' real text from December 2026.
 
 The ask was to limit the description so nothing runs into the row of logos. A shorter description alone didn't do it. In a 1280 by
@@ -23,6 +23,7 @@ The headline field in the edit form has the same limit, so leaders choose their 
 | Element | Desktop | Phone (890px and under) |
 | --- | --- | --- |
 | Name | the smallest of `--step-5` (`--step-4` under 1200px), 9.5% of the window's height, and what fits two lines | the same, on `--step-4` |
+| Art | `66svh` wide | `44svh`, less in windows under 700px tall |
 | Logo | the smaller of `--space-3xl` and 12% of the height | not shown |
 | Gaps between parts | the smaller of `--space-s` and 2% of the height | `--space-xs` |
 | Slide | centred in the space above the logos | starts at the top |
@@ -36,4 +37,5 @@ slide: under 560px tall, or 640px on phones.
 - `CorporationSlideLayout` has every size above, so each corporation's own slide keeps its art as it is.
 - `CorporationsSlider` holds the row of logos and the strip.
 - `slide_text` in `helpers/corporations/showcase.ts` picks the text.
+- `testing/e2e/specs/corporation_logo_row.e2e.mjs` measures every slide in six window sizes.
 - The fullest slide (Every Little Helps.) has 18px between its buttons and the logos at 1280 by 700. Measure that one first.
