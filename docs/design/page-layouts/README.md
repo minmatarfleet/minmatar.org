@@ -61,6 +61,8 @@ Save changes something. `wording.webp` lists each button that changes.
 - Unsaved changes and picked items take the bar over until they are dealt with.
 - It never repeats a button that is on the screen: on a form it goes away when the form's own button comes into view.
 - A page with no action has no bar.
+- Pages pilots browse one after another have their switcher in the bar, in place of the page's name: the corporations' logos,
+  for a pilot who came through Our corporations. It stays at every width, and the buttons join it as usual.
 - **Deployment Update** sits on the bar's top edge, or at the foot of the screen when there is no bar. It opens the campaign. The
   campaign's name shows on hover. Once opened it goes plain, and it lights up again when the deployment changes. It isn't shown
   on the campaign's own page.

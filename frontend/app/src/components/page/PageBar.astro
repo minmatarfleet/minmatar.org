@@ -13,6 +13,10 @@
  * picked items take it over until they are dealt with. Work with more than two buttons (`own`)
  * draws the bar's content itself, teleported into #page-bar-work.
  *
+ * `switcher` moves between pages like this one (a corporation's logos). It takes
+ * the place of the page's name and keeps the bar there, at every width; the
+ * buttons join it as usual. A page fills it with `Viewport`'s `bar_switcher`.
+ *
  * The default slot sits on the bar's top edge, or at the foot of the screen
  * when there is no bar: the Deployment Update. The dock publishes its top edge
  * as --bottom-bar-height, for anything else pinned to the foot of the screen,
@@ -30,6 +34,10 @@ interface Props {
 
 const { ...attributes } = Astro.props
 delete attributes.class
+
+/** A layout passes the slot on, so `has` alone says nothing. */
+const switcher = Astro.slots.has('switcher') ? (await Astro.slots.render('switcher')).trim() : ''
+const has_switcher = Boolean(switcher)
 ---
 
 <div
@@ -46,7 +54,7 @@ delete attributes.class
             return this.work[this.work.length - 1] ?? null
         },
         get open() {
-            return Boolean(this.job || this.page?.open)
+            return ${has_switcher} || Boolean(this.job || this.page?.open)
         },
         init() {
             this.observer = new ResizeObserver(() => this.publish())
@@ -114,15 +122,16 @@ delete attributes.class
             class="[ page-bar ]"
             aria-label={t('page_bar.label')}
             x-show="open"
-            x-cloak
-            style="display: none"
+            {...(has_switcher ? {} : { 'x-cloak': true, style: 'display: none' })}
         >
             <div id="page-bar-work" class="[ page-bar__column ]" x-show="job?.own" style="display: none"></div>
             <div class="[ page-bar__column ]" x-show="!job?.own">
-                <p class="[ page-bar__where ]" x-bind:class="{ 'page-bar__where--work': job }" x-bind:role="job ? 'status' : null">
+                <p class="[ page-bar__where ]" x-bind:class="{ 'page-bar__where--work': job }" x-bind:role="job ? 'status' : null" {...(has_switcher ? { 'x-show': 'job', style: 'display: none' } : {})}>
                     <span class="[ page-bar__dot ]" aria-hidden="true" x-show="job?.dot"></span>
                     <span x-text="job?.title ?? page?.title"></span>
                 </p>
+                {/* The switcher marks where you are, in place of the name. */}
+                {has_switcher && <div class="[ page-bar__switcher ]" x-show="!job" set:html={switcher} />}
                 <p class="[ page-bar__fact ]" x-show="!job && page?.fact" x-text="page?.fact"></p>
                 <div class="[ page-bar__fact ]" data-page-bar-fact x-show="!job"></div>
                 <div class="[ page-bar__buttons ]">
@@ -194,6 +203,16 @@ delete attributes.class
         }
     }
 
+    /* As tall as the bar, so what it marks reaches the bar's top edge. */
+    .page-bar__switcher {
+        flex: 0 1 auto;
+        display: flex;
+        align-items: center;
+        align-self: stretch;
+        min-inline-size: 0;
+        margin-block: calc(-1 * var(--space-2xs));
+    }
+
     .page-bar__dot {
         flex: 0 0 auto;
         inline-size: var(--space-2xs);
@@ -243,6 +262,10 @@ delete attributes.class
 
         .page-bar__where {
             font-size: var(--step-0);
+        }
+
+        .page-bar__switcher {
+            margin-block-end: 0;
         }
 
         .page-bar__buttons {

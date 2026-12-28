@@ -12,6 +12,19 @@ export function corporation_path(corporation_id: number, name?: string | null): 
     return `/alliance/corporations/${corporation_slug(name) || corporation_id}/`
 }
 
+/** Set on the way in from Our corporations: only then does a corporation's page have the switcher. */
+export const BROWSE_PARAM = 'browse'
+const BROWSE_CORPORATIONS = 'corporations'
+
+/** A corporation's page, opened from Our corporations or its switcher. */
+export function browsing_corporations_path(path: string): string {
+    return `${path}?${BROWSE_PARAM}=${BROWSE_CORPORATIONS}`
+}
+
+export function is_browsing_corporations(params: URLSearchParams): boolean {
+    return params.get(BROWSE_PARAM) === BROWSE_CORPORATIONS
+}
+
 /** Where a pilot applies to the corporation, and where signing in to apply brings them back to. */
 export function corporation_apply_path(corporation_id: number, name?: string | null): string {
     return `${corporation_path(corporation_id, name)}apply/`
