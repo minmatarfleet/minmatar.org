@@ -19,7 +19,6 @@ from __future__ import annotations
 from django.utils import timezone
 
 from agent_access import site_calls
-
 from alliance.helpers.hygiene import current_trial_rows
 from alliance.helpers.trial_report import latest_payload
 from eveonline.endpoints.corporations.get_corp_member_details import (

@@ -3,6 +3,10 @@
 
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
 from alliance.tests.test_bulk_status import (
     CORP_ID,
     OTHER_CORP_ID,
@@ -11,6 +15,9 @@ from alliance.tests.test_bulk_status import (
     tearDownModule,
 )
 from app.testing import make_token
+from eveonline.endpoints.corporations.get_corp_member_details import (
+    promotable_user_ids,
+)
 from eveonline.models import EveCharacter
 from groups.models import UserCommunityStatus
 
@@ -109,3 +116,20 @@ class PromoteOfferTestCase(MembersTabTestCase):
         promoted = self.client.post(f"{MEMBERS_URL}/4102/promote", **auth)
         self.assertEqual(promoted.status_code, 403)
         self.assertFalse(offered.json()["can_promote"])
+
+    def test_the_offer_takes_no_query_per_trial_pilot(self):
+        def queries():
+            with CaptureQueriesContext(connection) as captured:
+                promotable_user_ids(
+                    self.director,
+                    self.corporation,
+                    list(User.objects.values_list("pk", flat=True)),
+                )
+            return len(captured)
+
+        self._trial("first", 4001, "First")
+        queries()  # the viewer's rights are cached after the first call
+        one = queries()
+        for number in range(2, 7):
+            self._trial(f"trial{number}", 4000 + number, f"Trial {number}")
+        self.assertEqual(queries(), one)
