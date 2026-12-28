@@ -39,7 +39,7 @@ export async function get_ship_fitting_capabilities(ship_name:string) {
         'medSlots': 'med_slots',
         'lowSlots': 'low_slots',
         'upgradeSlotsLeft': 'rig_slots',
-        'Subsystem Slots': 'subsystem_slots',
+        'maxSubSystems': 'subsystem_slots',
         'serviceSlots': 'service_slots',
         'powerOutput': 'pg_output',
         'cpuOutput': 'cpu_output',

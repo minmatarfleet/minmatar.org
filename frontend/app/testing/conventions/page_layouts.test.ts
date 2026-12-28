@@ -20,7 +20,6 @@ const OWN_HEADER = [
     'pages/alliance/corporations/quiz/index.astro',
     'pages/alliance/corporations/quiz/result.astro',
     'pages/celestials.astro',
-    'pages/ships/fittings/render/[fitting_id].astro',
     // Only its members-only gate, which has the page's title.
     'pages/alliance/propaganda/[post_id].astro',
     'pages/403.astro',

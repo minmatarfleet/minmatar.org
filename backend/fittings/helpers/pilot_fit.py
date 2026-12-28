@@ -22,7 +22,7 @@ from fittings.helpers.module_substitutions import names_are_variants
 from fittings.models import EveFitting
 
 CACHE_SECONDS = 60 * 60
-CACHE_VERSION = 1
+CACHE_VERSION = 2
 
 
 def _parsed(sde: SdeData, fitting: EveFitting) -> ParsedFit | None:
@@ -158,7 +158,7 @@ def _checked(sde, fitting, fit, levels) -> dict:
         **{
             field: value
             for field, value in asdict(result).items()
-            if field not in ("missing", "swaps", "days")
+            if field not in ("missing", "swaps", "days", "module_loads")
         },
         **{
             field: round(getattr(result, field), 2)
@@ -169,6 +169,14 @@ def _checked(sde, fitting, fit, levels) -> dict:
                 "power_output",
             )
         },
+        "modules": [
+            {
+                "type_id": type_id,
+                "cpu": round(cpu, 2),
+                "power": round(power, 2),
+            }
+            for type_id, (cpu, power) in result.module_loads.items()
+        ],
         "training_days": round(result.days, 2),
         "missing_skills": [
             {

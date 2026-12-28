@@ -1,0 +1,63 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/** What a fit costs and how many are for sale, on contract and on the market together, and what SRP pays for it. */
+import type { FittingSupplyPlace } from '@dtypes/api.minmatar.org'
+import { fitting_prices } from '@helpers/fitting_details'
+import { format_isk_shorthand } from '@helpers/isk_shorthand'
+
+interface Props {
+    supply:         FittingSupplyPlace[];
+    srp_amount?:    number;
+}
+
+const { supply, srp_amount = 0 } = Astro.props
+
+// Three digits: 39.1M, not 39,063,010.
+const isk = (amount:number) => `${format_isk_shorthand(Number(amount.toPrecision(3)))} ISK`
+const prices = fitting_prices(supply)
+const market = supply.find((place) => place.market)?.market
+const parts = market && market.items_listed > 0
+    ? t('fitting_view.parts').replace('{listed}', String(market.items_listed)).replace('{total}', String(market.items_total))
+    : ''
+---
+
+{(supply.length > 0 || srp_amount > 0) &&
+    <div class="[ fitting-price ]">
+        {prices.map(({ price, count, place }) =>
+            <p><b>{isk(price)}</b> <small>{t('fitting_view.in_stock').replace('{count}', count.toLocaleString('en')).replace('{place}', place)}</small></p>
+        )}
+        {supply.length > 0 && prices.length === 0 &&
+            <p><b>{t('fitting_view.none_for_sale')}</b> {parts && <small>{parts}</small>}</p>
+        }
+        {srp_amount > 0 &&
+            <p><b>{isk(srp_amount)}</b> <small>{t('fitting_view.srp')}</small></p>
+        }
+    </div>
+}
+
+<style lang="scss">
+    .fitting-price {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3xs) var(--space-m);
+    }
+
+    p {
+        margin: 0;
+        color: var(--highlight);
+        font-size: var(--step--1);
+        line-height: 1.4;
+    }
+
+    b {
+        font-weight: 700;
+    }
+
+    small {
+        margin-inline-start: var(--space-3xs);
+        color: var(--neutral-400);
+        font-size: var(--step--1);
+    }
+</style>

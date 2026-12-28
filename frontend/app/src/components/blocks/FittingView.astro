@@ -3,8 +3,8 @@ import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 /**
- * Shows a fitting without leaving the page: its modules and skill plan, and
- * beside them whether it fits you, where to buy it and who flies it.
+ * Shows a fitting without leaving the page: its ring beside what it
+ * is for, who flies it and your skill plan.
  * Put one on a page and open it with a FittingViewLink (a Fleet Roles ship
  * card's "View fitting" and "View skill plan"): a plain click opens the
  * dialog and htmx loads `/partials/fitting_view_component` into it; a
@@ -14,10 +14,9 @@ const { t } = i18n(Astro.url)
  * Escape); opening adds a #fitting history
  * entry, so Back closes it without leaving the page; closing empties the body.
  *
- * The header starts with the link's title; the partial fills the picture, the
- * line under the title, Copy, Share and the full page icon out of band (`#fitting-view-media`,
- * `#fitting-view-lead`, `#fitting-view-actions`). On a phone it is a
- * tall drawer: the header is the title, Share, the full page icon and the X, and the partial shows a large picture.
+ * The header starts with the link's title; the partial fills Share, Copy and
+ * the full page icon out of band (`#fitting-view-share`, `#fitting-view-actions`). On a phone it is a
+ * tall drawer, and Copy is in a bar at its foot.
  */
 interface Props {
     [propName: string]: any;
@@ -102,11 +101,10 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
     <a href={HASH} x-ref="hash_link" hidden tabindex="-1" aria-hidden="true"></a>
     <div class="[ fitting-view__panel ]">
         <header class="[ fitting-view__header ]">
-            <div id="fitting-view-media" class="[ fitting-view__media ]" data-fitting-view-part></div>
             <div class="[ fitting-view__heading ]">
                 <h2 id="fitting-view-title" x-text="title"></h2>
+                <div id="fitting-view-share" data-fitting-view-part></div>
                 <p x-show="subtitle" x-text="subtitle"></p>
-                <p id="fitting-view-lead" x-show="!subtitle" data-fitting-view-part></p>
             </div>
             <div id="fitting-view-actions" class="[ fitting-view__actions ]" data-fitting-view-part></div>
             <StylessButton type="button" class="[ fitting-view__close ]" x-on:click="close()" aria-label={t('fitting_view.close')}>
@@ -174,6 +172,9 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
 
     .fitting-view__heading {
         flex: 1;
+        display: grid;
+        grid-template-columns: fit-content(calc(100% - 2.75rem)) auto;
+        align-items: center;
         min-width: 0;
 
         h2 {
@@ -188,24 +189,10 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
         }
 
         p {
+            grid-column: 1 / -1;
             margin: 0;
             font-size: var(--step--1);
             color: var(--fleet-yellow);
-        }
-    }
-
-    .fitting-view__media {
-        flex: none;
-
-        &:empty {
-            display: none;
-        }
-
-        img {
-            display: block;
-            inline-size: 6rem;
-            block-size: 4rem;
-            object-fit: cover;
         }
     }
 
@@ -298,9 +285,8 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
             @include drawer.bar_button;
         }
 
-        // The partial shows these, larger, over the tabs.
+        // The phone's bottom bar has the Copy buttons.
         .fitting-view__heading p,
-        .fitting-view__media,
         .fitting-view__actions .fitting-copy {
             display: none;
         }

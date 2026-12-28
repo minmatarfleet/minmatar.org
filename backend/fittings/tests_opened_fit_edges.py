@@ -143,6 +143,31 @@ class CheckEdgeTestCase(base.OpenedFitTestCase):
         self.assertFalse(body["trainable"])
         self.assertGreater(body["cpu_used"], body["cpu_output"])
 
+    def test_each_kind_of_module_says_what_one_copy_takes(self):
+        """Once per kind, offline ones too."""
+        self.set_eft(f"[Curse, Web]\n{WEB}\n{WEB}\nHeat Sink II /offline")
+        body = self.get("check")
+        web = fixture_sde().resolve(WEB)
+        loads = {m["type_id"]: m for m in body["modules"]}
+        self.assertEqual(
+            set(loads), {web, fixture_sde().resolve("Heat Sink II")}
+        )
+        self.assertEqual(len(body["modules"]), 2)
+        self.assertEqual(body["cpu_used"], round(2 * loads[web]["cpu"], 2))
+        self.assertEqual(body["power_used"], round(2 * loads[web]["power"], 2))
+
+    def test_what_a_module_takes_follows_the_pilots_skills(self):
+        launcher = fixture_sde().resolve("Rapid Light Missile Launcher II")
+
+        def cpu(user=None):
+            modules = self.get("check", user)["modules"]
+            return next(m["cpu"] for m in modules if m["type_id"] == launcher)
+
+        pilot = self.make_character(1, "Pilot", level=5)
+        self.assertEqual(cpu(self.user), cpu())
+        set_skill(pilot, "Weapon Upgrades", 1)
+        self.assertGreater(cpu(self.user), cpu())
+
     def test_no_more_than_three_kinds_are_swapped(self):
         self.set_eft(
             "[Curse, Many]\n400mm Steel Plates II\n"

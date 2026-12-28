@@ -2,8 +2,8 @@
  * EVE ship groups (SDE invGroups.groupName, category Ships), in the order the
  * fittings page, fitting finder and fleet pickers list them.
  *
- * One table for every frontend use: list order, the doctrine size bucket,
- * the 3D viewer camera weight and the group icon. Names must match the SDE
+ * One table for every frontend use: list order, the doctrine size bucket
+ * and the group icon. Names must match the SDE
  * exactly (testing/helpers/ship_groups.test.ts checks them).
  */
 
@@ -26,8 +26,6 @@ export interface ShipGroup {
      * hulls of their size here, but after the titans in the list order.
      */
     size: ShipSize
-    /** Camera interpolation decay for the 3D fitting viewer. */
-    weight: number
     /** File in /images/icons/ships/, or null for no icon. */
     icon: string | null
     /** Counts as a capital hull in fleet compositions. */
@@ -37,61 +35,57 @@ export interface ShipGroup {
 const group = (
     name: string,
     size: ShipSize,
-    weight: number,
     icon: string | null,
     capital = false,
-): ShipGroup => ({ group: name, size, weight, icon, capital })
+): ShipGroup => ({ group: name, size, icon, capital })
 
 export const SHIP_GROUPS: readonly ShipGroup[] = [
-    group('Frigate', 'frigate', 50, 'Isis_frigate.png'),
-    group('Electronic Attack Ship', 'frigate', 50, 'Isis_frigate.png'),
-    group('Assault Frigate', 'frigate', 50, 'Isis_frigate.png'),
-    group('Logistics Frigate', 'frigate', 50, 'Isis_frigate.png'),
-    group('Covert Ops', 'frigate', 50, 'Isis_frigate.png'),
-    group('Stealth Bomber', 'frigate', 50, 'Isis_frigate.png'),
-    group('Interceptor', 'frigate', 50, 'Isis_frigate.png'),
-    group('Destroyer', 'destroyer', 100, 'Isis_destroyer.png'),
-    group('Interdictor', 'destroyer', 100, 'Isis_destroyer.png'),
-    group('Command Destroyer', 'destroyer', 100, 'Isis_destroyer.png'),
-    group('Tactical Destroyer', 'destroyer', 100, 'Isis_destroyer.png'),
-    group('Cruiser', 'cruiser', 200, 'Isis_cruiser.png'),
-    group('Heavy Assault Cruiser', 'cruiser', 200, 'Isis_cruiser.png'),
-    group('Heavy Interdiction Cruiser', 'cruiser', 200, 'Isis_cruiser.png'),
-    group('Logistics', 'cruiser', 200, 'Isis_cruiser.png'),
-    group('Strategic Cruiser', 'cruiser', 200, 'Isis_cruiser.png'),
-    group('Force Recon Ship', 'cruiser', 200, 'Isis_cruiser.png'),
-    group('Combat Recon Ship', 'cruiser', 200, 'Isis_cruiser.png'),
-    group('Flag Cruiser', 'cruiser', 200, 'Isis_cruiser.png'),
-    group('Combat Battlecruiser', 'battlecruiser', 300, 'Isis_battlecruiser.png'),
-    group('Attack Battlecruiser', 'battlecruiser', 300, 'Isis_battlecruiser.png'),
-    group('Command Ship', 'battlecruiser', 300, 'Isis_battlecruiser.png'),
-    group('Battleship', 'battleship', 500, 'Isis_battleship.png'),
-    group('Marauder', 'battleship', 500, 'Isis_battleship.png'),
-    group('Black Ops', 'battleship', 500, 'Isis_battleship.png'),
-    group('Dreadnought', 'capital', 700, 'Isis_capital.png', true),
-    group('Lancer Dreadnought', 'capital', 700, 'Isis_capital.png', true),
-    group('Carrier', 'capital', 600, 'Isis_supercapital.png', true),
-    group('Force Auxiliary', 'capital', 700, 'Isis_supercapital.png', true),
-    group('Supercarrier', 'supercapital', 700, 'Isis_supercarrier.png', true),
-    group('Titan', 'supercapital', 900, 'Isis_titan.png', true),
-    group('Expedition Frigate', 'frigate', 50, 'Isis_miningfrigate.png'),
-    group('Mining Barge', 'cruiser', 100, 'Isis_miningbarge.png'),
-    group('Exhumer', 'cruiser', 100, 'Isis_miningbarge.png'),
-    group('Hauler', 'cruiser', 300, 'Isis_industrial.png'),
-    group('Blockade Runner', 'battleship', 100, 'Isis_industrial.png'),
-    group('Deep Space Transport', 'battleship', 100, 'Isis_industrial.png'),
-    group('Freighter', 'capital', 500, 'Isis_industrial.png', true),
-    group('Jump Freighter', 'capital', 500, 'Isis_freighter.png', true),
-    group('Industrial Command Ship', 'capital', 700, 'Isis_industrialcommand.png'),
-    group('Capital Industrial Ship', 'capital', 700, 'Isis_industrialcommand.png', true),
-    group('Corvette', 'frigate', 50, null),
-    group('Shuttle', 'frigate', 50, null),
-    group('Prototype Exploration Ship', 'frigate', 50, null),
-    group('Capsule', 'frigate', 50, null),
+    group('Frigate', 'frigate', 'Isis_frigate.png'),
+    group('Electronic Attack Ship', 'frigate', 'Isis_frigate.png'),
+    group('Assault Frigate', 'frigate', 'Isis_frigate.png'),
+    group('Logistics Frigate', 'frigate', 'Isis_frigate.png'),
+    group('Covert Ops', 'frigate', 'Isis_frigate.png'),
+    group('Stealth Bomber', 'frigate', 'Isis_frigate.png'),
+    group('Interceptor', 'frigate', 'Isis_frigate.png'),
+    group('Destroyer', 'destroyer', 'Isis_destroyer.png'),
+    group('Interdictor', 'destroyer', 'Isis_destroyer.png'),
+    group('Command Destroyer', 'destroyer', 'Isis_destroyer.png'),
+    group('Tactical Destroyer', 'destroyer', 'Isis_destroyer.png'),
+    group('Cruiser', 'cruiser', 'Isis_cruiser.png'),
+    group('Heavy Assault Cruiser', 'cruiser', 'Isis_cruiser.png'),
+    group('Heavy Interdiction Cruiser', 'cruiser', 'Isis_cruiser.png'),
+    group('Logistics', 'cruiser', 'Isis_cruiser.png'),
+    group('Strategic Cruiser', 'cruiser', 'Isis_cruiser.png'),
+    group('Force Recon Ship', 'cruiser', 'Isis_cruiser.png'),
+    group('Combat Recon Ship', 'cruiser', 'Isis_cruiser.png'),
+    group('Flag Cruiser', 'cruiser', 'Isis_cruiser.png'),
+    group('Combat Battlecruiser', 'battlecruiser', 'Isis_battlecruiser.png'),
+    group('Attack Battlecruiser', 'battlecruiser', 'Isis_battlecruiser.png'),
+    group('Command Ship', 'battlecruiser', 'Isis_battlecruiser.png'),
+    group('Battleship', 'battleship', 'Isis_battleship.png'),
+    group('Marauder', 'battleship', 'Isis_battleship.png'),
+    group('Black Ops', 'battleship', 'Isis_battleship.png'),
+    group('Dreadnought', 'capital', 'Isis_capital.png', true),
+    group('Lancer Dreadnought', 'capital', 'Isis_capital.png', true),
+    group('Carrier', 'capital', 'Isis_supercapital.png', true),
+    group('Force Auxiliary', 'capital', 'Isis_supercapital.png', true),
+    group('Supercarrier', 'supercapital', 'Isis_supercarrier.png', true),
+    group('Titan', 'supercapital', 'Isis_titan.png', true),
+    group('Expedition Frigate', 'frigate', 'Isis_miningfrigate.png'),
+    group('Mining Barge', 'cruiser', 'Isis_miningbarge.png'),
+    group('Exhumer', 'cruiser', 'Isis_miningbarge.png'),
+    group('Hauler', 'cruiser', 'Isis_industrial.png'),
+    group('Blockade Runner', 'battleship', 'Isis_industrial.png'),
+    group('Deep Space Transport', 'battleship', 'Isis_industrial.png'),
+    group('Freighter', 'capital', 'Isis_industrial.png', true),
+    group('Jump Freighter', 'capital', 'Isis_freighter.png', true),
+    group('Industrial Command Ship', 'capital', 'Isis_industrialcommand.png'),
+    group('Capital Industrial Ship', 'capital', 'Isis_industrialcommand.png', true),
+    group('Corvette', 'frigate', null),
+    group('Shuttle', 'frigate', null),
+    group('Prototype Exploration Ship', 'frigate', null),
+    group('Capsule', 'frigate', null),
 ]
-
-/** Camera weight for hulls whose group is unknown (or missing). */
-export const DEFAULT_SHIP_WEIGHT = 50
 
 const BY_NAME = new Map(SHIP_GROUPS.map((entry, index) => [entry.group, { ...entry, index }]))
 
@@ -107,9 +101,6 @@ export const ship_size_rank = (name: string | null | undefined): number | null =
     const entry = BY_NAME.get(name ?? '')
     return entry ? SHIP_SIZES.indexOf(entry.size) : null
 }
-
-export const ship_weight = (name: string | null | undefined): number =>
-    BY_NAME.get(name ?? '')?.weight ?? DEFAULT_SHIP_WEIGHT
 
 /** The icon of a size: that of its first group. */
 export const ship_size_icon = (size: ShipSize): string | null =>

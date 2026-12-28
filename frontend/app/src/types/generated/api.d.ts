@@ -29794,6 +29794,18 @@ export interface components {
             name: string;
         };
         /**
+         * FitCheckModule
+         * @description What one copy of a fitted module takes on this pilot's ship.
+         */
+        FitCheckModule: {
+            /** Cpu */
+            cpu: number;
+            /** Power */
+            power: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /**
          * FitCheckResponse
          * @description Whether a proposed fit goes together at all skills V.
          */
@@ -41639,6 +41651,11 @@ export interface components {
              */
             missing_skills?: components["schemas"]["FitCheckSkill"][];
             /**
+             * Modules
+             * @default []
+             */
+            modules?: components["schemas"]["FitCheckModule"][];
+            /**
              * Power Output
              * @default 0
              */
@@ -48157,6 +48174,11 @@ export interface components {
              * @enum {string}
              */
             group: "fly" | "fit" | "core_skillset" | "support" | "prerequisite";
+            /**
+             * Have
+             * @default 0
+             */
+            have?: number;
             /** Level */
             level: number;
             /** Name */

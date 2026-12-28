@@ -3,7 +3,7 @@ import { AUTOCANNON } from './structure_sde'
 import { describe, expect, it } from 'vitest'
 
 import { parse_eft_for_render } from '@helpers/fit_parser'
-import { fitting_render_groups } from '@helpers/fitting_render_groups'
+import { fitting_contents } from '@helpers/fitting_contents'
 import { useTranslations } from '@i18n/utils'
 
 const fit = (...high:string[]) => `[Rifter, Offline guns]\r\n\r\n\r\n\r\n${high.join('\r\n')}\r\n`
@@ -27,13 +27,14 @@ describe('modules fitted offline', () => {
         expect((await high_slots('200mm AutoCannon II /offline', '200mm AutoCannon II'))?.map(module => module.offline)).toEqual([true, undefined])
     })
 
-    it('are counted apart from online modules of the same type', async () => {
-        const eft_format = fit('200mm AutoCannon II', '200mm AutoCannon II /offline', '200mm AutoCannon II /offline')
-        const groups = await fitting_render_groups({ eft_format, minimum_pod: '', recommended_pod: '' }, useTranslations('en'))
+    it('are marked in their own slot on the ring', async () => {
+        const eft_format = fit('200mm AutoCannon II', '200mm AutoCannon II /offline', '[Empty High slot]')
+        const { slots } = await fitting_contents({ eft_format, minimum_pod: '', recommended_pod: '' }, useTranslations('en'))
 
-        expect(groups.find(group => group.key === 'high')?.modules).toEqual([
-            { id: AUTOCANNON, name: '200mm AutoCannon II', amount: 1 },
-            { id: AUTOCANNON, name: '200mm AutoCannon II', amount: 2, offline: true },
+        expect(slots.filter(({ rack }) => rack === 'high').slice(0, 3).map(({ module }) => module)).toEqual([
+            { id: AUTOCANNON, name: '200mm AutoCannon II' },
+            { id: AUTOCANNON, name: '200mm AutoCannon II', offline: true },
+            null,
         ])
     })
 })

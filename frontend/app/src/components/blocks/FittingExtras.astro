@@ -1,0 +1,118 @@
+---
+/** Under a fit's ring: closed rows with a count for what few pilots need: cargo, pods and refits. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { Fitting } from '@dtypes/api.minmatar.org'
+import type { FittingGroup } from '@dtypes/layout_components'
+import { short_fit_name } from '@helpers/doctrine_groups'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import CopyPodButton from '@components/blocks/CopyPodButton.astro'
+
+interface Props {
+    groups:     FittingGroup[];
+    refits?:    Fitting['refits'];
+}
+
+const { groups, refits = [] } = Astro.props
+---
+
+{(groups.length > 0 || refits.length > 0) &&
+    <div class="[ fitting-extras ]">
+        {groups.map(({ key = '', name, modules }) =>
+            <details>
+                <summary><span>{name}</span><span>{modules.length}</span></summary>
+                <ul role="list">
+                    {modules.map((module) =>
+                        <li><span>{module.name}</span>{(module.amount ?? 1) > 1 && <small>×{module.amount}</small>}</li>
+                    )}
+                </ul>
+                {key !== 'cargo' && <CopyPodButton pod={modules} id={`fitting-${key}`} text={t('fitting_view.copy_pod')} />}
+            </details>
+        )}
+        {refits.length > 0 &&
+            <details>
+                <summary><span>{t('refits')}</span><span>{refits.length}</span></summary>
+                <ul role="list">
+                    {refits.map((refit) =>
+                        <li>
+                            <span>{short_fit_name(refit.name)}{refit.description && <small>{refit.description}</small>}</span>
+                            <ClipboardButton id={`fitting-refit-${refit.id}`} text={t('copy')} aria-label={t('fitting_view.copy_refit').replace('{name}', short_fit_name(refit.name))} source="fitting" iconed={false} narrow>{refit.eft_format}</ClipboardButton>
+                        </li>
+                    )}
+                </ul>
+            </details>
+        }
+    </div>
+}
+
+<style lang="scss">
+    details {
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid var(--border-color);
+
+        &[open] {
+            padding-bottom: var(--space-xs);
+        }
+    }
+
+    summary {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-height: 2.75rem;
+        color: var(--highlight);
+        font-size: var(--step--1);
+        list-style: none;
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::before {
+            content: '';
+            flex: none;
+            inline-size: 0.45em;
+            block-size: 0.45em;
+            margin-inline-end: 0.3em;
+            border: solid var(--fleet-yellow);
+            border-width: 2px 2px 0 0;
+            transform: rotate(45deg);
+        }
+
+        > :last-child {
+            margin-inline-start: auto;
+        }
+    }
+
+    details[open] > summary::before {
+        transform: rotate(135deg);
+    }
+
+    ul {
+        margin: 0;
+        padding: 0 0 0 var(--space-s);
+        list-style: none;
+    }
+
+    li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-xs);
+        padding-block: var(--space-3xs);
+        color: var(--highlight);
+        font-size: var(--step--1);
+    }
+
+    small {
+        color: var(--neutral-400);
+        font-size: var(--step--1);
+    }
+
+    li > span small {
+        display: block;
+    }
+</style>

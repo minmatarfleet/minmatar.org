@@ -569,7 +569,7 @@ export interface HeroFittings extends FittingItem {
     contracts_count?:   number;
 }
 
-export type FittingGroupKey = 'high' | 'mid' | 'low' | 'rigs' | 'subsystems' | 'services' | 'drones' | 'cargo' | 'minimum_pod' | 'recommended_pod'
+export type FittingGroupKey = 'cargo' | 'minimum_pod' | 'recommended_pod'
 
 export interface FittingGroup {
     key?:       FittingGroupKey;

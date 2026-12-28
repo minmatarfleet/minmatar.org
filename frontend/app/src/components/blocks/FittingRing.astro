@@ -1,0 +1,495 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/**
+ * A fit as the game shows it: its slots in a ring around the ship, its drones
+ * on the inner left, and what it takes of the ship's power grid and CPU on the
+ * inner lower right, in numbers at the corner. The modules to swap for this
+ * pilot have a gold outline; the ring itself is the fit as it is.
+ *
+ * Pointing at a module or focusing it names it. On a phone a tap anywhere on
+ * the ring picks the nearest one and opens a drawer with its name, slot and
+ * what it takes. Picking another character sends the ring again (`oob`).
+ */
+import type { FittingCheck } from '@dtypes/api.minmatar.org'
+import type { CargoItem } from '@dtypes/layout_components'
+import { get_item_icon, get_type_render } from '@helpers/eve_image'
+import { DRONE_SIZE, drone_point, module_load, ring_arc, ring_bar, ring_drones, ring_layout, ring_point, ship_cutout, type RingSlot } from '@helpers/fitting_ring'
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+import ArrowRight from '@components/icons/buttons/ArrowRight.astro'
+
+interface Props {
+    ship_id:    number;
+    ship_name:  string;
+    ring:       RingSlot[];
+    drones?:    CargoItem[];
+    /** Without one there are no bars. */
+    check:      FittingCheck | null;
+    oob?:       boolean;
+}
+
+const { ship_id, ship_name, ring, drones = [], check, oob = false } = Astro.props
+
+const CO_PROCESSOR = 3888
+const POWER_DIAGNOSTIC_SYSTEM = 1541
+// Where each bar ends, in degrees clockwise from the right: they meet at the lower right.
+const MIDDLE = 46
+const GAP = 1
+
+const { slots: placed, size } = ring_layout(ring)
+const { shown, more } = ring_drones(drones)
+const cutout = ship_cutout(ship_id)
+const swapped = new Set(check?.swaps.map(({ type_id }) => type_id))
+
+const number = (value:number) => value.toLocaleString('en', { maximumFractionDigits: 1 })
+function detail({ rack, module }:RingSlot):string {
+    const load = module && module_load(check, module.id)
+    return [
+        t(t_key('fitting_view.slot_', rack)),
+        load && load.cpu > 0 && `${number(load.cpu)} ${t('fitting_view.cpu')}`,
+        load && load.power > 0 && `${number(load.power)} ${t('fitting_view.pg')}`,
+        module?.offline && t('fitting_view.offline').toLowerCase(),
+    ].filter(Boolean).join(', ')
+}
+
+const amount_of = ({ name, amount = 1 }:CargoItem) => amount > 1 ? `${name} ×${amount}` : name
+const icons = [
+    ...placed.flatMap((slot) => slot.module ? [{
+        id: slot.module.id, name: slot.module.name, detail: detail(slot), x: slot.x, y: slot.y, size,
+        drone: false, offline: slot.module.offline, swap: swapped.has(slot.module.id),
+    }] : []),
+    ...shown.map((drone, index) => ({
+        id: drone.id, name: amount_of(drone), detail: t('fitting_view.drone'), ...drone_point(index), size: DRONE_SIZE,
+        drone: true, offline: false, swap: false,
+    })),
+]
+const empty = placed.filter(({ module }) => !module)
+const place = ({ x, y }:{ x:number, y:number }, side:number) => `left: ${(x * 100).toFixed(2)}%; top: ${(y * 100).toFixed(2)}%; width: ${(side * 100).toFixed(2)}%`
+
+const bars = check?.checked ? [
+    { id: 'power', unit: t('fitting_view.pg'), name: t('fitting_view.powergrid'), icon: POWER_DIAGNOSTIC_SYSTEM, at: ring_point(-6, 0.343), ends: [MIDDLE - GAP, 1], ...ring_bar(check.power_used, check.power_output) },
+    { id: 'cpu', unit: t('fitting_view.cpu'), name: t('fitting_view.cpu'), icon: CO_PROCESSOR, at: ring_point(96, 0.343), ends: [MIDDLE + GAP, 89], ...ring_bar(check.cpu_used, check.cpu_output) },
+] : []
+
+const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon(id, 64), name, detail, x, y }))
+---
+
+<div
+    id="fitting-ring"
+    class="[ fitting-ring ]"
+    hx-swap-oob={oob ? 'true' : undefined}
+    x-data={`{
+        modules: ${JSON.stringify(modules)},
+        named: null,
+        picked: null,
+        // The nearest module to a tap, unless it was on the ship in the middle.
+        pick(event) {
+            if (event.target.closest('[data-more]') || !window.matchMedia('(max-width: 60rem)').matches) return
+            const button = event.target.closest('[data-module]')
+            if (button) return this.show(Number(button.dataset.module))
+            const box = this.$refs.stage.getBoundingClientRect()
+            const x = (event.clientX - box.left) / box.width
+            const y = (event.clientY - box.top) / box.height
+            const far = this.modules.map((module) => Math.hypot(module.x - x, module.y - y))
+            const nearest = far.indexOf(Math.min(...far))
+            if (far[nearest] < 0.12) this.show(nearest)
+        },
+        show(index) {
+            this.picked = index
+            if (!this.$refs.drawer.open) this.$refs.drawer.showModal()
+        },
+        step(by) {
+            this.picked = (this.picked + by + this.modules.length) % this.modules.length
+        },
+    }`}
+>
+    <div class="[ fitting-ring__stage ]" x-ref="stage" x-on:click="pick($event)">
+        <svg class="[ fitting-ring__band ]" viewBox="0 0 1000 1000" aria-hidden="true">
+            <circle cx="500" cy="500" r="432" />
+            {bars.map(({ id, ends: [from, to], fill, over }) =>
+                <g class:list={[`fitting-ring__bar fitting-ring__bar--${id}`, { 'is-over': over }]}>
+                    <path d={ring_arc(from, to)} />
+                    {fill > 0 && <path class="[ fitting-ring__used ]" d={ring_arc(from, from + (to - from) * fill / 100)} />}
+                </g>
+            )}
+        </svg>
+        <img
+            class:list={['[ fitting-ring__ship ]', { 'fitting-ring__ship--faded': !cutout }]}
+            src={cutout ?? get_type_render(ship_id, 512)}
+            width="512"
+            height="512"
+            alt={ship_name}
+        />
+        {bars.map(({ icon, at }) => <img class="[ fitting-ring__end ]" src={get_item_icon(icon, 64)} style={place(at, 0.05)} width="64" height="64" alt="" />)}
+        {empty.map((slot) => <span class="[ fitting-ring__slot fitting-ring__slot--empty ]" style={place(slot, size)} title={t('fitting_view.empty_slot')}></span>)}
+        {icons.map((icon, index) =>
+            <StylessButton
+                type="button"
+                class:list={['[ fitting-ring__slot ]', { 'fitting-ring__slot--drone': icon.drone, 'fitting-ring__slot--swap': icon.swap, 'fitting-ring__slot--offline': icon.offline }]}
+                style={place(icon, icon.size)}
+                data-module={index}
+                aria-label={`${icon.name}, ${icon.detail}${icon.swap ? `, ${t('fitting_view.to_swap')}` : ''}`}
+                x-bind:class={`{ 'is-picked': picked === ${index} }`}
+                x-on:mouseenter={`named = ${index}`}
+                x-on:mouseleave="named = null"
+                x-on:focus={`named = ${index}`}
+                x-on:blur="named = null"
+            >
+                <img src={get_item_icon(icon.id, 64)} width="64" height="64" alt="" />
+            </StylessButton>
+        )}
+        {more > 0 &&
+            <StylessButton
+                type="button"
+                class="[ fitting-ring__slot fitting-ring__slot--drone fitting-ring__more ]"
+                style={place(drone_point(shown.length), DRONE_SIZE)}
+                data-more
+                popovertarget="fitting-drones"
+                aria-label={t('fitting_view.all_drones').replace('{count}', String(drones.length))}
+            >+{more}</StylessButton>
+            <ul
+                id="fitting-drones"
+                class="[ fitting-ring__drones ]"
+                popover
+                role="list"
+                x-on:toggle="if ($event.newState !== 'open') return
+                    const at = $refs.stage.querySelector('[data-more]').getBoundingClientRect()
+                    $el.style.left = Math.max(8, Math.min(at.left, window.innerWidth - $el.offsetWidth - 8)) + 'px'
+                    $el.style.top = Math.max(8, Math.min(at.bottom + 4, window.innerHeight - $el.offsetHeight - 8)) + 'px'"
+            >
+                {drones.map((drone) =>
+                    <li><img src={get_item_icon(drone.id, 64)} width="24" height="24" alt="" loading="lazy" /><span>{drone.name}</span><span>×{drone.amount ?? 1}</span></li>
+                )}
+            </ul>
+        }
+        <template x-if="named !== null">
+            <span class="[ fitting-ring__name ]" aria-hidden="true" x-text="modules[named].name" x-bind:style="`left: ${modules[named].x * 100}%; top: ${modules[named].y * 100}%`" x-bind:class="{ 'is-left': modules[named].x < 0.3, 'is-right': modules[named].x > 0.7 }"></span>
+        </template>
+    </div>
+
+    {bars.length > 0 &&
+        <dl class="[ fitting-ring__numbers ]">
+            {bars.map(({ id, unit, name, used, total, over }) =>
+                <div class:list={[`fitting-ring__number--${id}`, { 'is-over': over }]}>
+                    <dt><abbr title={name}>{unit}</abbr></dt>
+                    <dd><b>{used}</b> / {total}</dd>
+                </div>
+            )}
+        </dl>
+    }
+
+    <dialog
+        class="[ fitting-ring__drawer ]"
+        x-ref="drawer"
+        aria-label={t('fitting_view.module')}
+        x-on:click.self="$el.close()"
+        x-on:close="picked = null"
+        x-on:keydown.arrow-left="step(-1)"
+        x-on:keydown.arrow-right="step(1)"
+    >
+        <template x-if="picked !== null">
+            <div>
+                <StylessButton type="button" class="[ fitting-ring__step fitting-ring__step--back ]" aria-label={t('fitting_view.previous_module')} x-on:click="step(-1)"><ArrowRight /></StylessButton>
+                <img x-bind:src="modules[picked].icon" width="48" height="48" alt="" />
+                <p aria-live="polite"><b x-text="modules[picked].name"></b><small x-text="modules[picked].detail"></small></p>
+                <StylessButton type="button" class="[ fitting-ring__step ]" aria-label={t('fitting_view.next_module')} x-on:click="step(1)"><ArrowRight /></StylessButton>
+            </div>
+        </template>
+    </dialog>
+</div>
+
+<style lang="scss" is:global>
+    @use '../../styles/mixins/drawer';
+
+    .fitting-ring {
+        // The game's own bars are too dark on our black (docs/design/fitting-detail-view).
+        --ring-power: color-mix(in srgb, var(--fleet-red-blind) 75%, var(--neutral-500));
+        --ring-power-text: color-mix(in srgb, var(--fleet-red-blind) 55%, var(--fleet-yellow));
+        --ring-cpu: color-mix(in srgb, cadetblue 88%, var(--black));
+        --ring-cpu-text: color-mix(in srgb, cadetblue 70%, var(--highlight));
+        --ring-over: color-mix(in srgb, red 75%, var(--fleet-red-300));
+
+        position: relative;
+        display: flow-root;
+    }
+
+    .fitting-ring__stage {
+        position: relative;
+        width: 100%;
+        max-width: var(--ring-width, 100%);
+        margin-inline: auto;
+        aspect-ratio: 1;
+    }
+
+    .fitting-ring__band {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        fill: none;
+
+        circle {
+            stroke: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+            stroke-width: 136;
+        }
+    }
+
+    .fitting-ring__bar {
+        stroke: color-mix(in srgb, var(--highlight) var(--tint-soft), transparent);
+        stroke-width: 20;
+    }
+
+    .fitting-ring__bar--power .fitting-ring__used {
+        stroke: var(--ring-power);
+    }
+
+    .fitting-ring__bar--cpu .fitting-ring__used {
+        stroke: var(--ring-cpu);
+    }
+
+    .fitting-ring__bar.is-over .fitting-ring__used {
+        stroke: var(--ring-over);
+    }
+
+    // Its red is an orange close to the power grid's: stripes tell them apart.
+    .color-blind-mode .fitting-ring__bar.is-over .fitting-ring__used {
+        stroke: var(--fleet-red-text);
+        stroke-dasharray: 14 6;
+    }
+
+    .fitting-ring__ship {
+        position: absolute;
+        inset: 23%;
+        width: 54%;
+        height: 54%;
+        object-fit: contain;
+    }
+
+    .fitting-ring__ship--faded {
+        mask-image: radial-gradient(closest-side, black 55%, transparent);
+    }
+
+    .fitting-ring__end {
+        position: absolute;
+        height: auto;
+        translate: -50% -50%;
+    }
+
+    .fitting-ring__slot {
+        position: absolute;
+        translate: -50% -50%;
+        display: block;
+        aspect-ratio: 1;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        outline: 1px solid var(--neutral-700);
+        outline-offset: -1px;
+        background: color-mix(in srgb, var(--background) var(--tint-heavy), transparent);
+        color: var(--highlight);
+        cursor: default;
+
+        img {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        &:is(button):is(:hover, :focus-visible, .is-picked) {
+            z-index: 1;
+            outline: 2px solid var(--highlight);
+        }
+    }
+
+    .fitting-ring__slot--empty {
+        background: color-mix(in srgb, var(--background) var(--tint-medium), transparent);
+    }
+
+    .fitting-ring__slot--swap {
+        outline: 2px solid var(--fleet-yellow);
+    }
+
+    .fitting-ring__slot--offline img {
+        filter: grayscale(1);
+        opacity: 0.4;
+    }
+
+    .fitting-ring__slot--drone,
+    .fitting-ring__slot--drone img {
+        border-radius: 50%;
+    }
+
+    .fitting-ring__more {
+        font-family: var(--content-font);
+        font-size: var(--step--1);
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .fitting-ring__drones {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        padding: var(--space-2xs) var(--space-xs);
+        border: 1px solid var(--border-color-hover);
+        background: var(--component-background);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            padding-block: var(--space-3xs);
+        }
+
+        img {
+            border-radius: 50%;
+        }
+
+        span:last-child {
+            margin-inline-start: auto;
+            padding-inline-start: var(--space-s);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .fitting-ring__name {
+        position: absolute;
+        z-index: 2;
+        translate: -50% 2.25rem;
+        padding: var(--space-3xs) var(--space-2xs);
+        border: 1px solid var(--border-color-hover);
+        background: var(--component-background);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+        white-space: nowrap;
+        pointer-events: none;
+
+        &.is-left {
+            translate: -1.75rem 2.25rem;
+        }
+
+        &.is-right {
+            translate: calc(-100% + 1.75rem) 2.25rem;
+        }
+    }
+
+    .fitting-ring__numbers {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        width: fit-content;
+        margin: -1.25rem 0 var(--space-xs) auto;
+        color: var(--neutral-400);
+        font-size: var(--step--1);
+        line-height: 1.5;
+        font-variant-numeric: tabular-nums;
+
+        > div {
+            display: flex;
+            flex-direction: row-reverse;
+            gap: var(--space-3xs);
+        }
+
+        dt {
+            width: 2.5em;
+            font-weight: 700;
+        }
+
+        dd {
+            margin: 0;
+        }
+
+        b {
+            color: var(--highlight);
+            font-weight: 700;
+        }
+
+        abbr {
+            text-decoration: none;
+        }
+    }
+
+    .fitting-ring__number--power dt {
+        color: var(--ring-power-text);
+    }
+
+    .fitting-ring__number--cpu dt {
+        color: var(--ring-cpu-text);
+    }
+
+    .fitting-ring__numbers > .is-over :is(dt, b) {
+        color: var(--fleet-red-text);
+    }
+
+    .fitting-ring__drawer {
+        @include drawer.panel;
+
+        padding: var(--space-xs) var(--space-2xs) calc(var(--space-s) + env(safe-area-inset-bottom, 0px));
+        color: var(--highlight);
+
+        // The ring stays in sight behind it.
+        &::backdrop {
+            background: color-mix(in srgb, var(--background) var(--tint-medium), transparent);
+        }
+
+        > div {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+        }
+
+        img {
+            flex: none;
+        }
+
+        p {
+            flex: 1;
+            min-width: 0;
+            min-height: 4.25rem;
+            align-content: center;
+            margin: 0;
+            font-size: var(--step--1);
+            line-height: 1.4;
+        }
+
+        b {
+            display: block;
+            font-weight: 700;
+        }
+
+        small {
+            color: var(--neutral-400);
+            font-size: var(--step--1);
+        }
+    }
+
+    .fitting-ring__step {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: drawer.$target;
+        height: drawer.$button_height;
+        color: var(--fleet-yellow);
+    }
+
+    .fitting-ring__step--back svg {
+        rotate: 180deg;
+    }
+
+    @media (max-width: 60rem) {
+        .fitting-ring__name {
+            display: none;
+        }
+
+        .fitting-ring__numbers {
+            margin-top: -0.5rem;
+        }
+    }
+</style>

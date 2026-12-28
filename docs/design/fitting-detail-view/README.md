@@ -1,6 +1,6 @@
 # Fitting detail view: what changed, and how it is built up
 
-Status: approved design, not built yet ([#4062](https://github.com/minmatarfleet/minmatar.org/issues/4062)). The screens are the images in this
+Status: built ([#4062](https://github.com/minmatarfleet/minmatar.org/issues/4062)). The screens are the images in this
 folder: `desktop.webp`, `phones.webp`, `cases.webp` (many slots, drones, capitals, signed out, wide screens, the edit page) and
 `today.webp`. Sizes are measured on the boards, in pixels: use the nearest token, not the number. Pilots, prices, stock, SRP and
 skill points are made up, and so is the Azariel fit.

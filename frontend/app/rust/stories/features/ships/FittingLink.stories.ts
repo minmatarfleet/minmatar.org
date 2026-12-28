@@ -9,7 +9,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The link (or button) to a fitting page, `/ships/fittings/normal/<id>-<name>/`. It wraps a FittingCard in the doctrine and fitting grids and is a small red button on fleet pages. Without a name the URL is the bare id and the page redirects to the canonical slug; when the 3D viewer is enabled the link switches to the render view on wide screens.',
+                component: 'The link (or button) to a fitting page, `/ships/fittings/normal/<id>-<name>/`. It wraps a FittingCard in the doctrine and fitting grids and is a small red button on fleet pages. Without a name the URL is the bare id and the page redirects to the canonical slug.',
             },
         },
     },

@@ -88,7 +88,8 @@ const page_title = `${t('doctrine_changes.edit_fitting')}${fitting ? `: ${fittin
                         </Flexblock>
                         <Flexblock gap="var(--space-3xs)">
                             <label for="description">{t('doctrine_changes.description')}</label>
-                            <Textarea id="description" name="description" rows="4">{fitting.description}</Textarea>
+                            <small id="description-hint">{t('doctrine_changes.description_hint')}</small>
+                            <Textarea id="description" name="description" rows="8" aria-describedby="description-hint">{fitting.description}</Textarea>
                         </Flexblock>
                         <FittingTagInputs selected={fitting.tags} />
                         <div>

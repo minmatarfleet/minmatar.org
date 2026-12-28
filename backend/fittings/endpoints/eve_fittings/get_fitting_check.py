@@ -24,6 +24,14 @@ class FitCheckSkill(BaseModel):
     need: int
 
 
+class FitCheckModule(BaseModel):
+    """What one copy of a fitted module takes on this pilot's ship."""
+
+    type_id: int
+    cpu: float
+    power: float
+
+
 class FitCheckSwap(BaseModel):
     """One kind of module to replace, every copy of it."""
 
@@ -51,6 +59,7 @@ class PilotFitCheckResponse(BaseModel):
     cpu_output: float = 0
     power_used: float = 0
     power_output: float = 0
+    modules: List[FitCheckModule] = []
     missing_skills: List[FitCheckSkill] = []
     training_days: float = 0
     # False when it is over with every skill at V as well.

@@ -62,29 +62,3 @@ export async function get_module_props(module_name:string) {
         return null
     }
 }
-
-export async function get_module_model(module_id:number) {
-    const q = await sde_db.select({
-        graphicFile: schema.eveGraphics.graphicFile,
-    })
-    .from(schema.invTypes)
-    .innerJoin(
-        schema.dgmTypeAttributes,
-        eq(schema.invTypes.typeId, schema.dgmTypeAttributes.typeId)
-    )
-    .innerJoin(
-        schema.eveGraphics,
-        eq(schema.invTypes.graphicId, schema.eveGraphics.graphicId)
-    )
-    .where(
-        and(
-            eq(schema.invTypes.typeId, module_id),
-        )
-    )
-    .limit(1)
-
-    if (q.length > 0)
-        return q[0].graphicFile
-    else
-        return null
-}

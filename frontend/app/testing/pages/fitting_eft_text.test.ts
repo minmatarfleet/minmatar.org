@@ -48,13 +48,13 @@ vi.mock('@helpers/sde/items', async (original) => ({
     get_item_id: vi.fn(async () => 587),
 }))
 
-import FittingPage from '../../src/pages/ships/fittings/render/[fitting_id].astro'
+import FittingPage from '../../src/pages/ships/fittings/normal/[fitting_id].astro'
 
 test('markup in a fit shows as text, not HTML', async () => {
     const container = await AstroContainer.create()
     const html = await container.renderToString(FittingPage, {
         params: { fitting_id: '7' },
-        request: new Request('http://localhost/ships/fittings/render/7/'),
+        request: new Request('http://localhost/ships/fittings/normal/7-rifter-test/'),
     })
 
     expect(html).toContain('[Rifter, &lt;img src=x onerror=alert(1)&gt;]')

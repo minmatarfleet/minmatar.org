@@ -18,7 +18,7 @@ import type {
     PlanStage, SavedPlan, SavedPlanSummary,
 } from '@dtypes/api.minmatar.org'
 import type { BuildChoice } from '@helpers/build_profit'
-import type { CargoItem, IndustryOrderUI, OrderLocation } from '@dtypes/layout_components'
+import type { IndustryOrderUI, OrderLocation } from '@dtypes/layout_components'
 import { EVE } from '../../stories/_controls'
 
 // Dates are relative to "now" so deadlines and claim windows stay in the state the story is about.
@@ -349,23 +349,6 @@ export const without_freight_details = (contracts: FreightContract[]): FreightCo
     expected_reward: null,
     ...(contract.status === 'finished' ? { start_location_name: null, end_location_name: null, date_completed: null, updated_at: null } : {}),
 }))
-
-// ---------------------------------------------------------------------------
-// Cargo: CargoHold
-// ---------------------------------------------------------------------------
-export const cargo_fleet_fit: CargoItem[] = [
-    { id: 2889, name: '200mm AutoCannon II', amount: 6 },
-    { id: 519, name: 'Gyrostabilizer II', amount: 4 },
-    { id: 2048, name: 'Damage Control II', amount: 2 },
-    { id: 440, name: '5MN Microwarpdrive II', amount: 2 },
-    { id: 448, name: 'Warp Scrambler II', amount: 3 },
-    { id: 28668, name: 'Nanite Repair Paste', amount: 150 },
-]
-export const cargo_single: CargoItem[] = [{ id: 28668, name: 'Nanite Repair Paste', amount: 300 }]
-export const cargo_no_amounts: CargoItem[] = [
-    { id: 28668, name: 'Nanite Repair Paste' },
-    { id: 587, name: 'Rifter' },
-]
 
 // ---------------------------------------------------------------------------
 // Order fittings: OrderFitting ("Fitting included" on an order line, #3557)

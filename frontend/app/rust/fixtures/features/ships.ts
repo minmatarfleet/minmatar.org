@@ -5,7 +5,6 @@ import type {
     CargoItem,
     Damage,
     DoctrineType,
-    FittingGroup,
     FittingItem,
     Module,
     ShipFitting,
@@ -15,6 +14,8 @@ import type {
 } from '@dtypes/layout_components'
 import type { DoctrinePlace } from '@helpers/doctrine_board'
 import { browse_fits, type BrowseFit } from '@helpers/fitting_browse'
+import type { FittingContents } from '@helpers/fitting_contents'
+import { ring_slots, type RingSlot } from '@helpers/fitting_ring'
 import { ui } from '@i18n/ui'
 import type { DoctrineReadiness, SkillPlanSkill, SkillPlanTier as SkillPlanTierData, SummaryCharacter, TrainingBring, TrainingCharacterSummary, TrainingOverview } from '@dtypes/api.minmatar.org'
 
@@ -380,7 +381,7 @@ export const doctrine_places_home: DoctrinePlace[] = [
 ]
 
 // ---------------------------------------------------------------------------------------------------------------
-// Fit view: slots, modules and cargo
+// Modules (FittingRing)
 // ---------------------------------------------------------------------------------------------------------------
 
 const module = (id: number, name: string, meta_name: Module['meta_name'], module_type: string, slot_name: string): Module => ({
@@ -388,80 +389,48 @@ const module = (id: number, name: string, meta_name: Module['meta_name'], module
 })
 
 export const autocannon_t2 = module(2889, '200mm AutoCannon II', 'Tech II', 'Projectile Weapon', 'High Slots')
-export const autocannon_t1 = module(486, '200mm AutoCannon I', 'Tech I', 'Projectile Weapon', 'High Slots')
 export const autocannon_faction = module(16050, 'Republic Fleet 200mm Autocannon', 'Faction', 'Projectile Weapon', 'High Slots')
-export const autocannon_officer = module(85010, "Ramaku's Modified 200mm AutoCannon", 'Officer', 'Projectile Weapon', 'High Slots')
 export const mwd_t2 = module(440, '5MN Microwarpdrive II', 'Tech II', 'Propulsion Module', 'Medium Slots')
-export const mwd_deadspace = module(19343, 'Gistii B-Type 5MN Microwarpdrive', 'Deadspace', 'Propulsion Module', 'Medium Slots')
 export const scram_t2 = module(448, 'Warp Scrambler II', 'Tech II', 'Warp Scrambler', 'Medium Slots')
-export const scram_faction = module(14254, 'Domination Warp Scrambler', 'Faction', 'Warp Scrambler', 'Medium Slots')
-export const scram_storyline = module(21512, "'Delineative' Warp Scrambler", 'Storyline', 'Warp Scrambler', 'Medium Slots')
 export const gyro_t2 = module(519, 'Gyrostabilizer II', 'Tech II', 'Gyrostabilizer', 'Low Slots')
-export const gyro_storyline = module(21486, "'Kindred' Gyrostabilizer", 'Storyline', 'Gyrostabilizer', 'Low Slots')
 export const damage_control_t2 = module(2048, 'Damage Control II', 'Tech II', 'Damage Control', 'Low Slots')
 
-/** The Rifter's ship_slot/slot_type pairs, as the fitting pages feed them to FittingSlot. */
+/** The Rifter as the fit parser reads it, two slots left empty and one gun offline. */
 export const rifter_ship_fitting: ShipFitting = {
-    name: 'Rifter - Amamake Brawler',
+    name: 'Amamake Brawler',
     ship_name: 'Rifter',
-    capabilities: { high_slots: 3, med_slots: 3, low_slots: 4, rig_slots: 3, turrets: 3, launchers: 2 },
-    high_slots: [autocannon_t2, autocannon_t2, autocannon_faction],
+    capabilities: { high_slots: 4, med_slots: 3, low_slots: 3, rig_slots: 3, turrets: 3, launchers: 2 },
+    high_slots: [autocannon_t2, autocannon_t2, { ...autocannon_faction, offline: true }],
     med_slots: [mwd_t2, scram_t2],
     low_slots: [gyro_t2, gyro_t2, damage_control_t2],
-    rig_slots: [],
-    drones: [],
-    cargohold: [{ id: 2889, name: '200mm AutoCannon II', amount: 1 }],
+    rig_slots: [
+        module(31708, 'Small Projectile Burst Aerator I', 'Tech I', 'Rig Projectile Weapon', 'Rig Slot'),
+        module(31696, 'Small Projectile Collision Accelerator I', 'Tech I', 'Rig Projectile Weapon', 'Rig Slot'),
+        module(31055, 'Small Thermal Armor Reinforcer I', 'Tech I', 'Rig Armor', 'Rig Slot'),
+    ],
 }
 
-/** A links ship: three bursts run, the rest are fitted offline to swap to. */
-export const vulture_fit_groups: FittingGroup[] = [
-    {
-        key: 'high',
-        name: 'High Slots',
-        modules: [
-            { id: 43555, name: 'Shield Command Burst II', amount: 3 },
-            { id: 43554, name: 'Information Command Burst II', amount: 2, offline: true },
-            { id: 43556, name: 'Skirmish Command Burst II', amount: 2, offline: true },
-        ],
-    },
+/** The Azariel has the most slots of any ship: 25. */
+export const azariel_slots: RingSlot[] = ring_slots({
+    name: 'All slots', ship_name: 'Azariel',
+    capabilities: {},
+    high_slots: Array(8).fill(autocannon_t2), med_slots: Array(7).fill(scram_t2), low_slots: Array(7).fill(gyro_t2), rig_slots: Array(3).fill(damage_control_t2),
+})
+
+export const drones_seven: CargoItem[] = [
+    { id: 2456, name: 'Hobgoblin II', amount: 1 }, { id: 2488, name: 'Warrior II', amount: 5 }, { id: 2185, name: 'Hammerhead II', amount: 5 },
+    { id: 28211, name: 'Vespa II', amount: 2 }, { id: 2478, name: 'Berserker II', amount: 2 }, { id: 23707, name: 'Hornet EC-300', amount: 5 }, { id: 10246, name: 'Mining Drone I', amount: 5 },
 ]
 
-/** The Fit block's groups: a named list of modules per slot kind, including amounts and a skipped empty group. */
-export const rifter_fit_groups: FittingGroup[] = [
-    {
-        key: 'high',
-        name: 'High Slots',
-        modules: [
-            { id: 2889, name: '200mm AutoCannon II' },
-            { id: 2889, name: '200mm AutoCannon II' },
-            { id: 16050, name: 'Republic Fleet 200mm Autocannon' },
-        ],
-    },
-    {
-        key: 'mid',
-        name: 'Medium Slots',
-        modules: [
-            { id: 440, name: '5MN Microwarpdrive II' },
-            { id: 448, name: 'Warp Scrambler II' },
-        ],
-    },
-    {
-        key: 'low',
-        name: 'Low Slots',
-        modules: [
-            { id: 519, name: 'Gyrostabilizer II', amount: 2 },
-            { id: 2048, name: 'Damage Control II' },
-        ],
-    },
-    { name: 'Rig Slots', modules: [] },
-    {
-        key: 'cargo',
-        name: 'Cargo',
-        modules: [
-            { id: 2889, name: '200mm AutoCannon II', amount: 2 },
-        ] satisfies CargoItem[],
-    },
-]
+export const rifter_contents: FittingContents = {
+    ship_name: 'Rifter',
+    slots: ring_slots(rifter_ship_fitting),
+    drones: [],
+    groups: [
+        { key: 'cargo', name: 'Cargo hold', modules: [{ id: 12608, name: 'Hail S', amount: 1500 }, { id: 28668, name: 'Nanite Repair Paste', amount: 50 }] },
+        { key: 'minimum_pod', name: 'Minimum pod', modules: [{ id: 27118, name: "Zainou 'Deadeye' Small Projectile Turret SP-601" }] },
+    ],
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Skillsets
@@ -804,28 +773,17 @@ export const fittings_t1_busy: FittingItem[] = t1_hulls.flatMap(([ship_id, ship_
 // Single modules and skills
 // ---------------------------------------------------------------------------------------------------------------
 
-export const fit_slot_single: CargoItem = { id: 2889, name: '200mm AutoCannon II' }
-export const fit_slot_stacked: CargoItem = { id: 519, name: 'Gyrostabilizer II', amount: 3 }
-export const fit_slot_officer_long: CargoItem = {
-    id: 85010,
-    name: "Ramaku's Modified 200mm AutoCannon (Officer, Faction Charges Loaded, Heat Damaged)",
-}
 
 export const skill_spt_v = { skill_name: 'Small Projectile Turret', skill_level: 5 }
 export const skill_gunnery_iv = { skill_name: 'Gunnery', skill_level: 4 }
 export const skill_logi_i = { skill_name: 'Logistics Cruisers', skill_level: 1 }
 
-/** Fitted but not running: "/offline" in the fit's EFT. */
-export const command_burst_offline: Module = { ...module(43556, 'Skirmish Command Burst II', 'Tech II', 'Command Burst', 'High Slots'), offline: true }
-
-/** An unfilled slot: FittingCustom pushes null for it, and FittingSlot draws the slot-type placeholder instead of a module. */
-export const fitting_slot_empty = null
 
 // ---------------------------------------------------------------------------------------------------------------
-// Skill plans (FittingView's Skill plan tab: SkillPlanTier)
+// Skill plans (an opened fit's Skill plan tab)
 // ---------------------------------------------------------------------------------------------------------------
 
-const plan_skill = (skill_id: number, name: string, level: number, group: SkillPlanSkill['group']): SkillPlanSkill => ({ skill_id, name, level, group })
+const plan_skill = (skill_id: number, name: string, level: number, group: SkillPlanSkill['group'], have = 0): SkillPlanSkill => ({ skill_id, name, have, level, group })
 
 /** Minimum for an Exequror Navy Issue tackle fit: fly it, fit it, Magic 14 and support. */
 export const skill_plan_minimum: SkillPlanTierData = {
@@ -871,7 +829,7 @@ export const fit_plan_pilot: FittingSkillPlan = {
     ...fit_plan_signed_out,
     pilot: {
         character_id: 634915984, name: 'Bear', optimal: skill_plan_optimal,
-        minimum: { days: 3.9, sp: 210_745, skills: [plan_skill(3426, 'CPU Management', 5, 'core_skillset')], eve_text: 'CPU Management V' },
+        minimum: { days: 3.9, sp: 210_745, skills: [plan_skill(3426, 'CPU Management', 5, 'core_skillset', 4)], eve_text: 'CPU Management V' },
     },
 }
 
@@ -880,6 +838,7 @@ export const fit_check_over: FittingCheck = {
     checked: true, character_id: 634915984,
     characters: [{ character_id: 634915984, name: 'Bear' }, { character_id: 2112625428, name: 'Bear Alt' }],
     fits: false, can_use: true, cpu_used: 366.5, cpu_output: 350, power_used: 900, power_output: 1100,
+    modules: [{ type_id: 2889, cpu: 14, power: 3 }, { type_id: 2048, cpu: 30, power: 1 }, { type_id: 519, cpu: 30, power: 1 }, { type_id: 440, cpu: 19, power: 11 }, { type_id: 448, cpu: 26, power: 1 }],
     missing_skills: [{ skill_id: 3426, name: 'CPU Management', have: 4, need: 5 }], training_days: 4.6, trainable: true,
     swaps: [
         { type_id: 2048, name: 'Damage Control II', substitute_id: 5839, substitute_name: 'IFFA Compact Damage Control', count: 1, cpu: 10, power: 0 },
@@ -891,10 +850,6 @@ export const fit_check_fits: FittingCheck = {
     ...fit_check_over, fits: true, cpu_used: 340, missing_skills: [], training_days: 0, swaps: [], eft_with_swaps: null,
 }
 export const fit_check_signed_out: FittingCheck = { ...fit_check_fits, character_id: null, characters: [] }
-export const fit_check_skills: FittingCheck = {
-    ...fit_check_fits, fits: false, can_use: false, training_days: 0.4,
-    missing_skills: [{ skill_id: 3300, name: 'Gunnery', have: 0, need: 3 }],
-}
 
 export const fit_supply: FittingSupplyPlace[] = [
     { location_id: 1, name: 'Amamake', kind: 'home', for_sale: 22, lowest_price: 33_000_000, market: { for_sale: 14, lowest_price: 29_400_000, items_listed: 14, items_total: 14 } },

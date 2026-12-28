@@ -55,6 +55,7 @@ export const Guides = { name: 'Guides', args: { collection: 'guides' }, play: sh
 export const RoleIcons = { name: 'Character roles', args: { collection: 'role-icons' }, play: shows('role-icons') }
 export const AchievementStamps = { name: 'Achievement stamps', args: { collection: 'achievements' }, play: shows('achievements') }
 export const StructureGuide = { name: 'Structure dialog clips', args: { collection: 'structure-guide' }, play: shows('structure-guide') }
+export const ShipCutouts = { name: 'Ship cut-outs', args: { collection: 'ship-cutouts' }, play: shows('ship-cutouts') }
 export const Newsletter = { name: 'Newsletter', args: { collection: 'newsletter' }, play: shows('newsletter') }
 export const Campaigns = { name: 'Campaigns', args: { collection: 'campaigns' }, play: shows('campaigns') }
 export const ContentSeries = { name: 'Series logos', args: { collection: 'content-series' }, play: shows('content-series') }

@@ -716,7 +716,7 @@ Shows a fitting, or its skill plan, without leaving the page.
 A button that opens a fitting, or its skill plan, in the page's `FittingView`.
 
 - Import: `import FittingViewLink from '@components/blocks/FittingViewLink.astro'`
-- Props: `fitting_id: number`, `fitting_name: string`, `view?: FittingViewTab = 'fitting'`, `subtitle?: string = ''`, `color?: ButtonColors = 'fleet-red'`, `size?: ButtonSizes = 'sm'`, `outline?: boolean = false`
+- Props: `fitting_id: number`, `fitting_name: string`, `view?: FittingViewTab = 'overview'`, `subtitle?: string = ''`, `color?: ButtonColors = 'fleet-red'`, `size?: ButtonSizes = 'sm'`, `outline?: boolean = false`
 - Slots: `default`
 - Stories (3): `frontend/app/rust/stories/components/overlays/FittingViewLink.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-fittingviewlink--docs: View fitting, View skill plan, A plain click opens the view; a ctrl-click is a link
 
@@ -826,7 +826,7 @@ A solar system's security status as the EVE client shows it, coloured with the `
 
 ### MetaGroupTag
 
-The meta group of an item (Tech I, Tech II, Faction, Deadspace, Officer...) as a small tag in the meta colour tokens (`--tech-i`, `--tech-ii`, `--faction`...), the same colours FittingSlot uses for module borders.
+The meta group of an item (Tech I, Tech II, Faction, Deadspace, Officer...) as a small tag in the meta colour tokens (`--tech-i`, `--tech-ii`, `--faction`...), the colours the game uses.
 
 - Import: `import MetaGroupTag from '@components/blocks/sde/MetaGroupTag.astro'`
 - Props: `meta_group_name: string | null | undefined`, `narrow?: boolean = true`
@@ -1183,7 +1183,6 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Industry/BuildLocations**: `frontend/app/rust/stories/features/industry/BuildLocations.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Locations, Costs Open, Loss
 - **Industry/BuildTabs**: `frontend/app/rust/stories/features/industry/BuildTabs.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Where, Build Or Buy, Many Parts, Invention, Own Copies, Copies In Eve, Own Stock, Stock Settings, Settings, Refining, Refining Signed Out
 - **Industry/BuybackHistoryTable**: `frontend/app/rust/stories/features/industry/BuybackHistoryTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Outstanding, Team Can Complete, Finished
-- **Industry/CargoHold**: `frontend/app/rust/stories/features/industry/CargoHold.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Fleet Fit Cargo, Expands On Click, Single Stack, Without Amounts
 - **Industry/DeskPurchases**: `frontend/app/rust/stories/features/industry/DeskPurchases.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Orders, No One
 - **Industry/FreightContractsTable**: `frontend/app/rust/stories/features/industry/FreightContractsTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Queue, Quote Checks, Your Contracts, Haul Kinds, Expiring Soon, Issuer Not On Site, Issuer Name Not Looked Up Yet, History, History For Other Pilots, Empty
 - **Industry/LandingCards**: `frontend/app/rust/stories/features/industry/LandingCards.stories.ts`, fixtures `frontend/app/rust/fixtures/features/landing`. Scenarios: Market, Six Cards, Four Cards, Three Cards, Two Cards
@@ -1241,20 +1240,20 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/DoctrinesList**: `frontend/app/rust/stories/features/ships/DoctrinesList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Deployed And Home, Signed Out, Search By Ship, No Match, Nothing Deployed, No Doctrines
 - **Ships/DoctrineSwitcher**: `frontend/app/rust/stories/features/ships/DoctrineSwitcher.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Two Places, Hidden Deployment, One Place, Phone
 - **Ships/FittingBrowser**: `frontend/app/rust/stories/features/ships/FittingBrowser.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Area, First Visit, Many Fits, Search, No Match, Empty Area
-- **Ships/FittingCheck**: `frontend/app/rust/stories/features/ships/FittingCheck.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Over on CPU, two swaps away, Fits, Fits, but the skills are missing, Signed Out
 - **Ships/FittingCopy**: `frontend/app/rust/stories/features/ships/FittingCopy.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: With Swaps, Fits
-- **Ships/FittingDetails**: `frontend/app/rust/stories/features/ships/FittingDetails.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Opened, Signed out, nothing for sale known, never changed
+- **Ships/FittingDetails**: `frontend/app/rust/stories/features/ships/FittingDetails.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Opened, Signed out, nothing for sale known, never changed, Structure
 - **Ships/FittingDownload**: `frontend/app/rust/stories/features/ships/FittingDownload.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Area, First Visit
+- **Ships/FittingExtras**: `frontend/app/rust/stories/features/ships/FittingExtras.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Closed, A fit with only cargo
 - **Ships/FittingHistory**: `frontend/app/rust/stories/features/ships/FittingHistory.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Closed, Opened, Fit made after the history began
 - **Ships/FittingLink**: `frontend/app/rust/stories/features/ships/FittingLink.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Anchor, Without Name, As Button
+- **Ships/FittingOver**: `frontend/app/rust/stories/features/ships/FittingOver.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Over, Over on both, signed out, no swaps
+- **Ships/FittingOverview**: `frontend/app/rust/stories/features/ships/FittingOverview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Overview, No description, no tags, signed out
 - **Ships/FittingPilots**: `frontend/app/rust/stories/features/ships/FittingPilots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Pilots, Nobody
-- **Ships/FittingSkillPlan**: `frontend/app/rust/stories/features/ships/FittingSkillPlan.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: What a pilot has left, Signed Out, A pilot with every skill
-- **Ships/FittingSlot**: `frontend/app/rust/stories/features/ships/FittingSlot.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Tech2Module, Faction Module, Officer Module, Offline Module, Empty Low Slot, Tooltip Loads Module
-- **Ships/FittingSlots**: `frontend/app/rust/stories/features/ships/FittingSlots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Rifter Fit, Offline Modules, Refits, Empty Groups Skipped
-- **Ships/FittingSupply**: `frontend/app/rust/stories/features/ships/FittingSupply.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: For Sale, None For Sale, Market Not Tracked
+- **Ships/FittingPrice**: `frontend/app/rust/stories/features/ships/FittingPrice.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: For Sale, None For Sale
+- **Ships/FittingRing**: `frontend/app/rust/stories/features/ships/FittingRing.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Fits, Over on CPU, two swaps away, 25 slots and seven kinds of drone, Not checked
+- **Ships/FittingSkillPlan**: `frontend/app/rust/stories/features/ships/FittingSkillPlan.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: What a pilot has left, and the swaps, Signed Out, A pilot with every skill, No plan yet
 - **Ships/FittingTagInputs**: `frontend/app/rust/stories/features/ships/FittingTagInputs.stories.ts`. Scenarios: New Fit, Tagged Fit
 - **Ships/SkillItem**: `frontend/app/rust/stories/features/ships/SkillItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Nothing Trained, Partly Trained, Level One
-- **Ships/SkillPlanTier**: `frontend/app/rust/stories/features/ships/SkillPlanTier.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Minimum, Optimal, What a pilot has left, Optimal adds nothing
 - **Ships/SkillsetMissingSkills**: `frontend/app/rust/stories/features/ships/SkillsetMissingSkills.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Partly Trained, Repeated Skills, Fully Trained, Character Picker
 - **Ships/SkillsetsList**: `frontend/app/rust/stories/features/ships/SkillsetsList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Full Catalog, Filter By Category, Filter Chips Report Their State, Only New Player Skillsets, No Skillsets
 - **Ships/TrainingBring**: `frontend/app/rust/stories/features/ships/TrainingBring.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: One Seat, Multiple Seats, Cells Open The Role, No Doctrines

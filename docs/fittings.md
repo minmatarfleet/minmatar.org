@@ -104,12 +104,23 @@ again rather than updating them.
 | Who flies it? | `GET /api/fittings/{id}/pilots` | Alliance pilots | `backend/fittings/helpers/hull_pilots.py` |
 | What changed? | `GET /api/fittings/{id}/changes` | Everyone | `backend/fittings/helpers/fitting_history.py`, see "The History tab" |
 
-The `FittingView` and the fitting page show the same `FittingDetails`; each part that fails is left out and the fit still
-opens. Red is the button that works: Copy when it fits, "Copy with swaps" when only the swaps do. Picking another character
-asks `fitting_check_component` again, which sends the Copy buttons and that character's skill plan back with it.
+The `FittingView` and the fitting page show the same `FittingDetails` ([design](design/fitting-detail-view/README.md)); each
+part that fails is left out and the fit still opens. The ring is on one side, and Overview, Skill plan and History on the
+other. When the fit is over for the pilot, one red line under the ring says by how much and leads to the swaps. "Copy fit" is
+always there and red when the fit works; "Copy with swaps" joins it, red, when only the swaps do. Picking another character
+on the Skill plan tab asks `fitting_check_component` again, which sends the ring, the red line, the Copy buttons and that
+character's skill plan. The old 3D page (`/ships/fittings/render/{id}`) redirects to the fitting page.
 
-- **For sale** counts contracts, and beside them the whole fits (hull, modules and cargo) the sell orders there cover, priced
-  at the cheapest orders for one. When an item is missing or short it is "2 of 14 items listed"; a market we don't track says so.
+- **The ring** (`FittingRing`, positions in `frontend/app/src/helpers/fitting_ring.ts`) has high slots at the top, mid on
+  the right, low at the bottom, rigs on the left, and subsystems or services with them. The icons shrink until every slot has
+  its place, so none overlap at 25 slots or more. Each module names the CPU and power grid it takes with the pilot's skills
+  (`modules` of the check). Drones are the round icons on the inner left: four kinds, or three and how many more.
+- **The ship in the middle** is a cut-out in `frontend/app/public/images/ships/cutouts/`, one per hull, made once from the
+  image server's renders. After CCP adds a hull, run `frontend/app/scripts/cutout_ships.py` with its type ID (its header says how) and
+  commit the picture and `src/data/ship_cutouts.json`. A hull without one shows its ordinary render, faded.
+- **Price** is the lowest price of one whole fit at each place, from contracts or the market, and how many are there.
+
+  The market counts whole fits (hull, modules and cargo) the sell orders there cover, priced at the cheapest orders for one.
 - **It fits** when the character can use the hull and every module, and CPU, power grid and calibration are enough. Ammo
   and drones they can't use yet don't count: those are the skill plan's.
 - **Swaps** are the fewest modules to change so it fits now, three kinds at most. A module may become what is recorded
