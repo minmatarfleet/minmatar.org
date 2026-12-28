@@ -2,11 +2,13 @@ import json
 from io import StringIO
 from unittest.mock import patch
 
+from django.contrib import admin
 from django.contrib.auth.models import Permission, User
 from django.core.management import call_command
 from django.test import Client
 
 from app.test import TestCase
+from eveonline.admin import EveLocationAdmin
 from eveonline.models import EveCharacter, EveCharacterAsset, EveLocation
 from groups.helpers.feature_access import (
     can_use_feature,
@@ -539,8 +541,6 @@ class LocationApiTestCase(TestCase):
         # pylint: disable=import-outside-toplevel
         from django.forms.models import model_to_dict
 
-        from eveonline.admin import EveLocationAdmin
-
         self._forward(deployment_active=True)
         data = model_to_dict(self.public)
         data["deployment_active"] = True
@@ -654,6 +654,50 @@ class LocationApiTestCase(TestCase):
         self.assertEqual(response.status_code, 400)
         self.location.refresh_from_db()
         self.assertIsNone(self.location.type_id)
+
+    def _patch_type(self, **data):
+        return self.client.patch(
+            f"/api/structures/locations/{self.location.location_id}",
+            data=json.dumps(data),
+            content_type="application/json",
+            **self._auth(),
+        )
+
+    def test_a_manager_can_change_or_clear_the_structure_type(self):
+        self._type_of_location(35834)
+        self._grant("change_evelocation", "eveonline")
+        for data, expected, words in (
+            ({"type_id": 35827}, 35827, "Sotiyo"),
+            ({"clear_type_id": True}, None, "cleared"),
+        ):
+            with self.subTest(data=data):
+                response = self._patch_type(**data)
+                self.assertEqual(response.status_code, 200, response.content)
+                self.location.refresh_from_db()
+                self.assertEqual(self.location.type_id, expected)
+                change = LocationChange.objects.filter(
+                    location=self.location, kind="details"
+                ).latest("id")
+                self.assertIn(words, change.summary)
+
+    def test_only_structure_types_and_only_managers(self):
+        self._type_of_location(35827)
+        self._grant("view_evestructure", "structures")
+        self.assertEqual(self._patch_type(type_id=35832).status_code, 403)
+        self._grant("change_evelocation", "eveonline")
+        self.assertEqual(self._patch_type(type_id=587).status_code, 400)
+        self.location.refresh_from_db()
+        self.assertEqual(self.location.type_id, 35827)
+
+    def test_the_admin_can_edit_the_structure_type(self):
+        fields = [
+            field
+            for _, options in EveLocationAdmin(
+                EveLocation, admin.site
+            ).fieldsets
+            for field in options["fields"]
+        ]
+        self.assertIn("type_id", fields)
 
     def test_attention_flags_rigs_without_a_structure_type(self):
         def flagged(**fields):

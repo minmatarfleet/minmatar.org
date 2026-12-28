@@ -47534,6 +47534,11 @@
             "title": "Clear Reinforce Hour",
             "type": "boolean"
           },
+          "clear_type_id": {
+            "default": false,
+            "title": "Clear Type Id",
+            "type": "boolean"
+          },
           "deployment_active": {
             "anyOf": [
               {
@@ -47684,6 +47689,17 @@
               }
             ],
             "title": "Short Name"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
           }
         },
         "title": "LocationPatch",

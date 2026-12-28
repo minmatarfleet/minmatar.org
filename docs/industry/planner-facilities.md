@@ -9,7 +9,7 @@ A facility is a solar system that has at least one reported structure (`EveLocat
 - its scan (`EveLocation.fitting`) has industry rigs or industry services (`structures.capabilities.is_industry`), or
 - it is an engineering complex or refinery (`type_id` Raitaru, Azbel, Sotiyo, Athanor, Tatara) with no scan yet.
 
-A structure with no `type_id` is costed without any hull bonus. One with scanned rigs and no type is listed under **Needs attention** on `/structures/manage/`. A ship scan paste on its page that also holds the structure's own d-scan line fills the missing type; it never changes a type already set.
+A structure with no `type_id` is costed without any hull bonus. One with scanned rigs and no type is listed under **Needs attention** on `/structures/manage/`. A ship scan paste on its page that also holds the structure's own d-scan line fills the missing type; it never changes a type already set. A structure manager corrects a wrong type in the Django admin or with `type_id` / `clear_type_id` on `PATCH /api/structures/locations/{id}`.
 
 Which structures count depends on who sees the result:
 

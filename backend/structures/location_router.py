@@ -178,6 +178,9 @@ class LocationPatch(Schema):
     clear_deployment_campaign: bool = False
     freight_route_active: Optional[bool] = None
     industry_delivery: Optional[bool] = None
+    # Corrects the EVE structure type. Set clear_type_id to remove it.
+    type_id: Optional[int] = None
+    clear_type_id: bool = False
     # Corporation or alliance names or tickers that may dock. None leaves
     # it alone; an empty list means anyone in the alliance.
     dock_access_names: Optional[List[str]] = None
@@ -936,6 +939,11 @@ def _patch_error(location, sent: dict) -> Optional[str]:
         v not in svc.GOOD_FOR_CHOICES for v in sent["good_for"]
     ):
         return "Unknown Good for tag."
+    type_id = sent.get("type_id")
+    if type_id is not None and not (
+        location.is_structure and type_id in svc.STRUCTURE_TYPE_NAMES
+    ):
+        return "Unknown structure type."
     hour = sent.get("reinforce_hour")
     if hour is not None and not 0 <= hour <= 23:
         return "Reinforce hour is 0 to 23."
@@ -1022,6 +1030,30 @@ def _patch_details(location, user, sent: dict):
             "changed Good for",
             {"good_for": good_for},
         )
+
+
+def _patch_type(location, user, sent: dict):
+    if sent.get("clear_type_id"):
+        type_id = None
+    elif sent.get("type_id") is not None:
+        type_id = sent["type_id"]
+    else:
+        return
+    if location.type_id == type_id:
+        return
+    before = location.type_id
+    location.type_id = type_id
+    svc.record_change(
+        location,
+        user,
+        "details",
+        (
+            f"set the type to {svc.STRUCTURE_TYPE_NAMES[type_id]}"
+            if type_id
+            else "cleared the structure type"
+        ),
+        {"from": before, "to": type_id},
+    )
 
 
 def _patch_audience(location, user, sent: dict):
@@ -1154,6 +1186,7 @@ def patch_location(request, location_id: int, payload: LocationPatch):
         _patch_audience(location, request.user, sent)
         _patch_dock_access(location, request.user, sent)
         _patch_campaign(location, request.user, sent)
+        _patch_type(location, request.user, sent)
         location.save()
     return get_location(request, location_id)
 
