@@ -9,7 +9,6 @@ import { get_corporation_requirements, get_my_corporation_application } from '@h
 import { CORPORATION_MEMBERS_SLOT_ID, browsing_corporations_path, corporation_apply_path, corporation_members_partial_url, corporation_path, is_browsing_corporations, member_view_focus } from '@helpers/corporations/detail'
 import { link_code, with_link_code } from '@helpers/corporations/quiz'
 import { get_corporation_logo } from '@helpers/eve_image'
-import { safe_href } from '@helpers/safe_html'
 import { get_corporations_list, get_user_corporation_id } from '@helpers/fetching/corporations'
 import { corporation_share } from '@helpers/item_share'
 import { corporation_logo_items, showcase_corporations } from '@helpers/corporations/showcase'
@@ -19,6 +18,7 @@ import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import TextBox from '@components/layout/TextBox.astro'
 import Markdown from '@components/blocks/Markdown.astro'
+import CorporationDiscordLink from '@components/blocks/CorporationDiscordLink.astro'
 import CorporationFacts from '@components/blocks/CorporationFacts.astro'
 import CorporationLogoRow from '@components/blocks/CorporationLogoRow.astro'
 import CorporationApplicationDraft from '@components/blocks/CorporationApplicationDraft.astro'
@@ -212,11 +212,7 @@ const breadcrumbs = [
     breadcrumbs={breadcrumbs}
 >
     <img slot="media" class="[ corporation-logo ]" src={get_corporation_logo(corporation_id, 128)} alt="" width="56" height="56" />
-    {safe_href(corporation.discord_invite_url) &&
-        <Button slot="secondary" size="sm" href={safe_href(corporation.discord_invite_url) as string} external={true} new_tab={true}>
-            {t('corporations.detail.discord')}
-        </Button>
-    }
+    <CorporationDiscordLink slot="help" invite_url={corporation.discord_invite_url} />
     {(elsewhere_href || can_apply) &&
         <Button
             slot="primary"
