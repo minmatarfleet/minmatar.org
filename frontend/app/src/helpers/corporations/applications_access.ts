@@ -9,6 +9,15 @@ import { can, type GateContext } from '@helpers/gates'
 export const can_open_applications = (gates: GateContext): boolean =>
     can(gates, 'applications.manage') || gates.led_corporations.length > 0
 
-/** The only corporations to load applications for, or undefined for all of them. */
-export const applications_corporations = (gates: GateContext): LedCorporation[] | undefined =>
-    can(gates, 'applications.manage') ? undefined : gates.led_corporations
+/** Whose applications to load. */
+export interface ApplicationsScope {
+    /** The alliance's corporations. */
+    alliance: boolean;
+    /** The ones the reader leads: an associate corporation isn't in the alliance's list. */
+    led:      LedCorporation[];
+}
+
+export const applications_scope = (gates: GateContext): ApplicationsScope => ({
+    alliance: can(gates, 'applications.manage'),
+    led: gates.led_corporations,
+})

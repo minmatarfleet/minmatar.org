@@ -122,6 +122,15 @@ describe('the table', () => {
         expect(html).toContain('Accepted in the last 6 months.')
     })
 
+    it('greys only Left and the recruiter on a phone', async () => {
+        const html = await (await load(Partial, PARTIAL)).text()
+        const phone_lines = [...html.matchAll(/<small class="([^"]*recruit__phone[^"]*)"[^>]*>\s*([^<]*?)\s*<\/small>/g)]
+        const greyed = (text: string) => phone_lines.filter((line) => line[2] === text).map((line) => line[1].includes('is-faded'))
+        expect(greyed('Day 9 of trial')).toEqual([false])
+        expect(greyed('Left')).toEqual([true])
+        expect(new Set(greyed('Recruited by Halla Brenn'))).toEqual(new Set([true]))
+    })
+
     it('offers Message only for a pilot with a Discord account to open', async () => {
         const html = await (await load(Partial, PARTIAL)).text()
         const messages = html.match(/href="https:\/\/discord\.com\/users\/\d+"/g) ?? []

@@ -11,7 +11,7 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user) return login_redirect(Astro)
 
 import { get_gates, can } from '@helpers/gates'
-import { applications_corporations, can_open_applications } from '@helpers/corporations/applications_access'
+import { applications_scope, can_open_applications } from '@helpers/corporations/applications_access'
 const gates = await get_gates(Astro)
 
 const can_view_page = can_open_applications(gates)
@@ -26,7 +26,7 @@ let applications_data:ApplicationsData = {}
 let data_fetching_error
 
 try {
-    applications_data = await get_applications_data(auth_token as string, lang, true, applications_corporations(gates))
+    applications_data = await get_applications_data(auth_token as string, lang, true, applications_scope(gates))
 } catch (error) {
     data_fetching_error = error
 }

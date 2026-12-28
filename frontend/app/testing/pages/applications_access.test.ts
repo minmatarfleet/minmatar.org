@@ -89,11 +89,11 @@ describe('Active and Records', () => {
         expect(await response.text()).toContain('Associate Corp')
     })
 
-    it.each(OPENED)('%s still shows every corporation to application staff', async (_, component, url) => {
+    it.each(OPENED)('%s shows application staff every corporation, and the associate they lead once', async (_, component, url) => {
         access.manage = true
-        access.led = [LED]
+        access.led = [LED, { corporation_id: 98000001, name: 'Alliance Corp' }]
         expect((await load(component, url)).status).toBe(200)
-        expect(asked()).toEqual([98000001, 98000002])
+        expect(asked()).toEqual([98000001, 98000002, LED.corporation_id])
     })
 
     it('Links stays with application staff', async () => {

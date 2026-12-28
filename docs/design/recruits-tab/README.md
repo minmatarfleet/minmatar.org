@@ -1,6 +1,6 @@
 # Recruits tab: following up on accepted pilots
 
-Status: proposed design, not signed off and not built. Pilots, faces, corporations and dates on the screens are made up.
+Status: built in #4111; how it works is in [recruits.md](../../applications/recruits.md). Pilots, faces, corporations and dates on the screens are made up.
 
 A CEO, director or recruiter opens this tab to see how the pilots they accepted are getting on, and to message one.
 

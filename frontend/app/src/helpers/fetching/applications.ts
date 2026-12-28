@@ -2,24 +2,28 @@ import { useTranslations } from '@i18n/utils';
 
 const t = useTranslations('en');
 
-import type { EveCharacterProfile, HistoryEntry, LedCorporation } from '@dtypes/api.minmatar.org'
+import type { EveCharacterProfile, HistoryEntry } from '@dtypes/api.minmatar.org'
 import type { CorporationApplications, ApplicationBasic, ApplicationDetail, CorporationStatusType } from '@dtypes/layout_components'
 import {
     get_corporation_applications,
     get_corporation_applications_by_id,
 } from '@helpers/api.minmatar.org/applications'
+import type { ApplicationsScope } from '@helpers/corporations/applications_access'
 import { get_application_history } from '@helpers/api.minmatar.org/exits'
 import { get_user_character, get_users_character } from '@helpers/fetching/characters'
 import { get_alliance_corporations_with_extraction } from '@helpers/fetching/corporations'
 import { unique_values } from '@helpers/array'
 
-/** `only`: the corporations the reader leads. Without it, every corporation of the alliance. */
-export async function get_all_corporations_applications(access_token:string, records:boolean = false, only?:LedCorporation[]) {
+export async function get_all_corporations_applications(access_token:string, records:boolean, scope:ApplicationsScope) {
     let applications:CorporationApplications[]
 
-    const api_corporations = only
-        ? only.map(({ corporation_id, name }) => ({ corporation_id, corporation_name: name }))
-        : await get_alliance_corporations_with_extraction()
+    const alliance = scope.alliance ? await get_alliance_corporations_with_extraction() : []
+    const api_corporations = [
+        ...alliance,
+        ...scope.led
+            .filter((led) => !alliance.some((corporation) => corporation.corporation_id === led.corporation_id))
+            .map(({ corporation_id, name }) => ({ corporation_id, corporation_name: name })),
+    ]
 
     applications = (await Promise.all(api_corporations.map(async (corporation) => {
         const application:CorporationApplications = {

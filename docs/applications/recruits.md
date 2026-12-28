@@ -43,7 +43,7 @@ The first that fits. "The corporation" is the one that accepted them; "ours" is 
 - Coming off trial is the day they were made active, also straight from leave they took on trial. A trial cleared because they left
   the alliance doesn't count.
 - BUILD's corporations have no trial, so their pilots are members since they joined.
-- Join history can arrive hours after the join. Until then "member since" is the day they were accepted, and someone who joined and
+- Join history can take a day or more to arrive. Until then "member since" is the day they were accepted, and someone who joined and
   left again still reads "not in game yet".
 - A pilot who joined and then deleted that character in EVE reads "not in game yet" too: deleted characters aren't counted.
 

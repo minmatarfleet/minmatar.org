@@ -36,6 +36,11 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import RecruitsTable from '@components/blocks/recruits/RecruitsTable.astro'
 
 const PARTIAL = translatePath('/partials/recruits_component/')
+// The list still shows the last corporation, so the picker goes back to it. Not on `after-request`: htmx sends that
+// for a request a quicker pick replaced, too.
+const NOT_LOADED = `
+    $refs.error.textContent = ${JSON.stringify(t('recruits.not_loaded'))}.replace('{corporation}', () => $el.selectedOptions[0].text)
+    $el.value = shown`
 ---
 
 <Viewport title={t('corporations.applications.recruits.page_title')} components={{ alert_dialog: true }}>
@@ -53,22 +58,32 @@ const PARTIAL = translatePath('/partials/recruits_component/')
         }}
     >
         {corporations.length > 1 &&
-            <Select
-                slot="toolbar"
-                name="corporation_id"
-                size="sm"
-                autocomplete="off"
-                aria-label={t('corporation')}
-                hx-get={PARTIAL}
-                hx-trigger="change"
-                hx-target="#recruits"
-                hx-swap="outerHTML"
-                hx-sync="this:replace"
-            >
-                {corporations.map((corporation) =>
-                    <option value={corporation.corporation_id} selected={corporation.corporation_id === corporation_id}>{corporation.name}</option>
-                )}
-            </Select>
+            <div slot="toolbar" x-data={`{ shown: '${corporation_id}' }`}>
+                <Select
+                    name="corporation_id"
+                    size="sm"
+                    autocomplete="off"
+                    aria-label={t('corporation')}
+                    aria-describedby="recruits-not-loaded"
+                    hx-get={PARTIAL}
+                    hx-trigger="change"
+                    hx-target="#recruits"
+                    hx-swap="outerHTML"
+                    hx-indicator="#recruits"
+                    hx-sync="this:replace"
+                    {...{
+                        'x-on:htmx:before-request': "$refs.error.textContent = ''",
+                        'x-on:htmx:after-request': 'if ($event.detail.successful) shown = $el.value',
+                        'x-on:htmx:send-error': NOT_LOADED,
+                        'x-on:htmx:response-error': NOT_LOADED,
+                    }}
+                >
+                    {corporations.map((corporation) =>
+                        <option value={corporation.corporation_id} selected={corporation.corporation_id === corporation_id}>{corporation.name}</option>
+                    )}
+                </Select>
+                <small id="recruits-not-loaded" class="[ recruits-not-loaded ]" role="alert" x-ref="error"></small>
+            </div>
         }
 
         <div id="recruits">
@@ -77,3 +92,13 @@ const PARTIAL = translatePath('/partials/recruits_component/')
         </div>
     </PageLayout>
 </Viewport>
+
+<style lang="scss" is:global>
+    #recruits.htmx-request {
+        opacity: 0.5;
+    }
+
+    .recruits-not-loaded {
+        color: var(--fleet-red-text);
+    }
+</style>

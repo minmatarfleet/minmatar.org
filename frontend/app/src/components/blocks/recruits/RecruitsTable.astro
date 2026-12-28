@@ -51,9 +51,9 @@ const columns = [t('pilot'), ...(with_recruiter ? [t('recruits.recruited_by')] :
                                 <img src={get_player_icon(recruit.character_id ?? 0, 64)} width="64" height="64" alt="" loading="lazy" />
                                 <div class="[ recruit__pilot ]">
                                     <span class="[ recruit__name ]">{name}</span>
-                                    <small class="[ recruit__phone ]">{status}</small>
+                                    <small class:list={['[ recruit__phone ]', { 'is-faded': recruit.status === 'left' }]}>{status}</small>
                                     {with_recruiter &&
-                                        <small class="[ recruit__phone ]">
+                                        <small class="[ recruit__phone is-faded ]">
                                             {recruit.recruited_by === null
                                                 ? t('recruits.recruiter_not_recorded')
                                                 : fill(t('recruits.recruited_by_name'), { name: recruit.recruited_by })
@@ -126,7 +126,7 @@ const columns = [t('pilot'), ...(with_recruiter ? [t('recruits.recruited_by')] :
 
     .recruit__phone {
         display: none;
-        color: var(--faded);
+        color: var(--foreground);
     }
 
     .recruit__message {

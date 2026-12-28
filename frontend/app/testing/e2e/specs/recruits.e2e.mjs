@@ -94,6 +94,34 @@ for (const width of ['desktop', 'phone']) {
         await shot(page, `${width}-recruits-two-corporations`)
     })
 
+    test(`a corporation that doesn't load leaves the picker on the pilots shown (${width})`, async ({ visit, allow }) => {
+        allow(/htmx:|ERR_FAILED/)
+        const { page } = await visit('two_corps', RECRUITS, { width, expect_status: 200 })
+        const picker = visible(page.locator('select[name="corporation_id"]'))
+        const before = await picker.inputValue()
+        const failed = visible(page.getByRole('alert')).filter({ hasText: "MegaCorp didn't load" })
+
+        let answer
+        const held = new Promise((resolve) => { answer = resolve })
+        await page.route('**/partials/recruits_component/**', async (route) => { await held; await route.abort() })
+        await picker.selectOption({ label: 'MegaCorp' })
+        // While it loads, the pilots of the other corporation are dimmed.
+        await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('#recruits')).opacity) < 1)
+        answer()
+        await failed.waitFor()
+        assert.equal(await picker.inputValue(), before)
+        await row(page, 'Toma Rask').waitFor()
+        await page.waitForFunction(() => getComputedStyle(document.querySelector('#recruits')).opacity === '1')
+        await no_sideways_scroll(page)
+        await shot(page, `${width}-recruits-not-loaded`)
+
+        // Picking it again works, and takes the message away.
+        await page.unroute('**/partials/recruits_component/**')
+        await picker.selectOption({ label: 'MegaCorp' })
+        await row(page, 'Ilsa Sorn').waitFor()
+        assert.equal(await failed.count(), 0)
+    })
+
     test(`a director goes from their corporation to a recruit's Discord (${width})`, async ({ visit }) => {
         const { page } = await visit('leader', '/alliance/corporations/megacorp/', { width, expect_status: 200 })
         await visible(page.locator('main').getByRole('link', { name: 'Corporation applications', exact: true })).click()
