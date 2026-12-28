@@ -169,21 +169,21 @@ def list_members(user, corporation: EveCorporation, args: dict) -> dict:
         member_rows(user, corporation),
         key=lambda r: (r.character_name.lower(), r.character_id),
     )
-    fields = None if args.get("full") else set(SHORT_MEMBER_FIELDS)
     # can_promote is the Members tab's bulk button; promote_trial_member
     # follows the single endpoint, which differs in edge cases.
     members = [
-        row.model_dump(
-            mode="json",
-            exclude_none=True,
-            include=fields,
-            exclude={"can_promote"},
-        )
+        row.model_dump(mode="json", exclude_none=True, exclude={"can_promote"})
         for row in rows
     ]
     needle = args.get("contains", "").strip().lower()
     if needle:
         members = [row for row in members if _says(row, needle)]
+    # Trimmed after the search: contains reads the whole row.
+    if not args.get("full"):
+        members = [
+            {k: v for k, v in row.items() if k in SHORT_MEMBER_FIELDS}
+            for row in members
+        ]
     data = {
         "corporation": _corporation_ref(corporation),
         "members": members[args.get("skip", 0) :],

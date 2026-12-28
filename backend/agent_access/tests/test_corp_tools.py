@@ -322,6 +322,15 @@ class MemberListSizeTest(PilotTestCase):
             self.names(self.answer(contains="trial")), ["Pilot 8000"]
         )
 
+    def test_contains_searches_fields_the_short_row_leaves_out(self):
+        pilot = self.member("hidden_field")
+        self.main_in(pilot, 8100, 98000001)
+        answer = self.answer(contains="hidden_field")
+        self.assertEqual(self.names(answer), ["Pilot 8100"])
+        self.assertNotIn(
+            "user_name", answer["structuredContent"]["members"][0]
+        )
+
     def test_rows_leave_the_promote_offer_to_the_site(self):
         """The Members tab's buttons and promote_trial_member follow
         different rules, so the list doesn't say who can be promoted."""
