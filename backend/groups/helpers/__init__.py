@@ -4,7 +4,10 @@ from django.contrib.auth.models import Group as AuthGroup
 from django.contrib.auth.models import Permission, User
 
 from eveonline.models import EveCorporation
-from groups.helpers.affiliation_rules import ends_trial_or_leave
+from groups.helpers.affiliation_rules import (
+    REASON_NO_LONGER_ALLIANCE,
+    ends_trial_or_leave,
+)
 from groups.models import (
     EveCorporationGroup,
     UserAffiliation,
@@ -275,7 +278,7 @@ def reconcile_community_status_for_affiliation(user: User) -> None:
         .first()
     )
     if latest and not latest.reason:
-        latest.reason = "No longer Alliance"
+        latest.reason = REASON_NO_LONGER_ALLIANCE
         latest.save(update_fields=["reason"])
 
 

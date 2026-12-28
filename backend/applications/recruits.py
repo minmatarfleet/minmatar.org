@@ -11,12 +11,16 @@ from django.utils import timezone
 from alliance.helpers.hygiene import current_trial_rows
 from alliance.helpers.trial_report import latest_payload
 from applications.models import EveCorporationApplication
+from discord.models import DiscordUser
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
 from eveonline.helpers.alliances import member_corporations
-from eveonline.helpers.characters.identity import character_ids_for_users
+from eveonline.helpers.characters.identity import (
+    character_ids_for_users,
+    primary_characters_for_users,
+)
 from eveonline.models import EveCharacter, EveCharacterCorporationHistory
+from groups.helpers.affiliation_rules import TRIAL_CLEARED_REASONS
 from groups.models import UserCommunityStatus, UserCommunityStatusHistory
-from learning.mentors.service import pilot_identity
 
 RECRUIT_DAYS = 180
 
@@ -85,8 +89,9 @@ def recruit_rows(applications) -> list[dict]:
             updated_at__gte=timezone.now() - timedelta(days=RECRUIT_DAYS)
         )
         .order_by("-updated_at", "-id")
+        .select_related("user")
         .only(
-            "user_id",
+            "user__username",
             "corporation_id",
             "processed_by_id",
             "created_at",
@@ -96,31 +101,39 @@ def recruit_rows(applications) -> list[dict]:
         newest.setdefault(application.user_id, application)
     if not newest:
         return []
-    people = pilot_identity(
+    mains = primary_characters_for_users(
         [*newest, *(row.processed_by_id for row in newest.values())]
+    )
+    discord_ids = dict(
+        DiscordUser.objects.filter(user_id__in=newest).values_list(
+            "user_id", "id"
+        )
     )
     pilots = _load_pilots(newest)
     return [
-        _row(application, people, pilots) for application in newest.values()
+        _row(application, mains, discord_ids, pilots)
+        for application in newest.values()
     ]
 
 
-def _row(application, people: dict[int, dict], pilots: Pilots) -> dict:
-    pilot = people[application.user_id]
-    recruiter = people.get(application.processed_by_id)
-    status = _status(application, pilot["character_id"], pilots)
-    discord_id = pilot["discord_id"] if status["status"] != "left" else None
+def _row(application, mains, discord_ids, pilots: Pilots) -> dict:
+    main = mains.get(application.user_id)
+    main_id = main.character_id if main else None
+    recruiter = mains.get(application.processed_by_id)
+    status = _status(application, main_id, pilots)
+    discord_id = (
+        discord_ids.get(application.user_id)
+        if status["status"] != "left"
+        else None
+    )
     return {
         "application_id": application.id,
-        "character_id": pilot["character_id"],
-        "character_name": pilot["name"],
-        # Without a main the name would be their username, which is usually
-        # a Discord handle.
-        "recruited_by": (
-            recruiter["name"]
-            if recruiter and recruiter["character_id"]
-            else None
-        ),
+        "character_id": main_id,
+        "character_name": (main.character_name if main else "")
+        or application.user.username,
+        # Never their username, which is usually a Discord handle.
+        "recruited_by": (recruiter.character_name if recruiter else "")
+        or None,
         "discord_id": str(discord_id) if discord_id else None,
         **status,
     }
@@ -151,18 +164,35 @@ def _load_pilots(user_ids) -> Pilots:
         },
         characters=_characters(user_ids),
         community_status=community_status,
-        # Oldest first, so the newest promotion stays.
-        promoted_at=dict(
-            UserCommunityStatusHistory.objects.filter(
-                user_id__in=user_ids,
-                from_status=UserCommunityStatus.STATUS_TRIAL,
-                to_status=UserCommunityStatus.STATUS_ACTIVE,
-            )
-            .order_by("changed_at", "id")
-            .values_list("user_id", "changed_at")
-        ),
+        promoted_at=_promoted_at(user_ids),
         trial_days=trial_days,
     )
+
+
+def _promoted_at(user_ids) -> dict[int, datetime]:
+    """When each pilot last came off trial by being made active, also from
+    leave they took while on trial. A trial that ended because they left the
+    alliance is no promotion, and undoes an earlier one."""
+    trial = UserCommunityStatus.STATUS_TRIAL
+    on_trial = set()
+    promoted_at = {}
+    for user_id, before, after, changed_at, reason in (
+        UserCommunityStatusHistory.objects.filter(user_id__in=user_ids)
+        .order_by("changed_at", "id")
+        .values_list(
+            "user_id", "from_status", "to_status", "changed_at", "reason"
+        )
+    ):
+        if reason in TRIAL_CLEARED_REASONS:
+            on_trial.discard(user_id)
+            promoted_at.pop(user_id, None)
+            continue
+        if trial in (before, after):
+            on_trial.add(user_id)
+        if after == UserCommunityStatus.STATUS_ACTIVE and user_id in on_trial:
+            on_trial.discard(user_id)
+            promoted_at[user_id] = changed_at
+    return promoted_at
 
 
 def _characters(user_ids) -> dict[int, list[Character]]:

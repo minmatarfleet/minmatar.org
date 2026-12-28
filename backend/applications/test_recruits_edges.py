@@ -10,6 +10,7 @@ from esi.models import Token
 
 from alliance.models import AllianceHealthSnapshot
 from applications.joined import accept_applications_of_members
+from applications.models import EveCorporationApplication
 from applications.test_recruits import (
     ASSOCIATE,
     OURS,
@@ -19,7 +20,11 @@ from applications.test_recruits import (
     RecruitsTestCase,
 )
 from discord.models import DiscordUser
-from eveonline.models import EveCorporation, EvePlayer
+from eveonline.models import EveCharacter, EveCorporation, EvePlayer
+from groups.helpers.affiliation_rules import (
+    REASON_FIX_TRIAL_COMMAND,
+    REASON_NO_LONGER_ALLIANCE,
+)
 from groups.models import UserCommunityStatusHistory
 
 
@@ -194,6 +199,13 @@ class RecruitsRowsEdgeTest(EdgeTestCase):
             self.user.eveplayer.primary_character.character_name,
             row["recruited_by"],
         )
+
+    def test_a_recruiter_whose_main_has_no_name_yet(self):
+        recruiter, main = self.person("recruiter-handle")
+        EveCharacter.objects.filter(pk=main.pk).update(character_name="")
+        self.recruit(by=recruiter)
+        self.assertIsNone(self.only(OURS)["recruited_by"])
+        self.assertNotIn("recruiter-handle", self.get(OURS).content.decode())
 
     def test_a_corporation_the_site_does_not_know(self):
         self.recruiter()
@@ -383,6 +395,45 @@ class RecruitStatusEdgeTest(EdgeTestCase):
         self.status_change(user, "on_leave", "active", 2)
         self.set_status(user, "active")
         self.assert_day(self.only(OURS)["member_since"], 20)
+
+    def test_made_active_straight_from_leave_taken_on_trial(self):
+        user, main = self.recruit()
+        self.move(main, OURS, 28)
+        self.status_change(user, "trial", "on_leave", 10)
+        self.status_change(user, "on_leave", "active", 2)
+        self.set_status(user, "active")
+        self.assert_day(self.only(OURS)["member_since"], 2)
+
+    def test_leaving_the_alliance_is_not_coming_off_trial(self):
+        """The main left; an alt that joined with it is still in."""
+        for number, (before, reason) in enumerate(
+            (
+                ("trial", REASON_NO_LONGER_ALLIANCE),
+                ("on_leave", REASON_NO_LONGER_ALLIANCE),
+                ("trial", REASON_FIX_TRIAL_COMMAND),
+            )
+        ):
+            with self.subTest(before=before, reason=reason):
+                EveCorporationApplication.objects.all().delete()
+                user, main = self.recruit(f"leaver{number}")
+                self.move(self.character(user), OURS, 28)
+                self.move(main, OURS, 28)
+                self.move(main, OUTSIDE, 5)
+                self.status_change(user, None, "trial", 28)
+                if before == "on_leave":
+                    self.status_change(user, "trial", "on_leave", 10)
+                if reason == REASON_FIX_TRIAL_COMMAND:
+                    # The command's save writes its own row first.
+                    self.status_change(user, "trial", "active", 5)
+                self.status_change(user, before, "active", 5)
+                newest = UserCommunityStatusHistory.objects.latest("pk")
+                UserCommunityStatusHistory.objects.filter(pk=newest.pk).update(
+                    reason=reason
+                )
+                self.set_status(user, "active")
+                row = self.only(OURS)
+                self.assertEqual("member", row["status"])
+                self.assert_day(row["member_since"], 28)
 
     def test_the_trial_day_in_each_group_of_the_review(self):
         user, main = self.recruit()

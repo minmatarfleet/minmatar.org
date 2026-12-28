@@ -390,8 +390,8 @@ class RecruitsRowsTest(RecruitsTestCase):
         self.rows()  # the feature cache loads on the first call
         one = self._queries()
         self._pilots(29, self.user_two())
-        self.assertEqual((1, 17), one)
-        self.assertEqual((30, 17), self._queries())
+        self.assertEqual((1, 15), one)
+        self.assertEqual((30, 15), self._queries())
 
     def test_the_recruiter_view_costs_the_same_for_many(self):
         self.ours.directors.clear()
@@ -404,8 +404,8 @@ class RecruitsRowsTest(RecruitsTestCase):
             user, main = self.recruit(f"more{number}", by=self.user)
             self.move(main, OURS, 20)
             self.set_status(user, "trial")
-        self.assertEqual((1, 19), one)
-        self.assertEqual((30, 19), self._queries())
+        self.assertEqual((1, 17), one)
+        self.assertEqual((30, 17), self._queries())
 
     def user_two(self):
         return self.person("second recruiter")[0]

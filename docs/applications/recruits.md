@@ -20,7 +20,7 @@ has the time they joined ([`joined.py`](../../backend/applications/joined.py)). 
 Not listed: pilots who joined in game without an application, and pilots whose account was deleted.
 
 **Recruited by** is the main of whoever pressed Accept (`processed_by`). It is "Not recorded" when the pilot joined in game before
-anyone did, when that account was deleted, or when it has no main.
+anyone did, when that account was deleted, or when it has no main or the main has no saved name yet.
 
 ## Status
 
@@ -37,9 +37,12 @@ The first that fits. "The corporation" is the one that accepted them; "ours" is 
 
 - Being in the corporation means their main is, or another character that joined after they applied. An alt that was already there
   doesn't count.
+- Coming off trial is the day they were made active, also straight from leave they took on trial. A trial cleared because they left
+  the alliance doesn't count.
 - BUILD's corporations have no trial, so their pilots are members since they joined.
 - Join history can arrive hours after the join. Until then "member since" is the day they were accepted, and someone who joined and
   left again still reads "not in game yet".
+- A pilot who joined and then deleted that character in EVE reads "not in game yet" too: deleted characters aren't counted.
 
 ## Message
 
