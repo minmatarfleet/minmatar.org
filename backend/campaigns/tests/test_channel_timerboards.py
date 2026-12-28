@@ -7,7 +7,6 @@ from django.utils import timezone
 
 from app.test import TestCase
 from campaigns.models import (
-    CampaignDiscordLink,
     CampaignStatus,
     CampaignStructure,
 )

@@ -173,8 +173,8 @@ cannot see.
 ## Campaign Discord
 
 The bot posts to four channels, picked on the coordination server
-(`Campaign.coordination_<slot>_channel_id`) and on every coordinator's
-linked server (`CampaignDiscordLink.<slot>_channel_id`). The code is
+and on every coordinator's linked server (`CampaignDiscordLink`). Each pick is
+a forwarding rule (`services/forwarding_rules.py`). The code is
 `services/discord_posts.py`.
 
 | Slot | What | Ping | When |
@@ -191,8 +191,8 @@ linked server (`CampaignDiscordLink.<slot>_channel_id`). The code is
 - Private fleets never show or ping. Standing fleets and gangs ping when
   they start, but are never on a schedule.
 - Completed and archived campaigns post nothing and keep their last boards.
-- The picked channels are mirrored into forwarding rules
-  ([docs/notifications/channel-forwarding.md](../../docs/notifications/channel-forwarding.md)).
+- See
+  [docs/notifications/channel-forwarding.md](../../docs/notifications/channel-forwarding.md).
   `timers` and `schedule` are channel boards: one message per channel, also
   when several campaigns or the alliance use it. A draft campaign posts to its
   coordination server only.

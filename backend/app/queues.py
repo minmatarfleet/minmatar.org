@@ -161,13 +161,11 @@ FAST_TASKS = frozenset(
         # A tribe chief just added the bot and the form waits for the
         # role list (a few Discord calls for one server, no fan-out).
         "discord.tasks.snapshot_guild_roles_task",
-        # Kept for messages the previous release queued: it now only
-        # queues one refresh_board per board channel. Nothing queues it.
         # One channel's board message (one edit, no fan-out)
         "discord.tasks.refresh_board",
         # One registered channel's start ping, useless late
         "discord.tasks.post_channel_ping",
-        # Kept for messages the previous release queued, as above.
+        # Kept for messages the previous release queued.
         "fleets.tasks.nudge_missing_signups",
         # A pilot joined a tribe and is waiting for the Discord role
         "tribes.tasks.sync_external_guild_for_membership",

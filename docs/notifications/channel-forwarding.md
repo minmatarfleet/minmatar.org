@@ -38,7 +38,8 @@ channel.
 Django admin also makes and changes corporation rules, and pauses any owner's
 rule. A campaign's channels are picked in its settings, so admin can only pause
 or delete those rules. A pause belongs to the rule's channel: when the campaign
-or corporation picks another one, the new rule isn't paused.
+or corporation picks another one, the new rule isn't paused. Pausing an
+audience's rule stops its start pings, not the pre-ping an FC sends by hand.
 
 The owner is the ceiling and the filters (campaign, audience, tribe group, own
 fleets only) only narrow it. The rules are pure functions in

@@ -246,8 +246,7 @@ closes once the next sync no longer lists them.
 
 - **Never in the applicant's thread.** The application's Discord thread mentions the applicant
   (`application_starter_message`), so they're in it. Alerts go to a new recruiter-only channel
-  (the text channel its `recruiter_alert` forwarding rule names, set in the admin under Discord
-  channels; ops sets its permissions to the recruiter roles). **[agreed]**
+  (the text channel its `recruiter_alert` forwarding rule names, set in Django admin; ops sets its permissions to the recruiter roles). **[agreed]**
 - **Each alert** pings the recruiter role of the corporation applied to (`_recruiter_role_mention`) and links that
   application (`application_url`). Recruiters from other corporations who share the channel see only that history
   exists, not what it says. **[agreed]**

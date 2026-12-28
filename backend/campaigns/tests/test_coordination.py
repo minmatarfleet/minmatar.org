@@ -9,7 +9,6 @@ from django.test import Client, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from campaigns.models import CampaignDiscordLink
 from campaigns.services import coordination
 from campaigns.services.forwarding_rules import campaign_channels
 from campaigns.tests.helpers import auth_headers, grant, make_campaign
@@ -256,10 +255,15 @@ class CoordinationTestCase(TestCase):
         self.assertNotIn(str(OTHER), response.content.decode())
 
     def test_linked_servers_cost_no_query_each(self):
+        links = f"{BASE}/{self.campaign.slug}/discord-links"
+
         def count():
-            with CaptureQueriesContext(connection) as queries:
-                self.client.get(self.url, **auth_headers(self.admin))
-            return len(queries)
+            counts = []
+            for url in (self.url, links):
+                with CaptureQueriesContext(connection) as queries:
+                    self.client.get(url, **auth_headers(self.admin))
+                counts.append(len(queries))
+            return counts
 
         make_link(
             campaign=self.campaign, guild_id=OTHER, channels={"fleets": 11}

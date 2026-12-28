@@ -45,10 +45,10 @@ from discord.models import (
     DiscordGuild,
     DiscordUser,
 )
+from discord.testing import alliance_rule
 from eveonline.models import EveLocation
 from market.models import EveMarketItemLocationPrice
 from users.test_service_account import grant_service_account
-from discord.testing import alliance_rule
 
 
 class PurchaseDiscordButtonsTestCase(TestCase):

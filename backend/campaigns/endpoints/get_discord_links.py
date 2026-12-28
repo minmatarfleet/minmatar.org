@@ -26,7 +26,7 @@ def list_links(request, slug: str):
     campaign = disclosure.campaign_or_404(request.user, slug)
     links = campaign.discord_links.select_related(
         "linked_by"
-    ).prefetch_related("discord_forwarding_rules")
+    ).prefetch_related("discord_forwarding_rules__channel")
     if not disclosure.is_manager(request.user, campaign):
         if not links_own_server(request.user, campaign):
             return 403, {"detail": "Not authorised"}

@@ -34,9 +34,12 @@ attendance and growth.
 In Metabase (the "Minmatar" MySQL database):
 
 ```sql
-SELECT id, slug, name, status, start_at, coordination_guild_id, coordination_intel_channel_id,
-       coordination_timers_channel_id, coordination_schedule_channel_id
+SELECT id, slug, name, status, start_at, coordination_guild_id
 FROM campaigns_campaign WHERE slug LIKE '%providence%';
+
+SELECT r.event, c.channel_id
+FROM discord_discordchannelforwardingrule r JOIN discord_discordchannel c ON c.id = r.channel_id
+WHERE r.campaign_id = {{campaign}} AND r.owner = 'campaign_coordination';
 
 SELECT side, kind, alliance_id, corporation_id, name FROM campaigns_campaignparty
 WHERE campaign_id = {{campaign}} ORDER BY side;
