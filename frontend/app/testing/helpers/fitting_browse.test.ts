@@ -38,6 +38,14 @@ describe('the order and place of a fit', () => {
         expect(offered([fit('A', { areas: ['solo'] })])).toContain('structures')
         expect(offered([fit('A')])).toContain('other')
     })
+
+    it('offers four areas in the row and the rest in More', () => {
+        const areas = browse_areas(browse_fits([fit('A')], t))
+        const ids = (more: boolean) => areas.filter((area) => area.more === more).map(({ id }) => id)
+        expect(ids(false)).toEqual(['solo', 'small_gang', 'fleet_composition', 'capitals'])
+        expect(areas.map(({ id }) => id)).toEqual([...ids(false), ...ids(true)])
+        expect(ids(true)).toEqual(['faction_warfare', 'industry', 'exploration', 'pve', 'structures', 'other'])
+    })
 })
 
 describe('ship sizes', () => {

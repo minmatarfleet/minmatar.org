@@ -94,7 +94,7 @@ const structured_data = buildFittingsListJsonLd(
         breadcrumb_page_title={page_title}
     >
         {!get_fittings_error && <FittingSearch slot="toolbar" query={query} />}
-        {!get_fittings_error && <FittingDownload slot="toolbar" fits={fits} area={area} query={query} />}
+        {!get_fittings_error && <FittingDownload slot="help" fits={fits} area={area} query={query} />}
 
         {get_fittings_error ?
             <EmptyState title={t('error_fetching_fittings')} /> :

@@ -9,7 +9,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The body of `/ships/fittings/`: the fits of one area, new player friendly first. The first visit has no area and asks for one with pictures (FittingAreaTiles); later visits open on the last pick. An area with many fits also asks for a ship size. FittingSearch above it looks in every area and shows the style and ship class it matched. Each fit is a FittingBrowseCard, whose View opens the page\'s FittingView.',
+                component: 'The body of `/ships/fittings/`: the fits of one area, new player friendly first. The first visit has no area and asks for one with pictures (FittingAreaTiles); later visits open on the last pick. An area with many fits also asks for a ship size. FittingSearch above it looks in every area and shows the style and ship class it matched. Four areas are tabs and the rest are in More. Each fit is a FittingBrowseCard: the whole card opens the page\'s FittingView.',
             },
         },
     },
@@ -30,7 +30,7 @@ export const Area = {
         const canvas = within(canvasElement)
         await expect(shown(canvasElement)).toEqual(['AC Rifter', 'Kite Tristan'])
         await expect(canvas.queryByRole('group', { name: 'Ship size' })).toBeNull()
-        await expect(canvas.getByRole('link', { name: 'View AC Rifter' })).toHaveAttribute('href', '/ships/fittings/normal/1-nvy-ac-rifter/')
+        await expect(canvas.getByRole('link', { name: 'AC Rifter' })).toHaveAttribute('href', '/ships/fittings/normal/1-nvy-ac-rifter/')
     },
 }
 
@@ -62,6 +62,10 @@ export const Search = {
     play: async ({ canvasElement }: PlayArgs) => {
         await waitFor(() => expect(shown(canvasElement)).toEqual(['Kite Tristan']))
         await waitFor(() => expect([...canvasElement.querySelectorAll('.fitting-card:not([hidden]) b')].map((match) => match.textContent)).toEqual(['Kite', 'frigate']))
+        // A search covers every area, so none is the current one until it is cleared.
+        await waitFor(() => expect(canvasElement.querySelector('.section-tab[aria-current]')).toBeNull())
+        search('')
+        await waitFor(() => expect(canvasElement.querySelector('.section-tab[aria-current]')).toHaveTextContent('Solo'))
     },
 }
 
