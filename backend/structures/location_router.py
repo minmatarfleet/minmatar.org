@@ -1259,13 +1259,17 @@ def post_fitting(request, location_id: int, payload: LocationFittingPaste):
     # A d-scan line in the paste fills a missing structure type; a known one
     # is never changed from here.
     new_type = None
-    if not location.type_id and parsed.type_id in svc.STRUCTURE_TYPE_NAMES:
-        if parsed.name.casefold() != location.location_name.casefold():
+    lines = svc.dscan_structures(payload.text) if not location.type_id else []
+    if lines:
+        own = location.location_name.casefold()
+        new_type = next(
+            (kind for name, kind in lines if name.casefold() == own), None
+        )
+        if new_type is None:
             return 400, {
-                "detail": f"That d-scan line is for {parsed.name}, not "
+                "detail": f"That d-scan line is for {lines[0][0]}, not "
                 f"{location.location_name}."
             }
-        new_type = parsed.type_id
     new = svc.modules_as_json(parsed.modules)
     diff = svc.fitting_diff(location.fitting or [], new)
     location.fitting = new

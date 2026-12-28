@@ -7,7 +7,7 @@ follows."""
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Iterable, List, Optional
+from typing import Iterable, List, Optional, Tuple
 
 from django.db import transaction
 from django.db.models import Count, Q
@@ -220,6 +220,17 @@ def parse_paste(text: str) -> ParsedPaste:
         p for p in ("name", "dscan", "fitting", "reinforce") if p in seen
     ]
     return result
+
+
+def dscan_structures(text: str) -> List[Tuple[str, int]]:
+    """(name, type_id) of every structure on a d-scan line in a paste. Each
+    line keeps its own name and type: `parse_paste` mixes lines."""
+    found = []
+    for raw in (text or "").splitlines():
+        dscan = DSCAN_LINE.match(raw.strip("\r\n"))
+        if dscan and int(dscan.group(1)) in STRUCTURE_TYPE_NAMES:
+            found.append((dscan.group(2).strip(), int(dscan.group(1))))
+    return found
 
 
 def fitting_summary(modules: Iterable[dict]) -> dict:

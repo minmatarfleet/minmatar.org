@@ -630,6 +630,31 @@ class LocationApiTestCase(TestCase):
         self.location.refresh_from_db()
         self.assertIsNone(self.location.type_id)
 
+    def test_a_full_dscan_takes_the_type_from_this_structures_line(self):
+        own = f"35827\t{self.location.location_name}\tSotiyo\t12 km"
+        other = "35833\tAuga - Some Other Place\tFortizar\t200 km"
+        for label, text in (
+            ("own line first", f"{own}\n{other}\n{SCAN}"),
+            ("own line last", f"{other}\n{own}\n{SCAN}"),
+            ("scan first", f"{SCAN}\nRigs as of today\n{own}"),
+        ):
+            with self.subTest(label):
+                self._type_of_location(None)
+                response = self._paste(text)
+                self.assertEqual(response.status_code, 200)
+                self.location.refresh_from_db()
+                self.assertEqual(self.location.type_id, 35827)
+
+    def test_this_structures_name_does_not_vouch_for_another_line(self):
+        self._type_of_location(None)
+        response = self._paste(
+            f"{self.location.location_name}\n"
+            f"35833\tAuga - Some Other Place\tFortizar\t200 km\n{SCAN}"
+        )
+        self.assertEqual(response.status_code, 400)
+        self.location.refresh_from_db()
+        self.assertIsNone(self.location.type_id)
+
     def test_attention_flags_rigs_without_a_structure_type(self):
         def flagged(**fields):
             EveLocation.objects.filter(pk=self.location.pk).update(**fields)
