@@ -1,0 +1,71 @@
+---
+/**
+ * Why buyback wants an item: what was ordered in the last 90 days that needs
+ * it, the three ordered most in place and the rest in a dialog. An ore then
+ * lists the grades we buy.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { DisplayItem } from '@dtypes/layout_components'
+import { DEMAND_PRODUCTS_SHOWN } from '@helpers/buyback_sell'
+
+interface Props {
+    item: DisplayItem;
+}
+
+const { item } = Astro.props
+const products = item.demand_products ?? []
+const more = products.length - DEMAND_PRODUCTS_SHOWN
+// An order can hold modules and components as well as ships.
+const heading = t(products.every((product) => product.is_ship) ? 'buyback.demand.ships' : 'buyback.demand.items')
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import BuybackProducts from '@components/blocks/buyback/BuybackProducts.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import ItemBadge from '@components/blocks/ItemBadge.astro'
+---
+
+<Flexblock gap="var(--space-s)" class="[ buyback-demand ]">
+    {products.length > 0 &&
+        <Flexblock gap="var(--space-3xs)">
+            <small class="[ buyback-demand__label ]">{heading}</small>
+            <BuybackProducts products={products.slice(0, DEMAND_PRODUCTS_SHOWN)} />
+            {more > 0 &&
+                <DialogButton styless={true} transparent={true} max_width="30rem" non_centered={false} class="[ buyback-demand__more ]">
+                    {t('buyback.demand.more').replace('{count}', String(more))}
+                    <Flexblock slot="dialog" gap="var(--space-s)">
+                        <h2>{item.name}</h2>
+                        <Flexblock gap="var(--space-3xs)">
+                            <small class="[ buyback-demand__label ]">{heading}</small>
+                            <BuybackProducts products={products} />
+                        </Flexblock>
+                    </Flexblock>
+                </DialogButton>
+            }
+        </Flexblock>
+    }
+    {item.variants && item.variants.length > 0 &&
+        <Flexblock gap="var(--space-3xs)">
+            <small class="[ buyback-demand__label ]">{t('buyback.demand.grades')}</small>
+            {item.variants.map((variant) => <ItemBadge item_name={variant.name} type_id={variant.type_id} size={32} />)}
+        </Flexblock>
+    }
+</Flexblock>
+
+<style lang="scss">
+    :global(.buyback-demand) {
+        padding: var(--space-3xs) var(--space-3xs) var(--space-s) var(--space-m);
+    }
+
+    .buyback-demand__label {
+        color: var(--foreground);
+    }
+
+    :global(html .buyback-demand__more) {
+        padding-block: var(--space-2xs);
+        padding-inline-start: calc(32px + var(--space-2xs));
+        font-size: var(--step--1);
+        color: var(--fleet-yellow);
+    }
+</style>

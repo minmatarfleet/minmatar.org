@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import statistics
-from collections import defaultdict
+from dataclasses import dataclass, field
 from datetime import timedelta
 
 from django.db import transaction
@@ -25,17 +25,48 @@ from industry.models import IndustryOrder
 
 logger = logging.getLogger(__name__)
 
+SHIP_CATEGORY_ID = 6
 
-def demand_quantities_from_recent_orders(
+
+@dataclass
+class RecentOrderDemand:
+    """What recent industry orders import, and the products it is for.
+
+    Both come from one pass over the orders, so an item with a quantity always
+    has the products behind it.
+    """
+
+    # type_id → aggregated import-leaf quantity
+    quantities: dict[int, int] = field(default_factory=dict)
+    # import-leaf type_id → the ordered products that need it
+    products_by_leaf: dict[int, set[int]] = field(default_factory=dict)
+    # ordered product type_id → {type_id, name, quantity, is_ship}
+    products: dict[int, dict] = field(default_factory=dict)
+
+    def quantity_of(self, leaf_ids: set[int]) -> int:
+        return sum(self.quantities.get(leaf_id, 0) for leaf_id in leaf_ids)
+
+    def products_for(self, leaf_ids: set[int]) -> list[dict]:
+        """Products that need any of these leaves, most ordered first."""
+        product_ids: set[int] = set()
+        for leaf_id in leaf_ids:
+            product_ids |= self.products_by_leaf.get(leaf_id, set())
+        return sorted(
+            (self.products[product_id] for product_id in product_ids),
+            key=lambda product: (-product["quantity"], product["name"]),
+        )
+
+
+def demand_from_recent_orders(
     *, lookback_days: int = DEFAULT_PI_LOOKBACK_DAYS
-) -> dict[int, int]:
-    """type_id → aggregated 90d import-leaf quantity from industry orders."""
+) -> RecentOrderDemand:
+    """Import leaves of the last 90 days' industry orders, with their products."""
     since = timezone.now() - timedelta(days=lookback_days)
-    totals: dict[int, int] = defaultdict(int)
+    demand = RecentOrderDemand()
     failed_type_ids: set[int] = set()
     orders = IndustryOrder.objects.filter(
         created_at__gte=since
-    ).prefetch_related("items__eve_type")
+    ).prefetch_related("items__eve_type__eve_group")
     for order in orders:
         for item in order.items.all():
             try:
@@ -54,22 +85,39 @@ def demand_quantities_from_recent_orders(
                     )
                 failed_type_ids.add(item.eve_type_id)
                 continue
-            for type_id, qty in leaves.items():
-                totals[int(type_id)] += int(qty)
-    return dict(totals)
+            product = demand.products.setdefault(
+                item.eve_type_id,
+                {
+                    "type_id": item.eve_type_id,
+                    "name": item.eve_type.name,
+                    "quantity": 0,
+                    "is_ship": item.eve_type.eve_group.eve_category_id
+                    == SHIP_CATEGORY_ID,
+                },
+            )
+            product["quantity"] += int(item.quantity)
+            for leaf_id, qty in leaves.items():
+                if int(qty) <= 0:
+                    continue
+                demand.quantities[int(leaf_id)] = demand.quantities.get(
+                    int(leaf_id), 0
+                ) + int(qty)
+                demand.products_by_leaf.setdefault(int(leaf_id), set()).add(
+                    item.eve_type_id
+                )
+    return demand
 
 
-def demand_quantity_for_accepted_item(
+def demand_leaves_for_accepted_item(
     *,
     type_id: int,
     category: str,
     type_name: str,
-    leaf_quantities: dict[int, int],
-    mineral_name_to_id: dict[str, int] | None = None,
-) -> int:
-    """Demand qty for one allowlist row (ores sum intersecting mineral leaves)."""
+    mineral_name_to_id: dict[str, int],
+) -> set[int]:
+    """The import leaves that make one allowlist row wanted (ore: its minerals)."""
     if category != BuybackAcceptedItem.Category.ORE:
-        return int(leaf_quantities.get(type_id, 0))
+        return {type_id}
 
     try:
         materials = ore_materials_per_portion(type_name)
@@ -79,18 +127,12 @@ def demand_quantity_for_accepted_item(
             type_name,
             exc_info=True,
         )
-        return 0
-    if not materials:
-        return 0
-    if mineral_name_to_id is None:
-        mineral_name_to_id = mineral_name_to_id_for_ores([type_name])
-    total = 0
-    for mineral_name in materials:
-        mineral_id = mineral_name_to_id.get(mineral_name)
-        if mineral_id is None:
-            continue
-        total += int(leaf_quantities.get(mineral_id, 0))
-    return total
+        return set()
+    return {
+        mineral_name_to_id[name]
+        for name in materials or {}
+        if name in mineral_name_to_id
+    }
 
 
 def assign_demand_statuses(
@@ -127,9 +169,7 @@ def refresh_accepted_item_metrics(
     if seed:
         seed_result = seed_accepted_items()
 
-    leaf_quantities = demand_quantities_from_recent_orders(
-        lookback_days=lookback_days
-    )
+    demand = demand_from_recent_orders(lookback_days=lookback_days)
     # fetch_stockpile=False: the caller already tried and the read failed.
     hangar_qty = stockpile_quantities
     if hangar_qty is None and fetch_stockpile:
@@ -149,13 +189,14 @@ def refresh_accepted_item_metrics(
 
     qty_by_pk: dict[int, int] = {}
     for item in active_items:
-        qty_by_pk[item.pk] = demand_quantity_for_accepted_item(
+        leaf_ids = demand_leaves_for_accepted_item(
             type_id=item.eve_type_id,
             category=item.category,
             type_name=item.eve_type.name,
-            leaf_quantities=leaf_quantities,
             mineral_name_to_id=mineral_name_to_id,
         )
+        qty_by_pk[item.pk] = demand.quantity_of(leaf_ids)
+        item.demand_products = demand.products_for(leaf_ids)
     status_by_pk = assign_demand_statuses(qty_by_pk)
     now = timezone.now()
     updated = 0
@@ -166,6 +207,7 @@ def refresh_accepted_item_metrics(
         )
         update_fields = [
             "demand_quantity",
+            "demand_products",
             "demand_status",
             "metrics_updated_at",
         ]

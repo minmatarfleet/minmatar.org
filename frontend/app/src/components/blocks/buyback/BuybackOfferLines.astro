@@ -1,0 +1,153 @@
+---
+/** What we pay for each item of a paste, largest total first. Two lines each on a phone. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BuybackAppraisalLine } from '@dtypes/api.minmatar.org'
+import { rate_percent } from '@helpers/buyback_sell'
+import { format_isk_full, number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    lines: BuybackAppraisalLine[];
+}
+
+const { lines } = Astro.props
+
+/** Cheap ore is priced in cents, so a price keeps up to two decimals. */
+const price = (value: number | null) => value == null ? '—' : value.toLocaleString('en-US', { maximumFractionDigits: 2 })
+
+import DataTable from '@components/blocks/DataTable.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+---
+
+<section class="[ buyback-lines ]">
+    <h2>{t('buyback.sell.what_we_pay')}</h2>
+    <DataTable
+        variant="report"
+        class="[ buyback-lines__table ]"
+        aria-label={t('buyback.sell.what_we_pay')}
+        columns={[
+            { key: 'item', label: t('buyback.sell.item') },
+            { key: 'amount', label: t('buyback.sell.amount'), numeric: true },
+            { key: 'jita', label: t('buyback.sell.jita_buy'), numeric: true },
+            { key: 'rate', label: t('buyback.sell.we_pay'), numeric: true },
+            { key: 'total', label: t('buyback.sell.total'), numeric: true },
+        ]}
+    >
+        {lines.map((line) => {
+            const in_demand = line.rate_reason === 'supply_chain_import'
+            return (
+                <tr>
+                    <td class="[ buyback-lines__item ]">
+                        <span>
+                            {line.type_id != null && <ItemPicture item_id={line.type_id} item_name="" size={24} icon_quality={32} />}
+                            <span>{line.name}</span>
+                        </span>
+                    </td>
+                    <td class="[ data-table__numeric buyback-lines__amount ]">{number_thousand_separator(line.quantity)}</td>
+                    <td class="[ data-table__numeric buyback-lines__jita ]">{price(line.jita_buy)}</td>
+                    <td class="[ data-table__numeric buyback-lines__rate ]">
+                        <span data-tippy-content={t('buyback.sell.each').replace('{price}', price(line.unit_price))}>
+                            <span class={in_demand ? 'text-green green-glow' : 'text-muted'} role="img" aria-label={t(in_demand ? 'buyback.info.in_demand' : 'buyback.info.surplus')}>{in_demand ? '▲' : '▼'}</span>
+                            {rate_percent(line.rate)}
+                        </span>
+                    </td>
+                    <td class="[ data-table__numeric buyback-lines__total ]">{format_isk_full(line.line_total)}</td>
+                </tr>
+            )
+        })}
+    </DataTable>
+</section>
+
+<style lang="scss">
+    .buyback-lines h2 {
+        margin-block-end: var(--space-2xs);
+        font-size: var(--step-1);
+    }
+
+    .buyback-lines__item > span {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        color: var(--highlight);
+    }
+
+    .buyback-lines :global(td),
+    .buyback-lines :global(th) {
+        padding-block: var(--space-2xs);
+        vertical-align: middle;
+        background: none;
+        backdrop-filter: none;
+    }
+
+    .buyback-lines :global(:is(td, th):first-child) {
+        padding-inline-start: 0;
+    }
+
+    .buyback-lines :global(:is(td, th):last-child) {
+        padding-inline-end: 0;
+    }
+
+    .buyback-lines__amount,
+    .buyback-lines__jita,
+    .buyback-lines__rate {
+        white-space: nowrap;
+        color: var(--fleet-yellow);
+    }
+
+    .buyback-lines .buyback-lines__total {
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    @media (max-width: 890px) {
+        .buyback-lines :global(thead) {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+
+        .buyback-lines :global(table),
+        .buyback-lines :global(tbody) {
+            display: block;
+        }
+
+        .buyback-lines tr {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas: 'item total' 'amount rate';
+            column-gap: var(--space-s);
+            padding-block: var(--space-2xs);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .buyback-lines tr td {
+            padding: 0;
+            border: 0;
+        }
+
+        .buyback-lines__item {
+            grid-area: item;
+        }
+
+        .buyback-lines__total {
+            grid-area: total;
+        }
+
+        .buyback-lines tr .buyback-lines__amount {
+            grid-area: amount;
+            padding-inline-start: calc(24px + var(--space-2xs));
+            text-align: left;
+        }
+
+        .buyback-lines__rate {
+            grid-area: rate;
+        }
+
+        .buyback-lines tr .buyback-lines__jita {
+            display: none;
+        }
+    }
+</style>

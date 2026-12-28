@@ -1,0 +1,49 @@
+---
+/**
+ * The answer to a paste on Buyback's Sell tab: the tab again, with the offer.
+ * When there is none, only the reason goes back, to the line under the paste
+ * box, so the pasted text stays. No sign-in: anyone can ask for an offer.
+ * no-error-refetch: the reason shows under the paste box, and the pilot asks again.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BuybackAppraisal, BuybackSettings } from '@dtypes/api.minmatar.org'
+import { get_buyback_settings, post_buyback_appraisal } from '@helpers/api.minmatar.org/buybacks'
+import { paste_error_target } from '@helpers/buyback_sell'
+import { forwarded_for } from '@helpers/forwarded_for'
+import { HTTP_404_Not_Found } from '@helpers/http_responses'
+
+if (Astro.request.method !== 'POST')
+    return HTTP_404_Not_Found()
+
+import BuybackSell from '@components/blocks/buyback/BuybackSell.astro'
+
+let settings: BuybackSettings | null = null
+let appraisal: BuybackAppraisal | null = null
+let refused: string | null = null
+
+const paste = String((await Astro.request.formData()).get('paste') ?? '').trim()
+
+if (!paste) {
+    refused = t('buyback.invalid_paste')
+} else {
+    try {
+        [settings, appraisal] = await Promise.all([
+            get_buyback_settings(),
+            post_buyback_appraisal(paste, forwarded_for(Astro.request)),
+        ])
+        if (!settings.active) refused = t('buyback.inactive')
+        else if (appraisal.lines.length === 0) refused = t('buyback.invalid_paste')
+    } catch (error) {
+        console.log(error)
+        refused = t('buyback.sell.failed')
+    }
+}
+
+if (refused) {
+    Astro.response.headers.set('HX-Retarget', paste_error_target(Astro.request.headers.get('hx-trigger')))
+    Astro.response.headers.set('HX-Reswap', 'textContent')
+}
+---
+{refused ?? (settings && <BuybackSell settings={settings} paste={paste} appraisal={appraisal} />)}

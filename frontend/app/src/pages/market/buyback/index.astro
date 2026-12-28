@@ -1,5 +1,4 @@
 ---
-import { escape_html } from '@helpers/string'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -9,214 +8,61 @@ import { buyback_tabs } from '@helpers/page_tabs'
 import type { BuybackSettings } from '@dtypes/api.minmatar.org'
 
 let settings: BuybackSettings | null = null
-let fetch_error: Error | false = false
-
 try {
     settings = await get_buyback_settings()
-} catch (error) {
-    fetch_error = error as Error
-}
-
-let can_manage_buyback = false
-try {
-    can_manage_buyback = can(await get_gates(Astro), 'buyback.manage')
 } catch (error) {
     console.log(error)
 }
 
-import type { Alert } from '@dtypes/layout_components'
+const can_manage = await get_gates(Astro).then((gates) => can(gates, 'buyback.manage')).catch(() => false)
 
-let alert: Alert | null = null
-if (Astro.cookies.has('buyback_contract_error')) {
-    alert = {
-        title: t('buyback.page_title'),
-        content: escape_html(Astro.cookies.get('buyback_contract_error')?.value as string),
-    }
-    Astro.cookies.delete('buyback_contract_error', { path: '/' })
-}
+import Viewport from '@layouts/Viewport.astro'
+import PageLayout from '@components/page/PageLayout.astro'
+import PageHelp from '@components/page/PageHelp.astro'
 
-import Viewport from '@layouts/Viewport.astro';
-import PageLayout from '@components/page/PageLayout.astro';
+import Flexblock from '@components/compositions/Flexblock.astro'
 
-import TextBox from '@components/layout/TextBox.astro';
+import BuybackBarActions from '@components/blocks/buyback/BuybackBarActions.astro'
+import BuybackHelp from '@components/blocks/buyback/BuybackHelp.astro'
+import BuybackSell from '@components/blocks/buyback/BuybackSell.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 
-import Flexblock from '@components/compositions/Flexblock.astro';
-
-import ComponentBlock from '@components/blocks/ComponentBlock.astro';
-import BuybackInfo from '@components/blocks/BuybackInfo.astro';
-import Button from '@components/blocks/Button.astro';
-import Textarea from '@components/blocks/Textarea.astro';
-import Grid from '@components/compositions/Grid.astro'
-import Markdown from '@components/blocks/Markdown.astro'
-import Steps from '@components/blocks/Steps.astro'
-
-const page_title = t('buyback.page_title');
+const page_title = t('buyback.page_title')
 ---
 
-<Viewport
-    title={page_title}
-    meta_description={t('buyback.meta_description')}
-    components={{
-        alert_dialog: true,
-    }}
->
+<Viewport title={page_title} meta_description={t('buyback.meta_description')}>
     <PageLayout
         layout="list"
         title={page_title}
-        tabs={buyback_tabs(t, translatePath, can_manage_buyback)}
+        tabs={buyback_tabs(t, translatePath, can_manage)}
         tabs_label={t('page_tabs.buyback_label')}
         active_tab="sell"
         cover={{
-            image: "/images/buyback-cover.jpg",
-            image_990: "/images/buyback-cover.jpg",
+            image: '/images/buyback-cover.jpg',
+            image_990: '/images/buyback-cover.jpg',
             animated: false,
             scrollable: true,
-            overlay: true
+            overlay: true,
         }}
-        x-data={`{
-            steps: false,
-            init() {
-                ${alert ? `show_alert_dialog(${JSON.stringify(alert)})` : ''}
-            }
-        }`}
     >
+        {settings &&
+            <PageHelp slot="help" label={t('buyback.help.title')} max_width="35rem" transparent={false}>
+                <BuybackHelp slot="dialog" rates={settings.rate_rules} />
+            </PageHelp>
+        }
+        {settings?.active && <BuybackBarActions slot="primary" />}
+
         <Flexblock gap="var(--space-m)">
-            {settings?.active &&
-                <TextBox>
-                    <div class="[ buyback-sell__intro ]"><Markdown markdown={t('buyback.faq.1_text')} /></div>
-                    <p class="[ buyback-sell__intro--phone ]">{t('buyback.intro_short')}</p>
-                </TextBox>
-
-                <Grid
-                    id="buyback-steps"
-                    class="[ buyback-sell__steps ]"
-                    x-bind:class="{ 'is-open': steps }"
-                    row_gap='var(--space-xs)'
-                    column_gap='0'
-                    min_item_width='12rem'
-                >
-                    <Steps
-                        step={1}
-                        title={t('buyback.steps.copy')}
-                        subtitle={t('buyback.steps.in_game')}
-                    />
-
-                    <Steps
-                        step={2}
-                        title={t('buyback.steps.paste')}
-                    />
-
-                    <Steps
-                        step={3}
-                        title={t('buyback.steps.appraise')}
-                    />
-
-                    <Steps
-                        step={4}
-                        title={t('buyback.steps.walkthrough')}
-                    />
-                    <Steps
-                        step={5}
-                        title={t('buyback.steps.contract')}
-                        subtitle={t('buyback.steps.in_game')}
-                    />
-                </Grid>
-
-                <Flexblock gap='var(--space-2xs)' class="[ grow max-w-(--max-text-width) min-w-[min(450px,100%)] ]">
-                    <form
-                        method="POST"
-                        action={translatePath('/market/buyback/appraisal')}
-                        x-data={`{
-                            paste: '',
-                            submitted: false,
-                        }`}
-                        x-on:submit="submitted = true"
-                    >
-                        <Flexblock>
-                            <Flexblock gap='var(--space-2xs)'>
-                                <Textarea
-                                    id="paste"
-                                    name="paste"
-                                    required
-                                    x-model="paste"
-                                    placeholder={t('buyback.form.paste_placeholder')}
-                                />
-                            </Flexblock>
-
-                            <Button variant="primary" x-bind:disabled="submitted" type="submit">{t('buyback.form.submit')}</Button>
-                        </Flexblock>
-                    </form>
-                    <Button
-                        class="[ buyback-sell__how ]"
-                        variant="tertiary"
-                        type="button"
-                        aria-controls="buyback-steps"
-                        x-bind:aria-expanded="steps.toString()"
-                        x-on:click="steps = !steps"
-                    >
-                        {t('buyback.how_it_works')}
-                    </Button>
-                </Flexblock>
-            }
-
-            {fetch_error ?
+            {!settings?.active &&
                 <ComponentBlock>
-                    <p>{t('buyback.fetch_error')}</p>
+                    <p>{t(settings ? 'buyback.inactive' : 'buyback.fetch_error')}</p>
                 </ComponentBlock>
-                :
-                <>
-                    {settings && !settings.active &&
-                        <ComponentBlock>
-                            <p>{t('buyback.inactive')}</p>
-                        </ComponentBlock>
-                    }
-
-                    {settings &&
-                        <BuybackInfo settings={settings} />
-                    }
-                </>
+            }
+            {settings &&
+                <div>
+                    <BuybackSell settings={settings} />
+                </div>
             }
         </Flexblock>
     </PageLayout>
 </Viewport>
-
-<style lang="scss">
-    form {
-        &:focus-within {
-            #paste {
-                min-height: 180px;
-                max-height: none;
-            }
-
-        }
-    }
-
-    #paste {
-        max-height: 90px;
-        min-height: 90px;
-        transition: var(--normal-transition);
-    }
-
-    .buyback-sell__intro--phone {
-        display: none;
-    }
-
-    :global(html .buyback-sell__how) {
-        display: none;
-    }
-
-    @media (max-width: 48rem) {
-        .buyback-sell__intro {
-            display: none;
-        }
-
-        .buyback-sell__intro--phone,
-        :global(html .buyback-sell__how) {
-            display: block;
-        }
-
-        :global(html .buyback-sell__steps:not(.is-open)) {
-            display: none;
-        }
-    }
-</style>

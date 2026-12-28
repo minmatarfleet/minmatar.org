@@ -1,0 +1,82 @@
+---
+/**
+ * The page's buttons in the bottom bar of a phone: Paste items, then Paste
+ * again and Copy price once there is an offer (`buyback-offer`, from
+ * BuybackSell). Desktop has them in the page, so there they are off.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { BUYBACK_PASTE_FORMS } from '@helpers/buyback_sell'
+import { PAGE_BAR_PHONE } from '@helpers/page_bar'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import BuybackPasteForm from '@components/blocks/buyback/BuybackPasteForm.astro'
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+---
+
+<div
+    class="[ buyback-bar ]"
+    x-data={`{
+        phone: false,
+        offer: 0,
+        media: null,
+        place: null,
+        copied: false,
+        init() {
+            this.media = window.matchMedia('${PAGE_BAR_PHONE}')
+            this.place = () => {
+                this.phone = this.media.matches
+                this.tell()
+            }
+            this.place()
+            this.media.addEventListener('change', this.place)
+        },
+        destroy() {
+            this.media.removeEventListener('change', this.place)
+        },
+        tell() {
+            this.$nextTick(() => window.dispatchEvent(new CustomEvent('page-heading:buttons')))
+        },
+        copy() {
+            copyFitToClipboard('buyback-price')
+            this.copied = true
+            setTimeout(() => this.copied = false, 2000)
+        },
+    }`}
+    x-on:buyback-offer.window="offer = $event.detail.offer; tell()"
+>
+    {[{ variant: 'primary' as const, when: 'phone && !offer', label: t('buyback.sell.paste_items') }, { variant: 'secondary' as const, when: 'phone && offer > 0', label: t('buyback.sell.paste_again') }].map(({ variant, when, label }) =>
+        <Button type="button" size="sm" variant={variant} x-show={when} style="display: none" x-on:click="$dispatch('buyback-paste')">{label}</Button>
+    )}
+    <Button type="button" size="sm" variant="primary" x-show="phone && offer > 0" style="display: none" x-on:click="copy()">
+        <span x-text={`copied ? ${JSON.stringify(t('copied'))} : ${JSON.stringify(t('buyback.sell.copy_price'))}`}>{t('buyback.sell.copy_price')}</span>
+    </Button>
+    <div class="[ buyback-bar__drawer ]">
+        <DialogButton
+            styless={true}
+            hidden={true}
+            max_width="40rem"
+            tabindex="-1"
+            aria-hidden="true"
+            x-on:buyback-paste.window="open_dialog()"
+        >
+            <Flexblock slot="dialog" gap="var(--space-s)">
+                <h2>{t('buyback.sell.paste_items')}</h2>
+                <BuybackPasteForm id={BUYBACK_PASTE_FORMS.drawer} />
+            </Flexblock>
+        </DialogButton>
+    </div>
+</div>
+
+<style lang="scss">
+    .buyback-bar {
+        display: contents;
+    }
+
+    /* The dialog itself is teleported to the body; only its trigger is here. */
+    .buyback-bar__drawer {
+        display: none;
+    }
+</style>

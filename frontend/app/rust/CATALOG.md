@@ -1223,6 +1223,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Intel and combat/TimerBoard**: `frontend/app/rust/stories/features/intel-and-combat/TimerBoard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Active Now, Quiet Week, Row Opened, While You Look, None Coming Up
 - **Market/BuybackList**: `frontend/app/rust/stories/features/market/BuybackList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/buyback-settings`. Scenarios: Stations, Coordinators, Empty, Refused
 - **Market/BuybackRates**: `frontend/app/rust/stories/features/market/BuybackRates.stories.ts`. Scenarios: One Number Changed, Discarded, Refused
+- **Market/BuybackSell**: `frontend/app/rust/stories/features/market/BuybackSell.stories.ts`, fixtures `frontend/app/rust/fixtures/features/buyback-sell`. Scenarios: Rates, Offer, Nothing Bought, Long Offer
 - **Market/ShipOrderCard**: `frontend/app/rust/stories/features/market/ShipOrderCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ship-orders`. Scenarios: Ordered, Buying Parts, Ready
 - **Market/ShipOrderList**: `frontend/app/rust/stories/features/market/ShipOrderList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ship-orders`. Scenarios: Open, Titled
 - **Market/ShipOrderPicker**: `frontend/app/rust/stories/features/market/ShipOrderPicker.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ship-orders`. Scenarios: Pick, Search, Refused, Full Order, Too Small To Ever Fill, No Contract Access

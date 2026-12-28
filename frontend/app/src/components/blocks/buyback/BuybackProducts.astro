@@ -1,0 +1,45 @@
+---
+/** Ordered products with how many, for BuybackDemand. */
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    products: { type_id: number, name: string, quantity: number }[];
+}
+
+const { products } = Astro.props
+
+import ItemBadge from '@components/blocks/ItemBadge.astro'
+---
+
+<ul class="[ buyback-products ]">
+    {products.map((product) =>
+        <li>
+            <ItemBadge item_name={product.name} type_id={product.type_id} size={32} />
+            <span>{number_thousand_separator(product.quantity)}</span>
+        </li>
+    )}
+</ul>
+
+<style lang="scss">
+    .buyback-products {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-s);
+        }
+
+        li > span {
+            font-size: var(--step--1);
+            font-variant-numeric: tabular-nums;
+            color: var(--fleet-yellow);
+        }
+    }
+</style>

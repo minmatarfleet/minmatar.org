@@ -1,0 +1,75 @@
+---
+/** Lines of a paste that stay out of the contract, in a red outline above the rest. */
+import type { BuybackAppraisalLine } from '@dtypes/api.minmatar.org'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    title:  string;
+    hint?:  string;
+    lines:  BuybackAppraisalLine[];
+}
+
+const { title, hint, lines } = Astro.props
+
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+---
+
+<section class="[ buyback-left-out ]" aria-label={title}>
+    <h2>{title}</h2>
+    {hint && <p>{hint}</p>}
+    <ul>
+        {lines.map((line) =>
+            <li>
+                {line.type_id != null && <ItemPicture item_id={line.type_id} item_name="" size={24} icon_quality={32} />}
+                <span class="[ buyback-left-out__name ]">{line.name}</span>
+                <span class="[ buyback-left-out__amount ]">{number_thousand_separator(line.quantity)}</span>
+            </li>
+        )}
+    </ul>
+</section>
+
+<style lang="scss">
+    .buyback-left-out {
+        padding: var(--space-s);
+        border: 1px solid var(--fleet-red);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+
+        p {
+            margin: var(--space-3xs) 0 0;
+            font-size: var(--step--1);
+        }
+
+        ul {
+            margin: var(--space-2xs) 0 0;
+            padding: 0;
+            list-style: none;
+            font-size: var(--step--1);
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            padding-block: var(--space-2xs);
+
+            & + li {
+                border-top: 1px solid var(--border-color);
+            }
+        }
+    }
+
+    .buyback-left-out__name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        color: var(--highlight);
+    }
+
+    .buyback-left-out__amount {
+        font-variant-numeric: tabular-nums;
+        color: var(--fleet-yellow);
+    }
+</style>

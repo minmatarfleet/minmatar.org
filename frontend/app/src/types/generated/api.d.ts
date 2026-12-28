@@ -20346,6 +20346,11 @@ export interface components {
             /** Category */
             category: string;
             /**
+             * Demand Products
+             * @default []
+             */
+            demand_products?: components["schemas"]["BuybackDemandProduct"][];
+            /**
              * Demand Quantity
              * @default 0
              */
@@ -20369,11 +20374,6 @@ export interface components {
             stockpile_quantity?: number;
             /** Type Id */
             type_id: number;
-            /**
-             * Used In
-             * @default []
-             */
-            used_in?: components["schemas"]["BuybackUsedInProduct"][];
         };
         /** BuybackAppraisalLine */
         BuybackAppraisalLine: {
@@ -20463,6 +20463,17 @@ export interface components {
              * @default 30
              */
             window_days?: number;
+        };
+        /** BuybackDemandProduct */
+        BuybackDemandProduct: {
+            /** Is Ship */
+            is_ship: boolean;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id: number;
         };
         /** BuybackHistoryResponse */
         BuybackHistoryResponse: {
@@ -20604,6 +20615,8 @@ export interface components {
             name: string;
             /** Short Name */
             short_name: string;
+            /** Type Id */
+            type_id?: number | null;
         };
         /** BuybackOnHandItem */
         BuybackOnHandItem: {
@@ -20835,13 +20848,6 @@ export interface components {
              * @default 30
              */
             window_days?: number;
-        };
-        /** BuybackUsedInProduct */
-        BuybackUsedInProduct: {
-            /** Name */
-            name: string;
-            /** Type Id */
-            type_id: number;
         };
         /** CampaignActivePilotPartyOut */
         CampaignActivePilotPartyOut: {

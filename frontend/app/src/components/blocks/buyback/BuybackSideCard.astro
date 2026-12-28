@@ -1,0 +1,199 @@
+---
+/**
+ * The card beside the paste on the Sell tab. Before an offer: the two rates
+ * and the stations. With one: the offer, Copy price and what to fill in on the
+ * contract in EVE. Phones copy the price from the page's bottom bar.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { BuybackSettings } from '@dtypes/api.minmatar.org'
+import { rate_percent } from '@helpers/buyback_sell'
+import { number_name, number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    settings:   BuybackSettings;
+    /** Whole ISK, 0 without an offer. */
+    offer?:     number;
+    /** Ten billion or more: a smaller figure keeps it on one line. */
+    is_long?:   boolean;
+}
+
+const { settings, offer = 0, is_long = false } = Astro.props
+const locations = settings.locations?.length ? settings.locations : settings.location ? [settings.location] : []
+const price = number_thousand_separator(offer)
+
+import BuybackStations from '@components/blocks/buyback/BuybackStations.astro'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+---
+
+<section class="[ buyback-card ]" aria-label={offer ? t('buyback.sell.our_offer') : t('buyback.sell.rates')}>
+    {offer > 0 ?
+        <Fragment>
+            <div class="[ buyback-card__part ]">
+                <div>
+                    <p class="[ buyback-card__label ]">{t('buyback.sell.our_offer')}</p>
+                    <p class:list={['[ buyback-card__offer ]', { 'buyback-card__offer--long': is_long }]}>
+                        <span data-tippy-content={number_name(offer, lang)}>{price}</span>
+                        <small>ISK</small>
+                    </p>
+                </div>
+                <div class="[ buyback-card__copy ]">
+                    <ClipboardButton id="buyback-price" variant="primary" size="lg" iconed={false} text={t('buyback.sell.copy_price')}>{offer}</ClipboardButton>
+                </div>
+            </div>
+            <div class="[ buyback-card__part ]">
+                <h2>{t('buyback.sell.contract')}</h2>
+                <dl class="[ buyback-card__fields ]">
+                    <div>
+                        <dt>{t('buyback.sell.contract_type')}</dt>
+                        <dd>{t('buyback.sell.contract_type_value')}</dd>
+                    </div>
+                    <div class="[ buyback-card__to ]">
+                        <div>
+                            <dt>{t('buyback.sell.contract_to')}</dt>
+                            <dd>{settings.assignee_name}</dd>
+                        </div>
+                        <ClipboardButton id="buyback-assignee" iconed={false} aria-label={t('buyback.sell.copy_name')}>{settings.assignee_name}</ClipboardButton>
+                    </div>
+                    <div>
+                        <dt>{t(locations.length > 2 ? 'buyback.sell.from_any' : locations.length === 2 ? 'buyback.sell.from_either' : 'buyback.sell.from_one')}</dt>
+                        <dd><BuybackStations locations={locations} /></dd>
+                    </div>
+                    <div>
+                        <dt>{t('buyback.sell.receive')}</dt>
+                        <dd>{price} ISK</dd>
+                    </div>
+                </dl>
+            </div>
+        </Fragment>
+        :
+        <Fragment>
+            <div class="[ buyback-card__part ]">
+                <p class="[ buyback-card__label ]">{t('buyback.sell.rates')}</p>
+                <div class="[ buyback-card__rates ]">
+                    <p>
+                        <strong>{rate_percent(settings.rate_rules.demand_jita_buy)}</strong>
+                        <span><span class="[ text-green green-glow ]" aria-hidden="true">▲</span> {t('buyback.info.in_demand')}</span>
+                    </p>
+                    <p>
+                        <strong>{rate_percent(settings.rate_rules.surplus_jita_buy)}</strong>
+                        <span><span class="[ text-muted ]" aria-hidden="true">▼</span> {t('buyback.info.surplus')}</span>
+                    </p>
+                </div>
+            </div>
+            <div class="[ buyback-card__part ]">
+                <p class="[ buyback-card__label ]">{t('buyback.sell.contract_from')}</p>
+                <BuybackStations locations={locations} />
+            </div>
+        </Fragment>
+    }
+</section>
+
+<style lang="scss">
+    .buyback-card {
+        border: 1px solid var(--border-color);
+        background: color-mix(in srgb, var(--neutral-600) var(--tint-subtle), transparent);
+        font-size: var(--step--1);
+    }
+
+    .buyback-card__part {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-s);
+
+        & + & {
+            border-top: 1px solid var(--border-color);
+        }
+
+        p {
+            margin: 0;
+        }
+
+        h2 {
+            font-size: var(--step-1);
+        }
+    }
+
+    .buyback-card .buyback-card__label,
+    .buyback-card__fields dt {
+        font-size: var(--step--1);
+        color: var(--neutral-400);
+    }
+
+    .buyback-card__offer {
+        font-family: var(--heading-font);
+        font-size: clamp(var(--step-2), 2.5rem, var(--step-3));
+        line-height: 1.2;
+        white-space: nowrap;
+        color: var(--highlight);
+
+        small {
+            margin-inline-start: var(--space-3xs);
+            font-family: var(--default-font);
+            font-size: var(--step--1);
+            color: var(--foreground);
+        }
+    }
+
+    .buyback-card__offer--long {
+        font-size: clamp(var(--step-1), 2rem, var(--step-2));
+    }
+
+    .buyback-card__copy :global(.button) {
+        width: 100%;
+    }
+
+    .buyback-card__rates {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-s);
+
+        strong {
+            display: block;
+            font-family: var(--heading-font);
+            font-size: var(--step-3);
+            font-weight: 400;
+            line-height: 1.2;
+            color: var(--highlight);
+        }
+
+        p {
+            font-size: var(--step--1);
+        }
+
+        p > span {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .buyback-card__fields {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        margin: 0;
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+        }
+
+        dt {
+            margin-block-end: var(--space-3xs);
+        }
+    }
+
+    .buyback-card__to {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+    }
+
+    @media (max-width: 890px) {
+        .buyback-card__copy {
+            display: none;
+        }
+    }
+</style>

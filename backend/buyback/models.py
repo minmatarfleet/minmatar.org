@@ -267,6 +267,15 @@ class BuybackAcceptedItem(models.Model):
         default=DemandStatus.SURPLUS,
     )
     demand_quantity = models.BigIntegerField(default=0)
+    demand_products = models.JSONField(
+        default=list,
+        db_default=[],
+        blank=True,
+        help_text=(
+            "The ordered products behind demand_quantity, most ordered "
+            "first: {type_id, name, quantity, is_ship}."
+        ),
+    )
     stockpile_quantity = models.BigIntegerField(default=0)
     metrics_updated_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

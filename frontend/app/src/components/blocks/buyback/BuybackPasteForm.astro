@@ -1,0 +1,95 @@
+---
+/**
+ * The paste box. A paste gets its offer at once; Appraise is there for anyone
+ * who types. The answer replaces the Sell tab (`#buyback-sell`). When there is
+ * none, the box keeps its text and says why under it.
+ *
+ * The page has two: beside the rates on desktop, and in the phone's drawer.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { BUYBACK_PASTE_FORMS, type BuybackPasteFormId } from '@helpers/buyback_sell'
+
+interface Props {
+    id:             BuybackPasteFormId;
+    paste?:         string;
+    /** With an answer below it, the box shrinks and Appraise waits for a change. */
+    is_answered?:   boolean;
+}
+
+const { id, paste = '', is_answered = false } = Astro.props
+const in_drawer = id === BUYBACK_PASTE_FORMS.drawer
+
+import Button from '@components/blocks/Button.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+---
+
+<form
+    id={id}
+    class:list={['[ buyback-paste ]', { 'buyback-paste--answered': is_answered, 'buyback-paste--drawer': in_drawer }]}
+    hx-post={translatePath('/partials/buyback_offer_component/')}
+    hx-target="#buyback-sell"
+    hx-swap="outerHTML"
+    hx-sync="this:replace"
+    x-data={`{ answered: ${is_answered}, changed: false, sending: false }`}
+    {...{
+        'x-on:htmx:before-request': 'sending = true; $refs.error.textContent = \'\'',
+        'x-on:htmx:after-request': `
+            sending = false
+            if (!$event.detail.successful) $refs.error.textContent = ${JSON.stringify(t('buyback.sell.failed'))}
+            else if (!$event.detail.xhr.getResponseHeader('HX-Retarget')) {
+                answered = true
+                ${in_drawer ? 'close_dialog()' : ''}
+            }`,
+    }}
+>
+    <Textarea
+        id={`${id}-text`}
+        name="paste"
+        required
+        aria-label={t('buyback.form.paste')}
+        aria-describedby={`${id}-error`}
+        placeholder={t('buyback.sell.placeholder')}
+        x-on:paste="setTimeout(() => $el.form.requestSubmit())"
+        x-on:input="changed = true"
+        x-on:click="if (answered) { answered = false; $el.select() }"
+    >{paste}</Textarea>
+    <p id={`${id}-error`} class="[ buyback-paste__error ]" role="alert" x-ref="error"></p>
+    <Button variant="primary" type="submit" x-bind:disabled="sending" x-show={is_answered ? 'changed' : undefined} style={is_answered ? 'display: none' : undefined}>{t('buyback.form.submit')}</Button>
+</form>
+
+<style lang="scss">
+    .buyback-paste {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        height: 100%;
+
+        :global(textarea) {
+            flex: 1 1 auto;
+            min-height: 10rem;
+        }
+    }
+
+    .buyback-paste--answered {
+        height: auto;
+
+        :global(textarea) {
+            flex: none;
+            height: 82px;
+            min-height: 82px;
+            padding: var(--space-2xs) var(--space-s);
+            font-size: var(--step--1);
+        }
+    }
+
+    .buyback-paste__error {
+        margin: 0;
+        color: var(--fleet-red);
+
+        &:empty {
+            display: none;
+        }
+    }
+</style>
