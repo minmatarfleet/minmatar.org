@@ -294,8 +294,11 @@ const swap = { 'hx-target': 'closest .admin-request', 'hx-swap': 'outerHTML', 'h
         .admin-request__buttons {
             position: sticky;
             margin-block-start: auto;
-            inset-block-end: var(--bottom-bar-height, 0px);
-            padding-block: var(--space-2xs);
+            inset-block-end: 0;
+            padding-block-start: var(--space-2xs);
+            /* Room for the Deployment Update, so the page never shows under the button. */
+            margin-block-end: calc(-1 * var(--bottom-bar-height, 0px));
+            padding-block-end: calc(var(--space-2xs) + var(--bottom-bar-height, 0px));
             border-block-start: 1px solid var(--border-color);
             background-color: var(--background);
 

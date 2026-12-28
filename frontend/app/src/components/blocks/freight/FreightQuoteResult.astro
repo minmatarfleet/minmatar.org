@@ -568,10 +568,12 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
         .freight-summary__dock {
             position: fixed;
             inset-inline: 0;
-            inset-block-end: var(--bottom-bar-height, 0px);
+            inset-block-end: 0;
             z-index: var(--sticky-z-index);
             gap: var(--space-2xs);
             padding: var(--space-xs) var(--space-s);
+            /* Room for the Deployment Update, so the page never shows under the button. */
+            padding-block-end: calc(var(--space-xs) + var(--bottom-bar-height, 0px));
             background-color: var(--background);
             border-block-start: 1px solid var(--border-color-hover);
         }
