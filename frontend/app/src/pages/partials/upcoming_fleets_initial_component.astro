@@ -8,7 +8,7 @@
  * - When a fleet is live, fades the page cover to that fleet's location, as
  *   the page used to render it. fleet_cover answers 400 (no swap) when that
  *   cover is already showing.
- * - On failure, ErrorRefetch retries this partial with the same host filter.
+ * - On failure, ErrorRefetch retries this partial.
  */
 import { i18n } from '@helpers/i18n'
 const { translatePath } = i18n(Astro.url)
@@ -24,14 +24,12 @@ if (!user)
 import { get_gates, can } from '@helpers/gates'
 import { start_early } from '@helpers/early_fetch'
 import { fetch_fleet_schedule, type FleetSchedule as FleetScheduleData } from '@helpers/fetching/fleet_schedule'
-import { parse_host_filter } from '@helpers/fleet_hosts'
 import { get_location_cover, get_location_video_cover } from '@helpers/covers'
 
-const host_param = Astro.url.searchParams.get('host') ?? ''
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
 // Requested while the gates load, not after them; a denied pilot's schedule is discarded.
-const schedule_promise = start_early(fetch_fleet_schedule(auth_token as string, parse_host_filter(host_param)))
+const schedule_promise = start_early(fetch_fleet_schedule(auth_token as string))
 
 const gates = await get_gates(Astro)
 
@@ -47,7 +45,7 @@ try {
     fetch_fleets_error = error
 }
 
-const PARTIAL_URL = translatePath(`/partials/upcoming_fleets_initial_component/${host_param ? `?host=${encodeURIComponent(host_param)}` : ''}`)
+const PARTIAL_URL = translatePath('/partials/upcoming_fleets_initial_component/')
 
 const live_location = schedule?.live[0]?.location ?? null
 const live_cover_url = live_location && (get_location_cover(live_location) || get_location_video_cover(live_location))

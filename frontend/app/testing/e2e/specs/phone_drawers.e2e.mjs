@@ -6,11 +6,13 @@ import { assert, test } from '../harness.mjs'
 
 const PHONE = { width: 390, height: 844 }
 const open_drawer = (page) => page.locator('.dialog.open')
-/** Every open drawer has finished sliding. */
+/** Every open drawer has finished sliding, and no button in it is still growing or shrinking. */
 const settled = (page) => page.waitForFunction(() => {
     const drawers = [...document.querySelectorAll('.dialog.open')]
     return drawers.length > 0 && drawers.every((drawer) =>
-        drawer.getAnimations().length === 0 && Math.round(drawer.getBoundingClientRect().bottom) === innerHeight)
+        drawer.getAnimations().length === 0
+        && !drawer.getAnimations({ subtree: true }).some((animation) => animation instanceof CSSTransition)
+        && Math.round(drawer.getBoundingClientRect().bottom) === innerHeight)
 }, null, { timeout: 5_000 })
 
 const box_of = async (locator) => {
@@ -42,6 +44,8 @@ test('on a phone a modal fills the width at the bottom, with its title beside th
     assert.ok(close.width >= 44 && close.height >= 44, `the X is ${close.width} x ${close.height}`)
 
     await page.mouse.move(0, 0) // A button under the pointer grows.
+    // The browser takes the hover off in the next frame.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
     await settled(page)
     const save = await box_of(open_drawer(page).getByRole('button', { name: 'Create task' }))
     const cancel = await box_of(open_drawer(page).getByRole('button', { name: 'Cancel' }))

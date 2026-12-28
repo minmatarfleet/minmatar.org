@@ -1,5 +1,5 @@
 // Tribe group fleets on the website: which host a fleet has, who can see it,
-// the fleets hub host filter and the fleet form's host fields. Pure, so the
+// the Fleet Schedule filters and the fleet form's host fields. Pure, so the
 // pages and the tests share one set of rules (docs/tribes/tribe-publishing.md).
 import type { FleetTypes, PublishableGroup, FleetPingPreviewRequest } from '@dtypes/api.minmatar.org'
 import { fleet_types } from '@dtypes/api.minmatar.org'
@@ -32,42 +32,49 @@ export function tribe_group_path(group:{ id:number, tribe_id:number }, hash:stri
     return `/alliance/tribes/${group.tribe_id}/${group.id}/${hash ? `#${hash}` : ''}`
 }
 
-// --- Fleets hub filter -------------------------------------------------------
+// --- Fleet Schedule filters ---------------------------------------------------
 
-export const FLEET_HOST_FILTERS = ['all', 'alliance', 'tribe', 'mine'] as const
-export type FleetHostFilter = typeof FLEET_HOST_FILTERS[number]
+/** One button each on the schedule, in this order. A tribe fleet is its own kind, whatever its type. */
+export const FLEET_KINDS = [...fleet_types, 'tribe', 'mine'] as const
+export type FleetKind = typeof FLEET_KINDS[number]
 
-export function parse_host_filter(value:string | null | undefined):FleetHostFilter {
-    return (FLEET_HOST_FILTERS as readonly string[]).includes(value ?? '') ? value as FleetHostFilter : 'all'
+/** The kinds a fleet counts under; `mine` comes on top of `tribe`, for a fleet of one of the viewer's groups. */
+export function fleet_kinds(fleet:HostedFleet & { type?:FleetTypes }, my_group_ids:number[] = []):FleetKind[] {
+    if (!fleet.host_group) return [fleet.type ?? 'non_strategic']
+    return my_group_ids.includes(fleet.host_group.id) ? ['tribe', 'mine'] : ['tribe']
 }
 
-/**
- * Alliance = no host group, Tribe fleets = any host group, My groups = a host
- * group the viewer belongs to. The API already hid the fleets the viewer can't see.
- */
-export function filter_fleets_by_host<T extends HostedFleet>(
-    fleets:T[],
-    filter:FleetHostFilter,
-    my_group_ids:Iterable<number> = [],
-):T[] {
-    if (filter === 'alliance') return fleets.filter(fleet => !fleet.host_group)
-    if (filter === 'tribe') return fleets.filter(fleet => fleet.host_group)
-    if (filter === 'mine') {
-        const mine = new Set(my_group_ids)
-        return fleets.filter(fleet => fleet.host_group && mine.has(fleet.host_group.id))
+export interface ScheduleFilters {
+    /** The kinds of each fleet, in the order given. */
+    kinds:      FleetKind[][];
+    /** The kinds that get a button; empty when a button would change nothing. */
+    buttons:    FleetKind[];
+    /** The kinds an old `?host=` link opens with. */
+    old_links:  Record<string, FleetKind[]>;
+    /** What a picked `mine` means: the same as `tribe` while every tribe fleet is one of the viewer's groups'. */
+    mine:       FleetKind;
+}
+
+export function schedule_filters(
+    fleets:(HostedFleet & { type?:FleetTypes })[],
+    my_group_ids:number[] = [],
+):ScheduleFilters {
+    const kinds = fleets.map(fleet => fleet_kinds(fleet, my_group_ids))
+    const count = (kind:FleetKind) => kinds.filter(of_fleet => of_fleet.includes(kind)).length
+    const all_mine = count('mine') === count('tribe')
+    const present = FLEET_KINDS.filter(kind => count(kind) > 0 && !(kind === 'mine' && all_mine))
+    const mine = all_mine ? 'tribe' : 'mine'
+    return {
+        kinds,
+        buttons: present.length > 1 ? present : [],
+        old_links: {
+            // Alliance fleets are every kind but these two; with no tribe fleet that is All.
+            alliance: count('tribe') > 0 ? present.filter(kind => kind !== 'tribe' && kind !== 'mine') : [],
+            tribe: ['tribe'],
+            mine: count('mine') > 0 ? [mine] : [],
+        },
+        mine,
     }
-    return fleets
-}
-
-export interface FleetHostCounts {
-    all:        number;
-    alliance:   number;
-    tribe:      number;
-}
-
-export function count_fleets_by_host<T extends HostedFleet>(fleets:T[]):FleetHostCounts {
-    const tribe = fleets.filter(fleet => fleet.host_group).length
-    return { all: fleets.length, alliance: fleets.length - tribe, tribe }
 }
 
 /** Each host group once, in the order the fleets list them. */

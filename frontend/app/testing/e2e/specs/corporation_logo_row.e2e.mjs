@@ -1,5 +1,6 @@
-// The logo row of Our corporations (#3760): it jumps between the slides, and on
-// a corporation's page it links to the others. MegaCorp (23456) and the
+// The logo row of Our corporations (#3760): it jumps between the slides, and in
+// the bottom bar of a corporation's page it links to the others, for a pilot
+// who came from Our corporations. MegaCorp (23456) and the
 // associates are always in the seeded data.
 
 import { assert, test } from '../harness.mjs'
@@ -8,6 +9,7 @@ const LIST = '/alliance/corporations/'
 const PAGE = '/alliance/corporations/megacorp/'
 
 const row = (page) => page.getByRole('navigation', { name: 'Jump to a corporation' })
+const switcher = (page) => page.locator('#page-bar').getByRole('navigation', { name: 'Jump to a corporation' })
 const heading = (page, name) => page.locator('.swiper-slide-active[data-hash]').getByRole('heading', { name })
 
 async function no_sideways_scroll(page) {
@@ -38,7 +40,8 @@ for (const width of ['desktop', 'phone'])
 
         // On phones Learn more is under the row and follows the slide.
         await page.getByRole('link', { name: 'Learn more' }).filter({ visible: true }).click()
-        await page.waitForURL(`**${PAGE}`)
+        await page.waitForURL(`**${PAGE}?browse=corporations`)
+        await switcher(page).waitFor()
     })
 
 // #4064: a slide's words and buttons stop above the logos, and the Deployment
@@ -123,11 +126,54 @@ test('the arrows wrap around, and a shared link opens its slide', async ({ visit
 })
 
 for (const width of ['desktop', 'phone'])
-    test(`a corporation's page has the row, with itself marked (${width})`, async ({ visit }) => {
-        const { page } = await visit('member', PAGE, { width, expect_status: 200 })
-        const current = row(page).locator('[aria-current="page"]')
-        assert.equal(await current.count(), 1)
+    test(`the switcher is in the bottom bar and stays while browsing (${width})`, async ({ visit }) => {
+        const { page } = await visit('member', `${PAGE}?browse=corporations`, { width, expect_status: 200 })
+        const current = switcher(page).locator('[aria-current="page"]')
         assert.match(await current.getAttribute('href'), /megacorp/)
         assert.ok(await current.isVisible())
+        assert.equal(await row(page).count(), 1)
         await no_sideways_scroll(page)
+
+        // Down the page it is still there, on the screen's edge with nothing between.
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+        const gap = await page.locator('#page-bar').evaluate((bar) => window.innerHeight - bar.getBoundingClientRect().bottom)
+        assert.equal(Math.round(gap), 0)
+        assert.ok(await current.isVisible())
+
+        await switcher(page).getByRole('link', { name: 'Cinder Vanguard', exact: true }).click()
+        await page.waitForURL('**/cinder-vanguard/?browse=corporations')
+        assert.match(await switcher(page).locator('[aria-current="page"]').getAttribute('href'), /cinder-vanguard/)
+    })
+
+test('My corporation and a plain link have no switcher', async ({ visit }) => {
+    const { page } = await visit('admin', `${PAGE}?browse=corporations`, { expect_status: 200 })
+    await switcher(page).waitFor()
+    await page.locator(`a[href="${PAGE}"]`).filter({ visible: true }).first().click()
+    await page.waitForURL(`**${PAGE}`)
+    await page.getByRole('heading', { level: 1, name: 'MegaCorp' }).waitFor()
+    assert.equal(await row(page).count(), 0)
+})
+
+test('sharing the page while browsing leaves the switcher out of the link', async ({ visit }) => {
+    const { page } = await visit('member', `${PAGE}?browse=corporations`, { expect_status: 200 })
+    await page.evaluate(() => {
+        navigator.clipboard.writeText = async (text) => { window.copied = text }
+    })
+    await page.getByRole('button', { name: 'Share this page' }).click()
+    await page.waitForFunction(() => window.copied)
+    assert.doesNotMatch(await page.evaluate(() => window.copied), /browse/)
+})
+
+for (const width of ['desktop', 'phone'])
+    test(`ticked members take the bar over from the switcher (${width})`, async ({ visit }) => {
+        const { page } = await visit('admin', `${PAGE}?browse=corporations#members`, { width, expect_status: 200 })
+        await switcher(page).waitFor()
+        const tick = page.locator('#corporation-panel-members .member .member-check').first()
+        await tick.check()
+        const bar = page.getByRole('region', { name: 'Page actions' })
+        await bar.getByText('1 selected').waitFor()
+        assert.equal(await switcher(page).isVisible(), false)
+        await tick.uncheck()
+        await switcher(page).waitFor()
+        assert.equal(await bar.getByText('1 selected').isVisible(), false)
     })

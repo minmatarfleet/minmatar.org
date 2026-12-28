@@ -6,7 +6,7 @@ import type { CorporationInfo, MyCorporationApplication } from '@dtypes/api.minm
 import { get_request_user } from '@helpers/request_user'
 import { get_corporation_id_by_slug, get_corporation_info, get_corporation_member_access } from '@helpers/api.minmatar.org/corporations'
 import { get_corporation_requirements, get_my_corporation_application } from '@helpers/api.minmatar.org/applications'
-import { CORPORATION_MEMBERS_SLOT_ID, corporation_apply_path, corporation_members_partial_url, corporation_path, member_view_focus } from '@helpers/corporations/detail'
+import { CORPORATION_MEMBERS_SLOT_ID, browsing_corporations_path, corporation_apply_path, corporation_members_partial_url, corporation_path, is_browsing_corporations, member_view_focus } from '@helpers/corporations/detail'
 import { link_code, with_link_code } from '@helpers/corporations/quiz'
 import { get_corporation_logo } from '@helpers/eve_image'
 import { safe_href } from '@helpers/safe_html'
@@ -65,8 +65,11 @@ const biography = corporation.biography && corporation.biography !== corporation
 const has_heatmap = (corporation.about?.heatmap ?? []).some((row) => row.some((kills) => kills > 0))
 // These only need the corporation id at most, so they start together rather
 // than one after another. Each keeps the failure handling it had.
-// Without the list the page renders without its logo row.
-const showcase_promise = get_corporations_list('alliance').then(showcase_corporations, () => [])
+// The switcher is for pilots who came from Our corporations, not for My
+// corporation or a link. Without the list the page renders without it.
+const showcase_promise = is_browsing_corporations(Astro.url.searchParams)
+    ? get_corporations_list('alliance').then(showcase_corporations, () => [])
+    : Promise.resolve([])
 const user_corporation_id_promise = user ? get_user_corporation_id(user.user_id) : Promise.resolve(null)
 // Without an answer the page renders without the application panel.
 const application_promise: Promise<MyCorporationApplication | null> = auth_token && user
@@ -93,7 +96,7 @@ const trial_days = application_state === 'open'
     : null
 
 const showcase = await showcase_promise
-const logo_items = corporation_logo_items(showcase, translatePath)
+const logo_items = corporation_logo_items(showcase, (path) => browsing_corporations_path(translatePath(path)))
 const selected_logo = showcase.findIndex((item) => item.corporation_id === corporation.corporation_id)
 
 type CorporationTab = 'about' | 'activity' | 'members' | 'departures' | 'graduation' | 'people' | 'settings'
@@ -205,7 +208,6 @@ const breadcrumbs = [
 >
 <PageLayout
     layout="item"
-    class:list={['corporation-page', { 'has-logo-row': logo_items.length > 0 }]}
     title={corporation.corporation_name}
     breadcrumbs={breadcrumbs}
 >
@@ -349,12 +351,8 @@ const breadcrumbs = [
             </SectionTabs>
         }
     </Flexblock>
-    {logo_items.length > 0 &&
-        <div class="[ corporation-dock ]">
-            <CorporationLogoRow items={logo_items} selected={selected_logo} />
-        </div>
-    }
 </PageLayout>
+{logo_items.length > 0 && <CorporationLogoRow slot="bar_switcher" items={logo_items} selected={selected_logo} />}
 </Viewport>
 
 <style lang="scss">
@@ -376,32 +374,5 @@ const breadcrumbs = [
     // A kept draft has its own button: no other way to apply beside it.
     :global(body:has(.application-draft[data-kept='true']) [data-apply-link]) {
         display: none;
-    }
-
-    // The last section clears the logo row fixed over it.
-    :global(.has-logo-row) {
-        padding-block-end: calc(var(--space-3xl) + var(--space-l));
-    }
-
-    .corporation-dock {
-        position: fixed;
-        inset-inline: var(--neocom-width) 0;
-        inset-block-end: var(--bottom-bar-height, 0px);
-        z-index: var(--sticky-z-index);
-        padding-inline: var(--space-m);
-        background: var(--background);
-        border-block-start: 1px solid var(--border-color-hover);
-    }
-
-    // Ticked members have the foot of the screen to themselves (the page's bottom bar).
-    :global(body:has([data-members-picked])) .corporation-dock {
-        display: none;
-    }
-
-    @media (max-width: 890px) {
-        .corporation-dock {
-            inset-inline-start: 0;
-            padding-inline: 0;
-        }
     }
 </style>

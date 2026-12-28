@@ -2,7 +2,7 @@
 // (happy-dom drops the Cookie header from Request, and the partials read auth_token from it.)
 //
 // Edge cases for the fetch-before-gates partials (#3529): failing or slow
-// gates, schedule host filters, odd campaign slugs, data that never answers.
+// gates, old schedule host links, odd campaign slugs, data that never answers.
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
@@ -171,8 +171,7 @@ test.each(SCHEDULE_PARTIALS.flatMap(([name, component, url]) =>
     const { response, html } = await render(component, `${url}?host=${host}`)
 
     expect(response.status).toBe(200)
-    // 'mine' and 'tribe' narrow the list; the fixture fleet is neither the pilot's nor a tribe's.
-    if (!['mine', 'tribe'].includes(host)) expect(html).toContain('fleet-spotlight')
+    expect(html).toContain('fleet-spotlight')
     expect(count(GATES_PATH)).toBe(1)
     expect(count(FLEETS_PATH)).toBe(1)
 })

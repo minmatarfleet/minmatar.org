@@ -8,13 +8,7 @@ import { unique_values } from '@helpers/array'
 import { fleet_phase } from '@helpers/fleet_phase'
 import { get_tribe_group } from '@helpers/api.minmatar.org/tribes'
 import { get_locations } from '@helpers/api.minmatar.org/locations'
-import {
-    count_fleets_by_host,
-    filter_fleets_by_host,
-    fleet_host_groups,
-    type FleetHostCounts,
-    type FleetHostFilter,
-} from '@helpers/fleet_hosts'
+import { fleet_host_groups } from '@helpers/fleet_hosts'
 
 export interface FleetScheduleDoctrine {
     name:       string;
@@ -33,11 +27,9 @@ export interface FleetSchedule {
     /** How many of the viewer's characters are signed up for the next fleet. */
     next_signups:   number;
     fc_metrics:     FleetCommanderMetrics[];
-    /** The host filter applied to `fleets` (All · Alliance · Tribe fleets · My groups). */
-    host_filter:    FleetHostFilter;
-    /** Counted before the host filter; `tribe` is 0 when the viewer sees no group fleets. */
-    host_counts:    FleetHostCounts;
-    /** Each form-up location (full name) and its short label; empty unless the fleets form up in more than one place. */
+    /** The groups hosting a fleet in `rest` that the viewer is an active member of. */
+    my_group_ids:   number[];
+    /** Each form-up location in `rest` (full name) and its short label; empty unless there is more than one. */
     locations:      FleetScheduleLocation[];
 }
 
@@ -62,36 +54,31 @@ async function settled_in_order<A, B>(first:Promise<A>, second:Promise<B>):Promi
     return [a.value, b.value]
 }
 
-export async function fetch_fleet_schedule(auth_token:string, host_filter:FleetHostFilter = 'all'):Promise<FleetSchedule> {
+export async function fetch_fleet_schedule(auth_token:string):Promise<FleetSchedule> {
     // The FC metrics are requested together with the fleets (fetch_fleets_auth
     // starts the fleets and their metrics at the same time).
     const fc_metrics_promise = get_fleet_commander_metrics(auth_token)
     fc_metrics_promise.catch(() => null)
-    const [fc_metrics, all_fleets] = await settled_in_order(
+    const [fc_metrics, fleets] = await settled_in_order(
         fc_metrics_promise,
         fetch_fleets_auth(auth_token, true, false, fc_metrics_promise),
     )
-    all_fleets.sort((a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())
-
-    const host_counts = count_fleets_by_host(all_fleets)
-    const my_group_ids = host_filter === 'mine' ? await fetch_my_group_ids(auth_token, all_fleets) : []
-    const fleets = filter_fleets_by_host(all_fleets, host_filter, my_group_ids)
+    fleets.sort((a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())
 
     const live = fleets.filter(is_live)
     const next = fleets.find(fleet => !is_live(fleet) && fleet.status !== 'cancelled') ?? null
     const featured = new Set([ ...live.map(fleet => fleet.id), next?.id ])
     const rest = fleets.filter(fleet => !featured.has(fleet.id))
 
-    // The doctrine names and the next fleet's signups don't depend on each
-    // other; each still handles its own failures as before.
-    const [doctrines, next_signups] = await Promise.all([
+    // None of these depends on another, and each handles its own failures.
+    const [doctrines, next_signups, my_group_ids, locations] = await Promise.all([
         fetch_doctrine_names(fleets),
         next ? fetch_next_signups(auth_token, next.id) : Promise.resolve(0),
+        fetch_my_group_ids(auth_token, rest),
+        fetch_schedule_locations(rest, auth_token),
     ])
 
-    const locations = await fetch_schedule_locations(fleets, auth_token)
-
-    return { fleets, live, next, rest, doctrines, next_signups, fc_metrics, host_filter, host_counts, locations }
+    return { fleets, live, next, rest, doctrines, next_signups, fc_metrics, my_group_ids, locations }
 }
 
 /**

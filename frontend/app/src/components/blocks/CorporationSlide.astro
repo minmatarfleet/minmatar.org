@@ -22,13 +22,13 @@ const {
 
 // The heading links to this slide within the slider (Swiper hash navigation);
 // "Learn more" is the way into the corporation's own page, where pilots apply.
-const corporation_url = translatePath(corporation_path(corporation.corporation_id, corporation.corporation_name))
+const corporation_url = browsing_corporations_path(translatePath(corporation_path(corporation.corporation_id, corporation.corporation_name)))
 
 import CorporationSlideLayout from '@components/blocks/CorporationSlideLayout.astro';
 import StylessButton from '@components/blocks/StylessButton.astro';
 
 import { get_corporation_logo } from '@helpers/eve_image';
-import { corporation_path } from '@helpers/corporations/detail';
+import { browsing_corporations_path, corporation_path } from '@helpers/corporations/detail';
 import { query_string, slugify } from '@helpers/string';
 ---
 
