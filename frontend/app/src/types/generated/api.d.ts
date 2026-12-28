@@ -9764,6 +9764,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/products/moved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ISK and units each industry product moves a month, by way (cached; ready=false while computing) */
+        get: operations["industry_endpoints_products_get_products_moved_get_products_moved"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/products/{product_id}": {
         parameters: {
             query?: never;
@@ -9771,7 +9788,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Full industry product detail with strategy, volume, relations, character/corp producers */
+        /** Industry product detail: what it is made from, relations, and for members who produces it */
         get: operations["industry_endpoints_products_get_product_get_product"];
         put?: never;
         post?: never;
@@ -9794,23 +9811,6 @@ export interface paths {
          *     max_depth query params so the client can request a truncated tree.
          */
         get: operations["industry_endpoints_products_get_product_breakdown_get_product_breakdown"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/industry/products/{product_id}/build": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Materials for one run of an industry product at Jita sell prices */
-        get: operations["industry_endpoints_products_get_product_build_get_product_build"];
         put?: never;
         post?: never;
         delete?: never;
@@ -34747,6 +34747,13 @@ export interface components {
             corporation_producers?: components["schemas"]["CorporationProducerRef"][];
             /** Id */
             id: number;
+            /** Kind */
+            kind: string;
+            /**
+             * Made From
+             * @default []
+             */
+            made_from?: components["schemas"]["ProductMaterial"][];
             /** Name */
             name: string;
             /** Strategy */
@@ -34761,8 +34768,15 @@ export interface components {
              * @default []
              */
             supplies?: components["schemas"]["IndustryProductRef"][];
+            /** Tab */
+            tab: string;
             /** Type Id */
             type_id: number;
+            /**
+             * Units Per Run
+             * @default 1
+             */
+            units_per_run?: number;
             /** Volume */
             volume?: number | null;
         };
@@ -34777,6 +34791,8 @@ export interface components {
             blueprint_or_reaction_type_id?: number | null;
             /** Id */
             id: number;
+            /** Kind */
+            kind: string;
             /** Name */
             name: string;
             /** Strategy */
@@ -34791,6 +34807,8 @@ export interface components {
              * @default []
              */
             supplies?: components["schemas"]["IndustryProductRef"][];
+            /** Tab */
+            tab: string;
             /** Type Id */
             type_id: number;
             /** Volume */
@@ -43125,221 +43143,33 @@ export interface components {
             character_name: string;
         };
         /**
-         * ProductBuild
-         * @description One run of the product's blueprint or reaction at average prices.
-         *
-         *     Base SDE quantities and time: no ME/TE, facility bonuses or job cost.
-         *     The planner covers those.
-         */
-        ProductBuild: {
-            /** Activity */
-            activity: string;
-            /** Blueprint Type Id */
-            blueprint_type_id: number;
-            invention?: components["schemas"]["ProductBuildInvention"] | null;
-            /** Invention Cost */
-            invention_cost?: number | null;
-            /** Margin */
-            margin?: number | null;
-            /** Material Cost */
-            material_cost?: number | null;
-            /**
-             * Materials
-             * @default []
-             */
-            materials?: components["schemas"]["ProductBuildMaterial"][];
-            /**
-             * Prices Complete
-             * @default false
-             */
-            prices_complete?: boolean;
-            /** Product Id */
-            product_id: number;
-            /**
-             * Products Per Run
-             * @default 1
-             */
-            products_per_run?: number;
-            /** Sell Price */
-            sell_price?: number | null;
-            /**
-             * Time Seconds
-             * @default 0
-             */
-            time_seconds?: number;
-            /** Type Id */
-            type_id: number;
-        };
-        /**
-         * ProductBuildInvention
-         * @description How the blueprint copy is invented (T2/T3 products only).
-         */
-        ProductBuildInvention: {
-            /** Chance */
-            chance?: number | null;
-            /** Copy Me */
-            copy_me?: number | null;
-            /** Copy Te */
-            copy_te?: number | null;
-            /** Cost Per Unit */
-            cost_per_unit?: number | null;
-            /** Decryptor Name */
-            decryptor_name?: string | null;
-            /** Kind */
-            kind: string;
-            /** Runs Per Copy */
-            runs_per_copy?: number | null;
-            /** Source Name */
-            source_name?: string | null;
-            /**
-             * Sources
-             * @default []
-             */
-            sources?: components["schemas"]["ProductBuildInventionSource"][];
-        };
-        /** ProductBuildInventionSource */
-        ProductBuildInventionSource: {
-            /** Base Chance */
-            base_chance: number;
-            /**
-             * Datacores
-             * @default []
-             */
-            datacores?: components["schemas"]["ProductBuildMaterial"][];
-            /** Kind */
-            kind: string;
-            /** Name */
-            name: string;
-            /** Runs */
-            runs: number;
-            /** Type Id */
-            type_id: number;
-        };
-        /** ProductBuildMaterial */
-        ProductBuildMaterial: {
-            /** Industry Product Id */
-            industry_product_id?: number | null;
-            /** Line Cost */
-            line_cost?: number | null;
-            /** Name */
-            name: string;
-            /** Quantity */
-            quantity: number;
-            /** Strategy */
-            strategy?: string | null;
-            /** Type Id */
-            type_id: number;
-            /** Unit Price */
-            unit_price?: number | null;
-        };
-        /**
          * ProductBuilder
-         * @description A pilot (collapsed to their main) who finished builds in the window.
+         * @description A pilot (collapsed to their main) who built it in the window.
          */
         ProductBuilder: {
             /** Character Id */
             character_id: number;
             /** Character Name */
             character_name: string;
-            /** Jobs */
-            jobs: number;
-            /** Last Built At */
-            last_built_at?: string | null;
             /** Units */
             units: number;
         };
-        /** ProductBuilderCorporation */
-        ProductBuilderCorporation: {
-            /** Corporation Id */
-            corporation_id: number;
-            /** Corporation Name */
-            corporation_name: string;
-            /** Units */
-            units: number;
-        };
-        /** ProductBuilt */
-        ProductBuilt: {
+        /** ProductForSale */
+        ProductForSale: {
+            /** Contracts */
+            contracts?: number | null;
+            /** Lowest Price */
+            lowest_price?: number | null;
             /**
-             * Builders 90D
+             * Market Units
              * @default 0
              */
-            builders_90d?: number;
-            /**
-             * Jobs 90D
-             * @default 0
-             */
-            jobs_90d?: number;
-            /** Last Built At */
-            last_built_at?: string | null;
-            /**
-             * Running Jobs
-             * @default 0
-             */
-            running_jobs?: number;
-            /**
-             * Running Units
-             * @default 0
-             */
-            running_units?: number;
-            /**
-             * Units 30D
-             * @default 0
-             */
-            units_30d?: number;
-            /**
-             * Units 90D
-             * @default 0
-             */
-            units_90d?: number;
-        };
-        /**
-         * ProductFight
-         * @description Losses in one system close together in time (see FIGHT_GAP).
-         */
-        ProductFight: {
-            /**
-             * Ended At
-             * Format: date-time
-             */
-            ended_at: string;
-            /** Killmail Id */
-            killmail_id: number;
-            /** Solar System Id */
-            solar_system_id: number;
-            /**
-             * Solar System Name
-             * @default
-             */
-            solar_system_name?: string;
-            /**
-             * Started At
-             * Format: date-time
-             */
-            started_at: string;
-            /** Units */
-            units: number;
-        };
-        /** ProductHangars */
-        ProductHangars: {
-            /**
-             * Locations
-             * @default []
-             */
-            locations?: components["schemas"]["ProductLocationCount"][];
-            /**
-             * Pilots
-             * @default 0
-             */
-            pilots?: number;
-            /**
-             * Units
-             * @default 0
-             */
-            units?: number;
+            market_units?: number;
         };
         /**
          * ProductInsights
-         * @description Cached supply chain insights. ``ready`` is false while they compute.
+         * @description What a product moves and who builds it, cached except ``needed``.
+         *     ``ready`` is false while they compute.
          */
         ProductInsights: {
             /**
@@ -43349,285 +43179,175 @@ export interface components {
             builders?: components["schemas"]["ProductBuilder"][];
             /**
              * @default {
-             *       "builders_90d": 0,
-             *       "jobs_90d": 0,
-             *       "last_built_at": null,
-             *       "running_jobs": 0,
-             *       "running_units": 0,
-             *       "units_30d": 0,
-             *       "units_90d": 0
+             *       "contracts": null,
+             *       "lowest_price": null,
+             *       "market_units": 0
              *     }
              */
-            built?: components["schemas"]["ProductBuilt"];
-            /**
-             * Corporations
-             * @default []
-             */
-            corporations?: components["schemas"]["ProductBuilderCorporation"][];
+            for_sale?: components["schemas"]["ProductForSale"];
             /** Generated At */
             generated_at?: string | null;
-            hangars?: components["schemas"]["ProductHangars"] | null;
             /**
-             * Is Ship
-             * @default false
+             * Kind
+             * @default
              */
-            is_ship?: boolean;
-            losses?: components["schemas"]["ProductLosses"] | null;
+            kind?: string;
+            /**
+             * Mined From
+             * @default []
+             */
+            mined_from?: components["schemas"]["ProductSource"][];
             /**
              * @default {
-             *       "open_assigned_units": 0,
-             *       "open_delivered_units": 0,
-             *       "open_orders": 0,
-             *       "open_units": 0,
-             *       "ordered_units_90d": 0,
-             *       "recent": []
+             *       "isk": 0,
+             *       "units": 0,
+             *       "ways": []
              *     }
              */
-            orders?: components["schemas"]["ProductOrders"];
+            moved?: components["schemas"]["ProductMoved"];
+            /**
+             * Needed
+             * @default []
+             */
+            needed?: components["schemas"]["ProductNeed"][];
             /** Ready */
             ready: boolean;
             /**
-             * Recent Days
-             * @default 30
+             * Tab
+             * @default
              */
-            recent_days?: number;
+            tab?: string;
             /**
-             * Running
+             * Used In
              * @default []
              */
-            running?: components["schemas"]["ProductRunningJob"][];
-            /**
-             * @default {
-             *       "contract_units_30d": 0,
-             *       "contract_units_90d": 0,
-             *       "listed_units": 0,
-             *       "locations": [],
-             *       "lowest_listed_price": null,
-             *       "market_units_30d": 0,
-             *       "market_units_90d": 0,
-             *       "outstanding_contracts": 0
-             *     }
-             */
-            sales?: components["schemas"]["ProductSales"];
-            /** Unit Price */
-            unit_price?: number | null;
+            used_in?: components["schemas"]["ProductUse"][];
             /**
              * Weekly
              * @default []
              */
             weekly?: components["schemas"]["ProductWeek"][];
-            /**
-             * Window Days
-             * @default 90
-             */
-            window_days?: number;
         };
-        /** ProductLocationCount */
-        ProductLocationCount: {
-            /** Location Name */
-            location_name: string;
-            /** Units */
-            units: number;
-        };
-        /** ProductLoss */
-        ProductLoss: {
-            /** Character Id */
-            character_id?: number | null;
-            /**
-             * Character Name
-             * @default
-             */
-            character_name?: string;
-            /** Killmail Id */
-            killmail_id: number;
-            /**
-             * Killmail Time
-             * Format: date-time
-             */
-            killmail_time: string;
-            /** Solar System Id */
-            solar_system_id?: number | null;
-        };
-        /** ProductLosses */
-        ProductLosses: {
-            /**
-             * Fights
-             * @default []
-             */
-            fights?: components["schemas"]["ProductFight"][];
-            /**
-             * Recent
-             * @default []
-             */
-            recent?: components["schemas"]["ProductLoss"][];
-            /**
-             * Small Fight Systems
-             * @default 0
-             */
-            small_fight_systems?: number;
-            /**
-             * Small Fight Units
-             * @default 0
-             */
-            small_fight_units?: number;
-            /**
-             * Units 30D
-             * @default 0
-             */
-            units_30d?: number;
-            /**
-             * Units 90D
-             * @default 0
-             */
-            units_90d?: number;
-        };
-        /** ProductOrderLine */
-        ProductOrderLine: {
-            /**
-             * Assigned
-             * @default 0
-             */
-            assigned?: number;
-            /** Character Id */
-            character_id?: number | null;
-            /**
-             * Character Name
-             * @default
-             */
-            character_name?: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Delivered
-             * @default 0
-             */
-            delivered?: number;
-            /** Fulfilled At */
-            fulfilled_at?: string | null;
-            /** Needed By */
-            needed_by?: string | null;
-            /** Order Id */
-            order_id: number;
-            /** Public Short Code */
-            public_short_code?: string | null;
+        /**
+         * ProductMaterial
+         * @description One input of a product's blueprint or reaction, for one run.
+         */
+        ProductMaterial: {
+            /** Name */
+            name: string;
+            /** Product Id */
+            product_id?: number | null;
             /** Quantity */
             quantity: number;
+            /** Type Id */
+            type_id: number;
         };
-        /** ProductOrders */
-        ProductOrders: {
+        /** ProductMoved */
+        ProductMoved: {
             /**
-             * Open Assigned Units
+             * Isk
              * @default 0
              */
-            open_assigned_units?: number;
+            isk?: number;
             /**
-             * Open Delivered Units
+             * Units
              * @default 0
              */
-            open_delivered_units?: number;
+            units?: number;
             /**
-             * Open Orders
-             * @default 0
-             */
-            open_orders?: number;
-            /**
-             * Open Units
-             * @default 0
-             */
-            open_units?: number;
-            /**
-             * Ordered Units 90D
-             * @default 0
-             */
-            ordered_units_90d?: number;
-            /**
-             * Recent
+             * Ways
              * @default []
              */
-            recent?: components["schemas"]["ProductOrderLine"][];
+            ways?: components["schemas"]["ProductWay"][];
         };
-        /** ProductRunningJob */
-        ProductRunningJob: {
-            /** Character Id */
-            character_id: number;
+        /**
+         * ProductMovedItem
+         * @description One row of the Supply Chain list.
+         */
+        ProductMovedItem: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            moved: components["schemas"]["ProductMoved"];
+            /** Name */
+            name: string;
+            /** Tab */
+            tab: string;
+            /** Type Id */
+            type_id: number;
+        };
+        /**
+         * ProductNeed
+         * @description An open order line that still needs a builder.
+         */
+        ProductNeed: {
             /**
-             * Character Name
+             * Needed By
+             * Format: date
+             */
+            needed_by: string;
+            /** Order Id */
+            order_id: number;
+            /**
+             * System Name
              * @default
              */
-            character_name?: string;
-            /**
-             * Corporation Name
-             * @default
-             */
-            corporation_name?: string;
-            /**
-             * Ends At
-             * Format: date-time
-             */
-            ends_at: string;
+            system_name?: string;
             /** Units */
             units: number;
         };
-        /** ProductSales */
-        ProductSales: {
+        /**
+         * ProductSource
+         * @description An ore or ice this material refines from, unrefined and uncompressed.
+         */
+        ProductSource: {
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
+            /** Units */
+            units: number;
+        };
+        /**
+         * ProductUse
+         * @description Something our builds made with this product.
+         */
+        ProductUse: {
+            /** Name */
+            name: string;
+            /** Product Id */
+            product_id?: number | null;
+            /** Type Id */
+            type_id: number;
+            /** Units */
+            units: number;
+        };
+        /**
+         * ProductWay
+         * @description One way a product moves: a month's average over the last 90 days.
+         */
+        ProductWay: {
             /**
-             * Contract Units 30D
+             * Isk
              * @default 0
              */
-            contract_units_30d?: number;
+            isk?: number;
             /**
-             * Contract Units 90D
+             * Units
              * @default 0
              */
-            contract_units_90d?: number;
-            /**
-             * Listed Units
-             * @default 0
-             */
-            listed_units?: number;
-            /**
-             * Locations
-             * @default []
-             */
-            locations?: components["schemas"]["ProductLocationCount"][];
-            /** Lowest Listed Price */
-            lowest_listed_price?: number | null;
-            /**
-             * Market Units 30D
-             * @default 0
-             */
-            market_units_30d?: number;
-            /**
-             * Market Units 90D
-             * @default 0
-             */
-            market_units_90d?: number;
-            /**
-             * Outstanding Contracts
-             * @default 0
-             */
-            outstanding_contracts?: number;
+            units?: number;
+            /** Way */
+            way: string;
         };
         /** ProductWeek */
         ProductWeek: {
             /**
-             * Built
-             * @default 0
+             * Isk
+             * @default []
              */
-            built?: number;
-            /**
-             * Lost
-             * @default 0
-             */
-            lost?: number;
-            /**
-             * Sold
-             * @default 0
-             */
-            sold?: number;
+            isk?: number[];
             /**
              * Week Start
              * Format: date-time
@@ -43669,6 +43389,19 @@ export interface components {
             total_factories: number;
             /** Type Id */
             type_id: number;
+        };
+        /**
+         * ProductsMoved
+         * @description What every product moves. ``ready`` is false while it computes.
+         */
+        ProductsMoved: {
+            /**
+             * Products
+             * @default []
+             */
+            products?: components["schemas"]["ProductMovedItem"][];
+            /** Ready */
+            ready: boolean;
         };
         /**
          * ProfitSummaryOrderResponse
@@ -77419,6 +77152,35 @@ export interface operations {
             };
         };
     };
+    industry_endpoints_products_get_products_moved_get_products_moved: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductsMoved"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     industry_endpoints_products_get_product_get_product: {
         parameters: {
             query?: never;
@@ -77480,37 +77242,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    industry_endpoints_products_get_product_build_get_product_build: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                product_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductBuild"];
                 };
             };
             /** @description Not Found */

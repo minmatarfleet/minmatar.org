@@ -1315,77 +1315,13 @@ export interface Producer {
     total_value_isk?:   number;
 }
 
-export interface ProductBase {
-    id:         number;
-    type_id:    number;
-    name:       string;
-}
-
+/** A product in the public list: names and links, no figures. */
+export type ProductListItem = ApiResponse<'IndustryProductListItem'>
 export type Product = ApiResponse<'IndustryProductDetail'>
-
-export interface ProductBuilder {
-    character_id:       number;
-    character_name:     string;
-    units:              number;
-    jobs:               number;
-    last_built_at:      string | null;
-}
-
-export interface ProductBuilderCorporation {
-    corporation_id:     number;
-    corporation_name:   string;
-    units:              number;
-}
-
-export interface ProductOrderLine {
-    order_id:           number;
-    public_short_code:  string | null;
-    character_id:       number | null;
-    character_name:     string;
-    created_at:         string;
-    needed_by:          string | null;
-    fulfilled_at:       string | null;
-    quantity:           number;
-    assigned:           number;
-    delivered:          number;
-}
-
-export interface ProductLocationCount {
-    location_name:      string;
-    units:              number;
-}
-
-export interface ProductLoss {
-    killmail_id:        number;
-    killmail_time:      string;
-    character_id:       number | null;
-    character_name:     string;
-    solar_system_id:    number | null;
-}
-
-export interface ProductFight {
-    solar_system_id:    number;
-    solar_system_name:  string;
-    started_at:         string;
-    ended_at:           string;
-    units:              number;
-    killmail_id:        number;
-}
-
-export interface ProductRunningJob {
-    character_id:       number;
-    character_name:     string;
-    corporation_name:   string;
-    units:              number;
-    ends_at:            string;
-}
-
-export type ProductBuildMaterial = ApiResponse<'ProductBuildMaterial'>
-export type ProductBuildInventionSource = ApiResponse<'ProductBuildInventionSource'>
-/** How a T2/T3 product's blueprint copy is invented (Build tab). */
-export type ProductBuildInvention = ApiResponse<'ProductBuildInvention'>
-/** One run at average prices: base SDE quantities and time, no ME/TE. */
-export type ProductBuild = ApiResponse<'ProductBuild'>
+/** How much ISK every product moves; `ready` is false while the server works it out. */
+export type ProductsMoved = ApiResponse<'ProductsMoved'>
+export type ProductMovedItem = ApiResponse<'ProductMovedItem'>
+export type ProductInsights = ApiResponse<'ProductInsights'>
 
 /** Invention sources and decryptors for a T2/T3 product (planner). */
 export type PlannerInventionInfo = ApiResponse<'PlannerInventionInfoSchema'>
@@ -1425,68 +1361,6 @@ export type ReactionRefinery = ApiResponse<'ReactionRefineryResponse'>
 export type ReactionPlan = ApiResponse<'ReactionPlanResponse'>
 export type ReactionPlanSlot = ApiResponse<'ReactionPlanSlotResponse'>
 export type ReactionMode = Reactions['mode']
-
-export interface ProductWeek {
-    week_start:         string;
-    built:              number;
-    sold:               number;
-    lost:               number;
-}
-
-/** GET /products/{id}/insights; cached, ready=false while the rollup runs. */
-export interface ProductInsights {
-    ready:              boolean;
-    generated_at:       string | null;
-    is_ship:            boolean;
-    window_days:        number;
-    recent_days:        number;
-    unit_price:         number | null;
-    built: {
-        units_30d:          number;
-        units_90d:          number;
-        jobs_90d:           number;
-        builders_90d:       number;
-        running_units:      number;
-        running_jobs:       number;
-        last_built_at:      string | null;
-    };
-    builders:           ProductBuilder[];
-    corporations:       ProductBuilderCorporation[];
-    running:            ProductRunningJob[];
-    orders: {
-        open_orders:            number;
-        open_units:             number;
-        open_assigned_units:    number;
-        open_delivered_units:   number;
-        ordered_units_90d:      number;
-        recent:                 ProductOrderLine[];
-    };
-    sales: {
-        market_units_30d:       number;
-        market_units_90d:       number;
-        contract_units_30d:     number;
-        contract_units_90d:     number;
-        listed_units:           number;
-        lowest_listed_price:    number | null;
-        outstanding_contracts:  number;
-        locations:              ProductLocationCount[];
-    };
-    /** Only ships are tracked in hangars and losses; null otherwise. */
-    hangars: {
-        units:          number;
-        pilots:         number;
-        locations:      ProductLocationCount[];
-    } | null;
-    losses: {
-        units_30d:              number;
-        units_90d:              number;
-        recent:                 ProductLoss[];
-        fights:                 ProductFight[];
-        small_fight_units:      number;
-        small_fight_systems:    number;
-    } | null;
-    weekly:             ProductWeek[];
-}
 
 /** Planetary (PI) API types */
 export interface PlanetaryCharacterRef {

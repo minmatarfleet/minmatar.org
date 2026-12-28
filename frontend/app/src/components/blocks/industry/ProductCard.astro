@@ -1,0 +1,42 @@
+---
+/** One panel of a product's page: a title, a small line under it, and what it holds. */
+interface Props {
+    title:      string
+    /** What the numbers count, such as "Built in 90 days". */
+    hint?:      string
+}
+
+const { title, hint } = Astro.props
+---
+
+<section class="[ product-card ]">
+    <header>
+        <h2>{title}</h2>
+        {hint && <small>{hint}</small>}
+    </header>
+    <slot />
+</section>
+
+<style lang="scss" is:global>
+    .product-card {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: 1.5rem;
+        background-color: var(--component-background);
+
+        h2 {
+            font-size: var(--step-0);
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .product-card {
+            padding: 1rem;
+        }
+    }
+</style>

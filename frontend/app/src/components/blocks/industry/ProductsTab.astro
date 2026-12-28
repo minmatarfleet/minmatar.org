@@ -1,0 +1,45 @@
+---
+/**
+ * One tab of the Supply Chain list, for its page and its partial: the figures
+ * for members, the names for everyone else.
+ */
+import { i18n } from '@helpers/i18n'
+import { get_request_user } from '@helpers/request_user'
+const { translatePath } = i18n(Astro.url)
+
+import { get_products, get_products_moved } from '@helpers/api.minmatar.org/industry'
+import { poll_url, type ProductTab } from '@helpers/products'
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import ProductNames from '@components/blocks/industry/ProductNames.astro'
+import ProductsSkeleton from '@components/blocks/industry/ProductsSkeleton.astro'
+import ProductsTable from '@components/blocks/industry/ProductsTable.astro'
+
+interface Props {
+    tab:        ProductTab
+    /** How often the partial has asked, and how long it waits after an error. */
+    attempt?:   number
+    delay?:     number
+}
+
+const { tab, attempt = 0, delay = 0 } = Astro.props
+const { auth_token } = get_request_user(Astro)
+const partial_url = `${translatePath('/partials/products_component')}?tab=${tab}`
+
+const failed = (error: Error) => error
+// 403: signed in, but not a member.
+const moved = auth_token ? await get_products_moved(auth_token).catch(failed) : null
+const names_only = moved === null || (moved instanceof Error && moved.cause === 403)
+const names = names_only ? await get_products().catch(failed) : []
+const error = names instanceof Error ? names : !names_only && moved instanceof Error ? moved : null
+---
+
+{error ?
+    <ErrorRefetch args={{ partial: partial_url, error, delay }} />
+    : moved === null || moved instanceof Error ?
+    <ProductNames tab={tab} products={names as Awaited<ReturnType<typeof get_products>>} sign_in={!auth_token} />
+    : moved.ready ?
+    <ProductsTable tab={tab} products={moved.products} />
+    :
+    <ProductsSkeleton poll_url={poll_url(partial_url, attempt)} />
+}

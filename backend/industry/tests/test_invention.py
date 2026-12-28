@@ -47,7 +47,6 @@ from industry.helpers.plan_costing import (
     plan_item_cost,
 )
 from industry.models import (
-    IndustryProduct,
     IndustrySystemCostIndex,
     InventionDecryptor,
     InventionOutcome,
@@ -766,33 +765,6 @@ class InventedPlanEndpointTests(ToyHacFixture):
         self.assertEqual(data["blueprint_source"], "bpo")
         self.assertIsNone(data["invention"])
         self.assertIsNone(data["root_blueprint_me"])
-
-
-class ProductBuildInventionTests(ToyHacFixture):
-    def test_build_tab_shows_how_the_copy_is_invented(self):
-        product = IndustryProduct.objects.create(
-            eve_type_id=HAC, strategy="produced"
-        )
-        response = Client().get(f"/api/industry/products/{product.pk}/build")
-        self.assertEqual(response.status_code, 200, response.content)
-        invention = response.json()["invention"]
-        self.assertEqual(invention["kind"], "T2")
-        (source,) = invention["sources"]
-        self.assertEqual(source["name"], "Toy Cruiser Blueprint")
-        self.assertAlmostEqual(source["base_chance"], 0.26)
-        self.assertEqual(len(source["datacores"]), 2)
-        self.assertIsNotNone(invention["decryptor_name"])
-        self.assertGreater(invention["cost_per_unit"], 0)
-
-    def test_t1_build_tab_has_no_invention(self):
-        product = IndustryProduct.objects.create(
-            eve_type_id=CRUISER, strategy="produced"
-        )
-        data = (
-            Client().get(f"/api/industry/products/{product.pk}/build").json()
-        )
-        self.assertIsNone(data["invention"])
-        self.assertIsNone(data["invention_cost"])
 
 
 class InventionEndpointTests(ToyHacFixture):

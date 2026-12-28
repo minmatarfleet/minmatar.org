@@ -2,7 +2,8 @@ import type {
     IndustryOrder,
     Product,
     ProductInsights,
-    ProductBuild,
+    ProductListItem,
+    ProductsMoved,
     Blueprint,
     IndustrySingleOrder,
     OrderAssignment,
@@ -144,7 +145,7 @@ export async function get_orders_profit_summary(
 export async function get_products() {
     const ENDPOINT = `${API_ENDPOINT}/products`
 
-    return await api_request<Product[]>(ENDPOINT, {
+    return await api_request<ProductListItem[]>(ENDPOINT, {
         error: 'Error fetching products',
     })
 }
@@ -166,11 +167,13 @@ export async function get_product_insights(access_token:string, id:number) {
     })
 }
 
-export async function get_product_build(id:number) {
-    const ENDPOINT = `${API_ENDPOINT}/products/${id}/build`
+/** How much ISK every product moves in a month. Members only. */
+export async function get_products_moved(access_token:string) {
+    const ENDPOINT = `${API_ENDPOINT}/products/moved`
 
-    return await api_request<ProductBuild>(ENDPOINT, {
-        error: 'Error fetching product build',
+    return await api_request<ProductsMoved>(ENDPOINT, {
+        token: access_token,
+        error: 'Error fetching products',
     })
 }
 

@@ -1,0 +1,122 @@
+---
+/** A tab without the figures: every name by the alphabet, for visitors and pilots who may not see them. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { ProductListItem } from '@dtypes/api.minmatar.org'
+import type { ProductTab } from '@helpers/products'
+
+import ButtonAuth from '@components/blocks/ButtonAuth.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Input from '@components/blocks/Input.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
+
+interface Props {
+    tab:        ProductTab
+    products:   ProductListItem[]
+    /** Signing in shows the figures. */
+    sign_in:    boolean
+}
+
+const { tab, sign_in } = Astro.props
+const products = Astro.props.products
+    .filter((product) => product.tab === tab)
+    .sort((a, b) => a.name.localeCompare(b.name))
+const names = JSON.stringify(products.map(({ name }) => name.toLowerCase()))
+---
+
+<div class="[ product-names ]" x-data={`{ search: '', names: ${names}, found(name) { return name.includes(this.search.trim().toLowerCase()) } }`}>
+    <Input
+        type="search"
+        size="sm"
+        width="14rem"
+        placeholder={t('search')}
+        aria-label={t(`industry.products.${tab}.search`)}
+        x-model="search"
+    >
+        <MagnifierIcon slot="icon" />
+    </Input>
+
+    {sign_in &&
+        <div class="[ product-names__sign-in ]">
+            <p>{t('industry.products.sign_in_line')}</p>
+            <ButtonAuth size="sm">{t('industry.products.sign_in')}</ButtonAuth>
+        </div>
+    }
+
+    <ul class="[ product-names__grid ]">
+        {products.map((product) => (
+            <li x-show={`found(${JSON.stringify(product.name.toLowerCase())})`}>
+                <a href={translatePath(`/industry/products/${product.id}/`)}>
+                    <ItemPicture item_id={product.type_id} item_name="" size={32} icon_quality={64} />
+                    <span>{product.name}</span>
+                    <CaretIcon aria-hidden="true" />
+                </a>
+            </li>
+        ))}
+    </ul>
+    <EmptyState title={t(`industry.products.${tab}.no_match`)} x-show="!names.some((name) => found(name))" style="display: none" />
+</div>
+
+<style lang="scss" is:global>
+    .product-names {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .product-names__sign-in {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2xs) var(--space-s);
+        padding: 1rem;
+        background-color: var(--component-background);
+
+        p {
+            margin: 0;
+            color: var(--highlight);
+        }
+    }
+
+    .product-names__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+        column-gap: 1rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        a {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            min-height: 3.25rem;
+            padding-inline: 0.75rem;
+            border-bottom: solid 1px var(--border-color);
+            background-color: var(--component-background);
+            font-size: var(--step--1);
+            font-weight: 600;
+            color: var(--highlight);
+            text-decoration: none;
+            transition: background-color var(--fast-transition);
+
+            @media (hover: hover) {
+                &:hover {
+                    background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), var(--component-background));
+                }
+            }
+        }
+
+        svg {
+            flex: none;
+            width: 0.75rem;
+            margin-inline-start: auto;
+            transform: rotate(-90deg);
+            color: var(--fleet-yellow);
+        }
+    }
+</style>

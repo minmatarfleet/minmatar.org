@@ -1,0 +1,227 @@
+---
+/**
+ * A product's main column: what is needed now, the ISK it moves, what it is made
+ * from and what uses it. While the figures are on their way the first card asks
+ * for this whole column again, with ProductAside beside it.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, lang, translatePath } = i18n(Astro.url)
+
+import type { Product, ProductInsights } from '@dtypes/api.minmatar.org'
+import {
+    isk_amount,
+    PRODUCT_MAIN,
+    units_amount,
+    WAY_COLOURS,
+    type InsightsState,
+    type ProductWay,
+} from '@helpers/products'
+
+import Button from '@components/blocks/Button.astro'
+import ButtonAuth from '@components/blocks/ButtonAuth.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import ProductAmount from '@components/blocks/industry/ProductAmount.astro'
+import ProductCard from '@components/blocks/industry/ProductCard.astro'
+import ProductItems from '@components/blocks/industry/ProductItems.astro'
+import ProductWeeks from '@components/blocks/industry/ProductWeeks.astro'
+
+interface Props {
+    product:    Product
+    state:      InsightsState
+}
+
+const { product, state } = Astro.props
+
+const insights: ProductInsights | null = state.status === 'ready' ? state.insights : null
+const POLL_SECONDS = 5
+
+const day = (iso: string) => new Date(iso).toLocaleDateString(lang, { month: 'long', day: 'numeric', timeZone: 'UTC' })
+const needed = (insights?.needed ?? []).map(({ order_id, units, needed_by, system_name }) => ({
+    order_id,
+    units: units_amount(units).number,
+    text: t(system_name ? 'industry.product.needed_for' : 'industry.product.needed_by').replace('{system}', system_name).replace('{date}', day(needed_by)),
+}))
+
+const made_from = product.made_from
+    .map(({ quantity, ...item }) => ({ ...item, quantity, amount: { number: quantity.toLocaleString(lang), letter: '' } }))
+    .sort((a, b) => b.quantity - a.quantity)
+const used_in = (insights?.used_in ?? []).map(({ units, ...item }) => ({ ...item, amount: units_amount(Math.max(1, units)) }))
+const ways = (insights?.moved.ways ?? []).map(({ way, units, isk }) => ({ way: way as ProductWay, units, isk }))
+---
+
+<div id={PRODUCT_MAIN} class="[ product-main ]">
+    {needed.length > 0 &&
+        <ProductCard title={t('industry.product.needed_now')}>
+            <ul class="[ product-needed ]">
+                {needed.map(({ order_id, units, text }) => (
+                    <li>
+                        <p><b>{units}</b> {text}</p>
+                        <Button size="sm" variant="secondary" href={translatePath(`/industry/orders/${order_id}/`)} aria-label={`${t('claim')}: ${units} ${text}`}>{t('claim')}</Button>
+                    </li>
+                ))}
+            </ul>
+        </ProductCard>
+    }
+
+    {insights ?
+        <ProductCard title={t('industry.product.isk_moved')}>
+            <p class="[ product-moved__total ]">
+                {insights.moved.isk > 0 ?
+                    <><b><ProductAmount amount={isk_amount(insights.moved.isk)} /></b> {t('industry.product.a_month')}</> :
+                    t('industry.product.nothing_moved')
+                }
+            </p>
+            <dl class="[ product-moved ]">
+                {ways.map(({ way, units, isk }) => (
+                    <div>
+                        <dt><span class="[ product-moved__key ]" style={`--way: ${WAY_COLOURS[way]}`} aria-hidden="true"></span>{t(`industry.products.way_${way}`)}</dt>
+                        {isk > 0 || units > 0 ?
+                            <dd>
+                                <span>
+                                    {units < 1 ? t('industry.products.under_one') : <ProductAmount amount={units_amount(units)} />}{' '}
+                                    {t(way === 'orders' ? 'industry.product.unit_delivered' : way === 'builds' ? 'industry.product.unit_used' : 'industry.product.unit_sold')}
+                                </span>
+                                <b><ProductAmount amount={isk_amount(isk)} /></b>
+                            </dd> :
+                            <dd>{t('industry.products.none')}</dd>
+                        }
+                    </div>
+                ))}
+            </dl>
+            <ProductWeeks weekly={insights.weekly} ways={ways.map(({ way }) => way)} />
+        </ProductCard>
+        : state.status === 'signed_out' ?
+        <ProductCard title={t('industry.product.how_much')}>
+            <ButtonAuth size="sm" class="[ product-main__sign-in ]">{t('industry.products.sign_in')}</ButtonAuth>
+        </ProductCard>
+        : state.status === 'loading' ?
+        <ProductCard title={t('industry.product.isk_moved')}>
+            <div
+                class="[ product-main__loading ]"
+                hx-get={state.poll_url}
+                hx-trigger={`load delay:${POLL_SECONDS}s`}
+                hx-target={`#${PRODUCT_MAIN}`}
+                hx-swap="outerHTML"
+                aria-busy="true"
+            >
+                <span class="[ visually-hidden ]" role="status">{t('industry.product.computing')}</span>
+            </div>
+        </ProductCard>
+        : state.status === 'slow' ?
+        <ProductCard title={t('industry.product.isk_moved')}>
+            <p>{t('industry.product.computing_slow')}</p>
+        </ProductCard>
+        : state.status === 'error' &&
+        <ProductCard title={t('industry.product.isk_moved')}>
+            <ErrorRefetch args={{ partial: state.partial_url, error: state.error, delay: state.delay, target: `#${PRODUCT_MAIN}` }} />
+        </ProductCard>
+    }
+
+    {made_from.length > 0 &&
+        <ProductCard
+            title={t('industry.product.made_from')}
+            hint={product.units_per_run > 1 ? t('industry.product.for_units').replace('{count}', product.units_per_run.toLocaleString(lang)) : undefined}
+        >
+            <ProductItems items={made_from} wide={true} />
+        </ProductCard>
+    }
+
+    {used_in.length > 0 &&
+        <ProductCard title={t('industry.product.used_in')} hint={t('industry.product.used_a_month')}>
+            <ProductItems items={used_in} wide={true} />
+        </ProductCard>
+    }
+</div>
+
+<style lang="scss" is:global>
+    @use '../../../styles/mixins/skeleton';
+
+    .product-main,
+    .product-aside {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .product-main__sign-in {
+        align-self: start;
+    }
+
+    .product-main__loading {
+        height: 24rem;
+        @include skeleton.pulse(var(--border-color-hover));
+    }
+
+    .product-needed {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-s);
+        }
+
+        p {
+            margin: 0;
+        }
+
+        b {
+            color: var(--highlight);
+        }
+    }
+
+    .product-moved__total {
+        margin: 0;
+
+        b {
+            font-size: var(--step-1);
+            font-weight: 600;
+            color: var(--highlight);
+        }
+    }
+
+    .product-moved {
+        margin: 0;
+        font-size: var(--step--1);
+
+        > div {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-s);
+            min-height: 2.5rem;
+            border-top: solid 1px var(--border-color);
+        }
+
+        dt,
+        dd {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin: 0;
+        }
+
+        dt {
+            color: var(--highlight);
+        }
+
+        b {
+            min-width: 4.5rem;
+            text-align: end;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+    }
+
+    .product-moved__key {
+        width: 0.625rem;
+        height: 0.625rem;
+        background-color: var(--way);
+    }
+</style>

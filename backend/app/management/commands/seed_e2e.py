@@ -127,6 +127,8 @@ from ._srp_losses import seed_srp_losses
 from structures.models import EveStructureTimer
 from users.jwt_auth import encode_jwt
 
+from ._supply_chain import seed_supply_chain
+
 # EveTag description -> title, as in production.
 CHARACTER_ROLES = (
     ("dps", "Damage"),
@@ -422,6 +424,7 @@ class Command(BaseCommand):
         seed_refiners(member, fc)
         seed_own(fc)
         seed_industry_order(user_primary_character(admin))
+        seed_supply_chain(user_primary_character(member))
         seed_capital_intel()
         seed_media()
         seed_channel_posts()

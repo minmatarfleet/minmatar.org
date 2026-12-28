@@ -1,0 +1,49 @@
+---
+/** "How we count", behind the ? on the Supply Chain titles. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import PageHelp from '@components/page/PageHelp.astro'
+
+const ways = ['market', 'contracts', 'orders', 'builds', 'buyback'] as const
+---
+
+<PageHelp label={t('industry.products.help.title')} max_width="30rem">
+    <div slot="dialog" class="[ product-help ]">
+        <h2>{t('industry.products.help.title')}</h2>
+        <p>{t('industry.products.help.average')}</p>
+        <dl>
+            {ways.map((way) => (
+                <div>
+                    <dt>{t(`industry.products.way_${way}`)}</dt>
+                    <dd>{t(`industry.products.help.${way}`)}</dd>
+                </div>
+            ))}
+        </dl>
+    </div>
+</PageHelp>
+
+<style lang="scss" is:global>
+    .product-help {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        text-align: start;
+
+        dl {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-s);
+            margin: 0;
+        }
+
+        dt {
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        dd {
+            margin: 0;
+        }
+    }
+</style>

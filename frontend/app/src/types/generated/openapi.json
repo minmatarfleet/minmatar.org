@@ -42622,6 +42622,18 @@
             "title": "Id",
             "type": "integer"
           },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "made_from": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductMaterial"
+            },
+            "title": "Made From",
+            "type": "array"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -42646,8 +42658,17 @@
             "title": "Supplies",
             "type": "array"
           },
+          "tab": {
+            "title": "Tab",
+            "type": "string"
+          },
           "type_id": {
             "title": "Type Id",
+            "type": "integer"
+          },
+          "units_per_run": {
+            "default": 1,
+            "title": "Units Per Run",
             "type": "integer"
           },
           "volume": {
@@ -42666,7 +42687,9 @@
           "id",
           "type_id",
           "name",
-          "strategy"
+          "strategy",
+          "tab",
+          "kind"
         ],
         "title": "IndustryProductDetail",
         "type": "object"
@@ -42689,6 +42712,10 @@
             "title": "Id",
             "type": "integer"
           },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -42713,6 +42740,10 @@
             "title": "Supplies",
             "type": "array"
           },
+          "tab": {
+            "title": "Tab",
+            "type": "string"
+          },
           "type_id": {
             "title": "Type Id",
             "type": "integer"
@@ -42733,7 +42764,9 @@
           "id",
           "type_id",
           "name",
-          "strategy"
+          "strategy",
+          "tab",
+          "kind"
         ],
         "title": "IndustryProductListItem",
         "type": "object"
@@ -64578,321 +64611,8 @@
         "title": "PrimaryCharacterResponse",
         "type": "object"
       },
-      "ProductBuild": {
-        "description": "One run of the product's blueprint or reaction at average prices.\n\nBase SDE quantities and time: no ME/TE, facility bonuses or job cost.\nThe planner covers those.",
-        "properties": {
-          "activity": {
-            "title": "Activity",
-            "type": "string"
-          },
-          "blueprint_type_id": {
-            "title": "Blueprint Type Id",
-            "type": "integer"
-          },
-          "invention": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ProductBuildInvention"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "invention_cost": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Invention Cost"
-          },
-          "margin": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Margin"
-          },
-          "material_cost": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Material Cost"
-          },
-          "materials": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/ProductBuildMaterial"
-            },
-            "title": "Materials",
-            "type": "array"
-          },
-          "prices_complete": {
-            "default": false,
-            "title": "Prices Complete",
-            "type": "boolean"
-          },
-          "product_id": {
-            "title": "Product Id",
-            "type": "integer"
-          },
-          "products_per_run": {
-            "default": 1,
-            "title": "Products Per Run",
-            "type": "integer"
-          },
-          "sell_price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sell Price"
-          },
-          "time_seconds": {
-            "default": 0,
-            "title": "Time Seconds",
-            "type": "integer"
-          },
-          "type_id": {
-            "title": "Type Id",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "product_id",
-          "type_id",
-          "blueprint_type_id",
-          "activity"
-        ],
-        "title": "ProductBuild",
-        "type": "object"
-      },
-      "ProductBuildInvention": {
-        "description": "How the blueprint copy is invented (T2/T3 products only).",
-        "properties": {
-          "chance": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Chance"
-          },
-          "copy_me": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Copy Me"
-          },
-          "copy_te": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Copy Te"
-          },
-          "cost_per_unit": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cost Per Unit"
-          },
-          "decryptor_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decryptor Name"
-          },
-          "kind": {
-            "title": "Kind",
-            "type": "string"
-          },
-          "runs_per_copy": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Runs Per Copy"
-          },
-          "source_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Name"
-          },
-          "sources": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/ProductBuildInventionSource"
-            },
-            "title": "Sources",
-            "type": "array"
-          }
-        },
-        "required": [
-          "kind"
-        ],
-        "title": "ProductBuildInvention",
-        "type": "object"
-      },
-      "ProductBuildInventionSource": {
-        "properties": {
-          "base_chance": {
-            "title": "Base Chance",
-            "type": "number"
-          },
-          "datacores": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/ProductBuildMaterial"
-            },
-            "title": "Datacores",
-            "type": "array"
-          },
-          "kind": {
-            "title": "Kind",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "runs": {
-            "title": "Runs",
-            "type": "integer"
-          },
-          "type_id": {
-            "title": "Type Id",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "type_id",
-          "name",
-          "kind",
-          "base_chance",
-          "runs"
-        ],
-        "title": "ProductBuildInventionSource",
-        "type": "object"
-      },
-      "ProductBuildMaterial": {
-        "properties": {
-          "industry_product_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Industry Product Id"
-          },
-          "line_cost": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Line Cost"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "integer"
-          },
-          "strategy": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Strategy"
-          },
-          "type_id": {
-            "title": "Type Id",
-            "type": "integer"
-          },
-          "unit_price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unit Price"
-          }
-        },
-        "required": [
-          "type_id",
-          "name",
-          "quantity"
-        ],
-        "title": "ProductBuildMaterial",
-        "type": "object"
-      },
       "ProductBuilder": {
-        "description": "A pilot (collapsed to their main) who finished builds in the window.",
+        "description": "A pilot (collapsed to their main) who built it in the window.",
         "properties": {
           "character_id": {
             "title": "Character Id",
@@ -64902,22 +64622,6 @@
             "title": "Character Name",
             "type": "string"
           },
-          "jobs": {
-            "title": "Jobs",
-            "type": "integer"
-          },
-          "last_built_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Built At"
-          },
           "units": {
             "title": "Units",
             "type": "integer"
@@ -64926,150 +64630,46 @@
         "required": [
           "character_id",
           "character_name",
-          "units",
-          "jobs"
+          "units"
         ],
         "title": "ProductBuilder",
         "type": "object"
       },
-      "ProductBuilderCorporation": {
+      "ProductForSale": {
         "properties": {
-          "corporation_id": {
-            "title": "Corporation Id",
-            "type": "integer"
-          },
-          "corporation_name": {
-            "title": "Corporation Name",
-            "type": "string"
-          },
-          "units": {
-            "title": "Units",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "corporation_id",
-          "corporation_name",
-          "units"
-        ],
-        "title": "ProductBuilderCorporation",
-        "type": "object"
-      },
-      "ProductBuilt": {
-        "properties": {
-          "builders_90d": {
-            "default": 0,
-            "title": "Builders 90D",
-            "type": "integer"
-          },
-          "jobs_90d": {
-            "default": 0,
-            "title": "Jobs 90D",
-            "type": "integer"
-          },
-          "last_built_at": {
+          "contracts": {
             "anyOf": [
               {
-                "format": "date-time",
-                "type": "string"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Last Built At"
+            "title": "Contracts"
           },
-          "running_jobs": {
-            "default": 0,
-            "title": "Running Jobs",
-            "type": "integer"
+          "lowest_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Price"
           },
-          "running_units": {
+          "market_units": {
             "default": 0,
-            "title": "Running Units",
-            "type": "integer"
-          },
-          "units_30d": {
-            "default": 0,
-            "title": "Units 30D",
-            "type": "integer"
-          },
-          "units_90d": {
-            "default": 0,
-            "title": "Units 90D",
+            "title": "Market Units",
             "type": "integer"
           }
         },
-        "title": "ProductBuilt",
-        "type": "object"
-      },
-      "ProductFight": {
-        "description": "Losses in one system close together in time (see FIGHT_GAP).",
-        "properties": {
-          "ended_at": {
-            "format": "date-time",
-            "title": "Ended At",
-            "type": "string"
-          },
-          "killmail_id": {
-            "title": "Killmail Id",
-            "type": "integer"
-          },
-          "solar_system_id": {
-            "title": "Solar System Id",
-            "type": "integer"
-          },
-          "solar_system_name": {
-            "default": "",
-            "title": "Solar System Name",
-            "type": "string"
-          },
-          "started_at": {
-            "format": "date-time",
-            "title": "Started At",
-            "type": "string"
-          },
-          "units": {
-            "title": "Units",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "solar_system_id",
-          "started_at",
-          "ended_at",
-          "units",
-          "killmail_id"
-        ],
-        "title": "ProductFight",
-        "type": "object"
-      },
-      "ProductHangars": {
-        "properties": {
-          "locations": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/ProductLocationCount"
-            },
-            "title": "Locations",
-            "type": "array"
-          },
-          "pilots": {
-            "default": 0,
-            "title": "Pilots",
-            "type": "integer"
-          },
-          "units": {
-            "default": 0,
-            "title": "Units",
-            "type": "integer"
-          }
-        },
-        "title": "ProductHangars",
+        "title": "ProductForSale",
         "type": "object"
       },
       "ProductInsights": {
-        "description": "Cached supply chain insights. ``ready`` is false while they compute.",
+        "description": "What a product moves and who builds it, cached except ``needed``.\n``ready`` is false while they compute.",
         "properties": {
           "builders": {
             "default": [],
@@ -65079,29 +64679,17 @@
             "title": "Builders",
             "type": "array"
           },
-          "built": {
+          "for_sale": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/ProductBuilt"
+                "$ref": "#/components/schemas/ProductForSale"
               }
             ],
             "default": {
-              "builders_90d": 0,
-              "jobs_90d": 0,
-              "last_built_at": null,
-              "running_jobs": 0,
-              "running_units": 0,
-              "units_30d": 0,
-              "units_90d": 0
+              "contracts": null,
+              "lowest_price": null,
+              "market_units": 0
             }
-          },
-          "corporations": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/ProductBuilderCorporation"
-            },
-            "title": "Corporations",
-            "type": "array"
           },
           "generated_at": {
             "anyOf": [
@@ -65115,90 +64703,55 @@
             ],
             "title": "Generated At"
           },
-          "hangars": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ProductHangars"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "kind": {
+            "default": "",
+            "title": "Kind",
+            "type": "string"
           },
-          "is_ship": {
-            "default": false,
-            "title": "Is Ship",
-            "type": "boolean"
+          "mined_from": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductSource"
+            },
+            "title": "Mined From",
+            "type": "array"
           },
-          "losses": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ProductLosses"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "orders": {
+          "moved": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/ProductOrders"
+                "$ref": "#/components/schemas/ProductMoved"
               }
             ],
             "default": {
-              "open_assigned_units": 0,
-              "open_delivered_units": 0,
-              "open_orders": 0,
-              "open_units": 0,
-              "ordered_units_90d": 0,
-              "recent": []
+              "isk": 0.0,
+              "units": 0.0,
+              "ways": []
             }
+          },
+          "needed": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductNeed"
+            },
+            "title": "Needed",
+            "type": "array"
           },
           "ready": {
             "title": "Ready",
             "type": "boolean"
           },
-          "recent_days": {
-            "default": 30,
-            "title": "Recent Days",
-            "type": "integer"
+          "tab": {
+            "default": "",
+            "title": "Tab",
+            "type": "string"
           },
-          "running": {
+          "used_in": {
             "default": [],
             "items": {
-              "$ref": "#/components/schemas/ProductRunningJob"
+              "$ref": "#/components/schemas/ProductUse"
             },
-            "title": "Running",
+            "title": "Used In",
             "type": "array"
-          },
-          "sales": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ProductSales"
-              }
-            ],
-            "default": {
-              "contract_units_30d": 0,
-              "contract_units_90d": 0,
-              "listed_units": 0,
-              "locations": [],
-              "lowest_listed_price": null,
-              "market_units_30d": 0,
-              "market_units_90d": 0,
-              "outstanding_contracts": 0
-            }
-          },
-          "unit_price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unit Price"
           },
           "weekly": {
             "default": [],
@@ -65207,11 +64760,6 @@
             },
             "title": "Weekly",
             "type": "array"
-          },
-          "window_days": {
-            "default": 90,
-            "title": "Window Days",
-            "type": "integer"
           }
         },
         "required": [
@@ -65220,255 +64768,118 @@
         "title": "ProductInsights",
         "type": "object"
       },
-      "ProductLocationCount": {
+      "ProductMaterial": {
+        "description": "One input of a product's blueprint or reaction, for one run.",
         "properties": {
-          "location_name": {
-            "title": "Location Name",
+          "name": {
+            "title": "Name",
             "type": "string"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "quantity"
+        ],
+        "title": "ProductMaterial",
+        "type": "object"
+      },
+      "ProductMoved": {
+        "properties": {
+          "isk": {
+            "default": 0,
+            "title": "Isk",
+            "type": "number"
           },
           "units": {
+            "default": 0,
             "title": "Units",
+            "type": "number"
+          },
+          "ways": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductWay"
+            },
+            "title": "Ways",
+            "type": "array"
+          }
+        },
+        "title": "ProductMoved",
+        "type": "object"
+      },
+      "ProductMovedItem": {
+        "description": "One row of the Supply Chain list.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "moved": {
+            "$ref": "#/components/schemas/ProductMoved"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tab": {
+            "title": "Tab",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
             "type": "integer"
           }
         },
         "required": [
-          "location_name",
-          "units"
+          "id",
+          "type_id",
+          "name",
+          "tab",
+          "kind",
+          "moved"
         ],
-        "title": "ProductLocationCount",
+        "title": "ProductMovedItem",
         "type": "object"
       },
-      "ProductLoss": {
+      "ProductNeed": {
+        "description": "An open order line that still needs a builder.",
         "properties": {
-          "character_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Character Id"
-          },
-          "character_name": {
-            "default": "",
-            "title": "Character Name",
-            "type": "string"
-          },
-          "killmail_id": {
-            "title": "Killmail Id",
-            "type": "integer"
-          },
-          "killmail_time": {
-            "format": "date-time",
-            "title": "Killmail Time",
-            "type": "string"
-          },
-          "solar_system_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Solar System Id"
-          }
-        },
-        "required": [
-          "killmail_id",
-          "killmail_time"
-        ],
-        "title": "ProductLoss",
-        "type": "object"
-      },
-      "ProductLosses": {
-        "properties": {
-          "fights": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/ProductFight"
-            },
-            "title": "Fights",
-            "type": "array"
-          },
-          "recent": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/ProductLoss"
-            },
-            "title": "Recent",
-            "type": "array"
-          },
-          "small_fight_systems": {
-            "default": 0,
-            "title": "Small Fight Systems",
-            "type": "integer"
-          },
-          "small_fight_units": {
-            "default": 0,
-            "title": "Small Fight Units",
-            "type": "integer"
-          },
-          "units_30d": {
-            "default": 0,
-            "title": "Units 30D",
-            "type": "integer"
-          },
-          "units_90d": {
-            "default": 0,
-            "title": "Units 90D",
-            "type": "integer"
-          }
-        },
-        "title": "ProductLosses",
-        "type": "object"
-      },
-      "ProductOrderLine": {
-        "properties": {
-          "assigned": {
-            "default": 0,
-            "title": "Assigned",
-            "type": "integer"
-          },
-          "character_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Character Id"
-          },
-          "character_name": {
-            "default": "",
-            "title": "Character Name",
-            "type": "string"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "delivered": {
-            "default": 0,
-            "title": "Delivered",
-            "type": "integer"
-          },
-          "fulfilled_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fulfilled At"
-          },
           "needed_by": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Needed By"
+            "format": "date",
+            "title": "Needed By",
+            "type": "string"
           },
           "order_id": {
             "title": "Order Id",
             "type": "integer"
           },
-          "public_short_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Public Short Code"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "order_id",
-          "created_at",
-          "quantity"
-        ],
-        "title": "ProductOrderLine",
-        "type": "object"
-      },
-      "ProductOrders": {
-        "properties": {
-          "open_assigned_units": {
-            "default": 0,
-            "title": "Open Assigned Units",
-            "type": "integer"
-          },
-          "open_delivered_units": {
-            "default": 0,
-            "title": "Open Delivered Units",
-            "type": "integer"
-          },
-          "open_orders": {
-            "default": 0,
-            "title": "Open Orders",
-            "type": "integer"
-          },
-          "open_units": {
-            "default": 0,
-            "title": "Open Units",
-            "type": "integer"
-          },
-          "ordered_units_90d": {
-            "default": 0,
-            "title": "Ordered Units 90D",
-            "type": "integer"
-          },
-          "recent": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/ProductOrderLine"
-            },
-            "title": "Recent",
-            "type": "array"
-          }
-        },
-        "title": "ProductOrders",
-        "type": "object"
-      },
-      "ProductRunningJob": {
-        "properties": {
-          "character_id": {
-            "title": "Character Id",
-            "type": "integer"
-          },
-          "character_name": {
+          "system_name": {
             "default": "",
-            "title": "Character Name",
-            "type": "string"
-          },
-          "corporation_name": {
-            "default": "",
-            "title": "Corporation Name",
-            "type": "string"
-          },
-          "ends_at": {
-            "format": "date-time",
-            "title": "Ends At",
+            "title": "System Name",
             "type": "string"
           },
           "units": {
@@ -65477,84 +64888,105 @@
           }
         },
         "required": [
-          "character_id",
+          "order_id",
           "units",
-          "ends_at"
+          "needed_by"
         ],
-        "title": "ProductRunningJob",
+        "title": "ProductNeed",
         "type": "object"
       },
-      "ProductSales": {
+      "ProductSource": {
+        "description": "An ore or ice this material refines from, unrefined and uncompressed.",
         "properties": {
-          "contract_units_30d": {
-            "default": 0,
-            "title": "Contract Units 30D",
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
             "type": "integer"
           },
-          "contract_units_90d": {
-            "default": 0,
-            "title": "Contract Units 90D",
+          "units": {
+            "title": "Units",
             "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "units"
+        ],
+        "title": "ProductSource",
+        "type": "object"
+      },
+      "ProductUse": {
+        "description": "Something our builds made with this product.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
           },
-          "listed_units": {
-            "default": 0,
-            "title": "Listed Units",
-            "type": "integer"
-          },
-          "locations": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/ProductLocationCount"
-            },
-            "title": "Locations",
-            "type": "array"
-          },
-          "lowest_listed_price": {
+          "product_id": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Lowest Listed Price"
+            "title": "Product Id"
           },
-          "market_units_30d": {
-            "default": 0,
-            "title": "Market Units 30D",
+          "type_id": {
+            "title": "Type Id",
             "type": "integer"
           },
-          "market_units_90d": {
-            "default": 0,
-            "title": "Market Units 90D",
-            "type": "integer"
-          },
-          "outstanding_contracts": {
-            "default": 0,
-            "title": "Outstanding Contracts",
-            "type": "integer"
+          "units": {
+            "title": "Units",
+            "type": "number"
           }
         },
-        "title": "ProductSales",
+        "required": [
+          "type_id",
+          "name",
+          "units"
+        ],
+        "title": "ProductUse",
+        "type": "object"
+      },
+      "ProductWay": {
+        "description": "One way a product moves: a month's average over the last 90 days.",
+        "properties": {
+          "isk": {
+            "default": 0,
+            "title": "Isk",
+            "type": "number"
+          },
+          "units": {
+            "default": 0,
+            "title": "Units",
+            "type": "number"
+          },
+          "way": {
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "way"
+        ],
+        "title": "ProductWay",
         "type": "object"
       },
       "ProductWeek": {
         "properties": {
-          "built": {
-            "default": 0,
-            "title": "Built",
-            "type": "integer"
-          },
-          "lost": {
-            "default": 0,
-            "title": "Lost",
-            "type": "integer"
-          },
-          "sold": {
-            "default": 0,
-            "title": "Sold",
-            "type": "integer"
+          "isk": {
+            "default": [],
+            "items": {
+              "type": "number"
+            },
+            "title": "Isk",
+            "type": "array"
           },
           "week_start": {
             "format": "date-time",
@@ -65659,6 +65091,28 @@
           "total_factories"
         ],
         "title": "ProductionOverviewItem",
+        "type": "object"
+      },
+      "ProductsMoved": {
+        "description": "What every product moves. ``ready`` is false while it computes.",
+        "properties": {
+          "products": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductMovedItem"
+            },
+            "title": "Products",
+            "type": "array"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ready"
+        ],
+        "title": "ProductsMoved",
         "type": "object"
       },
       "ProfitSummaryOrderResponse": {
@@ -126335,6 +125789,44 @@
         ]
       }
     },
+    "/api/industry/products/moved": {
+      "get": {
+        "operationId": "industry_endpoints_products_get_products_moved_get_products_moved",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductsMoved"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "ISK and units each industry product moves a month, by way (cached; ready=false while computing)",
+        "tags": [
+          "Industry",
+          "Industry - Products"
+        ]
+      }
+    },
     "/api/industry/products/{product_id}": {
       "get": {
         "operationId": "industry_endpoints_products_get_product_get_product",
@@ -126371,7 +125863,12 @@
             "description": "Not Found"
           }
         },
-        "summary": "Full industry product detail with strategy, volume, relations, character/corp producers",
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Industry product detail: what it is made from, relations, and for members who produces it",
         "tags": [
           "Industry",
           "Industry - Products"
@@ -126452,49 +125949,6 @@
           }
         },
         "summary": "Nested material breakdown for an industry product by ID (for collapsing/expanding)",
-        "tags": [
-          "Industry",
-          "Industry - Products"
-        ]
-      }
-    },
-    "/api/industry/products/{product_id}/build": {
-      "get": {
-        "operationId": "industry_endpoints_products_get_product_build_get_product_build",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "product_id",
-            "required": true,
-            "schema": {
-              "title": "Product Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProductBuild"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          }
-        },
-        "summary": "Materials for one run of an industry product at Jita sell prices",
         "tags": [
           "Industry",
           "Industry - Products"
