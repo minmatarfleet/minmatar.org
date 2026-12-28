@@ -431,6 +431,7 @@ class PromoteFromTrialTestCase(TestCase):
             user=self.user,
             corporation_id=CORP_ID,
         )
+        set_primary_character(self.user, self.character)
         UserCommunityStatus.objects.create(
             user=self.user, status=UserCommunityStatus.STATUS_TRIAL
         )
@@ -533,11 +534,14 @@ class PromoteFromTrialTestCase(TestCase):
     def test_trial_director_still_promotes_another_trial(self):
         self.corporation.directors.add(self.character)
         other = User.objects.create(username="other_trial")
-        EveCharacter.objects.create(
-            character_id=2006,
-            character_name="Other Trial",
-            user=other,
-            corporation_id=CORP_ID,
+        set_primary_character(
+            other,
+            EveCharacter.objects.create(
+                character_id=2006,
+                character_name="Other Trial",
+                user=other,
+                corporation_id=CORP_ID,
+            ),
         )
         UserCommunityStatus.objects.create(
             user=other, status=UserCommunityStatus.STATUS_TRIAL
