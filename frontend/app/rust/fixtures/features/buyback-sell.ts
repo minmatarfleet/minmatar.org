@@ -15,6 +15,9 @@ const item = (type_id: number, name: string, category: string, demand_products: 
     category,
     in_demand: demand_products.length > 0,
     demand_products,
+    demand_status: demand_products.length > 0 ? 'high' : 'surplus',
+    demand_quantity: 0,
+    stockpile_quantity: 0,
 })
 
 export const settings = {
