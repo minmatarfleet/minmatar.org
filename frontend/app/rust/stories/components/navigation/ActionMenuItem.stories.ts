@@ -103,8 +103,8 @@ export const Confirm = {
         await userEvent.click(first)
         await waitFor(() => expect(confirm).toBeVisible())
         await waitFor(() => expect(first).not.toBeVisible())
-        // Not asserted: the component moves focus with `$nextTick(() => $refs.confirm.focus())`, which a full
-        // Chromium run did not see land on the confirm button (possible component bug, reported).
+        // Focus moves to the confirm button, so Enter confirms and Escape is heard.
+        await waitFor(() => expect(confirm).toHaveFocus())
 
         // Escape disarms: back to the first step.
         await userEvent.keyboard('{Escape}')

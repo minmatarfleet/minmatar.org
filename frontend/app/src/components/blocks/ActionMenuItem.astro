@@ -37,6 +37,10 @@ const item_class = [
     { 'action-menu-item--text': text_only },
     Astro.props.class,
 ]
+
+// x-show reveals the confirm button in an animation frame, after $nextTick: a hidden button can't take focus, so wait
+// for that frame too (unless it was disarmed, or the menu left the page, meanwhile).
+const arm = 'confirming = true; $nextTick(() => requestAnimationFrame(() => confirming && $refs.confirm?.focus()))'
 ---
 
 {text_only ? (
@@ -59,7 +63,7 @@ const item_class = [
             type="button"
             class:list={item_class}
             x-show="!confirming"
-            x-on:click.stop="confirming = true; $nextTick(() => $refs.confirm.focus())"
+            x-on:click.stop={arm}
         >
             <slot />
         </StylessButton>
