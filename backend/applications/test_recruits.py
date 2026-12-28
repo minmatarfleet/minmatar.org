@@ -11,7 +11,6 @@ from django.utils import timezone
 
 from alliance.models import AllianceHealthSnapshot
 from app.test import TestCase
-from app.testing import make_token
 from applications.models import EveCorporationApplication
 from discord.models import DiscordUser
 from eveonline.constants import (
@@ -177,7 +176,7 @@ class RecruitsTestCase(TestCase):
             )
         )
 
-    def get(self, corporation_id=None, token=None):
+    def get(self, corporation_id=None):
         return self.client.get(
             URL,
             (
@@ -185,7 +184,7 @@ class RecruitsTestCase(TestCase):
                 if corporation_id is None
                 else {"corporation_id": corporation_id}
             ),
-            HTTP_AUTHORIZATION=f"Bearer {token or self.token}",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
 
     def answer(self, corporation_id=None):
