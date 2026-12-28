@@ -50,6 +50,7 @@ from industry.tests.facility_fixtures import (
     L_MONITOR_I,
     L_MONITOR_II,
     L_REACTOR_II,
+    L_THUKKER_ADV,
     XL_SHIP,
     XL_THUKKER,
     report_structure,
@@ -740,3 +741,25 @@ class RigTextTestCase(TestCase):
             texts[L_MONITOR_I[0]], ["Not used for the planner's refine yield"]
         )
         self.assertIn("Facility base yield", texts[L_MONITOR_II[0]][0])
+
+    def test_a_thukker_rig_is_in_use_if_either_of_its_jobs_runs_there(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Thukker Sotiyo",
+            SOTIYO_TYPE_ID,
+            rigs(XL_THUKKER),
+        )
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Thukker Azbel",
+            AZBEL_TYPE_ID,
+            rigs(L_THUKKER_ADV),
+        )
+        texts = _rig_texts("assah")[L_THUKKER_ADV[0]]
+        self.assertTrue(texts[0].startswith("Advanced capital components"))
+        # Advanced components themselves run in the Sotiyo.
+        self.assertFalse(
+            [t for t in texts if t.startswith("Component manufacturing")]
+        )
