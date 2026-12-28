@@ -109,11 +109,13 @@ export function products_tabs(t: Translate, translatePath: TranslatePath): PageH
     }))
 }
 
-export function applications_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+/** Links is only for application staff (`applications.manage`); a corporation's CEO and directors get the rest. */
+export function applications_tabs(t: Translate, translatePath: TranslatePath, can_manage = true): PageHeadingTab[] {
     return [
         { id: 'active', label: t('page_tabs.active'), href: translatePath('/alliance/corporations/applications/') },
         { id: 'records', label: t('page_tabs.records'), href: translatePath('/alliance/corporations/applications/records/') },
-        { id: 'links', label: t('page_tabs.links'), href: translatePath('/alliance/corporations/applications/links/') },
+        ...(can_manage ? [{ id: 'links', label: t('page_tabs.links'), href: translatePath('/alliance/corporations/applications/links/') }] : []),
+        { id: 'recruits', label: t('page_tabs.recruits'), href: translatePath('/alliance/corporations/applications/recruits/') },
     ]
 }
 

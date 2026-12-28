@@ -2,7 +2,7 @@ import { useTranslations } from '@i18n/utils';
 
 const t = useTranslations('en');
 
-import type { Corporation, EveCharacterProfile, HistoryEntry } from '@dtypes/api.minmatar.org'
+import type { EveCharacterProfile, HistoryEntry, LedCorporation } from '@dtypes/api.minmatar.org'
 import type { CorporationApplications, ApplicationBasic, ApplicationDetail, CorporationStatusType } from '@dtypes/layout_components'
 import {
     get_corporation_applications,
@@ -13,11 +13,13 @@ import { get_user_character, get_users_character } from '@helpers/fetching/chara
 import { get_alliance_corporations_with_extraction } from '@helpers/fetching/corporations'
 import { unique_values } from '@helpers/array'
 
-export async function get_all_corporations_applications(access_token:string, records:boolean = false) {
-    let api_corporations:Corporation[]
+/** `only`: the corporations the reader leads. Without it, every corporation of the alliance. */
+export async function get_all_corporations_applications(access_token:string, records:boolean = false, only?:LedCorporation[]) {
     let applications:CorporationApplications[]
 
-    api_corporations = await get_alliance_corporations_with_extraction()
+    const api_corporations = only
+        ? only.map(({ corporation_id, name }) => ({ corporation_id, corporation_name: name }))
+        : await get_alliance_corporations_with_extraction()
 
     applications = (await Promise.all(api_corporations.map(async (corporation) => {
         const application:CorporationApplications = {

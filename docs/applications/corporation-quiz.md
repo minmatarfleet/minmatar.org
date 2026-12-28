@@ -76,8 +76,8 @@ the application; no cookie holds it. An application keeps the link in `outreach`
 - **Read it:** the same page lists every named link with who opened it, applied and was accepted. A line opens into the
   address, who made it, and the corporations the quiz matched people with. Bots are left out, and a visitor counts once. The
   scout's replies aren't on it.
-- **Who may:** everyone who can open Corporation applications (`applications.manage`), which is the whole alliance. They can
-  make links, rename any of them and read the results, links named after one pilot included.
+- **Who may:** everyone with `applications.manage`. A corporation's CEO and directors open the other tabs without it, not
+  this one. Whoever has it can make links, rename any of them and read the results, links named after one pilot included.
 - **The API:** `GET`, `POST` and `PATCH /api/recruitment/links` (`backend/recruitment/named_links.py`). `GET
   /api/recruitment/scout/outreach` lists the scout's replies of the last days asked for, and every named link. Django admin,
   Scout outreach, still has them all, and is where to delete one.

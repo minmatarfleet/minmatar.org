@@ -1,0 +1,40 @@
+---
+/**
+ * The recruits of one corporation someone leads (`corporation_id`), or the pilots they accepted. It brings back
+ * its own box (`outerHTML`), so the corporation picker still finds it after an error.
+ */
+import type { Recruits } from '@dtypes/api.minmatar.org'
+import { get_recruits } from '@helpers/api.minmatar.org/applications'
+import { can_open_applications } from '@helpers/corporations/applications_access'
+import { get_gates } from '@helpers/gates'
+import { i18n } from '@helpers/i18n'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+const { auth_token } = get_request_user(Astro)
+if (!auth_token || !can_open_applications(await get_gates(Astro))) return HTTP_403_Forbidden()
+
+const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '') || undefined
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0
+
+let recruits: Recruits | null = null
+let fetching_error: Error | null = null
+try {
+    recruits = await get_recruits(auth_token, corporation_id)
+} catch (error) {
+    if (error?.cause === 403) return HTTP_403_Forbidden()
+    fetching_error = error as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import RecruitsTable from '@components/blocks/recruits/RecruitsTable.astro'
+
+const PARTIAL = i18n(Astro.url).translatePath('/partials/recruits_component/')
+const partial = corporation_id ? `${PARTIAL}?corporation_id=${corporation_id}` : PARTIAL
+---
+
+<div id="recruits">
+    {recruits && <RecruitsTable recruits={recruits.recruits} view={recruits.view} />}
+    {fetching_error && <ErrorRefetch args={{ partial, error: fetching_error, delay, target: '#recruits' }} />}
+</div>

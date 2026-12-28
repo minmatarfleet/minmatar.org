@@ -8,10 +8,11 @@ import { get_request_user } from '@helpers/request_user'
 
 const { auth_token } = get_request_user(Astro)
 
-import { get_gates, can } from '@helpers/gates'
+import { get_gates } from '@helpers/gates'
+import { applications_corporations, can_open_applications } from '@helpers/corporations/applications_access'
 const gates = await get_gates(Astro)
 
-const can_view_page = can(gates, 'applications.manage')
+const can_view_page = can_open_applications(gates)
 
 if (!can_view_page)
     return HTTP_403_Forbidden()
@@ -24,7 +25,7 @@ let data_fetching_error: Error | false = false
 const records = JSON.parse(Astro.url.searchParams.get('records') ?? 'false') as boolean
 
 try {
-    applications_data = await get_applications_data(auth_token as string, lang, records)
+    applications_data = await get_applications_data(auth_token as string, lang, records, applications_corporations(gates))
 } catch (error) {
     data_fetching_error = error
 }

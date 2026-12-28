@@ -1,6 +1,7 @@
 import { useTranslations } from '@i18n/utils';
 
 import { prod_error_messages } from '@helpers/env'
+import type { LedCorporation } from '@dtypes/api.minmatar.org'
 import type { CorporationApplications, SelectOptions } from '@dtypes/layout_components'
 import { get_all_corporations_applications } from '@helpers/fetching/applications'
 
@@ -12,13 +13,13 @@ export interface ApplicationsData {
     corporations_options?:              SelectOptions[];
 }
 
-export async function get_applications_data(auth_token:string, lang:'en' = 'en', records:boolean = false) {
+export async function get_applications_data(auth_token:string, lang:'en' = 'en', records:boolean = false, only?:LedCorporation[]) {
     const t = useTranslations(lang);
 
     let corporations_applications:CorporationApplications[] = []
 
     try {
-        corporations_applications = await get_all_corporations_applications(auth_token as string, records)
+        corporations_applications = await get_all_corporations_applications(auth_token as string, records, only)
         corporations_applications.sort( (a, b) => {
             return b.applications.length - a.applications.length
         })

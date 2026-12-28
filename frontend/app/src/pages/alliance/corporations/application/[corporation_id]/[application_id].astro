@@ -10,12 +10,13 @@ const { auth_token, user } = get_request_user(Astro)
 
 if (!user) return login_redirect(Astro)
 
-import { get_gates, can } from '@helpers/gates'
+import { get_gates } from '@helpers/gates'
+import { can_open_applications } from '@helpers/corporations/applications_access'
 const gates = await get_gates(Astro)
 
-// The all-corps queue is staff only. This page follows the API instead, which
-// also lets in the corp's CEO, directors and recruiters (#3453).
-const can_view_queue = can(gates, 'applications.manage')
+// The list is for application staff and the corporations' leaders. This page
+// follows the API instead, which also lets in the corp's recruiters (#3453).
+const can_view_queue = can_open_applications(gates)
 
 const corporation_id = parseInt(Astro.params?.corporation_id ?? '0')
 const application_id = parseInt(Astro.params?.application_id ?? '0')
