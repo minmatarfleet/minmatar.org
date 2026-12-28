@@ -29,9 +29,5 @@ export function recruit_status(recruit: Recruit, t: Translate, lang: string, now
             return fill(t('recruits.moved'), { corporation: recruit.moved_to ?? t('unknown_corporation') })
         case 'left':
             return t('applications.history.tag_left')
-        default: {
-            const unexpected: never = recruit.status
-            return unexpected
-        }
     }
 }
