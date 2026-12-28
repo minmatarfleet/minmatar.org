@@ -4,7 +4,7 @@
  * (`controls`) each logo is a button that calls the `go(index)` of the Alpine
  * scope around it and follows its `active` index, with an arrow at either end
  * and the timezones underneath; corporations on trial say so there, and thin
- * lines set them apart. On a corporation's page each is a link, and so are the
+ * lines set them apart. In a corporation's bottom bar each is a link, and so are the
  * arrows: they go to the corporation before and after this one.
  */
 import { i18n } from '@helpers/i18n'
@@ -58,7 +58,7 @@ const row_state = `{
     x-data={row_state}
     x-init={controls
         ? `$nextTick(() => center(active, 'instant')); $watch('active', (index) => center(index, 'smooth'))`
-        : `$nextTick(() => center(${selected}, 'instant'))`}
+        : `new ResizeObserver(() => center(${selected}, 'instant')).observe($root.querySelector('.xfade-scroll'))`}
 >
     {has_arrows &&
         <StylessButton
@@ -247,18 +247,26 @@ const row_state = `{
         }
     }
 
-    // On a page: smaller logos, and a red bar over the selected one.
+    // In the bottom bar: smaller logos, and a red bar over the selected one.
     .corporation-logo-row:not(.has-controls) {
         --logo_size: var(--space-l);
         --selected_scale: 1.25;
 
+        // The right arrow follows the last logo, so nothing moves when the bar's buttons arrive.
+        .scroller {
+            flex-grow: 0;
+        }
+
         .logos {
             width: fit-content;
-            margin-inline: auto;
 
             li {
-                min-width: calc(var(--space-2xl) + var(--space-3xs));
+                min-width: var(--space-xl);
             }
+        }
+
+        .arrow:first-child {
+            justify-content: flex-start;
         }
 
         .arrow {
@@ -280,8 +288,8 @@ const row_state = `{
             --logo_size: var(--space-l);
         }
 
-        .corporation-logo-row:not(.has-controls) .logos li {
-            min-width: calc(var(--space-xl) + var(--space-3xs));
+        .corporation-logo-row:not(.has-controls) {
+            gap: 0;
         }
 
         .has-controls .logos li {

@@ -151,7 +151,7 @@ describe("corporations carousel", () => {
     const html = await render(CorporationsSlider, { corporations });
     const slide = html.slice(html.indexOf('data-hash="Brand_New_Corp"'), html.indexOf('data-hash="Minmatar_Fleet_Associates"'));
     expect(slide).toContain("/images/corporations/fleet/ceos.png");
-    expect(slide).toContain('href="/alliance/corporations/brand-new-corp/"');
+    expect(slide).toContain('href="/alliance/corporations/brand-new-corp/?browse=corporations"');
   });
 
   test("draws Redux. with its own art, and its headline as safe markdown", async () => {

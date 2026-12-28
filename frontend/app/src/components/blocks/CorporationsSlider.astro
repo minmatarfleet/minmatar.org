@@ -12,6 +12,7 @@ const {
     corporations = [],
 } = Astro.props
 
+import { browsing_corporations_path } from '@helpers/corporations/detail'
 import { corporation_logo_items, showcase_corporations, slide_text } from '@helpers/corporations/showcase'
 import type { CorporationLogoItem } from '@helpers/corporations/showcase'
 import { QUIZ_PATH } from '@helpers/corporations/quiz'
@@ -31,7 +32,7 @@ const associates: CorporationLogoItem = {
     href: translatePath('/alliance/corporations/associates/'),
     hash: 'Minmatar_Fleet_Associates',
 }
-const items = [...corporation_logo_items(slides, translatePath), associates]
+const items = [...corporation_logo_items(slides, (path) => browsing_corporations_path(translatePath(path))), associates]
 const link_labels = items.map((item) => item === associates ? t('view_associates') : t('learn_more'))
 
 // Swiper writes the active slide's data-hash to the URL; the logo row follows it.

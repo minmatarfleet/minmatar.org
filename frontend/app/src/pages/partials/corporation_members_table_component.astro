@@ -232,7 +232,7 @@ const range_end = Math.min(pagination.total, pagination.page * pagination.page_s
     }} />
 </div>
 :
-<div class="cm" x-data={state} x-bind:data-members-picked="picked.length > 0 ? '' : null">
+<div class="cm" x-data={state}>
     <form
         id={FORM_ID}
         class="cm-controls"
