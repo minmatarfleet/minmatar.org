@@ -54,7 +54,7 @@ async function render(page: Parameters<AstroContainer['renderToString']>[0], url
 
 /** The fits a visitor sees listed, without the ones that wait for a search or another area. */
 const shown_fits = (html: string) =>
-    [...html.matchAll(/<li class="\[ fitting-card[^>]*>[\s\S]*?<h2[^>]*>([^<]*)<\/h2>/g)]
+    [...html.matchAll(/<li class="\[ fitting-card[^>]*>[\s\S]*?>([^<>]*)<\/a><\/h2>/g)]
         .filter(([card]) => !/^<li[^>]*\shidden/.test(card))
         .map(([, name]) => name)
 

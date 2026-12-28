@@ -43,7 +43,7 @@ Each step is checked against these rules before it is committed. The checks run 
 3. **One fetch per partial.** Each partial is requested once per view, and the Fleets 240 s refresh still fires once per interval.
 4. **No more backend calls on the success path.** API calls per navigation are no higher than on `main`, gates included, counted from the timing log. A failure path may start an independent call that `main` would have skipped. That is listed per step.
 5. **Same errors.** A failure renders the same fallback or `ErrorRefetch`, and the retry URL keeps the query parameters.
-6. **Same query parameters.** `?host=` on Fleets and History, and `?persona=` and `?unavailable=1` on Learning, behave as before.
+6. **Same query parameters.** `?host=` on Fleets and History (since #4075 the Fleet Schedule reads `?host=`, `?kind=` and `?place=` in the browser, and its partials take no filter), and `?persona=` and `?unavailable=1` on Learning, behave as before.
 7. **SEO kept.** For anonymous visitors, `/` and `/learning/` keep their content and JSON-LD in the first HTML.
 8. **No layout jump.** Each skeleton matches the outer size of the loaded block.
 9. **Tests pass:** `npm run check` and `npm run test`.

@@ -38,14 +38,14 @@ export default {
                     '**Link mode:** give any tab an `href` and the component renders a `<nav aria-label>` of links to other pages (no panels, no Alpine). The active link gets `aria-current="page"`: the tab named by `active_tab`, else the tab whose `href` is the longest path prefix of the current page (`/fleets` is current on `/fleets/94/`). `variant="compact"` is the small in-card toggle and works in both modes.',
                     '`sync_hash={false}` keeps the active tab out of the URL: for tabs in a dialog or a card, where a `#tab` in the address bar would be wrong (it neither reads nor writes the hash).',
                     'Every tab change dispatches a bubbling `section-tabs:change` event with `detail.tab`, so a panel can load on opening: `hx-trigger="section-tabs:change[detail.tab==\'preview\'] from:closest .section-tabs"`.',
-                    '**Overflow (priority+):** the default `tabs` row stays one line. The tabs that fit stay in it; the rest go into a final "More" `ActionMenu` of links, recomputed on resize (`ResizeObserver`, `section_tabs_overflow` in `@helpers/section_tabs_overflow`). The active tab always stays in the row: when it would overflow it takes the place of the last tab that fits. A flagged tab in the menu puts its dot on More. Picking a menu item selects that tab (hash mode) or follows the link (link mode). Without JS the row wraps, as `pills` and `compact` always do.',
+                    '**Overflow (priority+):** the default `tabs` row stays one line. The tabs that fit stay in it; the rest go into a final "More" `ActionMenu` of links, recomputed on resize (`ResizeObserver`, `section_tabs_overflow` in `@helpers/section_tabs_overflow`). The active tab always stays in the row: when it would overflow it takes the place of the last tab that fits. A tab with `more: true` is always in the menu, to offer fewer choices at first; opened, it shows just before More. A flagged tab in the menu puts its dot on More. Picking a menu item selects that tab (hash mode) or follows the link (link mode). Without JS the row wraps, as `pills` and `compact` always do.',
                     'Always pass the same `id_prefix` to the tabs and each panel: the tab/panel `id`s, `aria-controls` and `aria-labelledby` are derived from it. `variant="pills"` is for sub-tabs inside a panel.',
                 ].join('\n\n'),
             },
         },
     },
     argTypes: {
-        tabs: { control: 'object', description: 'The tabs: `id`, `label`, optional `meta` (count), `flag` (`attention` orange or `live` red dot) and `icon: \'cog\'` for an icon-only tab.' },
+        tabs: { control: 'object', description: 'The tabs: `id`, `label`, optional `meta` (count), `flag` (`attention` orange or `live` red dot), `more` (always in the More menu) and `icon: \'cog\'` for an icon-only tab.' },
         aria_label: { control: 'text', description: 'Accessible name of the tablist.' },
         id_prefix: { control: 'text', description: 'Prefix for the tab/panel ids; must match the panels\' `id_prefix`.' },
         hash_aliases: { control: 'object', description: 'Hash prefixes that open a tab, e.g. `{ \'campaign-system-\': \'systems\' }`.' },
@@ -459,5 +459,33 @@ export const LinkModeOverflow = {
         await expect(link).toHaveAttribute('href', '/not-this-page/doctrines')
         await userEvent.keyboard('{Escape}')
         await waitFor(() => expect(more).toHaveAttribute('aria-expanded', 'false'))
+    },
+}
+
+export const AlwaysInMore = {
+    name: 'Wide: some tabs are always in More',
+    tags: ['browser'],
+    args: {
+        tabs: many_tabs.map((tab, index) => ({ ...tab, more: index >= 3 })),
+        id_prefix: 'more',
+        aria_label: 'Tribe sections',
+        slots: { default: many_panels('overview') },
+    },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        try {
+            const ids = many_tabs.map((tab) => tab.id)
+            const last = ids[ids.length - 1]
+            await fonts_settled()
+            await waitFor(() => expect(more_button(canvasElement)).toBeVisible())
+            await expect(in_row(canvasElement)).toEqual(ids.slice(0, 3))
+            // Opened, a tab from the menu shows after the others.
+            await userEvent.click(more_button(canvasElement))
+            const link = await waitFor(() => within(more_menu()).getByRole('link', { name: 'History' }))
+            await expect(within(more_menu()).getAllByRole('link')).toHaveLength(ids.length - 3)
+            await userEvent.click(link)
+            await waitFor(() => expect(in_row(canvasElement)).toEqual([...ids.slice(0, 3), last]))
+        } finally {
+            reset_hash()
+        }
     },
 }

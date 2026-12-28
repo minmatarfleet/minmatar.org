@@ -206,7 +206,7 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | `PageHeading` + `PageHelp` + `PageFoot` | Every page header, its `?` help and the quiet links at the page foot. `PageLayout` draws them for you. |
 | `PageBar` | The one bar at the foot of every page. `Viewport` renders it; a page only gives it something to show. See below. |
 | `PageFormButton` | The button that sends a form, which the bar shows until it is on the screen. |
-| `SectionTabs` + `SectionTabPanel` | Page-level tabs synced with the URL hash; `hash_aliases` maps deep-link prefixes to a tab. The default row is priority+: tabs that don't fit go into a "More" menu, and the active tab always stays in the row. |
+| `SectionTabs` + `SectionTabPanel` | Page-level tabs synced with the URL hash; `hash_aliases` maps deep-link prefixes to a tab. The default row is priority+: tabs that don't fit go into a "More" menu, and the active tab always stays in the row. A tab with `more: true` is always in the menu. |
 | `HtmxPager` | Paging a partial: `total_pages` (Previous/Next) or `has_more` (Newer/Older). |
 | `FilterChip` + `ChipGroup` | Filter chips over rendered content (`aria-pressed`) or filtered-view links (`aria-current`). |
 | `CorporationBadge` / `AllianceBadge` | Entity logo + name; the default slot renders at every size. |
