@@ -948,10 +948,9 @@ class PostTemplateMigrationTestCase(TransactionTestCase):
         old = executor.loader.project_state(self.before).apps
         corporation = old.get_model("eveonline", "EveCorporation").objects
         corporation = corporation.create(corporation_id=98000050, name="Old")
-        guild = old.get_model("discord", "DiscordGuild").objects.create(
-            guild_id=424242, name="Test guild"
-        )
-        old.get_model("discord", "DiscordChannel").objects.create(
+        # Only reddit goes back, so discord's tables have today's columns.
+        guild = DiscordGuild.objects.create(guild_id=424242, name="Test guild")
+        channel = DiscordChannel.objects.create(
             channel_id=777, guild=guild, name="recruiting", channel_type="text"
         )
         posts = old.get_model("reddit", "RedditScheduledPost").objects
@@ -981,7 +980,7 @@ class PostTemplateMigrationTestCase(TransactionTestCase):
         (template,) = new.get_model(
             "reddit", "RedditPostTemplate"
         ).objects.all()
-        self.assertEqual(777, template.discord_channel.channel_id)
+        self.assertEqual(channel.pk, template.discord_channel_id)
         rows = {
             (row.scheduled_for, row.status, row.reddit_url)
             for row in template.posts.all()
