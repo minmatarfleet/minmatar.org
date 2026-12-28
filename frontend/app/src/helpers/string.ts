@@ -1,6 +1,6 @@
 import _slugify from 'slugify';
 import { marked } from 'marked';
-import * as cheerio from 'cheerio';
+import sanitize from 'sanitize-html';
 
 export const query_string = (params):string => {
     return new URLSearchParams(params).toString()
@@ -35,9 +35,21 @@ export function decode_unicode_escapes(text) {
     return text.replace(/\\u([0-9A-Fa-f]{4})/g, (match, p1) => String.fromCharCode(parseInt(p1, 16)));
 }
 
+/** The first paragraph of a Markdown text, as plain text (page descriptions). */
 export async function strip_markdown(text:string) {
-    const $ = cheerio.load(await marked.parse(text))
-    return $('p:first').text()
+    let first_paragraph:string | null = null
+
+    // Only read, never rendered: each <p> is reported as it closes, and one <p> can't hold another.
+    sanitize(await marked.parse(text), {
+        allowedTags: ['p'],
+        exclusiveFilter: (frame) => {
+            if (frame.tag === 'p')
+                first_paragraph ??= frame.text
+            return false
+        },
+    })
+
+    return first_paragraph ?? ''
 }
 
 export const parse_error_message = (error_details:string) => {

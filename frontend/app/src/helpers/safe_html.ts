@@ -75,10 +75,20 @@ export function sanitize_html(html: string | null | undefined): string {
     return html ? sanitize(html, OPTIONS) : ''
 }
 
+const eve_font_to_span = (_tag_name: string, { color, size, face }: sanitize.Attributes) => {
+    const style = [
+        size && `font-size:${size}px`,
+        // EVE writes #aarrggbb: drop the alpha.
+        color && `color:#${color.substring(3)}`,
+        face && `font-family:${face}`,
+    ].filter(Boolean).join(';')
+
+    return { tagName: 'span', attribs: (style ? { style } : {}) as sanitize.Attributes }
+}
+
 // EVE in-game bios: only the formatting EVE's bio editor makes, with the
-// colour, size and font `parse_eve_html` moves from <font> onto a <span>
-// style. No images or embeds, so a bio can't load a third-party pixel for
-// every pilot who opens it.
+// colour, size and font moved from <font> onto a <span> style. No images or
+// embeds, so a bio can't load a third-party pixel for every pilot who opens it.
 const EVE_HTML_OPTIONS: sanitize.IOptions = {
     ...OPTIONS,
     allowedTags: ['b', 'i', 'u', 'strong', 'em', 'br', 'p', 'span', 'a'],
@@ -88,6 +98,7 @@ const EVE_HTML_OPTIONS: sanitize.IOptions = {
     },
     allowedIframeHostnames: [],
     exclusiveFilter: undefined,
+    transformTags: { ...OPTIONS.transformTags, font: eve_font_to_span },
     allowedStyles: {
         span: {
             'color': [/^#[0-9a-f]{3,8}$/i],
