@@ -1,5 +1,4 @@
 import type { Locales, CharacterRaces, Damage } from '@dtypes/layout_components'
-import * as cheerio from 'cheerio';
 import { decode_unicode_escapes, get_parenthesis_content_last } from '@helpers/string'
 import { sanitize_eve_html } from '@helpers/safe_html'
 import type { CombatLogItem } from '@dtypes/api.minmatar.org'
@@ -46,32 +45,9 @@ export const parse_eve_html = (html:string):string => {
     if (html.length >= 3 && (html.startsWith("u'") && html.endsWith("'")))
         stripped_html = html.slice(2, -1);
 
-    const $ = cheerio.load(decode_unicode_escapes(stripped_html))
-    const prop_equivalent = {
-        size: 'font-size',
-        face: 'font-family',
-    }
-
-    $('font').each((i, el) => {
-        const style = {}
-        for (let prop in el.attribs) {
-            let val = el.attribs[prop]
-            if (prop == 'color')
-                val = `#${val.substring(3)}`
-
-            if (prop == 'size')
-                val = `${val}px`
-
-            style[prop_equivalent[prop] ?? prop] = val
-        }
-
-        $(el).css(style)
-        el.tagName = 'span'
-    })
-
     // Any EVE player writes their own bio, and the unicode decoding above
     // turns typed "\u003c" into "<": sanitize before it reaches set:html.
-    return sanitize_eve_html($('body').html())
+    return sanitize_eve_html(decode_unicode_escapes(stripped_html))
 }
 
 const STRUCTURE_TYPE_BY_ID:Record<string, number> = {

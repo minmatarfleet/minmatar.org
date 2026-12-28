@@ -4,7 +4,7 @@
 // The structure hitlist and observed condition on Universe > Structures:
 // who sees what, the targets filter, and what each button sends to the API.
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
-import { load } from 'cheerio'
+import { Window } from 'happy-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
 
@@ -109,7 +109,9 @@ async function render(form?: Record<string, string>) {
     })
     const response = await container.renderToResponse(StructuresPartial, { request })
     const html = await response.text()
-    return { response, html, $: load(html) }
+    const page = new Window().document
+    page.body.innerHTML = html
+    return { response, html, page }
 }
 
 const as = (allowed: string[]) => {
@@ -117,23 +119,28 @@ const as = (allowed: string[]) => {
     clear_gates_cache()
 }
 /** A structure's table body: its summary row and its detail. */
-const row = ($: ReturnType<typeof load>, name: string) =>
-    $('tbody').filter((_, body) => $(body).find('.manage-who__name').text() === name)
+const row = (page: Window['document'], name: string) =>
+    [...page.querySelectorAll('tbody')].find((body) => name_of(body) === name)!
+const name_of = (body: ReturnType<Window['document']['querySelector']>) =>
+    body?.querySelector('.manage-who__name')?.textContent
+/** The table bodies a filter chip leaves on screen. */
+const listed_under = (page: Window['document'], view: string) =>
+    [...page.querySelectorAll('tbody[data-view]')].filter((body) => body.getAttribute('data-view')!.split(' ').includes(view))
 
 test('a target shows its badge, note and who marked it', async () => {
-    const { $ } = await render()
-    const target = row($, 'Amamake - Fort')
-    expect(target.find('.manage-row').text()).toContain('Target')
-    expect(target.text()).toContain('Kill before the weekend')
-    expect(target.text()).toContain('Example FC')
-    expect(row($, 'Huola - Plain').find('.manage-row').text()).not.toContain('Target')
+    const { page } = await render()
+    const target = row(page, 'Amamake - Fort')
+    expect(target.querySelector('.manage-row')!.textContent).toContain('Target')
+    expect(target.textContent).toContain('Kill before the weekend')
+    expect(target.textContent).toContain('Example FC')
+    expect(row(page, 'Huola - Plain').querySelector('.manage-row')!.textContent).not.toContain('Target')
 })
 
 test('an observed condition shows with who saw it', async () => {
-    const { $ } = await render()
-    const seen = row($, 'Kamela - Dark')
-    expect(seen.find('.manage-row').text()).toContain('Low power')
-    expect(seen.text()).toContain('Example Scout')
+    const { page } = await render()
+    const seen = row(page, 'Kamela - Dark')
+    expect(seen.querySelector('.manage-row')!.textContent).toContain('Low power')
+    expect(seen.textContent).toContain('Example Scout')
 })
 
 test('marking and removing targets is only for intel task managers', async () => {
@@ -144,12 +151,12 @@ test('marking and removing targets is only for intel task managers', async () =>
         expect(html).not.toContain('Remove target')
     }
     as(FC)
-    const { $ } = await render()
-    expect(row($, 'Huola - Plain').text()).toContain('Mark target')
-    expect(row($, 'Amamake - Fort').text()).toContain('Edit target')
-    expect(row($, 'Amamake - Fort').text()).toContain('Remove target')
+    const { page } = await render()
+    expect(row(page, 'Huola - Plain').textContent).toContain('Mark target')
+    expect(row(page, 'Amamake - Fort').textContent).toContain('Edit target')
+    expect(row(page, 'Amamake - Fort').textContent).toContain('Remove target')
     // The dialog is in a <template>, which selectors do not enter.
-    expect(row($, 'Amamake - Fort').html()).toMatch(/<input[^>]*name="note" value="Kill before the weekend"/)
+    expect(row(page, 'Amamake - Fort').innerHTML).toMatch(/<input[^>]*name="note" value="Kill before the weekend"/)
 })
 
 test('the condition control is only for pilots who work intel', async () => {
@@ -162,15 +169,12 @@ test('the condition control is only for pilots who work intel', async () => {
 })
 
 test('the targets filter lists only targets, and only pilots who work intel get it', async () => {
-    const { $ } = await render()
-    const chip = $('input[value="targets"]')
-    expect(chip.length).toBe(1)
-    const listed = $('tbody[data-view]').filter((_, body) => $(body).attr('data-view')!.split(' ').includes('targets'))
-    expect(listed.length).toBe(1)
-    expect(listed.find('.manage-who__name').text()).toBe('Amamake - Fort')
+    const { page } = await render()
+    expect(page.querySelectorAll('input[value="targets"]').length).toBe(1)
+    expect(listed_under(page, 'targets').map(name_of)).toEqual(['Amamake - Fort'])
 
     as(PILOT)
-    expect((await render()).$('input[value="targets"]').length).toBe(0)
+    expect((await render()).page.querySelectorAll('input[value="targets"]').length).toBe(0)
 })
 
 test('removing a target asks first', async () => {
@@ -183,10 +187,9 @@ test('removing a target asks first', async () => {
 
 test('the reinforced filter also lists what a scout saw reinforced', async () => {
     rows = [PLAIN, structure({ id: 4, name: 'Seen - Reinforced', condition: 'reinforced' })]
-    const { $ } = await render()
-    const listed = $('tbody[data-view]').filter((_, body) => $(body).attr('data-view')!.split(' ').includes('reinforced'))
-    expect(listed.find('.manage-who__name').text()).toBe('Seen - Reinforced')
-    expect($('input[value="reinforced"]').closest('label').text()).toContain('1')
+    const { page } = await render()
+    expect(listed_under(page, 'reinforced').map(name_of)).toEqual(['Seen - Reinforced'])
+    expect(page.querySelector('input[value="reinforced"]')!.closest('label')!.textContent).toContain('1')
 })
 
 test('marking a target sends the note, and removing it clears it', async () => {
@@ -210,9 +213,9 @@ test('recording a condition sends it, and nothing unusual clears it', async () =
 
 test('a refusal is shown, with the structure still open', async () => {
     refusal = 'You cannot record a condition'
-    const { $ } = await render({ structure_id: '2', action: 'condition', condition: 'abandoned' })
-    expect($('[role="alert"]').text()).toContain('You cannot record a condition')
-    expect(row($, 'Huola - Plain').hasClass('is-open')).toBe(true)
+    const { page } = await render({ structure_id: '2', action: 'condition', condition: 'abandoned' })
+    expect(page.querySelector('[role="alert"]')!.textContent).toContain('You cannot record a condition')
+    expect(row(page, 'Huola - Plain').classList.contains('is-open')).toBe(true)
 })
 
 test('the partial refuses an action the pilot has no gate for', async () => {
