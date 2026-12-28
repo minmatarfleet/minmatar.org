@@ -48,7 +48,7 @@ Narrow rigs only speed up their own products (`NARROW_RIG_CATEGORY_JOBS` in `fac
 |---|---|
 | Basic small, medium, large ships | T1 hulls of that size; freighters are large |
 | Advanced small, medium, large ships | T2 hulls of that size; subsystems are advanced medium, jump freighters advanced large |
-| Capital ships | Carriers, dreadnoughts (lancers too), FAX, capital industrials. Not supers or titans: only the XL ship rig covers them |
+| Capital ships | Carriers, dreadnoughts (lancers too), FAX, capital industrials, command carriers. Not supers or titans: only the XL ship rig covers them |
 | Capital components | Capital Construction Components (group 873) |
 | Advanced capital components | Advanced Capital Construction Components (group 913) |
 | Ammunition | Charges (category 8) |
@@ -59,6 +59,7 @@ The hull lists are the game's rig target filters (`SHIP_RIG_GROUP_CATEGORY` in `
 Any other job gets only its class's broad rigs (Ships, Structure components, Advanced components, Modules); with none fitted it gets the hull's role bonuses. A Basic Capital Component rig gives a T2 component nothing, and a Thukker rig gives capital parts its larger capital-part bonus but other components its normal one.
 
 Known simplifications:
+- The facility card's one facility tax is from the structure that runs ship jobs with no sized rig in play. With sized rigs in different structures, a hull's job can run, and be taxed, elsewhere; job costs use the right tax.
 - Broad rigs count for every job of their class: the XL Ships rig also counts for a product built as a ship job that isn't a ship, and a Structure components or Advanced components rig for every component (fuel blocks, R.A.M., T2 and capital parts).
 - One reactor rig counts for every reaction, whichever family it is for, and an Invention rig counts for copying too.
 

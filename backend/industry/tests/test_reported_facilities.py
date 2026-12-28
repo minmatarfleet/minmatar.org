@@ -1,7 +1,7 @@
 """The planner costs with reported locations and their scanned fittings."""
 
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from django.db import connection
 from django.test import Client
@@ -21,6 +21,7 @@ from eveuniverse.models import (
 from app.test import TestCase
 from buyback.helpers.purchase_fill import fill_purchase
 from eveonline.models import EveCharacter, EveLocation
+from industry.endpoints.planner.post_plan import _step_savings_cache_key
 from industry.helpers import reported_facilities as planner
 from industry.helpers.build_planner import Recipe, classify_job
 from industry.helpers.orders_profit_summary import build_orders_profit_summary
@@ -405,12 +406,12 @@ class RigCategoryTestCase(TestCase):
                 (
                     "Standup M-Set Basic Large Ship Manufacturing "
                     "Material Efficiency II",
-                    37160,
+                    0,
                 ),
                 (
                     "Standup M-Set Basic Small Ship Manufacturing "
                     "Material Efficiency I",
-                    37146,
+                    0,
                 ),
             ),
         )
@@ -434,8 +435,8 @@ class RigCategoryTestCase(TestCase):
 
     def test_either_medium_rig_counts_for_a_hull_in_both_lists(self):
         cases = (
-            ("Basic", 37152, ASSAH_SYSTEM_ID, "Assah"),
-            ("Advanced", 37164, HUOLA_SYSTEM_ID, "Huola"),
+            ("Basic", 0, ASSAH_SYSTEM_ID, "Assah"),
+            ("Advanced", 0, HUOLA_SYSTEM_ID, "Huola"),
         )
         for size, type_id, system_id, system_name in cases:
             report_structure(
@@ -466,6 +467,38 @@ class RigCategoryTestCase(TestCase):
                 self.assertGreater(material["Medium ships"], 0.0)
                 self.assertEqual(material["Basic small ships"], 0.0)
                 self.assertEqual(material["Basic large ships"], 0.0)
+
+    def test_step_savings_are_recounted_when_a_sized_rig_yards_tax_changes(
+        self,
+    ):
+        medium = (
+            "Standup M-Set Basic Medium Ship Manufacturing Material "
+            "Efficiency I"
+        )
+        yard = report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Medium Yard",
+            AZBEL_TYPE_ID,
+            rigs((medium, 0)),
+            industry_facility_tax=0.01,
+        )
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Bare Yard",
+            AZBEL_TYPE_ID,
+            industry_facility_tax=0.005,
+        )
+        payload = MagicMock(invention_skills=None)
+
+        before = _step_savings_cache_key(payload, "assah", 10, 20)
+        yard.industry_facility_tax = 0.02
+        yard.save()
+
+        self.assertNotEqual(
+            _step_savings_cache_key(payload, "assah", 10, 20), before
+        )
 
     def test_the_xl_ship_rig_counts_for_every_hull(self):
         report_structure(

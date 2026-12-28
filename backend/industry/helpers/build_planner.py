@@ -94,7 +94,7 @@ SHIP_RIG_GROUP_CATEGORY = {
     for category, group_ids in _SHIP_RIG_GROUPS.items()
     for group_id in group_ids
 }
-# Every capital hull, whatever rig speeds it up.
+# Capital hulls, whatever rig speeds them up.
 CAPITAL_SHIP_GROUPS = frozenset(
     {
         30,  # Titan
