@@ -74,7 +74,12 @@ FINISHED_SALES = 52
 
 def seed_buyback(coordinator: User, buyer: User, buyer_character_id: int):
     # pylint: disable=import-outside-toplevel
-    from eveuniverse.models import EveCategory, EveGroup, EveMarketPrice, EveType
+    from eveuniverse.models import (
+        EveCategory,
+        EveGroup,
+        EveMarketPrice,
+        EveType,
+    )
 
     now = timezone.now()
     for _, _, _, group, _, _, _ in STOCK:

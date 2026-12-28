@@ -1,5 +1,5 @@
 ---
-/** What we pay for each item of a paste, largest total first. Two lines each on a phone. */
+/** What we pay for each item of a paste, largest total first. Two lines each where it is narrow. */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
@@ -60,6 +60,11 @@ import ItemPicture from '@components/blocks/ItemPicture.astro'
 </section>
 
 <style lang="scss">
+    /* Beside the offer the column can be narrower than the table needs. */
+    .buyback-lines {
+        container-type: inline-size;
+    }
+
     .buyback-lines h2 {
         margin-block-end: var(--space-2xs);
         font-size: var(--step-1);
@@ -72,19 +77,19 @@ import ItemPicture from '@components/blocks/ItemPicture.astro'
         color: var(--highlight);
     }
 
-    .buyback-lines :global(td),
-    .buyback-lines :global(th) {
+    .buyback-lines :global(.data-table.data-table td),
+    .buyback-lines :global(.data-table.data-table th) {
         padding-block: var(--space-2xs);
         vertical-align: middle;
         background: none;
         backdrop-filter: none;
     }
 
-    .buyback-lines :global(:is(td, th):first-child) {
+    .buyback-lines :global(.data-table.data-table :is(td, th):first-child) {
         padding-inline-start: 0;
     }
 
-    .buyback-lines :global(:is(td, th):last-child) {
+    .buyback-lines :global(.data-table.data-table :is(td, th):last-child) {
         padding-inline-end: 0;
     }
 
@@ -100,7 +105,7 @@ import ItemPicture from '@components/blocks/ItemPicture.astro'
         color: var(--highlight);
     }
 
-    @media (max-width: 890px) {
+    @container (max-width: 34rem) {
         .buyback-lines :global(thead) {
             position: absolute;
             width: 1px;
@@ -123,7 +128,7 @@ import ItemPicture from '@components/blocks/ItemPicture.astro'
             border-bottom: 1px solid var(--border-color);
         }
 
-        .buyback-lines tr td {
+        .buyback-lines :global(.data-table.data-table tr td) {
             padding: 0;
             border: 0;
         }
@@ -136,7 +141,7 @@ import ItemPicture from '@components/blocks/ItemPicture.astro'
             grid-area: total;
         }
 
-        .buyback-lines tr .buyback-lines__amount {
+        .buyback-lines :global(.data-table.data-table tr .buyback-lines__amount) {
             grid-area: amount;
             padding-inline-start: calc(24px + var(--space-2xs));
             text-align: left;

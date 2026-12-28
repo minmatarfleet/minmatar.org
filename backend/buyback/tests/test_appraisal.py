@@ -18,7 +18,6 @@ from buyback.helpers.pricing import (
 from buyback.models import BuybackAcceptedItem, EveBuybackSettings
 from buyback.tests.helpers import BASE_URL, ensure_type
 from eveonline.models import EveLocation
-from industry.models import IndustryProduct
 from market.models import EveMarketItemHistory, EveMarketItemLocationPrice
 
 
