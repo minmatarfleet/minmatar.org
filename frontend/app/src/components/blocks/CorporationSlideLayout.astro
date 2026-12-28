@@ -3,6 +3,9 @@
  * One slide of Our corporations: art on one side, words on the other, and on
  * phones the art above the words. The default slot is the slide's text; `art`
  * is drawn in a square that the artwork positions itself in by percentages.
+ *
+ * A slide never reaches the row of logos under it (#4064): the name takes two
+ * lines at most, and the name, logo and gaps shrink with the window's height.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -39,6 +42,7 @@ const {
 } = Astro.props
 
 import { QUIZ_PATH } from '@helpers/corporations/quiz';
+import { name_line_length } from '@helpers/corporations/showcase';
 
 import TextBox from '@components/layout/TextBox.astro';
 import Button from '@components/blocks/Button.astro';
@@ -56,7 +60,7 @@ import Button from '@components/blocks/Button.astro';
             <img src={logo} width="128" height="128" alt={logo_alt} />
         </picture>
         <div class="[ name ][ animated animate-slide-up-fade animate-delay-150 ]">
-            <h2>
+            <h2 style={`--name_characters: ${name_line_length(name)}`}>
                 {slide_url ? <a href={slide_url}>{name}</a> : name}
             </h2>
             {(tagline || trial) &&
@@ -144,20 +148,30 @@ import Button from '@components/blocks/Button.astro';
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: var(--space-s);
+        gap: min(var(--space-s), 2svh);
         min-width: 0;
+        container-type: inline-size;
     }
 
     .logo img {
-        height: var(--space-3xl);
+        height: min(var(--space-3xl), 12svh);
         width: auto;
     }
 
     h2 {
+        --name_size: var(--step-5);
+        // The widest a capital of the heading font gets, on average over a name.
+        --character_width: 0.52;
+
         margin: 0;
-        font-size: var(--step-5);
+        font-size: min(
+            var(--name_size),
+            9.5svh,
+            100cqi / (var(--name_characters) * var(--character_width))
+        );
         line-height: 1;
         overflow-wrap: anywhere;
+        text-wrap: balance;
     }
 
     .tagline {
@@ -172,16 +186,42 @@ import Button from '@components/blocks/Button.astro';
         color: color-mix(in srgb, var(--foreground) var(--tint-bold), transparent);
     }
 
+    .text :global(.flex-block > * + *) {
+        margin-block-start: min(var(--space-2xs), 1svh);
+    }
+
+    // Side by side at every width: the space inside the buttons gives way
+    // first (23.5rem is the longest pair of labels), then the longer label wraps.
     .learn-more {
         display: flex;
-        flex-wrap: wrap;
         gap: var(--space-2xs);
-        margin-block-start: var(--space-xs);
+        max-width: 100%;
+        margin-block-start: min(var(--space-xs), 1svh);
+
+        :global(a.button) {
+            display: flex;
+            justify-content: center;
+            min-width: 0;
+            padding-inline: clamp(var(--space-2xs), (100cqi - 23.5rem) / 4, var(--space-l-xl));
+            text-align: center;
+        }
+
+        :global(a.button:last-child) {
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+    }
+
+    // The same logo is lit in the row below.
+    @media (max-height: 679px) {
+        .logo {
+            display: none;
+        }
     }
 
     @media (max-width: 1199px) {
         h2 {
-            font-size: var(--step-4);
+            --name_size: var(--step-4);
         }
 
         .words :global(.text p) {
@@ -203,7 +243,8 @@ import Button from '@components/blocks/Button.astro';
         }
 
         .art-square {
-            width: min(100%, 44svh);
+            // Under 700px tall the art gives way, so the words clear the logos.
+            width: min(100%, 44svh, max(28svh, 150svh - 45.5rem));
         }
 
         .words {

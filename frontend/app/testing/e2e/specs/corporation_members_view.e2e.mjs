@@ -45,12 +45,7 @@ test('saving the Mining view swaps the Members tab to the mining columns without
     await save_view(page, 'mining')
     await open_tab(page, 'members')
     await page.locator('#corporation-panel-members table thead', { hasText: 'Mined' }).waitFor()
-    // Every mining column sorts, Mining fleets included, and its header fits.
-    const fleets_header = page.locator('#corporation-panel-members th', { hasText: 'Mining fleets' })
-    assert.equal(await fleets_header.locator('button').count(), 1, 'Mining fleets is not sortable')
-    const header_box = await fleets_header.boundingBox()
-    const button_box = await fleets_header.locator('button').boundingBox()
-    assert.ok(header_box && button_box && button_box.width <= header_box.width + 1, 'the Mining fleets header overflows its column')
+    assert.match(await members_header(page), /Mined, 90 days[\s\S]*Buyback[\s\S]*Last mined/)
 
     await save_view(page, 'pvp')
     await open_tab(page, 'members')

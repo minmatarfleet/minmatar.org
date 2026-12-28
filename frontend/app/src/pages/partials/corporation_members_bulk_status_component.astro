@@ -32,15 +32,20 @@ try {
 }
 const name_of = (id: number) => names[character_ids.indexOf(id)] ?? String(id)
 
+// BULK_MAX in backend/alliance/helpers/bulk_status.py.
+const BULK_MAX = 50
 let queued: number | null = null
-let refused: { name: string; detail: string }[] = []
+const refused: { name: string; detail: string }[] = []
 let error: string | null = null
 try {
-    const result = await set_corporation_member_status_bulk(auth_token, corporation_id, action, character_ids)
-    queued = result.queued
-    refused = result.results
-        .filter((row) => row.outcome !== 'queued')
-        .map((row) => ({ name: name_of(row.character_id), detail: row.detail ?? '' }))
+    // A Needs attention group can be longer than the API takes at once.
+    for (let start = 0; start === 0 || start < character_ids.length; start += BULK_MAX) {
+        const result = await set_corporation_member_status_bulk(auth_token, corporation_id, action, character_ids.slice(start, start + BULK_MAX))
+        queued = (queued ?? 0) + result.queued
+        refused.push(...result.results
+            .filter((row) => row.outcome !== 'queued')
+            .map((row) => ({ name: name_of(row.character_id), detail: row.detail ?? '' })))
+    }
 } catch (caught) {
     error = (caught as Error).message || t('trial.status_failed')
 }

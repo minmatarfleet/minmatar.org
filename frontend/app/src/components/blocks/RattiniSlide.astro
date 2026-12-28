@@ -17,6 +17,8 @@ const {
 
 const BEARTHATCARES_ID = 634915984
 
+import { fit_slide_text } from '@helpers/corporations/showcase';
+
 import CorporationSlide from '@components/blocks/CorporationSlide.astro';
 ---
 
@@ -31,7 +33,7 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
     <img slot="ships" class="[ scimitar ]" src="/images/corporations/rattini/scimitar.png" />
     <img slot="ships" class="[ sleipnir ]" src="/images/corporations/rattini/sleipnir.png" />
 
-    <p>{corporation.introduction ? corporation.introduction : t('rattini_description_fallback') }</p>
+    <p>{corporation.introduction ? corporation.introduction : fit_slide_text(t('rattini_description_fallback')) }</p>
 </CorporationSlide>
 
 <style lang="scss" is:global>

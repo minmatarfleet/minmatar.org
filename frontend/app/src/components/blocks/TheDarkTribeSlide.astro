@@ -26,6 +26,8 @@ import { sanitize_html } from '@helpers/safe_html'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
+import { fit_slide_text } from '@helpers/corporations/showcase';
+
 import CorporationSlide from '@components/blocks/CorporationSlide.astro';
 import StylessButton from '@components/blocks/StylessButton.astro';
 ---
@@ -58,7 +60,7 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     <img slot="ships" class="[ hurricane_2 ]" src="/images/corporations/darktribe/hurricane.webp" />
     <img slot="ships" class="[ vindicator ]" src="/images/corporations/darktribe/vindicator.webp" />
 
-    <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('darktribe_description_fallback'), { renderer }) as string)} />
+    <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : fit_slide_text(t('darktribe_description_fallback')), { renderer }) as string)} />
 </CorporationSlide>
 
 <style lang="scss" is:global>

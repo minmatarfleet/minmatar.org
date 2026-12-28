@@ -1,0 +1,319 @@
+---
+/**
+ * One pilot of the Members list: the row, and the row under it that loads the
+ * opened pilot. The list shows figures; Needs attention shows what is wrong
+ * instead (`problem`), with Promote for a trial who met the bar. A press
+ * anywhere on the row opens it, except on its own controls.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { corporation_member_primary } from '@helpers/corporations/detail'
+import type { CorporationMemberRow, MemberActivityFocus, MemberAttentionGroup, MemberColumns } from '@helpers/corporations/detail'
+import { member_labels, week_bars } from '@helpers/corporations/member_labels'
+import type { MemberFigure } from '@helpers/corporations/member_labels'
+import { get_player_icon } from '@helpers/eve_image'
+import { query_string } from '@helpers/string'
+
+import Button from '@components/blocks/Button.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import TimezoneTags from '@components/blocks/TimezoneTags.astro'
+
+interface Props {
+    row:            CorporationMemberRow
+    corporation_id: number
+    focus:          MemberActivityFocus
+    columns:        MemberColumns
+    /** The Needs attention group this row is in. */
+    group?:         MemberAttentionGroup
+    can_promote?:   boolean
+    /** Behind the group's "Show all". */
+    extra?:         boolean
+}
+
+const { row, corporation_id, focus, columns, group, can_promote = false, extra = false } = Astro.props
+
+const labels = member_labels(t)
+const primary = corporation_member_primary(row)
+const name = primary.character_name
+const note = labels.note(row)
+const bars = week_bars(columns.main === 'mined' ? row.weekly_mined_m3 : row.weekly_fleets)
+const main = labels.figure(row, columns.main)
+const third = labels.figure(row, columns.third)
+const last = labels.figure(row, columns.last)
+const tone = (figure: MemberFigure) => figure.tone && `is-${figure.tone}`
+const detail_url = translatePath(`/partials/corporation_member_insights_component/?${query_string({
+    corporation_id: String(corporation_id),
+    character_id: String(row.character_id),
+    ...(focus === 'pvp' ? {} : { focus }),
+    ...(group ? { group } : {}),
+})}`)
+---
+
+<tbody
+    class="member"
+    x-data="{ open: false }"
+    x-bind:class={`{ 'is-open': open, 'is-picked': picked.includes(${row.character_id}) }`}
+    x-show={extra ? 'all' : undefined}
+    x-cloak={extra ? true : undefined}
+>
+    <tr class="member__row" x-on:click="if (!$event.target.closest('input, label, [data-row-action]')) open = !open">
+        <td class="member__check">
+            <input
+                type="checkbox"
+                class="member-check"
+                value={row.character_id}
+                x-model.number="picked"
+                aria-label={t('corporations.members.select').replace('~NAME', name)}
+            />
+        </td>
+        <td class="member__pilot">
+            <StylessButton type="button" class="member__name" x-bind:aria-expanded="open" aria-label={t('corporations.members.details').replace('~NAME', name)}>
+                <img src={get_player_icon(primary.character_id, 64)} alt="" width="40" height="40" loading="lazy" />
+                <span class="member__text">
+                    <span class="member__title">{name}</span>
+                    {group
+                        ? <span class="member__sub member__phone">{labels.problem(row, group)}</span>
+                        : note && <span class:list={['member__sub', `is-${note.tone}`]}>{note.text}</span>
+                    }
+                </span>
+            </StylessButton>
+        </td>
+        {group ?
+            <>
+                <td class="member__problem">{labels.problem(row, group)}</td>
+                <td class="member__action">
+                    {group === 'ready' && can_promote &&
+                        <Button type="button" size="sm" variant="secondary" narrow={true} data-row-action x-show="picked.length === 0" x-on:click={`ask('promote', [${row.character_id}])`}>
+                            {t('corporations.members.promote')}
+                        </Button>
+                    }
+                </td>
+            </>
+            :
+            <>
+                <td class:list={['member__main', { 'is-lead': columns.lead === columns.main }]}>
+                    <span class="member__figure">
+                        <span class="member__number">{main.text}</span>
+                        <span class="member__bars" aria-hidden="true">
+                            {bars.map((height) => <span style={`height: ${height}%`}></span>)}
+                        </span>
+                    </span>
+                    <span class:list={['member__phone member__sub', tone(last)]}>{last.text}</span>
+                </td>
+                <td class:list={['member__third', tone(third), { 'is-lead': columns.lead === columns.third }]}>
+                    <span class="member__number">
+                        {columns.third === 'timezone' && row.linked ? <TimezoneTags timezone={row.timezone} /> : third.text}
+                    </span>
+                    {third.sub && <span class="member__sub member__desktop">{third.sub}</span>}
+                    <span class:list={['member__phone member__sub', tone(last)]}>{last.text}</span>
+                </td>
+                <td class:list={['member__last', tone(last)]}>{last.text}</td>
+            </>
+        }
+        <td class="member__chevron">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </td>
+    </tr>
+    <tr class="member__detail" x-show="open" x-cloak>
+        <td colspan={group ? 5 : 6}>
+            <LazyPartial url={detail_url} trigger="reveal" indicator={false}>
+                <p class="member__loading">{t('corporations.members.insights_loading')}</p>
+            </LazyPartial>
+        </td>
+    </tr>
+</tbody>
+
+<style lang="scss">
+    .member {
+        --row_line: 1px solid var(--border-color);
+    }
+
+    .member__row {
+        cursor: pointer;
+        transition: background-color var(--fast-transition);
+
+        td {
+            height: 4.5rem;
+            border-block-start: var(--row_line);
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                background: var(--border-color);
+            }
+        }
+    }
+
+    .is-picked .member__row {
+        background: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+    }
+
+    .member :global(.member__name) {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        width: 100%;
+        min-width: 0;
+        text-align: start;
+
+        img {
+            flex: none;
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+    }
+
+    .member__text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .member__title {
+        overflow: hidden;
+        font-weight: 600;
+        color: var(--highlight);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .member__sub {
+        font-size: var(--step--1);
+        color: var(--faded);
+
+        &.is-good { color: var(--green-text); }
+        &.is-warn { color: var(--fleet-yellow); }
+    }
+
+    .member__figure {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+    }
+
+    .member__number {
+        color: var(--highlight);
+        white-space: nowrap;
+    }
+
+    .member__main .member__number {
+        min-width: 1.75rem;
+        font-weight: 600;
+    }
+
+    // One bar a week, 13 of them.
+    .member__bars {
+        display: flex;
+        flex: 1;
+        align-items: flex-end;
+        gap: 2px;
+        max-width: 12rem;
+        height: var(--space-m);
+
+        span {
+            flex: 1;
+            min-height: 1px;
+            background: color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
+        }
+    }
+
+    .member__row .member__third {
+        text-align: end;
+
+        .member__number {
+            display: block;
+        }
+
+        &.is-stale .member__number { color: var(--faded); }
+        &.is-warn .member__number { color: var(--fleet-yellow); white-space: normal; }
+    }
+
+    .member__last {
+        color: var(--foreground);
+
+        &.is-stale { color: var(--faded); }
+        &.is-warn { color: var(--fleet-yellow); }
+    }
+
+    .member__problem {
+        color: var(--foreground);
+    }
+
+    .member__action :global(.button) {
+        margin-inline-start: auto;
+    }
+
+    .member__chevron svg {
+        display: block;
+        margin-inline-start: auto;
+        transition: transform var(--fast-transition);
+    }
+
+    .is-open .member__chevron svg {
+        transform: rotate(180deg);
+    }
+
+    .member__detail td {
+        padding: 0;
+        background: color-mix(in srgb, var(--border-color) var(--tint-strong), transparent);
+        border-block-start: var(--row_line);
+    }
+
+    .member__loading {
+        margin: 0;
+        padding: var(--space-s) var(--space-m);
+        font-size: var(--step--1);
+        color: var(--faded);
+    }
+
+    .member__phone {
+        display: none;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    @media (max-width: 48rem) {
+        .member__row {
+            min-height: 4rem;
+
+            td {
+                height: auto;
+                border: 0;
+            }
+        }
+
+        .member__desktop,
+        .member__bars,
+        .member__last,
+        .member__problem,
+        .member__chevron,
+        .member__main:not(.is-lead),
+        .member__third:not(.is-lead) {
+            display: none;
+        }
+
+        .member__phone {
+            display: block;
+        }
+
+        .member__row .member__main {
+            text-align: end;
+        }
+
+        .member__main .member__number {
+            min-width: 0;
+        }
+
+        .member__figure {
+            justify-content: flex-end;
+        }
+
+        .member__number {
+            font-weight: 600;
+        }
+    }
+</style>

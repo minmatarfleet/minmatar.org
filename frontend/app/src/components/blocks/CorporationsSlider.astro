@@ -104,12 +104,15 @@ import AssociatesSlide from '@components/blocks/AssociatesSlide.astro';
 }
 
 <style lang="scss">
-    // The slides fill the screen above the logo row; a taller slide grows the page.
+    // The slides fill the screen above the logo row. The Deployment Update has
+    // a strip of its own under the logos (--bottom-bar-height). The page keeps
+    // the same room at its end, so it is taken off here.
     .corporations-slider {
         display: flex;
         flex-direction: column;
         width: 100%;
         min-height: 100svh;
+        margin-block-end: calc(-1 * var(--bottom-bar-height, 0px));
     }
 
     .swiper {
@@ -117,14 +120,19 @@ import AssociatesSlide from '@components/blocks/AssociatesSlide.astro';
         display: flex;
         width: 100%;
         overflow: visible;
-        padding-block: var(--space-m) var(--space-2xs);
+        padding-block: min(var(--space-m), 3svh) var(--space-2xs);
+
+        // As tall as the space above the logos, so a slide is centred in it.
+        :global(.swiper-wrapper) {
+            height: auto;
+        }
     }
 
     .dock {
         position: sticky;
         inset-block-end: 0;
         z-index: var(--sticky-z-index);
-        padding-block-end: var(--space-xs);
+        padding-block-end: max(var(--space-xs), var(--bottom-bar-height, 0px));
     }
 
     .dock-link {
@@ -138,8 +146,8 @@ import AssociatesSlide from '@components/blocks/AssociatesSlide.astro';
         }
     }
 
-    // A short or narrow window scrolls the slide under the row.
-    @media (max-width: 1199px), (max-height: 800px) {
+    // A window too short for any slide scrolls it under the row.
+    @media (max-height: 559px), (max-width: 890px) and (max-height: 639px) {
         .dock {
             background: linear-gradient(to top, var(--background) 70%, transparent);
         }
@@ -164,7 +172,7 @@ import AssociatesSlide from '@components/blocks/AssociatesSlide.astro';
             display: flex;
             flex-direction: column;
             gap: var(--space-2xs);
-            padding-block-end: max(var(--space-xs), env(safe-area-inset-bottom));
+            padding-block-end: calc(max(var(--space-xs), env(safe-area-inset-bottom)) + var(--bottom-bar-height, 0px));
         }
 
         .dock-link {
@@ -172,6 +180,17 @@ import AssociatesSlide from '@components/blocks/AssociatesSlide.astro';
             grid-template-columns: 1fr 1fr;
             gap: var(--space-2xs);
             padding-inline: var(--space-2xs);
+
+            // "View associates corporations" takes two lines in the room of one,
+            // so the logos stay where they are.
+            :global(a.button) {
+                display: flex;
+                justify-content: center;
+                min-height: calc(1lh + 2 * var(--space-s));
+                padding: var(--space-3xs) var(--space-2xs);
+                line-height: 1.25;
+                text-align: center;
+            }
         }
     }
 </style>

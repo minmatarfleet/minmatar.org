@@ -9,29 +9,19 @@ import * as jose from "jose";
 const get_corporation_member_insights = vi.fn();
 vi.mock("@helpers/api.minmatar.org/corporations", async (original) => ({
   ...(await original<typeof import("@helpers/api.minmatar.org/corporations")>()),
+  get_corporation_members: async () => [roster_member({ character_id: 4001, character_name: "Vosk Arran" })],
   get_corporation_member_insights: (...args: unknown[]) => get_corporation_member_insights(...args),
 }));
 
 import MemberInsights from "@/pages/partials/corporation_member_insights_component.astro";
+import { member_insights, roster_member } from "../../rust/fixtures/features/corporation-members";
 
 const AUTH_TOKEN = new jose.UnsecuredJWT({ user_id: 1, username: "ceo" }).encode();
 const URL =
-  "http://localhost:4321/partials/corporation_member_insights_component/?corporation_id=98000001&character_id=4001&name=Vosk%20Arran";
+  "http://localhost:4321/partials/corporation_member_insights_component/?corporation_id=98000001&character_id=4001";
 
 function insights(community_status: string, restore_status: string | null) {
-  return {
-    corporation_ticker: "FOSFO",
-    on_trial: false,
-    can_promote: false,
-    community_status,
-    status_actions: restore_status ? ["restore"] : [],
-    restore_status,
-    trial: null,
-    compare: null,
-    academy: false,
-    ships: { fleets: 0, doctrine_fleets: 0, helpful_fleets: 0, rows: [] },
-    kills: { total: 0, solo: 0, small_gang: 0, last_kill_at: null, rows: [] },
-  };
+  return member_insights({ community_status, restore_status, status_actions: restore_status ? ["restore"] : [] });
 }
 
 async function render() {
