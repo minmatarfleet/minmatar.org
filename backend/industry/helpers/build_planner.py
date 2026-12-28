@@ -349,6 +349,9 @@ def _narrow_rig_category(
 ) -> Optional[str]:
     """The product's narrow rig category, if a narrower rig applies to it."""
     if job_class == JobClass.SHIP_MANUFACTURING:
+        # The medium T2 rigs take every subsystem, by category.
+        if category_id == CATEGORY_SUBSYSTEM:
+            return "Advanced medium ships"
         return SHIP_RIG_GROUP_CATEGORY.get(group_id)
     if job_class == JobClass.COMPONENT_MANUFACTURING:
         if group_id == GROUP_CAPITAL_CONSTRUCTION_COMPONENTS:

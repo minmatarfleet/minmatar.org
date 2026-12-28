@@ -432,6 +432,41 @@ class RigCategoryTestCase(TestCase):
         # A ship in no rig's list gets none of the sized ones.
         self.assertEqual(material(None), 0.0)
 
+    def test_either_medium_rig_counts_for_a_hull_in_both_lists(self):
+        cases = (
+            ("Basic", 37152, ASSAH_SYSTEM_ID, "Assah"),
+            ("Advanced", 37164, HUOLA_SYSTEM_ID, "Huola"),
+        )
+        for size, type_id, system_id, system_name in cases:
+            report_structure(
+                system_id,
+                system_name,
+                f"{size} Medium Yard",
+                AZBEL_TYPE_ID,
+                rigs(
+                    (
+                        f"Standup M-Set {size} Medium Ship Manufacturing "
+                        "Material Efficiency I",
+                        type_id,
+                    )
+                ),
+            )
+            facility = planner.get_facility(system_name.lower())
+            material = {
+                category: facility.job_bonuses(
+                    JobClass.SHIP_MANUFACTURING, category
+                ).rig_me
+                for category in (
+                    "Medium ships",
+                    "Basic small ships",
+                    "Basic large ships",
+                )
+            }
+            with self.subTest(size=size):
+                self.assertGreater(material["Medium ships"], 0.0)
+                self.assertEqual(material["Basic small ships"], 0.0)
+                self.assertEqual(material["Basic large ships"], 0.0)
+
     def test_the_xl_ship_rig_counts_for_every_hull(self):
         report_structure(
             ASSAH_SYSTEM_ID,
@@ -456,7 +491,8 @@ class RigCategoryTestCase(TestCase):
             (2002, 324, 6): "Advanced small ships",  # assault frigate
             (2003, 26, 6): "Basic medium ships",  # cruiser
             (2004, 358, 6): "Advanced medium ships",  # heavy assault
-            (2005, 963, 32): "Advanced medium ships",  # subsystem
+            (2005, 958, 32): "Advanced medium ships",  # subsystem
+            (2011, 963, 6): "Advanced medium ships",  # strategic cruiser
             (2006, 513, 6): "Basic large ships",  # freighter
             (2007, 900, 6): "Advanced large ships",  # marauder
             (2008, 547, 6): "Capital ships",  # carrier
