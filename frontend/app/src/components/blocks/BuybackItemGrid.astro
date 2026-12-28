@@ -113,11 +113,11 @@ const has_reason = (item: DisplayItem) =>
         border-top: solid 1px var(--border-color);
     }
 
-    :global(html .buyback-item-grid__toggle) {
+    :global(html .buyback-item-grid__toggle.buyback-item-grid__toggle) {
         display: none;
     }
 
-    :global(html .buyback-item-grid__item) {
+    :global(html .buyback-item-grid__item.buyback-item-grid__item) {
         display: block;
         width: 100%;
         padding-inline-end: var(--space-3xs);
@@ -141,7 +141,7 @@ const has_reason = (item: DisplayItem) =>
             row-gap: 0;
         }
 
-        :global(html .buyback-item-grid--why .buyback-item-grid__toggle) {
+        :global(html .buyback-item-grid--why .buyback-item-grid__toggle.buyback-item-grid__toggle) {
             display: block;
             width: 100%;
             box-sizing: border-box;
