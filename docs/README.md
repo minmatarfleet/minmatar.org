@@ -137,6 +137,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [applications/rejection-reasons.md](applications/rejection-reasons.md) | current | Corporation applications: why a reviewer denied one, recruiters only; the applicant's notice points to other corporations |
 | [applications/own-application.md](applications/own-application.md) | current | The signed-in pilot's own application on a corporation's page: its states, moving it to another corporation, suggestions after a no |
 | [applications/corporation-quiz.md](applications/corporation-quiz.md) | current | The corporation quiz: its matching rule, named recruitment links and what they count, and the bot's reply to "apply" with its go-live steps |
+| [applications/recruits.md](applications/recruits.md) | current | Corporation applications > Recruits: how the pilots accepted in the last 6 months are getting on, who sees which, what each status means |
 | [applications/associates.md](applications/associates.md) | current | Bringing a corporation into Associates: what the site checks in ESI, the request, the BUILD help ticket and its buttons, who accepts, the hourly sweep |
 | [applications/stall-nudges.md](applications/stall-nudges.md) | current | Corporation application threads: hourly stall nudges to recruiters or the applicant, once per quiet stretch, pausing |
 | [exits/exit-flow-design.md](exits/exit-flow-design.md) | current | Corporation exit flow (#3198): departures, CEO answers, can't-rejoin flags, recruiter alerts, exit surveys |
