@@ -318,3 +318,31 @@ class MemberListSizeTest(PilotTestCase):
         answer = self.answer(full=True)
         self.assertLess(len(answer["content"][0]["text"]), 41_000)
         self.assertIn("cut", answer["structuredContent"])
+
+
+class UncoveredCorporationTest(PilotTestCase):
+    """The hourly health review only covers FL33T's corporations, so an empty
+    list for another isn't "nothing to do" (#4099)."""
+
+    def test_a_reviewed_corporation_says_it_is_covered(self):
+        ceo = self.member("ceo")
+        self.corporation(98000001, ceo=ceo)
+        token = self.sign_in(ceo)["access_token"]
+        for tool in ("corp_trial_tasks", "corp_leave_tasks"):
+            with self.subTest(tool=tool):
+                content = result(self.call_tool(token, tool))[
+                    "structuredContent"
+                ]
+                self.assertTrue(content["covered"])
+
+    def test_an_unreviewed_corporation_says_its_members_are_not_covered(self):
+        ceo = self.member("ceo")
+        self.corporation(98000002, alliance_id=BUILD, ceo=ceo)
+        token = self.sign_in(ceo)["access_token"]
+        for tool in ("corp_trial_tasks", "corp_leave_tasks"):
+            with self.subTest(tool=tool):
+                content = result(self.call_tool(token, tool))[
+                    "structuredContent"
+                ]
+                self.assertFalse(content["covered"])
+                self.assertIn("doesn't include", content["note"])

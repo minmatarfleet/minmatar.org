@@ -25,7 +25,10 @@ from alliance.helpers.trial_report import latest_payload
 from eveonline.endpoints.corporations.get_corp_member_details import (
     member_rows,
 )
-from eveonline.helpers.alliances import member_corporations
+from eveonline.helpers.alliances import (
+    alliance_corporations,
+    member_corporations,
+)
 from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
 )
@@ -205,6 +208,22 @@ def _snapshot() -> dict:
     return latest_payload() or {}
 
 
+def _review_scope(corporation: EveCorporation, note: str) -> dict:
+    """What the health review says about its own reach: it only reads some
+    corporations, and an empty answer for another isn't "nothing to do"."""
+    covered = (
+        alliance_corporations(include_holding_corporation=False)
+        .filter(pk=corporation.pk)
+        .exists()
+    )
+    if not covered:
+        note = (
+            "The alliance health review doesn't include this corporation, "
+            "so no tasks here doesn't mean there is nothing to do."
+        )
+    return {"covered": covered, "note": note}
+
+
 def trial_tasks(user, corporation: EveCorporation) -> dict:
     cid = corporation.corporation_id
     rows = [
@@ -230,7 +249,10 @@ def trial_tasks(user, corporation: EveCorporation) -> dict:
     return {
         "corporation": _corporation_ref(corporation),
         "tasks": tasks,
-        "note": "From the hourly alliance health review. Promote on the site.",
+        **_review_scope(
+            corporation,
+            "From the hourly alliance health review. Promote on the site.",
+        ),
     }
 
 
@@ -276,7 +298,10 @@ def leave_tasks(user, corporation: EveCorporation) -> dict:
         "corporation": _corporation_ref(corporation),
         "tasks": tasks,
         "on_leave_now": len(_still_in(corporation, on_leave)),
-        "note": "From the hourly alliance health review. Change status on the site.",
+        **_review_scope(
+            corporation,
+            "From the hourly alliance health review. Change status on the site.",
+        ),
     }
 
 
