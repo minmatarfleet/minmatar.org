@@ -1051,6 +1051,20 @@ def attention_items(locations) -> List[dict]:
         (location.location_id for location in locations), include_shadow=True
     )
     for location in locations:
+        if (
+            location.is_structure
+            and not location.type_id
+            and any(m.get("slot") == "rig" for m in location.fitting or [])
+        ):
+            items.append(
+                {
+                    "kind": "no_structure_type",
+                    "title": f"{location.short_name} has rigs but no structure type",
+                    "detail": "No hull bonuses in the planner. Paste its d-scan "
+                    "line with a ship scan.",
+                    "location_id": location.location_id,
+                }
+            )
         if routes.get(location.location_id) and not location.freight_active:
             items.append(
                 {

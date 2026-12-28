@@ -1256,12 +1256,26 @@ def post_fitting(request, location_id: int, payload: LocationFittingPaste):
     parsed = svc.parse_paste(payload.text)
     if not parsed.modules:
         return 400, {"detail": "No Standup modules found in the paste."}
+    # A d-scan line in the paste fills a missing structure type; a known one
+    # is never changed from here.
+    new_type = None
+    if not location.type_id and parsed.type_id in svc.STRUCTURE_TYPE_NAMES:
+        if parsed.name.casefold() != location.location_name.casefold():
+            return 400, {
+                "detail": f"That d-scan line is for {parsed.name}, not "
+                f"{location.location_name}."
+            }
+        new_type = parsed.type_id
     new = svc.modules_as_json(parsed.modules)
     diff = svc.fitting_diff(location.fitting or [], new)
     location.fitting = new
     location.fitting_text = payload.text
 
     location.fitting_scanned_at = timezone.now()
+    summary = "pasted a new ship scan"
+    if new_type:
+        location.type_id = new_type
+        summary += f" and set the type to {svc.STRUCTURE_TYPE_NAMES[new_type]}"
     # Only the scan: a full save would put back a tax approved meanwhile.
     location.save(
         update_fields=[
@@ -1269,9 +1283,8 @@ def post_fitting(request, location_id: int, payload: LocationFittingPaste):
             "fitting_text",
             "fitting_scanned_at",
             "updated_at",
+            *(["type_id"] if new_type else []),
         ]
     )
-    svc.record_change(
-        location, request.user, "fitting", "pasted a new ship scan", diff
-    )
+    svc.record_change(location, request.user, "fitting", summary, diff)
     return get_location(request, location_id)

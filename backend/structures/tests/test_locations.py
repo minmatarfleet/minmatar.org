@@ -579,6 +579,76 @@ class LocationApiTestCase(TestCase):
         )
         self.assertEqual(len(change.details["added"]), 4)
 
+    def _paste(self, text):
+        self._grant("view_evestructure", "structures")
+        return self.client.post(
+            f"/api/structures/locations/{self.location.location_id}/fitting",
+            data=json.dumps({"text": text}),
+            content_type="application/json",
+            **self._auth(),
+        )
+
+    def _dscan(self, name, type_id=35827):
+        return f"{type_id}\t{name}\tSotiyo\t12 km\n{SCAN}"
+
+    def _type_of_location(self, type_id=None):
+        EveLocation.objects.filter(pk=self.location.pk).update(
+            type_id=type_id, is_structure=True
+        )
+        self.location.refresh_from_db()
+
+    def test_a_dscan_line_sets_a_missing_structure_type(self):
+        self._type_of_location(None)
+        response = self._paste(self._dscan(self.location.location_name))
+        self.assertEqual(response.status_code, 200)
+        self.location.refresh_from_db()
+        self.assertEqual(self.location.type_id, 35827)
+        change = LocationChange.objects.get(
+            location=self.location, kind="fitting"
+        )
+        self.assertIn("Sotiyo", change.summary)
+
+    def test_a_dscan_line_never_changes_a_known_type(self):
+        self._type_of_location(35832)
+        response = self._paste(self._dscan(self.location.location_name))
+        self.assertEqual(response.status_code, 200)
+        self.location.refresh_from_db()
+        self.assertEqual(self.location.type_id, 35832)
+
+    def test_another_structures_dscan_line_is_refused(self):
+        self._type_of_location(None)
+        response = self._paste(self._dscan("Auga - Some Other Place"))
+        self.assertEqual(response.status_code, 400)
+        self.location.refresh_from_db()
+        self.assertIsNone(self.location.type_id)
+        self.assertFalse(self.location.fitting)
+
+    def test_a_dscan_line_of_no_structure_sets_nothing(self):
+        self._type_of_location(None)
+        response = self._paste(self._dscan(self.location.location_name, 587))
+        self.assertEqual(response.status_code, 200)
+        self.location.refresh_from_db()
+        self.assertIsNone(self.location.type_id)
+
+    def test_attention_flags_rigs_without_a_structure_type(self):
+        def flagged(**fields):
+            EveLocation.objects.filter(pk=self.location.pk).update(**fields)
+            return [
+                item["location_id"]
+                for item in svc.attention_items(EveLocation.objects.all())
+                if item["kind"] == "no_structure_type"
+            ]
+
+        rig = [{"name": "Standup XL-Set Laboratory", "slot": "rig"}]
+        service = [{"name": "Standup Cloning Center I", "slot": "service"}]
+        mine = [self.location.location_id]
+        self.assertEqual(
+            flagged(is_structure=True, type_id=None, fitting=rig), mine
+        )
+        self.assertEqual(flagged(type_id=35827), [])
+        self.assertEqual(flagged(type_id=None, fitting=service), [])
+        self.assertEqual(flagged(fitting=rig, is_structure=False), [])
+
     def test_attention_flags_duplicate_short_names(self):
         EveLocation.objects.create(
             location_id=1051465618860,
