@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 from industry.helpers.cost_indices import (
     fetch_system_cost_indices,
@@ -10,6 +10,7 @@ from industry.helpers.cost_indices import (
 )
 from industry.helpers.facility_profiles import (
     LEGACY_FACILITY_SYSTEMS,
+    NARROW_RIG_CATEGORY_JOBS,
     FacilityBonuses,
     JobClass,
     RigFit,
@@ -121,6 +122,24 @@ def _reprocess_effects(facility: Facility) -> List[str]:
     ]
 
 
+def _own_rig_effects(rig: RigFit) -> List[str]:
+    """What this rig gives. A Thukker rig gives its narrow category (capital
+    parts) a different bonus from the rest of the class."""
+    lines: Dict[Tuple[float, float], str] = {}
+    for category, me, te in rig.bonuses:
+        label = (
+            category
+            if rig.category or category in NARROW_RIG_CATEGORY_JOBS
+            else _JOB_CLASS_LABEL[rig.job_class]
+        )
+        lines.setdefault((me, te), label)
+    return [
+        effect
+        for (me, te), label in lines.items()
+        for effect in _me_te_effects(label, me, te)
+    ]
+
+
 def _rig_effects(
     rig: RigFit, structure: StructureFit, facility: Facility
 ) -> List[str]:
@@ -132,12 +151,14 @@ def _rig_effects(
                 "Not used: another structure here does "
                 f"{label.lower()} better"
             ]
-        return _me_te_effects(label, bonuses.rig_me, bonuses.rig_te)
+        return _own_rig_effects(rig)
     if rig.aux == "lab":
         return ["Reduces laboratory research, copy, and invention job times"]
     if rig.aux == "reprocess":
         if facility.reprocessing.location_id == structure.location_id and (
-            facility.reprocessing.rig_type_id == rig.type_id
+            # By name: a scanned rig has no type id.
+            facility.reprocessing.rig_name
+            == rig.name
         ):
             return _reprocess_effects(facility)
         return ["Not used for the planner's refine yield"]

@@ -64,6 +64,6 @@ Each facility is built once (about four queries plus parsing every rig) and cach
 
 ## What pilots see
 
-The facility card lists the scanned structures by their real names, links each one to its location page, and shows when its fit was scanned. A structure with no scan says it is costed without rig bonuses. The refine yield tooltip names the rig and structure the yield comes from (for example "L Reprocessing Monitor I — Huola - Hydra Reactor and Refinery").
+The facility card lists the scanned structures by their real names, links each one to its location page, and shows when its fit was scanned. A structure with no scan says it is costed without rig bonuses. In the facility API each rig's text is what that rig alone gives, not the best of the rigs beside it. The refine yield tooltip names the rig and structure the yield comes from (for example "L Reprocessing Monitor I — Huola - Hydra Reactor and Refinery").
 
 Scans are pasted by pilots on the location page (`POST /api/structures/locations/{id}/fitting`). The planner reads the latest one; there is no ESI fitting sync.

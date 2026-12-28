@@ -168,6 +168,8 @@ class RigFit:
     # The narrow rig category, when the rig only speeds up those products
     # (e.g. "Capital components").
     category: str = ""
+    # What this rig alone gives here: (rig category, ME, TE) as fractions.
+    bonuses: Tuple[Tuple[str, float, float], ...] = ()
 
 
 @dataclass(frozen=True)
