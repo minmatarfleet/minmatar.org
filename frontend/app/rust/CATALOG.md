@@ -483,14 +483,6 @@ Renders a Markdown string to HTML on the server with the site's marked renderer.
 - Props: `markdown: string`, `inline?: boolean = false`, `inline_element?: 'p' | 'span' | 'small' = 'p'`, `element?: 'div' | 'Flexblock' = Flexblock`, `open_in_new_tab?: boolean = false`
 - Stories (6): `frontend/app/rust/stories/components/data-display/Markdown.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-markdown--docs: Default, Inline, Inline as small, Inline as span, Empty, External link
 
-### Marquee
-
-A horizontally scrolling ticker with faded edges.
-
-- Import: `import Marquee from '@components/blocks/Marquee.astro'`
-- Props: `separator_width?: string = '450px'`
-- Stories (4): `frontend/app/rust/stories/components/data-display/Marquee.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-data-display-marquee--docs: Default, Narrow separator, Headlines, Duration set from width (browser)
-
 ### SettingRow
 
 One settings line: title and short description on the left, the control (button, switch or select) in the slot on the right.
@@ -973,14 +965,6 @@ The page masthead: an image, the title as the landing heading, a meta row and ac
 - Slots: `meta`, `default`, `actions`
 - Stories (5): `frontend/app/rust/stories/page/Hero.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-hero--docs: Default, Compact, With Eyebrow And Body, Title Only, Actions with an anchor id, top-aligned
 
-### PageActions
-
-The row of buttons on the right of a page header.
-
-- Import: `import PageActions from '@components/page/PageActions.astro'`
-- Slots: `default`
-- Stories (6): `frontend/app/rust/stories/page/PageActions.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pageactions--docs: Default, Slot Markup, Fleet Commander Actions, Small Buttons, Single Action, Extra Class And Attributes
-
 ### PageBreadcrumbs
 
 The breadcrumb bar under the site header: a quick-navigation button (opens the page finder) and one arrow per path segment.
@@ -1142,12 +1126,10 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Fleets/FleetFightRow**: `frontend/app/rust/stories/features/fleets/FleetFightRow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/after_action`. Scenarios: Default, Nothing Lost, Stacked
 - **Fleets/FleetFlying**: `frontend/app/rust/stories/features/fleets/FleetFlying.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: One Character, Not Answered
 - **Fleets/FleetFlyingGrid**: `frontend/app/rust/stories/features/fleets/FleetFlyingGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Three Characters, Not Answered
-- **Fleets/FleetHero**: `frontend/app/rust/stories/features/fleets/FleetHero.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Strategic With Campaign, Fittings Strip Without Contracts, With Supply Contracts, Training Doctrine, Fc Running On An Alt, Long Text And Names, No Doctrine, Only Required Fields
 - **Fleets/FleetHistoryList**: `frontend/app/rust/stories/features/fleets/FleetHistoryList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: All fleets, A mining group's list, A campaign's list, Empty
 - **Fleets/FleetHostStrip**: `frontend/app/rust/stories/features/fleets/FleetHostStrip.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Members Only, Members Only With Count, Open To Alliance, Open And On Schedule, No Ping Role
 - **Fleets/FleetInviteBanner**: `frontend/app/rust/stories/features/fleets/FleetInviteBanner.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Pending, Sitting Out, New Pilot Gets The Guide, Fleet Already Started, Save Error
 - **Fleets/FleetLargestKills**: `frontend/app/rust/stories/features/fleets/FleetLargestKills.stories.ts`, fixtures `frontend/app/rust/fixtures/features/after_action`. Scenarios: Default, One Kill
-- **Fleets/FleetList**: `frontend/app/rust/stories/features/fleets/FleetList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Typical, Empty, Single Fleet, Busy Weekend, History, Mixed Alliance And Tribe Fleets, Active Fleet Hero, With Fleet Commander Ranking
 - **Fleets/FleetListItem**: `frontend/app/rust/stories/features/fleets/FleetListItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Upcoming Strategic, Training, Npsi, Tribe Group Members Only, Tribe Group Open To Alliance, Active, Completed, Cancelled, Long Names And Text, Only Required Fields
 - **Fleets/FleetMasthead**: `frontend/app/rust/stories/features/fleets/FleetMasthead.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Strategic, Non Strategic, Training, Npsi, Cancelled
 - **Fleets/FleetMedia**: `frontend/app/rust/stories/features/fleets/FleetMedia.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleet_media`, `frontend/app/rust/fixtures/features/fleets`. Scenarios: Many Shared, Show All, Logs You May Read, One Of Each

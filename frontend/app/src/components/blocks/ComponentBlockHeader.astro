@@ -36,7 +36,6 @@ import DebugTag from '@components/blocks/DebugTag.astro';
 >
     <div
         class="[ sticky-header ]"
-        x-bind:style="`top: ${post_header_height - 2}px;`"
     >
         <ComponentBlock
             width='narrow'
@@ -66,7 +65,7 @@ import DebugTag from '@components/blocks/DebugTag.astro';
 
     .sticky-header {
         position: sticky;
-        top: 137px;
+        top: -2px;
         z-index: var(--sticky-z-index);
 
         button {

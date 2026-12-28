@@ -3,7 +3,7 @@ import ComponentBlockHeader from '@components/blocks/ComponentBlockHeader.astro'
 
 // The component reads two Alpine globals that the site's page layout (Viewport.astro) defines. Alpine falls back to
 // window for names it cannot find in a scope, so the story provides them the same way.
-Object.assign(globalThis, { global_collapse: false, post_header_height: 0 })
+Object.assign(globalThis, { global_collapse: false })
 
 const header = '<h3>Doctrine: Cormorant Navy Issue</h3>'
 const body = '<p>Fit: 5x 250mm Railgun II, Tackle: Warp Scrambler II. Bring 2 Large Shield Extender fits for the logi chain.</p>'
