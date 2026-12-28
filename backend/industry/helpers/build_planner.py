@@ -71,7 +71,30 @@ SHIP_RIG_CATEGORIES = frozenset({CATEGORY_SHIP, CATEGORY_SUBSYSTEM})
 EQUIPMENT_CATEGORIES = frozenset({7, 8, 18, 20, 22, 87})
 GROUP_CONSTRUCTION_COMPONENTS = 334
 # Narrow rig categories (facility_profiles.NARROW_RIG_CATEGORY_JOBS): the
-# products a capital, ammunition or drone rig speeds up.
+# products a sized ship, capital, ammunition or drone rig speeds up.
+# Ship hull classes by the game's rig target filters (static data,
+# industryTargetFilters). A group in none of them, such as a titan, gets the
+# XL ship rig only.
+_SHIP_RIG_GROUPS = {
+    "Basic small ships": (25, 31, 420),
+    "Advanced small ships": (
+        (324, 541, 830, 831, 834, 893, 1283, 1305, 1527, 1534)
+    ),
+    "Basic medium ships": (26, 28, 419, 463, 1201, 5087),
+    "Advanced medium ships": (
+        (358, 380, 540, 543, 832, 833, 894, 906, 963, 1202, 1972)
+    ),
+    "Medium ships": (4902,),
+    "Basic large ships": (27, 513, 941),
+    "Advanced large ships": (898, 900, 902),
+    "Capital ships": (485, 547, 883, 1538, 4594, 5120),
+}
+SHIP_RIG_GROUP_CATEGORY = {
+    group_id: category
+    for category, group_ids in _SHIP_RIG_GROUPS.items()
+    for group_id in group_ids
+}
+# Every capital hull, whatever rig speeds it up.
 CAPITAL_SHIP_GROUPS = frozenset(
     {
         30,  # Titan
@@ -326,7 +349,7 @@ def _narrow_rig_category(
 ) -> Optional[str]:
     """The product's narrow rig category, if a narrower rig applies to it."""
     if job_class == JobClass.SHIP_MANUFACTURING:
-        return "Capital ships" if group_id in CAPITAL_SHIP_GROUPS else None
+        return SHIP_RIG_GROUP_CATEGORY.get(group_id)
     if job_class == JobClass.COMPONENT_MANUFACTURING:
         if group_id == GROUP_CAPITAL_CONSTRUCTION_COMPONENTS:
             return "Capital components"

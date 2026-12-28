@@ -111,6 +111,12 @@ REPROCESSING_SERVICE = "Reprocessing Facility"
 # job of their class.
 CATEGORY_JOBS = {
     "Ships": JobClass.SHIP_MANUFACTURING,
+    "Basic small ships": JobClass.SHIP_MANUFACTURING,
+    "Basic medium ships": JobClass.SHIP_MANUFACTURING,
+    "Basic large ships": JobClass.SHIP_MANUFACTURING,
+    "Advanced small ships": JobClass.SHIP_MANUFACTURING,
+    "Advanced medium ships": JobClass.SHIP_MANUFACTURING,
+    "Advanced large ships": JobClass.SHIP_MANUFACTURING,
     "Capital ships": JobClass.SHIP_MANUFACTURING,
     "Structure components": JobClass.COMPONENT_MANUFACTURING,
     "Capital components": JobClass.COMPONENT_MANUFACTURING,
@@ -472,7 +478,9 @@ def _counted_categories(job: JobClass, category: Optional[str]) -> set:
         for c, j in CATEGORY_JOBS.items()
         if j == job and c not in NARROW_RIG_CATEGORIES
     }
-    if category in NARROW_RIG_CATEGORIES:
+    if category == "Medium ships":
+        counted.update(("Basic medium ships", "Advanced medium ships"))
+    elif category in NARROW_RIG_CATEGORIES:
         counted.add(category)
     return counted
 

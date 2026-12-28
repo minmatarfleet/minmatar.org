@@ -234,7 +234,9 @@ class ReportedFacilitiesTestCase(TestCase):
                 )
             ),
         )
-        ship = get_facility_profile("assah")[JobClass.SHIP_MANUFACTURING]
+        ship = planner.get_facility("assah").job_bonuses(
+            JobClass.SHIP_MANUFACTURING, "Basic medium ships"
+        )
         self.assertEqual(ship.structure_name, "Assah - Rigged Raitaru")
         self.assertEqual(ship.rig_tier, "T2")
         self.assertAlmostEqual(ship.rig_me, 0.024 * 1.9)
@@ -393,6 +395,82 @@ class RigCategoryTestCase(TestCase):
             0.0,
         )
 
+    def test_a_sized_ship_rig_counts_only_for_its_hulls(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Ship Yard",
+            AZBEL_TYPE_ID,
+            rigs(
+                (
+                    "Standup M-Set Basic Large Ship Manufacturing "
+                    "Material Efficiency II",
+                    37160,
+                ),
+                (
+                    "Standup M-Set Basic Small Ship Manufacturing "
+                    "Material Efficiency I",
+                    37146,
+                ),
+            ),
+        )
+        facility = planner.get_facility("assah")
+
+        def material(category):
+            return facility.job_bonuses(
+                JobClass.SHIP_MANUFACTURING, category
+            ).rig_me
+
+        small, large = material("Basic small ships"), material(
+            "Basic large ships"
+        )
+        self.assertGreater(small, 0.0)
+        self.assertGreater(large, small)
+        self.assertEqual(material("Advanced small ships"), 0.0)
+        self.assertEqual(material("Basic medium ships"), 0.0)
+        self.assertEqual(material("Capital ships"), 0.0)
+        # A ship in no rig's list gets none of the sized ones.
+        self.assertEqual(material(None), 0.0)
+
+    def test_the_xl_ship_rig_counts_for_every_hull(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Big Yard",
+            SOTIYO_TYPE_ID,
+            rigs(XL_SHIP),
+        )
+        facility = planner.get_facility("assah")
+        for category in (None, "Basic small ships", "Capital ships"):
+            with self.subTest(category=category):
+                self.assertGreater(
+                    facility.job_bonuses(
+                        JobClass.SHIP_MANUFACTURING, category
+                    ).rig_me,
+                    0.0,
+                )
+
+    def test_ships_get_the_rig_category_of_their_hull(self):
+        cases = {
+            (2001, 25, 6): "Basic small ships",  # frigate
+            (2002, 324, 6): "Advanced small ships",  # assault frigate
+            (2003, 26, 6): "Basic medium ships",  # cruiser
+            (2004, 358, 6): "Advanced medium ships",  # heavy assault
+            (2005, 963, 32): "Advanced medium ships",  # subsystem
+            (2006, 513, 6): "Basic large ships",  # freighter
+            (2007, 900, 6): "Advanced large ships",  # marauder
+            (2008, 547, 6): "Capital ships",  # carrier
+            (2009, 4902, 6): "Medium ships",  # in both medium lists
+            (2010, 30, 6): None,  # titan: only the XL rig
+        }
+        for (type_id, group_id, category_id), expected in cases.items():
+            _type_in(type_id, group_id, category_id)
+            with self.subTest(group_id=group_id):
+                self.assertEqual(
+                    classify_job(_recipe(type_id), root_type_id=1),
+                    (JobClass.SHIP_MANUFACTURING, expected),
+                )
+
     def test_thukker_gives_capital_parts_their_bonus_only(self):
         report_structure(
             ASSAH_SYSTEM_ID,
@@ -418,7 +496,10 @@ class RigCategoryTestCase(TestCase):
                 "Capital components",
             ),
             (1003, 485, 6): (JobClass.SHIP_MANUFACTURING, "Capital ships"),
-            (1004, 27, 6): (JobClass.SHIP_MANUFACTURING, None),
+            (1004, 27, 6): (
+                JobClass.SHIP_MANUFACTURING,
+                "Basic large ships",
+            ),
             (1005, 83, 8): (JobClass.EQUIPMENT_MANUFACTURING, "Ammunition"),
             (1006, 100, 18): (
                 JobClass.EQUIPMENT_MANUFACTURING,
