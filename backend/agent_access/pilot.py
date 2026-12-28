@@ -1209,7 +1209,23 @@ def _call(request_id, params: dict, principal: Principal, meta: dict):
         audit(False, True, str(e))
         return mcp.tool_result(request_id, None, str(e))
     audit(not error, False, error or "")
-    return mcp.tool_result(request_id, output, error)
+    return mcp.tool_result(request_id, _large_ids_as_text(output), error)
+
+
+# Above this a JavaScript number, as most assistant clients read JSON, loses
+# digits. Discord ids are above it.
+MAX_EXACT_NUMBER = 2**53 - 1
+
+
+def _large_ids_as_text(node):
+    """The answer with every number too large to arrive whole sent as text."""
+    if isinstance(node, dict):
+        return {k: _large_ids_as_text(v) for k, v in node.items()}
+    if isinstance(node, (list, tuple)):
+        return [_large_ids_as_text(item) for item in node]
+    if isinstance(node, int) and abs(node) > MAX_EXACT_NUMBER:
+        return str(node)
+    return node
 
 
 def _rate_limited(principal: Principal) -> str:
