@@ -241,8 +241,7 @@ Every page uses one of five layouts (#4006; design in `docs/design/page-layouts/
 
 They share one column, one header at one height and one space under the tabs, so a page sets no widths, margins or
 padding of its own around its content. Settings pages have `SettingsLayout`; home, the corporation slideshow, the quiz and
-the monthly reports keep their own. Pages still on `PageWide` or `PageDefault` are moved over in #4007; until then they put
-`PageHeading` in the `header` slot. New pages use `PageLayout`.
+the monthly reports keep their own, on `PageLanding`. Every other page uses `PageLayout`.
 
 Where everything goes, as `PageLayout` props and slots:
 
@@ -268,8 +267,6 @@ Where everything goes, as `PageLayout` props and slots:
 
 The page's button says the same as its form's: **Create** makes something new, **Add** records something that is already in
 EVE, **Submit** means someone has to approve it, **Save** changes something.
-
-A bare `PageActions` row is for pages not yet moved over.
 
 ### The bottom bar
 

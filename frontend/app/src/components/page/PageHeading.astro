@@ -1,7 +1,6 @@
 ---
 /**
- * The one header of a page (#4006). `PageLayout` draws it for you; a page still
- * on `PageWide` or `PageDefault` puts it in the `header` slot.
+ * The one header of a page (#4006). `PageLayout` draws it for you.
  *
  * - The title, with share (PageTitle draws it) and then info attached to its end. An identifying
  *   picture (the ship, the character, the system's sun) goes left of it.
@@ -207,7 +206,6 @@ const has_actions = Boolean(primary || secondary)
             display: inline;
         }
 
-        // Over PageHeader's own h1 size, for pages that still use that layout.
         :global(h1) {
             font-size: var(--step-3) !important;
             line-height: 1.17;

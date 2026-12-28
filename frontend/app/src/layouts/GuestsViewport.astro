@@ -97,7 +97,6 @@ import RifterIcon from '@components/icons/RifterIcon.astro';
 	<body
 		class="[ viewport-layout ]"
 		x-data={`{
-			post_header_height: null,
 			${components?.alert_dialog ? AlertDialogXData : ''}
 			${components?.confirm_dialog ? ConfirmDialogXData : ''}
 			${components?.modal ? ModalXData : ''}
@@ -105,12 +104,6 @@ import RifterIcon from '@components/icons/RifterIcon.astro';
             ${RifterAnimationXData}
             ${InitXData}
 		}`}
-		x-on:scroll.window.debounce.750ms={`
-			setTimeout(() => {
-				post_header = document.querySelector('.post-header')
-				post_header_height = post_header ? post_header.offsetHeight : 0
-			}, 250)
-		`}
 		x-init="rifter_animation_init"
 	>
 		<div class="[ viewport-layout-inner ]">

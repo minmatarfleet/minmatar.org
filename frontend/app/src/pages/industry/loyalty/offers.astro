@@ -63,7 +63,6 @@ const refresher = (tab: keyof typeof views) => ({
     <PageLayout
         layout="list"
         title={page_title}
-        class="[ loyalty-heading ]"
         cover={{
             image: '/images/loyalty-points-cover.webp',
             image_990: '/images/loyalty-points-cover.webp',
@@ -114,13 +113,6 @@ const refresher = (tab: keyof typeof views) => ({
 </Viewport>
 
 <style lang="scss">
-    // Phones: the title and its ? stay on one line.
-    @media (max-width: 30rem) {
-        :global(.loyalty-heading .page-heading__title h1) {
-            font-size: var(--step-3) !important; // PageHeader sets its size with !important
-        }
-    }
-
     .loyalty-help__title {
         margin: 0;
         font-size: var(--step-2);

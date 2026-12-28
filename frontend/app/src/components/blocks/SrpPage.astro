@@ -41,7 +41,6 @@ const tab = tabs.find(({ id }) => id === active_tab)
         tabs_label={t('page_tabs.srp_label')}
         active_tab={active_tab}
         cover={{ image: '/images/srp-cover.jpg', image_990: '/images/srp-cover.jpg', overlay: true, scrollable: true }}
-        data-spacing="compact"
         {...attributes}
     >
         <slot name="toolbar" slot="toolbar" />

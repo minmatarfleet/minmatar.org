@@ -174,7 +174,6 @@ const bar_switcher = Astro.slots.has('bar_switcher') ? await Astro.slots.render(
         	ui_scaling: $persist(100),
         	show_color_blind_prompt: $persist(true),
         	color_blind_mode: $persist(false),
-			post_header_height: null,
 			character_errors_count: $persist(0),
 			set_character_errors_count(value) {
 				this.character_errors_count = value
@@ -193,12 +192,6 @@ const bar_switcher = Astro.slots.has('bar_switcher') ? await Astro.slots.render(
             ${RifterAnimationXData}
             ${InitXData}
 		}`}
-		x-on:scroll.window.debounce.750ms={`
-			setTimeout(() => {
-				post_header = document.querySelector('.post-header')
-				post_header_height = post_header ? post_header.offsetHeight : 0
-			}, 250)
-		`}
 		x-on:resize.window.debounce.100ms="viewport_width = window.innerWidth"
 		x-init="rifter_animation_init"
 		x-ref="body"

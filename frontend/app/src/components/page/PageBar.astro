@@ -49,7 +49,6 @@ const has_switcher = Boolean(switcher)
         reserved: 0,
         published: '',
         observer: null,
-        strips: '.subheader-bar, .ranking-bar',
         get job() {
             return this.work[this.work.length - 1] ?? null
         },
@@ -59,7 +58,6 @@ const has_switcher = Boolean(switcher)
         init() {
             this.observer = new ResizeObserver(() => this.publish())
             this.observer.observe(this.$refs.dock)
-            document.querySelectorAll(this.strips).forEach((strip) => this.observer.observe(strip))
             this.$watch('open', (open) => {
                 document.documentElement.toggleAttribute('data-page-bar', open)
                 this.$nextTick(() => this.publish())
@@ -83,23 +81,14 @@ const has_switcher = Boolean(switcher)
             this.work = this.work.filter((item) => item.id !== id)
             if (this.page?.id === id) this.page = null
         },
-        /* What pages that have not moved to PageLayout still pin to the foot of the screen: PageHeader's actions, up to
-           1279px, and the rankings. The dock sits on top of them. */
-        lift() {
-            return Math.max(0, ...[...document.querySelectorAll(this.strips)]
-                .filter((strip) => getComputedStyle(strip).position === 'fixed')
-                .map((strip) => strip.offsetHeight))
-        },
         publish() {
             /* Taken away since the tick or the observer asked for this. */
             if (!this.$refs.dock) return
-            const lift = this.lift()
-            this.$refs.dock.style.setProperty('--dock-lift', lift + 'px')
             const height = this.$refs.dock.offsetHeight
             if (!height) return this.clear()
             /* Never shrinks: a page that got shorter as the bar left would scroll, and bring the bar back. */
-            this.reserved = Math.max(this.reserved, height + lift)
-            this.published = Math.ceil(height + lift) + 'px'
+            this.reserved = Math.max(this.reserved, height)
+            this.published = Math.ceil(height) + 'px'
             document.documentElement.style.setProperty('--bottom-bar-height', this.published)
         },
         clear() {
@@ -111,7 +100,6 @@ const has_switcher = Boolean(switcher)
     x-on:page-bar:page.window="show_page($event.detail)"
     x-on:page-bar:work.window="show_work($event.detail)"
     x-on:page-bar:release.window="release($event.detail.id)"
-    x-on:marquee-started.window="$nextTick(() => publish())"
     x-on:resize.window.debounce.100ms="publish()"
 >
     <div aria-hidden="true" x-bind:style="{ blockSize: reserved + 'px' }"></div>
@@ -151,7 +139,7 @@ const has_switcher = Boolean(switcher)
 <style lang="scss">
     .page-dock__dock {
         position: fixed;
-        inset-block-end: var(--dock-lift, 0px);
+        inset-block-end: 0;
         inset-inline: var(--neocom-width) 0;
         z-index: var(--sticky-z-index);
         pointer-events: none;
