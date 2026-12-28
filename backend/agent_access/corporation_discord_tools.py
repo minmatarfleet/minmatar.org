@@ -76,9 +76,11 @@ def _picked(rows: list[dict], names: list[str]) -> dict[int, str]:
     options = {str(row["user_id"]): (row["name"], row) for row in rows}
     picked = {}
     for name in names:
-        if not any(
+        # A name, or the number one_match offers when a name fits two.
+        known = name in options or any(
             name.casefold() in o[0].casefold() for o in options.values()
-        ):
+        )
+        if not known:
             raise misfit(
                 f"{name[:80]} isn't on the list: they are on the server "
                 "already, or aren't a member."

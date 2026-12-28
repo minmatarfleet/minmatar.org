@@ -15,6 +15,7 @@ from agent_access.tests.test_corporation_tools import (
 from agent_access.tests.pilot_helpers import BUILD
 from discord.guild_members import save_member_snapshot
 from discord.models import DiscordGuild, DiscordUser
+from eveonline.helpers.corporations.discord_member_invites import SendResult
 from eveonline.models import (
     CorporationDiscordInvite,
     EveAlliance,
@@ -204,3 +205,30 @@ class InviteTest(DiscordCase):
         )
         text = self.refused(FITTING_VALUE, INVITE, **self.invite())
         self.assertIn("member list", text)
+
+    def test_a_name_can_be_given_by_its_number(self):
+        self.file(INVITE, **self.invite(str(self.alice.pk)))
+
+    def test_more_than_fifty_at_once(self):
+        names = ", ".join(f"P{i}" for i in range(51))
+        text = self.refused(FITTING_VALUE, INVITE, **self.invite(names))
+        self.assertIn("1 to 50", text)
+
+    def test_two_long_lists_are_two_asks(self):
+        names = [f"A Very Long Pilot Name {i:02d}" for i in range(12)]
+        for i, name in enumerate(names):
+            self.pilot_of(name, 9500 + i, discord=1000 + i)
+        first = self.file(INVITE, **self.invite(", ".join(names[:11])))
+        second = self.file(INVITE, **self.invite(", ".join(names[1:])))
+        self.assertNotEqual(
+            first.changes.get().title, second.changes.get().title
+        )
+
+    def test_nothing_sent_is_not_reported_as_invited(self):
+        request = self.file(INVITE, **self.invite())
+        with mock.patch(
+            "eveonline.endpoints.corporations."
+            "post_corporation_discord_invites.send_invites",
+            return_value=SendResult(sent=[], skipped={}),
+        ):
+            self.assertNotEqual(200, self.approved(request))
