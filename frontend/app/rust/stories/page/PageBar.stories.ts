@@ -77,6 +77,22 @@ export const UnsavedChanges = {
     },
 }
 
+export const OwnContent = {
+    name: 'Work that draws its own content',
+    play: async ({ canvasElement }: Ctx) => {
+        const own = canvasElement.querySelector('#page-bar-work') as HTMLElement
+        send('page', report())
+        // A page teleports this in (CorporationMemberBulkActions).
+        own.innerHTML = '<p>2 selected</p><button type="button">Clear</button><button type="button">Copy names</button><button type="button">Export CSV</button>'
+        send('work', { id: 'picked', own: true })
+        await waitFor(() => expect(own).toBeVisible())
+        await expect(within(canvasElement).queryByRole('button', { name: 'Create report' })).toBeNull()
+        send('release', { id: 'picked' })
+        await waitFor(() => expect(own).not.toBeVisible())
+        await expect(await within(canvasElement).findByRole('button', { name: 'Create report' })).toBeVisible()
+    },
+}
+
 export const Released = {
     name: 'The page\'s action is back after a save',
     play: async ({ canvasElement }: Ctx) => {

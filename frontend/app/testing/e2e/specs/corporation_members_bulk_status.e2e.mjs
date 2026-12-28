@@ -1,33 +1,62 @@
-// The corp Members tab's bulk status buttons (#3000): picked rows reach the
-// API through the confirm, and the answer names each member. The seeded pilot
-// is not on leave, so nothing changes.
+// The corp Members tab's bar for ticked pilots (#3000, #4066): ticks open it,
+// a button that fits nobody ticked is off, and the confirm names who changes.
+// The change itself is answered here, so the seeded pilots keep their status.
 
 import { assert, test } from '../harness.mjs'
 
 const PAGE = '/alliance/corporations/megacorp/'
 
-async function take_off_leave(page) {
+async function put_on_leave(page) {
+    let sent = null
+    await page.route('**/partials/corporation_members_bulk_status_component/**', (route) => {
+        sent = { url: route.request().url(), body: new URLSearchParams(route.request().postData() ?? '') }
+        return route.fulfill({ contentType: 'text/html', body: '<p>1 queued</p>' })
+    })
     const panel = page.locator('#corporation-panel-members')
-    await panel.locator('table tbody input.cm-check').first().waitFor()
-    await panel.locator('table thead input.cm-check').first().check()
-    await panel.locator('.cm-bulk').getByRole('button', { name: 'Take off leave' }).click()
-    const confirm = page.getByRole('dialog').filter({ hasText: 'members off leave?' })
-    await confirm.getByRole('button', { name: 'Take off leave' }).click()
-    const result = page.locator('#corporation-members-bulk-result', { hasText: 'Nothing changed.' })
-    await result.waitFor()
-    // The confirm closes once it has sent the change.
+    await panel.locator('.member .member-check').first().waitFor()
+    await panel.locator('thead .member-check').check()
+
+    const bar = page.getByRole('region', { name: 'Page actions' })
+    await bar.getByText(/^\d+ selected$/).waitFor()
+    const button = bar.getByRole('button', { name: 'Put on leave' })
+    assert.equal(await bar.getByRole('button', { name: 'Take off leave' }).isDisabled(), true, 'nobody ticked is on leave')
+    const box = await button.boundingBox()
+    assert.ok(box && box.x + box.width <= page.viewportSize().width + 1, 'the bar overflows the page')
+
+    await button.click()
+    const confirm = page.getByRole('dialog').filter({ hasText: 'on leave?' })
+    await confirm.getByRole('listitem').first().waitFor()
+    const named = await confirm.getByRole('listitem').count()
+    await confirm.getByRole('button', { name: 'Put on leave' }).click()
+    await page.locator('#corporation-members-bulk-result', { hasText: '1 queued' }).waitFor()
+    // The confirm closes once it has sent the change, and the ticks are gone.
     await confirm.waitFor({ state: 'hidden', timeout: 5000 })
-    return result.innerText()
+    await bar.getByText(/selected$/).waitFor({ state: 'hidden' })
+    assert.match(sent.url, /action=leave/)
+    assert.equal(sent.body.get('character_ids').split(',').length, named)
 }
 
-test('taking picked members off leave answers for each of them', async ({ visit }) => {
+test('ticked pilots are put on leave from the bottom bar', async ({ visit }) => {
     const { page } = await visit('admin', `${PAGE}#members`, { expect_status: 200 })
-    assert.match(await take_off_leave(page), /Nothing changed\.[\s\S]+: \S/)
+    await put_on_leave(page)
 })
 
-test('the bulk status buttons work at 390px', async ({ visit }) => {
+test('the bar for ticked pilots works at 390px', async ({ visit }) => {
     const { page } = await visit('admin', `${PAGE}#members`, { width: 'phone', expect_status: 200 })
-    assert.match(await take_off_leave(page), /Nothing changed/)
-    const box = await page.locator('#corporation-members-bulk-result').boundingBox()
-    assert.ok(box && box.x + box.width <= page.viewportSize().width + 1, 'the answer overflows the page')
+    await put_on_leave(page)
+})
+
+test('the list fits the page, opens a pilot in place and follows the sort', async ({ visit }) => {
+    const { page } = await visit('admin', `${PAGE}#members`, { expect_status: 200 })
+    const panel = page.locator('#corporation-panel-members')
+    await panel.locator('.member__row').first().waitFor()
+    const [table, tabs] = [await panel.locator('.member-table').boundingBox(), await page.locator('.section-tabs').first().boundingBox()]
+    assert.ok(table.width <= tabs.width + 1, 'the list is wider than its page')
+
+    await panel.locator('.member__name').first().click()
+    await panel.locator('.member-detail').first().waitFor()
+
+    await panel.getByRole('button', { name: /^Filters/ }).locator('visible=true').first().click()
+    await page.locator('.cm-menu select[aria-label="Sort"]').selectOption('voice')
+    await panel.locator('thead', { hasText: 'Voice' }).waitFor()
 })

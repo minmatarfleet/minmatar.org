@@ -2,7 +2,7 @@
 
 A corporation's Members tab (CEO, directors and whoever may see the roster) judges who is active. A PvP corporation looks at fleets, kills and voice; a non-PvP one, like Minmatar Extraction Company (M-EXC), looks at mining and buyback contracts (#3266).
 
-Ticked rows can be promoted, put on leave or taken off leave together from the table's bulk bar (`CorporationMemberBulkActions`, #3000). Each button shows only to viewers `members/access` allows, asks first, and the answer says how many are queued and why each other member isn't; see `backend/alliance/README.md`.
+Ticked rows can be promoted, put on leave or taken off leave together from the page's bottom bar (`CorporationMemberBulkActions`, #3000). The website sends them 50 at a time. Each button shows only to viewers `members/access` allows, is dimmed when it fits nobody ticked, asks first and names who changes, and the answer says how many are queued and why each other member isn't; see `backend/alliance/README.md`.
 
 ## The setting
 
@@ -32,19 +32,22 @@ Code: `eveonline/helpers/corporations/mining_activity.py`, `buyback/helpers/memb
 
 Each character's and corporation's standing toward the Minmatar Republic is stored as `minmatar_standing` (#3191): characters by the 24-hour `standings` character-sync section (`esi-characters.read_standings.v1`, in Basic since November 2026, so it fills in as pilots log in again), corporations by `update_corporation` with a director's `esi-corporations.read_standings.v1`. No faction row in ESI's list means 0.
 
-The Members tab shows it per character in the opened row (red below 0, yellow at 0, green above; "—" until it was read) and has a **Negative standing** filter for people with any character below 0.
+The Members tab shows it per character in the opened row (red below 0, yellow at 0, green above; "—" until it was read) and lists people with any character below 0 under **Needs attention › Negative standing**, lowest first.
 
 ## On the website
 
 The CEO and directors pick the view under the corporation page's **Settings › Members view** (PvP, Mining or Both; `corporation_activity_focus_component`). The page passes the focus to the Members table partial (`focus=` on `corporation_members_table_component`), which picks its columns with `member_columns()` (`helpers/corporations/detail.ts`):
 
-| Focus | Columns after Pilot and Status |
-| --- | --- |
-| PvP | In corp, Fleets (13 wk), Last fleet, Kills, Voice, Timezone (unchanged) |
-| Mining | In corp, Mined (13 wk) in m³, Last mined, Buyback (ISK, contracts under it), Mining fleets, Voice, Timezone; opens sorted by Mined; every column sorts |
-| Both | the PvP columns with Last active instead of Last fleet, plus Last mined and Buyback |
+| Focus | Columns after the pilot | Also sorts by |
+| --- | --- | --- |
+| PvP | Fleets with 13 weekly bars, Kills, Last fleet | Voice, Name, Status, Time in corp, Timezone |
+| Mining | Mined (m³) with 13 weekly bars, Buyback (ISK, contracts under it), Last mined | Voice, Name, Status, Time in corp, Timezone, Mining fleets |
+| Both | as PvP | the PvP ones, Mined, Buyback, Last mined, Last active |
 
-A pilot whose characters can't share their mining ledger shows **No mining access** in Last mined instead of a date, and the **No mining access** attention chip (Mining and Both only) lists them.
+- **The middle column follows the sort**: sorted by voice it shows voice, by status the status. On phones a row has room for one number, the sorted one.
+- **A line under the name** only says what is notable: trial bar met, re-add, no site account, no EVE login, on trial, on leave.
+- **Needs attention** lists pilots by problem (`member_attention_groups()`): Trial bar met, Not linked, Re-add, Negative standing and, for Mining and Both, No mining access. A pilot with two problems is in both groups.
+- **An opened pilot** (`MemberDetail`) shows how they compare with the alliance's active pilots, their characters, ships, history and kills. Every figure on the tab covers 90 days (`compare_user_90d()`); the pilot's own Trial tab keeps comparing 30 days.
 
 - **Who gets which view.** Only viewers who may see the figures (`can_view_economics`: CEO, directors, superusers) get the Mining or Both view; recruiters and People/Tech viewers get PvP, because the API sends them `null` (`member_view_focus()`).
 - **null is "—", never 0.** Before the first stats refresh after deploy, or for a person whose characters have no figure, the cells read "—" and the person sorts last.

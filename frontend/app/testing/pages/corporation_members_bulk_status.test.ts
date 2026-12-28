@@ -16,7 +16,7 @@ import BulkActions from '@components/blocks/CorporationMemberBulkActions.astro'
 const AUTH_TOKEN = new jose.UnsecuredJWT({ user_id: 1, username: 'ceo' }).encode()
 const BODY = { character_ids: '101,102', names: JSON.stringify(['Alpha', 'Bravo']) }
 
-async function post(action: string, init: { method?: string, htmx?: boolean } = {}) {
+async function post(action: string, init: { method?: string, htmx?: boolean, body?: Record<string, string> } = {}) {
     const container = await AstroContainer.create()
     const headers: Record<string, string> = {
         cookie: `auth_token=${AUTH_TOKEN}`,
@@ -25,7 +25,7 @@ async function post(action: string, init: { method?: string, htmx?: boolean } = 
     if (init.htmx ?? true) headers['hx-request'] = 'true'
     const method = init.method ?? 'POST'
     const url = `http://localhost:4321/partials/corporation_members_bulk_status_component/?corporation_id=98000001&action=${action}`
-    const body = method === 'POST' ? new URLSearchParams(BODY).toString() : undefined
+    const body = method === 'POST' ? new URLSearchParams(init.body ?? BODY).toString() : undefined
     const response = await container.renderToResponse(BulkPartial, { request: new Request(url, { method, headers, body }) })
     return { status: response.status, html: await response.text() }
 }
@@ -50,6 +50,17 @@ describe('corp Members tab bulk status', () => {
         expect(html).not.toContain('Alpha')
     })
 
+    test('sends more than 50 members in several requests and adds up the answers', async () => {
+        api.bulk.mockImplementation(async (_token, _corporation, _action, ids: number[]) => ({
+            queued: ids.length,
+            results: ids.map((character_id) => ({ character_id, outcome: 'queued', detail: null })),
+        }))
+        const ids = Array.from({ length: 120 }, (_, i) => i + 1)
+        const { html } = await post('leave', { body: { character_ids: ids.join(','), names: JSON.stringify(ids.map(String)) } })
+        expect(api.bulk.mock.calls.map((call) => call[3].length)).toEqual([50, 50, 20])
+        expect(html).toContain('120 queued')
+    })
+
     test('says it could not confirm when the request fails', async () => {
         api.bulk.mockRejectedValue(new Error('Error changing community status'))
         const { html } = await post('restore')
@@ -67,11 +78,11 @@ describe('corp Members tab bulk status', () => {
     test('offers only the buttons the viewer may use, each behind a confirm', async () => {
         const container = await AstroContainer.create()
         const html = await container.renderToString(BulkActions, {
-            props: { post_url: '/partials/x/?corporation_id=1', target: '#r', can_promote: true, can_leave: false, can_restore: true },
+            props: { post_url: '/partials/x/?corporation_id=1', export_url: '/members.csv?corporation_id=1', confirm_id: 'confirm', target: '#r', can_promote: true, can_leave: false, can_restore: true },
         })
         expect(html).toContain('action=promote')
         expect(html).toContain('action=restore')
         expect(html).not.toContain('action=leave')
-        expect(html).toContain('Promote ~COUNT members?')
+        expect(html).toContain('Promote ~COUNT pilots?')
     })
 })

@@ -1,0 +1,714 @@
+---
+/**
+ * A pilot opened on the Members tab: their trial, a strip of facts, three
+ * columns that line up with the row above, and what can be done. Everything
+ * counts 90 days. `insights` is what only leadership's insights call knows;
+ * the rest is the pilot's roster row.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import type { MemberInsights } from '@dtypes/api.minmatar.org'
+import { confirm_attributes } from '@helpers/confirm_dialog'
+import { short_date } from '@helpers/corporations/about'
+import { corporation_member_characters, corporation_member_primary, days_since } from '@helpers/corporations/detail'
+import type { CorporationMemberRow, MemberActivityFocus, MemberSortMetric } from '@helpers/corporations/detail'
+import { member_labels } from '@helpers/corporations/member_labels'
+import { get_item_icon, get_player_icon } from '@helpers/eve_image'
+import { format_standing, standing_tone } from '@helpers/standings'
+import { query_string } from '@helpers/string'
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import TierScale from '@components/blocks/TierScale.astro'
+import TimezoneTags from '@components/blocks/TimezoneTags.astro'
+import TrialProgressBar from '@components/blocks/TrialProgressBar.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import MemberSection from '@components/blocks/corporation_members/MemberSection.astro'
+
+interface Props {
+    row:            CorporationMemberRow
+    insights:       MemberInsights
+    corporation_id: number
+    focus:          MemberActivityFocus
+    /** The insights partial for this pilot: changes post to it and swap `target`. */
+    url:            string
+    target:         string
+    error?:         string | null
+}
+
+const { row, insights, corporation_id, focus, url, target, error = null } = Astro.props
+
+const VISIBLE_ALTS = 6
+const labels = member_labels(t)
+const primary = corporation_member_primary(row)
+const name = primary.character_name
+const characters = corporation_member_characters(row)
+// Status changes show at once here; the roster catches up within a minute.
+const status = insights.community_status ?? row.community_status
+
+const compare = new Map((insights.compare ?? []).map((one) => [one.signal, one.tier]))
+const SIGNALS = ['fleets', 'kills', 'voice'] as const
+const MINING_FACTS: MemberSortMetric[] = ['mined', 'last_mined', 'mining_fleets', 'last_active']
+const buyback = labels.figure(row, 'buyback')
+
+const { ships, kills } = insights
+const all_helpful = ships.doctrine_fleets > 0 && ships.helpful_fleets === ships.doctrine_fleets
+const last_kill_days = days_since(kills.last_kill_at)
+const trial_day = insights.trial?.day ?? null
+const count = (value: number) => value.toLocaleString('en')
+
+const post = (action: string) => ({ 'hx-post': `${url}&action=${action}`, 'hx-target': target, 'hx-swap': 'outerHTML' })
+const status_actions = (insights.status_actions ?? []).filter(
+    (action): action is 'leave' | 'restore' => action === 'leave' || action === 'restore',
+)
+const can_make_alumni = (insights.status_actions ?? []).includes('alumni')
+// Off leave puts them back where they were: on trial if they left from it (#3512).
+const [restore_label, restore_confirm] = status === 'alumni'
+    ? [t('trial.status_alumni_restore'), t('trial.status_alumni_restore_confirm')]
+    : insights.restore_status === 'trial'
+        ? [t('trial.status_restore_trial'), t('trial.status_restore_trial_confirm')]
+        : [t('trial.status_restore'), t('trial.status_restore_confirm')]
+const action_words = {
+    leave: { label: t('trial.status_leave'), title: t('trial.status_leave_confirm') },
+    restore: { label: restore_label, title: restore_confirm },
+}
+
+interface CharacterLine {
+    character_id: number
+    name:         string
+    main:         boolean
+    access:       string
+    warn:         boolean
+    standing:     number | null
+}
+
+const character_lines: CharacterLine[] = [
+    {
+        character_id: primary.character_id,
+        name,
+        main: true,
+        access: !row.linked
+            ? t('corporations.members.not_linked')
+            : row.main_registered ? row.token_level || '—' : t('corporations.members.no_token'),
+        warn: row.linked && !row.main_registered,
+        standing: row.primary ? null : row.minmatar_standing ?? null,
+    },
+    ...characters.slice(0, VISIBLE_ALTS).map((alt) => {
+        const readd = alt.needs_readd ?? alt.esi_suspended
+        return {
+            character_id: alt.character_id,
+            name: alt.character_name,
+            main: false,
+            access: readd
+                ? t('corporations.members.attention_esi_suspended')
+                : alt.registered === false ? t('corporations.members.no_token') : alt.token_level || '—',
+            warn: readd || alt.registered === false,
+            standing: alt.minmatar_standing ?? null,
+        }
+    }),
+]
+---
+
+<div class="member-detail">
+    {insights.on_trial && insights.trial && trial_day !== null &&
+        <div class="member-detail__trial">
+            <TrialProgressBar trial={insights.trial} ticker={insights.corporation_ticker} />
+        </div>
+    }
+
+    <dl class="member-detail__strip">
+        <div>
+            <dt>{t('corporations.members.status')}</dt>
+            <dd class="member-detail__status" data-status={status ?? 'none'}>
+                {labels.status(status)}{insights.on_trial && trial_day !== null && <span class="is-faded">{t('corporations.members.trial_day').replace('~DAY', String(trial_day))}</span>}
+            </dd>
+        </div>
+        <div>
+            <dt>{t('corporations.members.in_corp')}</dt>
+            <dd>
+                {row.corp_joined_at
+                    ? <span class="member-detail__tenure" tabindex="0" data-tippy-content={t('corporations.members.joined_on').replace('~DATE', short_date(row.corp_joined_at, lang))}>{labels.tenure(row.corp_joined_at)}</span>
+                    : '—'}
+            </dd>
+        </div>
+        <div>
+            <dt>{t('corporations.detail.timezone')}</dt>
+            <dd>{row.linked ? <TimezoneTags timezone={row.timezone} /> : '—'}</dd>
+        </div>
+        <div>
+            <dt>{t('corporations.members.tribes')}</dt>
+            <dd>{row.tribe_groups.length > 0 ? row.tribe_groups.join(', ') : t('corporations.members.none_yet')}</dd>
+        </div>
+    </dl>
+
+    <div class="member-detail__columns">
+        <div>
+            <MemberSection title={t('corporations.members.against_active')} open={true}>
+                <span slot="note" class="member-detail__period">{t('corporations.members.period')}</span>
+                {SIGNALS.map((signal) => (
+                    <div class="member-detail__signal">
+                        <TierScale label={t(t_key('trial.signal.', signal))} tier={compare.get(signal) ?? null} compact />
+                        <span class="is-strong">{labels.figure(row, signal).text}</span>
+                    </div>
+                ))}
+            </MemberSection>
+
+            <MemberSection title={t('corporations.members.characters_title')}>
+                <span slot="note" class="member-detail__period">{t('corporations.members.access_standing')}</span>
+                <ul class="member-detail__list">
+                    {character_lines.map((character) => (
+                        <li>
+                            <img src={get_player_icon(character.character_id, 64)} alt="" width="24" height="24" loading="lazy" />
+                            <span class="member-detail__name">{character.name}</span>
+                            {character.main && <span class="is-faded">{t('corporations.members.main')}</span>}
+                            <span class={character.warn ? 'is-warn' : 'is-faded'}>{character.access}</span>
+                            <span
+                                class="member-detail__standing"
+                                data-tone={character.standing === null ? 'unknown' : standing_tone(character.standing)}
+                                title={t(character.standing === null ? 'corporations.members.standing_unknown' : 'corporations.members.standing_title')}
+                            >{character.standing === null ? '—' : format_standing(character.standing)}</span>
+                        </li>
+                    ))}
+                    {row.hidden_character_count > 0 &&
+                        <li class="is-faded" title={t('corporations.detail.characters_hidden')}>
+                            {(row.hidden_character_count === 1 ? t('corporations.members.alts_one') : t('corporations.members.alts')).replace('~COUNT', String(row.hidden_character_count))}
+                        </li>
+                    }
+                    {characters.length > VISIBLE_ALTS &&
+                        <li class="is-faded">{t(characters.length - VISIBLE_ALTS === 1 ? 'corporations.members.alts_one' : 'corporations.members.alts').replace('~COUNT', String(characters.length - VISIBLE_ALTS))}</li>
+                    }
+                </ul>
+            </MemberSection>
+        </div>
+
+        <div>
+            <MemberSection title={t('corporations.members.ships_title')}>
+                {ships.doctrine_fleets > 0 &&
+                    <span slot="note" class={all_helpful ? 'is-good' : 'is-warn'}>
+                        {t('corporations.members.on_doctrine').replace('~HELPFUL', String(ships.helpful_fleets)).replace('~TOTAL', String(ships.doctrine_fleets))}
+                    </span>
+                }
+                {ships.doctrine_fleets === 0
+                    ? <p class="is-faded">{t('trial.member_no_fleets')}</p>
+                    : <ul class="member-detail__list">
+                        {ships.hulls.slice(0, 6).map((hull) => (
+                            <li>
+                                <img src={get_item_icon(hull.ship_type_id, 32)} alt="" width="24" height="24" loading="lazy" />
+                                <span class="member-detail__name">{hull.ship_name}</span>
+                                <span class={hull.helpful ? 'is-faded' : 'is-warn'}>{t(t_key('trial.role.', hull.role))}</span>
+                                <span class="is-strong member-detail__count">{hull.count}</span>
+                            </li>
+                        ))}
+                    </ul>
+                }
+            </MemberSection>
+
+            <MemberSection title={t('corporations.members.history')}>
+                <dl class="member-detail__facts">
+                    {row.status_history.map((change) => (
+                        <div>
+                            <dt>{t('corporations.members.became').replace('~STATUS', labels.status(change.to_status).toLowerCase())}</dt>
+                            <dd>{short_date(change.changed_at, lang)}</dd>
+                        </div>
+                    ))}
+                    {row.corp_joined_at &&
+                        <div>
+                            <dt>{t('corporations.members.joined_corp')}</dt>
+                            <dd>{short_date(row.corp_joined_at, lang)}</dd>
+                        </div>
+                    }
+                </dl>
+                {row.has_alliance_history &&
+                    <DialogButton styless={true} class="member-detail__link">
+                        {t('corporations.members.alliance_history')}
+                        <h3 slot="header">{t('corporations.members.history_open').replace('~NAME', name)}</h3>
+                        {/* Out of the page until opened: a closed dialog still counts as in view. */}
+                        <div slot="dialog" x-data="{ seen: false }" x-effect="if (button_dialog_open) seen = true" x-show="seen" style="display: none">
+                            <LazyPartial trigger="reveal" url={translatePath(`/partials/corporation_member_history_component/?${query_string({
+                                corporation_id: String(corporation_id),
+                                character_id: String(row.character_id),
+                            })}`)}>
+                                <p>{t('corporations.members.history_loading')}</p>
+                            </LazyPartial>
+                        </div>
+                    </DialogButton>
+                }
+            </MemberSection>
+        </div>
+
+        <div>
+            {focus !== 'pvp' &&
+                <MemberSection title={t('corporations.members.mining_title')}>
+                    <span slot="note" class="member-detail__period">{t('corporations.members.period')}</span>
+                    <dl class="member-detail__facts">
+                        <div>
+                            <dt>{t('corporations.members.buyback')}</dt>
+                            <dd>{[buyback.text, buyback.sub].filter(Boolean).join(', ')}</dd>
+                        </div>
+                        {MINING_FACTS.map((metric) => {
+                            const fact = labels.figure(row, metric)
+                            return (
+                                <div>
+                                    <dt>{metric === 'mined' ? t('corporations.members.mined') : labels.column(metric)}</dt>
+                                    <dd class:list={[{ 'is-warn': fact.tone === 'warn' }]}>{fact.text}</dd>
+                                </div>
+                            )
+                        })}
+                    </dl>
+                </MemberSection>
+            }
+            <MemberSection title={t('corporations.members.kills')}>
+                <span slot="note" class="member-detail__period">{t('corporations.members.period')}</span>
+                <dl class="member-detail__facts">
+                    <div><dt>{t('trial.kills_solo')}</dt><dd>{count(kills.solo)}</dd></div>
+                    <div><dt>{t('trial.kills_small_gang')}</dt><dd>{count(kills.small_gang)}</dd></div>
+                    <div><dt>{t('trial.kills_fleet')}</dt><dd>{count(kills.fleet)}</dd></div>
+                    <div><dt>{t('trial.kills_losses')}</dt><dd>{count(kills.losses)}</dd></div>
+                    <div><dt>{t('trial.kills_flying')}</dt><dd>{kills.top_ship_name ?? '—'}</dd></div>
+                    <div><dt>{t('trial.kills_last')}</dt><dd>{last_kill_days === null ? t('trial.kills_none') : labels.days_ago(last_kill_days)}</dd></div>
+                </dl>
+            </MemberSection>
+        </div>
+    </div>
+
+    <div class="member-detail__foot">
+        {error && <p class="is-warn" role="alert">{error}</p>}
+        <div class="member-detail__links" x-data="{ copied: false }">
+            <StylessButton
+                type="button"
+                class="member-detail__link"
+                x-on:click={`navigator.clipboard.writeText(${JSON.stringify(name)}); copied = true; setTimeout(() => copied = false, 1500)`}
+            >
+                <span x-show="!copied">{t('corporations.members.copy_name')}</span>
+                <span x-show="copied" x-cloak>{t('corporations.members.copied')}</span>
+            </StylessButton>
+            <a class="member-detail__link" href={`https://zkillboard.com/character/${primary.character_id}/`} target="_blank" rel="noopener noreferrer">{t('corporations.members.zkillboard')}</a>
+        </div>
+        <div class="member-detail__buttons">
+            {can_make_alumni &&
+                <DialogButton size="sm" variant="secondary" max_width="36rem">
+                    {t('trial.status_alumni')}
+                    <form slot="dialog" class="member-detail__alumni" {...post('alumni')}>
+                        <Flexblock gap="var(--space-s)">
+                            <h3>{t('trial.alumni_title').replace('{name}', name)}</h3>
+                            <p class="is-faded">{t('trial.alumni_hint')}</p>
+                            <label class="member-detail__field">
+                                <span class="is-strong">{t('trial.alumni_reason')}</span>
+                                <Textarea name="reason" rows="5" maxlength="1000" required />
+                                <small class="is-faded">{t('trial.alumni_reason_hint')}</small>
+                            </label>
+                            <FlexInline justification="flex-end">
+                                <Button type="submit" size="sm">{t('trial.alumni_submit')}</Button>
+                            </FlexInline>
+                        </Flexblock>
+                    </form>
+                </DialogButton>
+            }
+            {status_actions.map((action) => (
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    {...post(action)}
+                    {...confirm_attributes({ title: action_words[action].title.replace('{name}', name), accept_label: action_words[action].label, cancel_label: t('cancel') })}
+                >
+                    {action_words[action].label}
+                </Button>
+            ))}
+            {insights.can_promote &&
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    {...post('promote')}
+                    {...confirm_attributes({ title: t('trial.promote_confirm').replace('{name}', name), accept_label: t('trial.promote'), cancel_label: t('cancel') })}
+                >
+                    {t('corporations.members.promote')}
+                </Button>
+            }
+        </div>
+    </div>
+</div>
+
+<style lang="scss">
+    .member-detail {
+        // From the list's left edge to the portrait, and to the fleets column (MemberTable).
+        --detail_start: 4.5rem;
+        --detail_side: 20.75rem;
+        --detail_line: 1px solid var(--border-color);
+
+        font-size: var(--step--1);
+        cursor: default;
+
+        p {
+            margin: 0;
+        }
+    }
+
+    .is-faded { color: var(--faded); }
+    .is-good { color: var(--green-text); }
+    .is-warn { color: var(--fleet-yellow); }
+
+    .is-strong {
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    .member-detail__trial {
+        padding: var(--space-s) var(--space-m) var(--space-s) var(--detail_start);
+        border-block-end: var(--detail_line);
+    }
+
+    .member-detail__strip {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--detail_side) var(--detail_side);
+        margin: 0;
+        border-block-end: var(--detail_line);
+
+        > div {
+            padding: var(--space-s) var(--space-m);
+
+            + div {
+                border-inline-start: var(--detail_line);
+            }
+
+            &:first-child {
+                // Half of what is left after the start, so the two facts are as wide.
+                padding-inline-start: var(--detail_start);
+            }
+        }
+
+        dt {
+            color: var(--faded);
+        }
+
+        dd {
+            margin: 0;
+            font-weight: 600;
+            color: var(--highlight);
+        }
+    }
+
+    .member-detail__status {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 var(--space-2xs);
+
+        &::before {
+            content: '';
+            width: var(--space-3xs);
+            height: var(--space-3xs);
+            border-radius: 50%;
+            background: var(--faded);
+        }
+
+        &[data-status='active']::before { background: var(--fleet-yellow); }
+        &[data-status='trial']::before { background: var(--green-300); }
+
+        .is-faded {
+            font-weight: normal;
+        }
+    }
+
+    .member-detail__tenure {
+        text-decoration: underline dotted;
+        text-underline-offset: var(--space-3xs);
+    }
+
+    .member-detail__columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) var(--detail_side) var(--detail_side);
+
+        > div {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-m);
+            min-width: 0;
+            padding: var(--space-s) var(--space-m) var(--space-m);
+
+            + div {
+                border-inline-start: var(--detail_line);
+            }
+
+            &:first-child {
+                padding-inline-start: var(--detail_start);
+            }
+        }
+    }
+
+    .member-detail__signal {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        min-height: 2.5rem;
+
+        > :global(.tier-scale) {
+            flex: 1;
+            min-width: 0;
+        }
+
+        :global(.tier-scale__tier) {
+            width: auto;
+            min-width: 8.5em;
+            white-space: nowrap;
+        }
+
+        > .is-strong {
+            flex: none;
+            min-width: 3rem;
+            text-align: end;
+        }
+    }
+
+    .member-detail__list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            min-height: 2.5rem;
+
+            + li {
+                border-block-start: var(--detail_line);
+            }
+        }
+
+        img {
+            flex: none;
+        }
+    }
+
+    .member-detail__name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        font-weight: 600;
+        color: var(--highlight);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .member-detail__count,
+    .member-detail__standing {
+        min-width: 2.75rem;
+        text-align: end;
+    }
+
+    .member-detail__count {
+        min-width: 1.75rem;
+    }
+
+    .member-detail__standing {
+        color: var(--faded);
+
+        &[data-tone='success'] { color: var(--green-text); }
+        &[data-tone='warning'] { color: var(--fleet-yellow); }
+        &[data-tone='danger'] { color: var(--fleet-red-text); }
+    }
+
+    .member-detail__facts {
+        margin: 0;
+
+        > div {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-xs);
+            min-height: 2.5rem;
+
+            + div {
+                border-block-start: var(--detail_line);
+            }
+        }
+
+        dt {
+            color: var(--faded);
+        }
+
+        dd {
+            margin: 0;
+            font-weight: 600;
+            text-align: end;
+            color: var(--highlight);
+
+            &.is-warn { color: var(--fleet-yellow); }
+        }
+    }
+
+    .member-detail__foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+        padding: var(--space-2xs) var(--space-m) var(--space-2xs) var(--detail_start);
+        border-block-start: var(--detail_line);
+
+        > p {
+            flex: 1 0 100%;
+        }
+    }
+
+    .member-detail__links {
+        display: flex;
+        gap: var(--space-s);
+    }
+
+    .member-detail :global(.member-detail__link) {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        color: var(--foreground);
+        text-decoration: none;
+
+        @media (hover: hover) {
+            &:hover {
+                color: var(--highlight);
+            }
+        }
+    }
+
+    .member-detail__buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+        margin-inline-start: auto;
+    }
+
+    .member-detail__alumni h3 {
+        margin: 0;
+    }
+
+    .member-detail__field {
+        display: grid;
+        gap: var(--space-3xs);
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    @media (max-width: 80rem) {
+        .member-detail {
+            --detail_side: minmax(0, 1fr);
+            --detail_start: var(--space-m);
+        }
+
+        .member-detail__strip {
+            grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 4fr) minmax(0, 4fr);
+        }
+
+        .member-detail__columns {
+            grid-template-columns: minmax(0, 6fr) minmax(0, 4fr) minmax(0, 4fr);
+        }
+
+        .member-detail__strip > div,
+        .member-detail__columns > div {
+            padding-inline: var(--space-s);
+        }
+    }
+
+    // Two columns, with the comparison and the characters side by side above them.
+    @media (max-width: 64rem) {
+        .member-detail__columns {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+            > div:first-child {
+                display: grid;
+                grid-column: 1 / -1;
+                grid-template-columns: inherit;
+                border-block-end: var(--detail_line);
+
+                + div {
+                    border-inline-start: 0;
+                }
+            }
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .member-detail {
+            --detail_start: 0;
+        }
+
+        .member-detail__trial {
+            padding-inline: 0;
+        }
+
+        .member-detail__strip,
+        .member-detail__columns {
+            display: block;
+        }
+
+        .member-detail__strip > div {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--space-xs);
+            min-height: 2.5rem;
+            padding: 0;
+
+            &:first-child {
+                padding: 0;
+            }
+
+            + div {
+                border-inline-start: 0;
+                border-block-start: var(--detail_line);
+            }
+
+            dd {
+                text-align: end;
+            }
+        }
+
+        .member-detail__columns > div,
+        .member-detail__columns > div:first-child {
+            display: block;
+            padding: 0;
+            border-block-end: 0;
+
+            + div {
+                border-inline-start: 0;
+            }
+
+            &:first-child {
+                padding: 0;
+            }
+        }
+
+        // The heading already says so, and has less room.
+        .member-detail__period {
+            display: none;
+        }
+
+        .member-detail__foot {
+            padding: var(--space-2xs) 0 var(--space-s);
+        }
+
+        // Two to a line, and Promote on its own.
+        .member-detail__buttons {
+            display: grid;
+            flex: 1 0 100%;
+            grid-template-columns: 1fr 1fr;
+
+            > :global(*),
+            :global(.button) {
+                width: 100%;
+            }
+
+            > :global([data-variant='primary']),
+            > :global(:only-child) {
+                grid-column: 1 / -1;
+            }
+        }
+    }
+</style>

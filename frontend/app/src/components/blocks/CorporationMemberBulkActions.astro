@@ -1,71 +1,228 @@
 ---
 /**
- * Promote, put on leave or take off leave the members picked on a corporation's
- * Members tab (#3000). Sits in the bulk bar and reads the table's Alpine
- * `picked` (character ids) and `names`. Each button opens a confirm; the
- * answer lands in `target`.
+ * The Members tab's bar for ticked pilots (#3000, #4066): the count, Clear,
+ * Copy names, Export CSV and the status buttons the viewer may use, in the
+ * page's bottom bar while anyone is ticked. A button is dimmed when it fits
+ * nobody ticked. Promote, leave and restore ask first, naming who changes and
+ * counting who won't; the answer lands in `target`.
+ *
+ * Reads the list's Alpine state (corporation_members_table_component):
+ * `picked`, `people`, `confirm`, `fits` and `ask`.
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import type { CorporationMemberStatusBulkAction } from '@dtypes/api.minmatar.org'
+import { get_player_icon } from '@helpers/eve_image'
+import { PAGE_BAR_WORK, page_bar_members } from '@helpers/page_bar'
 
 import Button from '@components/blocks/Button.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
 
 interface Props {
     /** The bulk status partial, without `action`. */
     post_url:    string;
+    /** The CSV of the current list; `ids` is added to it. */
+    export_url:  string;
     target:      string;
+    /** The id of the hidden button that opens the confirm; `ask()` presses it. */
+    confirm_id:  string;
     can_promote: boolean;
     can_leave:   boolean;
     can_restore: boolean;
 }
 
-const { post_url, target, can_promote, can_leave, can_restore } = Astro.props
+const { post_url, export_url, target, confirm_id, can_promote, can_leave, can_restore } = Astro.props
 
 interface Action {
     action: CorporationMemberStatusBulkAction
     allowed: boolean
     label: string
     title: string
+    title_one: string
     hint: string
 }
 
 const actions: Action[] = [
-    { action: 'promote', allowed: can_promote, label: t('trial.promote'), title: t('corporations.members.bulk.promote_title'), hint: t('corporations.members.bulk.promote_hint') },
-    { action: 'leave', allowed: can_leave, label: t('trial.status_leave'), title: t('corporations.members.bulk.leave_title'), hint: t('corporations.members.bulk.leave_hint') },
-    { action: 'restore', allowed: can_restore, label: t('trial.status_restore'), title: t('corporations.members.bulk.restore_title'), hint: t('corporations.members.bulk.restore_hint') },
+    { action: 'promote', allowed: can_promote, label: t('corporations.members.promote'), title: t('corporations.members.bulk.promote_title'), title_one: t('corporations.members.bulk.promote_title_one'), hint: t('corporations.members.bulk.promote_hint') },
+    { action: 'leave', allowed: can_leave, label: t('trial.status_leave'), title: t('corporations.members.bulk.leave_title'), title_one: t('corporations.members.bulk.leave_title_one'), hint: t('corporations.members.bulk.leave_hint') },
+    { action: 'restore', allowed: can_restore, label: t('trial.status_restore'), title: t('corporations.members.bulk.restore_title'), title_one: t('corporations.members.bulk.restore_title_one'), hint: t('corporations.members.bulk.restore_hint') },
 ]
+const allowed = actions.filter((item) => item.allowed)
+const words = JSON.stringify(Object.fromEntries(allowed.map(({ action, label, title, title_one, hint }) => [action, { label, title, title_one, hint }])))
+const portrait = JSON.stringify(get_player_icon(0, 64))
 
-// Read when the button is pressed: the picked rows at that moment.
-const vals = `JSON.stringify({ character_ids: picked.join(','), names: JSON.stringify(picked.map((id) => names[id])) })`
+// Read when the button is pressed: the pilots named in the confirm at that moment.
+const vals = `JSON.stringify({ character_ids: confirm.ids.join(','), names: JSON.stringify(confirm.ids.map((id) => people[id].name)) })`
 ---
 
-{actions.filter((item) => item.allowed).map((item) => (
-    <DialogButton size="sm" color="transparent" narrow={true} max_width="26rem">
-        {item.label}
-        <h3 slot="header" x-text={`${JSON.stringify(item.title)}.replace('~COUNT', picked.length)`}></h3>
-        <div slot="dialog">
-            <p>{item.hint}</p>
-            <FlexInline justify="flex-end">
-                <Button size="sm" narrow={true} type="button" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
-                <Button
-                    size="sm"
-                    narrow={true}
-                    type="button"
-                    color="alliance-blue"
-                    hx-post={`${post_url}&action=${item.action}`}
-                    hx-target={target}
-                    hx-swap="innerHTML"
-                    x-bind:hx-vals={vals}
-                    x-on:click="close_dialog()"
-                    {...{ 'x-on:htmx:after-request': 'if ($event.detail.successful) picked = []' }}
-                >
-                    {item.label}
-                </Button>
-            </FlexInline>
+<div
+    hidden
+    x-data={`{ ${page_bar_members} destroy() { this.bar_release() } }`}
+    x-effect="picked.length > 0 ? bar_send('work', { own: true }) : bar_release()"
+></div>
+
+<template x-teleport={PAGE_BAR_WORK}>
+    <div class="[ member-bar ]" x-show="picked.length > 0">
+        <p class="[ member-bar__count ]" role="status" x-text={`${JSON.stringify(t('corporations.members.selected'))}.replace('~COUNT', picked.length)`}></p>
+        <StylessButton type="button" class="[ member-bar__link ]" x-on:click="picked = []">{t('corporations.members.clear')}</StylessButton>
+        <div class="[ member-bar__links ]">
+            <StylessButton type="button" class="[ member-bar__link ]" x-on:click="copy_names()">
+                <span x-show="!copied">{t('corporations.members.copy_names')}</span>
+                <span x-show="copied" x-cloak>{t('corporations.members.copied')}</span>
+            </StylessButton>
+            <a class="[ member-bar__link ]" href={export_url} x-bind:href={`${JSON.stringify(export_url)} + '&ids=' + picked.join(',')`}>{t('corporations.members.export_csv')}</a>
         </div>
-    </DialogButton>
-))}
+        {allowed.length > 0 &&
+            <div class="[ member-bar__buttons ]">
+                {allowed.map((item) => (
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        x-bind:disabled={`fits('${item.action}', picked).length === 0`}
+                        x-bind:class={`{ 'is-disabled': fits('${item.action}', picked).length === 0 }`}
+                        x-on:click={`ask('${item.action}', picked)`}
+                    >
+                        {item.label}
+                    </Button>
+                ))}
+            </div>
+        }
+    </div>
+</template>
+
+{allowed.length > 0 &&
+    <div hidden x-data={`{ words: ${words} }`}>
+        <DialogButton id={confirm_id} size="sm" variant="secondary" max_width="26rem" tabindex="-1">
+            <span x-text="words[confirm.action]?.label"></span>
+            <h3 slot="header" x-text="(confirm.ids.length === 1 ? words[confirm.action]?.title_one : words[confirm.action]?.title)?.replace('~COUNT', confirm.ids.length)"></h3>
+            <div slot="dialog" class="[ member-confirm ]">
+                <ul>
+                    <template x-for="id in confirm.ids" x-bind:key="id">
+                        <li>
+                            <img x-bind:src={`${portrait}.replace('/0/', '/' + people[id]?.portrait + '/')`} alt="" width="32" height="32" loading="lazy" />
+                            <span x-text="people[id]?.name"></span>
+                        </li>
+                    </template>
+                </ul>
+                <p x-text="words[confirm.action]?.hint"></p>
+                <p
+                    x-show="confirm.skipped > 0"
+                    x-text={`(confirm.skipped === 1 ? ${JSON.stringify(t('corporations.members.bulk.skipped_one'))} : ${JSON.stringify(t('corporations.members.bulk.skipped'))}).replace('~COUNT', confirm.skipped)`}
+                ></p>
+                {allowed.map((item) => (
+                    <Button
+                        size="sm"
+                        type="button"
+                        variant="primary"
+                        x-show={`confirm.action === '${item.action}'`}
+                        hx-post={`${post_url}&action=${item.action}`}
+                        hx-target={target}
+                        hx-swap="innerHTML"
+                        x-bind:hx-vals={vals}
+                        x-on:click="close_dialog()"
+                        {...{ 'x-on:htmx:after-request': 'if ($event.detail.successful) picked = []' }}
+                    >
+                        {item.label}
+                    </Button>
+                ))}
+            </div>
+        </DialogButton>
+    </div>
+}
+
+<style lang="scss">
+    .member-bar {
+        display: flex;
+        flex: 1;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+        min-width: 0;
+    }
+
+    .member-bar__count {
+        margin: 0;
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        text-transform: uppercase;
+        color: var(--highlight);
+    }
+
+    .member-bar :global(.member-bar__link) {
+        min-height: 2.75rem;
+        font-size: var(--step--1);
+        color: var(--foreground);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+
+        @media (hover: hover) {
+            &:hover {
+                color: var(--highlight);
+            }
+        }
+    }
+
+    .member-bar__links {
+        display: flex;
+        gap: var(--space-s);
+        margin-inline-start: auto;
+    }
+
+    .member-bar__buttons {
+        display: flex;
+        gap: var(--space-2xs);
+
+        :global(.button) {
+            min-block-size: var(--page-button-height);
+            white-space: nowrap;
+        }
+    }
+
+    .member-confirm {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        ul {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            max-height: 40vh;
+            margin: 0;
+            padding: 0;
+            overflow-y: auto;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        p {
+            margin: 0;
+        }
+    }
+
+    @media (max-width: 890px) {
+        .member-bar__count {
+            font-size: var(--step-0);
+        }
+
+        .member-bar__buttons {
+            flex: 1 0 100%;
+
+            :global(.button) {
+                flex: 1 1 0;
+                padding-inline: var(--space-3xs);
+            }
+        }
+    }
+</style>

@@ -19,6 +19,7 @@ from alliance.helpers.hygiene import MIN_APPROVE_DAYS
 from alliance.helpers.trial_peers import (
     ON_PACE_DECISIONS,
     compare_user,
+    compare_user_90d,
     corp_trial_length,
     trial_row,
 )
@@ -374,7 +375,7 @@ def member_insights(
         "trial": (
             trial_progress(payload, user.id, corporation_id) if user else None
         ),
-        "compare": compare_user(payload, user.id) if user else None,
+        "compare": compare_user_90d(payload, user.id) if user else None,
         "academy": academy,
         "ships": ships_summary(fleets, academy),
         "kills": kills,
