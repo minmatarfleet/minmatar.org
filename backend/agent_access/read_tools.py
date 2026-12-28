@@ -695,8 +695,9 @@ READ_TOOLS = (
         "get_product",
         AgentArea.INDUSTRY,
         "What the alliance builds. Sections: list (default), product, "
-        "materials (the breakdown for a quantity), insights (price, who "
-        "builds it, open orders), my_plans and my_plan (the pilot's build "
+        "materials (the breakdown for a quantity), insights (the ISK it "
+        "moves a month and how, who builds it, what is for sale and what "
+        "open orders still need), my_plans and my_plan (the pilot's build "
         "plans and their steps), my_stock (the stock they pasted).",
         {
             "list": Section(get_products),

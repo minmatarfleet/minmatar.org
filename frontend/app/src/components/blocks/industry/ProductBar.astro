@@ -1,0 +1,44 @@
+---
+/** How a product moves: one bar, split by the ISK of each way. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { ProductMovedItem } from '@dtypes/api.minmatar.org'
+import { amount_text, isk_amount, WAY_COLOURS, type ProductWay } from '@helpers/products'
+
+interface Props {
+    ways:   ProductMovedItem['moved']['ways']
+}
+
+const parts = Astro.props.ways
+    .filter(({ isk }) => isk > 0)
+    .map(({ way, isk }) => ({ way: way as ProductWay, isk }))
+const label = parts.map(({ way, isk }) => `${t(`industry.products.way_${way}`)} ${amount_text(isk_amount(isk))}`).join(', ')
+---
+
+{parts.length > 0 &&
+    <span class="[ product-bar ]" role="img" aria-label={label}>
+        {parts.map(({ way, isk }) => <span data-way={way} style={`--way: ${WAY_COLOURS[way]}; flex-grow: ${Math.round(isk)}`}></span>)}
+    </span>
+}
+
+<style lang="scss" is:global>
+    .product-bar {
+        display: flex;
+        gap: 2px;
+        width: 100%;
+        height: 0.75rem;
+
+        > span {
+            flex: 0 1 0;
+            min-width: 2px;
+            background-color: var(--way);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .product-bar {
+            height: 0.5rem;
+        }
+    }
+</style>

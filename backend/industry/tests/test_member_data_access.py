@@ -27,6 +27,7 @@ class MemberOnlyEconomyReadsTestCase(AppTestCase):
         "/api/industry/planetary/production/1",
         "/api/industry/orders/delivery-locations",
         "/api/industry/products/1/insights",
+        "/api/industry/products/moved",
         "/api/market/fitting-buy-orders",
     )
 

@@ -1,45 +1,45 @@
 ---
-/** The shell of a product's tabs: its icon, name and the buttons that plan or order it. */
-import { i18n, t_key } from '@helpers/i18n'
+/** A product's page: its picture, name and buttons, then what it moves beside who builds it. */
+import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { BreadcrumbLinkProps } from '@dtypes/layout_components'
 import type { Product } from '@dtypes/api.minmatar.org'
 
+import { get_item_icon } from '@helpers/eve_image'
+import { BUILD_PLANNER_PATH } from '@helpers/build_profit'
+import type { InsightsState } from '@helpers/products'
+
+import PageLayout from '@components/page/PageLayout.astro'
+import Button from '@components/blocks/Button.astro'
+import ProductAside from '@components/blocks/industry/ProductAside.astro'
+import ProductHelp from '@components/blocks/industry/ProductHelp.astro'
+import ProductMain from '@components/blocks/industry/ProductMain.astro'
+
 interface Props {
-    /** Null when it couldn't be loaded: only the title and the content show. */
-    product:            Product | null;
-    view:               'overview' | 'build';
-    /** The title while there is no product. */
-    fallback_title:     string;
-    /** Show "Order this": only pilots who may place orders get past the create page. */
+    product:            Product;
+    state:              InsightsState;
+    /** Show "Order": only pilots who may place orders get past the create page. */
     can_order?:         boolean;
     breadcrumbs?:       BreadcrumbLinkProps[];
 }
 
-const { product, view, fallback_title, can_order = false, breadcrumbs } = Astro.props
+const { product, state, can_order = false, breadcrumbs } = Astro.props
 
-import { get_bpc_icon, get_item_icon } from '@helpers/eve_image'
-import { format_volume_m3 } from '@helpers/numbers'
-import { product_tabs } from '@helpers/page_tabs'
-import { query_string } from '@helpers/string'
-
-const has_blueprint = !!product?.blueprint_or_reaction_type_id
-const tabs = product && has_blueprint ? product_tabs(t, translatePath, product.id) : undefined
-
-import PageLayout from '@components/page/PageLayout.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
-import Button from '@components/blocks/Button.astro'
-import Picture from '@components/blocks/Picture.astro'
-import Tag from '@components/blocks/Tag.astro'
+const material = product.tab === 'materials'
+const primary = material
+    ? { path: '/market/buyback/', label: t('industry.products.sell_to_buyback') }
+    : product.blueprint_or_reaction_type_id
+        ? { path: `${BUILD_PLANNER_PATH}?type_id=${product.type_id}`, label: t('industry.product.plan_build') }
+        : null
+// A visitor has one thing to do here: sign in.
+const signed_out = state.status === 'signed_out'
+const has_figures = !['signed_out', 'hidden'].includes(state.status)
 ---
 
 <PageLayout
     layout="item"
-    title={product?.name ?? fallback_title}
-    tabs={tabs}
-    tabs_label={t('industry.product.views_label')}
-    active_tab={view}
+    title={product.name}
     cover={{
         image: '/images/blueprint-cover.jpg',
         image_990: '/images/blueprint-cover.jpg',
@@ -48,41 +48,24 @@ import Tag from '@components/blocks/Tag.astro'
     }}
     breadcrumbs={breadcrumbs}
 >
-    {product && <img slot="media" class="[ product-icon ]" src={get_item_icon(product.type_id, 128)} width="64" height="64" alt="" />}
-    {product && can_order &&
-        <Button slot="secondary" size="sm" variant="secondary" href={translatePath(`/industry/orders/create?${query_string({ type_id: product.type_id })}`)}>
+    <img slot="media" class="[ product-icon ]" src={get_item_icon(product.type_id, 128)} width="64" height="64" alt="" />
+    {has_figures && <ProductHelp slot="help" />}
+    {can_order && product.strategy === 'produced' &&
+        <Button slot="secondary" size="sm" variant="secondary" href={translatePath(`/industry/orders/create?type_id=${product.type_id}`)}>
             {t('industry.product.order_this')}
         </Button>
     }
-    {product && has_blueprint &&
-        <Button slot="primary" size="sm" variant="primary" href={translatePath(`/industry/planner/?${query_string({ type_id: product.type_id })}`)}>
-            {t('industry.product.plan_build')}
-        </Button>
+    {primary && !signed_out &&
+        <Button slot="primary" size="sm" variant="primary" href={translatePath(primary.path)}>{primary.label}</Button>
     }
 
-    {product &&
-        <FlexInline gap="var(--space-3xs) var(--space-s)" class="[ product-meta ]">
-            <Tag
-                color={product.strategy === 'imported' ? 'fleet-red' : product.strategy === 'harvested' ? 'fleet-yellow' : 'alliance-blue'}
-                text={t(t_key('industry.product.strategy_', product.strategy)) ?? product.strategy}
-            />
-            {product.volume &&
-                <span>{format_volume_m3(product.volume)} m³</span>
-            }
-            {has_blueprint &&
-                <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
-                    <Picture
-                        src={get_bpc_icon(product.blueprint_or_reaction_type_id as number, false, 32)}
-                        alt=""
-                        size={16}
-                    />
-                    <span>{t('industry.product.has_blueprint')}</span>
-                </FlexInline>
-            }
-        </FlexInline>
-    }
+    <ProductMain product={product} state={state} />
 
-    <slot />
+    <ProductAside slot="aside" insights={state.status === 'ready' ? state.insights : null} />
+
+    {product.tab === 'ships' && !signed_out &&
+        <a slot="foot" href={`https://zkillboard.com/ship/${product.type_id}/losses/`} target="_blank" rel="noopener noreferrer">{t('industry.product.losses')}</a>
+    }
 </PageLayout>
 
 <style lang="scss">
@@ -94,13 +77,5 @@ import Tag from '@components/blocks/Tag.astro'
             width: 2.5rem;
             height: 2.5rem;
         }
-    }
-
-    .product-meta {
-        align-items: center;
-        flex-wrap: wrap;
-        margin-block-end: var(--space-s);
-        font-size: var(--step--1);
-        color: var(--foreground);
     }
 </style>

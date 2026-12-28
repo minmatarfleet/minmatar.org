@@ -165,6 +165,21 @@ def _get_direct_components(
     return result
 
 
+def get_recipe_materials(
+    eve_type: EveType,
+) -> Tuple[List[Tuple[EveType, int]], int]:
+    """([(material, quantity)] for one run, units one run makes).
+
+    Empty without a blueprint or reaction: ore and minerals aren't made.
+    """
+    rows = [
+        row
+        for row in _get_direct_components(eve_type)
+        if row[2] != "type_material"
+    ]
+    return [(row[0], row[1]) for row in rows], rows[0][3] if rows else 1
+
+
 def get_direct_components(
     eve_type: EveType,
     quantity: int = 1,

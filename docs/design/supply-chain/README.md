@@ -1,6 +1,6 @@
 # Supply chain pages: what changes, and what they build on
 
-Status: approved design, not built yet ([#4053](https://github.com/minmatarfleet/minmatar.org/issues/4053)). The screens are the images in this folder. The pilots and all
+Status: approved and built ([#4053](https://github.com/minmatarfleet/minmatar.org/issues/4053)). The screens are the images in this folder. The pilots and all
 figures in them are made up, so don't use them to check a build.
 
 A pilot comes here to see how much ISK each product moves in a usual month, and how, and decides from that what to build, sell or mine.
@@ -49,7 +49,8 @@ It follows the List and One thing layouts in [page-layouts](../page-layouts/READ
 | Weekly chart | 200 high, an amount on every bar | An amount on the highest bar only |
 
 - **Colors:** `#3f7ff0` for market, `#cc9000` for contracts and buyback, `#d1569f` for orders and builds. They pass a color blindness check
-  on `#1a1a1a`. They aren't tokens yet.
+  on `#1a1a1a`. They stay on these pages (`WAY_COLOURS` in
+  `frontend/app/src/helpers/products.ts`), not shared tokens.
 - **Amounts:** one decimal for billions, a small gap, then the letter in a lighter weight and `--fleet-yellow`: 79.5 B.
 
 ## What the site has to build on, and what it lacks
@@ -60,9 +61,19 @@ It follows the List and One thing layouts in [page-layouts](../page-layouts/READ
   `IndustryOrderItemAssignment` deliveries, and `BuybackLedgerEntry` buyback.
 - `ProductsList`, `ProductInsightsPanel`, `ProductWeeklyChart`, `DataTable` (sorts), `SeedingFilters` with its phone drawer, a segmented
   `ChipGroup` and `HtmxPager` cover most of the screens.
-- **One delivery, two records:** an order handed over by contract is in both sources. `IndustryContractAssociation` rarely matches a finished
-  market contract, so it needs a real match. The drawings left out contracts with five or more of one hull.
-- **Contract prices** include the fit. A contract with several hulls needs a rule for splitting the price.
-- **Used in builds** isn't stored. Finished jobs times blueprint amounts gives it, without material savings. Reactions show no jobs.
-- **Refining yields** are missing for most compressed ores.
+
+## How the figures are counted
+
+`backend/industry/helpers/product_moves.py` works them out every two hours, over 90 days, and shows a month's average.
+
+- **One delivery, two records:** an order handed over by contract is in both sources. `order_handovers.py` matches the contract to
+  the delivery by the invoice link in its title, or by who sent it, who took it, the hulls and the date. A match counts as an order only.
+- **Contract prices** include the fit. A contract with several hulls splits its price by what each hull is worth.
+  One that was accepted before we read its items (about a quarter of them) counts as one hull of the fit its title matches, and
+  isn't counted without a fit.
+- **Not counted:** public contracts, because we only see that they vanished, not that they sold.
+- **A resale counts again:** when an order's owner sells the ships on by contract, that is a second move.
+- **Builds** are finished jobs times blueprint amounts, without material savings, at the market price.
+- **Buyback** counts ore as the minerals it refines to. An ore without stored yields isn't counted.
 - **Order prices** (`target_unit_price`) can be empty. The market price stands in.
+- **Components** on contract count when they are sold without a ship. With one, they are part of its price.

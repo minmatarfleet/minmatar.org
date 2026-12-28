@@ -9,6 +9,8 @@ from industry.endpoints.products.schemas import (
     IndustryProductListItem,
     IndustryProductRef,
 )
+from industry.helpers.product_kinds import product_tab_and_kind
+from industry.helpers.stored_data import stored_data
 from industry.models import IndustryProduct
 
 PATH = ""
@@ -30,18 +32,24 @@ def _refs(products):
 
 def get_products(request):
     products = (
-        IndustryProduct.objects.select_related("eve_type")
+        IndustryProduct.objects.select_related("eve_type__eve_group")
         .prefetch_related("supplied_for__eve_type", "supplies__eve_type")
         .order_by("eve_type__name")
     )
+    kinds = {p.pk: product_tab_and_kind(p.eve_type) for p in products}
+    # The list never waits on the SDE host for a recipe we don't store.
+    with stored_data():
+        blueprints = {p.pk: p.blueprint_or_reaction_type_id for p in products}
     return [
         IndustryProductListItem(
             id=p.pk,
             type_id=p.eve_type_id,
             name=p.eve_type.name,
             strategy=p.strategy,
+            tab=kinds[p.pk][0],
+            kind=kinds[p.pk][1],
             volume=p.volume,
-            blueprint_or_reaction_type_id=p.blueprint_or_reaction_type_id,
+            blueprint_or_reaction_type_id=blueprints[p.pk],
             supplied_for=_refs(p.supplied_for.all()),
             supplies=_refs(p.supplies.all()),
         )

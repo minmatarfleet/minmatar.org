@@ -89,11 +89,10 @@ Only need a coarse average / “has any price”?
 
 | Value | Helper |
 |-------|--------|
-| Product page Build tab (base blueprint numbers: materials, sells for, margin) | `jita_sell_unit_prices_by_type_id`, the unrounded form of the planner's Jita sell |
 | Planner / order profit (ME, jobs, taxes, freight) | `plan_costing.plan_item_cost` / `cost_build_plan` |
 | Planner profit at Jita sell / split / buy (before sales tax and broker fees, with the pilot's percent adjustment) | `plan_profit.plan_profit` (sell falls back to the Forge guide like the planner's Jita sell; split and buy need a live order book) |
 | Planner build-vs-buy saving per sub-step (each step built from bought inputs vs bought in Jita, both with alliance freight, unless the pilot turned freight off) | `plan_step_savings.plan_step_savings` (`jita_sell_prices_by_type_id`, same freight route as `cost_build_plan`) |
-| Product insights hull value ("ISK lost"), producers "ISK delivered", tribe mining ISK | `get_history_averages_by_type_id` (Jita guide, unrounded) |
+| Supply Chain "ISK a month" where a move has no price of its own (builds, buyback, orders without an agreed price, splitting a contract), producers "ISK delivered", tribe mining ISK | `get_history_averages_by_type_id` (Jita guide, unrounded) |
 | Moon revenue and net (Metenox) | `get_history_averages_by_type_id`, with `enqueue_history_for_types` keeping moon products, Magmatic Gas and fuel blocks fresh. Net a month (`moons.profit`) subtracts 200 Magmatic Gas and 5 of the cheapest fuel block an hour |
 | Reactions tracker (`GET /api/industry/reactions`, hourly `IndustryReactionSnapshot`) | Inputs and products at `jita_sell_unit_prices_by_type_id`; sold-at-once at `baseline_book` buy, else `get_history_averages_by_type_id`; EIV from `EveMarketPrice.adjusted_price`; 30-day volume and the 90-day swing from Forge history, with `enqueue_history_for_types` keeping every reaction type fresh (`industry.helpers.reaction_profit`) |
 

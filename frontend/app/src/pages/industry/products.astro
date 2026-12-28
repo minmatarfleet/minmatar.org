@@ -1,53 +1,24 @@
 ---
 import { i18n } from '@helpers/i18n'
+import { get_request_user } from '@helpers/request_user'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { Product } from '@dtypes/api.minmatar.org'
-import { get_products } from '@helpers/api.minmatar.org/industry'
+import { BUILD_PLANNER_PATH } from '@helpers/build_profit'
+import { products_tabs } from '@helpers/page_tabs'
+import { read_product_tab } from '@helpers/products'
 
-const strategy = Astro.url.searchParams.get('strategy') ?? 'produced'
+const { auth_token } = get_request_user(Astro)
+const tab = read_product_tab(Astro.url.searchParams.get('tab'))
+const primary = tab === 'materials'
+    ? { path: '/market/buyback/', label: t('industry.products.sell_to_buyback') }
+    : { path: BUILD_PLANNER_PATH, label: t('industry.product.plan_build') }
+const page_title = t('industry.products.page_title')
 
-const strategy_count = {
-    produced: 0,
-    harvested: 0,
-    imported: 0,
-}
-
-let products:Product[] = []
-let fetching_error: Error | false = false
-
-try {
-    products = await get_products()
-
-    products.map(product => {
-        if (strategy_count[product.strategy] !== undefined)
-            strategy_count[product.strategy] = strategy_count[product.strategy] + 1
-    })
-
-    products = products.filter(product => product.strategy === strategy)
-
-    products = products.sort((a, b) => a.supplied_for.length - b.supplied_for.length)
-} catch (error) {
-    fetching_error = error
-}
-
-const PRODUCTS_PARTIAL_URL = translatePath(`/partials/products_component?strategy=${strategy}`)
-
-const count_text = t(products.length != 1 ? 'products_plural' : 'products_singular').replace('{count}', String(products.length))
-
-import Viewport from '@layouts/Viewport.astro';
-
-import PageLayout from '@components/page/PageLayout.astro';
-import { products_tabs } from '@helpers/page_tabs';
-
-
-import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import ProductsList from '@components/blocks/ProductsList.astro'
-import Input from '@components/blocks/Input.astro'
-
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
-
-const page_title = t('industry.products.page_title');
+import Viewport from '@layouts/Viewport.astro'
+import PageLayout from '@components/page/PageLayout.astro'
+import Button from '@components/blocks/Button.astro'
+import ProductHelp from '@components/blocks/industry/ProductHelp.astro'
+import ProductsTab from '@components/blocks/industry/ProductsTab.astro'
 ---
 
 <Viewport
@@ -57,66 +28,21 @@ const page_title = t('industry.products.page_title');
     <PageLayout
         layout="list"
         title={page_title}
-        tabs={products_tabs(t, translatePath, fetching_error === false ? strategy_count : undefined)}
+        tabs={products_tabs(t, translatePath)}
         tabs_label={t('page_tabs.products_label')}
-        active_tab={strategy}
+        active_tab={tab}
         cover={{
             image: "/images/blueprint-cover.jpg",
             image_990: "/images/blueprint-cover.jpg",
             overlay: true,
             scrollable: true,
         }}
-        x-data={`{
-            products_count: ${products.length},
-            count_text: '${count_text}',
-            products_plural: '${t('products_plural')}',
-            products_singular: '${t('products_singular')}',
-            item_name_filter: '',
-            countVisibleElements(selector, parent = document) {
-                const elements = parent.querySelectorAll(selector)
-                let visible_count = 0
-
-                elements.forEach(element => {
-                    const is_visible = element.offsetParent !== null
-                    if (is_visible)
-                        visible_count++
-                })
-
-                return visible_count
-            },
-            show_item(el) {
-                const show_item = this.item_name_filter === '' || el.textContent.toLowerCase().includes(this.item_name_filter.toLowerCase())
-
-                return show_item
-            },
-        }`}
     >
-        <span slot="count" x-text="(products_count != 1 ? products_plural : products_singular).replace('{count}', String(products_count))">{count_text}</span>
-
-        <Input type="text"
-            slot="toolbar"
-            placeholder={t('search')}
-            x-model="item_name_filter"
-            x-on:keyup="setTimeout(function () { products_count = countVisibleElements('.product-item') })"
-            x-init="$el.focus()"
-            size="sm"
-            width='250px'
-        >
-            <MagnifierIcon slot="icon" />
-        </Input>
-
-        {fetching_error !== false ?
-            <ErrorRefetch
-                args={{
-                    partial: PRODUCTS_PARTIAL_URL,
-                    error: fetching_error,
-                    delay: 0,
-                }}
-            />
-            :
-            <ProductsList
-                products={products}
-            />
+        {auth_token && <ProductHelp slot="help" />}
+        {auth_token &&
+            <Button slot="primary" size="sm" variant="primary" href={translatePath(primary.path)}>{primary.label}</Button>
         }
+
+        <ProductsTab tab={tab} />
     </PageLayout>
 </Viewport>

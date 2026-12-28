@@ -1,0 +1,193 @@
+---
+/**
+ * The filters over ProductsTable's state: one row on a desktop; on a phone the
+ * search and a Filters button that opens the rest in a drawer
+ * (`styles/components/_filter-sheet.scss`). The ways are also the colour key.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { PRODUCT_WAYS, WAY_COLOURS, type ProductTab } from '@helpers/products'
+
+import Button from '@components/blocks/Button.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Dropdown from '@components/blocks/Dropdown.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
+import SeedingTick from '@components/blocks/market_seeding/SeedingTick.astro'
+
+interface Props {
+    tab:        ProductTab
+    kinds:      { value: string, label: string, count: number }[]
+    columns:    { sort: string, label: string }[]
+}
+
+const { tab, kinds, columns } = Astro.props
+
+const ways = [
+    { value: 'all', label: t('industry.products.way_all'), colour: null },
+    ...PRODUCT_WAYS[tab].map((way) => ({ value: way as string, label: t(`industry.products.way_${way}`), colour: WAY_COLOURS[way] })),
+]
+const names = JSON.stringify(Object.fromEntries(kinds.map(({ value, label }) => [value, label])))
+const kinds_text = `kinds.length === 0 ? ${JSON.stringify(t('industry.products.all_types'))} : kinds.length === 1 ? ${names}[kinds[0]] : ${JSON.stringify(t('industry.products.many_types'))}.replace('{count}', kinds.length)`
+const active = "(way === 'all' ? 0 : 1) + kinds.length"
+const show_text = `(matching === 0 ? ${JSON.stringify(t(`industry.products.${tab}.show_none`))} : matching === 1 ? ${JSON.stringify(t(`industry.products.${tab}.show_one`))} : ${JSON.stringify(t(`industry.products.${tab}.show`))}).replace('{count}', matching)`
+---
+
+<div class="[ products-filters ]">
+    <div class="[ products-filters__wide products-filters__ways ]">
+        <ChipGroup variant="segmented" aria_label={t('industry.products.ways_label')}>
+            {ways.map(({ value, label, colour }) => (
+                <FilterChip type="radio" name="product-way" value={value} checked={value === 'all'} input_attributes={{ 'x-model': 'way' }}>
+                    {colour && <span class="[ products-filters__key ]" style={`--way: ${colour}`} aria-hidden="true"></span>}{label}
+                </FilterChip>
+            ))}
+        </ChipGroup>
+    </div>
+
+    <div class="[ products-filters__wide ]">
+        <Dropdown variant="button" color="transparent" size="sm" trigger_label={t('industry.products.type_label')}>
+            <span slot="button" class="[ products-filters__trigger ]" x-text={kinds_text}>{t('industry.products.all_types')}</span>
+            <div class="[ products-filters__menu ]" role="group" aria-label={t('industry.products.type_label')}>
+                {kinds.map(({ value, label, count }) => (
+                    <SeedingTick value={value} x-model="kinds">
+                        <span class="[ products-filters__option ]">{label}<small>{count}</small></span>
+                    </SeedingTick>
+                ))}
+            </div>
+        </Dropdown>
+    </div>
+
+    <Input
+        type="search"
+        size="sm"
+        width="14rem"
+        placeholder={t('search')}
+        aria-label={t(`industry.products.${tab}.search`)}
+        x-model="search"
+    >
+        <MagnifierIcon slot="icon" />
+    </Input>
+
+    <div class="[ products-filters__phone ]">
+        <DialogButton size="sm" variant="secondary" narrow={true} max_width="30rem" non_centered={false}>
+            {t('industry.products.filters')} <b x-show={active} x-text={active} style="display: none"></b>
+            <StylessButton
+                slot="bar"
+                type="button"
+                x-show={active}
+                style="display: none"
+                x-on:click="way = 'all'; kinds = []; $el.closest('.dialog').focus()"
+            >{t('industry.products.clear')}</StylessButton>
+            <div slot="dialog" class="[ filter-sheet ]">
+                <h2>{t('industry.products.filters')}</h2>
+                <ChipGroup variant="segmented" aria_label={t('industry.products.ways_label')}>
+                    {ways.map(({ value, label, colour }) => (
+                        <FilterChip type="radio" name="product-way-phone" value={value} checked={value === 'all'} input_attributes={{ 'x-model': 'way' }}>
+                            {colour && <span class="[ products-filters__key ]" style={`--way: ${colour}`} aria-hidden="true"></span>}{label}
+                        </FilterChip>
+                    ))}
+                </ChipGroup>
+                <fieldset>
+                    <legend>{t('industry.products.type_label')}</legend>
+                    <div class="[ filter-sheet__ticks ]" style={`--rows: ${Math.ceil(kinds.length / 2)}`}>
+                        {kinds.map(({ value, label }) => <SeedingTick value={value} x-model="kinds">{label}</SeedingTick>)}
+                    </div>
+                </fieldset>
+                <Select size="sm" aria-label={t('industry.products.sort_label')} x-model="sort" x-on:change="descending = sort !== 'name'">
+                    {columns.map(({ sort, label }) => <option value={sort} selected={sort === 'isk'}>{t('industry.products.sort_by').replace('{column}', label)}</option>)}
+                </Select>
+                <div class="[ dialog-foot ]">
+                    <Button type="button" variant="primary" size="sm" x-on:click="close_dialog()" x-bind:disabled="matching === 0">
+                        <span x-text={show_text}></span>
+                    </Button>
+                </div>
+            </div>
+        </DialogButton>
+    </div>
+</div>
+
+<style lang="scss" is:global>
+    .products-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-s);
+    }
+
+    .products-filters__ways {
+        margin-inline-end: auto;
+
+        .chip-group .filter-chip {
+            min-height: 0;
+            padding: var(--space-2xs) var(--space-xs);
+        }
+    }
+
+    .products-filters__key {
+        flex: none;
+        width: 0.625rem;
+        height: 0.625rem;
+        background-color: var(--way);
+    }
+
+    .products-filters__trigger {
+        font-size: var(--step--1);
+        font-weight: 400;
+        white-space: nowrap;
+        color: var(--fleet-yellow);
+    }
+
+    .products-filters__menu {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        min-width: 13rem;
+        padding: var(--space-2xs);
+    }
+
+    .products-filters__option {
+        display: flex;
+        flex: 1;
+        justify-content: space-between;
+        gap: var(--space-s);
+        font-size: var(--step--1);
+        color: var(--highlight);
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .products-filters__phone {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .products-filters {
+            flex-wrap: nowrap;
+            gap: var(--space-2xs);
+
+            > .input-group {
+                flex: 1;
+                max-width: none;
+
+                input {
+                    max-width: none;
+                }
+            }
+        }
+
+        .products-filters__wide {
+            display: none;
+        }
+
+        .products-filters__phone {
+            display: block;
+        }
+    }
+</style>

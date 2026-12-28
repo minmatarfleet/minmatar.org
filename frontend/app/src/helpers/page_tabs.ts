@@ -7,6 +7,7 @@ import { EXPORTS_PATH } from '@helpers/exports'
 import { CONTENT_TABS } from '@helpers/our_content'
 import type { MentorsMe } from '@dtypes/api.minmatar.org'
 import type { PageHeadingTab } from '@dtypes/layout_components'
+import { PRODUCT_TABS, products_path } from '@helpers/products'
 import { FLEET_ROLES_PATH, LEARNING_HUB_PATH } from '@/data/guides/urls'
 import { MENTORS_PATH, MENTOR_SETTINGS_PATH, has_mentor_settings } from '@helpers/mentors'
 import { PRICES_PARAM } from '@helpers/loyalty_prices'
@@ -99,30 +100,13 @@ export function blueprints_tabs(t: Translate, translatePath: TranslatePath): Pag
     ]
 }
 
-/**
- * Products by where they come from: one page filtered by `?strategy=`, so pass `active_tab`.
- * Counts show as `meta`; leave them out when the products could not be loaded.
- */
-export function products_tabs(
-    t: Translate,
-    translatePath: TranslatePath,
-    counts?: { produced: number; harvested: number; imported: number },
-): PageHeadingTab[] {
-    const meta = (count: number | undefined) => (count === undefined ? undefined : String(count))
-    return [
-        { id: 'produced', label: t('produced'), href: translatePath('/industry/products/'), meta: meta(counts?.produced) },
-        { id: 'harvested', label: t('harvested'), href: translatePath('/industry/products?strategy=harvested'), meta: meta(counts?.harvested) },
-        { id: 'imported', label: t('imported'), href: translatePath('/industry/products?strategy=imported'), meta: meta(counts?.imported) },
-    ]
-}
-
-/** One product. Only one with a blueprint has a Build tab. */
-export function product_tabs(t: Translate, translatePath: TranslatePath, product_id: number): PageHeadingTab[] {
-    const path = `/industry/products/${product_id}`
-    return [
-        { id: 'overview', label: t('industry.product.view_overview'), href: translatePath(`${path}/`) },
-        { id: 'build', label: t('industry.product.view_build'), href: translatePath(`${path}/build/`) },
-    ]
+/** Products by what they are: one page filtered by `?tab=`, so pass `active_tab`. */
+export function products_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return PRODUCT_TABS.map((tab) => ({
+        id: tab,
+        label: t(`industry.products.tab_${tab}`),
+        href: translatePath(products_path(tab)),
+    }))
 }
 
 export function applications_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {

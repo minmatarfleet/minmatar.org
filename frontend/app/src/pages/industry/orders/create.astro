@@ -32,7 +32,7 @@ import type {
     CreateOrderItemInput,
     CampaignListItem,
     OrderDeliveryLocation,
-    Product,
+    ProductListItem,
     SummaryCharacter,
 } from '@dtypes/api.minmatar.org'
 
@@ -49,7 +49,7 @@ try {
 if (!can_submit)
     return HTTP_403_Forbidden()
 
-let products: Product[] = []
+let products: ProductListItem[] = []
 let locations: OrderDeliveryLocation[] = []
 let characters: SummaryCharacter[] = []
 let delivery_corporations: string[] = []

@@ -1,4 +1,4 @@
-"""Products router: list products, GET product by ID, breakdown, build and insights by ID."""
+"""Products router: list products, what they move, GET product by ID, breakdown and insights by ID."""
 
 from ninja import Router
 
@@ -7,12 +7,6 @@ from industry.endpoints.products.get_product import (
     ROUTE_SPEC as get_product_spec,
     get_product,
     METHOD as get_product_method,
-)
-from industry.endpoints.products.get_product_build import (
-    PATH as get_product_build_path,
-    ROUTE_SPEC as get_product_build_spec,
-    get_product_build,
-    METHOD as get_product_build_method,
 )
 from industry.endpoints.products.get_product_breakdown import (
     PATH as get_product_breakdown_path,
@@ -32,22 +26,28 @@ from industry.endpoints.products.get_products import (
     get_products,
     METHOD as get_products_method,
 )
+from industry.endpoints.products.get_products_moved import (
+    PATH as get_products_moved_path,
+    ROUTE_SPEC as get_products_moved_spec,
+    get_products_moved,
+    METHOD as get_products_moved_method,
+)
 
 router = Router(tags=["Industry - Products"])
 
 _ROUTES = (
     (get_products_method, get_products_path, get_products_spec, get_products),
     (
+        get_products_moved_method,
+        get_products_moved_path,
+        get_products_moved_spec,
+        get_products_moved,
+    ),
+    (
         get_product_breakdown_method,
         get_product_breakdown_path,
         get_product_breakdown_spec,
         get_product_breakdown,
-    ),
-    (
-        get_product_build_method,
-        get_product_build_path,
-        get_product_build_spec,
-        get_product_build,
     ),
     (
         get_product_insights_method,
