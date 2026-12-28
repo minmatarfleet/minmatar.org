@@ -435,70 +435,6 @@ class RigCategoryTestCase(TestCase):
                 )
 
 
-def _rig_texts(key):
-    return {
-        rig["name"]: rig["effects"]
-        for structure in facility_summary(key)["structures"]
-        for rig in structure["rigs"]
-    }
-
-
-class RigTextTestCase(TestCase):
-    """Each rig's text in the facility list is what that rig gives."""
-
-    def test_each_rig_shows_its_own_bonus(self):
-        material = (
-            "Standup M-Set Basic Medium Ship Manufacturing "
-            "Material Efficiency I"
-        )
-        faster = (
-            "Standup M-Set Basic Medium Ship Manufacturing "
-            "Time Efficiency II"
-        )
-        report_structure(
-            ASSAH_SYSTEM_ID,
-            "Assah",
-            "Yard",
-            RAITARU_TYPE_ID,
-            rigs((material, 0), (faster, 0)),
-        )
-        texts = _rig_texts("assah")
-        self.assertEqual(texts[material], ["Ship manufacturing ME +3.8%"])
-        self.assertEqual(texts[faster], ["Ship manufacturing TE +45.6%"])
-
-    def test_a_thukker_rig_shows_both_of_its_bonuses(self):
-        report_structure(
-            ASSAH_SYSTEM_ID,
-            "Assah",
-            "Thukker Sotiyo",
-            SOTIYO_TYPE_ID,
-            rigs(XL_THUKKER),
-        )
-        self.assertEqual(
-            _rig_texts("assah")[XL_THUKKER[0]],
-            [
-                "Capital components ME +7%",
-                "Capital components TE +38%",
-                "Component manufacturing ME +3.8%",
-                "Component manufacturing TE +38%",
-            ],
-        )
-
-    def test_only_the_reprocessing_rig_in_use_shows_the_yield(self):
-        report_structure(
-            ASSAH_SYSTEM_ID,
-            "Assah",
-            "Refinery",
-            TATARA_TYPE_ID,
-            rigs((L_MONITOR_I[0], 0), (L_MONITOR_II[0], 0)),
-        )
-        texts = _rig_texts("assah")
-        self.assertEqual(
-            texts[L_MONITOR_I[0]], ["Not used for the planner's refine yield"]
-        )
-        self.assertIn("Facility base yield", texts[L_MONITOR_II[0]][0])
-
-
 class InternalCostingTestCase(TestCase):
     """Costing that names no structure uses every reported location; the
     planner list and card only name public ones."""
@@ -740,3 +676,67 @@ class FacilityCacheTestCase(TestCase):
         self.assertEqual(
             planner.get_facility("amamake").system_cost_bonus, -0.25
         )
+
+
+def _rig_texts(key):
+    return {
+        rig["name"]: rig["effects"]
+        for structure in facility_summary(key)["structures"]
+        for rig in structure["rigs"]
+    }
+
+
+class RigTextTestCase(TestCase):
+    """Each rig's text in the facility list is what that rig gives."""
+
+    def test_each_rig_shows_its_own_bonus(self):
+        material = (
+            "Standup M-Set Basic Medium Ship Manufacturing "
+            "Material Efficiency I"
+        )
+        faster = (
+            "Standup M-Set Basic Medium Ship Manufacturing "
+            "Time Efficiency II"
+        )
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Yard",
+            RAITARU_TYPE_ID,
+            rigs((material, 0), (faster, 0)),
+        )
+        texts = _rig_texts("assah")
+        self.assertEqual(texts[material], ["Ship manufacturing ME +3.8%"])
+        self.assertEqual(texts[faster], ["Ship manufacturing TE +45.6%"])
+
+    def test_a_thukker_rig_shows_both_of_its_bonuses(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Thukker Sotiyo",
+            SOTIYO_TYPE_ID,
+            rigs(XL_THUKKER),
+        )
+        self.assertEqual(
+            _rig_texts("assah")[XL_THUKKER[0]],
+            [
+                "Capital components ME +7%",
+                "Capital components TE +38%",
+                "Component manufacturing ME +3.8%",
+                "Component manufacturing TE +38%",
+            ],
+        )
+
+    def test_only_the_reprocessing_rig_in_use_shows_the_yield(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Refinery",
+            TATARA_TYPE_ID,
+            rigs((L_MONITOR_I[0], 0), (L_MONITOR_II[0], 0)),
+        )
+        texts = _rig_texts("assah")
+        self.assertEqual(
+            texts[L_MONITOR_I[0]], ["Not used for the planner's refine yield"]
+        )
+        self.assertIn("Facility base yield", texts[L_MONITOR_II[0]][0])
