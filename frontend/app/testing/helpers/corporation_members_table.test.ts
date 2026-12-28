@@ -3,7 +3,11 @@ import type { CorporationMemberDetails } from '@dtypes/api.minmatar.org'
 import {
     build_member_roster,
     corporation_member_attention,
+    corporation_member_in_attention_group,
     corporation_member_in_view,
+    member_attention_groups,
+    member_sorts,
+    tenure_parts,
     corporation_member_lowest_standing,
     corporation_members_csv,
     parse_member_params,
@@ -279,7 +283,7 @@ describe('roster views, attention and export', () => {
         expect(names('flying')).toEqual(['Flyer'])
         expect(names('quiet')).toEqual(['Quiet'])
         expect(names('new')).toEqual(['Rookie'])
-        expect(names('unlinked')).toEqual(['Stranger'])
+        expect(names('attention')).toEqual(['Stranger'])
     })
 
     it('counts a fleet once per person and merges alt dates', () => {
@@ -355,7 +359,7 @@ describe('Minmatar standing (#3191)', () => {
         ])
         expect(row.minmatar_standing).toBe(2)
         expect(corporation_member_lowest_standing(row)).toBe(-0.5)
-        expect(corporation_member_in_view(row, 'standing')).toBe(true)
+        expect(corporation_member_in_attention_group(row, 'standing')).toBe(true)
     })
 
     it('does not flag 0 or unread standings', () => {
@@ -363,9 +367,9 @@ describe('Minmatar standing (#3191)', () => {
             member({ character_id: 4, character_name: 'Zero', user_name: 'z', minmatar_standing: 0 }),
             member({ character_id: 5, character_name: 'Unread', user_name: 'u' }),
         ])
-        expect(corporation_member_in_view(zero, 'standing')).toBe(false)
+        expect(corporation_member_in_attention_group(zero, 'standing')).toBe(false)
         expect(corporation_member_lowest_standing(unread)).toBeNull()
-        expect(corporation_member_in_view(unread, 'standing')).toBe(false)
+        expect(corporation_member_in_attention_group(unread, 'standing')).toBe(false)
     })
 })
 
@@ -384,14 +388,21 @@ describe('mining and buyback on the Members tab (#3266)', () => {
     const miner = (id: number, name: string, extra: Partial<CorporationMemberDetails>) =>
         member({ character_id: id, character_name: name, user_name: name.toLowerCase(), ...extra })
 
-    it('keeps the PvP columns as they were, and swaps in mining columns for mining corporations', () => {
-        expect(member_columns('pvp')).toEqual(['joined', 'fleets', 'last', 'kills', 'voice', 'timezone'])
-        expect(member_columns('mining')).toContain('mined')
-        expect(member_columns('mining')).not.toContain('kills')
-        expect(member_columns('both')).toContain('kills')
-        expect(member_columns('both')).toContain('buyback')
-        expect(member_columns('both')).toContain('last_active')
-        expect(member_columns('both')).not.toContain('last')
+    it('shows a third column that follows the sort (#4066)', () => {
+        expect(member_columns('pvp', 'fleets')).toEqual({ main: 'fleets', third: 'kills', last: 'last', lead: 'fleets' })
+        expect(member_columns('pvp', 'voice')).toEqual({ main: 'fleets', third: 'voice', last: 'last', lead: 'voice' })
+        expect(member_columns('mining', 'mined')).toEqual({ main: 'mined', third: 'buyback', last: 'last_mined', lead: 'mined' })
+        // Both is the combat list, with mined as a sort.
+        expect(member_columns('both', 'mined')).toEqual({ main: 'fleets', third: 'mined', last: 'last', lead: 'mined' })
+        // Sorted by a column that is always there, the third is its usual self.
+        for (const sort of ['name', 'last'] as const)
+            expect(member_columns('pvp', sort)).toMatchObject({ third: 'kills', lead: 'fleets' })
+    })
+
+    it('offers mining sorts only where the tab measures mining', () => {
+        expect(member_sorts('pvp')).not.toContain('mined')
+        expect(member_sorts('mining')).not.toContain('kills')
+        expect(member_sorts('both')).toEqual(expect.arrayContaining(['kills', 'mined', 'buyback', 'last_active']))
     })
 
     it('sorts by buyback ISK, most first', () => {
@@ -420,8 +431,8 @@ describe('mining and buyback on the Members tab (#3266)', () => {
             miner(1, 'Scoped', { mining_scope: true }),
             miner(2, 'Blind', { mining_scope: false }),
         ])
-        expect(corporation_member_in_view(scoped, 'no_mining')).toBe(false)
-        expect(corporation_member_in_view(blind, 'no_mining')).toBe(true)
+        expect(corporation_member_in_attention_group(scoped, 'no_mining')).toBe(false)
+        expect(corporation_member_in_attention_group(blind, 'no_mining')).toBe(true)
     })
 
     it('folds the person values of alts', () => {
@@ -444,7 +455,7 @@ describe('mining figures that are null (#3266 review)', () => {
         expect(member_view_focus('mining', false)).toBe('pvp')
         expect(member_view_focus('both', false)).toBe('pvp')
         expect(member_view_focus('mining', true)).toBe('mining')
-        expect(member_columns(member_view_focus('mining', false))).not.toContain('mined')
+        expect(member_columns(member_view_focus('mining', false), 'fleets').main).toBe('fleets')
     })
 
     it('keeps null as null instead of 0 when no character has the figure', () => {
@@ -566,5 +577,57 @@ describe('members partial url', () => {
         const path = (value: string) => value
         expect(corporation_members_partial_url(path, 7, 'pvp')).toBe('/partials/corporation_members_table_component/?corporation_id=7')
         expect(corporation_members_partial_url(path, 7, 'mining')).toBe('/partials/corporation_members_table_component/?corporation_id=7&focus=mining')
+    })
+})
+
+describe('Needs attention (#4066)', () => {
+    const pilot = (id: number, name: string, extra: Partial<CorporationMemberDetails> = {}) =>
+        member({ character_id: id, character_name: name, user_name: name.toLowerCase(), mining_scope: true, ...extra })
+    const groups = (rows: CorporationMemberDetails[], focus: 'pvp' | 'mining' = 'pvp') =>
+        Object.fromEntries(member_attention_groups(group_corporation_members(rows), focus).map(({ group, rows: found }) => [group, found.map((row) => row.character_name)]))
+
+    it('lists a pilot under each problem, and leaves out problems nobody has', () => {
+        expect(groups([
+            pilot(1, 'Both', { trial_ready: true, minmatar_standing: -1 }),
+            pilot(2, 'Worse', { minmatar_standing: -4 }),
+            pilot(3, 'Fine'),
+        ])).toEqual({ ready: ['Both'], standing: ['Worse', 'Both'] })
+        expect(groups([pilot(3, 'Fine')])).toEqual({})
+    })
+
+    it('puts pilots who are away last under Re-add', () => {
+        expect(groups([
+            pilot(1, 'Away', { needs_readd: true, community_status: 'on_leave' }),
+            pilot(2, 'Here', { needs_readd: true, community_status: 'active' }),
+        ])).toEqual({ esi: ['Here', 'Away'] })
+    })
+
+    it('asks for mining access only where the tab measures mining', () => {
+        const rows = [pilot(1, 'Blind', { mining_scope: false })]
+        expect(groups(rows)).toEqual({})
+        expect(groups(rows, 'mining')).toEqual({ no_mining: ['Blind'] })
+        const [row] = group_corporation_members(rows)
+        expect(corporation_member_in_view(row, 'attention', new Date(), 'pvp')).toBe(false)
+        expect(corporation_member_in_view(row, 'attention', new Date(), 'mining')).toBe(true)
+    })
+})
+
+describe('time in the corporation', () => {
+    const at = (iso: string, now: string) => tenure_parts(iso, new Date(now))
+
+    it('counts calendar years, months and days', () => {
+        expect(at('2024-08-21T18:00:00Z', '2026-12-27T01:00:00Z')).toEqual({ years: 2, months: 4, days: 6 })
+        expect(at('2026-12-27T01:00:00Z', '2026-12-27T23:00:00Z')).toEqual({ years: 0, months: 0, days: 0 })
+    })
+
+    it('ends a month on its last day when it is shorter', () => {
+        expect(at('2026-01-31T00:00:00Z', '2026-02-28T00:00:00Z')).toEqual({ years: 0, months: 1, days: 0 })
+        expect(at('2026-01-31T00:00:00Z', '2026-03-01T00:00:00Z')).toEqual({ years: 0, months: 1, days: 1 })
+        expect(at('2026-01-31T00:00:00Z', '2026-03-30T00:00:00Z')).toEqual({ years: 0, months: 1, days: 30 })
+    })
+
+    it('is nothing without a date, and 0 for one still to come', () => {
+        expect(tenure_parts(null)).toBeNull()
+        expect(at('2027-01-01T00:00:00Z', '2026-12-27T00:00:00Z')).toEqual({ years: 0, months: 0, days: 0 })
     })
 })

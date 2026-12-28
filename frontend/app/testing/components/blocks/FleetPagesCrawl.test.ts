@@ -26,7 +26,8 @@ const fleet = (id:number, status = 'pending') => ({
 
 describe('/fleets/upcoming/', () => {
     test('each filter chip shows its count apart from the label', async () => {
-        const fleets = [fleet(1), fleet(2, 'cancelled')]
+        const tribe_fleet = { ...fleet(3), host_group: { id: 5, code: 'g', name: 'G', tribe_id: 3, tribe_name: 'T' } }
+        const fleets = [fleet(1), fleet(2, 'cancelled'), tribe_fleet]
         const schedule = {
             fleets,
             live: [],
@@ -35,14 +36,13 @@ describe('/fleets/upcoming/', () => {
             doctrines: {},
             next_signups: 0,
             fc_metrics: [],
-            host_filter: 'all',
-            host_counts: { all: 2, alliance: 1, tribe: 1 },
+            my_group_ids: [],
             locations: [],
         } as unknown as FleetScheduleData
         const container = await AstroContainer.create()
         const html = await container.renderToString(FleetSchedule, { props: { schedule } })
-        expect(html).not.toMatch(/Strategic\s*2/)
-        expect(html).toMatch(/Strategic\s*<span class="\[ filter-chip__count \]"[^>]*>2<\/span>/)
+        expect(html).not.toMatch(/Strategic\s*1/)
+        expect(html).toMatch(/Strategic\s*<span class="\[ filter-chip__count \]"[^>]*>1<\/span>/)
         expect(html).toMatch(/All\s*<span class="\[ filter-chip__count \]"[^>]*>2<\/span>/)
         expect(html).toMatch(/Tribe fleets\s*<span class="\[ filter-chip__count \]"[^>]*>1<\/span>/)
     })

@@ -9,7 +9,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'Beside the search on `/ships/fittings/`: the fits as one XML file, which pyfa and EVE import. It offers the fits FittingBrowser shows now (its `fittings-shown` event says which) and every fit. Structures are never in the file.',
+                component: 'The icon after share on the title of `/ships/fittings/`: the fits as one XML file, which pyfa and EVE import. It offers the fits FittingBrowser shows now (its `fittings-shown` event says which) and every fit. Structures are never in the file.',
             },
         },
     },

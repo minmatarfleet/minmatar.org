@@ -9,28 +9,32 @@
  * `widths` are the tabs' natural widths, `available` the row's width (without
  * the gear, which never goes into the menu), `more_width` the More button's
  * width, `active` the index of the active tab (-1 for none) and `gap` the space
- * between two tabs, and between the last one and More. Returns the indexes of the tabs that go into the menu.
+ * between two tabs, and between the last one and More. `always` are the
+ * indexes of the tabs that are in the menu however wide the row is, unless one
+ * is active. Returns the indexes of the tabs that go into the menu.
  *
  * The function is embedded in the component's Alpine state as source text
  * (`String(section_tabs_overflow)`), so it must stay self-contained: no
  * imports, no outside variables.
  */
-export function section_tabs_overflow(widths: number[], available: number, more_width: number, active: number, gap = 0): number[] {
+export function section_tabs_overflow(widths: number[], available: number, more_width: number, active: number, gap = 0, always: number[] = []): number[] {
     // Sub-pixel widths: half a pixel of slack keeps a tab that exactly fits.
     const slack = 0.5
-    const total = widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, widths.length - 1)
-    if (total <= available + slack) return []
+    const row = widths.map((_, index) => index).filter((index) => index === active || !always.includes(index))
+    const total = row.reduce((sum, index) => sum + widths[index], 0) + gap * Math.max(0, row.length - 1)
+    if (row.length === widths.length && total <= available + slack) return []
 
     const room = available - more_width
     const shown: number[] = []
     // Every tab in the row has a gap after it: the next tab, or More.
     let used = 0
-    while (shown.length < widths.length && used + widths[shown.length] + gap <= room + slack) {
-        used += widths[shown.length] + gap
-        shown.push(shown.length)
+    for (const index of row) {
+        if (used + widths[index] + gap > room + slack) break
+        used += widths[index] + gap
+        shown.push(index)
     }
 
-    if (active >= shown.length && active < widths.length) {
+    if (row.includes(active) && !shown.includes(active)) {
         while (shown.length > 0 && used + widths[active] + gap > room + slack) {
             used -= widths[shown.pop() as number] + gap
         }
@@ -84,7 +88,8 @@ export const section_tabs_overflow_members = (active: string) => `
         bar.classList.remove('is-measuring')
         const ids = tabs.map((el) => el.dataset.tab)
         const overflow = (${String(section_tabs_overflow)})
-        this.more_hidden = overflow(widths, available - gear_width, more_width, ids.indexOf(${active}), gap).map((index) => ids[index])
+        const always = tabs.flatMap((el, index) => el.classList.contains('section-tab--more') ? [index] : [])
+        this.more_hidden = overflow(widths, available - gear_width, more_width, ids.indexOf(${active}), gap, always).map((index) => ids[index])
         this.more_ready = true
     },
     // The flag (attention or live) of the first tab in the menu that has one, shown on the More button.

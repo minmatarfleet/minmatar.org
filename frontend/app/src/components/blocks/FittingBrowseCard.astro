@@ -1,13 +1,14 @@
 ---
-/** One fit in the fittings list: the ship, the fit's name over its style, and View. On a phone the whole row opens it. */
+/** One fit in the fittings list: the ship, and the fit's name over its style. The whole card opens it in the page's FittingView. */
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import type { BrowseFit } from '@helpers/fitting_browse'
 import { get_type_render } from '@helpers/eve_image'
+import { fitting_view_attributes } from '@helpers/fitting_view'
 
-import FittingViewLink from '@components/blocks/FittingViewLink.astro'
 import ShipOutlineLabel from '@components/blocks/ShipOutlineLabel.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
 
 interface Props {
     fit:        BrowseFit;
@@ -28,18 +29,12 @@ const { fit, hidden = false } = Astro.props
     {fit.new_player && <ShipOutlineLabel text={t('fitting.tag.new_player_friendly')} />}
     <img src={get_type_render(fit.ship_id, 256)} alt="" width="88" height="88" loading="lazy" />
     <div class="[ fitting-card__text ]">
-        <h2>{fit.name}</h2>
+        <h2><a {...fitting_view_attributes({ fitting_id: fit.id, fitting_name: fit.full_name, translatePath })}>{fit.name}</a></h2>
         <p>
             {fit.style && <span class="[ fitting-card__style ]">{fit.style}</span>}<span class="[ fitting-card__type ]">{fit.style ? fit.ship_type.toLowerCase() : fit.ship_type}</span>
         </p>
     </div>
-    <FittingViewLink
-        fitting_id={fit.id}
-        fitting_name={fit.full_name}
-        variant="secondary"
-        class="[ fitting-card__view ]"
-        aria-label={t('fittings.view_named').replace('{name}', fit.name)}
-    ><span>{t('fittings.view')}</span></FittingViewLink>
+    <CaretIcon class="[ fitting-card__caret ]" aria-hidden="true" />
 </li>
 
 <style lang="scss">
@@ -86,6 +81,33 @@ const { fit, hidden = false } = Astro.props
         overflow-wrap: anywhere;
     }
 
+    // The link is the whole card.
+    a {
+        color: inherit;
+        text-decoration: none;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+        }
+
+        &:focus-visible {
+            outline: none;
+
+            &::after {
+                outline: 2px solid var(--fleet-yellow);
+                outline-offset: -2px;
+            }
+        }
+    }
+
+    .fitting-card__caret {
+        flex: none;
+        color: var(--highlight);
+        transform: rotate(-90deg);
+    }
+
     p {
         margin: 0;
         color: var(--fleet-yellow);
@@ -120,39 +142,11 @@ const { fit, hidden = false } = Astro.props
         p {
             font-size: var(--step--1);
         }
+    }
 
-        // The row is the button; what is left to see is an arrow.
-        .fitting-card > :global(a.fitting-card__view) {
-            // Also while pressed: a moved or scaled button would pull the tap area from under the finger.
-            position: static !important;
-            transform: none !important;
-            min-width: 0;
-            padding: 0;
-            border: 0;
-            background: none;
-
-            &::before {
-                content: '';
-                position: absolute;
-                inset: 0;
-            }
-
-            &::after {
-                content: '';
-                display: inline-block;
-                flex: none;
-                box-sizing: border-box;
-                inline-size: 0.6em;
-                block-size: 0.6em;
-                margin-inline: 0 0.35em;
-                border: solid var(--fleet-yellow);
-                border-width: 2px 2px 0 0;
-                transform: rotate(45deg);
-            }
-        }
-
-        .fitting-card > :global(a.fitting-card__view span) {
-            display: none;
+    @media (hover: hover) {
+        .fitting-card:hover {
+            background: var(--border-color-hover);
         }
     }
 </style>

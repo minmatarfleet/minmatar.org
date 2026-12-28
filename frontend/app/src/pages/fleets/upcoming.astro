@@ -25,9 +25,6 @@ const can_schedule_promise = can_schedule_fleets(auth_token as string, gates)
 can_schedule_promise.catch(() => null)
 
 import type { Alert } from '@dtypes/layout_components'
-import { parse_host_filter } from '@helpers/fleet_hosts'
-
-const host_filter = parse_host_filter(Astro.url.searchParams.get('host'))
 
 import { get_audiences } from '@helpers/api.minmatar.org/fleets'
 import type { Audience } from '@dtypes/api.minmatar.org'
@@ -58,7 +55,7 @@ const can_schedule = await can_schedule_promise
 
 // The schedule loads after the page, behind a skeleton: the shell no longer
 // waits for it. The partial also fades the cover to a live fleet's location.
-const SCHEDULE_PARTIAL_URL = translatePath(`/partials/upcoming_fleets_initial_component/${host_filter !== 'all' ? `?host=${host_filter}` : ''}`)
+const SCHEDULE_PARTIAL_URL = translatePath('/partials/upcoming_fleets_initial_component/')
 
 const AUTH_REDIRECT_URL = login_url(Astro)
 

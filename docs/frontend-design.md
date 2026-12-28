@@ -206,7 +206,7 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | `PageHeading` + `PageHelp` + `PageFoot` | Every page header, its `?` help and the quiet links at the page foot. `PageLayout` draws them for you. |
 | `PageBar` | The one bar at the foot of every page. `Viewport` renders it; a page only gives it something to show. See below. |
 | `PageFormButton` | The button that sends a form, which the bar shows until it is on the screen. |
-| `SectionTabs` + `SectionTabPanel` | Page-level tabs synced with the URL hash; `hash_aliases` maps deep-link prefixes to a tab. The default row is priority+: tabs that don't fit go into a "More" menu, and the active tab always stays in the row. |
+| `SectionTabs` + `SectionTabPanel` | Page-level tabs synced with the URL hash; `hash_aliases` maps deep-link prefixes to a tab. The default row is priority+: tabs that don't fit go into a "More" menu, and the active tab always stays in the row. A tab with `more: true` is always in the menu. |
 | `HtmxPager` | Paging a partial: `total_pages` (Previous/Next) or `has_more` (Newer/Older). |
 | `FilterChip` + `ChipGroup` | Filter chips over rendered content (`aria-pressed`) or filtered-view links (`aria-current`). |
 | `CorporationBadge` / `AllianceBadge` | Entity logo + name; the default slot renders at every size. |
@@ -277,7 +277,8 @@ too long), at most one live fact (`fact` slot), then the buttons. A page with no
 - `PageHeading` moves its own buttons into it, so a dialog button keeps its state and is never on the screen twice.
 - `PageFormButton` puts a form's button there until the form's own is on the screen.
 - Unfinished work takes it over until it is dealt with: `SaveBar` for unsaved changes, `SeedingPicksBar` for picked items. For
-  another kind, send `page-bar:work` with `page_bar_members` (`src/helpers/page_bar.ts`).
+  another kind, send `page-bar:work` with `page_bar_members` (`src/helpers/page_bar.ts`). Work with more than two buttons sends
+  `own: true` and teleports its content into `PAGE_BAR_WORK`, as the Members tab does for ticked pilots.
 - Anything else that has to sit at the foot of the screen goes above `--bottom-bar-height`, which the bar keeps up to date.
 - The Deployment Update tab (`DeploymentUpdate`) sits on its top edge. It is lit until opened, and again when the deployment
   changes.

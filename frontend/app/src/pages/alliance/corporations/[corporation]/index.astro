@@ -393,6 +393,11 @@ const breadcrumbs = [
         border-block-start: 1px solid var(--border-color-hover);
     }
 
+    // Ticked members have the foot of the screen to themselves (the page's bottom bar).
+    :global(body:has([data-members-picked])) .corporation-dock {
+        display: none;
+    }
+
     @media (max-width: 890px) {
         .corporation-dock {
             inset-inline-start: 0;

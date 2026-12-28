@@ -1,67 +1,53 @@
 ---
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
-const { t, translatePath, lang } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden, HTTP_500_Server_Error } from '@helpers/http_responses'
 import { get_corporation_member_access, get_corporation_members } from '@helpers/api.minmatar.org/corporations'
-import { get_player_icon } from '@helpers/eve_image'
 import {
-    MEMBER_ATTENTION_VIEWS,
     MEMBER_PAGE_SIZE,
     MEMBER_SORT_DEFAULT_DIRECTION,
-    MEMBER_STATUS_FILTERS,
-    MEMBER_TIMEZONE_FILTERS,
     MEMBER_VIEWS,
     build_member_roster,
-    corporation_member_attention,
-    corporation_member_characters,
-    corporation_member_lowest_standing,
     corporation_member_primary,
-    days_since,
     filter_corporation_member_rows,
     group_corporation_members,
+    member_attention_groups,
+    member_columns,
+    member_default_sort,
+    member_sorts,
     paginate_corporation_member_rows,
     parse_member_focus,
     parse_member_params,
-    member_columns,
 } from '@helpers/corporations/detail'
-import type {
-    CorporationMemberRow,
-    MemberAttention,
-    MemberRosterParams,
-    MemberSortMetric,
-    MemberView,
-    MemberActivityFocus,
-    MemberColumn,
-} from '@helpers/corporations/detail'
-import { month_year } from '@helpers/date'
-import { short_date } from '@helpers/corporations/about'
-import { readd_label } from '@helpers/esi_health'
+import type { MemberActivityFocus, MemberView } from '@helpers/corporations/detail'
+import { member_labels } from '@helpers/corporations/member_labels'
 import { query_string } from '@helpers/string'
-import { SHORT_AMOUNT, format_compact, format_isk } from '@helpers/numbers'
-import { format_standing, standing_tone } from '@helpers/standings'
 
 import Input from '@components/blocks/Input.astro'
-import Select from '@components/blocks/Select.astro'
 import Button from '@components/blocks/Button.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Dropdown from '@components/blocks/Dropdown.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import HtmxPager from '@components/blocks/HtmxPager.astro'
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
-import TimezoneTags from '@components/blocks/TimezoneTags.astro'
-import Tag from '@components/blocks/Tag.astro'
-import LazyPartial from '@components/blocks/LazyPartial.astro'
-import DialogButton from '@components/blocks/DialogButton.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
 import CorporationMemberBulkActions from '@components/blocks/CorporationMemberBulkActions.astro'
-import XFadeScroll from '@components/compositions/XFadeScroll.astro'
+import MemberFilterMenus from '@components/blocks/corporation_members/MemberFilterMenus.astro'
+import MemberRow from '@components/blocks/corporation_members/MemberRow.astro'
+import MemberTable from '@components/blocks/corporation_members/MemberTable.astro'
 
 const BODY_ID = 'corporation-members-body'
 const SEARCH_ID = 'corporation-member-search'
 const FORM_ID = 'corporation-member-filters'
-const VISIBLE_ALT_NAMES = 6
+const CONFIRM_ID = 'corporation-members-confirm'
 const BULK_RESULT_ID = 'corporation-members-bulk-result'
+// Needs attention shows this many of a problem, then "Show all".
+const VISIBLE_PROBLEMS = 5
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -71,8 +57,15 @@ if (!corporation_id) return HTTP_403_Forbidden()
 
 // What the Members tab measures (#3266), from the page (the corporation's activity_focus).
 const focus: MemberActivityFocus = parse_member_focus(Astro.url.searchParams.get('focus'))
-const columns = member_columns(focus)
 const params = parse_member_params(Astro.url.searchParams, focus)
+// A sort this view doesn't offer would leave the menu blank.
+if (!member_sorts(focus).includes(params.sort)) {
+    params.sort = member_default_sort(focus)
+    params.direction = MEMBER_SORT_DEFAULT_DIRECTION[params.sort]
+}
+const columns = member_columns(focus, params.sort)
+const labels = member_labels(t)
+
 let members_result: Awaited<ReturnType<typeof get_corporation_members>> = null
 let fetch_members_error: Error | false = false
 try {
@@ -88,13 +81,12 @@ const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
 const grouped = group_corporation_members(members_result ?? [])
 const roster = build_member_roster(grouped, { ...params, ids: [] })
+const problems = params.view === 'attention' ? member_attention_groups(roster, focus) : null
 const pagination = paginate_corporation_member_rows(roster, params.page, MEMBER_PAGE_SIZE)
-const now = new Date()
+const shown = problems ? roster : pagination.rows
 
-// Counts respect the search and dropdowns, so each shows what picking it yields.
-function count_with(overrides: Partial<MemberRosterParams>) {
-    return filter_corporation_member_rows(grouped, { ...params, ...overrides }).length
-}
+// Counts respect the search and filters, so each shows what picking it yields.
+const count_of = (view: MemberView) => filter_corporation_member_rows(grouped, { ...params, view }).length
 
 function partial_url(overrides: Record<string, string> = {}) {
     return translatePath(`/partials/corporation_members_table_component/?${query_string({
@@ -104,8 +96,9 @@ function partial_url(overrides: Record<string, string> = {}) {
     })}`)
 }
 
-// Which status buttons the bulk bar offers; none when this can't be read.
+// Which status buttons the bar offers; none when this can't be read.
 const access = await get_corporation_member_access(auth_token, corporation_id).catch(() => null)
+const can_promote = access?.can_promote_trials ?? false
 const bulk_status_url = translatePath(`/partials/corporation_members_bulk_status_component/?${query_string({
     corporation_id: String(corporation_id),
 })}`)
@@ -127,195 +120,106 @@ function view_label(view: MemberView): string {
         case 'flying': return t('corporations.members.view_flying')
         case 'quiet': return t('corporations.members.view_quiet')
         case 'new': return t('corporations.members.view_new')
-        case 'ready': return t('corporations.members.view_ready')
-        case 'unlinked': return t('corporations.members.view_unlinked')
-        case 'esi': return t('corporations.members.view_esi')
-        case 'no_mining': return t('corporations.members.view_no_mining')
-        case 'standing': return t('corporations.members.view_standing')
-        default: return view
-    }
-}
-
-function status_label(code: string | null): string {
-    switch (code) {
-        case 'active': return t('corporations.detail.status_active')
-        case 'trial': return t('corporations.detail.status_trial')
-        case 'on_leave': return t('corporations.detail.status_on_leave')
-        case 'alumni': return t('corporations.detail.status_alumni')
-        default: return t('corporations.detail.status_none')
-    }
-}
-
-function attention_label(attention: MemberAttention): string {
-    switch (attention) {
-        case 'esi_suspended': return t('corporations.members.attention_esi_suspended')
-        case 'no_account': return t('corporations.members.attention_no_account')
-        case 'token_missing': return t('corporations.members.attention_token_missing')
-        case 'trial_ready': return t('corporations.members.attention_trial_ready')
-        default: return attention
-    }
-}
-
-function tenure_label(iso: string | null): string {
-    const days = days_since(iso, now)
-    if (days === null)
-        return '—'
-    const months = Math.max(1, Math.floor(days / 30.44))
-    if (months < 12)
-        return t('corporations.members.tenure_months').replace('~N', String(months))
-    return t('corporations.members.tenure_years')
-        .replace('~Y', String(Math.floor(months / 12)))
-        .replace('~M', String(months % 12))
-}
-
-function last_fleet_label(iso: string | null): string {
-    const days = days_since(iso, now)
-    if (days === null || days > 90)
-        return t('corporations.members.not_in_90')
-    if (days === 0)
-        return t('corporations.members.today')
-    if (days === 1)
-        return t('corporations.members.yesterday')
-    return t('corporations.members.days_ago').replace('~COUNT', String(days))
-}
-
-function alts_label(row: CorporationMemberRow): string {
-    const count = row.hidden_character_count > 0
-        ? row.hidden_character_count
-        : corporation_member_characters(row).length
-    if (count === 0)
-        return ''
-    return count === 1
-        ? t('corporations.members.alts_one')
-        : t('corporations.members.alts').replace('~COUNT', String(count))
-}
-
-// Red below 0, yellow at 0, green above; muted until the standings were read.
-function standing_attributes(value: number | null | undefined) {
-    const known = typeof value === 'number'
-    return {
-        'data-tone': known ? standing_tone(value) : 'unknown',
-        title: known ? t('corporations.members.standing_title') : t('corporations.members.standing_unknown'),
-    }
-}
-
-function standing_text(value: number | null | undefined): string {
-    if (typeof value !== 'number')
-        return t('corporations.members.standing_not_read')
-    return t('corporations.members.standing').replace('{value}', format_standing(value))
-}
-
-// The Negative standing view names the character to fix, on the closed row.
-function lowest_standing_text(row: CorporationMemberRow): string | null {
-    const lowest = corporation_member_lowest_standing(row)
-    if (lowest === null || lowest >= 0)
-        return null
-    const name = [{ character_name: row.character_name, minmatar_standing: row.minmatar_standing }, ...row.alts]
-        .find((character) => character.minmatar_standing === lowest)?.character_name ?? row.character_name
-    return t('corporations.members.lowest_standing').replace('{name}', name).replace('{value}', format_standing(lowest))
-}
-
-function bars(weeks: number[]) {
-    const peak = Math.max(1, ...weeks)
-    return weeks.map((week) => ({ week, height: week > 0 ? Math.max(12, Math.round((week / peak) * 100)) : 0 }))
-}
-
-function sort_label(sort: MemberSortMetric): string {
-    switch (sort) {
-        case 'fleets': return t('corporations.members.sort_fleets')
-        case 'kills': return t('corporations.members.sort_kills')
-        case 'voice': return t('corporations.members.sort_voice')
-        case 'timezone': return t('corporations.members.sort_timezone')
-        case 'name': return t('corporations.members.sort_name')
-        case 'status': return t('corporations.members.sort_status')
-        case 'joined': return t('corporations.members.sort_joined')
-        case 'last': return t('corporations.members.sort_last')
-        case 'mined': return t('corporations.members.sort_mined')
-        case 'buyback': return t('corporations.members.sort_buyback')
-        case 'last_mined': return t('corporations.members.sort_last_mined')
-        case 'mining_fleets': return t('corporations.members.sort_mining_fleets')
-        case 'last_active': return t('corporations.members.sort_last_active')
+        case 'attention': return t('corporations.members.needs_attention')
         default: {
-            const unexpected: never = sort
+            const unexpected: never = view
             return unexpected
         }
     }
 }
 
-const timezone_options = [
-    { value: '', label: t('corporations.detail.all_timezones') },
-    ...MEMBER_TIMEZONE_FILTERS.map((code) => ({ value: code, label: code === 'none' ? t('timezones.no_tz_yet') : code })),
-]
-const status_options = [
-    { value: '', label: t('corporations.detail.all_statuses') },
-    ...MEMBER_STATUS_FILTERS.map((code) => ({ value: code, label: status_label(code === 'none' ? null : code) })),
-]
-
-// Every request swaps the body plus the controls whose counts or values change;
-// the search box is never replaced, so it keeps focus while typing. Its blur
-// `change` is skipped: keyup already searched, and a second reload would close
-// the row the click that blurred it just opened.
+// Every request swaps the body and the chips, whose counts change. The search
+// box is never replaced, so it keeps focus while typing. Its blur `change` is
+// skipped: keyup already searched, and a second reload would close the row the
+// click that blurred it just opened.
 const hx_swap = {
     'hx-target': `#${BODY_ID}`,
     'hx-select': `#${BODY_ID}`,
-    'hx-select-oob': '#cm-views,#cm-attention,#cm-sort,#cm-dir',
+    'hx-select-oob': '#cm-views',
     'hx-swap': 'outerHTML',
 }
 
-const sorted_by_label = params.direction === MEMBER_SORT_DEFAULT_DIRECTION[params.sort]
-    ? sort_label(params.sort)
-    : t('corporations.members.sort_reversed').replace('~SORT', sort_label(params.sort))
+const default_sort = member_default_sort(focus)
 
-interface SortHeader {
-    key: MemberSortMetric
-    label: string
-    short_label?: string
-    css: string
-}
+// The list's state: filters, who is ticked and the open confirm. It sits
+// outside the body, so a reload keeps the filters; each new body hands over
+// its pilots with `load`, which clears the ticks.
+const state = `{
+    tz: ${JSON.stringify(params.timezone ?? '')},
+    status: ${JSON.stringify(params.status ?? '')},
+    sort: ${JSON.stringify(params.sort)},
+    dir: ${JSON.stringify(params.direction)},
+    first_directions: ${JSON.stringify(MEMBER_SORT_DEFAULT_DIRECTION)},
+    total: 0,
+    people: {},
+    shown: [],
+    picked: [],
+    copied: false,
+    confirm: { action: '', ids: [], skipped: 0 },
+    load({ total, people, shown }) {
+        this.total = total
+        this.people = people
+        this.shown = shown
+        this.picked = []
+    },
+    get filters() { return (this.tz ? 1 : 0) + (this.status ? 1 : 0) },
+    get filtered() { return this.filters > 0 || this.sort !== '${default_sort}' || this.dir !== this.first_directions[this.sort] },
+    /* A tick later the form's hidden fields hold the new values. */
+    reload() { this.$nextTick(() => document.getElementById('${FORM_ID}')?.dispatchEvent(new CustomEvent('members-filter'))) },
+    sort_by(sort, dir = this.first_directions[sort]) {
+        this.sort = sort
+        this.dir = dir
+        this.reload()
+    },
+    clear_filters() {
+        this.tz = this.status = ''
+        this.sort_by('${default_sort}')
+    },
+    clear_search() {
+        const search = document.getElementById('${SEARCH_ID}')
+        search.value = ''
+        search.focus()
+        this.reload()
+    },
+    /* Phones: the chips scroll sideways, and new ones start at the left. */
+    show_chip(chips) {
+        const chip = chips.querySelector(':checked')?.closest('label')
+        const row = chip?.closest('.xfade-scroll')
+        if (row) row.scrollLeft += chip.getBoundingClientRect().right - row.getBoundingClientRect().right + 16
+    },
+    all_ticked(ids) { return ids.length > 0 && ids.every((id) => this.picked.includes(id)) },
+    tick(ids, on) {
+        const others = this.picked.filter((id) => !ids.includes(id))
+        this.picked = on ? [...others, ...ids] : others
+    },
+    copy_names() {
+        navigator.clipboard.writeText(this.picked.map((id) => this.people[id].name).join('\\n'))
+        this.copied = true
+        setTimeout(() => this.copied = false, 1500)
+    },
+    /* Who an action would change, by their status; the API has the last word. */
+    fits(action, ids) {
+        const from = { promote: ['trial'], leave: ['active', 'trial'], restore: ['on_leave'] }[action] ?? []
+        return ids.filter((id) => from.includes(this.people[id]?.status))
+    },
+    ask(action, ids) {
+        const fitting = this.fits(action, ids)
+        this.confirm = { action, ids: fitting, skipped: ids.length - fitting.length }
+        this.$nextTick(() => document.getElementById('${CONFIRM_ID}')?.click())
+    },
+}`
 
-const COLUMN_HEADERS: Record<MemberColumn, SortHeader> = {
-    joined: { key: 'joined', label: t('corporations.members.in_corp'), css: 'col-joined' },
-    fleets: { key: 'fleets', label: t('corporations.members.fleets_weeks'), short_label: t('corporations.detail.fleets'), css: 'col-fleets' },
-    last: { key: 'last', label: t('corporations.members.last_fleet'), css: 'col-last' },
-    kills: { key: 'kills', label: t('corporations.members.kills'), css: 'col-kills is-numeric' },
-    voice: { key: 'voice', label: t('corporations.members.voice'), css: 'col-voice is-numeric' },
-    timezone: { key: 'timezone', label: t('corporations.detail.timezone'), css: 'col-prime' },
-    mined: { key: 'mined', label: t('corporations.members.mined_weeks'), short_label: t('corporations.members.mined'), css: 'col-fleets' },
-    last_mined: { key: 'last_mined', label: t('corporations.members.last_mined'), css: 'col-last' },
-    buyback: { key: 'buyback', label: t('corporations.members.buyback'), css: 'col-buyback is-numeric' },
-    mining_fleets: { key: 'mining_fleets', label: t('corporations.members.mining_fleets'), css: 'col-mining-fleets is-numeric' },
-    last_active: { key: 'last_active', label: t('corporations.members.last_active'), css: 'col-last' },
-}
-
-// Clicking the sorted column reverses it; another column starts in its own
-// default direction.
-const sort_headers: SortHeader[] = [
-    { key: 'name', label: t('corporations.members.pilot'), css: 'col-pilot' },
-    { key: 'status', label: t('corporations.members.status'), css: 'col-status' },
-    ...columns.map((column) => COLUMN_HEADERS[column]),
-]
-
-function next_direction(key: MemberSortMetric) {
-    if (params.sort !== key)
-        return MEMBER_SORT_DEFAULT_DIRECTION[key]
-    return params.direction === 'asc' ? 'desc' : 'asc'
-}
-
-function aria_sort(key: MemberSortMetric) {
-    if (params.sort !== key)
-        return undefined
-    return params.direction === 'asc' ? 'ascending' : 'descending'
-}
-
-const names_by_id = Object.fromEntries(pagination.rows.map((row) => [row.character_id, corporation_member_primary(row).character_name]))
-const page_ids = pagination.rows.map((row) => row.character_id)
-const can_prev = pagination.page > 1
-const can_next = pagination.page < pagination.total_pages
+const loaded = JSON.stringify({
+    total: roster.length,
+    shown: shown.map((row) => row.character_id),
+    people: Object.fromEntries(shown.map((row) => {
+        const primary = corporation_member_primary(row)
+        return [row.character_id, { name: primary.character_name, portrait: primary.character_id, status: row.community_status }]
+    })),
+})
+const show_label = `(total === 1 ? ${JSON.stringify(t('corporations.members.show_one'))} : ${JSON.stringify(t('corporations.members.show'))}).replace('~COUNT', total)`
 const range_start = pagination.total === 0 ? 0 : (pagination.page - 1) * pagination.page_size + 1
 const range_end = Math.min(pagination.total, pagination.page * pagination.page_size)
-const selected_template = t('corporations.members.selected')
-import StylessButton from '@components/blocks/StylessButton.astro'
-import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 ---
 
 {fetch_members_error ?
@@ -328,99 +232,77 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
     }} />
 </div>
 :
-<div class="cm">
+<div class="cm" x-data={state} x-bind:data-members-picked="picked.length > 0 ? '' : null">
     <form
         id={FORM_ID}
         class="cm-controls"
         role="search"
         hx-get={partial_url()}
-        hx-trigger={`keyup changed delay:300ms from:#${SEARCH_ID}, search from:#${SEARCH_ID}, change[target.id!='${SEARCH_ID}'], submit`}
+        hx-trigger={`keyup changed delay:300ms from:#${SEARCH_ID}, search from:#${SEARCH_ID}, change[target.id!='${SEARCH_ID}'], members-filter, submit`}
         hx-sync="this:replace"
         {...hx_swap}
     >
-        <input type="hidden" id="cm-sort" name="sort" value={params.sort} />
-        <input type="hidden" id="cm-dir" name="dir" value={params.direction} />
-        <div class="cm-filter-row">
-            <fieldset id="cm-views">
-                <legend class="visually-hidden">{t('corporations.members.views')}</legend>
-                <ChipGroup wrap={true} role="none">
-                    {MEMBER_VIEWS.map((view) => (
-                        <FilterChip type="radio" name="view" value={view} checked={params.view === view} count={count_with({ view })}>{view_label(view)}</FilterChip>
-                    ))}
-                </ChipGroup>
-            </fieldset>
-            <fieldset id="cm-attention" class="cm-attention">
-                <legend class="cm-eyebrow">{t('corporations.members.needs_attention')}</legend>
-                <ChipGroup wrap={true} role="none">
-                    {MEMBER_ATTENTION_VIEWS.filter((view) => view !== 'no_mining' || focus !== 'pvp').map((view) => (
-                        <FilterChip
-                            type="radio"
-                            name="view"
-                            value={view}
-                            checked={params.view === view}
-                            count={count_with({ view })}
-                            tone={view === 'ready' ? 'green' : 'yellow'}
-                        >{view_label(view)}</FilterChip>
-                    ))}
-                </ChipGroup>
-            </fieldset>
+        <input type="hidden" name="tz" x-bind:value="tz" />
+        <input type="hidden" name="status" x-bind:value="status" />
+        <input type="hidden" name="sort" value={params.sort} x-bind:value="sort" />
+        <input type="hidden" name="dir" value={params.direction} x-bind:value="dir" />
+        <label class="cm-search">
+            <span class="visually-hidden">{t('corporations.detail.search_members')}</span>
+            <Input
+                type="search"
+                name="q"
+                id={SEARCH_ID}
+                value={params.query}
+                placeholder={t('corporations.detail.search_members_placeholder')}
+                size="sm"
+                width="100%"
+                autocomplete="off"
+            >
+                <MagnifierIcon slot="icon" />
+            </Input>
+        </label>
+        <fieldset id="cm-views" class="cm-views" x-init={params.view === 'all' ? undefined : 'show_chip($el)'}>
+            <legend class="visually-hidden">{t('corporations.members.views')}</legend>
+            <ChipGroup role="none">
+                {MEMBER_VIEWS.map((view) => (
+                    <FilterChip type="radio" name="view" value={view} checked={params.view === view} count={count_of(view)}>{view_label(view)}</FilterChip>
+                ))}
+            </ChipGroup>
+        </fieldset>
+        <div class="cm-filters cm-filters--menu">
+            <Dropdown variant="button" color="transparent" size="sm">
+                <span slot="button">{t('corporations.members.filters')} <b x-show="filters" x-text="filters" style="display: none"></b></span>
+                <div class="cm-menu" role="group" aria-label={t('corporations.members.filters')}>
+                    <MemberFilterMenus focus={focus} />
+                </div>
+            </Dropdown>
         </div>
-        <div class="cm-toolbar">
-            <label class="cm-search">
-                <span class="visually-hidden">{t('corporations.detail.search_members')}</span>
-                <Input
-                    type="search"
-                    name="q"
-                    id={SEARCH_ID}
-                    value={params.query}
-                    placeholder={t('corporations.detail.search_members_placeholder')}
-                    size="sm"
-                    width="100%"
-                    autocomplete="off"
-                >
-                    <MagnifierIcon slot="icon" />
-                </Input>
-            </label>
-            <label class="cm-select">
-                <span class="visually-hidden">{t('corporations.detail.timezone')}</span>
-                <Select size="sm" width="100%" name="tz">
-                    {timezone_options.map((option) => (
-                        <option value={option.value} selected={option.value === (params.timezone ?? '')}>{option.label}</option>
-                    ))}
-                </Select>
-            </label>
-            <label class="cm-select">
-                <span class="visually-hidden">{t('corporations.detail.community_status')}</span>
-                <Select size="sm" width="100%" name="status">
-                    {status_options.map((option) => (
-                        <option value={option.value} selected={option.value === (params.status ?? '')}>{option.label}</option>
-                    ))}
-                </Select>
-            </label>
+        <div class="cm-filters cm-filters--drawer">
+            <DialogButton size="sm" variant="secondary" narrow={true} max_width="30rem" non_centered={false}>
+                {t('corporations.members.filters')} <b x-show="filters" x-text="filters" style="display: none"></b>
+                <StylessButton
+                    slot="bar"
+                    type="button"
+                    x-show="filtered"
+                    style="display: none"
+                    x-on:click="clear_filters(); $el.closest('.dialog').focus()"
+                >{t('corporations.members.clear')}</StylessButton>
+                <div slot="dialog" class="[ filter-sheet ]">
+                    <h2>{t('corporations.members.filters')}</h2>
+                    <MemberFilterMenus focus={focus} />
+                    <div class="[ dialog-foot ]">
+                        <Button type="button" variant="primary" x-on:click="close_dialog()"><span x-text={show_label}></span></Button>
+                    </div>
+                </div>
+            </DialogButton>
         </div>
     </form>
 
 {/* Outside the body, so a reload of the list keeps the answer. */}
-<div id={BULK_RESULT_ID} aria-live="polite"></div>
+<div id={BULK_RESULT_ID} class="cm-result" aria-live="polite"></div>
 
-<div
-    id={BODY_ID}
-    class="cm-body"
-    aria-live="polite"
-    x-data={`{
-        picked: [],
-        page_ids: ${JSON.stringify(page_ids)},
-        names: ${JSON.stringify(names_by_id)},
-        copied: false,
-        get all_picked() { return this.page_ids.length > 0 && this.picked.length === this.page_ids.length },
-        toggle_all(on) { this.picked = on ? [...this.page_ids] : [] },
-        copy_names() {
-            navigator.clipboard.writeText(this.picked.map((id) => this.names[id]).join('\\n'))
-            this.copied = true
-            setTimeout(() => this.copied = false, 1500)
-        },
-    }`}
->
+<div id={BODY_ID} class="cm-body">
+    <div hidden x-init={`load(${loaded})`}></div>
     {/* A promotion in an opened row reloads the roster on the same page. */}
     <div
         hidden
@@ -429,420 +311,129 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         hx-trigger="corporation-members-changed from:body"
         {...hx_swap}
     ></div>
-    {pagination.rows.length === 0
-        ? <EmptyState title={t('corporations.detail.no_members')} />
-        : (
-            <div class="cm-panel">
-            <XFadeScroll>
-                <table class="cm-table">
-                    <thead>
-                        <tr x-show="picked.length === 0">
-                            <th scope="col" class="col-check">
-                                <input
-                                    type="checkbox"
-                                    class="cm-check"
-                                    aria-label={t('corporations.members.select_all')}
-                                    x-bind:checked="all_picked"
-                                    x-on:change="toggle_all($event.target.checked)"
-                                />
-                            </th>
-                            {sort_headers.map((header) => (
-                                <th scope="col" class={header.css} aria-sort={aria_sort(header.key)}>
-                                    <StylessButton
-                                        type="button"
-                                        class="cm-sort"
-                                        hx-get={partial_url()}
-                                        hx-include={`#${FORM_ID}`}
-                                        hx-vals={JSON.stringify({ sort: header.key, dir: next_direction(header.key), page: '1' })}
-                                        {...hx_swap}
-                                    >
-                                        {header.short_label
-                                            ? <><span class="cm-label-full">{header.label}</span><span class="cm-label-short">{header.short_label}</span></>
-                                            : header.label}
-                                        {params.sort === header.key && <span aria-hidden="true">{params.direction === 'asc' ? '▴' : '▾'}</span>}
-                                    </StylessButton>
-                                </th>
+    <CorporationMemberBulkActions
+        post_url={bulk_status_url}
+        export_url={export_url}
+        target={`#${BULK_RESULT_ID}`}
+        confirm_id={CONFIRM_ID}
+        can_promote={can_promote}
+        can_leave={access?.can_put_on_leave ?? false}
+        can_restore={access?.can_restore_members ?? false}
+    />
+
+    {roster.length === 0
+        ? params.query
+            ? (
+                <EmptyState title={t('corporations.members.no_match').replace('~QUERY', params.query)} prominent={true}>
+                    <Button slot="action" type="button" size="sm" variant="secondary" x-on:click="clear_search()">{t('corporations.members.clear_search')}</Button>
+                </EmptyState>
+            )
+            : <EmptyState title={params.view === 'attention' && !params.timezone && !params.status ? t('corporations.members.nothing_wrong') : t('corporations.detail.no_members')} />
+        : problems
+            ? problems.map(({ group, rows }) => {
+                const ids = JSON.stringify(rows.map((row) => row.character_id))
+                const label = labels.attention_group(group)
+                return (
+                    <section class="cm-problem" x-data={`{ all: false, ids: ${ids} }`}>
+                        <label class="cm-problem__head">
+                            {/* Ticking the group shows everyone in it, so nobody is ticked out of sight. */}
+                            <input
+                                type="checkbox"
+                                class="member-check"
+                                aria-label={t('corporations.members.select_group').replace('~GROUP', label)}
+                                x-bind:checked="all_ticked(ids)"
+                                x-on:change="tick(ids, $event.target.checked); if ($event.target.checked) all = true"
+                            />
+                            <h3>{label} <span>{rows.length}</span></h3>
+                        </label>
+                        <MemberTable label={label}>
+                            {rows.map((row, index) => (
+                                <MemberRow row={row} corporation_id={corporation_id} focus={focus} columns={columns} group={group} can_promote={can_promote} extra={index >= VISIBLE_PROBLEMS} />
                             ))}
-                            <th scope="col" class="col-chevron"></th>
-                        </tr>
-                        <tr class="cm-bulk" x-show="picked.length > 0" x-cloak>
-                            <th scope="col" class="col-check">
-                                <input
-                                    type="checkbox"
-                                    class="cm-check"
-                                    aria-label={t('corporations.members.select_all')}
-                                    x-bind:checked="all_picked"
-                                    x-on:change="toggle_all($event.target.checked)"
-                                />
-                            </th>
-                            <th scope="col" colspan={columns.length + 3}>
-                                <span class="cm-bulk-row">
-                                    <span x-text={`${JSON.stringify(selected_template)}.replace('~COUNT', picked.length)`}></span>
-                                    <span class="cm-bulk-actions">
-                                        <CorporationMemberBulkActions
-                                            post_url={bulk_status_url}
-                                            target={`#${BULK_RESULT_ID}`}
-                                            can_promote={access?.can_promote_trials ?? false}
-                                            can_leave={access?.can_put_on_leave ?? false}
-                                            can_restore={access?.can_restore_members ?? false}
-                                        />
-                                        <Button type="button" size="sm" color="transparent" x-on:click="copy_names()">
-                                            <span x-show="!copied">{t('corporations.members.copy_names')}</span>
-                                            <span x-show="copied" x-cloak>{t('corporations.members.copied')}</span>
-                                        </Button>
-                                        <Button size="sm" color="transparent" href={export_url} x-bind:href={`${JSON.stringify(export_url)} + '&ids=' + picked.join(',')`}>
-                                            {t('corporations.members.export_selected')}
-                                        </Button>
-                                        <Button type="button" size="sm" color="transparent" x-on:click="picked = []">
-                                            {t('corporations.members.clear')}
-                                        </Button>
-                                    </span>
-                                </span>
-                            </th>
-                        </tr>
-                    </thead>
-                    {pagination.rows.map((member) => {
-                        const primary = corporation_member_primary(member)
-                        const characters = corporation_member_characters(member)
-                        const attention = corporation_member_attention(member)
-                        const weeks = bars(member.weekly_fleets)
-                        const mined_weeks = bars(member.weekly_mined_m3)
-                        const alts = alts_label(member)
-                        const lowest_standing = params.view === 'standing' ? lowest_standing_text(member) : null
-                        const last = last_fleet_label(member.last_fleet_at)
-                        const last_stale = (days_since(member.last_fleet_at, now) ?? 999) > 14
-                        // null figures: not computed yet (or hidden), so "—", not "not in 90 days".
-                        const last_mined = member.mining_days_90d === null && !member.last_mined_at ? '—' : last_fleet_label(member.last_mined_at)
-                        const last_mined_stale = (days_since(member.last_mined_at, now) ?? 999) > 14
-                        const last_active = last_fleet_label(member.last_active_at)
-                        const last_active_stale = (days_since(member.last_active_at, now) ?? 999) > 14
-                        // The mobile line shows what this corporation measures.
-                        const mobile_last = focus === 'mining' ? last_mined : focus === 'both' ? last_active : last
-                        const details_label = t('corporations.members.details').replace('~NAME', primary.character_name)
-                        const character_count = 1 + (member.hidden_character_count || characters.length)
-                        return (
-                            <tbody x-data="{ open: false }" x-bind:class="{ 'is-open': open }">
-                                <tr class="cm-row">
-                                    <td class="col-check">
-                                        <input
-                                            type="checkbox"
-                                            class="cm-check"
-                                            value={member.character_id}
-                                            x-model.number="picked"
-                                            aria-label={t('corporations.members.select').replace('~NAME', primary.character_name)}
-                                        />
-                                    </td>
-                                    <td class="col-pilot">
-                                        <StylessButton type="button" class="cm-pilot" x-on:click="open = !open" x-bind:aria-expanded="open" aria-label={details_label}>
-                                            <img class="cm-portrait" src={get_player_icon(primary.character_id, 64)} alt="" width="36" height="36" loading="lazy" />
-                                            <span class="cm-pilot__text">
-                                                <span class="cm-pilot__name">{primary.character_name}</span>
-                                                <span class="cm-pilot__sub">
-                                                    {alts && <span class="cm-muted">{alts}</span>}
-                                                    {lowest_standing &&
-                                                        <span class="cm-standing" data-tone="danger" title={t('corporations.members.standing_title')}>{lowest_standing}</span>
-                                                    }
-                                                    {!lowest_standing && attention &&
-                                                        <span class:list={['cm-attention-text', attention === 'trial_ready' ? 'is-good' : 'is-warn']}>{attention === 'esi_suspended' && member.readd_count > 0 ? readd_label(t, member.needs_readd, member.readd_count) : attention_label(attention)}</span>
-                                                    }
-                                                    {!lowest_standing && !attention &&
-                                                        <span class="cm-mobile-meta cm-muted">{tenure_label(member.corp_joined_at)} · {mobile_last}</span>
-                                                    }
-                                                </span>
-                                            </span>
-                                        </StylessButton>
-                                        {member.has_alliance_history &&
-                                            <DialogButton size="sm" color="transparent" narrow={true} class="cm-history">
-                                                {t('corporations.members.history_tag')}
-                                                <h3 slot="header">{t('corporations.members.history_open').replace('~NAME', primary.character_name)}</h3>
-                                                <LazyPartial slot="dialog" url={translatePath(`/partials/corporation_member_history_component/?${query_string({
-                                                    corporation_id: String(corporation_id),
-                                                    character_id: String(member.character_id),
-                                                })}`)}>
-                                                    <p>{t('corporations.members.history_loading')}</p>
-                                                </LazyPartial>
-                                            </DialogButton>
-                                        }
-                                    </td>
-                                    <td class="col-status">
-                                        <span class="cm-status" data-status={member.community_status ?? 'none'}>{status_label(member.community_status)}</span>
-                                    </td>
-                                    {columns.map((column) => {
-                                        switch (column) {
-                                            case 'joined': return (
-                                                <td class="col-joined">
-                                                    <span class="cm-joined">
-                                                        <span class="cm-strong">{tenure_label(member.corp_joined_at)}</span>
-                                                        <span class="cm-muted">{month_year(member.corp_joined_at, lang)}</span>
-                                                    </span>
-                                                </td>
-                                            )
-                                            case 'fleets': return (
-                                                <td class="col-fleets">
-                                                    <span class="cm-fleets">
-                                                        <span class="cm-number">{member.fleets_90d}</span>
-                                                        <span class="cm-spark" aria-hidden="true">
-                                                            {weeks.map((bar) => <span style={`height: ${bar.height}%`}></span>)}
-                                                        </span>
-                                                    </span>
-                                                </td>
-                                            )
-                                            case 'last': return <td class:list={['col-last', { 'is-stale': last_stale }]}>{last}</td>
-                                            case 'kills': return <td class="col-kills is-numeric"><span class="cm-number">{member.kills_90d}</span></td>
-                                            case 'voice': return <td class="col-voice is-numeric">{member.linked ? `${member.voice_hours_90d}h` : '—'}</td>
-                                            case 'timezone': return (
-                                                <td class="col-prime">
-                                                    {member.linked
-                                                        ? <TimezoneTags timezone={member.timezone} />
-                                                        : <span class="cm-muted">—</span>
-                                                    }
-                                                </td>
-                                            )
-                                            case 'mined': return (
-                                                <td class="col-fleets">
-                                                    <span class="cm-fleets">
-                                                        <span class="cm-number">{member.mined_m3_90d === null ? '—' : t('corporations.members.m3').replace('~M3', format_compact(member.mined_m3_90d, SHORT_AMOUNT))}</span>
-                                                        <span class="cm-spark" aria-hidden="true">
-                                                            {mined_weeks.map((bar) => <span style={`height: ${bar.height}%`}></span>)}
-                                                        </span>
-                                                    </span>
-                                                </td>
-                                            )
-                                            case 'last_mined': return (
-                                                <td class:list={['col-last', { 'is-stale': member.mining_scope && last_mined_stale }]}>
-                                                    {member.linked && !member.mining_scope
-                                                        ? <Tag text={t('corporations.members.no_mining_access')} color="fleet-yellow" narrow={true} />
-                                                        : last_mined}
-                                                </td>
-                                            )
-                                            case 'buyback': return (
-                                                <td class="col-buyback is-numeric">
-                                                    <span class="cm-buyback">
-                                                        <span class="cm-number">{member.buyback_isk_90d === null ? '—' : member.buyback_isk_90d > 0 ? format_isk(member.buyback_isk_90d) : '0'}</span>
-                                                        {(member.buyback_contracts_90d ?? 0) > 0 &&
-                                                            <span class="cm-muted">{t(member.buyback_contracts_90d === 1 ? 'corporations.members.contracts_one' : 'corporations.members.contracts').replace('~COUNT', String(member.buyback_contracts_90d))}</span>
-                                                        }
-                                                    </span>
-                                                </td>
-                                            )
-                                            case 'mining_fleets': return <td class="col-mining-fleets is-numeric"><span class="cm-number">{member.mining_fleets_90d ?? '—'}</span></td>
-                                            case 'last_active': return <td class:list={['col-last', { 'is-stale': last_active_stale }]}>{last_active}</td>
-                                            default: return null
-                                        }
-                                    })}
-                                    <td class="col-chevron">
-                                        <StylessButton type="button" class="cm-chevron" x-on:click="open = !open" x-bind:aria-expanded="open" aria-label={details_label}>
-                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-                                        </StylessButton>
-                                    </td>
-                                </tr>
-                                <tr class="cm-detail" x-show="open" x-cloak>
-                                    <td colspan={columns.length + 4}>
-                                        <div class="cm-detail__body">
-                                            <LazyPartial
-                                                class="cm-insights"
-                                                url={translatePath(`/partials/corporation_member_insights_component/?${query_string({
-                                                    corporation_id: String(corporation_id),
-                                                    character_id: String(member.character_id),
-                                                    name: primary.character_name,
-                                                })}`)}
-                                                trigger="reveal"
-                                                indicator={false}
-                                            >
-                                                <p class="cm-muted cm-insights__loading">{t('corporations.members.insights_loading')}</p>
-                                            </LazyPartial>
-                                            <div class="cm-detail__grid">
-                                                <div class="cm-block">
-                                                    <h4 class="cm-eyebrow">{t('corporations.members.fleets_per_week')}</h4>
-                                                    <span class="cm-weeks" aria-hidden="true">
-                                                        {weeks.map((bar) => <span style={`height: ${bar.height}%`}></span>)}
-                                                    </span>
-                                                    <span class="cm-weeks__axis cm-muted" aria-hidden="true">
-                                                        <span>{t('corporations.members.weeks_ago').replace('~COUNT', String(weeks.length))}</span>
-                                                        <span>{t('corporations.members.this_week')}</span>
-                                                    </span>
-                                                </div>
-                                                <div class="cm-block">
-                                                    <h4 class="cm-eyebrow">{t('corporations.members.characters').replace('~COUNT', String(character_count))}</h4>
-                                                    <ul class="cm-list cm-characters">
-                                                        <li>
-                                                            <span class="cm-strong">{primary.character_name}</span>
-                                                            <span class="cm-muted">{t('corporations.members.main')}</span>
-                                                            <span class:list={['cm-token', { 'is-warn': member.linked && !member.main_registered }]}>
-                                                                {!member.linked
-                                                                    ? t('corporations.members.not_linked')
-                                                                    : member.main_registered ? member.token_level || '—' : t('corporations.members.no_token')}
-                                                            </span>
-                                                            {!member.primary &&
-                                                                <span class="cm-standing" {...standing_attributes(member.minmatar_standing)}>{standing_text(member.minmatar_standing)}</span>
-                                                            }
-                                                        </li>
-                                                        {member.hidden_character_count > 0
-                                                            ? <li class="cm-muted">{t('corporations.detail.characters_hidden')}</li>
-                                                            : characters.slice(0, VISIBLE_ALT_NAMES).map((alt) => (
-                                                                <li>
-                                                                    <span class="cm-strong">{alt.character_name}</span>
-                                                                    <span class="cm-muted">{t('corporations.members.alt')}</span>
-                                                                    <span class:list={['cm-token', { 'is-warn': alt.registered === false || alt.esi_suspended || alt.needs_readd }]}>
-                                                                        {(alt.needs_readd ?? alt.esi_suspended)
-                                                                            ? t('corporations.members.attention_esi_suspended')
-                                                                            : alt.registered === false ? t('corporations.members.no_token') : alt.token_level || '—'}
-                                                                    </span>
-                                                                    <span class="cm-standing" {...standing_attributes(alt.minmatar_standing)}>{standing_text(alt.minmatar_standing)}</span>
-                                                                </li>
-                                                            ))}
-                                                        {member.hidden_character_count === 0 && characters.length > VISIBLE_ALT_NAMES &&
-                                                            <li class="cm-muted">{t('corporations.members.alts').replace('~COUNT', String(characters.length - VISIBLE_ALT_NAMES))}</li>
-                                                        }
-                                                    </ul>
-                                                </div>
-                                                <div class="cm-block">
-                                                    <h4 class="cm-eyebrow">{t('corporations.members.history')}</h4>
-                                                    <ul class="cm-list cm-history">
-                                                        {member.corp_joined_at &&
-                                                            <li>
-                                                                <span>{t('corporations.members.joined_corp')}</span>
-                                                                <span class="cm-muted">{short_date(member.corp_joined_at, lang)}</span>
-                                                            </li>
-                                                        }
-                                                        {member.status_history.map((change) => (
-                                                            <li>
-                                                                <span>{t('corporations.members.became').replace('~STATUS', status_label(change.to_status))}</span>
-                                                                <span class="cm-muted">{short_date(change.changed_at, lang)}</span>
-                                                            </li>
-                                                        ))}
-                                                    </ul>
-                                                    <h4 class="cm-eyebrow cm-block__subhead">{t('corporations.members.tribes')}</h4>
-                                                    <p class="cm-tribes">{member.tribe_groups.length > 0 ? member.tribe_groups.join(', ') : t('corporations.members.none_yet')}</p>
-                                                </div>
-                                            </div>
-                                            <div class="cm-detail__actions">
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    color="transparent"
-                                                    x-on:click={`navigator.clipboard.writeText(${JSON.stringify(primary.character_name)})`}
-                                                >
-                                                    {t('corporations.members.copy_name')}
-                                                </Button>
-                                                <Button
-                                                    size="sm"
-                                                    color="transparent"
-                                                    href={`https://zkillboard.com/character/${primary.character_id}/`}
-                                                    external={true}
-                                                    new_tab={true}
-                                                >
-                                                    {t('corporations.members.zkillboard')}
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        )
-                    })}
-                </table>
-            </XFadeScroll>
-            </div>
-        )
+                        </MemberTable>
+                        {rows.length > VISIBLE_PROBLEMS &&
+                            <StylessButton type="button" class="cm-problem__all" x-show="!all" x-on:click="all = true">
+                                {t('corporations.members.show_all').replace('~COUNT', String(rows.length))}
+                            </StylessButton>
+                        }
+                    </section>
+                )
+            })
+            : (
+                <MemberTable label={t('corporations.detail.members')} headings={{ columns, sort: params.sort, direction: params.direction }}>
+                    {pagination.rows.map((row) => <MemberRow row={row} corporation_id={corporation_id} focus={focus} columns={columns} />)}
+                </MemberTable>
+            )
     }
 
-    <HtmxPager
-        class="cm-pager"
-        page={pagination.page}
-        total_pages={pagination.total_pages}
-        url_for={(to) => partial_url({ page: String(to) })}
-        request={{ ...hx_swap, 'hx-include': `#${FORM_ID}` }}
-        gap="var(--space-xs)"
-        buttons_gap="var(--space-2xs)"
-    >
-        <span slot="status" class="cm-muted">
-            {range_start}–{range_end} / {pagination.total} · {t('corporations.members.sorted_by').replace('~SORT', sorted_by_label)}
-        </span>
-        <Button slot="actions" size="sm" color="transparent" href={export_url}>
-            {t('corporations.members.export_csv')}
-        </Button>
-    </HtmxPager>
+    {roster.length > 0 && (problems
+        ? <a class="cm-export" href={export_url}>{t('corporations.members.export_csv')}</a>
+        : <HtmxPager
+            page={pagination.page}
+            total_pages={pagination.total_pages}
+            url_for={(to) => partial_url({ page: String(to) })}
+            request={{ ...hx_swap, 'hx-include': `#${FORM_ID}` }}
+            gap="var(--space-xs)"
+            buttons_gap="var(--space-2xs)"
+        >
+            <span slot="status" class="cm-range">{range_start}–{range_end} / {pagination.total}</span>
+            <Button slot="actions" size="sm" variant="tertiary" href={export_url}>{t('corporations.members.export_csv')}</Button>
+        </HtmxPager>
+    )}
 </div>
 </div>
 }
 
 <style lang="scss">
     .cm {
-        // Trial bar met reads green; every other "needs attention" signal reads orange.
-
         display: flex;
         flex-direction: column;
         gap: var(--space-s);
         min-width: 0;
     }
 
+    // Takes no gap until it has an answer.
+    .cm-result:empty {
+        margin-block-start: calc(var(--space-s) * -1);
+    }
+
     .cm-controls {
         display: flex;
-        flex-direction: column;
-        gap: var(--space-xs);
-    }
-
-    // Views and the needs-attention views share one wrapping chip row.
-    .cm-filter-row {
-        display: flex;
-        flex-wrap: wrap;
         align-items: center;
-        gap: var(--space-2xs) var(--space-s);
+        gap: var(--space-2xs);
     }
 
-    fieldset {
+    .cm-search {
+        flex: 1;
+        min-width: 10rem;
+    }
+
+    .cm-views {
+        min-width: 0;
         margin: 0;
         padding: 0;
         border: 0;
-        min-width: 0;
     }
 
-    .cm-attention {
-        padding-inline-start: var(--space-s);
-        border-inline-start: 1px solid var(--border-color-hover);
-
-        legend {
-            float: left;
-            margin-inline-end: var(--space-3xs);
-        }
+    .cm-filters b {
+        margin-inline-start: var(--space-3xs);
     }
 
-    .cm-eyebrow {
-        margin: 0;
-        font-family: var(--heading-font);
-        font-size: var(--step--2);
-        font-weight: normal;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--faded);
+    .cm-filters--menu :global(button[aria-haspopup]) {
+        background: var(--component-background);
+        border: 1px solid var(--border-color-hover);
     }
 
-    // Search and both dropdowns: one row of matching fields.
-    .cm-toolbar {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 13rem));
+    .cm-filters--drawer {
+        display: none;
+    }
+
+    .cm-menu {
+        display: flex;
+        flex-direction: column;
         gap: var(--space-2xs);
-
-        :global(input),
-        :global(select) {
-            background-color: var(--component-background);
-            border-color: var(--border-color-hover);
-        }
-
-        @media (max-width: 48rem) {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-
-            .cm-search {
-                grid-column: 1 / -1;
-            }
-        }
-    }
-
-    .cm-search,
-    .cm-select {
-        display: block;
-        min-width: 0;
+        width: 16rem;
+        padding: var(--space-2xs);
     }
 
     .cm-body {
@@ -857,533 +448,84 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         }
     }
 
-    .cm-panel {
-        min-width: 0;
-        background: var(--component-background);
-        border: 1px solid var(--border-color);
+    .cm-problem {
+        display: flex;
+        flex-direction: column;
     }
 
-    .cm-table {
-        width: 100%;
-        min-width: 52rem;
-        border-collapse: collapse;
-        font-size: var(--step--1);
-        font-variant-numeric: tabular-nums;
-
-        // The global table style blurs behind every cell. The panel is already
-        // opaque, so the blur shows nothing and made scrolling 250 cells lag.
-        th,
-        td {
-            padding: var(--space-2xs) var(--space-2xs);
-            text-align: left;
-            vertical-align: middle;
-            background: transparent;
-            border: none;
-            backdrop-filter: none;
-        }
-
-        th {
-            font-family: var(--heading-font);
-            font-size: var(--step--2);
-            font-weight: normal;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--faded);
-            white-space: nowrap;
-            border-bottom: 1px solid var(--border-color-hover);
-        }
-
-        .is-numeric {
-            text-align: end;
-        }
-
-        tbody + tbody .cm-row td {
-            border-top: 1px solid var(--border-color);
-        }
-    }
-
-    .col-check { width: var(--space-l); }
-    .col-chevron { width: var(--space-xl); }
-    .col-status { width: 6rem; }
-    .col-joined { width: 8rem; }
-    .col-fleets { width: 9rem; }
-    .col-last { width: 6.5rem; }
-    .col-kills,
-    .col-voice { width: 3.5rem; }
-    // An ISK amount over "N contracts".
-    .col-buyback { width: 7rem; }
-    .col-mining-fleets { width: 5.5rem; }
-    .cm-table .col-prime {
-        width: 8.5rem;
+    .cm-problem__head {
+        display: flex;
+        align-items: center;
+        min-height: 2.75rem;
         padding-inline-start: var(--space-m);
-    }
-
-    // Short cells never wrap; the pilot column takes what is left.
-    .col-status,
-    .col-joined,
-    .col-last,
-    .col-voice,
-    .col-buyback,
-    .col-mining-fleets,
-    .col-prime {
-        white-space: nowrap;
-    }
-
-    .cm-table .col-chevron {
-        text-align: end;
-    }
-
-    .cm-bulk th {
-        background: color-mix(in srgb, var(--alliance-blue) 45%, var(--component-background));
-        color: var(--highlight);
-        text-transform: none;
-        letter-spacing: 0;
-        font-family: var(--default-font);
-        font-size: var(--step--1);
-    }
-
-    .cm-bulk-row {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: center;
-        gap: var(--space-xs);
-    }
-
-    .cm-bulk-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2xs);
-    }
-
-    .cm-sort {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-3xs);
-        min-height: var(--space-l);
-        padding: 0;
-        background: none;
-        border: 0;
-        color: inherit;
-        font: inherit;
-        letter-spacing: inherit;
-        text-transform: inherit;
         cursor: pointer;
 
-        @media (hover: hover) {
-            &:hover {
-                color: var(--highlight);
-            }
+        h3 {
+            margin: 0;
+            margin-inline-start: calc(4.5rem - var(--space-m) - 1.25rem);
+            font-size: var(--step-0);
         }
-    }
-
-    th[aria-sort] .cm-sort {
-        color: var(--highlight);
-    }
-
-    .cm-check {
-        width: 1.1rem;
-        height: 1.1rem;
-        margin: 0;
-        accent-color: var(--fleet-red);
-        cursor: pointer;
-    }
-
-    .cm-row {
-        transition: background-color var(--fast-transition);
-    }
-
-    @media (hover: hover) {
-        .cm-row:hover {
-            background: var(--border-color);
-        }
-    }
-
-    tbody.is-open .cm-row {
-        background: var(--border-color);
-    }
-
-    .cm-pilot {
-        display: flex;
-        align-items: center;
-        gap: var(--space-xs);
-        min-width: 0;
-        min-height: var(--space-l);
-        width: 100%;
-        padding: 0;
-        background: none;
-        border: 0;
-        color: inherit;
-        font: inherit;
-        text-align: left;
-        cursor: pointer;
-    }
-
-    .cm-portrait {
-        display: block;
-        flex: 0 0 auto;
-        width: var(--space-l);
-        height: var(--space-l);
-    }
-
-    .cm-pilot__text {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-    }
-
-    .cm-pilot__name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-weight: 600;
-        color: var(--highlight);
-    }
-
-    .cm-pilot__sub {
-        display: flex;
-        gap: var(--space-2xs);
-        flex-wrap: wrap;
-        font-size: var(--step--1);
-    }
-
-    .cm-mobile-meta {
-        display: none;
-    }
-
-    .cm-muted {
-        color: var(--faded);
-    }
-
-    .cm-strong {
-        color: var(--highlight);
-    }
-
-    .cm-joined {
-        display: inline-flex;
-        align-items: baseline;
-        gap: var(--space-2xs);
-    }
-
-    // Status is a dot and a word: Active in the default colour, Trial orange, On leave muted.
-    .cm-status {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-2xs);
-        white-space: nowrap;
-        color: var(--foreground);
-
-        &::before {
-            content: '';
-            flex: none;
-            width: 0.5em;
-            height: 0.5em;
-            border-radius: 50%;
-            background: currentColor;
-        }
-
-        &[data-status='trial'] {
-            color: var(--fleet-yellow);
-        }
-
-        &[data-status='on_leave'] {
-            color: var(--faded);
-        }
-
-        &[data-status='alumni'] {
-            color: var(--alliance-blue);
-        }
-
-        &[data-status='none'] {
-            color: var(--faded);
-
-            &::before {
-                background: transparent;
-                border: 1px solid currentColor;
-            }
-        }
-    }
-
-    .cm-fleets {
-        display: flex;
-        align-items: center;
-        gap: var(--space-xs);
-    }
-
-    .cm-number {
-        font-weight: 600;
-        color: var(--highlight);
-    }
-
-    .cm-fleets .cm-number {
-        min-width: 2ch;
-        text-align: end;
-    }
-
-    .cm-spark {
-        display: inline-flex;
-        align-items: flex-end;
-        gap: 2px;
-        height: var(--space-s);
 
         span {
-            width: var(--space-3xs);
-            min-height: 1px;
-            background: color-mix(in srgb, var(--fleet-yellow) var(--tint-heavy), transparent);
+            margin-inline-start: var(--space-3xs);
+            color: var(--faded);
         }
     }
 
-    .col-last.is-stale {
-        color: var(--fleet-yellow);
-    }
-
-    .cm-attention-text {
-        font-weight: 600;
-        white-space: nowrap;
-
-        &.is-good { color: var(--green-text); }
-        &.is-warn { color: var(--fleet-yellow); }
-    }
-
-    .cm-chevron {
-        display: inline-grid;
-        place-items: center;
-        width: var(--space-l);
-        height: var(--space-l);
-        padding: 0;
-        background: none;
-        border: 1px solid transparent;
-        color: var(--fleet-yellow);
-        cursor: pointer;
-        transition:
-            border-color var(--fast-transition),
-            color var(--fast-transition);
-
-        svg {
-            transition: transform var(--fast-transition);
-        }
-
-        @media (hover: hover) {
-            &:hover {
-                border-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
-                color: var(--highlight);
-            }
-        }
-    }
-
-    tbody.is-open .cm-chevron svg {
-        transform: rotate(180deg);
-    }
-
-    .cm-table .cm-detail td {
-        padding: 0 var(--space-s) var(--space-m) var(--space-2xl);
-        background: var(--border-color);
-    }
-
-    .cm-detail__body {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-s);
-    }
-
-    // Row 1: the insights partial lays out its own blocks.
-    .cm-insights {
-        width: 100%;
-    }
-
-    .cm-insights__loading {
-        margin: 0;
-        font-size: var(--step--1);
-    }
-
-    // Row 2: three equal panels with the same anatomy.
-    .cm-detail__grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: var(--space-xs);
-    }
-
-    .cm-block {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-        min-width: 0;
-        padding: var(--space-s);
-        background: var(--surface-sunken);
+    .cm-problem :global(.cm-problem__all) {
+        min-height: 2.75rem;
         border: 1px solid var(--border-color);
-    }
-
-    .cm-block__subhead {
-        margin-top: var(--space-2xs);
-    }
-
-    .cm-weeks {
-        display: grid;
-        grid-auto-flow: column;
-        grid-auto-columns: minmax(0, 1fr);
-        align-items: end;
-        gap: 3px;
-        height: var(--space-2xl);
-        border-bottom: 1px solid var(--border-color-hover);
-
-        span {
-            min-height: 2px;
-            background: color-mix(in srgb, var(--fleet-yellow) var(--tint-heavy), transparent);
-        }
-    }
-
-    .cm-weeks__axis {
-        display: flex;
-        justify-content: space-between;
-        font-size: var(--step--2);
-    }
-
-    .cm-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
+        border-block-start: 0;
+        background: var(--component-background);
         font-size: var(--step--1);
-
-        li {
-            display: flex;
-            gap: var(--space-xs);
-            align-items: baseline;
-        }
+        text-align: center;
+        color: var(--foreground);
     }
 
-    // The standing wraps under the name on narrow screens instead of
-    // squeezing it.
-    .cm-characters li {
-        flex-wrap: wrap;
-        column-gap: var(--space-xs);
-        row-gap: 0;
+    .cm-export {
+        align-self: flex-start;
+        padding-block: var(--space-2xs);
+        font-size: var(--step--1);
+        color: var(--foreground);
     }
 
-    .cm-characters li > :first-child {
-        flex: 1 1 8rem;
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-
-    .cm-history li {
-        justify-content: space-between;
-    }
-
-    .cm-history li > :last-child {
-        flex: none;
-        white-space: nowrap;
-    }
-
-    .cm-label-short {
-        display: none;
-    }
-
-    .cm-token {
-        font-size: var(--step--2);
-        font-weight: 600;
+    .cm-range {
+        font-size: var(--step--1);
         color: var(--faded);
+    }
 
-        &.is-warn {
-            color: var(--fleet-yellow);
+    // Chips on their own line, before they would squeeze the search.
+    @media (max-width: 80rem) {
+        .cm-controls {
+            flex-wrap: wrap;
+        }
+
+        .cm-views {
+            order: 1;
+            flex: 1 0 100%;
         }
     }
 
-    .cm-standing {
-        flex: none;
-        font-size: var(--step--2);
-        font-weight: 600;
-        white-space: nowrap;
-        color: var(--faded);
-
-        &[data-tone='success'] {
-            color: var(--green);
-        }
-
-        &[data-tone='warning'] {
-            color: var(--fleet-yellow);
-        }
-
-        &[data-tone='danger'] {
-            color: var(--fleet-red);
-        }
-    }
-
-    .cm-tribes {
-        margin: 0;
-        font-size: var(--step--1);
-    }
-
-    .cm-detail__actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2xs);
-    }
-
-    /* Layout comes from HtmxPager. */
-    .cm-pager {
-        font-size: var(--step--1);
-    }
-
-    // Phones: one compact row per person; the rest lives in the details.
     @media (max-width: 48rem) {
-        .cm-attention {
+        .cm-filters--menu {
+            display: none;
+        }
+
+        .cm-filters--drawer {
+            display: block;
+        }
+
+        .cm-problem__head {
             padding-inline-start: 0;
-            border-inline-start: 0;
+
+            h3 {
+                margin-inline-start: 1rem;
+            }
         }
 
-        .cm-table {
-            min-width: 0;
-            table-layout: fixed;
+        .cm-problem :global(.cm-problem__all) {
+            border: 0;
+            background: none;
         }
-
-        .col-pilot {
-            overflow: hidden;
-        }
-
-        .col-status,
-        .col-joined,
-        .col-last,
-        .col-kills,
-        .col-voice,
-        .col-buyback,
-        .col-mining-fleets,
-        .col-prime {
-            display: none;
-        }
-
-        .col-fleets {
-            width: 4.5rem;
-        }
-
-        .col-fleets .cm-spark,
-        .cm-label-full {
-            display: none;
-        }
-
-        .cm-label-short {
-            display: inline;
-        }
-
-        .cm-mobile-meta {
-            display: inline;
-        }
-
-        .cm-table .cm-detail td {
-            padding-inline: var(--space-s);
-        }
-
-        .cm-detail__grid {
-            grid-template-columns: minmax(0, 1fr);
-        }
-    }
-
-    .cm-buyback {
-        display: inline-flex;
-        flex-direction: column;
-        align-items: flex-end;
-        line-height: 1.2;
     }
 </style>

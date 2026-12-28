@@ -445,7 +445,7 @@ const RULE_DEFINITIONS: ConventionRule[] = [
             'src/components/blocks/ship-guide/GuideMatchupChart.astro': 'heatmap matrix: ship-by-ship cells coloured by value, rows and columns are the data',
             'src/components/blocks/structures/StructureRigChip.astro': 'tooltip table: a small key/value table inside a Tippy popover, styled by global popover rules',
             'src/pages/list_data.astro': 'in-flight landing work (owner: keep untouched)',
-            'src/pages/partials/corporation_members_table_component.astro': 'bulk-select header is swapped by Alpine and column headers sort by htmx (hx-get on th); DataGrid owns neither',
+            'src/components/blocks/corporation_members/MemberTable.astro': 'rows open in place and become a grid on phones, the select-all box and sorting headings drive Alpine state shared with the bottom bar; DataGrid owns none of it',
         },
         find: (file) => {
             if (!is_astro(file) || COMPONENT_FILES('blocks/DataGrid', 'blocks/DataTable', 'blocks/RowList', 'blocks/campaigns/etherium-reach/CampaignDataTable', 'blocks/manage/ManageTable', 'blocks/manage/RowSwapFrame').includes(file.path)) return []
@@ -525,7 +525,9 @@ const RULE_DEFINITIONS: ConventionRule[] = [
             'src/components/blocks/structures/StructureSettingsForm.astro': 'native multi-select listbox (size=8); Select draws a single-choice caret shell',
             'src/pages/industry/orders/planner.astro': 'checkbox row inside an Alpine x-for template with a column layout owned by the label',
             'src/pages/partials/campaign_settings_component.astro': 'visually hidden checkbox of a retire/undo text toggle (two labels swap on :checked)',
-            'src/pages/partials/corporation_members_table_component.astro': 'row-select and select-all checkboxes of the members table; header is Alpine-swapped and sorted by htmx (see raw_table)',
+            'src/components/blocks/corporation_members/MemberRow.astro': 'tick of a table row, in its own cell; the row names the pilot',
+            'src/components/blocks/corporation_members/MemberTable.astro': 'select-all tick in the table header',
+            'src/pages/partials/corporation_members_table_component.astro': 'select-all tick of a Needs attention group, in its heading',
             'src/pages/partials/order_line_pricing_component.astro': 'connected four-up segmented radio bar with one shared border; OptionCard draws separate cards',
         },
         find: (file) => {

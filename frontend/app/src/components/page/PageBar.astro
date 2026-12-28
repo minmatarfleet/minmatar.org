@@ -10,7 +10,8 @@
  *
  * What it shows comes from the page (see helpers/page_bar.ts): `PageHeading`
  * moves its buttons in, `PageFormButton` a form's button, and `SaveBar` and
- * picked items take it over until they are dealt with.
+ * picked items take it over until they are dealt with. Work with more than two buttons (`own`)
+ * draws the bar's content itself, teleported into #page-bar-work.
  *
  * The default slot sits on the bar's top edge, or at the foot of the screen
  * when there is no bar: the Deployment Update. The dock publishes its top edge
@@ -104,7 +105,8 @@ delete attributes.class
             x-cloak
             style="display: none"
         >
-            <div class="[ page-bar__column ]">
+            <div id="page-bar-work" class="[ page-bar__column ]" x-show="job?.own" style="display: none"></div>
+            <div class="[ page-bar__column ]" x-show="!job?.own">
                 <p class="[ page-bar__where ]" x-bind:class="{ 'page-bar__where--work': job }" x-bind:role="job ? 'status' : null">
                     <span class="[ page-bar__dot ]" aria-hidden="true" x-show="job?.dot"></span>
                     <span x-text="job?.title ?? page?.title"></span>
@@ -113,8 +115,8 @@ delete attributes.class
                 <div class="[ page-bar__fact ]" data-page-bar-fact x-show="!job"></div>
                 <div class="[ page-bar__buttons ]">
                     <div class="[ page-bar__moved ]" data-page-bar-buttons x-show="!job && !page?.primary"></div>
-                    <Button type="button" variant="secondary" size="sm" x-show="job" x-on:click="job.secondary.run()">
-                        <span x-text="job?.secondary.label"></span>
+                    <Button type="button" variant="secondary" size="sm" x-show="job" x-on:click="job.secondary?.run()">
+                        <span x-text="job?.secondary?.label"></span>
                     </Button>
                     <Button type="button" variant="primary" size="sm" x-show="job || page?.primary" x-on:click="(job ?? page).primary.run()">
                         <span x-text="(job ?? page)?.primary?.label"></span>
