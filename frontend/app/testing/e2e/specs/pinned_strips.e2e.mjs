@@ -9,11 +9,21 @@ const seed_tab = (page) => page.evaluate(() => {
     document.querySelector('.page-dock__update').innerHTML = '<aside class="deployment-update"><span class="deployment-update__tab"></span></aside>'
 })
 
+/** freight_ships.e2e.mjs leaves the member's only ship booked, and the picker needs one to move. */
+const cancel_haul = async (page) => {
+    await page.locator('.ship-picker__dock, .ship-hauls__link').filter({ visible: true }).first().waitFor()
+    const cancel = page.getByRole('button', { name: 'Cancel booking', exact: true })
+    if (!await cancel.isVisible()) return
+    await cancel.click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel booking', exact: true }).click()
+}
+
+// The LP the member ordered in loyalty_trade.e2e.mjs takes the place of the form to buy, so the admin buys.
 const SCREENS = [
     { name: 'Sell LP', persona: 'member', path: '/industry/loyalty/', strip: '.trade-panel__action' },
-    { name: 'Buy LP', persona: 'member', path: '/industry/loyalty/buy/', strip: '.trade-panel__action' },
+    { name: 'Buy LP', persona: 'admin', path: '/industry/loyalty/buy/', strip: '.trade-panel__action' },
     { name: 'LP offers', persona: 'member', path: '/industry/loyalty/offers/', strip: '.loyalty-convert__copy' },
-    { name: 'Freight ships', persona: 'member', path: '/market/freight/ships/', strip: '.ship-picker__dock' },
+    { name: 'Freight ships', persona: 'member', path: '/market/freight/ships/', strip: '.ship-picker__dock', open: cancel_haul },
     { name: 'Freight calculator', persona: 'member', path: '/market/freight/calculator/', strip: '.freight-summary__dock', open: async (page) => {
         await page.getByRole('group', { name: 'Popular routes' }).getByRole('button', { name: 'Jita → Amamake' }).click()
         await page.locator('#freight-m3').fill('10000')
