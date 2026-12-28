@@ -2,49 +2,66 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { ButtonSizes } from '@dtypes/layout_components';
-import { get_request_user } from '@helpers/request_user'
-
+/** The share icon beside an opened fit's title in FittingView: it copies the address of the fit's own page, with the pilot's referral code. */
 import { get_app_url } from '@helpers/env'
+import { get_request_user } from '@helpers/request_user'
 import { fitting_path } from '@helpers/ship_paths'
 
-import ClipboardButton from '@components/blocks/ClipboardButton.astro';
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CheckIcon from '@components/icons/buttons/CheckIcon.astro'
+import ShareIcon from '@components/icons/buttons/ShareIcon.astro'
 
 interface Props {
     fitting_id:         number;
     fitting_name?:      string | null;
-    narrow?:            boolean;
-    size?:              ButtonSizes;
-    iconed?:            boolean;
-    [propName: string]: any;
 }
 
-const {
-    fitting_id,
-    fitting_name,
-    narrow = false,
-    size = 'sm',
-    iconed = true,
-    ...attributes
-} = Astro.props
+const { fitting_id, fitting_name } = Astro.props
 
 const { user } = get_request_user(Astro)
+const share_url = `${get_app_url(translatePath(fitting_path(fitting_id, fitting_name)))}${user ? `?ref=${user.user_id}` : ''}`
+const text_id = `fitting-share-${fitting_id}`
 
-const share_path = translatePath(fitting_path(fitting_id, fitting_name))
-const share_url = user
-    ? `${get_app_url(share_path)}?ref=${user.user_id}`
-    : get_app_url(share_path)
+const COPIED_MS = 2000
+const Textarea = 'textarea'
 ---
 
-<ClipboardButton
-    id={`fitting-share-${fitting_id}`}
-    text={t('share')}
-    copied_text={t('copied')}
-    narrow={narrow}
-    size={size}
-    iconed={iconed}
-    source="fitting_share"
-    {...attributes}
->
-    {share_url}
-</ClipboardButton>
+<span class="[ fitting-share ]" x-data="{ copied: false }">
+    <StylessButton
+        type="button"
+        class="[ fitting-share__button ]"
+        aria-label={t('fitting_view.share')}
+        title={t('fitting_view.share')}
+        x-on:click={`copyFitToClipboard('${text_id}', null, 'fitting_share'); copied = true; setTimeout(() => copied = false, ${COPIED_MS})`}
+    >
+        <span x-show="!copied"><ShareIcon /></span>
+        <span x-show="copied" style="display: none"><CheckIcon /></span>
+    </StylessButton>
+    <span class="visually-hidden" role="status"><span x-show="copied" style="display: none">{t('page_share.copied')}</span></span>
+    <Textarea id={text_id} class="[ fitting-share__text ]" aria-hidden="true" tabindex="-1" readonly set:text={share_url} />
+</span>
+
+<style lang="scss" is:global>
+    .fitting-share__button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        color: var(--tab-color);
+
+        &:hover {
+            color: var(--highlight);
+        }
+
+        svg {
+            display: block;
+            width: var(--space-s);
+            height: var(--space-s);
+        }
+    }
+
+    .fitting-share__text {
+        display: none;
+    }
+</style>

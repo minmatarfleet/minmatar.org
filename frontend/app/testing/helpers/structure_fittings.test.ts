@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { parse_eft_for_render } from '@helpers/fit_parser'
 import { parse_eft } from '@helpers/eft'
-import { fitting_render_groups } from '@helpers/fitting_render_groups'
+import { fitting_contents } from '@helpers/fitting_contents'
 import { get_ship_hulls, get_ship_info } from '@helpers/sde/ships'
 import { useTranslations } from '@i18n/utils'
 
@@ -59,13 +59,14 @@ describe('parse_eft_for_render on a structure fit', () => {
         expect(fitting?.cargohold).toEqual([{ id: FUEL, name: 'Nitrogen Fuel Block', amount: 5 }])
     })
 
-    it('shows the service rack as its own group', async () => {
-        const groups = await fitting_render_groups(
+    it('puts the service rack on the ring and the fuel in the hold', async () => {
+        const { slots, groups } = await fitting_contents(
             { eft_format: STRUCTURE_EFT, minimum_pod: '', recommended_pod: '' },
             useTranslations('en'),
         )
 
-        expect(groups.filter(group => group.modules.length > 0).map(group => group.name)).toEqual(['High Power', 'Rig Slot', 'Service Slots', 'Cargo Hold'])
+        expect(slots.some(slot => slot.rack === 'services' && slot.module)).toBe(true)
+        expect(groups.map(group => group.name)).toEqual(['Cargo hold'])
     })
 })
 

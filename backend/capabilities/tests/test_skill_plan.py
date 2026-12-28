@@ -261,7 +261,11 @@ class FittingSkillPlanEndpointTestCase(TestCase):
         self.assertEqual("Trained Some", pilot["name"])
         left = {s["skill_id"]: s for s in pilot["minimum"]["skills"]}
         self.assertNotIn(first["skill_id"], left)
-        self.assertEqual(partly, left[partly["skill_id"]])
+        # The level the pilot has, for "IV to V"; from no skills it is 0.
+        self.assertEqual(0, partly["have"])
+        self.assertEqual(
+            {**partly, "have": partly["level"] - 1}, left[partly["skill_id"]]
+        )
         done = SP_TOTAL[first["level"]] * SDE.skill_rank(
             first["skill_id"]
         ) + SP_TOTAL[partly["level"] - 1] * SDE.skill_rank(partly["skill_id"])

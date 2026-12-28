@@ -4,14 +4,12 @@ import Database from 'better-sqlite3'
 
 import sde_fixture from './fixtures/sde_ship_groups.json'
 import {
-    DEFAULT_SHIP_WEIGHT,
     SHIP_GROUPS,
     SHIP_GROUP_NAMES,
     SHIP_SIZES,
     ship_size_icon,
     ship_group_index,
     ship_size_rank,
-    ship_weight,
     is_capital_group,
 } from '@helpers/ship_groups'
 
@@ -41,19 +39,6 @@ const LEGACY_HULL_SIZES_REAL: string[][] = [
     ['Titan'],
 ]
 
-// SHIP_WEIGHT entries whose key matched a real group.
-const LEGACY_WEIGHTS_REAL: Record<string, number> = {
-    'Frigate': 50, 'Electronic Attack Ship': 50, 'Assault Frigate': 50, 'Logistics Frigate': 50,
-    'Covert Ops': 50, 'Stealth Bomber': 50, 'Interceptor': 50, 'Destroyer': 100, 'Interdictor': 100,
-    'Command Destroyer': 100, 'Tactical Destroyer': 100, 'Cruiser': 200, 'Heavy Assault Cruiser': 200,
-    'Heavy Interdiction Cruiser': 200, 'Logistics': 200, 'Strategic Cruiser': 200,
-    'Force Recon Ship': 200, 'Combat Recon Ship': 200, 'Combat Battlecruiser': 300,
-    'Attack Battlecruiser': 300, 'Command Ship': 300, 'Battleship': 500, 'Marauder': 500,
-    'Black Ops': 500, 'Dreadnought': 700, 'Lancer Dreadnought': 700, 'Carrier': 600,
-    'Force Auxiliary': 700, 'Supercarrier': 700, 'Titan': 900, 'Expedition Frigate': 50,
-    'Freighter': 500,
-}
-
 const LEGACY_CAPITALS_REAL = [
     'Dreadnought', 'Lancer Dreadnought', 'Carrier', 'Force Auxiliary', 'Supercarrier', 'Titan',
     'Capital Industrial Ship', 'Freighter', 'Jump Freighter',
@@ -82,18 +67,11 @@ describe('ship group table', () => {
         expect(SHIP_GROUP_NAMES.filter(name => !sde.has(name))).toEqual([])
     })
 
-    it('gives every group a numeric weight and an existing icon', () => {
+    it('gives every group an existing icon', () => {
         for (const entry of SHIP_GROUPS) {
-            expect(Number.isFinite(entry.weight), entry.group).toBe(true)
-            expect(Number.isFinite(ship_weight(entry.group)), entry.group).toBe(true)
             if (entry.icon)
                 expect(existsSync(`public/images/icons/ships/${entry.icon}`), entry.icon).toBe(true)
         }
-        expect(ship_weight(undefined)).toBe(DEFAULT_SHIP_WEIGHT)
-        expect(ship_weight('Not A Group')).toBe(DEFAULT_SHIP_WEIGHT)
-        // These were NaN in the fitting viewer (misspelled or missing keys).
-        for (const name of ['Supercarrier', 'Jump Freighter', 'Hauler', 'Mining Barge', 'Industrial Command Ship'])
-            expect(Number.isFinite(ship_weight(name)), name).toBe(true)
     })
 })
 
@@ -110,11 +88,6 @@ describe('parity with the hand-copied lists it replaced', () => {
             const by_list_order = [...groups].sort((a, b) => ship_group_index(a) - ship_group_index(b))
             expect(by_list_order).toEqual(groups)
         })
-    })
-
-    it('keeps the camera weight for groups the old table matched', () => {
-        for (const [name, weight] of Object.entries(LEGACY_WEIGHTS_REAL))
-            expect(ship_weight(name), name).toBe(weight)
     })
 
     it('keeps the capital set for real groups', () => {

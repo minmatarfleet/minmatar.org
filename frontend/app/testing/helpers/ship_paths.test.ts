@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { doctrine_path, fitting_path, fitting_render_path, id_slug, name_slug } from '@helpers/ship_paths'
+import { doctrine_path, fitting_path, id_slug, name_slug } from '@helpers/ship_paths'
 
 describe('ship paths', () => {
     it('slugs fitting and doctrine names', () => {
@@ -26,7 +26,6 @@ describe('ship paths', () => {
 
     it('builds the canonical detail URLs', () => {
         expect(fitting_path(8, '[FL33T] Burst')).toBe('/ships/fittings/normal/8-fl33t-burst/')
-        expect(fitting_render_path(8, '[FL33T] Burst')).toBe('/ships/fittings/render/8-fl33t-burst/')
         expect(fitting_path(8)).toBe('/ships/fittings/normal/8/')
         expect(doctrine_path(13, 'TFIs')).toBe('/ships/doctrines/13-tfis/')
     })

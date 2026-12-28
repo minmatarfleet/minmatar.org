@@ -80,6 +80,8 @@ class FitResult:
     calibration_output: float
     drones_needed: int
     drones_max: float
+    # What one copy of each fitted module takes: {type_id: (cpu, power)}.
+    module_loads: dict[int, tuple[float, float]] = field(default_factory=dict)
     problems: list = field(default_factory=list)
 
     @property
@@ -288,6 +290,10 @@ class Dogma:
                 if drones_needed
                 else 0
             ),
+            module_loads={
+                m.type_id: (self.value(m, ATTR_CPU), self.value(m, ATTR_POWER))
+                for m in self.modules
+            },
         )
         # Rounding margin: the client shows two decimals.
         if result.cpu_used > result.cpu_output + 0.005:

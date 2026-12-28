@@ -17,7 +17,7 @@ vi.mock('@helpers/api.minmatar.org/doctrines', async (original) => ({
     ...(await original<typeof import('@helpers/api.minmatar.org/doctrines')>()),
     get_doctrine_readiness: api.readiness,
 }))
-vi.mock('@helpers/fitting_render_groups', () => ({ fitting_render_groups: async () => [] }))
+vi.mock('@helpers/fitting_contents', () => ({ fitting_contents: async () => ({ ship_name: 'Guardian', slots: [], drones: [], groups: [] }) }))
 vi.mock('@helpers/sde/ships', async (original) => ({
     ...(await original<typeof import('@helpers/sde/ships')>()),
     get_ship_info: async () => ({ name: 'Guardian', is_structure: false }),

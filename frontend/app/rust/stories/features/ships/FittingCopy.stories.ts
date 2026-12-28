@@ -6,7 +6,7 @@ import { fit_check_fits, fit_check_over } from '../../../fixtures/features/ships
 export default {
     title: 'Features/Ships/FittingCopy',
     component: FittingCopy,
-    parameters: { docs: { description: { component: 'Copy for an opened fit. Red is the button that works: Copy when the fit fits, Copy with swaps when only the swaps do. `bar` is the phone viewer’s bottom bar and shows both.' } } },
+    parameters: { docs: { description: { component: 'Copy for an opened fit. One red button, the fit that works: Copy fit, or Copy with swaps beside it when only the swaps make it fit. `header` is the title row, `bar` the phone viewer’s bottom bar.' } } },
     argTypes: {
         eft: { control: 'text', description: 'The fit, as EFT.' },
         check: { control: 'object', description: 'Whether it fits (`FittingCheck`), or null when that is unknown.' },
@@ -19,7 +19,7 @@ export default {
 export const WithSwaps = {
     play: async ({ canvasElement }: PlayArgs) => {
         const buttons = [...canvasElement.querySelectorAll('button')]
-        await expect(buttons.map((button) => button.dataset.variant)).toEqual(['primary', 'secondary'])
+        await expect(buttons.map((button) => button.dataset.variant)).toEqual(['secondary', 'primary'])
         await expect(within(canvasElement).getByText('Copy with swaps')).toBeVisible()
     },
 }

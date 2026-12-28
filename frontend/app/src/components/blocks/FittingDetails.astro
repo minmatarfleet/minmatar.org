@@ -3,216 +3,236 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 /**
- * One fit, opened: its modules and skill plan on the left, and on the right
- * the answers in the order a pilot asks them: does it fit, can I buy it, who
- * flies it. On a phone Buy and Pilots become tabs beside Fitting and Skill
- * plan, with the check above the modules. History is the last tab, on a fit
- * that has changed. The viewer and the fit's own page both use it.
+ * One fit, opened: its price, then Overview, Skill plan and History, with the
+ * ring beside them whichever is open. The ring turns into the EFT text with
+ * the Visual / EFT switch; cargo, pods and refits are closed rows under it. On
+ * a phone the ring comes first, then the tabs. The viewer and the fit's own
+ * page both use it.
  */
 import type { Fitting } from '@dtypes/api.minmatar.org'
-import type { FittingGroup } from '@dtypes/layout_components'
+import type { FittingContents } from '@helpers/fitting_contents'
 import type { FittingDetails as Details } from '@helpers/fitting_details'
 import { query_string } from '@helpers/string'
 
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import FittingCheck from '@components/blocks/FittingCheck.astro'
+import FittingExtras from '@components/blocks/FittingExtras.astro'
 import FittingHistory from '@components/blocks/FittingHistory.astro'
-import FittingPilots from '@components/blocks/FittingPilots.astro'
+import FittingOver from '@components/blocks/FittingOver.astro'
+import FittingOverview from '@components/blocks/FittingOverview.astro'
+import FittingPrice from '@components/blocks/FittingPrice.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import FittingRing from '@components/blocks/FittingRing.astro'
 import FittingSkillPlan from '@components/blocks/FittingSkillPlan.astro'
-import FittingSlots from '@components/blocks/FittingSlots.astro'
-import FittingSupply from '@components/blocks/FittingSupply.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 
 interface Props {
     fitting:        Fitting;
-    fitting_groups: FittingGroup[];
+    contents:       FittingContents;
     details:        Details;
     signed_in:      boolean;
     is_structure?:  boolean;
-    srp_amount?:    number;
     /** The tab it opens on. */
-    view?:          'fitting' | 'skills';
+    view?:          'overview' | 'skills';
     /** The fit's own page, to come back to after signing in. */
     page_url:       string;
 }
 
-const { fitting, fitting_groups, details, signed_in, is_structure = false, srp_amount = 0, view = 'fitting', page_url } = Astro.props
-const { check, check_error, supply, plan, history } = details
-
-// Nobody flies a structure, and none is sold on contract as a fit.
-const pilots = is_structure ? null : details.pilots
-const has_buy = !is_structure && (supply.length > 0 || srp_amount > 0)
-const has_check = check_error !== null || Boolean(check?.checked)
+const { fitting, contents, details, signed_in, is_structure = false, view = 'overview', page_url } = Astro.props
+const { check, check_error, supply, srp_amount, plan, history } = details
 
 const id_prefix = `fitting-view-${fitting.id}`
 const tabs = [
-    { id: 'fitting', label: t('fitting_view.tab_fitting') },
+    { id: 'overview', label: t('fitting_view.tab_overview') },
     { id: 'skills', label: t('fitting_view.tab_skills') },
-    ...(has_buy ? [{ id: 'buy', label: t('fitting_view.tab_buy') }] : []),
-    ...(pilots ? [{ id: 'pilots', label: t('fitting_view.tab_pilots') }] : []),
     ...(history ? [{ id: 'history', label: t('fitting_view.tab_history') }] : []),
 ]
 const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${query_string({ fitting_id: fitting.id })}`
 ---
 
-<SectionTabs
-    tabs={tabs}
-    aria_label={t('fitting_view.tabs')}
-    id_prefix={id_prefix}
-    default_tab={view}
-    sync_hash={false}
-    class:list={['[ fitting-details ]', { 'fitting-details--alone': !has_check && !has_buy && !pilots }]}
-    x-on:resize.window="if (['buy', 'pilots'].includes(tab) && window.matchMedia('(min-width: 60.01rem)').matches) tab = 'fitting'"
+<div
+    class="[ fitting-details ]"
+    x-data={`{
+        eft: false,
+        see_swaps() {
+            document.getElementById('${id_prefix}-tab-skills').click()
+            this.$nextTick(() => {
+                const swaps = document.getElementById('fitting-swaps')
+                swaps?.focus({ preventScroll: true })
+                // Beside the ring already on a wide screen.
+                if (window.matchMedia('(max-width: 60rem)').matches) swaps?.scrollIntoView({ block: 'center' })
+            })
+        },
+    }`}
 >
-    <div class="[ fitting-details__main ]" data-tab={view} x-bind:data-tab="tab">
-        <SectionTabPanel id="fitting" id_prefix={id_prefix} is_default={view === 'fitting'}>
-            <FittingSlots fitting_groups={fitting_groups} refits={fitting.refits} />
-        </SectionTabPanel>
-        <SectionTabPanel id="skills" id_prefix={id_prefix} is_default={view === 'skills'}>
-            {plan ? (
-                <FittingSkillPlan plan={plan} />
-            ) : is_structure ? (
-                <EmptyState title={t('fitting_view.structure_no_plan')} prominent />
-            ) : (
-                <EmptyState title={t('fitting_view.no_plan')} hint={t('fitting_view.no_plan_hint')} />
-            )}
-        </SectionTabPanel>
-        {history &&
-            <SectionTabPanel id="history" id_prefix={id_prefix}>
-                <FittingHistory history={history} />
-            </SectionTabPanel>
-        }
+    <div class="[ fitting-details__price ]">
+        {!is_structure && <FittingPrice supply={supply} srp_amount={srp_amount} />}
     </div>
+
+    <div class="[ fitting-details__switch ]" role="group" aria-label={t('fitting_view.show_as')}>
+        <StylessButton type="button" class="is-active" aria-pressed="true" x-bind:class="{ 'is-active': !eft }" x-effect="$el.setAttribute('aria-pressed', !eft)" x-on:click="eft = false">{t('fitting_view.visual')}</StylessButton>
+        <StylessButton type="button" aria-pressed="false" x-bind:class="{ 'is-active': eft }" x-effect="$el.setAttribute('aria-pressed', eft)" x-on:click="eft = true">{t('fitting_view.eft')}</StylessButton>
+    </div>
+
     <div class="[ fitting-details__side ]">
-        <div class="[ fitting-details__first ]" data-tab={view} x-bind:data-tab="tab">
-            <slot name="lead" />
-            {has_check &&
-                <div id="fitting-check">
-                    {check ?
-                        <FittingCheck fitting_id={fitting.id} check={check} signed_in={signed_in} page_url={page_url} /> :
-                        <ErrorRefetch args={{ partial: CHECK_PARTIAL, error: check_error as Error, delay: 0, target: '#fitting-check' }} />
-                    }
-                </div>
+        <div class="[ fitting-details__visual ]" x-show="!eft">
+            <FittingRing ship_id={fitting.ship_id} ship_name={contents.ship_name} ring={contents.slots} drones={contents.drones} check={check} />
+        </div>
+        <pre class="[ fitting-details__eft ]" x-show="eft" style="display: none" tabindex="0" aria-label={t('fitting_view.eft')}>{fitting.eft_format.trim().replace(/(\r?\n){3,}/g, '\n\n')}</pre>
+        <div id="fitting-over">
+            {check ?
+                <FittingOver check={check} /> :
+                check_error && <ErrorRefetch args={{ partial: CHECK_PARTIAL, error: check_error, delay: 0, target: '#fitting-over' }} />
             }
         </div>
-        {has_buy &&
-            <div class="[ fitting-details__tab ]" id={`${id_prefix}-panel-buy`} x-bind:class="{ 'is-open': tab === 'buy' }">
-                <FittingSupply supply={supply} srp_amount={srp_amount} />
-            </div>
-        }
-        {pilots &&
-            <div class="[ fitting-details__tab ]" id={`${id_prefix}-panel-pilots`} x-bind:class="{ 'is-open': tab === 'pilots' }">
-                <FittingPilots pilots={pilots} />
-            </div>
-        }
+        <FittingExtras groups={contents.groups} refits={fitting.refits} />
     </div>
-</SectionTabs>
+
+    <div class="[ fitting-details__main ]">
+        <slot name="lead" />
+        <SectionTabs tabs={tabs} aria_label={t('fitting_view.tabs')} id_prefix={id_prefix} default_tab={view} sync_hash={false}>
+            <SectionTabPanel id="overview" id_prefix={id_prefix} is_default={view === 'overview'}>
+                <FittingOverview fitting={fitting} pilots={is_structure ? null : details.pilots} />
+            </SectionTabPanel>
+            <SectionTabPanel id="skills" id_prefix={id_prefix} is_default={view === 'skills'}>
+                {is_structure ?
+                    <EmptyState title={t('fitting_view.structure_no_plan')} prominent /> :
+                    <FittingSkillPlan fitting_id={fitting.id} plan={plan} check={check} signed_in={signed_in} page_url={page_url} />
+                }
+            </SectionTabPanel>
+            {history &&
+                <SectionTabPanel id="history" id_prefix={id_prefix}>
+                    <FittingHistory history={history} />
+                </SectionTabPanel>
+            }
+        </SectionTabs>
+    </div>
+</div>
 
 <style lang="scss" is:global>
-    .fitting-details.section-tabs {
-        gap: var(--space-s);
+    .fitting-details {
+        display: grid;
+        grid-template:
+            'price switch' auto
+            'main side' 1fr
+            / minmax(0, 1fr) var(--fitting-side, 24rem);
+        column-gap: var(--space-l);
     }
 
-    .fitting-details__side,
-    .fitting-details__first {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
+    .fitting-details__price {
+        grid-area: price;
+        align-self: center;
         min-width: 0;
     }
 
-    .fitting-details__first:not(:has(> *)) {
-        display: none;
-    }
-
-    .fitting-panel {
-        padding: var(--space-s);
-        background: color-mix(in srgb, var(--neutral-600) var(--tint-subtle), transparent);
-
-        h3 {
-            margin: 0;
-            color: var(--highlight);
-            font-size: var(--step-0);
-        }
-    }
-
-    .fitting-panel__head {
+    .fitting-details__switch {
+        grid-area: switch;
+        position: relative;
+        z-index: 1;
+        justify-self: start;
         display: flex;
-        align-items: center;
-        justify-content: space-between;
         gap: var(--space-s);
-        min-height: 2rem;
-        font-size: var(--step--1);
-    }
 
-    .fitting-panel__note {
-        color: var(--fleet-yellow);
-    }
+        button {
+            min-height: 2.25rem;
+            padding: 0;
+            border: solid transparent;
+            border-width: 2px 0;
+            background: none;
+            color: var(--neutral-400);
+            font-family: var(--content-font);
+            font-size: var(--step--1);
+            cursor: pointer;
 
-    @media (min-width: 60.01rem) {
-        .fitting-details.section-tabs:not(.fitting-details--alone) {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) var(--fitting-side, 27.5rem);
-            grid-template-rows: auto 1fr;
-            column-gap: var(--space-m);
-
-            > .section-tabs-bar,
-            > .fitting-details__main {
-                grid-column: 1;
+            &.is-active,
+            &:hover {
+                color: var(--highlight);
             }
 
-            > .fitting-details__side {
-                grid-column: 2;
-                grid-row: 1 / span 2;
+            &.is-active {
+                border-bottom-color: var(--fleet-yellow);
             }
         }
+    }
 
-        // Always beside the modules here.
-        .fitting-details.section-tabs > .section-tabs-bar .section-tab:is([data-tab='buy'], [data-tab='pilots']) {
-            display: none;
+    .fitting-details__side {
+        grid-area: side;
+        min-width: 0;
+    }
+
+    // The switch is in the ring's empty corner.
+    .fitting-details__visual {
+        margin-top: -2rem;
+    }
+
+    .fitting-details__eft {
+        margin: var(--space-xs) 0 var(--space-m);
+        padding: var(--space-s);
+        border: 1px solid var(--border-color-hover);
+        background: color-mix(in srgb, var(--background) var(--tint-bold), transparent);
+        color: var(--highlight);
+        font-family: var(--content-font);
+        font-size: var(--step--1);
+        line-height: 1.6;
+        white-space: pre-wrap;
+    }
+
+    .fitting-details__main {
+        grid-area: main;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        min-width: 0;
+        margin-top: var(--space-s);
+    }
+
+    .fitting-heading {
+        margin: 0 0 var(--space-xs);
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        font-weight: normal;
+        line-height: 1.2;
+    }
+
+    .fitting-details .fitting-link {
+        color: var(--highlight);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-decoration-color: var(--neutral-600);
+        text-underline-offset: 0.3em;
+
+        &:hover {
+            text-decoration-color: currentcolor;
         }
     }
 
     @media (max-width: 60rem) {
-        .fitting-details__side {
-            display: contents;
+        .fitting-details {
+            grid-template:
+                'price switch' auto
+                'side side' auto
+                'main main' auto
+                / minmax(0, 1fr) auto;
+            column-gap: var(--space-s);
         }
 
-        .fitting-details__first {
-            order: 1;
+        .fitting-details__switch {
+            align-self: start;
 
-            &:not([data-tab='fitting']) {
-                display: none;
-            }
-        }
-
-        .fitting-details__main {
-            order: 2;
-
-            // Empty then, but still a flex item with a gap on each side.
-            &:is([data-tab='buy'], [data-tab='pilots']) {
-                display: none;
+            button {
+                min-height: 2.75rem;
             }
         }
 
-        .fitting-details__tab {
-            order: 3;
+        .fitting-details__visual {
+            margin-top: var(--space-2xs);
+        }
 
-            &:not(.is-open) {
-                display: none;
-            }
-
-            .fitting-panel {
-                padding: 0;
-                background: none;
-            }
-
-            // The tab says it already.
-            h3 {
-                display: none;
-            }
+        // A tablet has room for a ring that would push everything else off the screen.
+        .fitting-ring {
+            --ring-width: 30rem;
         }
     }
 </style>

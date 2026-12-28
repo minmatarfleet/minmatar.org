@@ -59,13 +59,15 @@ const shown_fits = (html: string) =>
         .map(([, name]) => name)
 
 describe('a structure fit on the site', () => {
-    it('renders with its service rack and its own picture instead of a 3D model', async () => {
-        const html = await render(RenderPage, '/ships/fittings/render/1/', { fitting_id: '1' })
+    it('the old 3D address opens the page of the fit', async () => {
+        const container = await AstroContainer.create()
+        const response = await container.renderToResponse(RenderPage, {
+            params: { fitting_id: '1-home-staging' },
+            request: new Request('http://localhost/ships/fittings/render/1-home-staging/?view=skills'),
+        })
 
-        expect(html).toContain('data-slot="service"')
-        expect(html).toContain(`types/${FORTIZAR}/render`)
-        expect(html).not.toContain('bearcube')
-        expect(html).not.toContain('<model-viewer')
+        expect(response.status).toBe(301)
+        expect(response.headers.get('location')).toBe('/ships/fittings/normal/1-home-staging/?view=skills')
     })
 
     it('is listed under Structures, where the old filter link still leads', async () => {
@@ -103,18 +105,17 @@ describe('structure fits elsewhere on the site', () => {
         expect(html).toContain('No structure fits yet.')
     })
 
-    it('shows the service group and keeps the empty slot in the copied EFT', async () => {
+    it('has its service rack on the ring and keeps the empty slot in the copied EFT', async () => {
         const html = await render(FittingView, '/partials/fitting_view_component/?fitting_id=1')
 
-        expect(html).toContain('Service Slots')
-        expect(html).toContain('Standup Cloning Center I')
+        expect(html).toContain('Standup Cloning Center I, Service slot')
         expect(html).toContain('[Empty Service slot]')
     })
 
     it('gives a ship no service rack', async () => {
-        const html = await render(RenderPage, '/ships/fittings/render/2/', { fitting_id: '2' })
+        const html = await render(FittingView, '/partials/fitting_view_component/?fitting_id=2')
 
-        expect(html).not.toContain('data-slot="service"')
+        expect(html).not.toContain('Service slot')
     })
 
     it('lists structures after ships in the finder', async () => {
@@ -150,10 +151,9 @@ describe('the fitting page of a structure', () => {
             request: new Request(`http://localhost${path}`),
         })
 
-        expect(html).toContain(`types/${FORTIZAR}/render?size=256`)
+        expect(html).toContain(`/images/ships/cutouts/${FORTIZAR}.webp`)
         expect(html).toContain('alt="Fortizar"')
         expect(html).toContain('Standup Market Hub I')
-        expect(html).not.toContain('<model-viewer')
     })
 
     it('has no check of skills, signed in or not', async () => {
@@ -166,7 +166,7 @@ describe('the fitting page of a structure', () => {
                 request: new Request('http://localhost/ships/fittings/normal/1-home-staging/'),
             })
 
-            for (const part of ['fitting-check', 'Buy it', 'Who flies it']) expect(html).not.toContain(part)
+            for (const part of ['See swaps', 'fitting-ring__numbers"', 'fitting-price', 'Who flies it']) expect(html).not.toContain(part)
         } finally {
             Object.assign(request_user, { auth_token: null, user: null })
         }

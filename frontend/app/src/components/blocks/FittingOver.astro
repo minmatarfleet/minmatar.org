@@ -1,0 +1,56 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/** The red line under a fit's ring when it is over for the pilot, with the way to the swaps that make it fit. */
+import type { FittingCheck } from '@dtypes/api.minmatar.org'
+import { fitting_over } from '@helpers/fitting_details'
+
+interface Props {
+    check:  FittingCheck;
+}
+
+const { check } = Astro.props
+
+const { cpu, power } = fitting_over(check)
+const amounts = [
+    cpu > 0 && `${cpu.toLocaleString('en')} ${t('fitting_view.cpu')}`,
+    power > 0 && `${power.toLocaleString('en')} ${t('fitting_view.pg')}`,
+].filter(Boolean).join(t('fitting_view.and'))
+
+const pilot = check.characters.find((character) => character.character_id === check.character_id)
+// Turret, launcher or calibration limits have no number on the ring.
+const what = amounts ? t('fitting_view.over').replace('{amount}', amounts) : t('fitting_view.does_not_fit')
+const who = pilot ? t('fitting_view.for_pilot').replace('{name}', pilot.name) : t('fitting_view.with_every_skill').replace(/^./, (first) => first.toLowerCase())
+// Only skills are missing: the skill plan says so.
+const shown = check.checked && !check.fits && (amounts !== '' || check.can_use)
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+{shown &&
+    <p class="[ fitting-over ]">
+        <strong>{`${what} ${who}`}</strong>
+        {check.swaps.length > 0 &&
+            <StylessButton type="button" class="[ fitting-link ]" x-on:click="see_swaps()">{t('fitting_view.see_swaps')}</StylessButton>
+        }
+    </p>
+}
+
+<style lang="scss">
+    .fitting-over {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        min-height: 2.75rem;
+        margin: 0;
+        border-top: 1px solid var(--border-color);
+        font-size: var(--step--1);
+
+        strong {
+            color: var(--fleet-red-text);
+            font-weight: 700;
+        }
+    }
+</style>

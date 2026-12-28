@@ -29,6 +29,7 @@ export const IMAGERY_COLLECTIONS: ImageryCollection[] = [
     { id: 'role-icons', title: 'Character roles', description: 'The in-game icon of each role on the Character roles page.', root: 'public', dir: 'images/roles', recursive: true, layout: 'grid' },
     { id: 'achievements', title: 'Achievement stamps', description: 'Stamps and card pictures on a pilot\'s Achievements (data/achievements/stamps.ts picks them).', root: 'public', dir: 'images/achievements', recursive: true, layout: 'grid' },
     { id: 'structure-guide', title: 'Structure dialog clips', description: 'Clips from the EVE client shown in the Add and Report a structure dialogs (StructureHowTo).', root: 'public', dir: 'images/structure-guide', recursive: true, layout: 'grid' },
+    { id: 'ship-cutouts', title: 'Ship cut-outs', description: 'Every hull and structure without a background, in the middle of a fit\'s ring. scripts/cutout_ships.py makes them (docs/fittings.md).', root: 'public', dir: 'images/ships/cutouts', recursive: true, layout: 'grid' },
     { id: 'guides', title: 'Guides', description: 'Screenshots, maps and diagrams in the guides.', root: 'public', dir: 'images/guides', recursive: true, layout: 'wide' },
     { id: 'newsletter', title: 'Newsletter', description: 'Images in the monthly Fleet Dispatch issues.', root: 'public', dir: 'images/newsletter', recursive: true, layout: 'wide' },
     { id: 'campaigns', title: 'Campaigns', description: 'Campaign write-up and Reddit post images.', root: 'public', dir: 'images/campaigns', recursive: true, layout: 'wide' },

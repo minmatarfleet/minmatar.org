@@ -291,15 +291,6 @@ const cover = pilot_cover(achievements)
     })()
 </script>
 
-<script is:inline>
-    const show_rendering_options = localStorage.getItem('_x_show_rendering_options')
-
-    if (show_rendering_options === 'undefined') {
-        localStorage.setItem('_x_show_rendering_options', 'true')
-        location.reload()
-    }
-</script>
-
 <style lang="scss">
     .account-page {
         max-inline-size: var(--max-col-width);

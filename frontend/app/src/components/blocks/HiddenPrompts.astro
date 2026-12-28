@@ -11,22 +11,20 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import RifterIcon from '@components/icons/RifterIcon.astro'
 
 // Prompts a pilot dismissed with "don't show again". The flags live in
-// localStorage: show_color_blind_prompt on the page body, the other two
-// persisted here under the same keys the prompts themselves use.
+// localStorage: show_color_blind_prompt on the page body, the other
+// persisted here under the same key the prompt itself uses.
 ---
 
 <SettingsGroup
     title={t('account.hidden_prompts')}
     x-data={`{
         show: false,
-        show_rendering_options: $persist(true),
         hide_external_link_disclaimer: $persist(false),
         get hidden_count() {
-            return [!this.show_color_blind_prompt, !this.show_rendering_options, this.hide_external_link_disclaimer].filter(Boolean).length
+            return [!this.show_color_blind_prompt, this.hide_external_link_disclaimer].filter(Boolean).length
         },
         reset_all() {
             this.show_color_blind_prompt = true
-            this.show_rendering_options = true
             this.hide_external_link_disclaimer = false
         },
     }`}
@@ -51,13 +49,6 @@ import RifterIcon from '@components/icons/RifterIcon.astro'
             x-show="!show_color_blind_prompt"
         >
             <Button size="sm" color="transparent" type="button" x-on:click="show_color_blind_prompt = true">{t('reset')}</Button>
-        </SettingRow>
-        <SettingRow
-            title={t('disable_ships_renders_prompt')}
-            description={t('disable_ships_renders_prompt_description')}
-            x-show="!show_rendering_options"
-        >
-            <Button size="sm" color="transparent" type="button" x-on:click="show_rendering_options = true">{t('reset')}</Button>
         </SettingRow>
         <SettingRow
             title={t('disable_external_link_prompt')}

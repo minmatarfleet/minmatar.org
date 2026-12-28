@@ -130,7 +130,7 @@ def _group(skill, fly, req: Requirements, core_skillset) -> str:
     return GROUP_PREREQUISITE
 
 
-def _tier(steps, names, groups) -> dict:
+def _tier(steps, names, groups, levels) -> dict:
     """Each skill once, at the last level the steps take it to, in plan order."""
     final: dict[int, int] = {}
     for step in steps:
@@ -143,6 +143,7 @@ def _tier(steps, names, groups) -> dict:
             {
                 "skill_id": skill,
                 "name": names.get(skill, f"Skill {skill}"),
+                "have": levels.get(skill, 0),
                 "level": level,
                 "group": groups(skill),
             }
@@ -200,8 +201,8 @@ def _tiers(
         if (step.skill, step.level) not in done
     ]
     return {
-        "minimum": _tier(minimum_steps, names, groups),
-        "optimal": _tier(optimal_steps, names, groups),
+        "minimum": _tier(minimum_steps, names, groups, levels),
+        "optimal": _tier(optimal_steps, names, groups, levels),
     }
 
 

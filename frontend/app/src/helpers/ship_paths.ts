@@ -25,10 +25,6 @@ export function fitting_path(fitting_id: number, name?: string | null): string {
     return `/ships/fittings/normal/${id_slug(fitting_id, name)}/`
 }
 
-export function fitting_render_path(fitting_id: number, name?: string | null): string {
-    return `/ships/fittings/render/${id_slug(fitting_id, name)}/`
-}
-
 export function doctrine_path(doctrine_id: number, name?: string | null): string {
     return `/ships/doctrines/${id_slug(doctrine_id, name)}/`
 }

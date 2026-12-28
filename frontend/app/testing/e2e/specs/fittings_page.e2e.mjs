@@ -109,7 +109,7 @@ for (const width of ['desktop', 'phone']) {
         }
         await card.click({ position: { x: 20, y: box.height / 2 } })
         const viewer = page.locator('dialog.fitting-view')
-        await viewer.getByRole('tab', { name: 'Fitting' }).waitFor()
+        await viewer.getByRole('tab', { name: 'Overview' }).waitFor()
         // Its page is an icon, sized for a thumb, beside the X.
         const full_page = viewer.getByRole('link', { name: 'Open full page' })
         assert.equal((await full_page.innerText()).trim(), '')

@@ -703,23 +703,6 @@ export const products_list: Product[] = [
 ]
 
 // ---------------------------------------------------------------------------
-// Cargo: CargoHold
-// ---------------------------------------------------------------------------
-export const cargo_fleet_fit: CargoItem[] = [
-    { id: 2889, name: '200mm AutoCannon II', amount: 6 },
-    { id: 519, name: 'Gyrostabilizer II', amount: 4 },
-    { id: 2048, name: 'Damage Control II', amount: 2 },
-    { id: 440, name: '5MN Microwarpdrive II', amount: 2 },
-    { id: 448, name: 'Warp Scrambler II', amount: 3 },
-    { id: 28668, name: 'Nanite Repair Paste', amount: 150 },
-]
-export const cargo_single: CargoItem[] = [{ id: 28668, name: 'Nanite Repair Paste', amount: 300 }]
-export const cargo_no_amounts: CargoItem[] = [
-    { id: 28668, name: 'Nanite Repair Paste' },
-    { id: 587, name: 'Rifter' },
-]
-
-// ---------------------------------------------------------------------------
 // Order fittings: OrderFitting ("Fitting included" on an order line, #3557)
 
 const fleet_rifter_eft = [

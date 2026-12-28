@@ -24,7 +24,7 @@ export function fitting_view_attributes({ fitting_id, fitting_name, doctrine_id,
     const plain = '!$event.ctrlKey && !$event.metaKey && !$event.shiftKey && !$event.altKey'
     return {
         href,
-        'hx-get': `${translatePath('/partials/fitting_view_component/')}?${query_string({ fitting_id, view: 'fitting', ...(doctrine_id ? { doctrine_id } : {}) })}`,
+        'hx-get': `${translatePath('/partials/fitting_view_component/')}?${query_string({ fitting_id, view: 'overview', ...(doctrine_id ? { doctrine_id } : {}) })}`,
         'hx-target': '#fitting-view-body',
         'hx-swap': 'innerHTML',
         'hx-trigger': 'fitting-view-load',

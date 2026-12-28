@@ -30024,6 +30024,30 @@
         "title": "FitCheckCharacter",
         "type": "object"
       },
+      "FitCheckModule": {
+        "description": "What one copy of a fitted module takes on this pilot's ship.",
+        "properties": {
+          "cpu": {
+            "title": "Cpu",
+            "type": "number"
+          },
+          "power": {
+            "title": "Power",
+            "type": "number"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "cpu",
+          "power"
+        ],
+        "title": "FitCheckModule",
+        "type": "object"
+      },
       "FitCheckResponse": {
         "description": "Whether a proposed fit goes together at all skills V.",
         "properties": {
@@ -60652,6 +60676,14 @@
             "title": "Missing Skills",
             "type": "array"
           },
+          "modules": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FitCheckModule"
+            },
+            "title": "Modules",
+            "type": "array"
+          },
           "power_output": {
             "default": 0,
             "title": "Power Output",
@@ -77828,6 +77860,11 @@
             ],
             "title": "Group",
             "type": "string"
+          },
+          "have": {
+            "default": 0,
+            "title": "Have",
+            "type": "integer"
           },
           "level": {
             "title": "Level",

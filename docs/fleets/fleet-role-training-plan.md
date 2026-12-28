@@ -51,12 +51,12 @@ hull in each role; the same hull can have a different fit in another role. A hul
 doctrine fit (primary first), and a hull with neither shows no buttons (`role_fits` in
 `frontend/app/src/helpers/fleet_role_ships.ts`).
 
-**View skill plan** reads `GET /api/fittings/{id}/skill-plan` (`backend/capabilities/skill_plan.py`), two tabs, in
+**View skill plan** reads `GET /api/fittings/{id}/skill-plan` (`backend/capabilities/skill_plan.py`), two goals, in
 skill points from no skills, and signed in what the pilot has left to train:
 
-- **Minimum**: the skills to sit in the hull ("Fly it") and fit every module ("Fit it"), the support skills the
+- **Ready to fly** (`minimum`): the skills to sit in the hull ("Fly it") and fit every module ("Fit it"), the support skills the
   capability engine counts as core, and the alliance core skillset (the `EveSkillset` named "Magic 14").
-- **Optimal**: the further levels the engine rates worth training, after Minimum.
+- **Fully trained** (`optimal` on top of it): the further levels the engine rates worth training.
 
 A doctrine fit reads its stored requirement set (with the doctrine team's overrides). A fit no doctrine flies is
 computed from the SDE snapshot on request and cached for six hours; it never gets a stored set, so readiness and the

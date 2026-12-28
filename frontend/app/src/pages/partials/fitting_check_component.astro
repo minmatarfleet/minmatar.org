@@ -1,12 +1,12 @@
 ---
 /**
- * The "It fits" panel of an opened fit again, for another of the pilot's
- * characters (`character_id`) or after it failed to load. The Copy buttons
- * outside it follow out of band (which one is red depends on the answer), and
- * so does the skill plan, less what that character has trained.
+ * An opened fit for another of the pilot's characters (`character_id`), or its
+ * check again after it failed to load: the line under the ring, and out of
+ * band the ring, the skill plan and the Copy buttons.
  */
 import type { Fitting, FittingCheck as Check, FittingSkillPlan as Plan } from '@dtypes/api.minmatar.org'
 import { get_fitting_by_id, get_fitting_check, get_fitting_skill_plan } from '@helpers/api.minmatar.org/ships'
+import { fitting_contents, type FittingContents } from '@helpers/fitting_contents'
 import { HTTP_404_Not_Found } from '@helpers/http_responses'
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
@@ -14,7 +14,7 @@ import { get_site_origin } from '@helpers/seo'
 import { fitting_path } from '@helpers/ship_paths'
 import { query_string } from '@helpers/string'
 
-const { translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 const { auth_token } = get_request_user(Astro)
 
 const params = Astro.url.searchParams
@@ -28,6 +28,7 @@ const delay = parseInt(params.get('delay') ?? '0') || 0
 let fitting:Fitting | null = null
 let check:Check | null = null
 let plan:Plan | null = null
+let contents:FittingContents | null = null
 let fetch_error:Error | null = null
 try {
     [fitting, check, plan] = await Promise.all([
@@ -36,25 +37,26 @@ try {
         // The check answers without it.
         get_fitting_skill_plan(fitting_id, auth_token, character_id, AbortSignal.timeout(4000)).catch(() => null),
     ])
+    contents = await fitting_contents(fitting, t)
 } catch (error) {
     fetch_error = error as Error
 }
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import FittingCheck from '@components/blocks/FittingCheck.astro'
 import FittingCopy from '@components/blocks/FittingCopy.astro'
+import FittingOver from '@components/blocks/FittingOver.astro'
+import FittingRing from '@components/blocks/FittingRing.astro'
 import FittingSkillPlan from '@components/blocks/FittingSkillPlan.astro'
 ---
 
-{fetch_error || !fitting || !check ? (
-    <ErrorRefetch args={{ partial: PARTIAL, error: fetch_error as Error, delay, target: '#fitting-check' }} />
+{fetch_error || !fitting || !check || !contents ? (
+    <ErrorRefetch args={{ partial: PARTIAL, error: fetch_error as Error, delay, target: '#fitting-over' }} />
 ) : (
     <>
-        {check.checked &&
-            <FittingCheck fitting_id={fitting_id} check={check} signed_in={Boolean(auth_token)} page_url={`${get_site_origin(Astro.url.origin)}${translatePath(fitting_path(fitting.id, fitting.name))}`} />
-        }
+        <FittingOver check={check} />
+        <FittingRing ship_id={fitting.ship_id} ship_name={contents.ship_name} ring={contents.slots} drones={contents.drones} check={check} oob />
         <FittingCopy place="header" eft={fitting.eft_format} check={check} oob />
         <FittingCopy place="bar" eft={fitting.eft_format} check={check} oob />
-        {plan && <FittingSkillPlan plan={plan} oob />}
+        {check.checked && <FittingSkillPlan fitting_id={fitting_id} plan={plan} check={check} signed_in={Boolean(auth_token)} page_url={`${get_site_origin(Astro.url.origin)}${translatePath(fitting_path(fitting.id, fitting.name))}`} oob />}
     </>
 )}

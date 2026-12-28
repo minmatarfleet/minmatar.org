@@ -22,7 +22,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The meta group of an item (Tech I, Tech II, Faction, Deadspace, Officer...) as a small tag in the meta colour tokens (`--tech-i`, `--tech-ii`, `--faction`...), the same colours FittingSlot uses for module borders. TypeRow puts it after the name.',
+                    'The meta group of an item (Tech I, Tech II, Faction, Deadspace, Officer...) as a small tag in the meta colour tokens (`--tech-i`, `--tech-ii`, `--faction`...), the colours the game uses. TypeRow puts it after the name.',
                     'It renders nothing when `meta_group_name` is empty: the SDE has no meta group for most non-modules, and calling that "Tech I" would be wrong for a blueprint or ore. Meta groups without a colour token (Premium, Structure Tech I) get a neutral outline tag. Tech I is light, so its text is `--background`.',
                 ].join('\n\n'),
             },

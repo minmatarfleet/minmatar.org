@@ -56,6 +56,8 @@ class PilotFit:
     cpu_output: float
     power_used: float
     power_output: float
+    # What one copy of each module takes on this pilot's ship.
+    module_loads: dict[int, tuple[float, float]] = field(default_factory=dict)
     # In what order to train them: what the modules ask for, then what gives
     # the CPU and power grid.
     missing: list[MissingSkill] = field(default_factory=list)
@@ -194,6 +196,7 @@ def check_pilot(
         cpu_output=result.cpu_output,
         power_used=result.power_used,
         power_output=result.power_output,
+        module_loads=result.module_loads,
     )
     if answer.fits:
         return answer

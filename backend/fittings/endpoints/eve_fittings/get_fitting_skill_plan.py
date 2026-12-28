@@ -16,6 +16,8 @@ METHOD = "get"
 class SkillPlanSkill(BaseModel):
     skill_id: int
     name: str
+    # The level the pilot is at; 0 for the plan from no skills.
+    have: int = 0
     level: int
     group: Literal["fly", "fit", "core_skillset", "support", "prerequisite"]
 

@@ -1,49 +1,289 @@
 ---
-import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+import { i18n, t_key } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
 
 /**
- * A fit's skill plan, Minimum and Optimal. Signed in it is what the pilot has
- * left to train, with the time that takes; the switch brings back the skills
- * they have. Signed out it is the whole plan in skill points. Picking another
- * character in FittingCheck sends it again out of band (`oob`).
+ * The Skill plan tab of an opened fit: whose skills, what is left to train to
+ * fly it or to fly it fully trained, and the modules to swap until then.
+ * Signed out it is every skill at V, the whole plan, in skill points. Picking
+ * another character sends it again out of band (`oob`), with the ring.
  */
-import type { FittingSkillPlan } from '@dtypes/api.minmatar.org'
-import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
-import SectionTabs from '@components/blocks/SectionTabs.astro'
-import SkillPlanTier from '@components/blocks/SkillPlanTier.astro'
-import Switch from '@components/blocks/Switch.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
+import type { FittingCheck, FittingSkillPlan, SkillPlanSkill } from '@dtypes/api.minmatar.org'
+import { get_item_icon, get_player_icon } from '@helpers/eve_image'
+import { training_time, whole_plan } from '@helpers/fitting_details'
+import { login_url } from '@helpers/http_responses'
+import { number_thousand_separator } from '@helpers/numbers'
+import { SKILL_LEVEL_ROMAN } from '@helpers/skill_plan'
+import { query_string } from '@helpers/string'
+
+import ActionMenu from '@components/blocks/ActionMenu.astro'
+import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Select from '@components/blocks/Select.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
 
 interface Props {
-    plan:   FittingSkillPlan;
-    oob?:   boolean;
+    fitting_id: number;
+    plan:       FittingSkillPlan | null;
+    check:      FittingCheck | null;
+    signed_in:  boolean;
+    /** Where to come back to after signing in. */
+    page_url:   string;
+    oob?:       boolean;
 }
 
-const { plan, oob = false } = Astro.props
-const { pilot, core_skillset } = plan
+const { fitting_id, plan, check, signed_in, page_url, oob = false } = Astro.props
 
-const id_prefix = `fitting-plan-${plan.fitting_id}`
-const TIERS = ['minimum', 'optimal'] as const
-const tabs = TIERS.map((id) => ({ id, label: t(`fitting_view.${id}`) }))
-// Optimal can be empty for everybody, not only for a pilot who has it all.
-const empty_title = (kind:typeof TIERS[number]) => t(plan[kind].skills.length === 0 ? 'fitting_view.optimal_done' : 'fitting_view.nothing_left')
+const characters = check?.characters ?? []
+const checked = characters.find(({ character_id }) => character_id === check?.character_id)
+const pilot = checked ?? (plan?.pilot ? { character_id: plan.pilot.character_id, name: plan.pilot.name } : null)
+const others = characters.filter((character) => character !== checked)
+const check_url = (character_id:number) => `${translatePath('/partials/fitting_check_component/')}?${query_string({ fitting_id, character_id })}`
+
+const left = plan && (plan.pilot ?? plan)
+const goals = left ? [
+    { id: 'ready', label: t('fitting_view.ready_to_fly'), tier: left.minimum },
+    { id: 'trained', label: t('fitting_view.fully_trained'), tier: whole_plan(left) },
+] : []
+
+const GROUP_ORDER:SkillPlanSkill['group'][] = ['fly', 'fit', 'core_skillset', 'support', 'prerequisite']
+// A pilot has few left, in the order to train them; the whole plan is long enough to need its reasons.
+const groups_of = (skills:SkillPlanSkill[]) => plan?.pilot ? [{ title: '', skills }] : GROUP_ORDER
+    .map((group) => ({
+        title: group === 'core_skillset' && plan?.core_skillset ? plan.core_skillset : t(t_key('fitting_view.group.', group)),
+        skills: skills.filter((skill) => skill.group === group),
+    }))
+    .filter(({ skills }) => skills.length > 0)
+const roman = (level:number) => SKILL_LEVEL_ROMAN[level] ?? String(level)
+const levels = ({ have, level }:SkillPlanSkill) => have > 0 ? `${roman(have)} → ${roman(level)}` : roman(level)
+
+const swaps = check?.checked && !check.fits ? check.swaps : []
+const swap_count = swaps.reduce((sum, { count }) => sum + count, 0)
+
+const COPIED_MS = 2000
+const Textarea = 'textarea'
 ---
 
-<Flexblock id="fitting-skill-plan" x-data={`{ hide_trained: ${Boolean(pilot)} }`} hx-swap-oob={oob ? 'true' : undefined}>
-    {pilot && <Switch x-model="hide_trained" checked label={t('fitting_view.hide_trained').replace('{name}', pilot.name)} />}
-    <SectionTabs tabs={tabs} aria_label={t('fitting_view.plans')} id_prefix={id_prefix} sync_hash={false} variant="compact">
-        {TIERS.map((kind, index) => (
-            <SectionTabPanel id={kind} id_prefix={id_prefix} is_default={index === 0}>
-                {pilot &&
-                    <div x-show="hide_trained">
-                        <SkillPlanTier tier={pilot[kind]} kind={kind} id={`${id_prefix}-${kind}-left`} core_skillset={core_skillset} empty_title={empty_title(kind)} for_pilot />
-                    </div>
-                }
-                <div x-show="!hide_trained" style={pilot ? 'display: none' : undefined}>
-                    <SkillPlanTier tier={plan[kind]} kind={kind} id={`${id_prefix}-${kind}`} core_skillset={core_skillset} />
+<div id="fitting-skill-plan" class="[ fitting-plan ]" x-data="{ goal: 'ready', copied: false }" hx-swap-oob={oob ? 'true' : undefined}>
+    <div class="[ fitting-plan__whose ]">
+        {pilot ? (
+            <>
+            <img src={get_player_icon(pilot.character_id, 64)} alt="" width="28" height="28" />
+            {others.length > 0 ? (
+                <ActionMenu label={pilot.name} trigger_label={t('fitting_view.pick_character').replace('{name}', pilot.name)}>
+                    {others.map((character) =>
+                        <ActionMenuItem
+                            hx-get={check_url(character.character_id)}
+                            hx-target="#fitting-over"
+                            hx-swap="innerHTML"
+                            hx-indicator="#fitting-skill-plan"
+                            x-on:click="close()"
+                        >{character.name}</ActionMenuItem>
+                    )}
+                </ActionMenu>
+            ) : <span>{pilot.name}</span>}
+            </>
+        ) : (
+            <>
+            <span>{t('fitting_view.with_every_skill')}</span>
+            {!signed_in && <a class="[ fitting-link ]" href={login_url(Astro, page_url)}>{t('fitting_view.sign_in')}</a>}
+            </>
+        )}
+    </div>
+
+    {goals.length > 0 ? (
+        <section>
+            <header class="[ fitting-plan__head ]">
+                <h2 class="[ fitting-heading ]">{t('fitting_view.skills_to_train')}</h2>
+                <div class="[ fitting-plan__goal ]">
+                    <Select x-model="goal" size="sm" aria-label={t('fitting_view.goal')}>
+                        {goals.map(({ id, label }) => <option value={id}>{label}</option>)}
+                    </Select>
                 </div>
-            </SectionTabPanel>
-        ))}
-    </SectionTabs>
-</Flexblock>
+                {goals.map(({ id, tier }) => tier.skills.length > 0 &&
+                    <span class="[ fitting-plan__copy ]" x-show={`goal === '${id}'`} style={id === 'ready' ? undefined : 'display: none'}>
+                        <StylessButton
+                            type="button"
+                            class="[ fitting-link ]"
+                            x-on:click={`copyFitToClipboard('fitting-plan-${id}', null, 'fitting-view-skill-plan'); copied = true; setTimeout(() => copied = false, ${COPIED_MS})`}
+                        >
+                            <span x-show="!copied">{t('fitting_view.copy_plan')}</span>
+                            <span x-show="copied" style="display: none" role="status">{t('copied')}</span>
+                        </StylessButton>
+                        <Textarea id={`fitting-plan-${id}`} class="hidden" aria-hidden="true" tabindex="-1" readonly set:text={tier.eve_text} />
+                    </span>
+                )}
+            </header>
+            {goals.map(({ id, tier }) =>
+                <div data-goal={id} x-show={`goal === '${id}'`} style={id === 'ready' ? undefined : 'display: none'}>
+                    {tier.skills.length === 0 ? <p>{t('fitting_view.nothing_left')}</p> : (
+                        <>
+                        {groups_of(tier.skills).map(({ title, skills }) =>
+                            <>
+                            {title && <h3>{title}</h3>}
+                            <ul role="list">
+                                {skills.map((skill) => <li><span>{skill.name}</span><span>{levels(skill)}</span></li>)}
+                            </ul>
+                            </>
+                        )}
+                        <p class="[ fitting-plan__total ]">
+                            <b>{t('fitting_view.total')}</b>
+                            <b>{plan?.pilot ? training_time(tier.days, t) : t('fitting_view.total_sp').replace('{sp}', number_thousand_separator(tier.sp, lang))}</b>
+                        </p>
+                        </>
+                    )}
+                </div>
+            )}
+        </section>
+    ) : <EmptyState title={t('fitting_view.no_plan')} hint={t('fitting_view.no_plan_hint')} />}
+
+    {check?.checked && !check.fits && !check.trainable && <p>{t('fitting_view.not_trainable')}</p>}
+
+    {swaps.length > 0 &&
+        <section id="fitting-swaps" tabindex="-1">
+            <h2 class="[ fitting-heading ]">{swap_count === 1 ? t('fitting_view.swap_one') : t('fitting_view.swap_many').replace('{count}', String(swap_count))}</h2>
+            <ul class="[ fitting-plan__swaps ]" role="list">
+                {swaps.map((swap) =>
+                    <li>
+                        <img src={get_item_icon(swap.substitute_id, 64)} alt="" width="40" height="40" loading="lazy" />
+                        <span><b>{swap.count > 1 && `${swap.count} × `}{swap.substitute_name}</b><small>{t('fitting_view.swap_for').replace('{module}', swap.name)}</small></span>
+                    </li>
+                )}
+            </ul>
+        </section>
+    }
+</div>
+
+<style lang="scss" is:global>
+    .fitting-plan {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+        color: var(--highlight);
+        font-size: var(--step--1);
+
+        &.htmx-request {
+            opacity: 0.5;
+        }
+
+        p {
+            margin: 0;
+        }
+
+        // Why a group of skills is there: a small label over its rows.
+        h3 {
+            margin: var(--space-xs) 0 0;
+            color: var(--neutral-400);
+            font-family: inherit;
+            font-size: var(--step--1);
+            font-weight: 400;
+            text-transform: none;
+        }
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .hidden {
+            display: none;
+        }
+    }
+
+    .fitting-plan__whose {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-height: 2rem;
+
+        > img {
+            flex: none;
+            border-radius: 50%;
+        }
+
+        > .fitting-link {
+            margin-inline-start: auto;
+        }
+    }
+
+    .fitting-plan__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-3xs) var(--space-s);
+        min-height: 2.75rem;
+
+        .fitting-heading {
+            margin: 0;
+        }
+    }
+
+    .fitting-plan__copy {
+        margin-inline-start: auto;
+    }
+
+    // Part of the heading, so without the field's box.
+    .fitting-plan .fitting-plan__goal {
+        select {
+            min-height: 2.75rem;
+            padding: 0 1.4em 0 0;
+            border: 0;
+            background: transparent;
+            color: var(--highlight);
+        }
+
+        svg {
+            right: 0;
+        }
+    }
+
+    .fitting-plan li,
+    .fitting-plan__total {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        padding-block: var(--space-2xs);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .fitting-plan li > :last-child {
+        flex: none;
+    }
+
+    .fitting-plan__total {
+        border-block: 1px solid var(--border-color-hover);
+        border-bottom: 0;
+
+        b {
+            font-weight: 700;
+        }
+    }
+
+    .fitting-plan .fitting-plan__swaps li {
+        justify-content: flex-start;
+        border: 0;
+
+        > :last-child {
+            flex: 1;
+            min-width: 0;
+        }
+
+        img {
+            flex: none;
+            outline: 2px solid var(--fleet-yellow);
+            outline-offset: -1px;
+        }
+
+        b {
+            display: block;
+            font-weight: 700;
+        }
+
+        small {
+            color: var(--neutral-400);
+            font-size: var(--step--1);
+        }
+    }
+</style>
