@@ -44676,7 +44676,7 @@ export interface components {
             /** Character Id */
             character_id?: number | null;
             /** Character Name */
-            character_name: string;
+            character_name?: string | null;
             /** Discord Id */
             discord_id?: string | null;
             /** Member Since */

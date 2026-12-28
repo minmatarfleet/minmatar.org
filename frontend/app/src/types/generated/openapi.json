@@ -68453,8 +68453,15 @@
             "title": "Character Id"
           },
           "character_name": {
-            "title": "Character Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Name"
           },
           "discord_id": {
             "anyOf": [
@@ -68527,7 +68534,6 @@
         },
         "required": [
           "application_id",
-          "character_name",
           "status"
         ],
         "title": "RecruitResponse",

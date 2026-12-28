@@ -19,6 +19,9 @@ has the time they joined ([`joined.py`](../../backend/applications/joined.py)). 
 
 Not listed: pilots who joined in game without an application, and pilots whose account was deleted.
 
+**Pilot** is their main. Without one, or before its name is saved, `character_name` is null and the page says "Unknown character", as
+Active and Records do.
+
 **Recruited by** is the main of whoever pressed Accept (`processed_by`). It is "Not recorded" when the pilot joined in game before
 anyone did, when that account was deleted, or when it has no main or the main has no saved name yet.
 

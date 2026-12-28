@@ -349,9 +349,10 @@ class RecruitsRowsTest(RecruitsTestCase):
         self.assertIsNone(self.only()["recruited_by"])
 
     def test_a_pilot_without_a_main(self):
-        self.application(User.objects.create(username="nomain"))
+        self.application(User.objects.create(username="discord_handle"))
         row = self.only()
-        self.assertEqual("nomain", row["character_name"])
+        self.assertIsNone(row["character_name"])
+        self.assertNotIn("discord_handle", self.get().content.decode())
         self.assertIsNone(row["character_id"])
         self.assertEqual("not_in_game", row["status"])
 

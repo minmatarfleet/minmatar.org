@@ -89,9 +89,8 @@ def recruit_rows(applications) -> list[dict]:
             updated_at__gte=timezone.now() - timedelta(days=RECRUIT_DAYS)
         )
         .order_by("-updated_at", "-id")
-        .select_related("user")
         .only(
-            "user__username",
+            "user_id",
             "corporation_id",
             "processed_by_id",
             "created_at",
@@ -129,9 +128,8 @@ def _row(application, mains, discord_ids, pilots: Pilots) -> dict:
     return {
         "application_id": application.id,
         "character_id": main_id,
-        "character_name": (main.character_name if main else "")
-        or application.user.username,
-        # Never their username, which is usually a Discord handle.
+        # Never a username, which is usually a Discord handle.
+        "character_name": (main.character_name if main else "") or None,
         "recruited_by": (recruiter.character_name if recruiter else "")
         or None,
         "discord_id": str(discord_id) if discord_id else None,

@@ -22,9 +22,9 @@ METHOD = "get"
 
 class RecruitResponse(Schema):
     application_id: int
-    # Their main; None without one, and character_name is the username.
+    # Their main; None without one.
     character_id: Optional[int] = None
-    character_name: str
+    character_name: Optional[str] = None
     # The main of whoever pressed Accept. "corporation" view: None when it
     # isn't recorded. "recruiter" view: always None.
     recruited_by: Optional[str] = None
