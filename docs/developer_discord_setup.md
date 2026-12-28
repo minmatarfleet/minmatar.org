@@ -269,11 +269,10 @@ discord = DiscordClient()
 discord.get_roles()  # Should return server roles
 ```
 
-## Step 10: send a test message (and get Schedule channel set up)
+## Step 10: send a test message, and set up the schedule channel
 
-Right Click the Schedule Channel, Copy Channel ID for this script
+Right click the schedule channel and copy its channel ID for this script:
 ```bash
-# Send a Message
 cd backend
 source .env
 python manage.py shell_plus
@@ -281,7 +280,7 @@ from discord.client import DiscordClient
 discord = DiscordClient()
 discord.create_message(123456789, 'primer message')  # use the channel id instead of 123456789
 ```
-Now right click the timestamp of the message in discord, `copy message id` and use this message id in `backend/.env` for the `DISCORD_FLEET_SCHEDULE_MESSAGE_ID` which gets updated by discord api when fleet schedules change
+To have the bot keep the fleet schedule there, register the channel under Discord channels in Django admin, then add a forwarding rule for it: event Fleet schedule, owner Alliance ([channel-forwarding.md](notifications/channel-forwarding.md)).
 
 ## Security Considerations
 

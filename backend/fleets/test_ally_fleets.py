@@ -19,6 +19,7 @@ from campaigns.models import (
 )
 from campaigns.services import discord_posts
 from campaigns.services import roles as role_service
+from campaigns.services.forwarding_rules import set_campaign_channels
 from campaigns.tests.helpers import grant, make_campaign
 from discord.models import DiscordChannelForwardingRule
 from eveonline.models import EveLocation
@@ -31,6 +32,7 @@ from fleets.helpers.ally_fleets import (
     hostable_campaigns,
     srp_denied,
 )
+from fleets.helpers.audience_rules import set_ping_channel
 from fleets.helpers.copy_fleet import copy_fleet
 from fleets.helpers.metrics import led_fleets
 from fleets.models import EveFleet, EveFleetAudience
@@ -80,8 +82,7 @@ class AllyFleetTestBase(TestCase):
         super().setUp()
         setup_fleet_reference_data()
         self.audience = EveFleetAudience.objects.get(name="Test Audience")
-        self.audience.discord_channel_id = 4242
-        self.audience.save()
+        set_ping_channel(self.audience, 4242)
         self.campaign = make_campaign()
         self.campaign.ally_fleet_audience = self.audience
         self.campaign.save()
@@ -245,8 +246,7 @@ class FormReferenceTests(AllyFleetTestBase):
         response = self.preview()
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(response.json()["has_channel"])
-        self.campaign.coordination_fleets_channel_id = 77
-        self.campaign.save()
+        set_campaign_channels(self.campaign, {"fleets": 77})
         self.assertTrue(self.preview().json()["has_channel"])
 
 
@@ -357,9 +357,8 @@ class AudienceTests(AllyFleetTestBase):
         fleet = self.ally_fleet()
         self.assertEqual(self._pinged(fleet), [4242])
 
-        moved = EveFleetAudience.objects.create(
-            name="Coalition", discord_channel_id=5151
-        )
+        moved = EveFleetAudience.objects.create(name="Coalition")
+        set_ping_channel(moved, 5151)
         self.campaign.ally_fleet_audience = moved
         self.campaign.save()
         fleet = EveFleet.objects.get(id=fleet.id)

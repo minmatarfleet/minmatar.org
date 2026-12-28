@@ -1,17 +1,14 @@
-"""Keep forwarding rules matching the campaign's picked channels
-(``discord.forwarding.mirror``)."""
+"""The channels picked for a campaign, on the server it is run from and on
+each linked server. They are forwarding rules (``discord.forwarding``)."""
 
 from __future__ import annotations
 
 from django.conf import settings
-from django.db.models import Exists, OuterRef, Q
 
-from campaigns.models import Campaign, CampaignDiscordLink, CampaignStatus
+from discord.forwarding.channels import set_channel
 from discord.forwarding.matching import Event, Owner
-from discord.forwarding.mirror import mirror_channel
-from discord.models import DiscordChannelForwardingRule
 
-# A campaign's channel columns, and the events each one gets.
+# What can be picked, and the events each channel gets.
 SLOT_EVENTS = {
     "timers": (Event.TIMERBOARD,),
     "schedule": (Event.FLEET_SCHEDULE,),
@@ -20,75 +17,54 @@ SLOT_EVENTS = {
 }
 
 
-# The columns each sync reads.
-CAMPAIGN_FIELDS = frozenset(
-    {"coordination_guild_id"}
-    | {f"coordination_{slot}_channel_id" for slot in SLOT_EVENTS}
-)
-LINK_FIELDS = frozenset(
-    {"guild_id", "guild_name"} | {f"{slot}_channel_id" for slot in SLOT_EVENTS}
-)
-
-
-def saves_channels(update_fields, fields: frozenset) -> bool:
-    """Whether a save wrote any of them; a full save writes them all."""
-    return update_fields is None or bool(fields & set(update_fields))
-
-
-# Planning and running, not finished: the campaign statuses the bot posts
-# for (discord_posts.POSTING_STATUSES).
-CATCH_UP_STATUSES = (
-    CampaignStatus.DRAFT,
-    CampaignStatus.SCHEDULED,
-    CampaignStatus.ACTIVE,
-    CampaignStatus.PAUSED,
-)
-
-
-def sync_all() -> None:
-    """Catch edits that skipped the save signal: the previous release during
-    a deploy or a rollback. Most campaigns have no channel and no rule, and
-    a finished one posts nothing, so neither is read."""
-    for campaign in _with_channels(
-        Campaign, "coordination_{}_channel_id", "campaign"
-    ).filter(status__in=CATCH_UP_STATUSES):
-        sync_campaign(campaign)
-    for link in _with_channels(
-        CampaignDiscordLink, "{}_channel_id", "campaign_link"
-    ).filter(campaign__status__in=CATCH_UP_STATUSES):
-        sync_link(link)
-
-
-def _with_channels(model, column: str, target: str):
-    picked = Q()
-    for slot in SLOT_EVENTS:
-        picked |= Q(**{f"{column.format(slot)}__isnull": False})
-    ruled = DiscordChannelForwardingRule.objects.filter(
-        **{target: OuterRef("pk")}
+def campaign_channels(campaign) -> dict[str, int]:
+    """slot -> channel id, on the server the campaign is run from."""
+    # The owner too: another owner's rule can name a campaign as a filter.
+    return _slots(
+        campaign.discord_forwarding_rules.filter(
+            owner=Owner.CAMPAIGN_COORDINATION
+        ).select_related("channel")
     )
-    return model.objects.filter(picked | Exists(ruled))
 
 
-def sync_campaign(campaign) -> None:
-    for slot, events in SLOT_EVENTS.items():
-        mirror_channel(
-            getattr(campaign, f"coordination_{slot}_channel_id"),
-            events,
+def link_channels(link) -> dict[str, int]:
+    """slot -> channel id on a linked server. Lists prefetch
+    ``discord_forwarding_rules__channel``."""
+    return _slots(link.discord_forwarding_rules.all())
+
+
+def _slots(rules) -> dict[str, int]:
+    by_event = {rule.event: rule.channel.channel_id for rule in rules}
+    return {
+        slot: by_event[events[0]]
+        for slot, events in SLOT_EVENTS.items()
+        if events[0] in by_event
+    }
+
+
+def set_campaign_channels(campaign, channel_ids: dict, user=None) -> None:
+    """Pick a channel for each slot named; None clears it."""
+    for slot, channel_id in channel_ids.items():
+        set_channel(
+            channel_id,
+            SLOT_EVENTS[slot],
             # No server on record means our own.
             guild_id=campaign.coordination_guild_id
             or settings.DISCORD_GUILD_ID,
+            registered_by=user,
             owner=Owner.CAMPAIGN_COORDINATION,
             campaign=campaign,
         )
 
 
-def sync_link(link) -> None:
-    for slot, events in SLOT_EVENTS.items():
-        mirror_channel(
-            getattr(link, f"{slot}_channel_id"),
-            events,
+def set_link_channels(link, channel_ids: dict, user=None) -> None:
+    for slot, channel_id in channel_ids.items():
+        set_channel(
+            channel_id,
+            SLOT_EVENTS[slot],
             guild_id=link.guild_id,
             guild_name=link.guild_name,
+            registered_by=user,
             owner=Owner.CAMPAIGN_ALLY,
             campaign_link=link,
         )

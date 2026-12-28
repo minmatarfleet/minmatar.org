@@ -43,14 +43,12 @@ from campaigns.models import (
     CampaignRoleMember,
     CampaignStructure,
     CampaignSystem,
-    CampaignDiscordLink,
 )
 from campaigns.services import (
     battle_report_link,
     coordinators,
     deployments,
     discord_posts,
-    forwarding_rules,
     roles,
 )
 from campaigns.services import structures as structure_service
@@ -322,31 +320,3 @@ def campaign_deployment(sender, instance: Campaign, **kwargs):
 )
 def theater_changed(sender, instance, **kwargs):
     _sync_deployment_after_commit(instance.campaign_id)
-
-
-@receiver(
-    post_save, sender=Campaign, dispatch_uid="campaigns_forwarding_rules"
-)
-def campaign_forwarding_rules(
-    sender, instance: Campaign, update_fields=None, **kwargs
-):
-    # A save of other fields may come from an instance read before the
-    # channels were last picked.
-    if forwarding_rules.saves_channels(
-        update_fields, forwarding_rules.CAMPAIGN_FIELDS
-    ):
-        forwarding_rules.sync_campaign(instance)
-
-
-@receiver(
-    post_save,
-    sender=CampaignDiscordLink,
-    dispatch_uid="campaigns_link_forwarding_rules",
-)
-def link_forwarding_rules(
-    sender, instance: CampaignDiscordLink, update_fields=None, **kwargs
-):
-    if forwarding_rules.saves_channels(
-        update_fields, forwarding_rules.LINK_FIELDS
-    ):
-        forwarding_rules.sync_link(instance)

@@ -13,10 +13,15 @@ from campaigns.helpers import TAKE_PART_FEATURE
 from campaigns.models import (
     Campaign,
     CampaignCoordinator,
+    CampaignDiscordLink,
     CampaignStatus,
     CampaignSystem,
     SystemGoal,
     SystemRole,
+)
+from campaigns.services.forwarding_rules import (
+    set_campaign_channels,
+    set_link_channels,
 )
 from eveonline.models import EveCharacter
 from feed.models import FeedKillmail
@@ -31,7 +36,14 @@ KAMELA = 30003069
 KOURMONEN = 30003068
 
 
-def make_campaign(**overrides) -> Campaign:
+def make_link(channels=None, **fields) -> CampaignDiscordLink:
+    """A linked server, and the channels picked on it by slot."""
+    link = CampaignDiscordLink.objects.create(**fields)
+    set_link_channels(link, channels or {})
+    return link
+
+
+def make_campaign(channels=None, **overrides) -> Campaign:
     now = timezone.now()
     defaults = {
         "slug": "test-push",
@@ -43,6 +55,7 @@ def make_campaign(**overrides) -> Campaign:
     }
     defaults.update(overrides)
     campaign = Campaign.objects.create(**defaults)
+    set_campaign_channels(campaign, channels or {})
     CampaignSystem.objects.create(
         campaign=campaign,
         solar_system_id=KAMELA,

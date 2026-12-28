@@ -13,8 +13,11 @@ from .models import (
     DiscordRole,
     DiscordUser,
 )
-from .forwarding.channel_switches import SWITCH_EVENTS
-from .forwarding.matching import CAMPAIGN_OWNERS, Event, Owner
+from .forwarding.matching import (
+    CAMPAIGN_OWNERS,
+    EVENT_CHANNEL_TYPES,
+    Owner,
+)
 
 
 @admin.register(DiscordUser)
@@ -86,13 +89,6 @@ class DiscordChannelAdmin(admin.ModelAdmin):
         "channel_type",
         "track_voice_activity",
         "hide_from_fleets",
-        "receive_capital_pings",
-        "receive_amarr_fleet_pings",
-        "receive_lp_buyback",
-        "receive_buyback",
-        "receive_lp_conversion_alerts",
-        "receive_recruiter_alerts",
-        "receive_ship_haul_requests",
         "channel_id",
         "updated_at",
     )
@@ -101,13 +97,6 @@ class DiscordChannelAdmin(admin.ModelAdmin):
         "channel_type",
         "track_voice_activity",
         "hide_from_fleets",
-        "receive_capital_pings",
-        "receive_amarr_fleet_pings",
-        "receive_lp_buyback",
-        "receive_buyback",
-        "receive_lp_conversion_alerts",
-        "receive_recruiter_alerts",
-        "receive_ship_haul_requests",
     )
     search_fields = ("name", "channel_id", "guild__name")
     readonly_fields = (
@@ -127,13 +116,6 @@ class DiscordChannelAdmin(admin.ModelAdmin):
                 "channel_type",
                 "track_voice_activity",
                 "hide_from_fleets",
-                "receive_capital_pings",
-                "receive_amarr_fleet_pings",
-                "receive_lp_buyback",
-                "receive_buyback",
-                "receive_lp_conversion_alerts",
-                "receive_recruiter_alerts",
-                "receive_ship_haul_requests",
                 "created_at",
                 "updated_at",
             )
@@ -141,13 +123,6 @@ class DiscordChannelAdmin(admin.ModelAdmin):
             "discord_channel_pick",
             "track_voice_activity",
             "hide_from_fleets",
-            "receive_capital_pings",
-            "receive_amarr_fleet_pings",
-            "receive_lp_buyback",
-            "receive_buyback",
-            "receive_lp_conversion_alerts",
-            "receive_recruiter_alerts",
-            "receive_ship_haul_requests",
         )
 
     def save_model(self, request, obj, form, change):
@@ -163,12 +138,11 @@ class DiscordChannelAdmin(admin.ModelAdmin):
 
 
 class ForwardingRuleForm(forms.ModelForm):
-    """Alliance and corporation rules are made and changed here, and any
-    owner's rules paused. A campaign's rules follow the channels picked in
-    its settings (``campaigns.services.forwarding_rules``), and the events a
-    Discord channel switches on follow its switches
-    (``discord.forwarding.channel_switches``): either would undo a change
-    made here. The model says which rules can exist."""
+    """Alliance and corporation rules are made and changed here, a fleet
+    audience's ping channel among them, and any owner's rules paused. A
+    campaign's channels are picked in its settings
+    (``campaigns.services.forwarding_rules``). The model says which rules
+    can exist."""
 
     def clean(self):
         data = super().clean()
@@ -181,11 +155,6 @@ class ForwardingRuleForm(forms.ModelForm):
                 "Pick a campaign's channels in its settings; "
                 "its rules can only be paused here."
             )
-        switches = set(SWITCH_EVENTS.values())
-        if switches & {data.get("event"), self.initial.get("event")}:
-            raise forms.ValidationError(
-                "Switch this on for the Discord channel instead."
-            )
         channel = data.get("channel")
         if (
             channel
@@ -195,11 +164,11 @@ class ForwardingRuleForm(forms.ModelForm):
             raise forms.ValidationError(
                 "The channel must be on the alliance server."
             )
-        if data.get("audience") and data.get("event") == Event.FLEET_PING:
-            if not data.get("campaign"):
-                raise forms.ValidationError(
-                    "Set an audience's ping channel on the fleet audience."
-                )
+        allowed = EVENT_CHANNEL_TYPES.get(data.get("event"))
+        if channel and allowed and channel.channel_type not in allowed:
+            raise forms.ValidationError(
+                f"This event needs a {' or '.join(allowed)} channel."
+            )
         if channel:
             fields = {
                 name: data.get(name)
@@ -247,13 +216,6 @@ class DiscordChannelForwardingRuleAdmin(admin.ModelAdmin):
         "registered_by",
     )
     readonly_fields = ("registered_by", "last_posted_at", "last_error")
-
-    def has_delete_permission(self, request, obj=None):
-        # The channel's switch is the setting, and the catch-up would
-        # only make the rule again.
-        if obj is not None and obj.event in SWITCH_EVENTS.values():
-            return False
-        return super().has_delete_permission(request, obj)
 
     def save_model(self, request, obj, form, change):
         obj.registered_by = obj.registered_by or request.user

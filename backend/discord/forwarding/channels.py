@@ -1,9 +1,5 @@
-"""Copy a channel picked on another model into its forwarding rules.
-
-Campaigns, their linked servers and fleet audiences still keep their
-channels in columns, which stay what people edit until the columns can go
-(docs/architecture/deploys.md: not in the release that stops reading them).
-"""
+"""The channel picked for something: a campaign's schedule, an audience's
+pings. The pick is its forwarding rules, stored nowhere else."""
 
 from __future__ import annotations
 
@@ -14,16 +10,18 @@ from discord.models import (
 )
 
 
-def mirror_channel(
+def set_channel(
     channel_id: int | None,
     events,
     *,
     guild_id: int,
     guild_name: str = "",
+    registered_by=None,
     **target,
 ) -> None:
     """Make ``target``'s rules for ``events`` go to ``channel_id``, and no
-    other channel. ``target`` is everything else that identifies them."""
+    other channel. ``target`` is everything else that identifies them. A
+    rule already on that channel is left as it is."""
     for event in events:
         existing = DiscordChannelForwardingRule.objects.filter(
             event=event, **target
@@ -37,6 +35,7 @@ def mirror_channel(
         DiscordChannelForwardingRule.register(
             channel=_channel(channel_id, guild_id, guild_name),
             event=event,
+            registered_by=registered_by,
             **target,
         )
 

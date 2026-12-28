@@ -6,7 +6,9 @@ from unittest.mock import MagicMock, patch
 from django.test import TestCase
 from django.utils import timezone
 
+from discord.forwarding.matching import Event
 from discord.models import DiscordChannel, DiscordGuild
+from discord.testing import alliance_rule
 from feed.helpers.amarr_fleet_pings import (
     AMARR_FLEET_ALERT_TITLE,
     build_amarr_fleet_alert_payload,
@@ -31,13 +33,13 @@ def make_amarr_fleet_ping_channel(
         guild_id=999888778,
         defaults={"name": "Test Guild", "is_active": True},
     )
-    return DiscordChannel.objects.create(
+    channel = DiscordChannel.objects.create(
         channel_id=channel_id,
         guild=guild,
         name="amarr-fleets",
         channel_type=DiscordChannel.TEXT,
-        receive_amarr_fleet_pings=True,
     )
+    return alliance_rule(channel, Event.AMARR_FLEET_PING)
 
 
 def _amarr_event(

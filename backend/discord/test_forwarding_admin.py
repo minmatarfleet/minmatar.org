@@ -1,15 +1,12 @@
 """Forwarding rules of every owner are made in Django admin (#3556)."""
 
 from django.conf import settings
-from django.contrib.admin import site
-from django.test import RequestFactory
 from django.urls import reverse
 
 from app.test import TestCase
-from campaigns.services.forwarding_rules import sync_all
+from campaigns.services.forwarding_rules import set_campaign_channels
 from campaigns.tests.helpers import make_campaign
-from discord.admin import DiscordChannelForwardingRuleAdmin
-from discord.forwarding.channel_switches import SWITCH_EVENTS
+from discord.forwarding.lookup import channel_for
 from discord.forwarding.matching import Event, Owner
 from discord.models import (
     DiscordChannel,
@@ -57,42 +54,52 @@ class ForwardingRuleAdminTest(TestCase):
         self.assertEqual(rule.rule_key, rule.key())
 
     def test_refused(self):
-        audience = EveFleetAudience.objects.create(name="A")
         self.assertEqual(self._add().status_code, 302)
         for fields, message in (
             ({}, "This rule already exists."),
             ({"channel": self.theirs.pk}, "on the alliance server"),
             ({"event": Event.FLEET_PING}, "needs an audience or a campaign"),
-            (
-                {"event": Event.FLEET_PING, "audience": audience.pk},
-                "on the fleet audience",
-            ),
-            (
-                {"event": next(iter(SWITCH_EVENTS.values()))},
-                "Switch this on for the Discord channel instead.",
-            ),
+            ({"event": Event.BUYBACK}, "This event needs a forum channel."),
         ):
             with self.subTest(**fields):
                 self.assertContains(self._add(**fields), message)
         self.assertEqual(DiscordChannelForwardingRule.objects.count(), 1)
 
-    def test_a_switch_rule_cannot_be_deleted_here(self):
-        rule = DiscordChannelForwardingRule.register(
-            channel=self.ours,
-            event=next(iter(SWITCH_EVENTS.values())),
-            owner=Owner.ALLIANCE,
-        )
-        other = DiscordChannelForwardingRule.register(
-            channel=self.ours, event=Event.FLEET_SCHEDULE, owner=Owner.ALLIANCE
-        )
-        admin_site = DiscordChannelForwardingRuleAdmin(
-            DiscordChannelForwardingRule, site
-        )
-        request = RequestFactory().get("/")
-        request.user = self.user
+    def test_an_alliance_event_is_sent_moved_and_stopped_here(self):
+        event = Event.SHIP_HAUL_REQUEST
+        self.assertEqual(self._add(event=event).status_code, 302)
+        self.assertEqual(channel_for(event)[0], 11)
 
-        self.assertFalse(admin_site.has_delete_permission(request, rule))
-        self.assertTrue(admin_site.has_delete_permission(request, other))
+        rule = DiscordChannelForwardingRule.objects.get()
+        moved = self.client.post(
+            reverse(
+                "admin:discord_discordchannelforwardingrule_change",
+                args=[rule.pk],
+            ),
+            {
+                "channel": self._channel(settings.DISCORD_GUILD_ID, 13).pk,
+                "event": event,
+                "owner": Owner.ALLIANCE,
+            },
+        )
+        self.assertEqual(moved.status_code, 302)
+        self.assertEqual(channel_for(event)[0], 13)
+
+        self.client.post(
+            reverse(
+                "admin:discord_discordchannelforwardingrule_delete",
+                args=[rule.pk],
+            ),
+            {"post": "yes"},
+        )
+        self.assertIsNone(channel_for(event))
+
+    def test_an_audiences_ping_channel_is_picked_here(self):
+        audience = EveFleetAudience.objects.create(name="A")
+        self.assertIsNone(audience.discord_channel_id)
+        response = self._add(event=Event.FLEET_PING, audience=audience.pk)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(audience.discord_channel_id, 11)
 
     def test_a_campaign_rule_may_name_an_audience(self):
         audience = EveFleetAudience.objects.create(name="A")
@@ -113,8 +120,10 @@ class ForwardingRuleAdminTest(TestCase):
 
         # As the campaign's settings make it.
         self.campaign.coordination_guild_id = self.theirs.guild.guild_id
-        self.campaign.coordination_schedule_channel_id = self.theirs.channel_id
         self.campaign.save()
+        set_campaign_channels(
+            self.campaign, {"schedule": self.theirs.channel_id}
+        )
         rule = DiscordChannelForwardingRule.objects.get()
         url = reverse(
             "admin:discord_discordchannelforwardingrule_change",
@@ -139,7 +148,6 @@ class ForwardingRuleAdminTest(TestCase):
             },
         )
         self.assertEqual(response.status_code, 302)
-        sync_all()
         rule.refresh_from_db()
         self.assertIsNotNone(rule.paused_at)
 

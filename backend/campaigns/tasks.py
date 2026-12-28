@@ -15,7 +15,6 @@ from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from app.celery import app
-from discord.forwarding import channel_switches
 from discord.forwarding.queue import (
     SCHEDULE,
     TIMERBOARD,
@@ -462,43 +461,10 @@ def campaign_health() -> dict:
     return report
 
 
-# The kinds the previous release queues, as board events.
-BOARD_EVENTS = {"schedule": SCHEDULE, "timers": TIMERBOARD}
-
-
-@app.task(expires=10 * 60)
-def refresh_campaign_board(campaign_id: int, kind: str) -> None:
-    """Refresh the channel boards of one kind.
-
-    Both kinds are channel boards now. The name stays because the previous
-    release still queues it while a deploy rolls out.
-    """
-    del campaign_id  # A channel's message covers every campaign on it.
-    queue_boards(BOARD_EVENTS[kind])
-
-
 @app.task(expires=15 * 60)
 def refresh_campaign_boards() -> None:
     """Keep every channel board current as timers and fleets pass."""
-    # pylint: disable-next=import-outside-toplevel
-    from campaigns.services import forwarding_rules
-
-    # pylint: disable-next=import-outside-toplevel
-    from fleets.helpers import audience_rules
-
-    # Each on its own: the previous release's edits are copied only here,
-    # so one failing sync must not skip the others or the boards. A
-    # failure still reaches Sentry.
-    for sync in (
-        channel_switches.sync_all,
-        forwarding_rules.sync_all,
-        audience_rules.sync_all,
-    ):
-        try:
-            sync()
-        except Exception:  # pylint: disable=broad-exception-caught
-            logger.exception("Catch-up %s failed", sync.__module__)
-    for event in BOARD_EVENTS.values():
+    for event in (SCHEDULE, TIMERBOARD):
         # One task per board: a busy one retries without stopping the rest.
         queue_boards(event)
 

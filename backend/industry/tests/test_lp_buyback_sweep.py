@@ -8,7 +8,9 @@ from django.db.models import signals
 from django.utils import timezone
 
 from app.test import TestCase as AppTestCase
+from discord.forwarding.matching import Event
 from discord.models import DiscordChannel, DiscordGuild, DiscordUser
+from discord.testing import alliance_rule
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter
 from industry.helpers.lp_buyback_sweep import sweep_lp_buyback_orders
@@ -56,15 +58,15 @@ class LpBuybackSweepTestCase(AppTestCase):
             guild_id=555444333,
             defaults={"name": "LP Buyback Test Guild", "is_active": True},
         )
-        DiscordChannel.objects.update_or_create(
+        channel, _ = DiscordChannel.objects.update_or_create(
             channel_id=CHANNEL_ID,
             defaults={
                 "guild": guild,
                 "name": "lp-buyback",
                 "channel_type": DiscordChannel.FORUM,
-                "receive_lp_buyback": True,
             },
         )
+        alliance_rule(channel, Event.LP_BUYBACK)
         self.seller = self.user
         set_primary_character(
             self.seller,
@@ -353,15 +355,15 @@ class LpBuybackSweepTestCase(AppTestCase):
         self.assertEqual(order.status, Status.CLAIMED)
 
     def _enable_conversion_alerts(self):
-        DiscordChannel.objects.update_or_create(
+        channel, _ = DiscordChannel.objects.update_or_create(
             channel_id=CONVERSION_CHANNEL_ID,
             defaults={
                 "guild": DiscordGuild.objects.get(guild_id=555444333),
                 "name": "conversion",
                 "channel_type": DiscordChannel.TEXT,
-                "receive_lp_conversion_alerts": True,
             },
         )
+        alliance_rule(channel, Event.LP_CONVERSION_ALERT)
 
     def _digests(self, discord_mock) -> list[str]:
         return [

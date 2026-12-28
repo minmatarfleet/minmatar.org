@@ -7,7 +7,9 @@ from django.utils import timezone
 
 import applications.signals as application_signals
 from applications.models import EveCorporationApplication
+from discord.forwarding.matching import Event
 from discord.models import DiscordChannel, DiscordGuild
+from discord.testing import alliance_rule
 from eveonline.models import EveCharacter, EveCorporation
 from exits.helpers import alerts
 from exits.helpers.answers import answer
@@ -29,8 +31,8 @@ class RecruiterAlertTest(TestCase):
             )[0],
             name="recruiter-alerts",
             channel_type=DiscordChannel.TEXT,
-            receive_recruiter_alerts=True,
         )
+        alliance_rule(self.channel, Event.RECRUITER_ALERT)
         self.ceo = User.objects.create(username="old ceo")
         self.old_corp = EveCorporation.objects.create(
             corporation_id=98000001,
@@ -185,8 +187,7 @@ class RecruiterAlertTest(TestCase):
             alert_mock.delay.assert_not_called()
 
     def test_no_channel_logs_and_sends_nothing(self, enqueue_mock):
-        self.channel.receive_recruiter_alerts = False
-        self.channel.save()
+        self.channel.forwarding_rules.all().delete()
         self._answer()
         self.assertFalse(alerts.send_alert(self._apply().pk))
         self.discord.create_message.assert_not_called()

@@ -9,9 +9,10 @@ from django.test import Client, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from campaigns.models import CampaignDiscordLink
 from campaigns.services import coordination
+from campaigns.services.forwarding_rules import campaign_channels
 from campaigns.tests.helpers import auth_headers, grant, make_campaign
+from campaigns.tests.helpers import make_link
 from discord.models import DiscordChannelForwardingRule, DiscordGuild
 
 BASE = "/api/campaigns"
@@ -113,7 +114,7 @@ class CoordinationTestCase(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.campaign.refresh_from_db()
-        self.assertEqual(self.campaign.coordination_fleets_channel_id, 13)
+        self.assertEqual(campaign_channels(self.campaign)["fleets"], 13)
 
     def test_server_the_bot_is_not_in_is_ignored(self):
         response = self.client.get(
@@ -155,8 +156,8 @@ class CoordinationTestCase(TestCase):
         self.assertEqual(body["fleets_channel_id"], "11")
         self.campaign.refresh_from_db()
         self.assertEqual(self.campaign.coordination_guild_id, OTHER)
-        self.assertEqual(self.campaign.coordination_timers_channel_id, 10)
-        self.assertEqual(self.campaign.coordination_fleets_channel_id, 11)
+        self.assertEqual(campaign_channels(self.campaign)["timers"], 10)
+        self.assertEqual(campaign_channels(self.campaign)["fleets"], 11)
 
     def test_choosing_our_server_stores_no_guild(self):
         self._put(self.admin, {"guild_id": str(OTHER)})
@@ -169,12 +170,11 @@ class CoordinationTestCase(TestCase):
         self.assertTrue(response.json()["is_default"])
 
     def test_a_linked_server_shows_its_last_post_and_failures(self):
-        link = CampaignDiscordLink.objects.create(
+        link = make_link(
             campaign=self.campaign,
             guild_id=OTHER,
             guild_name="Allied",
-            timers_channel_id=10,
-            fleets_channel_id=11,
+            channels={"timers": 10, "fleets": 11},
         )
         url = f"{BASE}/{self.campaign.slug}/discord-links"
         headers = auth_headers(self.admin)
@@ -209,7 +209,7 @@ class CoordinationTestCase(TestCase):
             )
             self.assertEqual(response.status_code, 400)
         self.campaign.refresh_from_db()
-        self.assertIsNone(self.campaign.coordination_timers_channel_id)
+        self.assertEqual(campaign_channels(self.campaign), {})
 
     def test_channels_unavailable_when_discord_fails(self):
         self.discord.get_guild_channels.side_effect = RuntimeError("down")
@@ -230,7 +230,7 @@ class CoordinationTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(response.json()["timers_channel_id"])
         self.campaign.refresh_from_db()
-        self.assertIsNone(self.campaign.coordination_timers_channel_id)
+        self.assertEqual(campaign_channels(self.campaign), {})
 
     def test_stored_channels_hidden_while_browsing_another_server(self):
         self._put(
@@ -255,19 +255,24 @@ class CoordinationTestCase(TestCase):
         self.assertNotIn(str(OTHER), response.content.decode())
 
     def test_linked_servers_cost_no_query_each(self):
-        def count():
-            with CaptureQueriesContext(connection) as queries:
-                self.client.get(self.url, **auth_headers(self.admin))
-            return len(queries)
+        links = f"{BASE}/{self.campaign.slug}/discord-links"
 
-        CampaignDiscordLink.objects.create(
-            campaign=self.campaign, guild_id=OTHER, fleets_channel_id=11
+        def count():
+            counts = []
+            for url in (self.url, links):
+                with CaptureQueriesContext(connection) as queries:
+                    self.client.get(url, **auth_headers(self.admin))
+                counts.append(len(queries))
+            return counts
+
+        make_link(
+            campaign=self.campaign, guild_id=OTHER, channels={"fleets": 11}
         )
         one = count()
         for number in (1, 2):
-            CampaignDiscordLink.objects.create(
+            make_link(
                 campaign=self.campaign,
                 guild_id=OTHER + number,
-                fleets_channel_id=20 + number,
+                channels={"fleets": 20 + number},
             )
         self.assertEqual(count(), one)

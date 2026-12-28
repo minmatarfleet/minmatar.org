@@ -18,7 +18,7 @@ Every watched system is **Home** (`FeedMonitoredSystem.is_home`), in one or more
 
 | Theater | Systems | Capital pings | Amarr fleet pings | Public feed and desktop Intel |
 | --- | --- | --- | --- | --- |
-| Home | The warzone, manual rows | Within 8 LY of Amamake, to `receive_capital_pings` channels | To `receive_amarr_fleet_pings` channels | Shown |
+| Home | The warzone, manual rows | Within 8 LY of Amamake, to channels with a `capital_ping` [rule](../notifications/channel-forwarding.md) | To channels with an `amarr_fleet_ping` rule | Shown |
 | Deployment | A scheduled, active or paused campaign's systems, structure systems and constellation/region areas | Within `Campaign.capital_watch_light_years` of `Campaign.staging_system_id`, to the campaign's coordination intel channel | To the campaign's coordination intel channel | Hidden |
 
 A system in both gets one alert in each place: the ping tables dedupe on `(killmail_id or cluster_key, scope)`, where `scope` is `home` or `campaign:<id>`, and the alert rows carry `campaign_id` (null for Home). Deployment alerts never go to coordinators' linked servers. A deployment without a staging system gets Amarr fleet pings but no capital pings.
@@ -75,4 +75,4 @@ Thresholds live in `DEFAULT_ROLLUP_CONFIG` (`feed/constants.py`) and can be over
 | Feed page and warzone briefing | `GET /api/feed/`, `GET /api/feed/warzone` (`feed/router.py`) |
 | Fleet results and history | `fleet_kills` events via `FeedEventFleetLink` |
 | Desktop Intel window | Home `FeedCapitalAlert` and `FeedAmarrFleetAlert` rows (`intel/services/recent.py`); pilot affiliations from `FeedCharacterAffiliation` (`intel/services/local.py`) |
-| Discord | Capital kill pings and Amarr fleet pings: Home to channels flagged `receive_capital_pings` and the Amarr fleet channel, deployments to the campaign's coordination intel channel (see [Home and Deployment theaters](#home-and-deployment-theaters)) |
+| Discord | Capital kill pings and Amarr fleet pings: Home to channels with a `capital_ping` rule and the Amarr fleet channel, deployments to the campaign's coordination intel channel (see [Home and Deployment theaters](#home-and-deployment-theaters)) |

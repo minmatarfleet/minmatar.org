@@ -7,13 +7,14 @@ from django.utils import timezone
 
 from app.test import TestCase
 from campaigns.models import (
-    CampaignDiscordLink,
     CampaignStatus,
     CampaignStructure,
 )
 from campaigns.services import discord_posts
 from campaigns.services.channel_boards import timerboard_standing
+from campaigns.services.forwarding_rules import set_campaign_channels
 from campaigns.tests.helpers import make_campaign
+from campaigns.tests.helpers import make_link
 from discord.forwarding import boards, registry
 from discord.forwarding.matching import Owner
 from discord.models import DiscordChannelForwardingRule
@@ -26,7 +27,7 @@ THEIRS = 701
 class ChannelTimerboardTest(TestCase):
     def setUp(self):
         super().setUp()
-        self.campaign = make_campaign(coordination_timers_channel_id=SHARED)
+        self.campaign = make_campaign(channels={"timers": SHARED})
         self.client = MagicMock()
         self.client.get_current_user.return_value = {"id": "1"}
         self.client.get_messages.return_value = []
@@ -45,7 +46,7 @@ class ChannelTimerboardTest(TestCase):
             slug="other",
             short_code="OTH",
             name="Other War",
-            coordination_timers_channel_id=SHARED,
+            channels={"timers": SHARED},
         )
 
         self._refresh()
@@ -66,11 +67,10 @@ class ChannelTimerboardTest(TestCase):
         self.client.update_message.assert_not_called()
 
     def test_a_draft_campaign_posts_to_its_own_server_only(self):
-        CampaignDiscordLink.objects.create(
+        make_link(
             campaign=self.campaign,
             guild_id=555,
-            timers_channel_id=THEIRS,
-            intel_channel_id=THEIRS,
+            channels={"timers": THEIRS, "intel": THEIRS},
         )
         self.campaign.status = CampaignStatus.DRAFT
         self.campaign.save()
@@ -86,8 +86,7 @@ class ChannelTimerboardTest(TestCase):
         )
 
     def test_intel_goes_only_to_channels_registered_for_the_topic(self):
-        self.campaign.coordination_intel_channel_id = SHARED
-        self.campaign.save()
+        set_campaign_channels(self.campaign, {"intel": SHARED})
         row = DiscordChannelForwardingRule.objects.get(event="structure_intel")
         row.delete()
 

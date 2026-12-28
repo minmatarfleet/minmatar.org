@@ -23,7 +23,9 @@ from eveuniverse.models import (
 
 from app.test import TestCase
 from app.testing import auth_headers
+from discord.forwarding.matching import Event
 from discord.models import DiscordChannel, DiscordGuild, DiscordUser
+from discord.testing import alliance_rule
 from eveonline.character_sync import (
     CONTRACT_ITEMS,
     CONTRACTS,
@@ -1036,13 +1038,13 @@ class WaitingTestCase(ShipHaulingBase):
         feature.affiliations.set([self.alliance])
         clear_feature_cache()
         guild = DiscordGuild.objects.create(guild_id=987, name="g")
-        DiscordChannel.objects.create(
+        channel = DiscordChannel.objects.create(
             guild=guild,
             channel_id=77,
             name="capitals",
             channel_type="text",
-            receive_ship_haul_requests=True,
         )
+        alliance_rule(channel, Event.SHIP_HAUL_REQUEST)
         self.wait(origin_id=STAGING, destination_id=HUOLA)
         with patch("freight.ships.messages.queue_channel_message") as post:
             follow.follow_ships()

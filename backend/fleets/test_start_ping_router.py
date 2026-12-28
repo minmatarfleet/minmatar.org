@@ -11,8 +11,8 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.test import TestCase
-from campaigns.models import CampaignDiscordLink
 from campaigns.tests.helpers import make_campaign
+from campaigns.tests.helpers import make_link
 from discord.models import (
     DiscordChannel,
     DiscordChannelForwardingRule,
@@ -23,7 +23,7 @@ from discord.forwarding.matching import Event, Owner
 from discord.tasks import post_channel_ping
 from discord.testing import without_discord_group_sync
 from eveonline.models import EveAlliance, EveCorporation
-from fleets.helpers import audience_rules
+from fleets.helpers.audience_rules import set_ping_channel
 from fleets.helpers.start_ping_router import (
     matching_rules,
     rule_names,
@@ -41,17 +41,16 @@ THEIRS = 204
 class StartPingRouterTest(TestCase):
     def setUp(self):
         super().setUp()
-        self.audience = EveFleetAudience.objects.create(
-            name="A", discord_channel_id=AUDIENCE_CHANNEL
-        )
+        self.audience = EveFleetAudience.objects.create(name="A")
+        set_ping_channel(self.audience, AUDIENCE_CHANNEL)
         self.campaign = make_campaign(
-            status="active", coordination_fleets_channel_id=OURS
+            status="active", channels={"fleets": OURS}
         )
-        CampaignDiscordLink.objects.create(
+        make_link(
             campaign=self.campaign,
             guild_id=555,
             guild_name="Allies",
-            fleets_channel_id=THEIRS,
+            channels={"fleets": THEIRS},
         )
         guild = DiscordGuild.objects.create(guild_id=900_355_630, name="G")
         self.guild = guild
@@ -123,14 +122,12 @@ class StartPingRouterTest(TestCase):
         self.assertEqual(list(sent), [AUDIENCE_CHANNEL])
 
     def test_an_edited_audience_channel_moves_the_ping(self):
-        self.audience.discord_channel_id = OTHER_CHANNEL
-        self.audience.save()
+        set_ping_channel(self.audience, OTHER_CHANNEL)
         with self._pings() as sent:
             self._fleet().notify_discord()
         self.assertEqual(list(sent), [OTHER_CHANNEL])
 
-        self.audience.discord_channel_id = None
-        self.audience.save()
+        set_ping_channel(self.audience, None)
         with self._pings() as sent:
             self._fleet().notify_discord()
         self.assertEqual(sent, {})
@@ -172,30 +169,21 @@ class StartPingRouterTest(TestCase):
                     self.assertNotIn(self.campaign.name.upper(), words)
 
     def test_another_audiences_channel_is_left_alone(self):
-        EveFleetAudience.objects.create(
-            name="B", discord_channel_id=OTHER_CHANNEL
-        )
+        audience = EveFleetAudience.objects.create(name="B")
+        set_ping_channel(audience, OTHER_CHANNEL)
         with self._pings() as sent:
             self._fleet().notify_discord()
         self.assertEqual(list(sent), [AUDIENCE_CHANNEL])
 
-    def test_the_catch_up_copies_a_channel_saved_without_the_signal(self):
-        EveFleetAudience.objects.filter(pk=self.audience.pk).update(
-            discord_channel_id=OTHER_CHANNEL
-        )
-        audience_rules.sync_all()
-        with self._pings() as sent:
-            self._fleet().notify_discord()
-        self.assertEqual(list(sent), [OTHER_CHANNEL])
-
-    def test_a_campaign_rule_made_in_admin_survives_an_audience_save(self):
+    def test_a_campaign_rule_for_the_audience_is_not_its_own_channel(self):
         self._register(
             OTHER_CHANNEL,
             Owner.ALLIANCE,
             campaign=self.campaign,
             audience=self.audience,
         )
-        self.audience.save()
+        self.assertEqual(self.audience.discord_channel_id, AUDIENCE_CHANNEL)
+        set_ping_channel(self.audience, AUDIENCE_CHANNEL)
         with self._pings() as sent:
             self._fleet(campaign=self.campaign).notify_discord()
         self.assertEqual(
@@ -248,8 +236,7 @@ class StartPingRouterTest(TestCase):
         self.assertEqual(sorted(sent), [OURS, THEIRS])
 
     def test_the_highest_clearance_words_a_shared_channel(self):
-        self.audience.discord_channel_id = OURS
-        self.audience.save()
+        set_ping_channel(self.audience, OURS)
         fleet = self._fleet(campaign=self.campaign)
 
         with self._pings() as sent:
@@ -347,10 +334,10 @@ class StartPingRouterTest(TestCase):
 
         one = count()
         for number in range(1, 4):
-            link = CampaignDiscordLink.objects.create(
+            link = make_link(
                 campaign=self.campaign,
                 guild_id=700_000 + number,
-                fleets_channel_id=600 + number,
+                channels={"fleets": 600 + number},
                 linked_by=self.user,
             )
             self.assertIsNotNone(link)

@@ -19,6 +19,7 @@ from fleets.endpoints.helpers import (
     SILENT_MESSAGE_FLAG,
     send_discord_pre_ping,
 )
+from fleets.helpers.audience_rules import set_ping_channel
 from fleets.helpers.metrics import led_fleets
 from fleets.models import EveFleet, EveFleetAudience
 from fleets.tests import setup_fleet_reference_data
@@ -61,8 +62,7 @@ class GroupFleetTestBase(TestCase):
         super().setUp()
         setup_fleet_reference_data()
         self.audience = EveFleetAudience.objects.get(name="Test Audience")
-        self.audience.discord_channel_id = 4242
-        self.audience.save()
+        set_ping_channel(self.audience, 4242)
         self.group = make_tribe_group(allow_open_fleets=True)
         self.fc = make_user("group_fc", perms=VIEW, character_name="Casper")
         add_member(self.group, self.fc)

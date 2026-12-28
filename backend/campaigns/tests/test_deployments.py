@@ -20,6 +20,7 @@ from campaigns.models import (
 )
 from campaigns.services import deployments
 from campaigns.tests.helpers import KAMELA, make_campaign
+from campaigns.tests.helpers import make_link
 from feed.constants import (
     AMAMAKE_SOLAR_SYSTEM_ID,
     FACTION_AMARR,
@@ -149,7 +150,7 @@ class DeploymentTheaterTestCase(TestCase):
         make_capital_ping_channel(channel_id=HOME_CAPITAL_CHANNEL)
         make_amarr_fleet_ping_channel(channel_id=HOME_AMARR_CHANNEL)
         self.campaign = make_campaign(
-            coordination_intel_channel_id=CAMPAIGN_INTEL,
+            channels={"intel": CAMPAIGN_INTEL},
             staging_system_id=ASSAH,
             capital_watch_light_years=7.0,
         )
@@ -287,8 +288,8 @@ class DeploymentTheaterTestCase(TestCase):
         client = client_cls.return_value = _discord_client()
         self.campaign.coordinator_scopes = ["structures", "timers", "fleets"]
         self.campaign.save(update_fields=["coordinator_scopes"])
-        self.campaign.discord_links.create(
-            guild_id=555, intel_channel_id=888001
+        make_link(
+            campaign=self.campaign, guild_id=555, channels={"intel": 888001}
         )
         maybe_notify_capital_kill(_capital_kill(1006, PROVI_NEAR))
         self.assertEqual(_posted_channels(client), [CAMPAIGN_INTEL])

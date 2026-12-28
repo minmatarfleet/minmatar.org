@@ -50,6 +50,7 @@ from fleets.endpoints.helpers import (
     time_region,
 )
 from fleets.endpoints.schemas import EveFleetTrackingResponse
+from fleets.helpers.audience_rules import set_ping_channel
 from fleets.signals import (
     update_fleet_schedule_on_save,
     update_fleet_schedule_on_delete,
@@ -1008,8 +1009,7 @@ class FleetRouterTestCase(TestCase):
         fleet = make_test_fleet("Test", self.user)
         fleet.disable_motd = True
         fleet.save()
-        fleet.audience.discord_channel_id = 4242
-        fleet.audience.save()
+        set_ping_channel(fleet.audience, 4242)
 
         esi_mock_instance = esi_mock.return_value
         esi_mock_instance.get_active_fleet.return_value = EsiResponse(
@@ -1273,8 +1273,7 @@ class FleetRouterTestCase(TestCase):
         self.make_superuser()
         setup_fc(self.user)
         fleet = make_test_fleet("Test", self.user)
-        fleet.audience.discord_channel_id = 4242
-        fleet.audience.save()
+        set_ping_channel(fleet.audience, 4242)
         with self.captureOnCommitCallbacks(execute=False) as callbacks:
             response = self.client.post(
                 f"{BASE_URL}/{fleet.id}/preping",
@@ -1315,8 +1314,7 @@ class FleetRouterTestCase(TestCase):
         self.make_superuser()
         setup_fc(self.user)
         fleet = make_test_fleet("Test", self.user)
-        fleet.audience.discord_channel_id = None
-        fleet.audience.save()
+        set_ping_channel(fleet.audience, None)
         with self.captureOnCommitCallbacks(execute=False) as callbacks:
             response = self.client.post(
                 f"{BASE_URL}/{fleet.id}/preping",

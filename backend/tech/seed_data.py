@@ -17,6 +17,7 @@ from posts.models import EveTag as PostsEveTag
 from market.models import EveMarketContractExpectation
 from groups.models import AffiliationType, EveCorporationGroup
 from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
+from fleets.helpers.audience_rules import set_ping_channel
 from fleets.models import EveFleetAudience, EveLocation
 from discord.channels import fetch_guild_channels
 
@@ -266,7 +267,6 @@ def seed_fleet_audiences():
     fleet_audience, created = EveFleetAudience.objects.get_or_create(
         name="Alliance",
         defaults={
-            "discord_channel_id": alliance_pings_channel_id,
             "discord_channel_name": "alliance-pings",
             "add_to_schedule": True,
             "hidden": False,
@@ -276,6 +276,7 @@ def seed_fleet_audiences():
     fleet_audience.groups.add(alliance_group)
 
     if created:
+        set_ping_channel(fleet_audience, alliance_pings_channel_id)
         logger.info(f"Created fleet audience: {fleet_audience.name}")
     logger.info("Fleet audiences seeded successfully")
 

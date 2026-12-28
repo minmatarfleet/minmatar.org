@@ -15,6 +15,11 @@ from urllib.parse import urlencode
 from django.conf import settings
 
 from campaigns.models import Campaign
+from campaigns.services.forwarding_rules import (
+    SLOT_EVENTS,
+    campaign_channels,
+    link_channels,
+)
 from discord.client import DiscordClient
 from discord.models import DiscordGuild
 
@@ -25,9 +30,8 @@ FEATURE = "campaigns.coordination"
 ADMINISTRATOR = 8
 # Announcement channels take the same messages and pings as text ones.
 TEXT_CHANNEL_TYPES = ("text", "announcement")
-# The channels picked per server, as <slot>_channel_id on links and
-# coordination_<slot>_channel_id on the campaign.
-CHANNEL_SLOTS = ("timers", "fleets", "intel", "schedule")
+# The channels picked per server (services.forwarding_rules).
+CHANNEL_SLOTS = tuple(SLOT_EVENTS)
 
 
 def servers() -> list[dict]:
@@ -125,12 +129,13 @@ def remember_guild(guild: dict) -> None:
 
 def link_out(link, with_channels: bool = True) -> dict:
     channels = text_channels(link.guild_id) if with_channels else []
+    picked = link_channels(link)
     return {
         "id": link.id,
         "guild_id": str(link.guild_id),
         "guild_name": link.guild_name,
         **{
-            f"{slot}_channel_id": _id(getattr(link, f"{slot}_channel_id"))
+            f"{slot}_channel_id": _id(picked.get(slot))
             for slot in CHANNEL_SLOTS
         },
         "linked_by": _linker_name(link),
@@ -176,17 +181,14 @@ def coordination_out(campaign: Campaign, server_id: int | None = None) -> dict:
     selected = server_id or guild_id(campaign)
     channels = text_channels(selected)
     same_server = selected == guild_id(campaign)
+    picked = campaign_channels(campaign) if same_server else {}
     known = {row["id"]: row["name"] for row in servers()}
     return {
         "guild_id": str(selected) if selected else None,
         "guild_name": known.get(str(selected), "") if selected else "",
         "is_default": not campaign.coordination_guild_id,
         **{
-            f"{slot}_channel_id": (
-                _id(getattr(campaign, f"coordination_{slot}_channel_id"))
-                if same_server
-                else None
-            )
+            f"{slot}_channel_id": _id(picked.get(slot))
             for slot in CHANNEL_SLOTS
         },
         "servers": servers(),
@@ -198,6 +200,6 @@ def coordination_out(campaign: Campaign, server_id: int | None = None) -> dict:
             link_out(link)
             for link in campaign.discord_links.select_related(
                 "linked_by"
-            ).prefetch_related("discord_forwarding_rules")
+            ).prefetch_related("discord_forwarding_rules__channel")
         ],
     }

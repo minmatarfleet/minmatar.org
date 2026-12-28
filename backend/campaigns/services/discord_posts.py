@@ -36,17 +36,14 @@ from campaigns.models import (
     StructureAffiliation,
 )
 from campaigns.services import disclosure
-from campaigns.services.forwarding_rules import (
-    CATCH_UP_STATUSES,
-    SLOT_EVENTS,
-)
+from campaigns.services.forwarding_rules import SLOT_EVENTS
 from campaigns.services.discord_link_access import link_is_active
 from campaigns.services.structures import structure_affiliation
 from campaigns.services.tickers import alliance_tickers, owner_alliance
 from campaigns.services.timers import TYPE_NAMES, timer_stage
 from discord.forwarding.queue import queue_boards
 from discord.models import DiscordChannelForwardingRule
-from discord.forwarding.matching import RUNNING, Event
+from discord.forwarding.matching import PLANNING_OR_RUNNING, RUNNING, Event
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +60,7 @@ FLEETS = "fleets"
 SLOTS = (INTEL, TIMERS, SCHEDULE, FLEETS)
 
 # Campaign statuses the bot posts for: planning and running, not finished.
-POSTING_STATUSES = CATCH_UP_STATUSES
+POSTING_STATUSES = PLANNING_OR_RUNNING
 
 DISCORD_MESSAGE_LIMIT = 2000
 NO_MENTIONS = {"parse": []}

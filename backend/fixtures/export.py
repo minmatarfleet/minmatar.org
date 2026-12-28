@@ -50,10 +50,7 @@ FIXTURE_FILES = (
 SANITIZE_FIELDS: dict[str, set[str]] = {
     "tribes.tribe": {"discord_channel_id", "chief", "group"},
     "tribes.tribegroup": {"discord_channel_id", "group"},
-    "fleets.evefleetaudience": {
-        "discord_channel_id",
-        "discord_channel_name",
-    },
+    "fleets.evefleetaudience": {"discord_channel_name"},
 }
 
 SANITIZE_EMPTY_LISTS: dict[str, set[str]] = {

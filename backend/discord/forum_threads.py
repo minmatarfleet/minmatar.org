@@ -17,7 +17,6 @@ from django.conf import settings
 
 from discord.client import TEXT_ALLOWED_MENTIONS, DiscordClient
 from discord.forwarding.lookup import channel_for
-from discord.models import DiscordChannel
 
 logger = logging.getLogger(__name__)
 
@@ -33,18 +32,6 @@ def discord_thread_url(thread_id: int | None) -> str | None:
     if not guild_id:
         return None
     return f"https://discord.com/channels/{guild_id}/{int(thread_id)}"
-
-
-def flagged_channel_row(flag: str) -> tuple[int, int] | None:
-    """(channel_id, guild_id) of the active channel with this receive_* flag."""
-    row = (
-        DiscordChannel.objects.filter(**{flag: True}, guild__is_active=True)
-        .values_list("channel_id", "guild__guild_id")
-        .first()
-    )
-    if not row or not row[0]:
-        return None
-    return int(row[0]), int(row[1])
 
 
 @dataclass(frozen=True)

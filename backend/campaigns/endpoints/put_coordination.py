@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from django.conf import settings
+from django.db import transaction
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -12,7 +13,7 @@ from campaigns.services import disclosure
 from campaigns.endpoints import schemas
 from campaigns.endpoints.base import router
 from campaigns.endpoints.manage import _can_manage, _denied
-from campaigns.services import coordination, discord_posts
+from campaigns.services import coordination, discord_posts, forwarding_rules
 
 
 def _snowflake(value: str | None) -> int | None:
@@ -61,11 +62,10 @@ def put_coordination(
 
     ours = int(settings.DISCORD_GUILD_ID or 0)
     campaign.coordination_guild_id = None if server_id == ours else server_id
-    for slot, channel_id in channel_ids.items():
-        setattr(campaign, f"coordination_{slot}_channel_id", channel_id)
-    campaign.save(
-        update_fields=["coordination_guild_id"]
-        + [f"coordination_{slot}_channel_id" for slot in channel_ids]
-    )
+    with transaction.atomic():
+        campaign.save(update_fields=["coordination_guild_id"])
+        forwarding_rules.set_campaign_channels(
+            campaign, channel_ids, request.user
+        )
     discord_posts.queue_all_board_refreshes(campaign.id)
     return coordination.coordination_out(campaign)

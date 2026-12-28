@@ -11,7 +11,6 @@ from requests import HTTPError, Response
 
 from campaigns.models import (
     CampaignCoordinator,
-    CampaignDiscordLink,
     CampaignKind,
     CampaignParty,
     CampaignStatus,
@@ -19,7 +18,9 @@ from campaigns.models import (
 )
 from campaigns.services import coordinators, discord_posts
 from campaigns.services import structures as structure_service
+from campaigns.services.forwarding_rules import set_campaign_channels
 from campaigns.tests.helpers import make_campaign
+from campaigns.tests.helpers import make_link
 from discord.models import DiscordBoard, DiscordChannelForwardingRule
 from discord.forwarding import boards
 from eveonline.models import EveCharacter
@@ -49,10 +50,12 @@ class CampaignDiscordTestCase(TestCase):
     def setUp(self):
         self.campaign = make_campaign(
             kind=CampaignKind.STRATEGIC,
-            coordination_intel_channel_id=OURS_INTEL,
-            coordination_timers_channel_id=OURS_TIMERS,
-            coordination_schedule_channel_id=OURS_SCHEDULE,
-            coordination_fleets_channel_id=OURS_PINGS,
+            channels={
+                "intel": OURS_INTEL,
+                "timers": OURS_TIMERS,
+                "schedule": OURS_SCHEDULE,
+                "fleets": OURS_PINGS,
+            },
         )
         CampaignParty.objects.create(
             campaign=self.campaign,
@@ -60,13 +63,15 @@ class CampaignDiscordTestCase(TestCase):
             alliance_id=99000001,
             name="Enemy Alliance",
         )
-        self.link = CampaignDiscordLink.objects.create(
+        self.link = make_link(
             campaign=self.campaign,
             guild_id=555,
             guild_name="Allies",
-            intel_channel_id=THEIR_INTEL,
-            timers_channel_id=THEIR_TIMERS,
-            fleets_channel_id=THEIR_PINGS,
+            channels={
+                "intel": THEIR_INTEL,
+                "timers": THEIR_TIMERS,
+                "fleets": THEIR_PINGS,
+            },
         )
         patcher = patch("discord.outbox.queue_channel_message")
         self.queue = patcher.start()
@@ -234,7 +239,7 @@ class CampaignDiscordTestCase(TestCase):
         other = make_campaign(
             slug="other",
             short_code="OTH",
-            coordination_schedule_channel_id=OURS_SCHEDULE + 1,
+            channels={"schedule": OURS_SCHEDULE + 1},
         )
         fleet = self._fleet()
         self.refresh.reset_mock()
@@ -253,8 +258,7 @@ class BoardTestCase(TestCase):
     def setUp(self):
         self.campaign = make_campaign(
             kind=CampaignKind.STRATEGIC,
-            coordination_timers_channel_id=OURS_TIMERS,
-            coordination_schedule_channel_id=OURS_SCHEDULE,
+            channels={"timers": OURS_TIMERS, "schedule": OURS_SCHEDULE},
         )
         CampaignParty.objects.create(
             campaign=self.campaign,
@@ -366,8 +370,7 @@ class BoardTestCase(TestCase):
 
     def test_unpicked_channel_loses_its_board(self):
         self._refresh()
-        self.campaign.coordination_timers_channel_id = None
-        self.campaign.save(update_fields=["coordination_timers_channel_id"])
+        set_campaign_channels(self.campaign, {"timers": None})
         self._refresh()
         self.client.delete_message.assert_called_once_with(OURS_TIMERS, 900)
         self.assertFalse(DiscordBoard.objects.exists())

@@ -26,7 +26,9 @@ from django.test import TestCase, override_settings
 from buyback.helpers import purchase_discord
 from buyback.models import BuybackPurchaseOrder, SellPriceBasis
 from buyback.tests.helpers import ensure_type
+from discord.forwarding.matching import Event
 from discord.models import DiscordChannel, DiscordGuild, DiscordUser
+from discord.testing import alliance_rule
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter
 from industry.helpers import lp_buyback_discord
@@ -81,33 +83,33 @@ class OrderThreadParityTestCase(TestCase):
             guild_id=555444333,
             defaults={"name": "Parity Guild", "is_active": True},
         )
-        DiscordChannel.objects.update_or_create(
+        channel, _ = DiscordChannel.objects.update_or_create(
             channel_id=7001,
             defaults={
                 "guild": guild,
                 "name": "buyback",
                 "channel_type": DiscordChannel.FORUM,
-                "receive_buyback": True,
             },
         )
-        DiscordChannel.objects.update_or_create(
+        alliance_rule(channel, Event.BUYBACK)
+        channel, _ = DiscordChannel.objects.update_or_create(
             channel_id=7002,
             defaults={
                 "guild": guild,
                 "name": "lp-buyback",
                 "channel_type": DiscordChannel.FORUM,
-                "receive_lp_buyback": True,
             },
         )
-        DiscordChannel.objects.update_or_create(
+        alliance_rule(channel, Event.LP_BUYBACK)
+        channel, _ = DiscordChannel.objects.update_or_create(
             channel_id=7003,
             defaults={
                 "guild": guild,
                 "name": "conversion",
                 "channel_type": DiscordChannel.TEXT,
-                "receive_lp_conversion_alerts": True,
             },
         )
+        alliance_rule(channel, Event.LP_CONVERSION_ALERT)
         self.seller = self._user(91001, "seller", 1001, 880001, "WTS Pilot")
         self.buyer = self._user(91002, "buyer", 1002, 880002, "WTB Pilot")
         self.staff = self._user(91003, "staff", 1003, 880003, "Desk Pilot")

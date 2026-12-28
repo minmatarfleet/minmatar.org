@@ -15,7 +15,9 @@ from buyback.models import (
     EveBuybackSettings,
     SellPriceBasis,
 )
+from discord.forwarding.matching import Event
 from discord.models import DiscordChannel, DiscordGuild, DiscordUser
+from discord.testing import alliance_rule
 
 CHANNEL_ID = 1542652883026186320
 Status = BuybackPurchaseOrder.Status
@@ -36,15 +38,15 @@ class PurchaseSweepTestCase(TestCase):
             guild_id=555444333,
             defaults={"name": "Buyback Test Guild", "is_active": True},
         )
-        DiscordChannel.objects.update_or_create(
+        channel, _ = DiscordChannel.objects.update_or_create(
             channel_id=CHANNEL_ID,
             defaults={
                 "guild": guild,
                 "name": "buyback",
                 "channel_type": DiscordChannel.FORUM,
-                "receive_buyback": True,
             },
         )
+        alliance_rule(channel, Event.BUYBACK)
         DiscordUser.objects.create(
             id=4242, discord_tag="buyer#0001", user=self.user
         )

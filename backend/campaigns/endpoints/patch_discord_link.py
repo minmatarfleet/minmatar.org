@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 
@@ -11,7 +12,7 @@ from campaigns.endpoints import schemas
 from campaigns.endpoints.base import router
 from campaigns.endpoints.discord_link_helpers import _may_edit, _snowflake
 from campaigns.models import CampaignDiscordLink
-from campaigns.services import coordination, discord_posts
+from campaigns.services import coordination, discord_posts, forwarding_rules
 
 
 @router.patch(
@@ -52,8 +53,7 @@ def update_link(
         known = {int(channel["id"]) for channel in channels}
         if any(cid and cid not in known for cid in channel_ids.values()):
             return 400, {"detail": "That channel is not in the server."}
-    for slot, channel_id in channel_ids.items():
-        setattr(link, f"{slot}_channel_id", channel_id)
-    link.save(update_fields=[f"{slot}_channel_id" for slot in channel_ids])
+    with transaction.atomic():
+        forwarding_rules.set_link_channels(link, channel_ids, request.user)
     discord_posts.queue_all_board_refreshes(link.campaign_id)
     return coordination.link_out(link)

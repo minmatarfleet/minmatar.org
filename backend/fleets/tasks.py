@@ -53,16 +53,6 @@ def update_fleet_instances():
             ).delay()
 
 
-@app.task()
-def update_fleet_schedule():
-    """Refresh every registered schedule channel.
-
-    Kept under its old name: the previous release still queues it while a
-    deploy rolls out.
-    """
-    queue_schedule_boards()
-
-
 TRIBE_FLEETS_HEADING = "### Tribe fleets\n"
 TRIBE_FLEETS_FOOTER = (
     "-# Open to the alliance: message the FC or apply on the group's page."

@@ -3,13 +3,6 @@ from django.core.exceptions import ValidationError
 
 from discord.channels import (
     ADMIN_PICKER_CHANNEL_TYPES,
-    AMARR_FLEET_PING_CHANNEL_TYPES,
-    BUYBACK_CHANNEL_TYPES,
-    CAPITAL_PING_CHANNEL_TYPES,
-    LP_BUYBACK_CHANNEL_TYPES,
-    LP_CONVERSION_ALERT_CHANNEL_TYPES,
-    RECRUITER_ALERT_CHANNEL_TYPES,
-    SHIP_HAUL_REQUEST_CHANNEL_TYPES,
     VOICE_TRACKING_CHANNEL_TYPES,
     admin_picker_guilds,
     fetch_active_guild_channels,
@@ -29,41 +22,6 @@ CHANNEL_FLAG_TYPES = (
         VOICE_TRACKING_CHANNEL_TYPES,
         "Voice activity tracking is only supported for voice and stage channels.",
     ),
-    (
-        "receive_capital_pings",
-        CAPITAL_PING_CHANNEL_TYPES,
-        "Capital pings are only supported for text and forum channels.",
-    ),
-    (
-        "receive_amarr_fleet_pings",
-        AMARR_FLEET_PING_CHANNEL_TYPES,
-        "Amarr fleet pings are only supported for text and forum channels.",
-    ),
-    (
-        "receive_lp_buyback",
-        LP_BUYBACK_CHANNEL_TYPES,
-        "LP buyback order threads require a forum channel.",
-    ),
-    (
-        "receive_buyback",
-        BUYBACK_CHANNEL_TYPES,
-        "Hangar buyback purchase-order threads require a forum channel.",
-    ),
-    (
-        "receive_lp_conversion_alerts",
-        LP_CONVERSION_ALERT_CHANNEL_TYPES,
-        "Conversion Team alerts require a text channel.",
-    ),
-    (
-        "receive_recruiter_alerts",
-        RECRUITER_ALERT_CHANNEL_TYPES,
-        "Recruiter alerts require a text channel.",
-    ),
-    (
-        "receive_ship_haul_requests",
-        SHIP_HAUL_REQUEST_CHANNEL_TYPES,
-        "Ship haul requests require a text channel.",
-    ),
 )
 
 
@@ -80,13 +38,6 @@ class DiscordChannelAdminForm(forms.ModelForm):
         fields = (
             "track_voice_activity",
             "hide_from_fleets",
-            "receive_capital_pings",
-            "receive_amarr_fleet_pings",
-            "receive_lp_buyback",
-            "receive_buyback",
-            "receive_lp_conversion_alerts",
-            "receive_recruiter_alerts",
-            "receive_ship_haul_requests",
         )
 
     def __init__(self, *args, **kwargs):

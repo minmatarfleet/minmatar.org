@@ -457,89 +457,11 @@ class DiscordChannel(models.Model):
             "channel list (AFK, Leadership)."
         ),
     )
-    # The receive_* switches are copied into forwarding rules on save, which
-    # is what posting reads; they go once nothing edits them here (#3556).
-    receive_capital_pings = models.BooleanField(
-        default=False,
-        help_text=(
-            "When enabled, capital kills within 8 LY of Amamake are posted here."
-        ),
-    )
-    receive_amarr_fleet_pings = models.BooleanField(
-        default=False,
-        help_text=(
-            "When enabled, Amarr fleet_active feed events are posted here."
-        ),
-    )
-    receive_lp_buyback = models.BooleanField(
-        default=False,
-        help_text=(
-            "When enabled, LP buyback order threads are created in this "
-            "forum. Only one channel should have this enabled."
-        ),
-    )
-    receive_buyback = models.BooleanField(
-        default=False,
-        help_text=(
-            "When enabled, hangar buyback purchase-order threads are created "
-            "in this forum. Only one channel should have this enabled."
-        ),
-    )
-    receive_lp_conversion_alerts = models.BooleanField(
-        default=False,
-        db_default=False,
-        help_text=(
-            "When enabled, the Conversion Team is told here about LP buyback "
-            "orders left open for a week. Only one channel should have this "
-            "enabled."
-        ),
-    )
-    receive_recruiter_alerts = models.BooleanField(
-        default=False,
-        db_default=False,
-        help_text=(
-            "When enabled, recruiters are told here when an applicant has "
-            "alliance exit history. Recruiters only: never a channel the "
-            "applicant can see. Only one channel should have this enabled."
-        ),
-    )
-    receive_ship_haul_requests = models.BooleanField(
-        default=False,
-        db_default=False,
-        help_text=(
-            "When enabled, capital pilots are asked here to carry ships "
-            "pilots want moved (the Freight page's Ships tab). Only one "
-            "channel should have this enabled."
-        ),
-    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["name"]
-
-    def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
-        if self.receive_lp_buyback:
-            type(self).objects.filter(receive_lp_buyback=True).exclude(
-                pk=self.pk
-            ).update(receive_lp_buyback=False)
-        if self.receive_buyback:
-            type(self).objects.filter(receive_buyback=True).exclude(
-                pk=self.pk
-            ).update(receive_buyback=False)
-        if self.receive_lp_conversion_alerts:
-            type(self).objects.filter(
-                receive_lp_conversion_alerts=True
-            ).exclude(pk=self.pk).update(receive_lp_conversion_alerts=False)
-        if self.receive_recruiter_alerts:
-            type(self).objects.filter(receive_recruiter_alerts=True).exclude(
-                pk=self.pk
-            ).update(receive_recruiter_alerts=False)
-        if self.receive_ship_haul_requests:
-            type(self).objects.filter(receive_ship_haul_requests=True).exclude(
-                pk=self.pk
-            ).update(receive_ship_haul_requests=False)
 
     def __str__(self) -> str:
         return f"{self.name} ({self.get_channel_type_display()})"
