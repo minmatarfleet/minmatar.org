@@ -892,8 +892,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
     .doctrine-bar {
         position: sticky;
-        // Above the bottom bar.
-        bottom: var(--bottom-bar-height, 0px);
+        bottom: 0;
         z-index: var(--sticky-z-index);
         display: flex;
         flex-wrap: wrap;
@@ -901,6 +900,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         justify-content: space-between;
         gap: var(--space-xs);
         padding: var(--space-xs) var(--space-s);
+        /* Room for the Deployment Update, so the page never shows under the button. */
+        margin-block-end: calc(-1 * var(--bottom-bar-height, 0px));
+        padding-block-end: calc(var(--space-xs) + var(--bottom-bar-height, 0px));
         background: var(--background);
         border-top: 1px solid var(--border-color-hover);
     }

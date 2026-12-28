@@ -506,7 +506,7 @@ const HIDDEN = 'display: none'
 
         .order-picker__dock {
             position: fixed;
-            inset-block-end: var(--bottom-bar-height, 0px);
+            inset-block-end: 0;
             inset-inline: 0;
             z-index: var(--sticky-z-index);
             display: grid;
@@ -514,6 +514,8 @@ const HIDDEN = 'display: none'
             align-items: center;
             gap: 0 var(--space-s);
             padding: var(--space-xs) var(--space-s);
+            /* Room for the Deployment Update, so the page never shows under the button. */
+            padding-block-end: calc(var(--space-xs) + var(--bottom-bar-height, 0px));
             background-color: var(--background);
             border-block-start: 1px solid var(--border-color-hover);
 

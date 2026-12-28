@@ -280,7 +280,9 @@ too long), at most one live fact (`fact` slot), then the buttons. A page with no
 - Unfinished work takes it over until it is dealt with: `SaveBar` for unsaved changes, `SeedingPicksBar` for picked items. For
   another kind, send `page-bar:work` with `page_bar_members` (`src/helpers/page_bar.ts`). Work with more than two buttons sends
   `own: true` and teleports its content into `PAGE_BAR_WORK`, as the Members tab does for ticked pilots.
-- Anything else that has to sit at the foot of the screen goes above `--bottom-bar-height`, which the bar keeps up to date.
+- A page's own strip that has to sit at the foot of a phone screen is pinned at 0 and adds `--bottom-bar-height`, which the bar
+  keeps up to date, to its end padding (a sticky one takes it off its end margin too). Pinned above that height instead, the page
+  shows in the gap beside the Deployment Update tab. `testing/e2e/specs/pinned_strips.e2e.mjs` lists these strips.
 - `Viewport`'s `bar_switcher` slot moves between pages like this one. It takes the place of the page's name and keeps the bar
   there at every width. A corporation's page has the corporations' logos in it, only when opened from Our corporations
   (`browsing_corporations_path`). The Ship Reimbursement tabs have `SrpSupportBar` there.
