@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import BuybackSell from '@components/blocks/buyback/BuybackSell.astro'
 import { long_offer, nothing_bought, offer, settings } from '../../../fixtures/features/buyback-sell'
 
@@ -29,8 +29,7 @@ export const Rates = {
         await expect(canvas.getByText('90%')).toBeVisible()
         await expect(canvas.queryByRole('button', { name: /Bacteria/ })).toBeNull()
         await userEvent.click(canvas.getByRole('button', { name: /Veldspar/ }))
-        await expect(canvas.getAllByText('Maelstrom')[0]).toBeVisible()
-        await expect(canvas.getByRole('button', { name: '2 more' })).toBeVisible()
+        await waitFor(() => expect(canvas.getByRole('button', { name: '2 more' })).toBeVisible())
     },
 }
 

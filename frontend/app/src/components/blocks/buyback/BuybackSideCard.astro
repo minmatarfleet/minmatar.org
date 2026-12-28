@@ -50,11 +50,11 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
                         <dd>{t('buyback.sell.contract_type_value')}</dd>
                     </div>
                     <div class="[ buyback-card__to ]">
-                        <div>
-                            <dt>{t('buyback.sell.contract_to')}</dt>
-                            <dd>{settings.assignee_name}</dd>
-                        </div>
-                        <ClipboardButton id="buyback-assignee" iconed={false} aria-label={t('buyback.sell.copy_name')}>{settings.assignee_name}</ClipboardButton>
+                        <dt>{t('buyback.sell.contract_to')}</dt>
+                        <dd>
+                            <span>{settings.assignee_name}</span>
+                            <ClipboardButton id="buyback-assignee" iconed={false} aria-label={t('buyback.sell.copy_name')}>{settings.assignee_name}</ClipboardButton>
+                        </dd>
                     </div>
                     <div>
                         <dt>{t(locations.length > 2 ? 'buyback.sell.from_any' : locations.length === 2 ? 'buyback.sell.from_either' : 'buyback.sell.from_one')}</dt>
@@ -184,7 +184,7 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
         }
     }
 
-    .buyback-card__to {
+    .buyback-card__to dd {
         display: flex;
         align-items: center;
         justify-content: space-between;
