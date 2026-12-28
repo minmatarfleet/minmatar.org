@@ -2,7 +2,12 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-/** How pilots pay for SRP: our Markee Dragon code and one button, always at the bottom of the screen. */
+/**
+ * How pilots pay for SRP: our Markee Dragon code and one button. It is the
+ * bottom bar's content on the Ship Reimbursement tabs: SrpPage puts it in
+ * `Viewport`'s `bar_switcher`, so it is always at the foot of the screen, with
+ * the Deployment Update on its top edge.
+ */
 interface Props {
     [propName: string]: any;
 }
@@ -18,7 +23,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 import ClipboardIcon from '@components/icons/buttons/ClipboardIcon.astro'
 ---
 
-<aside class:list={['[ srp-bar ]', Astro.props.class]} aria-label={t('srp.support.title')} {...attributes}>
+<div role="group" class:list={['[ srp-bar ]', Astro.props.class]} aria-label={t('srp.support.title')} {...attributes}>
     <img class="[ srp-bar__logo ]" src="/images/markeedragon-logo.png" alt="Markee Dragon" width="343" height="115" />
     <StylessButton
         type="button"
@@ -34,36 +39,25 @@ import ClipboardIcon from '@components/icons/buttons/ClipboardIcon.astro'
         <span class="[ srp-bar__long ]">{t('srp.bar.buy')}</span>
         <span class="[ srp-bar__short ]">{t('srp.bar.buy_short')}</span>
     </Button>
-</aside>
+</div>
 
 <style lang="scss">
     .srp-bar {
-        position: sticky;
-        inset-block-end: var(--bottom-bar-height, 0px);
-        z-index: 1;
+        flex: 1 1 auto;
         display: flex;
         align-items: center;
         gap: var(--space-s);
-        min-height: var(--space-2xl);
-        margin-block-start: auto;
-        padding-block: var(--space-2xs);
-        background-color: var(--background);
-        /* The background and the line over it reach both edges of the screen. */
-        box-shadow: 0 0 0 100vmax var(--background);
-        clip-path: inset(0 -100vmax);
-
-        &::before {
-            content: '';
-            position: absolute;
-            inset: 0 0 auto;
-            height: 1px;
-            /* An image's outset, unlike a wider box, doesn't make the page scroll sideways. */
-            border-image: linear-gradient(var(--border-color) 0 0) fill 0 / 0 / 0 100vmax;
-        }
+        min-inline-size: 0;
 
         > :global(.button) {
             margin-inline-start: auto;
         }
+    }
+
+    /* The whole bar is this: these tabs have no button of their own, so the room kept for one is taken back. */
+    :global(.page-bar__switcher:has(> .srp-bar)) {
+        flex-grow: 1;
+        margin-inline-end: calc(-1 * var(--space-s));
     }
 
     .srp-bar__logo {
@@ -95,6 +89,13 @@ import ClipboardIcon from '@components/icons/buttons/ClipboardIcon.astro'
 
     .srp-bar__short {
         display: none;
+    }
+
+    @media (max-width: 890px) {
+        :global(.page-bar__switcher:has(> .srp-bar)) {
+            margin-inline-end: 0;
+            margin-block-end: calc(-1 * var(--space-2xs));
+        }
     }
 
     @media (max-width: 48rem) {

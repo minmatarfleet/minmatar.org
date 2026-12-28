@@ -45,11 +45,11 @@ const tab = tabs.find(({ id }) => id === active_tab)
     >
         <slot name="toolbar" slot="toolbar" />
 
-        <div class:list={['[ srp-page ]', { 'srp-page--bar': support_bar }]}>
+        <div class="[ srp-page ]">
             <slot />
-            {support_bar && <SrpSupportBar />}
         </div>
     </PageLayout>
+    {support_bar && <SrpSupportBar slot="bar_switcher" />}
 </Viewport>
 
 <style lang="scss">
@@ -57,10 +57,5 @@ const tab = tabs.find(({ id }) => id === active_tab)
         display: flex;
         flex-direction: column;
         gap: var(--space-m);
-    }
-
-    /* As tall as the screen, so the bar is at its bottom on a short page too. */
-    .srp-page--bar {
-        min-height: 100vh;
     }
 </style>

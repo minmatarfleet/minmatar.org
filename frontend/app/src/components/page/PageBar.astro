@@ -124,10 +124,10 @@ const has_switcher = Boolean(switcher)
                 <div class="[ page-bar__fact ]" data-page-bar-fact x-show="!job"></div>
                 <div class="[ page-bar__buttons ]">
                     <div class="[ page-bar__moved ]" data-page-bar-buttons x-show="!job && !page?.primary"></div>
-                    <Button type="button" variant="secondary" size="sm" x-show="job" x-on:click="job.secondary?.run()">
+                    <Button type="button" variant="secondary" size="sm" x-show="job" x-cloak x-on:click="job.secondary?.run()">
                         <span x-text="job?.secondary?.label"></span>
                     </Button>
-                    <Button type="button" variant="primary" size="sm" x-show="job || page?.primary" x-on:click="(job ?? page).primary.run()">
+                    <Button type="button" variant="primary" size="sm" x-show="job || page?.primary" x-cloak x-on:click="(job ?? page).primary.run()">
                         <span x-text="(job ?? page)?.primary?.label"></span>
                     </Button>
                 </div>
@@ -229,6 +229,11 @@ const has_switcher = Boolean(switcher)
     .page-bar__buttons :global(:is(.button)) {
         min-block-size: var(--page-button-height);
         white-space: nowrap;
+    }
+
+    /* A bar with a switcher is there before the scripts start; its own buttons still have no words then. */
+    .page-bar__buttons > :global(.button[x-cloak]) {
+        display: none;
     }
 
     /* Phones: the buttons share the width, with the fact or the unfinished work on one line above them. */
