@@ -351,7 +351,7 @@ const breadcrumbs = [
     </Flexblock>
 
     {leads_corporation &&
-        <a slot="foot" href={translatePath('/alliance/corporations/applications/')}>{t('view_applications')}</a>
+        <a slot="foot" href={translatePath('/alliance/corporations/applications/')}>{t('corporations.applications.page_title')}</a>
     }
 </PageLayout>
 {logo_items.length > 0 && <CorporationLogoRow slot="bar_switcher" items={logo_items} selected={selected_logo} />}

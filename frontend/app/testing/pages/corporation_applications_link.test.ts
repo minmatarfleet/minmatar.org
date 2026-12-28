@@ -20,7 +20,7 @@ vi.mock('@helpers/gates', async (original) => {
 import Page from '@/pages/alliance/corporations/[corporation]/index.astro'
 
 const token = new jose.UnsecuredJWT({ user_id: 1, username: 'lena' }).setIssuedAt().setExpirationTime('1h').encode()
-const LINK = /<a[^>]*href="\/alliance\/corporations\/applications\/"[^>]*>Applications<\/a>/
+const LINK = /<a[^>]*href="\/alliance\/corporations\/applications\/"[^>]*>Corporation applications<\/a>/
 
 async function load() {
     const container = await AstroContainer.create()

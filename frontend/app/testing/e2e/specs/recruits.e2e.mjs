@@ -81,7 +81,7 @@ for (const width of ['desktop', 'phone']) {
 
     test(`a director goes from their corporation to a recruit's Discord (${width})`, async ({ visit }) => {
         const { page } = await visit('leader', '/alliance/corporations/megacorp/', { width, expect_status: 200 })
-        await visible(page.locator('main a[href$="/alliance/corporations/applications/"]')).click()
+        await visible(page.locator('main').getByRole('link', { name: 'Corporation applications', exact: true })).click()
         await page.waitForURL('**/alliance/corporations/applications/')
         await visible(page.locator('a[href$="/applications/recruits/"]')).first().click()
         await page.waitForURL(`**${RECRUITS}`)

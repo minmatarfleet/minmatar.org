@@ -8,8 +8,7 @@ const PARTIAL = '/partials/corporation_takes_applications_component/'
 
 async function set_open(page, open) {
     const loaded = page.waitForResponse((response) => response.url().includes(PARTIAL) && response.request().method() === 'GET')
-    // The section, not the link to the corporation's applications at the foot of the page.
-    await page.locator('.settings-layout__nav').getByRole('link', { name: 'Applications', exact: true }).click()
+    await page.getByRole('link', { name: 'Applications', exact: true }).click()
     await loaded
     const form = page.locator('#corporation-takes-applications')
     const input = form.locator('input[name="takes_applications"]')
