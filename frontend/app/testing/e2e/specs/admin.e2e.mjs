@@ -276,8 +276,9 @@ for (const width of ['desktop', 'phone'])
         assert.equal(await field.inputValue(), next)
     })
 
-// After a save the keyboard starts again at the top of the list, once its picker works.
-const list_is_ready = (section) => section.locator('.buyback-list__hint:focus').waitFor()
+// After a save the keyboard starts again at the top of the list. The browser can focus it before htmx has wired up
+// the picker, and what is typed until then is lost: htmx takes its class off as it does.
+const list_is_ready = (section) => section.locator('.buyback-list:not(.htmx-added) .buyback-list__hint:focus').waitFor()
 
 for (const width of ['desktop', 'phone'])
     test(`buyback stations are made main, removed and added again @${width}`, async ({ visit }) => {
