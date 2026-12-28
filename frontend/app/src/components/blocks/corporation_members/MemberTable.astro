@@ -1,0 +1,247 @@
+---
+/**
+ * The table around Members rows (`MemberRow` in the default slot): the
+ * columns' widths and, for the list, the headings that sort. Without
+ * `headings` (a Needs attention group) it is named by `label`.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { MEMBER_SORT_DEFAULT_DIRECTION } from '@helpers/corporations/detail'
+import type { MemberColumns, MemberSortDirection, MemberSortMetric } from '@helpers/corporations/detail'
+import { member_labels } from '@helpers/corporations/member_labels'
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+interface Props {
+    label:      string
+    headings?:  { columns: MemberColumns, sort: MemberSortMetric, direction: MemberSortDirection }
+}
+
+const { label, headings } = Astro.props
+const labels = member_labels(t)
+
+const sorted = (key: MemberSortMetric) => headings?.sort === key
+// The sorted column reverses; another starts in its own direction.
+function next_direction(key: MemberSortMetric) {
+    if (!sorted(key))
+        return MEMBER_SORT_DEFAULT_DIRECTION[key]
+    return headings?.direction === 'asc' ? 'desc' : 'asc'
+}
+
+const cells = headings ? [
+    { key: 'name' as const, css: 'is-pilot' },
+    { key: headings.columns.main, css: 'is-main' },
+    { key: headings.columns.third, css: 'is-third' },
+    { key: headings.columns.last, css: 'is-last' },
+] : []
+---
+
+<table class:list={['member-table', { 'is-problems': !headings }]} aria-label={label}>
+    <colgroup>
+        <col class="is-check" />
+        <col class="is-pilot" />
+        {headings ? <><col class="is-main" /><col class="is-third" /><col class="is-last" /></> : <><col class="is-problem" /><col class="is-action" /></>}
+        <col class="is-chevron" />
+    </colgroup>
+    {headings &&
+        <thead>
+            <tr>
+                <th scope="col">
+                    <input
+                        type="checkbox"
+                        class="member-check"
+                        aria-label={t('corporations.members.select_all')}
+                        x-bind:checked="all_ticked(shown)"
+                        x-on:change="tick(shown, $event.target.checked)"
+                    />
+                </th>
+                {cells.map(({ key, css }) => (
+                    <th
+                        scope="col"
+                        class:list={[css, { 'is-lead': headings.columns.lead === key }]}
+                        aria-sort={sorted(key) ? (headings.direction === 'asc' ? 'ascending' : 'descending') : undefined}
+                    >
+                        <StylessButton type="button" class="member-table__sort" x-on:click={`sort_by('${key}', '${next_direction(key)}')`}>
+                            {labels.column(key)}
+                            {sorted(key) && <span aria-hidden="true">{headings.direction === 'asc' ? '▴' : '▾'}</span>}
+                        </StylessButton>
+                    </th>
+                ))}
+                <th scope="col"><span class="visually-hidden">{t('corporations.members.open_column')}</span></th>
+            </tr>
+        </thead>
+    }
+    <slot />
+</table>
+
+<style lang="scss">
+    @use '../../../styles/mixins/tick';
+
+    // The columns of the design at 72rem. The opened pilot lines up with them (MemberDetail).
+    .member-table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+        background: var(--component-background);
+        border: 1px solid var(--border-color);
+        font-size: var(--step--1);
+        font-variant-numeric: tabular-nums;
+
+        col.is-check { width: 4.5rem; }
+        col.is-main { width: 16.5rem; }
+        col.is-third { width: 8.5rem; }
+        col.is-last { width: 12.5rem; }
+        col.is-problem { width: 32rem; }
+        col.is-action { width: 9rem; }
+        col.is-chevron { width: 2.5rem; }
+
+        // The global table style blurs behind every cell, which made long lists scroll badly.
+        :global(:is(th, td)) {
+            padding: 0;
+            padding-inline-end: var(--space-m);
+            text-align: start;
+            vertical-align: middle;
+            background: transparent;
+            border: 0;
+            backdrop-filter: none;
+        }
+
+        :global(:is(th, td):first-child) {
+            padding-inline-start: var(--space-m);
+        }
+
+        th {
+            height: 2.75rem;
+            font-family: var(--default-font);
+            font-size: var(--step--1);
+            font-weight: normal;
+            letter-spacing: normal;
+            text-transform: none;
+            white-space: nowrap;
+            color: var(--faded);
+
+            &.is-third {
+                text-align: end;
+
+                :global(.member-table__sort) {
+                    justify-content: flex-end;
+                }
+            }
+
+            &[aria-sort] {
+                color: var(--highlight);
+            }
+        }
+
+        :global(.member-table__sort) {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-3xs);
+            min-height: 2.75rem;
+            color: inherit;
+
+            @media (hover: hover) {
+                &:hover {
+                    color: var(--highlight);
+                }
+            }
+        }
+
+        &.is-problems :global(tbody:first-of-type .member__row td) {
+            border-block-start: 0;
+        }
+    }
+
+    :global(.member-check) {
+        appearance: none;
+        margin: 0;
+        cursor: pointer;
+
+        @include tick.box;
+        & {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+
+        &:checked {
+            @include tick.ticked;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--highlight);
+            outline-offset: 2px;
+        }
+    }
+
+    // Narrower than the page's own column: the figures give way before the name does.
+    @media (max-width: 80rem) {
+        .member-table {
+            col.is-main { width: 13rem; }
+            col.is-third { width: 7.5rem; }
+            col.is-last { width: 9rem; }
+            col.is-problem { width: auto; }
+        }
+    }
+
+    @media (max-width: 64rem) {
+        .member-table {
+            col.is-main { width: 10rem; }
+            col.is-third { width: 6rem; }
+            col.is-last { width: 8rem; }
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .member-table {
+            background: none;
+            border: 0;
+
+            :global(:is(th, td)) {
+                padding-inline-end: 0;
+            }
+
+            :global(:is(th, td):first-child) {
+                padding-inline-start: 0;
+            }
+
+            // Rows are a grid: hidden cells would leave gaps in the table's own columns.
+            &,
+            thead,
+            :global(tbody),
+            :global(.member__detail),
+            :global(.member__detail td) {
+                display: block;
+            }
+
+            colgroup {
+                display: none;
+            }
+
+            thead tr,
+            :global(.member__row) {
+                display: grid;
+                grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+                align-items: center;
+                border-block-start: 1px solid var(--border-color);
+            }
+
+            thead tr {
+                border-block-start: 0;
+            }
+
+            // Only the number the row has room for.
+            th.is-pilot :global(.member-table__sort),
+            th.is-main:not(.is-lead),
+            th.is-third:not(.is-lead),
+            th.is-last,
+            th:last-child {
+                display: none;
+            }
+
+            th {
+                align-content: center;
+            }
+        }
+    }
+</style>

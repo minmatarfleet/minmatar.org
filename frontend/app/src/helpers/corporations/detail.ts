@@ -67,20 +67,35 @@ export function parse_member_focus(value: FormDataEntryValue | string | null | u
     return MEMBER_FOCUSES.find((focus) => focus === value) ?? 'pvp'
 }
 
-export type MemberColumn =
-    | 'joined' | 'fleets' | 'last' | 'kills' | 'voice' | 'timezone'
-    | 'mined' | 'last_mined' | 'buyback' | 'mining_fleets' | 'last_active'
-
-/** The columns after Pilot and Status, for the corporation's focus. */
-export function member_columns(focus: MemberActivityFocus): MemberColumn[] {
+/** Every sort a focus offers, in the order the Filters menu lists them. */
+export function member_sorts(focus: MemberActivityFocus): MemberSortMetric[] {
     switch (focus) {
         case 'mining':
-            return ['joined', 'mined', 'last_mined', 'buyback', 'mining_fleets', 'voice', 'timezone']
+            return ['mined', 'buyback', 'last_mined', 'mining_fleets', 'voice', 'timezone', 'joined', 'status', 'name']
         case 'both':
-            return ['joined', 'fleets', 'last_active', 'kills', 'last_mined', 'buyback', 'voice', 'timezone']
+            return ['fleets', 'kills', 'last', 'mined', 'buyback', 'last_mined', 'last_active', 'voice', 'timezone', 'joined', 'status', 'name']
         default:
-            return ['joined', 'fleets', 'last', 'kills', 'voice', 'timezone']
+            return ['fleets', 'kills', 'last', 'voice', 'timezone', 'joined', 'status', 'name']
     }
+}
+
+export interface MemberColumns {
+    /** The number with a bar for each week. */
+    main:   'fleets' | 'mined'
+    /** Follows the sort (#4066): sorted by voice, it shows voice. */
+    third:  MemberSortMetric
+    last:   'last' | 'last_mined'
+    /** The one number a phone has room for. */
+    lead:   MemberSortMetric
+}
+
+/** The three columns after Pilot, for the corporation's focus and the sort. Both is the combat list. */
+export function member_columns(focus: MemberActivityFocus, sort: MemberSortMetric): MemberColumns {
+    const [main, last, usual] = focus === 'mining'
+        ? ['mined', 'last_mined', 'buyback'] as const
+        : ['fleets', 'last', 'kills'] as const
+    const has_column = sort === 'name' || sort === main || sort === last
+    return { main, last, third: has_column ? usual : sort, lead: has_column ? main : sort }
 }
 
 /** The view a viewer gets: the corporation's focus when they may see the
@@ -189,11 +204,11 @@ export interface CorporationMemberRow {
     last_active_at: string | null
 }
 
-// Who to look at (views) and what needs doing (attention). Views and
-// attention filters are one choice: picking one replaces the other.
-export const MEMBER_VIEWS = ['all', 'flying', 'quiet', 'new'] as const
-export const MEMBER_ATTENTION_VIEWS = ['ready', 'unlinked', 'esi', 'standing', 'no_mining'] as const
-export type MemberView = typeof MEMBER_VIEWS[number] | typeof MEMBER_ATTENTION_VIEWS[number]
+// Who to look at. Needs attention lists its pilots by problem (MEMBER_ATTENTION_GROUPS).
+export const MEMBER_VIEWS = ['all', 'flying', 'quiet', 'new', 'attention'] as const
+export type MemberView = typeof MEMBER_VIEWS[number]
+export const MEMBER_ATTENTION_GROUPS = ['ready', 'unlinked', 'esi', 'standing', 'no_mining'] as const
+export type MemberAttentionGroup = typeof MEMBER_ATTENTION_GROUPS[number]
 export const FLYING_MIN_FLEETS = 3
 // Mining focus: a pilot who mined on this many days, or flew this many
 // mining fleets, in 90 days is flying.
@@ -438,6 +453,22 @@ export function corporation_member_in_view(
             const days = days_since(row.corp_joined_at, now)
             return row.linked && days !== null && days <= NEW_MEMBER_DAYS
         }
+        case 'attention':
+            return attention_groups_of(focus).some((group) => corporation_member_in_attention_group(row, group))
+        default: {
+            const unexpected: never = view
+            return unexpected
+        }
+    }
+}
+
+// Sharing the mining ledger only matters where the tab measures mining.
+function attention_groups_of(focus: MemberActivityFocus): MemberAttentionGroup[] {
+    return MEMBER_ATTENTION_GROUPS.filter((group) => group !== 'no_mining' || focus !== 'pvp')
+}
+
+export function corporation_member_in_attention_group(row: CorporationMemberRow, group: MemberAttentionGroup): boolean {
+    switch (group) {
         case 'ready':
             return row.trial_ready
         case 'unlinked':
@@ -446,13 +477,59 @@ export function corporation_member_in_view(
             return row.readd_count > 0 || row.esi_suspended || row.alts.some((alt) => alt.esi_suspended)
         case 'standing':
             return (corporation_member_lowest_standing(row) ?? 0) < 0
-
         case 'no_mining':
             return row.linked && !row.mining_scope
         default: {
-            const unexpected: never = view
+            const unexpected: never = group
             return unexpected
         }
+    }
+}
+
+const is_away = (row: CorporationMemberRow) => row.community_status === 'on_leave' || row.community_status === 'alumni'
+
+/**
+ * Needs attention: the rows under each problem they have, so a pilot with two
+ * is listed twice. Rows keep their order, with two exceptions: Negative standing
+ * has the lowest first, and Re-add has the pilots a leader can chase first (On
+ * Leave and alumni pilots' tasks are paused). Problems nobody has are left out.
+ */
+export function member_attention_groups(
+    rows: CorporationMemberRow[],
+    focus: MemberActivityFocus,
+): { group: MemberAttentionGroup, rows: CorporationMemberRow[] }[] {
+    return attention_groups_of(focus)
+        .map((group) => {
+            const members = rows.filter((row) => corporation_member_in_attention_group(row, group))
+            if (group === 'standing')
+                members.sort((a, b) => (corporation_member_lowest_standing(a) ?? 0) - (corporation_member_lowest_standing(b) ?? 0))
+            if (group === 'esi')
+                members.sort((a, b) => Number(is_away(a)) - Number(is_away(b)))
+            return { group, rows: members }
+        })
+        .filter(({ rows: members }) => members.length > 0)
+}
+
+/** Time since a date in calendar years, months and days (UTC); null without a date. */
+export function tenure_parts(iso: string | null | undefined, now: Date = new Date()): { years: number, months: number, days: number } | null {
+    const from = iso ? new Date(iso) : null
+    if (!from || Number.isNaN(from.getTime()))
+        return null
+    if (from >= now)
+        return { years: 0, months: 0, days: 0 }
+    // The same day `count` months on, or that month's last day when it is shorter.
+    const after_months = (count: number) => {
+        const month_end = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + count + 1, 0)).getUTCDate()
+        return Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + count, Math.min(from.getUTCDate(), month_end))
+    }
+    const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+    let months = (now.getUTCFullYear() - from.getUTCFullYear()) * 12 + now.getUTCMonth() - from.getUTCMonth()
+    if (after_months(months) > today)
+        months -= 1
+    return {
+        years: Math.floor(months / 12),
+        months: months % 12,
+        days: Math.round((today - after_months(months)) / 86_400_000),
     }
 }
 
@@ -664,13 +741,12 @@ export interface MemberRosterParams extends MemberFilters {
 
 // One parser for the table partial and the CSV export, so both filter alike.
 export function parse_member_params(params: URLSearchParams, focus: MemberActivityFocus = 'pvp'): MemberRosterParams {
-    const views = [...MEMBER_VIEWS, ...MEMBER_ATTENTION_VIEWS] as const
     const sort = member_filter_value(params.get('sort'), MEMBER_SORTS) ?? member_default_sort(focus)
     return {
         query: (params.get('q') ?? '').trim().slice(0, 80),
         timezone: member_filter_value(params.get('tz'), MEMBER_TIMEZONE_FILTERS),
         status: member_filter_value(params.get('status'), MEMBER_STATUS_FILTERS),
-        view: member_filter_value(params.get('view'), views) ?? 'all',
+        view: member_filter_value(params.get('view'), MEMBER_VIEWS) ?? 'all',
         focus,
         sort,
         direction: member_filter_value(params.get('dir'), MEMBER_SORT_DIRECTIONS) ?? MEMBER_SORT_DEFAULT_DIRECTION[sort],
@@ -690,16 +766,7 @@ export function build_member_roster(
     const picked = params.ids.length > 0
         ? filtered.filter((row) => params.ids.includes(row.character_id))
         : filtered
-    const sorted = sort_corporation_member_rows(picked, params.sort, params.direction)
-    // Re-add: the pilots a leader can chase first. On Leave and alumni
-    // pilots' tasks are paused, so they wait at the bottom.
-    const away = (row:CorporationMemberRow) => row.community_status === 'on_leave' || row.community_status === 'alumni'
-    if (params.view === 'esi')
-        return [
-            ...sorted.filter((row) => !away(row)),
-            ...sorted.filter(away),
-        ]
-    return sorted
+    return sort_corporation_member_rows(picked, params.sort, params.direction)
 }
 
 // Spreadsheet readers get words, not codes.

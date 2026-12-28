@@ -163,3 +163,17 @@ test('sharing the page while browsing leaves the switcher out of the link', asyn
     await page.waitForFunction(() => window.copied)
     assert.doesNotMatch(await page.evaluate(() => window.copied), /browse/)
 })
+
+for (const width of ['desktop', 'phone'])
+    test(`ticked members take the bar over from the switcher (${width})`, async ({ visit }) => {
+        const { page } = await visit('admin', `${PAGE}?browse=corporations#members`, { width, expect_status: 200 })
+        await switcher(page).waitFor()
+        const tick = page.locator('#corporation-panel-members .member .member-check').first()
+        await tick.check()
+        const bar = page.getByRole('region', { name: 'Page actions' })
+        await bar.getByText('1 selected').waitFor()
+        assert.equal(await switcher(page).isVisible(), false)
+        await tick.uncheck()
+        await switcher(page).waitFor()
+        assert.equal(await bar.getByText('1 selected').isVisible(), false)
+    })

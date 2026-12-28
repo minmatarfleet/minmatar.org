@@ -845,10 +845,10 @@
   },
   {
     "file": "src/pages/partials/corporation_members_table_component.astro",
-    "selector": "#cm-views, #cm-attention",
+    "selector": "#cm-views",
     "path": "converge",
     "pattern": "radio-chip",
-    "note": "View chips are FilterChip radios in a wrapping ChipGroup: uppercase tracked step--2 text, outline in the chip's own tone.",
+    "note": "View chips are FilterChip radios in a ChipGroup: uppercase tracked step--2 text, outline in the chip's own tone.",
     "batch": "w8-sonnet-chips-4"
   },
   {

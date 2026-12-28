@@ -166,15 +166,41 @@ def tier_index(pct: int) -> int:
 
 
 def compare_user(payload: dict | None, user_id: int) -> list[dict] | None:
-    """Fleets, kills and voice tiers for one user, or None without data."""
+    """30-day fleets, kills and voice tiers for one user, or None without data."""
     peers = ((payload or {}).get("hygiene") or {}).get("peers") or {}
     row = (peers.get("users") or {}).get(str(user_id))
     baseline = peers.get("baseline") or {}
     if row is None or not baseline:
         return None
+    return _signal_tiers(
+        row, [baseline.get(signal) or [] for signal in SIGNALS]
+    )
+
+
+def compare_user_90d(payload: dict | None, user_id: int) -> list[dict] | None:
+    """compare_user over 90 days, like every other number on the corp
+    Members tab: against the alliance's active pilots, whatever their corp."""
+    peers = ((payload or {}).get("hygiene") or {}).get("peers") or {}
+    peers = peers.get("corp_90d") or {}
+    rows = peers.get("users") or {}
+    row = rows.get(str(user_id))
+    active = [rows[uid] for uid in peers.get("active") or {} if uid in rows]
+    if row is None or not active:
+        return None
+    return _signal_tiers(row, _sorted_by_signal(active))
+
+
+def _sorted_by_signal(rows: list[list]) -> list[list]:
+    return [
+        sorted(row[index] for row in rows) for index in range(len(SIGNALS))
+    ]
+
+
+def _signal_tiers(row: list, pools: list[list]) -> list[dict]:
+    """The tier of each value in ``row`` among its sorted pool."""
     result = []
-    for index, signal in enumerate(SIGNALS):
-        pct = percentile(row[index], baseline.get(signal) or [])
+    for signal, value, pool in zip(SIGNALS, row, pools):
+        pct = percentile(value, pool)
         result.append(
             {
                 "signal": signal,
@@ -219,17 +245,11 @@ def compare_in_corp(
         pool = [rows[uid] for uid in active if uid in rows]
     if not pool:
         return None
-    signals = []
-    for index, signal in enumerate(SIGNALS):
-        pct = percentile(row[index], sorted(r[index] for r in pool))
-        signals.append(
-            {
-                "signal": signal,
-                "tier": None if pct is None else TIER_KEYS[tier_index(pct)],
-                "percentile": pct,
-            }
-        )
-    return {"scope": scope, "corporation_id": corp_id, "signals": signals}
+    return {
+        "scope": scope,
+        "corporation_id": corp_id,
+        "signals": _signal_tiers(row, _sorted_by_signal(pool)),
+    }
 
 
 def corp_trial_length(

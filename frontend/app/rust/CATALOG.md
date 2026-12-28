@@ -936,7 +936,7 @@ The one bar at the foot of every page (#4006).
 
 - Import: `import PageBar from '@components/page/PageBar.astro'`
 - Slots: `default`
-- Stories (6): `frontend/app/rust/stories/page/PageBar.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagebar--docs: No action, no bar, The page's action, Hidden while the page's own button shows, Unfinished work takes it over, The page's action is back after a save, Moves between pages like this one
+- Stories (7): `frontend/app/rust/stories/page/PageBar.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagebar--docs: No action, no bar, The page's action, Hidden while the page's own button shows, Unfinished work takes it over, Work that draws its own content, The page's action is back after a save, Moves between pages like this one
 
 ### PageFormButton
 
@@ -1093,7 +1093,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Corporations and tribes/CorporationHowWeFly**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationHowWeFly.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporation_page`. Scenarios: Default, Ships Only
 - **Corporations and tribes/CorporationItem**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Open For Applications, Joined, Linked To Page, Trial Corporation, No Alliance Long Name, Applications Disabled
 - **Corporations and tribes/CorporationLogoRow**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationLogoRow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Links, None Selected
-- **Corporations and tribes/CorporationMemberBulkActions**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationMemberBulkActions.stories.ts`. Scenarios: CEO, Director, A successful change clears the pick; a failed one keeps it
+- **Corporations and tribes/CorporationMemberBulkActions**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationMemberBulkActions.stories.ts`. Scenarios: CEO, Director, Clear, The confirm names who changes; a sent change clears the ticks, a failed one keeps them
 - **Corporations and tribes/CorporationMemberBulkResult**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationMemberBulkResult.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: All Queued, Some Refused, Failed
 - **Corporations and tribes/CorporationPeople**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationPeople.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporation_page`. Scenarios: About, Everyone, Ceo Only
 - **Corporations and tribes/CorporationQuiz**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationQuiz.stories.ts`. Scenarios: Activity, When, Experience, Characters, Size
@@ -1104,6 +1104,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Corporations and tribes/ExitSurveyForm**: `frontend/app/rust/stories/features/corporations-and-tribes/ExitSurveyForm.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Exit, Alliance Move, Answers refused (a rating missing)
 - **Corporations and tribes/ExitSurveyGone**: `frontend/app/rust/stories/features/corporations-and-tribes/ExitSurveyGone.stories.ts`. Scenarios: Expired, Load Error, Sits in a bordered panel
 - **Corporations and tribes/JoinPictures**: `frontend/app/rust/stories/features/corporations-and-tribes/JoinPictures.stories.ts`, fixtures `frontend/app/rust/fixtures/features/associates`. Scenarios: On Its Way, Accepted
+- **Corporations and tribes/MemberDetail**: `frontend/app/rust/stories/features/corporations-and-tribes/MemberDetail.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporation-members`. Scenarios: Active, On Leave, Mining, A viewer who can only look
 - **Corporations and tribes/MembershipQueue**: `frontend/app/rust/stories/features/corporations-and-tribes/MembershipQueue.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Requests, Members, Open On AFilter
 - **Corporations and tribes/MembershipReview**: `frontend/app/rust/stories/features/corporations-and-tribes/MembershipReview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Request, Request Background, Member, No Requirements No History
 - **Corporations and tribes/QuizLinkMade**: `frontend/app/rust/stories/features/corporations-and-tribes/QuizLinkMade.stories.ts`, fixtures `frontend/app/rust/fixtures/features/quiz_links`. Scenarios: Default, One Pilot

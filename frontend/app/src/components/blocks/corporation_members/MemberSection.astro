@@ -1,0 +1,101 @@
+---
+/**
+ * A headed part of an opened pilot. On phones it folds, and starts folded
+ * unless `open`; wider screens always show it. The `note` slot sits beside the
+ * heading.
+ */
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+interface Props {
+    title: string
+    open?: boolean
+}
+
+const { title, open = false } = Astro.props
+---
+
+<section
+    class="member-section"
+    x-data={`{
+        folds: false,
+        open: ${open},
+        media: null,
+        init() {
+            this.media = matchMedia('(max-width: 48rem)')
+            this.folds = this.media.matches
+            this.media.onchange = (event) => this.folds = event.matches
+        },
+        destroy() { this.media.onchange = null },
+    }`}
+>
+    <h4>
+        <StylessButton type="button" class="member-section__head" x-bind:disabled="!folds" x-bind:aria-expanded="folds ? open : null" x-on:click="open = !open">
+            <span class="member-section__title">{title}</span>
+            <span class="member-section__note"><slot name="note" /></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" x-bind:class="{ 'is-open': open }"><path d="m6 9 6 6 6-6"></path></svg>
+        </StylessButton>
+    </h4>
+    <div x-show="open || !folds"><slot /></div>
+</section>
+
+<style lang="scss">
+    h4 {
+        margin: 0;
+    }
+
+    h4 :global(.member-section__head) {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-xs);
+        width: 100%;
+        padding: 0 0 var(--space-3xs);
+        font: inherit;
+        text-align: start;
+        color: inherit;
+    }
+
+    svg {
+        display: none;
+        flex: none;
+        align-self: center;
+        color: var(--foreground);
+        transition: transform var(--fast-transition);
+
+        &.is-open {
+            transform: rotate(180deg);
+        }
+    }
+
+    .member-section__title {
+        flex: 1;
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        text-transform: uppercase;
+        color: var(--highlight);
+    }
+
+    .member-section__note {
+        font-family: var(--default-font);
+        font-size: var(--step--1);
+        font-weight: normal;
+        color: var(--faded);
+    }
+
+    @media (max-width: 48rem) {
+        .member-section {
+            border-block-start: 1px solid var(--border-color);
+        }
+
+        h4 :global(.member-section__head) {
+            align-items: center;
+            min-height: 2.75rem;
+            padding: 0;
+            cursor: pointer;
+        }
+
+        svg {
+            display: block;
+        }
+    }
+</style>

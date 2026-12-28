@@ -280,7 +280,8 @@ too long), at most one live fact (`fact` slot), then the buttons. A page with no
 - `PageHeading` moves its own buttons into it, so a dialog button keeps its state and is never on the screen twice.
 - `PageFormButton` puts a form's button there until the form's own is on the screen.
 - Unfinished work takes it over until it is dealt with: `SaveBar` for unsaved changes, `SeedingPicksBar` for picked items. For
-  another kind, send `page-bar:work` with `page_bar_members` (`src/helpers/page_bar.ts`).
+  another kind, send `page-bar:work` with `page_bar_members` (`src/helpers/page_bar.ts`). Work with more than two buttons sends
+  `own: true` and teleports its content into `PAGE_BAR_WORK`, as the Members tab does for ticked pilots.
 - Anything else that has to sit at the foot of the screen goes above `--bottom-bar-height`, which the bar keeps up to date.
 - `Viewport`'s `bar_switcher` slot moves between pages like this one. It takes the place of the page's name and keeps the bar
   there at every width. A corporation's page has the corporations' logos in it, only when opened from Our corporations

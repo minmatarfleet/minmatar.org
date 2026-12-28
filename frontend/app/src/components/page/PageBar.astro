@@ -10,7 +10,8 @@
  *
  * What it shows comes from the page (see helpers/page_bar.ts): `PageHeading`
  * moves its buttons in, `PageFormButton` a form's button, and `SaveBar` and
- * picked items take it over until they are dealt with.
+ * picked items take it over until they are dealt with. Work with more than two buttons (`own`)
+ * draws the bar's content itself, teleported into #page-bar-work.
  *
  * `switcher` moves between pages like this one (a corporation's logos). It takes
  * the place of the page's name and keeps the bar there, at every width; the
@@ -123,7 +124,8 @@ const has_switcher = Boolean(switcher)
             x-show="open"
             {...(has_switcher ? {} : { 'x-cloak': true, style: 'display: none' })}
         >
-            <div class="[ page-bar__column ]">
+            <div id="page-bar-work" class="[ page-bar__column ]" x-show="job?.own" style="display: none"></div>
+            <div class="[ page-bar__column ]" x-show="!job?.own">
                 <p class="[ page-bar__where ]" x-bind:class="{ 'page-bar__where--work': job }" x-bind:role="job ? 'status' : null" {...(has_switcher ? { 'x-show': 'job', style: 'display: none' } : {})}>
                     <span class="[ page-bar__dot ]" aria-hidden="true" x-show="job?.dot"></span>
                     <span x-text="job?.title ?? page?.title"></span>
@@ -134,8 +136,8 @@ const has_switcher = Boolean(switcher)
                 <div class="[ page-bar__fact ]" data-page-bar-fact x-show="!job"></div>
                 <div class="[ page-bar__buttons ]">
                     <div class="[ page-bar__moved ]" data-page-bar-buttons x-show="!job && !page?.primary"></div>
-                    <Button type="button" variant="secondary" size="sm" x-show="job" x-on:click="job.secondary.run()">
-                        <span x-text="job?.secondary.label"></span>
+                    <Button type="button" variant="secondary" size="sm" x-show="job" x-on:click="job.secondary?.run()">
+                        <span x-text="job?.secondary?.label"></span>
                     </Button>
                     <Button type="button" variant="primary" size="sm" x-show="job || page?.primary" x-on:click="(job ?? page).primary.run()">
                         <span x-text="(job ?? page)?.primary?.label"></span>

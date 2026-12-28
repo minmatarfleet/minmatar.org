@@ -28,7 +28,8 @@ export interface PageBarPage {
     primary?:   PageBarButton
 }
 
-export interface PageBarWork {
+/** Work with its buttons: the bar draws them. */
+interface PageBarDrawnWork {
     id:             string
     title:          string
     /** The yellow dot of unsaved changes. */
@@ -37,7 +38,17 @@ export interface PageBarWork {
     secondary:      PageBarButton
 }
 
+/** Work that needs more than two buttons draws the whole bar itself, teleported into `PAGE_BAR_WORK`. */
+interface PageBarOwnWork {
+    id:             string
+    own:            true
+}
+
+export type PageBarWork = PageBarDrawnWork | PageBarOwnWork
+
 export const PAGE_BAR_ID = 'page-bar'
+/** Where work with `own` puts its content: `<template x-teleport={PAGE_BAR_WORK}>`. Only shown while that work is. */
+export const PAGE_BAR_WORK = '#page-bar-work'
 /** Up to this width the page has its phone layout: the top bar, and the bottom bar always there. Same as PhoneMenu's. */
 export const PAGE_BAR_PHONE = '(max-width: 890px)'
 
