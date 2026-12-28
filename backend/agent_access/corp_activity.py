@@ -2,8 +2,9 @@
 doesn't cover, for its leaders' assistants (#4103).
 
 The rule is the Members tab's (frontend/app/src/helpers/corporations/detail.ts,
-`corporation_member_in_view`): keep the two in step. Read only: associates have
-no trial or On Leave status, and this gives them none.
+`corporation_member_in_view`): keep the two in step. Read only: it shows the
+status a pilot has (one whose main is in an Alliance corporation may be on
+trial or On Leave) and changes none.
 """
 
 from __future__ import annotations
@@ -15,11 +16,11 @@ from django.utils import timezone
 from eveonline.endpoints.corporations.get_corp_member_details import (
     member_rows,
 )
-from eveonline.helpers.alliances import alliance_corporations
 from eveonline.helpers.corporations.stats_cache import corporation_stats
 from eveonline.models import EveCorporation
 
 from . import site_calls
+from .corp_tools import review_covers
 
 FLYING_MIN_FLEETS = 3
 FLYING_MIN_MINING_DAYS = 3
@@ -44,7 +45,7 @@ def _most(rows, field: str) -> int | None:
     return max((v for v in values if v is not None), default=None)
 
 
-def _person(rows) -> dict:
+def _person(rows, focus: str) -> dict:
     fleets = _most(rows, "person_fleets_90d")
     if fleets is None:
         fleets = sum(r.fleets_90d for r in rows)
@@ -68,6 +69,17 @@ def _person(rows) -> dict:
         ),
         "joined": joined[:10] if joined else None,
     }
+    here = {r.character_id: r.character_name for r in rows}
+    main_id = rows[0].primary_character_id
+    if main_id and main_id not in here:
+        person["character"] = min(here.values(), key=str.casefold)
+    status = next(
+        (r.community_status for r in rows if r.community_status), None
+    )
+    if status:
+        person["community_status"] = status
+    if not any(r.mining_scope for r in rows) and focus != "pvp":
+        person["mining_not_shared"] = True
     if joined:
         days = (timezone.now().date() - date.fromisoformat(joined[:10])).days
         if days <= NEW_MEMBER_DAYS:
@@ -95,11 +107,7 @@ def activity_review(user, corporation: EveCorporation) -> dict:
         "corporation_id": corporation.corporation_id,
         "name": corporation.name,
     }
-    if (
-        alliance_corporations(include_holding_corporation=False)
-        .filter(pk=corporation.pk)
-        .exists()
-    ):
+    if review_covers(corporation):
         return {
             "corporation": ref,
             "note": "The alliance health review covers this corporation: "
@@ -114,7 +122,7 @@ def activity_review(user, corporation: EveCorporation) -> dict:
         }
     focus = corporation.activity_focus
     rows = member_rows(user, corporation)
-    people = [_person(group) for group in _people(rows)]
+    people = [_person(group, focus) for group in _people(rows)]
     lists = {
         "quiet": sorted(
             (p for p in people if _quiet(p, focus)),
@@ -135,6 +143,15 @@ def activity_review(user, corporation: EveCorporation) -> dict:
         "active_count": counts["active"],
         "not_registered": sum(
             1 for r in rows if not (r.user_name or r.characters_hidden)
+        ),
+        **(
+            {
+                "mining_unknown_count": sum(
+                    1 for p in people if p["mining_days_90d"] is None
+                )
+            }
+            if focus != "pvp"
+            else {}
         ),
         **lists,
         **({"cut": cut} if cut else {}),

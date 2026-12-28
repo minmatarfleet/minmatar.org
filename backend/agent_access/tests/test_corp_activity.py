@@ -134,3 +134,39 @@ class ActivityTest(CorporationCase):
     def test_another_pilot_is_not_offered_it(self):
         user = self.pilot_of("Nobody", 9401)
         self.not_offered(user, TOOL, corporation_id=CORP)
+
+    def test_leave_is_shown(self):
+        user = self.pilot_of("Away", 9401)
+        self.set_status(user, "on_leave")
+        quiet = {r["pilot"]: r for r in self.review()["quiet"]}
+        self.assertEqual("on_leave", quiet["Away"]["community_status"])
+
+    def test_an_unshared_mining_ledger_is_marked(self):
+        self.focus("mining")
+        self.pilot_of("Hidden", 9401)
+        self.pilot_of("Shared", 9402)
+        self.mining[9401] = {"mining_days_90d": 0, "mining_scope": False}
+        self.mining[9402] = {"mining_days_90d": 0, "mining_scope": True}
+        quiet = {r["pilot"]: r for r in self.review()["quiet"]}
+        self.assertTrue(quiet["Hidden"]["mining_not_shared"])
+        self.assertNotIn("mining_not_shared", quiet["Shared"])
+
+    def test_mining_not_worked_out_is_counted(self):
+        self.focus("mining")
+        self.pilot_of("Unknown", 9401)
+        data = self.review()
+        # The pilot, the CEO and the director.
+        self.assertEqual(3, data["mining_unknown_count"])
+
+    def test_a_main_elsewhere_names_the_character_here_too(self):
+        user = self.pilot_of("Here", 9401)
+        self.main_in(user, 9402, None)
+        rows = {r["pilot"]: r for r in self.review()["quiet"]}
+        row = rows["Pilot 9402"]
+        self.assertEqual(
+            ("Pilot 9402", "Here"), (row["pilot"], row["character"])
+        )
+
+    def test_the_trial_tool_points_here(self):
+        data, _ = self.result("corp_trial_tasks", corporation_id=CORP)
+        self.assertIn(TOOL, data["note"])
