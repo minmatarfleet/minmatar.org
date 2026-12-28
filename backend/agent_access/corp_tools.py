@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from django.utils import timezone
 
+from agent_access import site_calls
+
 from alliance.helpers.hygiene import current_trial_rows
 from alliance.helpers.trial_report import latest_payload
 from eveonline.endpoints.corporations.get_corp_member_details import (
@@ -38,6 +40,30 @@ from eveonline.models import EveCharacter, EveCorporation
 from groups.models import UserCommunityStatus
 
 NOT_YOURS = "Not a corporation you can see"
+
+# Under the read tools' cap: some assistant clients set aside an answer of
+# about 50,000 characters unread.
+MEMBER_ANSWER_CHARS = 40_000
+# A member's row unless the full one is asked for.
+SHORT_MEMBER_FIELDS = (
+    "character_id",
+    "character_name",
+    "primary_character_name",
+    "community_status",
+    "corp_joined_at",
+    "last_active_at",
+    "fleets_90d",
+    "kills_90d",
+    "voice_hours_90d",
+    "timezone",
+    "registered",
+    "needs_readd",
+    "esi_suspended",
+    "trial_ready",
+    "can_promote",
+    "characters_hidden",
+    "hidden_character_count",
+)
 
 TRIAL_TASKS = {
     "approve": "Ready to promote to active (Members tab, Promote)",
@@ -127,14 +153,25 @@ def list_corporations(user) -> dict:
     }
 
 
-def list_members(user, corporation: EveCorporation) -> dict:
-    rows = member_rows(user, corporation)
-    return {
-        "corporation": _corporation_ref(corporation),
-        "members": [
-            row.model_dump(mode="json", exclude_none=True) for row in rows
-        ],
-    }
+def list_members(user, corporation: EveCorporation, args: dict) -> dict:
+    rows = sorted(
+        member_rows(user, corporation),
+        key=lambda r: (r.character_name.lower(), r.character_id),
+    )
+    fields = None if args.get("full") else set(SHORT_MEMBER_FIELDS)
+    members = [
+        row.model_dump(mode="json", exclude_none=True, include=fields)
+        for row in rows
+    ]
+    data = site_calls.only_containing(
+        {"corporation": _corporation_ref(corporation), "members": members},
+        args.get("contains", ""),
+        args.get("skip", 0),
+    )
+    data, cut = site_calls.cut_to_fit(data, MEMBER_ANSWER_CHARS)
+    if cut:
+        data["cut"] = [*cut, "Use contains to narrow it, or skip to read on."]
+    return data
 
 
 def _corporation_user_ids(corporation: EveCorporation) -> set[int]:

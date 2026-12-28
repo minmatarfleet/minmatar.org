@@ -258,3 +258,63 @@ class TaskContentTest(PilotTestCase):
         members = self.content("list_corporation_members")["members"]
         self.assertIn(5001, {m.get("character_id") for m in members})
         self.assertFalse(AgentGrant.objects.get().revoked_at)
+
+
+class MemberListSizeTest(PilotTestCase):
+    """A large roster is answered in pages an assistant can read (#4093)."""
+
+    MEMBERS = 200
+
+    def setUp(self):
+        super().setUp()
+        self.ceo = self.member("ceo")
+        self.corporation(98000001, ceo=self.ceo)
+        # Made in reverse, so the database's order is not the answer's.
+        for number in reversed(range(self.MEMBERS)):
+            self.character(None, 7000 + number, 98000001)
+        self.token = self.sign_in(self.ceo)["access_token"]
+
+    def answer(self, **arguments):
+        return result(
+            self.call_tool(self.token, "list_corporation_members", arguments)
+        )
+
+    def names(self, answer):
+        return [
+            m["character_name"] for m in answer["structuredContent"]["members"]
+        ]
+
+    def test_a_large_roster_is_cut_and_says_so(self):
+        answer = self.answer()
+        self.assertLess(len(answer["content"][0]["text"]), 41_000)
+        self.assertLess(len(self.names(answer)), self.MEMBERS)
+        self.assertIn("skip", " ".join(answer["structuredContent"]["cut"]))
+
+    def test_reading_on_with_skip_returns_every_member_once_by_name(self):
+        seen = []
+        while len(seen) < self.MEMBERS + 1:
+            page = self.names(self.answer(skip=len(seen)))
+            if not page:
+                break
+            seen += page
+        self.assertEqual(len(seen), len(set(seen)))
+        self.assertEqual(len(seen), self.MEMBERS + 1)
+        self.assertEqual(seen, sorted(seen, key=str.lower))
+
+    def test_contains_finds_a_member_past_the_first_page(self):
+        answer = self.answer(contains="pilot 7199")
+        self.assertEqual(self.names(answer), ["Pilot 7199"])
+
+    def test_rows_are_short_unless_the_full_row_is_asked_for(self):
+        short = self.answer(contains="pilot 7005")
+        full = self.answer(contains="pilot 7005", full=True)
+        short_row = short["structuredContent"]["members"][0]
+        full_row = full["structuredContent"]["members"][0]
+        self.assertNotIn("status_history", short_row)
+        self.assertIn("status_history", full_row)
+        self.assertEqual(short_row, {k: full_row[k] for k in short_row})
+
+    def test_full_rows_are_cut_to_the_same_limit(self):
+        answer = self.answer(full=True)
+        self.assertLess(len(answer["content"][0]["text"]), 41_000)
+        self.assertIn("cut", answer["structuredContent"])

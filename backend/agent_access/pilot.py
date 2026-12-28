@@ -772,7 +772,7 @@ OPEN_DOCTRINE_TOOLS = frozenset(
 )
 
 
-def _corporation_tool(handler):
+def _corporation_tool(handler, with_args=False):
     """A handler for one corporation the pilot may see, picked per call."""
 
     def run(principal: Principal, args: dict, meta: dict):
@@ -782,7 +782,8 @@ def _corporation_tool(handler):
             )
         except corp_tools.CorporationChoice as e:
             return None, str(e)
-        return handler(principal.user, corporation), ""
+        extra = (args,) if with_args else ()
+        return handler(principal.user, corporation, *extra), ""
 
     return run
 
@@ -819,11 +820,21 @@ PILOT_TOOLS = [
     _local_tool(
         "list_corporation_members",
         "One corporation's members as its Members tab shows them to you: "
-        "status (trial, active, on leave), join date, activity, timezone.",
-        CORPORATION_ID,
+        "status (trial, active, on leave), join date, activity, timezone, "
+        "by name. A large roster is cut: use contains or skip, and full for "
+        "a row's every field.",
+        {
+            **CORPORATION_ID,
+            **read_tools.COMMON,
+            "full": {
+                "type": "boolean",
+                "description": "Every field of each row (history, weekly "
+                "figures, mining, buyback). Narrow with contains.",
+            },
+        },
         [],
         corporation_leader,
-        _corporation_tool(corp_tools.list_members),
+        _corporation_tool(corp_tools.list_members, with_args=True),
     ),
     _local_tool(
         "corp_trial_tasks",
