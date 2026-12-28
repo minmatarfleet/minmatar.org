@@ -66,6 +66,21 @@ test('a recruiter sees only the pilots they accepted', async ({ visit }) => {
     await shot(page, 'desktop-recruits-recruiter')
 })
 
+// Records: Ilsa Sorn was accepted into MegaCorp, Toma Rask into Cinder Vanguard.
+async function records(visit, persona) {
+    const { page } = await visit(persona, '/alliance/corporations/applications/records/', { expect_status: 200 })
+    await visible(page.locator('main').getByText('Ilsa Sorn')).first().waitFor()
+    return page.locator('main').innerText()
+}
+
+test("a leader reads only their own corporation's records", async ({ visit }) => {
+    assert.doesNotMatch(await records(visit, 'leader'), /Toma Rask/i)
+})
+
+test("application staff still read every corporation's records", async ({ visit }) => {
+    assert.match(await records(visit, 'recruiter'), /Toma Rask/i)
+})
+
 for (const width of ['desktop', 'phone']) {
     test(`someone who leads two corporations switches between them (${width})`, async ({ visit }) => {
         const { page } = await visit('two_corps', RECRUITS, { width, expect_status: 200 })
