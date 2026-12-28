@@ -33,7 +33,7 @@ export const Opened = {
         await expect(tabs(canvasElement)).toEqual(['Overview', 'Skill plan', 'History'])
         await userEvent.click(view.getByRole('button', { name: 'EFT' }))
         await waitFor(() => expect(canvasElement.querySelector('pre')).toBeVisible())
-        await expect(canvasElement.querySelector('.fitting-ring')).not.toBeVisible()
+        await waitFor(() => expect(canvasElement.querySelector('.fitting-ring')).not.toBeVisible())
         await userEvent.click(view.getByRole('button', { name: 'Visual' }))
         await waitFor(() => expect(canvasElement.querySelector('.fitting-ring')).toBeVisible())
         await userEvent.click(view.getByRole('button', { name: 'See swaps' }))

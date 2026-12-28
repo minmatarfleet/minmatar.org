@@ -29,7 +29,7 @@ export const Pilot = {
         await expect(view.getByText('for Damage Control II')).toBeVisible()
         await userEvent.selectOptions(view.getByRole('combobox', { name: 'Train until' }), 'Fully trained')
         await waitFor(() => expect(view.getByText('101 days')).toBeVisible())
-        await expect(view.getByText('4 days')).not.toBeVisible()
+        await waitFor(() => expect(view.getByText('4 days')).not.toBeVisible())
     },
 }
 

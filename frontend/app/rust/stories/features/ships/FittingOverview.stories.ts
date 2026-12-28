@@ -26,7 +26,7 @@ export const Overview = {
         await expect(view.getByText(/Capacitor Power Relay/)).not.toBeVisible()
         await userEvent.click(view.getByRole('button', { name: 'Read more' }))
         await waitFor(() => expect(view.getByText(/Capacitor Power Relay/)).toBeVisible())
-        await expect(view.getByRole('button', { name: 'Read less' })).toHaveAttribute('aria-expanded', 'true')
+        await waitFor(() => expect(view.getByRole('button', { name: 'Read less' })).toHaveAttribute('aria-expanded', 'true'))
         await expect(view.getAllByRole('link').map((link) => link.textContent)).toEqual(['Battlefield points', 'Fleets', 'New player friendly'])
     },
 }
