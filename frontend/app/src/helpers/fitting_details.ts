@@ -30,7 +30,7 @@ export async function load_fitting_details(fitting_id:number, token:ApiToken):Pr
         token ? get_fitting_pilots(fitting_id, token, signal()) : null,
         get_fitting_skill_plan(fitting_id, token, undefined, signal()),
         load_fitting_history(fitting_id),
-        token ? get_my_fitting_skill_plan(token, fitting_id) : null,
+        token ? get_my_fitting_skill_plan(token, fitting_id, signal()) : null,
     ])
     const value = <T>(result:PromiseSettledResult<T>) => result.status === 'fulfilled' ? result.value : null
     return {
