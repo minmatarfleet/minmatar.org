@@ -269,7 +269,7 @@ themselves, only they see that page.
 | `corporations` | `change_corporation_requirement` | adds or edits a requirement, or the interview topics |
 | `corporations` | `change_corporation_reddit_post` | the post's words; approved words stay up until a superuser reads the new ones |
 | `corporations` | `refresh_corporation` | reads the corporation from EVE again |
-| `corporations` | `invite_to_corporation_discord` | the pilot approves: a bot DM to each named member who isn't on the corporation's Discord. For `corporation_leader`, with the site's limits (50 names a call, one invite in 7 days). Roles, approvals and exemptions stay on the site |
+| `corporations` | `invite_to_corporation_discord` | the pilot approves: a bot DM to each named member who isn't on the corporation's Discord. For `corporation_leader`, at most 50 names a call, with the site's one invite in 7 days. Roles, approvals and exemptions stay on the site |
 | `corporations` | `answer_departures` | why one pilot left. For the corporation's CEO (`corporation_ceo`) |
 | `corporations` | `track_scout_reply` | a tracked link for a scout's reply. For `recruitment.scout` (`recruitment_scout`) |
 

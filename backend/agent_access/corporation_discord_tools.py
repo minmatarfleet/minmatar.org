@@ -23,13 +23,13 @@ from eveonline.helpers.corporations.discord_member_invites import (
     NOTE_MAX_LENGTH,
     SKIP_INVITED,
     SKIP_NO_DISCORD,
-    SKIP_ON_SERVER,
     SKIP_SWITCHED_OFF,
     STATE_NOT_CONNECTED,
     STATE_READY,
     STATE_UNAVAILABLE,
     InviteError,
     clean_note,
+    roster,
 )
 from manage_hub.assistant_requests import THE_PILOT
 
@@ -61,7 +61,6 @@ _NOT_READY = {
 }
 _SKIPPED = {
     SKIP_NO_DISCORD: "has linked no Discord account to the site",
-    SKIP_ON_SERVER: "is on the server already",
     SKIP_SWITCHED_OFF: "has switched invite messages off",
     SKIP_INVITED: f"was invited in the last {INVITE_EVERY.days} days",
 }
@@ -72,10 +71,19 @@ _NOTE = {
 }
 
 
-def _picked(rows: list[dict], names: list[str]) -> dict[int, str]:
+def _picked(
+    rows: list[dict], there: dict[str, str], names: list[str]
+) -> dict[int, str]:
+    """`there`: who is on the server, their name by its casefold. Such a name
+    must not fall through to part of a missing member's."""
     options = {str(row["user_id"]): (row["name"], row) for row in rows}
     picked = {}
     for name in names:
+        exact = name.casefold()
+        if exact in there and not any(
+            o[0].casefold() == exact for o in options.values()
+        ):
+            raise misfit(f"{there[exact]} is on the server already.")
         # A name, or the number one_match offers when a name fits two.
         known = name in options or any(
             name.casefold() in o[0].casefold() for o in options.values()
@@ -121,7 +129,11 @@ def _plan_invite(user, args: dict) -> Plan:
         note = clean_note(note)
     except InviteError as error:
         raise misfit(_NOTE[error.code]) from error
-    picked = _picked(listing["missing"] + listing["without_discord"], names)
+    # The endpoint leaves these out; it has checked who may ask.
+    there = {p.name.casefold(): p.name for p in roster(corporation).on_server}
+    picked = _picked(
+        listing["missing"] + listing["without_discord"], there, names
+    )
     invited = sorted(picked.values())
     listed = ", ".join(invited)
 

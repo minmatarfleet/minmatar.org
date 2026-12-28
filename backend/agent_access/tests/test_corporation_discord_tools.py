@@ -232,3 +232,9 @@ class InviteTest(DiscordCase):
             return_value=SendResult(sent=[], skipped={}),
         ):
             self.assertNotEqual(200, self.approved(request))
+
+    def test_an_exact_name_on_the_server_is_not_swapped_for_another(self):
+        self.pilot_of("Al", 9404, discord=904)
+        self.on_server(900, 901, 904)
+        text = self.refused(FITTING_VALUE, INVITE, **self.invite("al"))
+        self.assertIn("Al is on the server already", text)
