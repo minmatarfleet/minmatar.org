@@ -242,8 +242,11 @@ test('on a phone the bar opens the paste drawer, then copies the price', async (
     await paste_into(page.locator('#buyback-paste-drawer-text'), PASTE)
     await page.getByText(OFFER, { exact: true }).filter({ visible: true }).waitFor()
     await button('Paste again').waitFor()
+    // The headless browser has no clipboard permission, so keep what the page copies.
+    await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { window.copied = text } })
     await button('Copy price').click()
     await button('Copied!').waitFor()
+    assert.equal(await page.evaluate(() => window.copied), OFFER.replaceAll(',', ''))
     assert.equal(await button('Paste items').count(), 0)
     await no_sideways_scroll(page)
 
