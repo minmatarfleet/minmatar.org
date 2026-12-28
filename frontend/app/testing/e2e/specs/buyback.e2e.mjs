@@ -143,9 +143,15 @@ test('the old addresses lead to the tabs and keep the order they name', async ({
     }
 })
 
-// Prices are set in `seed_buyback`: 5,400,000 for the bacteria (surplus) and 32,000,000 for the nanites (in demand).
+// Jita prices are set in `seed_buyback`: 6,000,000 for the bacteria (surplus) and 32,000,000 for the nanites (in demand).
 const PASTE = 'Bacteria\t12000\nTritanium\t250000\nNanites\t3200\nCompresed Scordite\t12'
-const OFFER = '37,400,000'
+const isk = (value) => value.toLocaleString('en-US')
+/** The rates the page shows (admin.e2e.mjs changes them), and what they make of PASTE. */
+const priced = async (page) => {
+    const [demand, surplus] = (await page.locator('.buyback-card__rates strong').allTextContents()).map(parseFloat)
+    const [nanites, bacteria] = [320_000 * demand, 60_000 * surplus]
+    return { demand, surplus, nanites: isk(nanites), bacteria: isk(bacteria), offer: isk(nanites + bacteria) }
+}
 const paste_into = async (box, text) => {
     await box.fill(text)
     await box.dispatchEvent('paste')
@@ -157,22 +163,23 @@ test('a paste gets its offer on the same page, signed out too', async ({ visit }
     const card = page.locator('.buyback-card')
     const form = await page.locator('#buyback-paste').boundingBox()
     const rates = await card.boundingBox()
+    const { nanites, bacteria, offer } = await priced(page)
     assert.ok(Math.abs(form.y + form.height - rates.y - rates.height) < 2, 'the paste box and the rates end at different heights')
 
     await paste_into(box, PASTE)
     await page.getByRole('heading', { name: 'What we pay' }).waitFor()
     assert.equal(new URL(page.url()).pathname, SELL)
     assert.equal(await box.inputValue(), PASTE)
-    await card.getByText(OFFER, { exact: true }).waitFor()
-    await card.getByRole('definition').getByText(`${OFFER} ISK`, { exact: true }).waitFor()
+    await card.getByText(offer, { exact: true }).waitFor()
+    await card.getByRole('definition').getByText(`${offer} ISK`, { exact: true }).waitFor()
     await card.getByRole('button', { name: 'Copy price' }).waitFor()
     await card.getByText('Item Exchange, Private').waitFor()
 
     // The largest total is first, and only what we buy is priced.
     const lines = await page.locator('.buyback-lines tbody tr').allInnerTexts()
     assert.equal(lines.length, 2)
-    assert.match(lines[0], /Nanites[\s\S]*32,000,000/)
-    assert.match(lines[1], /Bacteria[\s\S]*5,400,000/)
+    assert.ok(lines[0].includes('Nanites') && lines[0].includes(nanites), lines[0])
+    assert.ok(lines[1].includes('Bacteria') && lines[1].includes(bacteria), lines[1])
     const left_out = page.getByRole('region', { name: 'Leave out of the contract' })
     assert.match(await left_out.innerText(), /Tritanium\s*250,000/)
     assert.match(await page.getByRole('region', { name: /know these names/ }).innerText(), /Compresed Scordite\s*12/)
@@ -182,7 +189,7 @@ test('a paste gets its offer on the same page, signed out too', async ({ visit }
     await page.setViewportSize({ width: 1280, height: 500 })
     await page.evaluate(() => window.scrollTo(0, 250))
     await page.waitForTimeout(300)
-    assert.ok((await card.getByText(OFFER, { exact: true }).boundingBox()).y >= 0, 'the offer scrolled away')
+    assert.ok((await card.getByText(offer, { exact: true }).boundingBox()).y >= 0, 'the offer scrolled away')
     await no_sideways_scroll(page)
 })
 
@@ -233,6 +240,7 @@ test('an item in demand opens to what was ordered, and surplus opens nothing', a
 
 test('on a phone the bar opens the paste drawer, then copies the price', async ({ visit }) => {
     const { page } = await visit('anonymous', SELL, { width: 'phone', expect_status: 200 })
+    const { offer } = await priced(page)
     assert.equal(await page.getByText('Bacteria', { exact: true }).filter({ visible: true }).count(), 0)
     await page.locator('.buyback-sell__items').getByRole('button', { name: /^P1/ }).click()
     await page.getByText('Bacteria', { exact: true }).filter({ visible: true }).waitFor()
@@ -240,13 +248,13 @@ test('on a phone the bar opens the paste drawer, then copies the price', async (
     const button = (name) => page.getByRole('button', { name, exact: true }).filter({ visible: true })
     await button('Paste items').click()
     await paste_into(page.locator('#buyback-paste-drawer-text'), PASTE)
-    await page.getByText(OFFER, { exact: true }).filter({ visible: true }).waitFor()
+    await page.getByText(offer, { exact: true }).filter({ visible: true }).waitFor()
     await button('Paste again').waitFor()
     // The headless browser has no clipboard permission, so keep what the page copies.
     await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { window.copied = text } })
     await button('Copy price').click()
     await button('Copied!').waitFor()
-    assert.equal(await page.evaluate(() => window.copied), OFFER.replaceAll(',', ''))
+    assert.equal(await page.evaluate(() => window.copied), offer.replaceAll(',', ''))
     assert.equal(await button('Paste items').count(), 0)
     await no_sideways_scroll(page)
 
@@ -256,8 +264,9 @@ test('on a phone the bar opens the paste drawer, then copies the price', async (
 
 test('the help says how we set the price, with the rates from the settings', async ({ visit }) => {
     const { page } = await visit('anonymous', SELL, { expect_status: 200 })
+    const { demand, surplus } = await priced(page)
     await page.getByRole('button', { name: 'How we set the price' }).click()
     const help = page.getByRole('dialog').filter({ hasText: 'How we set the price' })
-    await help.getByText(/100%/).first().waitFor()
-    await help.getByText(/90%/).first().waitFor()
+    await help.getByText(`${demand}%`).first().waitFor()
+    await help.getByText(`${surplus}%`).first().waitFor()
 })
