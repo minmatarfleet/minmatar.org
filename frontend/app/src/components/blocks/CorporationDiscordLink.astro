@@ -1,0 +1,81 @@
+---
+/**
+ * The Discord logo after share on a corporation's title: its invite. Nothing without one.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { safe_href } from '@helpers/safe_html'
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+import DiscordIcon from '@components/icons/buttons/DiscordIcon.astro'
+
+interface Props {
+    /** The corporation's `discord_invite_url`. */
+    invite_url?:    string | null;
+}
+
+const { invite_url } = Astro.props
+
+const href = safe_href(invite_url)
+---
+
+{href &&
+    <StylessButton
+        class="[ corporation-discord ]"
+        href={href}
+        external={true}
+        target="_blank"
+        aria-label={t('corporations.detail.discord')}
+        title={t('corporations.detail.discord')}
+    >
+        <DiscordIcon aria-hidden="true" />
+    </StylessButton>
+}
+
+<style lang="scss" is:global>
+    // As small as the share icon before it, with room around it to tap.
+    .corporation-discord.styless-button {
+        position: relative;
+        display: inline-flex;
+        inline-size: var(--space-s);
+        block-size: var(--space-s);
+        color: var(--tab-color);
+        transition: var(--fast-transition);
+
+        svg {
+            display: block;
+            inline-size: 100%;
+            block-size: 100%;
+        }
+
+        // The room goes over what follows, not over share.
+        &::after {
+            content: '';
+            position: absolute;
+            inset-block-start: 50%;
+            inset-inline-start: calc(var(--space-3xs) * -1);
+            inline-size: 2.75rem;
+            block-size: 2.75rem;
+            translate: 0 -50%;
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+    }
+
+    @media (hover: hover) {
+        .corporation-discord.styless-button:hover {
+            color: var(--highlight);
+        }
+    }
+
+    @media (max-width: 890px) {
+        // A title can end at the edge of a phone: past the page's margin the room would scroll it sideways.
+        .corporation-discord.styless-button::after {
+            inline-size: calc(var(--space-3xs) + var(--space-s) + var(--page-gutter));
+        }
+    }
+</style>
