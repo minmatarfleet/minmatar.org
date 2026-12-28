@@ -7,7 +7,8 @@ import logging
 from django.contrib.auth.models import User
 
 from app.links import site_url
-from discord.forum_threads import flagged_channel_row
+from discord.forwarding.lookup import channel_for
+from discord.forwarding.matching import Event
 from discord.outbox import on_commit_enqueue, queue_channel_message
 from freight.models import FREIGHT_TRIBE_GROUP_CODE, ShipBooking, ShipRun
 from freight.ships.rules import (
@@ -284,7 +285,7 @@ def tell_room(users, key: str) -> None:
 
 
 def _post_request(title: str, body: str, key: str) -> None:
-    channel = flagged_channel_row("receive_ship_haul_requests")
+    channel = channel_for(Event.SHIP_HAUL_REQUEST)
     if channel is None:
         logger.warning("No channel for ship haul requests: %s", title)
         return

@@ -17,28 +17,28 @@ receive is worked out when something is sent, never stored.
 | `lp_buyback`, `buyback` | Order threads | one forum |
 | `lp_conversion_alert` | The LP order digest | one channel |
 | `recruiter_alert` | Applicants with exit history | one channel |
+| `ship_haul_request` | Ships waiting for a capital pilot | one channel |
 
-The last six are the alliance's own: no other owner and no filters. From
+The last seven are the alliance's own: no other owner and no filters. From
 `lp_buyback` down only one channel may have the event, so those rules' key is
-the event alone and picking another channel moves the rule
-(`SINGLE_CHANNEL_EVENTS`). Readers ask `backend/discord/forwarding/lookup.py`
-for the channel.
-Ship haul requests still read their `receive_ship_haul_requests` switch.
+the event alone and there is one to edit
+(`SINGLE_CHANNEL_EVENTS`). `EVENT_CHANNEL_TYPES` says which take a text channel
+and which a forum. Readers ask `backend/discord/forwarding/lookup.py` for the
+channel.
 
 ## Who owns a rule, and what it gets
 
 | Owner | Where it is set | Gets |
 | --- | --- | --- |
-| `alliance` | Django admin, alliance server only; an audience's ping channel on the fleet audience | alliance fleets; pings only for the audience or campaign the rule names |
+| `alliance` | Django admin, alliance server only; an audience's ping channel is a `fleet_ping` rule naming the audience | alliance fleets; pings only for the audience or campaign the rule names |
 | `corporation` | Corporation settings, Fleet pings (CEO and directors) | an alliance corporation: what the alliance gets; any other: the tribe groups it follows |
 | `campaign_coordination` | the campaign's coordination settings | that campaign |
 | `campaign_ally` | the campaign's Discord tab | that campaign, within `coordinator_scopes` |
 
 Django admin also makes and changes corporation rules, and pauses any owner's
-rule. A campaign's rules follow the channels picked in its settings, so admin
-can only pause them. The six events a Discord channel switches on are changed
-by its switches there, not by their rules. A pause belongs to the rule's channel: when the campaign or
-corporation picks another one, the new rule isn't paused.
+rule. A campaign's channels are picked in its settings, so admin can only pause
+or delete those rules. A pause belongs to the rule's channel: when the campaign
+or corporation picks another one, the new rule isn't paused.
 
 The owner is the ceiling and the filters (campaign, audience, tribe group, own
 fleets only) only narrow it. The rules are pure functions in
@@ -48,22 +48,16 @@ are never on a schedule, but they ping when they start. An alliance rule for a
 campaign also pings for a tribe group's fleet in it, when the fleet is open to
 the alliance. Tribe group channels and corporation follows keep their own settings.
 
-## Columns that are copied into rules
+## Picking a channel
 
-Campaigns, their linked servers and fleet audiences still keep their channels
-in columns, a Discord channel its `receive_*` switches, and those are what
-people edit. Every save copies them into rules
-(`backend/discord/forwarding/mirror.py`, called from
-`campaigns/services/forwarding_rules.py` and
-`fleets/helpers/audience_rules.py`, and for the switches
-`backend/discord/forwarding/channel_switches.py`). A campaign or linked-server
-save with `update_fields` copies only when it names a channel or server column. No coordination server id means our own
-server. A queryset `update()` skips the signal, so save the instance; the
-15 minute beat also catches up any row that has a channel or a rule. The
-columns go once no release reads them.
-
-`DISCORD_FLEET_SCHEDULE_CHANNEL_ID` was copied once, by a migration. Changing
-the setting does nothing now: edit the rule in Django admin.
+The rules are the only place a channel is stored. To send an alliance event
+somewhere, register the channel under Discord channels in Django admin, then add
+or edit its rule. In code, `backend/discord/forwarding/channels.py` moves
+everything a target gets to one channel: a campaign and its linked servers use it
+through `campaigns/services/forwarding_rules.py`, an audience through
+`fleets/helpers/audience_rules.py`. An audience keeps its channel's name
+(`discord_channel_name`), which the fleet form shows; change it with the rule.
+No coordination server id means our own server.
 
 ## Boards
 

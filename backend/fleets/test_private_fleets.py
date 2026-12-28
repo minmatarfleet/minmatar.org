@@ -18,6 +18,7 @@ from fittings.models import EveFitting
 from fleets.channel_test_helpers import (
     alliance_schedule_content,
 )
+from fleets.helpers.audience_rules import set_ping_channel
 from fleets.helpers.private_fleet_discord import (
     answered_payload,
     invite_payload,
@@ -77,8 +78,7 @@ class PrivateFleetTestBase(TestCase):
         super().setUp()
         setup_fleet_reference_data()
         self.audience = EveFleetAudience.objects.get(name="Test Audience")
-        self.audience.discord_channel_id = 4242
-        self.audience.save()
+        set_ping_channel(self.audience, 4242)
         self.strat = make_user("strat", perms=STRAT, character_name="Casper")
         self.pilot = make_user("pilot", perms=VIEW, character_name="Teysha")
         self.outsider = make_user("outsider", perms=VIEW)

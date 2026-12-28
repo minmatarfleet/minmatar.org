@@ -5,7 +5,12 @@ from contextlib import contextmanager
 from django.contrib.auth.models import Group, User
 from django.db.models import signals
 
-from discord.models import DiscordRole
+from discord.forwarding.matching import Owner
+from discord.models import (
+    DiscordChannel,
+    DiscordChannelForwardingRule,
+    DiscordRole,
+)
 from discord.signals import (
     group_post_save,
     resolve_existing_discord_role_from_server,
@@ -54,3 +59,11 @@ def reconnect_discord_group_signals() -> None:
         sender=User.groups.through,
         dispatch_uid="user_group_changed",
     )
+
+
+def alliance_rule(channel: DiscordChannel, event) -> DiscordChannel:
+    """Send one of the alliance's own events to the channel."""
+    DiscordChannelForwardingRule.register(
+        channel=channel, event=event, owner=Owner.ALLIANCE
+    )
+    return channel

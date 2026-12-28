@@ -38,6 +38,7 @@ from buyback.models import (
     SellPriceBasis,
 )
 from buyback.tests.helpers import BASE_URL, ensure_type
+from discord.forwarding.matching import Event
 from discord.models import (
     DiscordChannel,
     DiscordChannelForwardingRule,
@@ -47,6 +48,7 @@ from discord.models import (
 from eveonline.models import EveLocation
 from market.models import EveMarketItemLocationPrice
 from users.test_service_account import grant_service_account
+from discord.testing import alliance_rule
 
 
 class PurchaseDiscordButtonsTestCase(TestCase):
@@ -82,9 +84,9 @@ class PurchaseDiscordTestCase(TestCase):
                 "guild": self.guild,
                 "name": "buyback",
                 "channel_type": DiscordChannel.FORUM,
-                "receive_buyback": True,
             },
         )
+        alliance_rule(self.channel, Event.BUYBACK)
         self.ore = ensure_type(
             type_id=62518,
             name="Compressed Veldspar",

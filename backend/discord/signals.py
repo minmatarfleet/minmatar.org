@@ -22,7 +22,6 @@ from discord.helpers import (
 )
 from discord.sync_context import is_discord_group_sync_disabled
 
-from discord.forwarding import channel_switches
 from discord.forwarding.queue import (
     SCHEDULE,
     TIMERBOARD,
@@ -30,7 +29,6 @@ from discord.forwarding.queue import (
 )
 
 from .models import (
-    DiscordChannel,
     DiscordChannelForwardingRule,
     DiscordRole,
     DiscordUser,
@@ -324,20 +322,3 @@ def discord_user_deleting(
 def refresh_boards_on_rule_change(sender, instance, **kwargs):
     if instance.event in (SCHEDULE, TIMERBOARD):
         queue_boards(instance.event)
-
-
-@receiver(
-    signals.post_save,
-    sender=DiscordChannel,
-    dispatch_uid="discord_channel_switch_rules",
-)
-def copy_switches_to_rules(
-    sender, instance, raw=False, update_fields=None, **kwargs
-):
-    """A save that leaves the switches alone may hold an old copy of them."""
-    if raw or (
-        update_fields is not None
-        and not update_fields & channel_switches.SWITCH_EVENTS.keys()
-    ):
-        return
-    channel_switches.sync_channel(instance)

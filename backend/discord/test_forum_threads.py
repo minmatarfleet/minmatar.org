@@ -10,6 +10,7 @@ from discord.forum_threads import (
 )
 from discord.forwarding.matching import Event
 from discord.models import DiscordChannel, DiscordGuild
+from discord.testing import alliance_rule
 
 
 class ForumThreadMirrorTestCase(TestCase):
@@ -26,15 +27,15 @@ class ForumThreadMirrorTestCase(TestCase):
         guild = DiscordGuild.objects.create(
             guild_id=42, name="Guild", is_active=True
         )
-        DiscordChannel.objects.update_or_create(
+        channel, _ = DiscordChannel.objects.update_or_create(
             channel_id=7001,
             defaults={
                 "guild": guild,
                 "name": "orders",
                 "channel_type": DiscordChannel.FORUM,
-                "receive_buyback": True,
             },
         )
+        alliance_rule(channel, Event.BUYBACK)
 
     def test_channel_row_needs_an_active_guild(self):
         self.assertEqual((7001, 42), self.mirror.channel_row())

@@ -6,7 +6,8 @@ from django.contrib.auth.models import Group, User
 from django.utils import timezone
 
 from app.test import TestCase
-from campaigns.models import Campaign, CampaignDiscordLink
+from campaigns.models import Campaign
+from campaigns.tests.helpers import make_link
 from discord.models import (
     DiscordChannel,
     DiscordChannelForwardingRule,
@@ -112,11 +113,11 @@ class ChannelFactsTest(TestCase):
 
     def test_a_coordinator_who_lost_the_role_gets_nothing(self):
         linker = User.objects.create(username="coordinator")
-        link = CampaignDiscordLink.objects.create(
+        link = make_link(
             campaign=self.campaign,
             guild_id=1234,
             linked_by=linker,
-            schedule_channel_id=900,
+            channels={"schedule": 900},
         )
         row = DiscordChannelForwardingRule.register(
             channel=self.channel,

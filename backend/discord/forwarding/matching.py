@@ -33,6 +33,7 @@ class Event(models.TextChoices):
     BUYBACK = "buyback", "Buyback orders"
     LP_CONVERSION_ALERT = "lp_conversion_alert", "LP conversion alert"
     RECRUITER_ALERT = "recruiter_alert", "Recruiter alert"
+    SHIP_HAUL_REQUEST = "ship_haul_request", "Ship haul request"
 
 
 FLEET_EVENTS = frozenset({Event.FLEET_SCHEDULE, Event.FLEET_PING})
@@ -45,12 +46,24 @@ SINGLE_CHANNEL_EVENTS = frozenset(
         Event.BUYBACK,
         Event.LP_CONVERSION_ALERT,
         Event.RECRUITER_ALERT,
+        Event.SHIP_HAUL_REQUEST,
     }
 )
 # The alliance's own posts: no other owner, nothing to narrow them by.
 ALLIANCE_EVENTS = SINGLE_CHANNEL_EVENTS | {
     Event.CAPITAL_PING,
     Event.AMARR_FLEET_PING,
+}
+# The Discord channel types an alliance post can go to: order threads need a
+# forum.
+EVENT_CHANNEL_TYPES = {
+    Event.CAPITAL_PING: ("text", "forum"),
+    Event.AMARR_FLEET_PING: ("text", "forum"),
+    Event.LP_BUYBACK: ("forum",),
+    Event.BUYBACK: ("forum",),
+    Event.LP_CONVERSION_ALERT: ("text",),
+    Event.RECRUITER_ALERT: ("text",),
+    Event.SHIP_HAUL_REQUEST: ("text",),
 }
 # Who may own a rule for each event.
 EVENT_OWNERS = {

@@ -13,6 +13,7 @@ from agent_access.tests.test_change_tools import ChangeCase
 from campaigns.models import CampaignStatus
 from eveonline.models import EveCharacter, EveLocation
 from fittings.models import EveDoctrine, EveFitting, EveFittingRefit
+from fleets.helpers.audience_rules import set_ping_channel
 from fleets.models import (
     EveFleet,
     EveFleetAudience,
@@ -188,9 +189,10 @@ class CreateTest(FleetCase):
         self.assertTrue(result["isError"])
 
     def test_an_audience_the_site_pings_at_once_is_refused(self):
-        EveFleetAudience.objects.create(
-            name="Loud", discord_channel_id=2, add_to_schedule=False
+        audience = EveFleetAudience.objects.create(
+            name="Loud", add_to_schedule=False
         )
+        set_ping_channel(audience, 2)
         text = self.refused(
             "the site said no", SCHEDULE, **self.args(audience="Loud")
         )
@@ -398,8 +400,9 @@ class EditTest(FleetCase):
 
     def test_an_edit_never_pings_either(self):
         loud = EveFleetAudience.objects.create(
-            name="Loud", discord_channel_id=2, add_to_schedule=False
+            name="Loud", add_to_schedule=False
         )
+        set_ping_channel(loud, 2)
         fleet = self.fleet(self.pilot)
         self.refused(
             "the site said no",

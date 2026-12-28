@@ -13,6 +13,7 @@ from campaigns.models import CampaignStatus
 from campaigns.tests.helpers import make_campaign
 from eveonline.models import EveLocation
 from fittings.models import EveDoctrine, EveFitting
+from fleets.helpers.audience_rules import set_ping_channel
 from fleets.helpers.copy_fleet import (
     NOT_COPIED_CAMPAIGN,
     NOT_COPIED_LOCATION,
@@ -394,8 +395,7 @@ class FleetCopyTests(FleetCopyTestBase):
     @patch("fleets.endpoints.helpers.queue_channel_message")
     def test_off_schedule_audience_is_announced_like_a_new_fleet(self, queue):
         hidden = EveFleetAudience.objects.get(name="Hidden")
-        hidden.discord_channel_id = 4242
-        hidden.save()
+        set_ping_channel(hidden, 4242)
         source = self.fleet(audience=hidden)
 
         response = self.copy(source, self.fc)

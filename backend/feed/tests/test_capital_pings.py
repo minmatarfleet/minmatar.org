@@ -5,7 +5,9 @@ from unittest.mock import MagicMock, patch
 
 from django.test import TestCase
 from django.utils import timezone as dj_tz
+from discord.forwarding.matching import Event
 from discord.models import DiscordChannel, DiscordGuild
+from discord.testing import alliance_rule
 from eveonline.models import EveCharacter
 from eveuniverse.models import (
     EveCategory,
@@ -82,13 +84,13 @@ def make_capital_ping_channel(*, channel_id: int = 555001) -> DiscordChannel:
         guild_id=999888777,
         defaults={"name": "Test Guild", "is_active": True},
     )
-    return DiscordChannel.objects.create(
+    channel = DiscordChannel.objects.create(
         channel_id=channel_id,
         guild=guild,
         name="capital-pings",
         channel_type=DiscordChannel.TEXT,
-        receive_capital_pings=True,
     )
+    return alliance_rule(channel, Event.CAPITAL_PING)
 
 
 def _seed_ship_types() -> None:

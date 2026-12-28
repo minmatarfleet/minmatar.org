@@ -31,7 +31,7 @@ from campaigns.services import disclosure
 from campaigns.services import roles as role_service
 from campaigns.services import entities as entity_service
 from campaigns.services import fleets as fleet_service
-from campaigns.services import objectives, plan, stats
+from campaigns.services import forwarding_rules, objectives, plan, stats
 from campaigns.services.tickers import alliance_tickers, owner_alliance
 from eveonline.models import EveCharacter
 from fleets.helpers.fleet_boss import in_game_fleet_commander
@@ -326,9 +326,8 @@ def get_campaign(request, slug: str):
         "can_edit": _editable(user, campaign, viewer),
         "can_add_timer": disclosure.may_add_timer(user, campaign),
         "coordination_ready": viewer == disclosure.MANAGER
-        and bool(
-            campaign.coordination_timers_channel_id
-            or campaign.coordination_fleets_channel_id
+        and not {"timers", "fleets"}.isdisjoint(
+            forwarding_rules.campaign_channels(campaign)
         ),
         "short_code": campaign.short_code,
         "tagline": campaign.tagline,

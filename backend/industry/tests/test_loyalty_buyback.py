@@ -26,12 +26,14 @@ from groups.models import (
     PilotFeature,
     UserAffiliation,
 )
+from discord.forwarding.matching import Event
 from discord.models import (
     DiscordChannel,
     DiscordChannelForwardingRule,
     DiscordGuild,
     DiscordUser,
 )
+from discord.testing import alliance_rule
 from industry.helpers.lp_buyback_discord import (
     _awaiting_isk_message,
     _awaiting_lp_message,
@@ -1465,9 +1467,9 @@ class LoyaltyBuybackDiscordTestCase(AppTestCase):
                 "guild": self.guild,
                 "name": "lp-buyback",
                 "channel_type": DiscordChannel.FORUM,
-                "receive_lp_buyback": True,
             },
         )
+        alliance_rule(self.lp_channel, Event.LP_BUYBACK)
         self.order = IndustryLoyaltyPointMarketOrder.objects.create(
             loyalty_point=self.currency,
             side=IndustryLoyaltyPointMarketOrder.Side.SELL,
@@ -1669,19 +1671,6 @@ class LoyaltyBuybackDiscordTestCase(AppTestCase):
         channel_response = MagicMock()
         channel_response.json.return_value = {"available_tags": [], "flags": 0}
         discord_mock.get_channel.return_value = channel_response
-
-    def test_receive_lp_buyback_is_unique(self):
-        other = DiscordChannel.objects.create(
-            channel_id=999000111,
-            guild=self.guild,
-            name="lp-buyback-2",
-            channel_type=DiscordChannel.FORUM,
-            receive_lp_buyback=True,
-        )
-        self.lp_channel.refresh_from_db()
-        other.refresh_from_db()
-        self.assertFalse(self.lp_channel.receive_lp_buyback)
-        self.assertTrue(other.receive_lp_buyback)
 
 
 class LpBuybackDiscordButtonsTestCase(AppTestCase):

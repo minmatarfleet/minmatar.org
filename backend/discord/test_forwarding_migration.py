@@ -7,7 +7,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase, override_settings, tag
 from django.utils import timezone
 
-from discord.models import DiscordChannelForwardingRule
+from discord.models import DiscordChannel, DiscordChannelForwardingRule
 
 BEFORE = [("discord", "0034_boards_pings_exposure")]
 # The state of that time has a campaign column that campaigns 0058 drops.
@@ -196,3 +196,48 @@ class CopySwitchesMigrationTest(TransactionTestCase):
         for rule in rules:
             rule.clean()
             self.assertEqual(rule.rule_key, rule.key())
+
+
+@tag("migration")
+class ShipHaulSwitchMigrationTest(TransactionTestCase):
+    def tearDown(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def test_the_channel_in_use_becomes_the_rule(self):
+        before = [("discord", "0037_channel_switches_to_rules")]
+        executor = MigrationExecutor(connection)
+        executor.migrate(before)
+        apps = executor.loader.project_state(before).apps
+        guilds = apps.get_model("discord", "DiscordGuild").objects
+        channels = apps.get_model("discord", "DiscordChannel").objects
+        for channel_id, is_active in ((1, False), (2, True)):
+            channels.create(
+                channel_id=channel_id,
+                guild=guilds.create(
+                    guild_id=900_355_810 + channel_id,
+                    name="G",
+                    is_active=is_active,
+                ),
+                name=str(channel_id),
+                channel_type="text",
+                receive_ship_haul_requests=True,
+            )
+
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate([("discord", "0038_switches_off_channels")])
+
+        rule = DiscordChannelForwardingRule.objects.get()
+        rule.clean()
+        self.assertEqual(rule.channel.channel_id, 2)
+        self.assertEqual(rule.rule_key, rule.key())
+        # The columns are still there, and need no value from new code.
+        channel = DiscordChannel.objects.create(
+            channel_id=3,
+            guild=rule.channel.guild,
+            name="n",
+            channel_type="text",
+        )
+        self.assertTrue(channel.pk)

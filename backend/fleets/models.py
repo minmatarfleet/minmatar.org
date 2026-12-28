@@ -1819,9 +1819,8 @@ class EveFleetAudience(models.Model):
 
     name = models.CharField(max_length=255)
     groups = models.ManyToManyField(Group, blank=True)
-    # Copied into a forwarding rule on save, which is what the start ping
-    # reads; it goes once nothing edits it here (#3556).
-    discord_channel_id = models.BigIntegerField(null=True, blank=True)
+    # The ping channel's name as pilots read it. The channel itself is a
+    # forwarding rule, made in Django admin.
     discord_channel_name = models.CharField(
         max_length=255, null=True, blank=True
     )
@@ -1838,6 +1837,14 @@ class EveFleetAudience(models.Model):
 
     def __str__(self):
         return str(self.name)
+
+    @property
+    def discord_channel_id(self) -> int | None:
+        """The channel its fleets ping (``fleets.helpers.audience_rules``)."""
+        # pylint: disable-next=import-outside-toplevel
+        from fleets.helpers.audience_rules import ping_channel_id
+
+        return ping_channel_id(self)
 
 
 class NpsiEventSource(models.Model):

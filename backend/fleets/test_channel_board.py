@@ -10,7 +10,9 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.test import TestCase
-from campaigns.models import Campaign, CampaignDiscordLink
+from campaigns.models import Campaign
+from campaigns.services.forwarding_rules import set_campaign_channels
+from campaigns.tests.helpers import make_link
 from discord.models import (
     DiscordChannel,
     DiscordChannelForwardingRule,
@@ -208,15 +210,15 @@ class ScheduleBoardTest(TestCase):
         self.assertEqual(schedule_standing(self.alliance), registry.LIVE)
         self.assertEqual(schedule_standing(self.coordination), registry.LIVE)
         self.campaign.coordination_guild_id = 900_355_630
-        self.campaign.coordination_schedule_channel_id = 901
+        set_campaign_channels(self.campaign, {"schedule": 901})
         self.campaign.status = "completed"
         self.campaign.save()
         self.coordination.refresh_from_db()
         self.assertEqual(schedule_standing(self.coordination), registry.FROZEN)
 
     def test_an_ally_without_the_fleets_scope_is_revoked(self):
-        link = CampaignDiscordLink.objects.create(
-            campaign=self.campaign, guild_id=55, schedule_channel_id=901
+        link = make_link(
+            campaign=self.campaign, guild_id=55, channels={"schedule": 901}
         )
         ally = self._register(Owner.CAMPAIGN_ALLY, campaign_link=link)
         self.campaign.coordinator_scopes = ["fleets"]

@@ -23,6 +23,7 @@ from battlereports.models import BattleReport
 from campaigns.models import Campaign, CampaignBattle, CampaignStatus
 from eveonline.models import EveLocation
 from eveuniverse.models import EveCategory, EveGroup, EveType
+from fleets.helpers.audience_rules import set_ping_channel
 from fleets.models import EveFleet, EveFleetAudience
 from groups.helpers.feature_access import clear_feature_cache
 from industry.models import (
@@ -48,9 +49,8 @@ class ReadCase(PilotTestCase):
         # Every area starts switched off.
         self.assertFalse(AgentAreaSwitch.switched_on())
         AgentAreaSwitch.objects.update(enabled=True)
-        self.audience = EveFleetAudience.objects.create(
-            name="Alliance", discord_channel_id=1
-        )
+        self.audience = EveFleetAudience.objects.create(name="Alliance")
+        set_ping_channel(self.audience, 1)
 
     def read(self, token, name, **args):
         reply = self.call_tool(token, name, args).json()
