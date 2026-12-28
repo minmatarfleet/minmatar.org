@@ -25174,6 +25174,11 @@ export interface components {
             buyback_isk_90d?: number | null;
             /** Buyback M3 90D */
             buyback_m3_90d?: number | null;
+            /**
+             * Can Promote
+             * @default false
+             */
+            can_promote?: boolean;
             /** Character Id */
             character_id: number;
             /** Character Name */

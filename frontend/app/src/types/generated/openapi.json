@@ -18039,6 +18039,11 @@
             ],
             "title": "Buyback M3 90D"
           },
+          "can_promote": {
+            "default": false,
+            "title": "Can Promote",
+            "type": "boolean"
+          },
           "character_id": {
             "title": "Character Id",
             "type": "integer"

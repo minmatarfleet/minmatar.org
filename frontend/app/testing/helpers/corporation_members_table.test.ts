@@ -65,6 +65,7 @@ function member(overrides: Partial<CorporationMemberDetails> & Pick<CorporationM
         tribe_groups: [],
         status_history: [],
         trial_ready: false,
+        can_promote: false,
         trial_reason: null,
         has_alliance_history: false,
         characters_hidden: false,
