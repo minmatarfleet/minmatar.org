@@ -28,6 +28,7 @@ CORP_LEADER_TOOLS = frozenset(
         "corp_trial_tasks",
         "corp_leave_tasks",
         "corp_application_tasks",
+        "corp_activity_review",
     }
 )
 EXECUTOR_TOOLS = frozenset({"list_corporations", "list_corporation_members"})

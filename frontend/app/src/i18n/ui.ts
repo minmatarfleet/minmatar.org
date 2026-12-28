@@ -14339,6 +14339,7 @@ export const ui = {
         'mcp.tool.group_channels.set_group_channel': 'Links a tribe group to a channel on our Discord, or back to its tribe’s.',
         'mcp.tool.group_channels.change_group_rules': 'Changes who may join a group, or one of its switches. A superuser approves it.',
         'mcp.tool.corporations.apply_to_corporation': 'Writes your application. It goes in once you approve it on the site.',
+        'mcp.tool.corporation.corp_activity_review': 'Who has been quiet or active, where no trial review runs.',
         'mcp.tool.corporation.change_pilot_leave': 'Puts a member on leave, for the CEO, or brings them back.',
         'mcp.tool.corporation.make_alumni': 'Asks to move a member to alumni. The CEO approves it.',
         'mcp.tool.corporation_page.change_corporation_page': 'Changes the headline, the page text, the forum link and what the Members tab counts.',
