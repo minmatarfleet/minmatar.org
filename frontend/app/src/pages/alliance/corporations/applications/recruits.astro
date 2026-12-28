@@ -72,7 +72,8 @@ const NOT_LOADED = `
                     hx-indicator="#recruits"
                     hx-sync="this:replace"
                     {...{
-                        'x-on:htmx:before-request': "$refs.error.textContent = ''",
+                        // A retry in the list would answer for the last corporation, over the one just picked.
+                        'x-on:htmx:before-request': "$refs.error.textContent = ''; htmx.findAll('#recruits [hx-get]').forEach((retry) => { htmx.trigger(retry, 'htmx:abort'); retry.remove() })",
                         'x-on:htmx:after-request': 'if ($event.detail.successful) shown = $el.value',
                         'x-on:htmx:send-error': NOT_LOADED,
                         'x-on:htmx:response-error': NOT_LOADED,

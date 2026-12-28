@@ -81,6 +81,39 @@ test("application staff still read every corporation's records", async ({ visit 
     assert.match(await records(visit, 'recruiter'), /Toma Rask/i)
 })
 
+test("a retry of the last corporation can't answer for the one just picked", async ({ visit, allow }) => {
+    // The retry is aborted on purpose, and htmx logs it.
+    allow(/htmx:(afterRequest|sendAbort)/)
+    const { page } = await visit('two_corps', RECRUITS, { expect_status: 200 })
+    const picker = visible(page.locator('select[name="corporation_id"]'))
+    const is_retry = (request) => request.url().includes('delay=')
+    const retried = page.waitForRequest(is_retry)
+    const retry_over = Promise.race(['requestfinished', 'requestfailed'].map((name) => page.waitForEvent(name, is_retry)))
+    let picked
+    const pick_sent = new Promise((resolve) => { picked = resolve })
+
+    await page.route('**/partials/recruits_component/**', async (route) => {
+        const url = route.request().url()
+        if (is_retry(route.request())) {
+            // Slow: it answers once the other corporation is picked, and before that one does.
+            await pick_sent
+            return route.continue().catch(() => {})
+        }
+        if (url.includes(await picker.locator('option', { hasText: 'MegaCorp' }).getAttribute('value')))
+            // MegaCorp couldn't be read, so its box tries again, as ErrorRefetch does.
+            return route.fulfill({ contentType: 'text/html', body: `<div id="recruits"><div hx-get="${url}&delay=5" hx-trigger="load" hx-target="#recruits" hx-swap="outerHTML">Trying now</div></div>` })
+        picked()
+        await retry_over
+        await page.waitForTimeout(300)
+        return route.continue()
+    })
+    await picker.selectOption({ label: 'MegaCorp' })
+    await retried
+    await picker.selectOption({ label: 'Cinder Vanguard' })
+    await row(page, 'Toma Rask').waitFor()
+    assert.equal(await row(page, 'Ilsa Sorn').count(), 0)
+})
+
 for (const width of ['desktop', 'phone']) {
     test(`someone who leads two corporations switches between them (${width})`, async ({ visit }) => {
         const { page } = await visit('two_corps', RECRUITS, { width, expect_status: 200 })
