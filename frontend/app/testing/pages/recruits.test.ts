@@ -4,7 +4,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import * as jose from 'jose'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { recruits_for_leader, recruits_for_recruiter } from '../../rust/fixtures/features/recruits'
+import { recruits_for_leader, recruits_for_recruiter, recruits_with_long_names } from '../../rust/fixtures/features/recruits'
 
 const api = vi.hoisted(() => ({ get_recruits: vi.fn() }))
 const access = vi.hoisted(() => ({ manage: false, led: [] as { corporation_id: number; name: string }[] }))
@@ -128,6 +128,12 @@ describe('the table', () => {
         expect(messages).toHaveLength(recruits_for_leader.recruits.filter((recruit) => recruit.discord_id).length)
         expect(html).toContain('Message Ilsa Sorn on Discord')
         expect(html).not.toContain('Message Rusk Ulma on Discord')
+
+        // A pilot with no main character can still be messaged.
+        api.get_recruits.mockResolvedValue({ ...recruits_for_leader, recruits: recruits_with_long_names })
+        const unnamed = await (await load(Partial, PARTIAL)).text()
+        expect(unnamed).toContain('>Unknown character</span>')
+        expect(unnamed).toContain('Message Unknown character on Discord')
     })
 
     it('says so when there are none', async () => {

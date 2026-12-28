@@ -37,7 +37,7 @@ export const recruits_for_recruiter: Recruits = {
         .map((row) => ({ ...row, recruited_by: null })),
 }
 
-/** The longest names EVE allows, and a pilot whose character isn't known. */
+/** The longest names EVE allows, and a pilot with no main character. */
 export const recruits_with_long_names: Recruit[] = [
     recruit({
         character_name: 'Wolfgang Amadeus Thunderstruck Mozart',
@@ -45,5 +45,5 @@ export const recruits_with_long_names: Recruit[] = [
         status: 'moved',
         moved_to: 'The Extraordinarily Long Corporation Name Company',
     }),
-    recruit({ application_id: 2, character_id: null, character_name: 'Unknown', recruited_by: null, discord_id: null }),
+    recruit({ application_id: 2, character_id: null, character_name: null, recruited_by: null }),
 ]

@@ -44,12 +44,13 @@ const columns = [t('pilot'), ...(with_recruiter ? [t('recruits.recruited_by')] :
             >
                 {recruits.map((recruit) => {
                     const status = recruit_status(recruit, t, lang)
+                    const name = recruit.character_name ?? t('unknown_character')
                     return (
                         <div class="[ data-grid-row recruit ]" role="row">
                             <div class="[ data-grid-media ]" role="cell">
                                 <img src={get_player_icon(recruit.character_id ?? 0, 64)} width="64" height="64" alt="" loading="lazy" />
                                 <div class="[ recruit__pilot ]">
-                                    <span class="[ recruit__name ]">{recruit.character_name}</span>
+                                    <span class="[ recruit__name ]">{name}</span>
                                     <small class="[ recruit__phone ]">{status}</small>
                                     {with_recruiter &&
                                         <small class="[ recruit__phone ]">
@@ -71,7 +72,7 @@ const columns = [t('pilot'), ...(with_recruiter ? [t('recruits.recruited_by')] :
                                         size="sm"
                                         href={`https://discord.com/users/${recruit.discord_id}`}
                                         external={true}
-                                        aria-label={fill(t('recruits.message_name'), { name: recruit.character_name })}
+                                        aria-label={fill(t('recruits.message_name'), { name })}
                                     >
                                         {t('recruits.message')}
                                     </Button>
