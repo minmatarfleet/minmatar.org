@@ -37,7 +37,7 @@ The **Audit log** tab lists every membership change in the group, newest first: 
 
 The decline is stored on the membership (`reapply_after`) and on its history row (`decision_reason`, `message`; `changed_by` is the chief). Until the date passes, `POST .../memberships` refuses a new application with "A chief declined your last application. You can apply again from 19 Jan 2027." Applying again after the wait clears the old decline from the pilot's view. A chief can still invite the pilot during the wait; accepting the invite clears it.
 
-For members, **Mark inactive** ends the membership without calling it a removal (`DELETE .../memberships/{id}?inactive=true`, history reason `inactive`); **Remove** is the existing removal.
+For members, **Mark inactive** ends the membership without calling it a removal (`DELETE .../memberships/{id}?inactive=true`, history reason `inactive`); **Remove** is the existing removal. Both ask first with a red button (`destructive_confirm_attributes`).
 
 After any decision the membership area re-renders in place, without reloading the page (`MembershipWorkspace`, swapped by `tribe_group_membership_review_component`). It stays on the same tab, filter chip and section, opens the next pilot the filter shows (below the decided one, else above), and shows a one-line status ("Declined. Your reason goes to them on Discord."). Approving from the Invitations tab stays on Invitations. Approving from the invite dialog on another page opens the Requests tab.
 

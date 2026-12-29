@@ -77,7 +77,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                         />
                     </form>
                     <FlexInline slot="footer" justification="space-between" gap="var(--space-xs)" class="[ w-full ]">
-                        <Button variant="primary" type="submit" form={form_id} size="sm">{t('save')}</Button>
+                        <Button variant="primary" type="submit" form={form_id} size="sm">{label}</Button>
                         {mine &&
                             <Button
                                 type="button"
