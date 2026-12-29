@@ -210,7 +210,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         ))}
                         {auth_token &&
                             <form class="[ structure-scan ]" hx-post={translatePath(`/partials/structure_fitting_component/?id=${detail.location_id}`)} hx-target="#structure-scan-result" hx-swap="innerHTML">
-                                <ManageField label={t('structures.fit.paste_new')} for="structure-scan-text" hint={t('structures.fit.paste_hint')}>
+                                <ManageField label={t('structures.fit.paste_new')} for="structure-scan-text" hint={t(detail.is_structure && !detail.type_id ? 'structures.fit.paste_hint_type' : 'structures.fit.paste_hint')}>
                                     <Textarea id="structure-scan-text" name="text" rows="5" required />
                                 </ManageField>
                                 <div class="[ manage-actions ]">

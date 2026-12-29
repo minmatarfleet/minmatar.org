@@ -36648,6 +36648,11 @@ export interface components {
              * @default false
              */
             clear_reinforce_hour?: boolean;
+            /**
+             * Clear Type Id
+             * @default false
+             */
+            clear_type_id?: boolean;
             /** Deployment Active */
             deployment_active?: boolean | null;
             /** Deployment Campaign Id */
@@ -36674,6 +36679,8 @@ export interface components {
             reinforce_hour?: number | null;
             /** Short Name */
             short_name?: string | null;
+            /** Type Id */
+            type_id?: number | null;
         };
         /** LocationResponse */
         LocationResponse: {

@@ -921,6 +921,7 @@ class EveLocationAdmin(SafeDeleteAdmin):
                     "solar_system_name",
                     "region_id",
                     "is_structure",
+                    "type_id",
                 )
             },
         ),

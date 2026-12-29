@@ -666,6 +666,7 @@ export const ui = {
         'structures.fit.empty_hint': "Paste a ship scan below to fill in its rigs and services.",
         'structures.fit.paste_new': "Paste a new ship scan",
         'structures.fit.paste_hint': "Ship scanner results, copied with Ctrl+A then Ctrl+C.",
+        'structures.fit.paste_hint_type': "Ship scanner results, plus this structure's d-scan line to set its type.",
         'structures.fit.save_scan': "Save scan",
         'structures.fit.saved': "Scan saved.",
         'structures.history.empty': "No changes yet",

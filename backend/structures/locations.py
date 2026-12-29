@@ -7,7 +7,7 @@ follows."""
 import logging
 import re
 from dataclasses import dataclass, field
-from typing import Iterable, List, Optional
+from typing import Iterable, List, Optional, Tuple
 
 from django.db import transaction
 from django.db.models import Count, Q
@@ -220,6 +220,17 @@ def parse_paste(text: str) -> ParsedPaste:
         p for p in ("name", "dscan", "fitting", "reinforce") if p in seen
     ]
     return result
+
+
+def dscan_structures(text: str) -> List[Tuple[str, int]]:
+    """(name, type_id) of every structure on a d-scan line in a paste. Each
+    line keeps its own name and type: `parse_paste` mixes lines."""
+    found = []
+    for raw in (text or "").splitlines():
+        dscan = DSCAN_LINE.match(raw.strip("\r\n"))
+        if dscan and int(dscan.group(1)) in STRUCTURE_TYPE_NAMES:
+            found.append((dscan.group(2).strip(), int(dscan.group(1))))
+    return found
 
 
 def fitting_summary(modules: Iterable[dict]) -> dict:
@@ -1051,6 +1062,20 @@ def attention_items(locations) -> List[dict]:
         (location.location_id for location in locations), include_shadow=True
     )
     for location in locations:
+        if (
+            location.is_structure
+            and not location.type_id
+            and any(m.get("slot") == "rig" for m in location.fitting or [])
+        ):
+            items.append(
+                {
+                    "kind": "no_structure_type",
+                    "title": f"{location.short_name} has rigs but no structure type",
+                    "detail": "No hull bonuses in the planner. Paste its d-scan "
+                    "line with a ship scan.",
+                    "location_id": location.location_id,
+                }
+            )
         if routes.get(location.location_id) and not location.freight_active:
             items.append(
                 {
