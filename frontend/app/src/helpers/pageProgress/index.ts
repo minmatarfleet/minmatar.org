@@ -19,7 +19,7 @@ export {
     normalizeSectionIds,
     slugifySectionId,
 } from '@helpers/pageProgress/sections'
-export { parseMarkdownWithSections, wrapMarkdownSectionsInPanels } from '@helpers/pageProgress/markdown'
+export { parseMarkdownWithSections, split_guide_tables, wrapMarkdownSectionsInPanels, type GuideHtmlPart } from '@helpers/pageProgress/markdown'
 
 export {
     pageProgressFromMarkdown,
