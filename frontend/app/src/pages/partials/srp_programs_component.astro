@@ -159,6 +159,7 @@ import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import ExpandRow from '@components/blocks/manage/ExpandRow.astro'
@@ -226,7 +227,9 @@ const row_filter = (program: HullRow) => {
         {error_message && <p class="[ manage-field__error ]" role="alert">{error_message}</p>}
 
         {programs.length === 0 ?
-            <EmptyState title={t('srp_programs.empty')} hint={t('admin_srp.empty_hint')} />
+            <EmptyState title={t('srp_programs.empty')} hint={t('admin_srp.empty_hint')}>
+                <img slot="picture" {...sneak_picture('coins')} />
+            </EmptyState>
             :
             <form
                 id="srp-grid"

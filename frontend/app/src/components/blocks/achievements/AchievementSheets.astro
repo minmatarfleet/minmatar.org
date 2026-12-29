@@ -33,6 +33,7 @@ const window_url = (deployment: string) =>
     `${translatePath('/partials/pilot_deployment_component/')}?${query_string({ character_id: profile.character_id, deployment })}`
 
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import Button from '@components/blocks/Button.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import AdministrationCard from '@components/blocks/achievements/AdministrationCard.astro'
@@ -65,7 +66,9 @@ import StampSheetItem from '@components/blocks/achievements/StampSheetItem.astro
             </div>
         </section>
         : positions.length === 0 &&
-            <EmptyState title={t('achievements.none')} hint={t('achievements.none_hint').replace('{pilot}', profile.character_name)} />
+            <EmptyState title={t('achievements.none')} hint={t('achievements.none_hint').replace('{pilot}', profile.character_name)}>
+                <img slot="picture" {...sneak_picture('flag')} />
+            </EmptyState>
     )}
 
     {deployments.length + awards.length > 0 &&

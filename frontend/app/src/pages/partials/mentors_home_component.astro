@@ -62,6 +62,7 @@ const other = home?.mentors.filter(card => card.fit === 'none') ?? []
 
 import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import Textarea from '@components/blocks/Textarea.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Grid from '@components/compositions/Grid.astro'
@@ -156,7 +157,9 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
                 {!home.can_request && !is_guest ?
                     <EmptyState title={t('mentors.no_access')} hint="" />
                     : home.mentors.length === 0 ?
-                    <EmptyState title={t('mentors.empty')} hint={t('mentors.empty_hint')} />
+                    <EmptyState title={t('mentors.empty')} hint={t('mentors.empty_hint')}>
+                        <img slot="picture" {...sneak_picture('pencil')} />
+                    </EmptyState>
                     :
                     <>
                         {fit.length > 0 &&

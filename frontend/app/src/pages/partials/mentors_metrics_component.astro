@@ -55,6 +55,7 @@ const scale = (measure: { mentored: number, similar: number, percent: boolean })
     measure.percent ? 100 : Math.max(measure.mentored, measure.similar, 1)
 
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -83,7 +84,9 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
             </nav>
 
             {metrics.requests === 0 && metrics.mentors.length === 0 ?
-                <EmptyState title={t('mentors.metrics.empty')} />
+                <EmptyState title={t('mentors.metrics.empty')}>
+                    <img slot="picture" {...sneak_picture('clipboard')} />
+                </EmptyState>
                 :
                 <>
                     <Grid class="[ w-full ]" row_gap="var(--space-xs)" column_gap="var(--space-xs)" min_item_width="160px">

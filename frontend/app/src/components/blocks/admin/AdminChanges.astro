@@ -28,6 +28,7 @@ import { get_player_icon } from '@helpers/eve_image'
 import AdminChangeUndo from '@components/blocks/admin/AdminChangeUndo.astro'
 import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import CaretIcon from '@components/icons/CaretIcon.astro'
 
@@ -36,7 +37,9 @@ const last_day = days.at(-1)?.day ?? ''
 ---
 
 {changes.length === 0 && !after_day &&
-    <EmptyState title={t('admin.changes_empty')} hint={t('admin.changes_empty_hint')} />
+    <EmptyState title={t('admin.changes_empty')} hint={t('admin.changes_empty_hint')}>
+        <img slot="picture" {...sneak_picture('clock')} />
+    </EmptyState>
 }
 {days.map(({ day, label, changes: rows }) =>
     <section class="[ admin-changes ]">

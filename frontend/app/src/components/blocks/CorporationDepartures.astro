@@ -23,6 +23,7 @@ import Textarea from '@components/blocks/Textarea.astro'
 import Button from '@components/blocks/Button.astro'
 import Tag from '@components/blocks/Tag.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 
 interface Props {
@@ -180,7 +181,9 @@ const confirm = JSON.stringify({
             </ComponentBlock>
         }
 
-        {total === 0 && <EmptyState title={t('corporations.departures.empty')} />}
+        {total === 0 && <EmptyState title={t('corporations.departures.empty')}>
+            <img slot="picture" {...sneak_picture('clipboard')} />
+        </EmptyState>}
 
         {total > 0 && <>
             <FlexInline gap="var(--space-s)" class="[ items-center ]">
@@ -206,8 +209,9 @@ const confirm = JSON.stringify({
             {shown.length === 0 &&
                 <EmptyState
                     title={t('corporations.departures.empty_open')}
-                    hint={t('corporations.departures.empty_open_hint')}
-                />
+                    hint={t('corporations.departures.empty_open_hint')}>
+                    <img slot="picture" {...sneak_picture('coffee')} />
+                </EmptyState>
             }
 
             {shown.length > 0 &&

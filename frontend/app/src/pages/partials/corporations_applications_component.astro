@@ -57,6 +57,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
     :
     <CorporationApplicationsList
         corporations={corporations_applications}
+        records={records}
         x-data={`{
             init() {
                 corporations_applications = ${JSON.stringify(corporations_applications)}

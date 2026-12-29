@@ -27,6 +27,7 @@ import Button from '@components/blocks/Button.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import DataGrid from '@components/blocks/DataGrid.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import Input from '@components/blocks/Input.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import CaretIcon from '@components/icons/CaretIcon.astro'
@@ -37,7 +38,9 @@ const count = (value: number) => number_thousand_separator(value)
 ---
 
 {links.length === 0 ?
-    <EmptyState title={t('quiz_links.empty')} hint={t('quiz_links.empty_hint')} />
+    <EmptyState title={t('quiz_links.empty')} hint={t('quiz_links.empty_hint')}>
+        <img slot="picture" {...sneak_picture('pencil')} />
+    </EmptyState>
 :
     <div class="[ quiz-links ph-no-capture ]">
         <DataGrid columns={[]} template="var(--quiz_links_columns)" min_width="0" aria-label={t('corporations.applications.links.page_title')}>

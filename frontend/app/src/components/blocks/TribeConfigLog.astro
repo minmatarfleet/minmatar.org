@@ -27,6 +27,7 @@ const shown = (values: Record<string, unknown>) => Object.entries(values)
     .join(', ')
 
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import SettingsGroup from '@components/blocks/SettingsGroup.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 ---
@@ -41,7 +42,9 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         <h2 id="tribe-config-log-title">{t('tribes.log.title')}</h2>
 
         {log.changes.length === 0 ?
-            <EmptyState title={t('tribes.log.empty')} />
+            <EmptyState title={t('tribes.log.empty')}>
+                <img slot="picture" {...sneak_picture('clock')} />
+            </EmptyState>
             :
             <SettingsGroup>
                 <ul class="[ tribe-config-log__list ]" role="list">

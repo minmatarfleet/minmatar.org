@@ -29,6 +29,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import Tag from '@components/blocks/Tag.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import LocalTime from '@components/blocks/LocalTime.astro'
 ---
@@ -37,7 +38,9 @@ import LocalTime from '@components/blocks/LocalTime.astro'
     {fetch_error ?
         <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error, delay: 0 }} />
     : submissions.length === 0 ?
-        <EmptyState title={t('media.mine.empty')} />
+        <EmptyState title={t('media.mine.empty')}>
+            <img slot="picture" {...sneak_picture('camera')} />
+        </EmptyState>
     :
         <Flexblock gap="var(--space-s)">
             {submissions.map((submission) =>

@@ -15,11 +15,14 @@ import { request_by, request_path, request_title } from '@helpers/admin_requests
 import { get_player_icon } from '@helpers/eve_image'
 
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import CaretIcon from '@components/icons/CaretIcon.astro'
 ---
 
 {requests.length === 0
-    ? <EmptyState title={t('admin.approve_empty')} hint={t('admin.approve_empty_hint')} />
+    ? <EmptyState title={t('admin.approve_empty')} hint={t('admin.approve_empty_hint')}>
+        <img slot="picture" {...sneak_picture('coffee')} />
+    </EmptyState>
     : (
         <ul role="list" class="[ admin-requests ]">
             {requests.map((request) =>

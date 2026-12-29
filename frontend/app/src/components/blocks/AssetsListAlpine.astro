@@ -2,24 +2,37 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
+interface Props {
+    /** Inside another list, where an empty one is a single line. */
+    panel?: boolean;
+    [propName: string]: any;
+}
+
+const { panel = false, ...attributes } = Astro.props
+
 import AssetsBlockAlpine from '@components/blocks/AssetsBlockAlpine.astro';
-import TextBox from '@components/layout/TextBox.astro';
+import EmptyState from '@components/blocks/EmptyState.astro';
+import { sneak_picture } from '@helpers/sneak';
 import Flexblock from '@components/compositions/Flexblock.astro';
 ---
 
 <Flexblock
     id="assets-list"
     class="[ assets-list ]"
-    {...Astro.props}
+    {...attributes}
 >
     <template x-for="assets_location in assets_locations_filtered">
         <AssetsBlockAlpine />
     </template>
     <template x-if="assets_locations_filtered.length == 0">
         {!Astro.slots.has('default') &&
-            <TextBox>
-                <p>{t('no_assets')}</p>
-            </TextBox>
+            (panel ?
+                <EmptyState title={t('no_assets')} />
+                :
+                <EmptyState title={t('no_assets')}>
+                    <img slot="picture" {...sneak_picture('box')} />
+                </EmptyState>
+            )
         }
     </template>
     <slot />

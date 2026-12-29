@@ -39,6 +39,8 @@ for (var i in posts) {
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
+import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import PropagandaSection from '@components/blocks/PropagandaSection.astro';
 ---
 
@@ -142,5 +144,9 @@ import PropagandaSection from '@components/blocks/PropagandaSection.astro';
             hash='Waifu_Wars'
         />
     }
-    {empty && <p>{t('no_post_to_display')}</p>}
+    {empty &&
+        <EmptyState title={t('no_post_to_display')}>
+            <img slot="picture" {...sneak_picture('camera')} />
+        </EmptyState>
+    }
 </Flexblock>

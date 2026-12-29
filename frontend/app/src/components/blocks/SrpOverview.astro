@@ -16,6 +16,7 @@ delete attributes.class
 
 import ButtonSRPLearnMore from '@components/blocks/ButtonSRPLearnMore.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import SrpPeriodSwitch from '@components/blocks/SrpPeriodSwitch.astro'
 import SrpRoleCard from '@components/blocks/SrpRoleCard.astro'
 ---
@@ -30,7 +31,9 @@ import SrpRoleCard from '@components/blocks/SrpRoleCard.astro'
     </div>
 
     {roles.length === 0 ?
-        <EmptyState title={t('srp_programs.empty')} /> :
+        <EmptyState title={t('srp_programs.empty')}>
+            <img slot="picture" {...sneak_picture('coins')} />
+        </EmptyState> :
         <div class="[ srp-overview__roles ]">
             {roles.map((role, index) => <SrpRoleCard role={role} open={index === 0} />)}
         </div>
