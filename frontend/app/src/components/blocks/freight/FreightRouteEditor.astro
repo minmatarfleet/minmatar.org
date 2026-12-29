@@ -166,10 +166,22 @@ const ends = [lane.from, lane.to]
 </form>
 
 <style lang="scss">
+    @use '../../../styles/mixins/drawer';
+
+    /* The modal has no edges of its own; the phone drawer does. */
+    .freight-route-editor {
+        padding: var(--space-m);
+
+        @include drawer.phone {
+            padding: 0;
+        }
+    }
+
     .freight-route-editor__head {
         display: flex;
         flex-direction: column;
         gap: var(--space-3xs);
+        padding-inline-end: var(--space-l);
     }
 
     .freight-route-editor__title {

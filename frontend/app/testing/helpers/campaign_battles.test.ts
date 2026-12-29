@@ -75,7 +75,7 @@ describe('remove_report_dialog_call', () => {
         const args = JSON.parse(call.slice('show_destructive_confirm('.length, -1))
         // The dialog shows the target as text, so the name needs no escaping.
         expect(args.target).toBe('The report for <Amamake>')
-        expect(args.action_label).toBe('campaigns.battles.remove_title')
+        expect(args.action_label).toBe('campaigns.battles.remove_report')
         expect(args.consequence).toBe('campaigns.battles.remove_confirm')
         expect(args.hx).toEqual({
             method: 'post',

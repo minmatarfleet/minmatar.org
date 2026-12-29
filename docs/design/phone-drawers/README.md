@@ -49,7 +49,7 @@ The rule: on a phone, every modal slides up from the bottom edge.
   `helpers/drawer.ts` repeats its words in the title row and hides the heading. A dialog without a heading passes `dialog_title`
   (the finders do). `data-dialog-title` picks another element.
 - **The buttons** at the end are found by what they are: a `FlexInline` with a submit button or one that calls `close_dialog()`,
-  `manage-actions`, or a site dialog's actions.
+  `manage-actions`, a membership decision's foot, or a site dialog's actions.
 - **The keyboard:** `helpers/drawer.ts` measures it into `--keyboard-height`, and the drawer sits on that.
 - `ContentViewer` and `FittingView` are native `<dialog>` elements and use the mixin themselves, at full height. `FittingView` is a
   drawer up to 60rem, where its phone layout starts.

@@ -120,6 +120,7 @@ $closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-pos
         .flex-inline:has(> .flex-inline > .button[x-on\:click='close_dialog()']),
         .manage-actions,
         .mentor-modal__actions,
+        .membership-decision__foot,
         .dialog-base-actions {
             flex-direction: column;
             flex-wrap: nowrap;
@@ -127,14 +128,16 @@ $closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-pos
             gap: var(--space-2xs);
 
             > .button,
-            > span > .button {
+            > span > .button,
+            > .apply-tooltip > .button {
                 width: 100%;
                 min-height: drawer.$button_height;
                 text-align: center;
             }
 
             > .button > *,
-            > span > .button > * {
+            > span > .button > *,
+            > .apply-tooltip > .button > * {
                 justify-content: center;
             }
 
@@ -156,7 +159,8 @@ $closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-pos
                 border-color: transparent;
             }
 
-            > .button[type='submit']:not([data-variant='tertiary'], [data-variant='danger']) {
+            > .button[type='submit']:not([data-variant='tertiary'], [data-variant='danger']),
+            > .apply-tooltip > .button[type='submit']:not([data-variant='tertiary'], [data-variant='danger']) {
                 --background-color: var(--fleet-red);
                 --inner-button-color: var(--button-color);
 
