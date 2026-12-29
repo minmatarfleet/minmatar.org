@@ -641,3 +641,51 @@ class SideTeamTests(SimpleTestCase):
         )
         self.assertEqual(count, 1)
         self.assertEqual(set(teams.values()), {0})
+
+    def stances(self, rows, saved=None):
+        with patch(
+            "fleets.helpers.fights.battle.resolve_type_names", type_names
+        ):
+            sides = report.report_sides(rows, {}, saved)[0]
+        return [side["stance"] for side in sides]
+
+    def test_the_side_we_fought_is_them_and_allies_are_not(self):
+        # A campaign's report puts Allies second and the enemy third.
+        saved = [
+            {"name": "Minmatar Fleet", "groups": [FLEET]},
+            {"name": "Allies", "groups": [THIRD]},
+            {"name": "Enemy", "groups": [THEM]},
+        ]
+        rows = [
+            self.row(1, (1, THEM), [(2, FLEET), (3, THIRD)]),
+            self.row(2, (2, FLEET), [(1, THEM)]),
+        ]
+        self.assertEqual(self.stances(rows, saved), ["us", "other", "them"])
+
+    def test_the_side_we_fought_most_is_them(self):
+        saved = [
+            {"name": "", "groups": [THIRD]},
+            {"name": "", "groups": [THEM]},
+            {"name": "", "groups": [FLEET]},
+        ]
+        rows = [
+            self.row(1, (1, THEM), [(2, FLEET)]),
+            self.row(2, (2, FLEET), [(1, THEM)]),
+            self.row(3, (3, THIRD), [(2, FLEET)]),
+        ]
+        self.assertEqual(self.stances(rows, saved), ["other", "them", "us"])
+
+    def test_no_side_is_ours_when_we_were_not_there(self):
+        rows = [self.row(1, (1, THEM), [(3, THIRD)])]
+        self.assertEqual(self.stances(rows), ["other", "other"])
+
+    def test_associates_are_us_alone_but_never_them(self):
+        associates = report.MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID
+        rows = [self.row(1, (1, THEM), [(2, associates)])]
+        self.assertEqual(self.stances(rows), ["us", "them"])
+        saved = [
+            {"name": "", "groups": [associates]},
+            {"name": "", "groups": [FLEET]},
+        ]
+        friendly_fire = [self.row(1, (1, associates), [(2, FLEET)])]
+        self.assertEqual(self.stances(friendly_fire, saved), ["other", "us"])

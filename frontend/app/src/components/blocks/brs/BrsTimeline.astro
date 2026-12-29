@@ -6,6 +6,7 @@ import type { BattleReport, BattleReportSide } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
 import { get_item_icon } from '@helpers/eve_image'
 import { eve_clock } from '@helpers/fleet_fights'
+import { side_colors } from '@helpers/brs'
 import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Grid from '@components/compositions/Grid.astro'
@@ -26,16 +27,18 @@ interface Props {
 const { sides, killmails, move_url = null, target = 'brs-report', ...attributes } = Astro.props
 delete attributes.class
 
+const colors = side_colors(sides)
+
 const losses_of = (side: BattleReportSide) => killmails
     .filter(mail => mail.team === side.index)
     .sort((a, b) => a.time.localeCompare(b.time))
 ---
 
 <Grid class:list={['[ brs-columns ]', Astro.props.class]} min_item_width="18rem" column_gap="var(--space-xl)" row_gap="var(--space-xl)" {...attributes}>
-    {sides.map(side => {
+    {sides.map((side, index) => {
         const losses = losses_of(side)
         return (
-            <BrsSideColumn side={side} team_count={sides.length} move_url={move_url} target={target}>
+            <BrsSideColumn side={side} color={colors[index]} team_count={sides.length} move_url={move_url} target={target}>
                 {losses.length ?
                     <div>
                     <div class="[ brs-timeline__row brs-timeline__head ]" aria-hidden="true">

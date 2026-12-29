@@ -25,6 +25,7 @@ const side = (index: number, name: string, group_id: number, pilots: number, isk
     index,
     name,
     ours: index === 0,
+    stance: index === 0 ? 'us' : index === 1 ? 'them' : 'other',
     totals: totals(pilots, isk_lost, efficiency),
     groups: [{ id: group_id, kind: 'alliance', name, pilots, ships_lost: 0, isk_lost, bloc: null }, ...more_groups],
     pilots: roster,
@@ -42,6 +43,16 @@ export const brs_two_sides: BattleReportSide[] = [
         pilot(2112000004, 'Fallen Aurora', 99012122, [{ type_id: 642, name: 'Apocalypse', lost: true, killmail_id: 131000002 }, { type_id: 24692, name: 'Abaddon', lost: false, killmail_id: null }], 600_000, 2),
     ]),
 ]
+
+/** A campaign's report: our allies are team B and the enemy team C. */
+export const brs_with_allies: BattleReportSide[] = [
+    brs_two_sides[0],
+    { ...side(1, 'Allies', 99010079, 24, 1_000_000_000), stance: 'other' },
+    { ...brs_two_sides[1], index: 2 },
+]
+
+/** A fight we weren't in. */
+export const brs_without_us: BattleReportSide[] = brs_two_sides.map(team => ({ ...team, ours: false, stance: 'other' }))
 
 /** Team B brings eight groups: its list scrolls after five and a half. */
 export const brs_many_groups: BattleReportSide[] = [

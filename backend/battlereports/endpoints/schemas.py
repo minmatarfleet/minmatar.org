@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -84,6 +84,9 @@ class BattleReportSide(BaseModel):
     name: str
     # Holds our alliance's pilots.
     ours: bool
+    # Our side, the side that fought it the most, or any other; every side
+    # is "other" when we weren't there. The report's colors go by this.
+    stance: Literal["us", "them", "other"]
     totals: FleetBattleTotals
     groups: List[FleetBattleGroup]
     pilots: List[FleetBattlePilot]

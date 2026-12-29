@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test'
 import BrsPilots from '@components/blocks/brs/BrsPilots.astro'
-import { brs_killmails, brs_many_groups, brs_two_sides } from '../../../fixtures/features/battle-reports'
+import { brs_killmails, brs_many_groups, brs_two_sides, brs_with_allies, brs_without_us } from '../../../fixtures/features/battle-reports'
 
 export default {
     title: 'Features/Fleets/BrsPilots',
@@ -78,5 +78,45 @@ export const CreatorMovesGroups = {
         await expect(next).toBeEnabled()
         await expect(next.getAttribute('hx-vals')).toBe(JSON.stringify({ group: 99011978, side: 1 }))
         await expect(canvasElement.querySelectorAll('.brs-groups__move:disabled').length).toBe(2)
+    },
+}
+
+const side_color_of = (column: Element) => (column as HTMLElement).style.getPropertyValue('--side')
+
+/** We are blue and the side we fought is red, even when allies sit between; the allies are neither. */
+export const UsBlueThemRed = {
+    args: { sides: brs_with_allies, killmails: brs_killmails },
+    decorators: [(Story: () => string) => `<div x-data="{ shown: [0, 1, 2] }">${Story()}</div>`],
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const colors = [...canvasElement.querySelectorAll('.brs-column')].map(side_color_of)
+        await expect(colors).toEqual(['var(--alliance-blue-300)', 'var(--fleet-yellow)', 'var(--fleet-red-text)'])
+    },
+}
+
+/** Nobody is ours, so the teams keep the colours of their place. */
+export const WithoutUs = {
+    args: { sides: brs_without_us, killmails: brs_killmails },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const colors = [...canvasElement.querySelectorAll('.brs-column')].map(side_color_of)
+        await expect(colors).toEqual(['var(--fleet-yellow)', 'var(--alliance-blue-300)'])
+    },
+}
+
+export const ColorBlindMode = {
+    tags: ['browser'],
+    args: { sides: brs_two_sides, killmails: brs_killmails },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const swatches = [...canvasElement.querySelectorAll('.brs-column__swatch')]
+        const painted = () => swatches.map(swatch => getComputedStyle(swatch).backgroundColor)
+        const [us, them] = painted()
+        document.body.classList.add('color-blind-mode')
+        try {
+            const [blind_us, blind_them] = painted()
+            await expect(blind_us).toBe(us)
+            await expect(blind_them).not.toBe(them)
+            await expect(blind_them).not.toBe(blind_us)
+        } finally {
+            document.body.classList.remove('color-blind-mode')
+        }
     },
 }

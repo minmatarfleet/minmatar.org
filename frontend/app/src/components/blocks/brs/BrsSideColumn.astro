@@ -6,7 +6,7 @@ import type { BattleReportSide } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
 import { format_damage } from '@helpers/fleet_fights'
 import { get_group_logo } from '@helpers/eve_image'
-import { side_color, side_letter } from '@helpers/brs'
+import { side_letter } from '@helpers/brs'
 import StylessButton from '@components/blocks/StylessButton.astro'
 
 /**
@@ -26,6 +26,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
  */
 interface Props {
     side:               BattleReportSide;
+    /** The side's colour, from `side_colors`. */
+    color:              string;
     /** How many teams the report has, to disable » on the last. */
     team_count?:        number;
     move_url?:          string | null;
@@ -33,7 +35,7 @@ interface Props {
     [propName: string]: any;
 }
 
-const { side, team_count = 2, move_url = null, target = 'brs-report', ...attributes } = Astro.props
+const { side, color, team_count = 2, move_url = null, target = 'brs-report', ...attributes } = Astro.props
 delete attributes.class
 
 const letter = side_letter(side.index)
@@ -49,7 +51,7 @@ const move_label = (name: string, index: number) =>
 
 <section
     class:list={['[ brs-column ]', Astro.props.class]}
-    style={`--side: ${side_color(side.index)}`}
+    style={`--side: ${color}`}
     aria-label={t('brs.team').replace('{letter}', letter)}
     x-show={`shown.includes(${side.index})`}
     {...attributes}
