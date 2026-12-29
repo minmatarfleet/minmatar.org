@@ -1,6 +1,6 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import BuybackSell from '@components/blocks/buyback/BuybackSell.astro'
-import { long_offer, nothing_bought, offer, settings } from '../../../fixtures/features/buyback-sell'
+import { jumped, long_offer, nothing_bought, offer, only_jumped, settings } from '../../../fixtures/features/buyback-sell'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -48,6 +48,27 @@ export const NothingBought = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('region', { name: /buy these/ })).toHaveTextContent('Tritanium')
+        await expect(canvas.queryByRole('button', { name: 'Copy price' })).toBeNull()
+    },
+}
+
+export const PriceJumped = {
+    args: { paste: 'Bacteria\t12000\nNanites\t3200\nLivestock\t900\nTritanium\t250000', appraisal: jumped },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        const box = canvas.getByRole('region', { name: 'Price jumped' })
+        await expect(box).toHaveTextContent('Livestock')
+        await expect(box).toHaveTextContent('well above the usual price')
+        await expect(canvas.getByRole('region', { name: 'Leave out of the contract' })).not.toHaveTextContent('Livestock')
+    },
+}
+
+export const OnlyPriceJumped = {
+    args: { paste: 'Livestock\t900', appraisal: only_jumped },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('region', { name: 'Price jumped' })).toHaveTextContent('Livestock')
+        await expect(canvas.queryByRole('region', { name: /buy these/ })).toBeNull()
         await expect(canvas.queryByRole('button', { name: 'Copy price' })).toBeNull()
     },
 }

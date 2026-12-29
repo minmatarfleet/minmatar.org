@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buyback_groups, buyback_offer, merge_demand_products, paste_error_target, rate_percent } from '@helpers/buyback_sell'
-import { offer, settings } from '../../rust/fixtures/features/buyback-sell'
+import { jumped, offer, settings } from '../../rust/fixtures/features/buyback-sell'
 
 const product = (type_id: number, name: string, quantity: number) => ({ type_id, name, quantity, is_ship: true })
 
@@ -17,6 +17,13 @@ describe('buyback_offer', () => {
         expect(answer.accepted.map((line) => line.name)).toEqual(['Nanites', 'Bacteria'])
         expect(answer.left_out.map((line) => line.name)).toEqual(['Tritanium'])
         expect(answer.unknown.map((line) => line.name)).toEqual(['Compresed Scordite'])
+    })
+
+    it('keeps items refused for a price jump apart from those we never buy', () => {
+        const answer = buyback_offer(jumped.lines, 35_800_000)
+        expect(answer.jumped.map((line) => line.name)).toEqual(['Livestock'])
+        expect(answer.left_out.map((line) => line.name)).toEqual(['Tritanium'])
+        expect(answer.accepted).toHaveLength(2)
     })
 
     it('has no offer when we buy none of it', () => {

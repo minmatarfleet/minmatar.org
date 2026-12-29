@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from buyback.helpers.appraise import appraise_paste
 from buyback.models import BuybackAcceptedItem
-from buyback.tests.helpers import ensure_type
+from buyback.tests.helpers import BASE_URL, ensure_type
 from eveonline.models import EveLocation
 from market.models import EveMarketItemHistory, EveMarketItemLocationPrice
 from market.tasks import fetch_market_item_history
@@ -116,6 +116,24 @@ class PriceJumpTestCase(TestCase):
             "Jita price is 20% above its usual price, "
             "so buyback isn't buying it for now",
         )
+
+    def test_website_is_told_which_items_jumped(self):
+        self._history(self.water, ["100"] * 20)
+        self._jita_buy(self.water, "135")
+        self._history(self.coolant, ["100"] * 20)
+        self._jita_buy(self.coolant, "119")
+        response = self.client.post(
+            f"{BASE_URL}/appraise",
+            data={"paste": "Water\t10\nCoolant\t10\nNot An Item\t1"},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        jumps = {
+            line["name"]: line["price_jump"]
+            for line in response.json()["lines"]
+        }
+        self.assertAlmostEqual(jumps.pop("Water"), 0.35)
+        self.assertEqual(jumps, {"Coolant": None, "Not An Item": None})
 
     def test_rise_under_20_percent_is_bought(self):
         self._history(self.water, ["100"] * 20)
