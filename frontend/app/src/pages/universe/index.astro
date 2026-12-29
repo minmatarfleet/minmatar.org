@@ -1,7 +1,7 @@
 ---
 /**
  * Universe: where we live (Locations), what stands in space (Structures and
- * their Timers), what we scanned (Moons), the Jump planner, and soon Wormholes. The masthead
+ * their Timers), what we scanned (Moons) and the Jump planner. The masthead
  * and tabs stay the same on every tab; each tab's body loads as a partial.
  */
 import { i18n } from '@helpers/i18n'
@@ -34,7 +34,6 @@ const tabs = [
     ...(show_timers ? [{ id: 'timers', label: t('universe.tab.timers') }] : []),
     ...(show_moons ? [{ id: 'moons', label: t('universe.tab.moons') }] : []),
     ...(show_structures ? [{ id: JUMP_PLANNER_TAB, label: t('jump_planner.page_title') }] : []),
-    { id: 'wormholes', label: t('universe.tab.wormholes'), meta: t('universe.soon') },
 ]
 
 // Each button belongs to one tab: Add a structure to Locations, Add timer to Timers.
@@ -52,8 +51,6 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 import Button from '@components/blocks/Button.astro'
 import StructureAddDialog from '@components/blocks/structures/StructureAddDialog.astro'
 import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
-import EmptyState from '@components/blocks/EmptyState.astro'
 import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro'
 ---
 
@@ -124,12 +121,6 @@ import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro
                     </LazyPartial>
                 </SectionTabPanel>
             }
-
-            <SectionTabPanel id="wormholes" id_prefix="universe">
-                <ComponentBlock>
-                    <EmptyState title={t('universe.wormholes.title')} hint={t('universe.wormholes.hint')} />
-                </ComponentBlock>
-            </SectionTabPanel>
         </SectionTabs>
     </PageLayout>
 </Viewport>

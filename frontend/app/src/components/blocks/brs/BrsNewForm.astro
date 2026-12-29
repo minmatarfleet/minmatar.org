@@ -10,6 +10,7 @@ import Select from '@components/blocks/Select.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import SolarSystemSearch from '@components/blocks/sde/SolarSystemSearch.astro'
+import EveTimeInput from '@components/blocks/manage/EveTimeInput.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 
@@ -75,16 +76,10 @@ const fight_count = Math.max(1, ...Array.from({ length: FIGHTS }, (_, fight) =>
                                     {t('brs.form.add_system')}
                                 </Button>
                             </FlexInline>
-                            <FlexInline gap="var(--space-s)">
-                                <label>
-                                    <span>{t('brs.form.start')}</span>
-                                    <Input type="datetime-local" name={`fight_${fight}_start`} value={values[`fight_${fight}_start`] ?? ''} />
-                                </label>
-                                <label>
-                                    <span>{t('brs.form.end')}</span>
-                                    <Input type="datetime-local" name={`fight_${fight}_end`} value={values[`fight_${fight}_end`] ?? ''} />
-                                </label>
-                            </FlexInline>
+                            <div class="[ manage-fields ]">
+                                <EveTimeInput id={`brs-fight-${fight}-start`} name={`fight_${fight}_start`} label={t('brs.form.start')} value={values[`fight_${fight}_start`]} />
+                                <EveTimeInput id={`brs-fight-${fight}-end`} name={`fight_${fight}_end`} label={t('brs.form.end')} value={values[`fight_${fight}_end`]} />
+                            </div>
                         </Flexblock>
                     </fieldset>
                 ))}

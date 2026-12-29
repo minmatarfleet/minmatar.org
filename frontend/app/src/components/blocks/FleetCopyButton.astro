@@ -30,7 +30,7 @@ import Grid from '@components/compositions/Grid.astro'
 
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Button from '@components/blocks/Button.astro'
-import Input from '@components/blocks/Input.astro'
+import FlatPicker from '@components/blocks/FlatPicker.astro'
 ---
 
 <DialogButton
@@ -79,24 +79,26 @@ import Input from '@components/blocks/Input.astro'
                 <Grid min_item_width="10rem" column_gap="var(--space-s)">
                     <Flexblock gap="var(--space-3xs)">
                         <label for={`fleet-copy-date-${fleet.id}`}>{t('fleets.copy.date')}</label>
-                        <Input
+                        <FlatPicker
                             id={`fleet-copy-date-${fleet.id}`}
-                            type="date"
                             name="eve_date"
                             value={eve_date}
                             x-model="eve_date"
                             required
+                            autocomplete="off"
+                            options={{ dateFormat: 'Y-m-d', allowInput: true, disableMobile: true } as any}
                         />
                     </Flexblock>
                     <Flexblock gap="var(--space-3xs)">
                         <label for={`fleet-copy-time-${fleet.id}`}>{t('fleets.copy.eve_time')}</label>
-                        <Input
+                        <FlatPicker
                             id={`fleet-copy-time-${fleet.id}`}
-                            type="time"
                             name="eve_time"
                             value={eve_time}
                             x-model="eve_time"
                             required
+                            autocomplete="off"
+                            options={{ enableTime: true, noCalendar: true, dateFormat: 'H:i', time_24hr: true, allowInput: true, disableMobile: true } as any}
                         />
                     </Flexblock>
                 </Grid>
@@ -147,7 +149,7 @@ import Input from '@components/blocks/Input.astro'
 
     .fleet-copy__past,
     .fleet-copy__error :global(small) {
-        color: var(--fleet-red);
+        color: var(--fleet-red-text);
         font-size: var(--step--1);
     }
 </style>

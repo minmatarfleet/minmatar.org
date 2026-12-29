@@ -6,7 +6,7 @@ import type { CampaignListItem } from '@dtypes/api.minmatar.org'
 import type { TagColors } from '@dtypes/layout_components'
 import { days_diff, format_date_short, eve_day_short, eve_clock } from '@helpers/date'
 import { campaign_has_ended } from '@helpers/fetching/campaigns'
-import { number_thousand_separator, number_name } from '@helpers/numbers'
+import { format_isk, format_isk_full } from '@helpers/numbers'
 
 interface Props {
     campaign:           CampaignListItem;
@@ -97,9 +97,9 @@ import CampaignSides from '@components/blocks/CampaignSides.astro'
                 <small>{t('destroyed')}</small>
                 <p
                     class="[ isk-stat ]"
-                    data-tippy-content={number_name(campaign.isk_destroyed, lang)}
+                    data-tippy-content={`${format_isk_full(campaign.isk_destroyed)} ISK`}
                 >
-                    {number_thousand_separator(campaign.isk_destroyed)}&nbsp;ISK
+                    {format_isk(campaign.isk_destroyed, { suffix: '\u00a0ISK' })}
                 </p>
             </Flexblock>
         }

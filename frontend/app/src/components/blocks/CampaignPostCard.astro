@@ -1,6 +1,6 @@
 ---
 import { i18n, dynamic_key } from '@helpers/i18n'
-const { lang, t, translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import type { CampaignMeta } from '@/data/campaigns'
 import type { TagColors } from '@dtypes/layout_components'
@@ -54,7 +54,7 @@ switch (campaign.kind) {
     }
 }
 
-import { number_thousand_separator, number_name } from '@helpers/numbers'
+import { format_isk, format_isk_full } from '@helpers/numbers'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 
@@ -84,9 +84,9 @@ import Tag from '@components/blocks/Tag.astro'
                 <small>{isk_label}</small>
                 <p
                     class="[ isk-stat ]"
-                    data-tippy-content={number_name(campaign.iskDestroyed, lang)}
+                    data-tippy-content={`${format_isk_full(campaign.iskDestroyed)} ISK`}
                 >
-                    {number_thousand_separator(campaign.iskDestroyed)}&nbsp;ISK
+                    {format_isk(campaign.iskDestroyed, { suffix: '\u00a0ISK' })}
                 </p>
             </Flexblock>
         )}

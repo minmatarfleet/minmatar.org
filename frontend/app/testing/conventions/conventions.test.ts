@@ -333,6 +333,17 @@ describe('convention rule matchers', () => {
         expect(count('palette_off_meaning', { path: 'src/styles/_global.scss', text: '.text-status-1 { color: var(--security-status-1) !important; }\n.other { color: var(--security-status-1) }' })).toBe(1)
     })
 
+    it('faint_text_colour: brand colours as text, not as fills, borders or mixes', () => {
+        expect(count('faint_text_colour', astro(`<style>.x { color: var(--fleet-red); } .y { color:var(--green) }</style>`))).toBe(2)
+        expect(count('faint_text_colour', astro(`<b style="color: var(--alliance-blue)"></b>`))).toBe(1)
+        expect(count('faint_text_colour', astro(`<style>.x { background-color: var(--green); border-color: var(--fleet-red); --chip_color: var(--green); color: var(--green-text) }</style>`))).toBe(0)
+    })
+
+    it('browser_time_box: date-time and time boxes the browser draws', () => {
+        expect(count('browser_time_box', astro(`<Input type="datetime-local" /><Input type='time' />`))).toBe(2)
+        expect(count('browser_time_box', astro(`<Input type="date" /><EveTimeInput id="a" /><CopyOption type="time" />`))).toBe(0)
+    })
+
     it('local_semantic_colour: component-local semantic colour definitions, not tokens that read them', () => {
         expect(count('local_semantic_colour', astro(`<style>.a { --hp-warn: #c04a1f; }</style>`))).toBe(1)
         expect(count('local_semantic_colour', astro(`<style>.a { --bar-good: green; --status-danger: red; }</style>`))).toBe(2)

@@ -15,10 +15,10 @@ describe('publishing helpers', () => {
     })
 
     test('a typed time is read as EVE time', () => {
-        expect(parse_eve_input('2026-12-19T13:00')).toBe('2026-12-19T13:00:00.000Z')
+        expect(parse_eve_input('2026-12-19T13:00:00Z')).toBe('2026-12-19T13:00:00.000Z')
         expect(parse_eve_input(' ')).toBeNull()
         expect(parse_eve_input('2026-12-19')).toBeNull()
-        expect(parse_eve_input('2026-13-45T99:00')).toBeNull()
+        expect(parse_eve_input('2026-13-45T99:00:00Z')).toBeNull()
     })
 
     test('a week starts on Monday, across a year end', () => {
@@ -34,14 +34,14 @@ describe('publishing helpers', () => {
         form.append('channel', '7')
         form.append('channel', 'x')
         form.append('include-4', 'on')
-        form.append('at-4', '2026-12-19T18:00')
+        form.append('at-4', '2026-12-19T18:00:00Z')
         form.append('title-4', '  Rifter brawl ')
         form.append('description-4', 'Small gang')
         form.append('tags-4', 'eve, rifter')
         form.append('caption-7', 'Not posting')
         form.append('at-7', '')
         form.append('discord_text', 'New video out')
-        form.append('at-discord', '2026-12-19T18:30')
+        form.append('at-discord', '2026-12-19T18:30:00Z')
         const body = story_approval(form)
         const no_tiktok = { tiktok_privacy: '', tiktok_comment: false, tiktok_duet: false, tiktok_stitch: false, tiktok_brand_organic: false, tiktok_brand_content: false }
         expect(body.channels).toEqual([

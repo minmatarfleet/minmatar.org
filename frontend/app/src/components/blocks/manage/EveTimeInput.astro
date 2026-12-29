@@ -1,12 +1,12 @@
 ---
 /**
- * A date and time entered in EVE time (the label carries the EVE unit, so
- * a 12-hour locale's AM/PM never runs under it), with the pilot's local time and a
- * countdown under it ("Your time Mon 17:26 · in 2 d 3 h"). The local line
- * is Alpine display only.
+ * A date and time entered in EVE time: the date and 24-hour time boxes of
+ * Schedule fleet, never the browser's own box, which follows the pilot's locale
+ * (month first, AM and PM). Under them, the pilot's local time and a countdown
+ * ("Your time Mon 17:26 · in 2 d 3 h"), Alpine display only.
  *
  * Posts `name` as an ISO UTC string ("2026-11-09T22:26:00Z") from a hidden
- * input; the visible field is unnamed. `value` is the stored ISO time.
+ * input; the visible boxes are unnamed. `value` is the stored ISO time.
  *
  *   <EveTimeInput id="timer-12-time" name="timer" label={t('...timer')} value={timer.timer} required />
  */
@@ -40,16 +40,11 @@ import { i18n } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
 import { local_hour_bands } from '@helpers/local_hour'
-import Input from '@components/blocks/Input.astro'
+import { eve_input_value } from '@helpers/media'
+import FlatPicker from '@components/blocks/FlatPicker.astro'
 
-/** "YYYY-MM-DDTHH:MM" in UTC, what a datetime-local input holds. */
-function to_eve_local(iso: string | null | undefined): string {
-    if (!iso) return ''
-    const date = new Date(iso)
-    return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 16)
-}
-
-const eve_value = to_eve_local(value)
+const eve_value = eve_input_value(value)
+const [eve_date = '', eve_clock = ''] = eve_value.split('T')
 const iso_value = eve_value ? `${eve_value}:00Z` : ''
 const HOUR_BANDS = local_hour_bands(t)
 ---
@@ -57,18 +52,19 @@ const HOUR_BANDS = local_hour_bands(t)
 <div
     class:list={['[ manage-time manage-field ]', Astro.props.class]}
     x-data={`{
-        eve: ${JSON.stringify(eve_value)},
+        eve_date: ${JSON.stringify(eve_date)},
+        eve_clock: ${JSON.stringify(eve_clock)},
         now: Date.now(),
         bands: ${JSON.stringify(HOUR_BANDS)},
         timer: null,
         init() { this.timer = setInterval(() => this.now = Date.now(), 30000) },
         destroy() { clearInterval(this.timer) },
         get start() {
-            if (!this.eve) return null
-            const start = new Date(this.eve + ':00Z')
+            if (!this.eve_date || !this.eve_clock) return null
+            const start = new Date(this.eve_date + 'T' + this.eve_clock + ':00Z')
             return isNaN(start.getTime()) ? null : start
         },
-        get iso() { return this.start ? this.eve + ':00Z' : '' },
+        get iso() { return this.start ? this.eve_date + 'T' + this.eve_clock + ':00Z' : '' },
         get local() {
             if (!this.start) return ''
             const day = this.start.toLocaleDateString(${JSON.stringify(lang)}, { weekday: 'short' })
@@ -94,15 +90,28 @@ const HOUR_BANDS = local_hour_bands(t)
 >
     <label for={id}>{label} <span class="[ manage-time__unit ]">{t('manage.kit.eve')}</span></label>
     <div class="[ manage-time__field ]">
-        <Input
+        <FlatPicker
             id={id}
-            size="sm"
-            type="datetime-local"
-            value={eve_value}
-            min={min ? to_eve_local(min) : undefined}
-            x-model="eve"
+            data-size="sm"
+            value={eve_date}
+            x-model="eve_date"
             required={required}
-            style="color-scheme: dark"
+            x-bind:required={required ? undefined : 'Boolean(eve_clock)'}
+            autocomplete="off"
+            placeholder={t('date_placeholder')}
+            options={{ dateFormat: 'Y-m-d', minDate: eve_input_value(min).slice(0, 10) || undefined, allowInvalidPreload: true, allowInput: true, disableMobile: true } as any}
+        />
+        <FlatPicker
+            id={`${id}-clock`}
+            data-size="sm"
+            value={eve_clock}
+            x-model="eve_clock"
+            required={required}
+            x-bind:required={required ? undefined : 'Boolean(eve_date)'}
+            aria-label={`${label}, ${t('eve_time')}`}
+            autocomplete="off"
+            placeholder="00:00"
+            options={{ enableTime: true, noCalendar: true, dateFormat: 'H:i', time_24hr: true, allowInput: true, disableMobile: true } as any}
         />
     </div>
     <input type="hidden" name={name} value={iso_value} x-bind:value="iso" />

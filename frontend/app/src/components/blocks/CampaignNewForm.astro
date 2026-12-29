@@ -107,8 +107,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         },
         remove_system(id) { this.systems = this.systems.filter((system) => system.id !== id) },
         measure() {
-            const [start, end] = [...this.$refs.times.querySelectorAll('input[type=datetime-local]')]
-                .map((input) => new Date(input.value + ':00Z').getTime())
+            const [start, end] = [...this.$refs.times.querySelectorAll('input[type=hidden]')]
+                .map((input) => new Date(input.value).getTime())
             const hours = Math.round((end - start) / 3600000)
             if (!(hours > 0)) { this.duration = ''; return }
             const days = Math.round(hours / 24)
@@ -163,7 +163,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         </ChipGroup>
     </fieldset>
 
-    <div class="[ manage-fields ]" x-ref="times" x-on:input="measure()" x-on:change="measure()">
+    <div class="[ manage-fields ]" x-ref="times" x-on:input="$nextTick(() => measure())" x-on:change="$nextTick(() => measure())">
         <EveTimeInput id={`${form_id}-start`} name="start_at" label={t('campaigns.manage.starts')} value={initial.start_at} required />
         <div class="[ campaign-new__end ]">
             <EveTimeInput id={`${form_id}-end`} name="end_at" label={t('campaigns.manage.ends')} value={initial.end_at} required />
