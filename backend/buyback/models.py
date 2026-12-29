@@ -369,6 +369,34 @@ class BuybackHangarSnapshot(models.Model):
         return f"Hangar snapshot @ {self.taken_at}"
 
 
+class BuybackContractFlag(models.Model):
+    """An open contract to buyback that holds items whose price jumped."""
+
+    contract_id = models.BigIntegerField(unique=True)
+    items = models.JSONField(
+        default=list,
+        help_text=(
+            "The jumped items when the contract was flagged: {type_id, name, "
+            "quantity, price, usual_price, jump}."
+        ),
+    )
+    discord_thread_id = models.BigIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When the contract was accepted, withdrawn or expired.",
+    )
+
+    class Meta:
+        verbose_name = "Buyback contract flag"
+        verbose_name_plural = "Buyback contract flags"
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"Price jump on contract {self.contract_id}"
+
+
 class BuybackPurchaseOrder(models.Model):
     """Pending or finished sale of buyback stock to a member."""
 

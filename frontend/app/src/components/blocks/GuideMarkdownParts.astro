@@ -1,0 +1,20 @@
+---
+/** Guide HTML from `split_guide_tables`, each table in its own scrolling box. */
+import type { GuideHtmlPart } from '@helpers/pageProgress'
+
+import XFadeScroll from '@components/compositions/XFadeScroll.astro'
+
+interface Props {
+    parts: GuideHtmlPart[]
+}
+
+const { parts } = Astro.props
+---
+
+{parts.map(({ html, table_label }) => table_label ? (
+    <XFadeScroll class="guide-md-table" fade_size="var(--space-m)" tabindex="0" role="region" aria-label={table_label}>
+        <Fragment set:html={html} />
+    </XFadeScroll>
+) : (
+    <Fragment set:html={html} />
+))}
