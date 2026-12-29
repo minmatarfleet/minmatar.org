@@ -5,6 +5,7 @@ const { t } = i18n(Astro.url)
 import CogIcon from '@components/icons/buttons/CogIcon.astro'
 import ActionMenu from '@components/blocks/ActionMenu.astro'
 import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+import { current_link_tab } from '@helpers/page_path'
 import { section_tabs_overflow_members } from '@helpers/section_tabs_overflow'
 
 interface SectionTab {
@@ -74,18 +75,7 @@ const variant_class = variant === 'tabs' ? undefined : `section-tabs--${variant}
 
 // Link mode: tabs that go to other pages.
 const link_mode = tabs.some((tab) => tab.href)
-const path_of = (href: string) => href.split(/[?#]/)[0].replace(/\/+$/, '')
-const pathname = Astro.url.pathname.replace(/\/+$/, '')
-const prefix_length = (tab: SectionTab) => {
-    if (!tab.href) return -1
-    const base = path_of(tab.href)
-    return pathname === base || pathname.startsWith(base + '/') ? base.length : -1
-}
-const longest_prefix = tabs.reduce<SectionTab | null>(
-    (best, tab) => (prefix_length(tab) > (best ? prefix_length(best) : -1) ? tab : best),
-    null,
-)
-const current_tab = requested_active && tab_ids.includes(requested_active) ? requested_active : longest_prefix?.id
+const current_tab = current_link_tab(tabs, Astro.url.pathname, requested_active)?.id
 
 // Priority+ overflow (the default variant): tabs that don't fit go into a "More" menu.
 // Without JS the row wraps instead.

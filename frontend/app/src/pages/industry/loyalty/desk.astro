@@ -122,11 +122,6 @@ import DeskPurchases from '@components/blocks/loyalty/DeskPurchases.astro'
 import LoyaltyOrderCard from '@components/blocks/LoyaltyOrderCard.astro'
 
 const page_title = t('industry.loyalty.desk.page_title')
-const breadcrumbs = [
-    { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
-    { page_title: t('industry.loyalty.page_title'), accumulated_path: translatePath('/industry/loyalty/') },
-    { page_title: page_title, accumulated_path: Astro.url.pathname },
-]
 let can_edit_settings = false
 try {
     can_edit_settings = can(await get_gates(Astro), 'industry.loyalty.settings')

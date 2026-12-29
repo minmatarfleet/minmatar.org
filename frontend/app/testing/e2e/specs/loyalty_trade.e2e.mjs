@@ -25,7 +25,9 @@ for (const width of ['desktop', 'phone']) {
         await page.getByText('700,000,000').waitFor()
         await page.getByRole('button', { name: 'More LP' }).click()
         await page.getByText('770,000,000').waitFor()
-        await page.getByRole('link', { name: 'Sign in with your main character' }).waitFor()
+        const sign_in = page.getByRole('link', { name: 'Sign in to sell' })
+        const { height } = await sign_in.boundingBox()
+        assert.ok(height <= 70, `the sign-in button is ${height}px high, so its words wrap (#4124)`)
         await no_sideways_scroll(page)
         await shot(page, `sell-signed-out-${width}`)
 

@@ -2,12 +2,14 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
 
-import type { User } from '@dtypes/jwt'
 import { get_request_user } from '@helpers/request_user'
 
 const { auth_token, user } = get_request_user(Astro)
+
+if (!auth_token || !user) return login_redirect(Astro)
+
 import { get_gates } from '@helpers/gates'
 import { can_manage_own_posts } from '@helpers/fetching/post_publishing'
 
@@ -15,7 +17,7 @@ const gates = await get_gates(Astro)
 
 const can_manage_posts = await can_manage_own_posts(gates, auth_token)
 
-const post_editor = can_manage_posts ? (user as User).user_id : false
+const post_editor = can_manage_posts ? user.user_id : false
 
 if (!post_editor)
     return HTTP_403_Forbidden()
