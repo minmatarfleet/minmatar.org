@@ -12,6 +12,8 @@
     width: 100%;
     min-width: 0;
     font-family: inherit;
+    /* Long links wrap. Not `anywhere`: that would let table columns shrink to a letter. */
+    overflow-wrap: break-word;
 }
 
 .guide-md-preamble {
@@ -109,9 +111,15 @@
     font-size: inherit;
 }
 
+/* A table's own box (XFadeScroll): one wider than the panel scrolls in here, not with the page. */
+.guide-md-table {
+    container-type: inline-size;
+    margin: 0 0 var(--space-m);
+}
+
 .guide-md-section :is(table) {
     width: 100%;
-    margin: 0 0 var(--space-m);
+    margin: 0;
     border-collapse: collapse;
     font-size: var(--step--1);
     line-height: 1.5;
@@ -124,8 +132,8 @@
     vertical-align: top;
 }
 
-/* Phones: tighter cells keep three-column tables inside the panel. */
-@media (max-width: 48rem) {
+/* Narrow panels: tighter cells keep three-column tables inside. */
+@container (max-width: 40rem) {
     .guide-md-section :is(th, td) {
         padding: var(--space-3xs) var(--space-2xs);
     }
