@@ -1,7 +1,11 @@
 import type { BattleReport, BattleReportSide } from '@dtypes/api.minmatar.org'
 import { ship_group_rank } from '@helpers/fleet_fights'
 
-/** One colour token per side, in side order; wraps after the last. */
+/** Our side and the side we fought, as Fleet history colours them. */
+export const OUR_COLOR = 'var(--alliance-blue-300)'
+export const ENEMY_COLOR = 'var(--fleet-red-text)'
+
+/** One colour token per side, in side order, when we weren't in the fight; wraps after the last. */
 export const SIDE_COLORS = [
     'var(--fleet-yellow)',
     'var(--alliance-blue-300)',
@@ -15,7 +19,24 @@ export const SIDE_COLORS = [
     'var(--fleet-red-600)',
 ]
 
-export const side_color = (index: number): string => SIDE_COLORS[index % SIDE_COLORS.length]
+/** For the other sides of a fight we were in: never a blue or a red. */
+export const OTHER_SIDE_COLORS = SIDE_COLORS.filter(color => !/blue|red/.test(color))
+
+/**
+ * Each side's colour, in side order: blue for us, red for the side we
+ * fought, and the rest in turn from the other colours. When we weren't in
+ * the fight, by position.
+ */
+export function side_colors(sides: Pick<BattleReportSide, 'stance'>[]): string[] {
+    if (!sides.some(side => side.stance === 'us'))
+        return sides.map((_, index) => SIDE_COLORS[index % SIDE_COLORS.length])
+    let others = 0
+    return sides.map(({ stance }) => {
+        if (stance === 'us') return OUR_COLOR
+        if (stance === 'them') return ENEMY_COLOR
+        return OTHER_SIDE_COLORS[others++ % OTHER_SIDE_COLORS.length]
+    })
+}
 
 export const side_letter = (index: number): string => String.fromCharCode(65 + (index % 26))
 

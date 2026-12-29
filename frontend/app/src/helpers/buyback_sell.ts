@@ -26,6 +26,8 @@ export interface BuybackOffer {
     accepted:       BuybackAppraisalLine[]
     /** Items we know and don't buy, as well as those we had no price for. */
     left_out:       BuybackAppraisalLine[]
+    /** Items we buy, but not while their Jita price is far above usual. */
+    jumped:         BuybackAppraisalLine[]
     /** Lines whose name is no item in EVE. */
     unknown:        BuybackAppraisalLine[]
 }
@@ -40,7 +42,8 @@ export function buyback_offer(lines: BuybackAppraisalLine[], offer_total: number
         offer,
         is_long: offer >= LONG_OFFER,
         accepted,
-        left_out: refused.filter((line) => line.type_id != null),
+        left_out: refused.filter((line) => line.type_id != null && line.price_jump == null),
+        jumped: refused.filter((line) => line.price_jump != null),
         unknown: refused.filter((line) => line.type_id == null),
     }
 }

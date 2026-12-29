@@ -57,6 +57,8 @@ It follows the List layout in [page-layouts](../page-layouts/README.md).
   needed each item for. The weekly metrics refresh stores them on the item (`BuybackAcceptedItem.demand_products`), so the page works nothing out.
 - **Orders hold more than ships.** When an item went into something else too, the heading says "For items ordered in the last 90 days".
 - **Stations** are what the settings return, one or many, each with its structure type. "From either station" is for exactly two.
+- **An item whose price jumped** (20% or more above usual, see `docs/market-pricing.md`) gets the same red box, "Price jumped", saying we're not
+  buying it for now, so it isn't mistaken for something we never buy.
 - **A name we don't know** gets its own red box, "We don't know these names", with the line as pasted. When the offer fails, the reason shows
   under the paste box. Both keep the pasted text.
 - **The old addresses** of the offer and the contract lead to the Sell tab.

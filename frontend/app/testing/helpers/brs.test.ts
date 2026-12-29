@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BattleReportSide } from '@dtypes/api.minmatar.org'
-import { battle_place, hull_classes, is_fighter_group, ship_summary, team_composition, report_title, side_color, SIDE_COLORS, sides_from_form } from '@helpers/brs'
+import { battle_place, hull_classes, is_fighter_group, ship_summary, team_composition, report_title, side_colors, SIDE_COLORS, OTHER_SIDE_COLORS, OUR_COLOR, ENEMY_COLOR, sides_from_form } from '@helpers/brs'
 
 const totals = { pilots: 2, damage: 0, ships_lost: 1, pods_lost: 0, isk_lost: 10, isk_destroyed: 0, efficiency: null }
 
@@ -9,6 +9,7 @@ function side(overrides: Partial<BattleReportSide> = {}): BattleReportSide {
         index: 0,
         name: 'Minmatar Fleet',
         ours: true,
+        stance: 'us',
         totals,
         groups: [
             { id: 1, kind: 'alliance', name: 'Small', pilots: 2, ships_lost: 0, isk_lost: 0, bloc: null },
@@ -36,9 +37,26 @@ function side(overrides: Partial<BattleReportSide> = {}): BattleReportSide {
 const GROUPS: Record<number, string> = { 587: 'Frigate', 670: 'Capsule', 11971: 'Logistics' }
 
 describe('brs helpers', () => {
-    it('wraps side colours past the palette', () => {
-        expect(side_color(0)).toBe(SIDE_COLORS[0])
-        expect(side_color(SIDE_COLORS.length)).toBe(SIDE_COLORS[0])
+    const stances = (...list: BattleReportSide['stance'][]) => list.map(stance => ({ stance }))
+
+    it('colours us blue and the side we fought red, wherever they sit', () => {
+        expect(side_colors(stances('us', 'them'))).toEqual([OUR_COLOR, ENEMY_COLOR])
+        expect(side_colors(stances('them', 'us'))).toEqual([ENEMY_COLOR, OUR_COLOR])
+        expect(OUR_COLOR).toContain('blue')
+        expect(ENEMY_COLOR).toContain('red')
+    })
+
+    it('never gives a further side blue or red', () => {
+        const colors = side_colors(stances('us', 'other', 'them', ...Array(9).fill('other')))
+        expect(colors[2]).toBe(ENEMY_COLOR)
+        const others = colors.filter((_, index) => index !== 0 && index !== 2)
+        expect(others.slice(0, 2)).toEqual(OTHER_SIDE_COLORS.slice(0, 2))
+        expect(others.filter(color => /blue|red/.test(color))).toEqual([])
+    })
+
+    it('colours by position when we were not in the fight, wrapping past the palette', () => {
+        const colors = side_colors(stances(...Array(SIDE_COLORS.length + 1).fill('other')))
+        expect(colors).toEqual([...SIDE_COLORS, SIDE_COLORS[0]])
     })
 
     it('lists hulls by class, biggest class first, without surviving pods', () => {

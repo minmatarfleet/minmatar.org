@@ -51,10 +51,11 @@ const bought = (type_id: number, name: string, quantity: number, jita_buy: numbe
     line_total: jita_buy * rate * quantity,
 } as BuybackAppraisalLine)
 
-const refused = (type_id: number | null, name: string, quantity: number): BuybackAppraisalLine => ({
+const refused = (type_id: number | null, name: string, quantity: number, price_jump: number | null = null): BuybackAppraisalLine => ({
     type_id,
     name,
     quantity,
+    price_jump,
     accepted: false,
     jita_buy: null,
     rate: null,
@@ -71,5 +72,7 @@ const answer = (lines: BuybackAppraisalLine[]) => ({
 const kept = [bought(2393, 'Bacteria', 12000, 500, 0.9), bought(2463, 'Nanites', 3200, 10000, 0.95)]
 
 export const offer = answer([...kept, refused(34, 'Tritanium', 250000), refused(null, 'Compresed Scordite', 12)])
+export const jumped = answer([...kept, refused(3725, 'Livestock', 900, 0.35), refused(34, 'Tritanium', 250000)])
+export const only_jumped = answer([refused(3725, 'Livestock', 900, 0.35)])
 export const nothing_bought = answer([refused(34, 'Tritanium', 250000)])
 export const long_offer = answer([bought(2463, 'Nanites', 12_000_000, 10000, 0.95)])

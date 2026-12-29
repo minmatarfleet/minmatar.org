@@ -47,6 +47,9 @@ import EmptyState from '@components/blocks/EmptyState.astro'
             {answer && answer.unknown.length > 0 &&
                 <BuybackLeftOut title={t('buyback.sell.unknown')} hint={t('buyback.sell.unknown_hint')} lines={answer.unknown} />
             }
+            {answer && answer.jumped.length > 0 &&
+                <BuybackLeftOut title={t('buyback.sell.price_jumped')} hint={t('buyback.sell.price_jumped_hint')} lines={answer.jumped} />
+            }
             {answer && answer.left_out.length > 0 &&
                 <BuybackLeftOut title={t(offer ? 'buyback.sell.leave_out' : 'buyback.sell.not_bought')} lines={answer.left_out} />
             }

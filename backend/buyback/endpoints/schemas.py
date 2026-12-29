@@ -35,6 +35,13 @@ class BuybackAppraisalLine(BaseModel):
     accepted: bool
     reject_reason: Optional[str] = None
     rate_reason: Optional[str] = None
+    price_jump: Optional[float] = Field(
+        default=None,
+        description=(
+            "How far the Jita price is above usual (0.35 is 35%), when that "
+            "is why the item is refused for now."
+        ),
+    )
 
 
 class BuybackAppraisalResponse(BaseModel):

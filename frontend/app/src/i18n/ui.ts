@@ -3600,6 +3600,8 @@ export const ui = {
         'buyback.sell.not_bought': 'We don\u2019t buy these',
         'buyback.sell.unknown': 'We don\u2019t know these names',
         'buyback.sell.unknown_hint': 'Correct them in what you pasted, or leave them out.',
+        'buyback.sell.price_jumped': 'Price jumped',
+        'buyback.sell.price_jumped_hint': 'Jita is well above the usual price, so we\u2019re not buying these for now.',
         'buyback.sell.what_we_pay': 'What we pay',
         'buyback.sell.what_we_buy': 'What we buy',
         'buyback.sell.item': 'Item',

@@ -19467,6 +19467,11 @@ export interface components {
             ours: boolean;
             /** Pilots */
             pilots: components["schemas"]["FleetBattlePilot"][];
+            /**
+             * Stance
+             * @enum {string}
+             */
+            stance: "us" | "them" | "other";
             totals: components["schemas"]["FleetBattleTotals"];
         };
         /** BattleReportSideIn */
@@ -20407,6 +20412,11 @@ export interface components {
             line_total?: number | null;
             /** Name */
             name: string;
+            /**
+             * Price Jump
+             * @description How far the Jita price is above usual (0.35 is 35%), when that is why the item is refused for now.
+             */
+            price_jump?: number | null;
             /** Quantity */
             quantity: number;
             /** Rate */
