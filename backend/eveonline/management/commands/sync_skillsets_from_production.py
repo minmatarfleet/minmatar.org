@@ -19,9 +19,9 @@ Options:
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from eveonline.helpers.characters import create_eve_character_skillset
+from eveonline.helpers.characters import rebuild_character_skillsets
 from eveonline.helpers.production_import import validate_source_alias
-from eveonline.models import EveCharacterSkill, EveSkillset
+from eveonline.models import EveCharacter, EveCharacterSkill, EveSkillset
 
 SKILLSET_FIELDS = ("name", "skills", "total_skill_points")
 
@@ -118,7 +118,12 @@ class Command(BaseCommand):
         if not character_ids or not skillsets:
             return 0
 
-        for character_id in character_ids:
-            for skillset in skillsets:
-                create_eve_character_skillset(character_id, skillset)
+        for character in EveCharacter.objects.filter(
+            character_id__in=character_ids
+        ):
+            rebuild_character_skillsets(
+                character,
+                skillsets,
+                EveCharacterSkill.objects.filter(character=character),
+            )
         return len(character_ids)

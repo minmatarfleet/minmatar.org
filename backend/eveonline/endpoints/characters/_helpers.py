@@ -1,6 +1,8 @@
 """Shared helpers for character endpoints."""
 
 import logging
+from collections.abc import Iterable
+from dataclasses import dataclass
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from django.contrib.auth import logout
@@ -161,7 +163,55 @@ def alliance_name(alliance_id: int | None) -> str | None:
     )
 
 
-def build_character_response(char: EveCharacter, primary: EveCharacter | None):
+@dataclass(frozen=True)
+class CharacterLookups:
+    """What build_character_response reads about its characters, read once
+    for all of them instead of per character."""
+
+    corporation_names: dict[int, str]
+    alliance_names: dict[int, str]
+    token_scopes: dict[int, set[str]]
+    rollouts: list
+
+    @classmethod
+    def load(cls, characters: Iterable[EveCharacter]) -> "CharacterLookups":
+        # pylint: disable=import-outside-toplevel
+        from esi_health.models import ScopeRollout
+        from esi_health.services import token_scopes
+
+        characters = list(characters)
+        return cls(
+            corporation_names=dict(
+                EveCorporation.objects.filter(
+                    corporation_id__in={c.corporation_id for c in characters}
+                    - {None}
+                ).values_list("corporation_id", "name")
+            ),
+            alliance_names=dict(
+                EveAlliance.objects.filter(
+                    alliance_id__in={c.alliance_id for c in characters}
+                    - {None}
+                ).values_list("alliance_id", "name")
+            ),
+            token_scopes=token_scopes(
+                {
+                    c.token_id
+                    for c in characters
+                    if c.token_id and not c.esi_suspended
+                }
+            ),
+            rollouts=list(ScopeRollout.objects.all()),
+        )
+
+
+def build_character_response(
+    char: EveCharacter,
+    primary: EveCharacter | None,
+    lookups: CharacterLookups | None = None,
+):
+    """Pass ``lookups`` when building several characters."""
+    if lookups is None:
+        lookups = CharacterLookups.load([char])
     item = UserCharacter(
         character_id=char.character_id,
         character_name=char.character_name,
@@ -172,16 +222,13 @@ def build_character_response(char: EveCharacter, primary: EveCharacter | None):
         if char.corporation_id is not None:
             item.corp_id = char.corporation_id
             item.corp_name = (
-                EveCorporation.objects.filter(
-                    corporation_id=char.corporation_id
-                )
-                .values_list("name", flat=True)
-                .first()
-                or ""
+                lookups.corporation_names.get(char.corporation_id) or ""
             )
         if char.alliance_id is not None:
             item.alliance_id = char.alliance_id
-            item.alliance_name = alliance_name(char.alliance_id) or ""
+            item.alliance_name = (
+                lookups.alliance_names.get(char.alliance_id) or ""
+            )
         if (
             item.is_primary
             and item.alliance_id not in FL33T_MEMBER_ALLIANCE_IDS
@@ -204,7 +251,11 @@ def build_character_response(char: EveCharacter, primary: EveCharacter | None):
                 item.flags.append("ESI_SUSPENDED")
             else:
                 item.token_status = "ACTIVE"
-                if outdated_scope_labels(char):
+                if outdated_scope_labels(
+                    char,
+                    lookups.token_scopes.get(char.token_id, set()),
+                    lookups.rollouts,
+                ):
                     item.flags.append("SCOPES_OUTDATED")
     except Exception as e:
         logger.error(

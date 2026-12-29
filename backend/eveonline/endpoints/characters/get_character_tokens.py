@@ -37,10 +37,13 @@ def get_character_tokens(request, character_id: int):
         or user_in_team(request.user, TECH_TEAM)
     )
     requested_groups = character_configured_scope_groups(character)
+    requested_count = len(character_desired_scopes(character))
 
     response = []
-    for token in Token.objects.filter(character_id=character.character_id):
-        if is_admin or token.user == request.user:
+    for token in Token.objects.filter(
+        character_id=character.character_id
+    ).prefetch_related("scopes"):
+        if is_admin or token.user_id == request.user.pk:
             scopes = scope_names(token)
             actual_group = scope_group(token)
             actual_groups = scope_groups(token)
@@ -54,7 +57,7 @@ def get_character_tokens(request, character_id: int):
                     scopes=scopes,
                     requested_groups=requested_groups,
                     actual_groups=actual_groups,
-                    requested_count=len(character_desired_scopes(character)),
+                    requested_count=requested_count,
                     actual_count=len(scopes),
                     token_state=(
                         "SUSPENDED" if character.esi_suspended else "ACTIVE"

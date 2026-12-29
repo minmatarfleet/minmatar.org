@@ -267,9 +267,11 @@ export async function preping(access_token:string, fleet_id:number) {
     })
 }
 
-/** Pass fleet_id for one fleet's row; the full list is a year of fleets. */
-export async function get_fleets_metrics(access_token:string, fleet_id?:number) {
-    const query = fleet_id ? `?fleet_id=${fleet_id}` : ''
+/** The metrics of one fleet, of several, or (slow to count) of every fleet of the year. */
+export async function get_fleets_metrics(access_token:string, fleet_id?:number | number[]) {
+    const query = Array.isArray(fleet_id)
+        ? `?${fleet_id.map(id => `fleet_ids=${id}`).join('&')}`
+        : fleet_id ? `?fleet_id=${fleet_id}` : ''
     return await api_request<FleetMetrics[]>(`${API_ENDPOINT}/metrics${query}`, {
         token: access_token,
         error: 'Error fetching fleet metrics',

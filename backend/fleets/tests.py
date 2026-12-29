@@ -711,6 +711,31 @@ class FleetRouterTestCase(TestCase):
             response.json(),
         )
 
+    def test_fleet_metrics_for_several_fleets(self):
+        setup_fc(self.user)
+        fleets = [
+            make_test_fleet(name, self.user) for name in ("A", "B", "C")
+        ]
+        wanted = [fleets[0].id, fleets[2].id]
+
+        def metrics(query=""):
+            response = self.client.get(
+                f"{BASE_URL}/metrics{query}",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+            self.assertEqual(200, response.status_code)
+            return response.json()
+
+        everything = metrics()
+        self.assertEqual(3, len(everything))
+        self.assertEqual(
+            [row for row in everything if row["fleet_id"] in wanted],
+            # A fleet that doesn't exist is left out.
+            metrics(
+                f"?fleet_ids={wanted[0]}&fleet_ids={wanted[1]}&fleet_ids=0"
+            ),
+        )
+
     def test_commander_metrics_available_without_privilege(self):
         response = self.client.get(
             f"{BASE_URL}/commander-metrics",

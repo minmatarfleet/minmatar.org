@@ -58,10 +58,10 @@ PER_PAGE = 12
 ENGAGEMENT_GAP = timedelta(minutes=20)
 
 
-def _our_mails(start, end) -> list[tuple]:
+def _our_mails(by_killmail) -> list[tuple]:
     """(first row, loss?, our pilot ids) per killmail, oldest first."""
     mails = []
-    for group in _killmail_groups(start, end).values():
+    for group in by_killmail.values():
         first = group[0]
         loss = _is_loss(first)
         ours = {r["character__character_id"] for r in group}
@@ -190,8 +190,8 @@ def _isk_destroyed(picked) -> dict[int, int]:
     }
 
 
-def _engagements(start, end) -> list[Event]:
-    mails = _our_mails(start, end)
+def _engagements(by_killmail) -> list[Event]:
+    mails = _our_mails(by_killmail)
     if not mails:
         return []
     sides, factions = _attacker_sides(
@@ -232,9 +232,11 @@ def _engagements(start, end) -> list[Event]:
 def build_week(now=None) -> dict:
     now = now or timezone.now()
     start = now - timedelta(days=7)
+    # Every feed mail of the week: seconds to read, so both tabs share it.
+    by_killmail = _killmail_groups(start, now)
     sources = {
-        "fights": _engagements(start, now),
-        "kills": _combat_events(start, now),
+        "fights": _engagements(by_killmail),
+        "kills": _combat_events(start, now, by_killmail),
         "warzone": _site_events(start, now),
         "mining": _mining_events(start, now),
         "industry": industry_events(start, now),

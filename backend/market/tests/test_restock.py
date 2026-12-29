@@ -15,6 +15,7 @@ from market.helpers.restock import (
     build_restock_contracts,
     build_restock_items,
     days_until_empty,
+    weekly_sales,
 )
 from market.models import (
     EveMarketContract,
@@ -506,3 +507,12 @@ class RestockEdgeCaseTestCase(RestockFixtures):
         for number in range(1, 8):
             add(number)
         self.assertEqual(queries(), few)
+
+    def test_a_sale_is_tested_against_the_weeks_once(self):
+        self._sale(timedelta(days=1), 4)
+        self._sale(timedelta(days=80), 7)
+        with CaptureQueriesContext(connection) as queries:
+            weeks = weekly_sales(self.loc, [self.modules[0].id], self.now)
+        self.assertEqual(weeks, {self.modules[0].id: [4] + [0] * 10 + [7]})
+        self.assertEqual(len(queries), 1)
+        self.assertEqual(queries[0]["sql"].count("SUM("), 1)

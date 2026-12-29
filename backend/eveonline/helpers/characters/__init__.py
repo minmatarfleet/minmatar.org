@@ -33,7 +33,7 @@ from eveonline.helpers.characters.roles import (
 )
 from eveonline.helpers.characters.skills import (
     compare_skills_to_skillset,
-    create_eve_character_skillset,
+    rebuild_character_skillsets,
     upsert_character_skill,
     upsert_character_skills,
 )
@@ -75,7 +75,7 @@ __all__ = [
     "character_primary",
     "user_ids_with_market_scopes",
     "create_character_assets",
-    "create_eve_character_skillset",
+    "rebuild_character_skillsets",
     "compare_skills_to_skillset",
     "non_ship_location",
     "orphan_character",
