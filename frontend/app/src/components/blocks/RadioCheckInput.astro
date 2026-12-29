@@ -60,9 +60,9 @@ const {
         z-index: 1;
         width: var(--space-xs);
         height: var(--space-xs);
-        background-color: var(--fleet-yellow);
         flex-shrink: 0;
-        border: solid 1px var(--fleet-red);
+        /* Empty is an outline; only a picked box is filled. */
+        border: solid 1px var(--foreground);
     }
 
     [type="radio"] + .box {

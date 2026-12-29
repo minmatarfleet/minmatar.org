@@ -117,7 +117,7 @@ const CORP_COLUMNS = [
     { label: t('esi_health.col_corporation') },
     { label: t('esi_health.col_readd'), align: 'num' as const },
     { label: t('esi_health.col_unlinked'), align: 'num' as const, phone: false },
-    { label: t('esi_health.col_director') },
+    { label: t('esi_health.col_director'), phone: false },
 ]
 const director_tone = (state: string) => state === 'ok' ? 'good' as const : 'warn' as const
 
@@ -131,7 +131,7 @@ const PILOT_COLUMNS = [
     { label: t('esi_health.col_pilot') },
     { label: t('esi_health.col_corporation'), phone: false },
     { label: t('esi_health.col_to_readd'), align: 'num' as const },
-    { label: t('esi_health.col_main') },
+    { label: t('esi_health.col_main'), phone: false },
     { label: t('esi_health.col_messaged'), phone: false },
 ]
 
@@ -139,9 +139,12 @@ const PILOT_COLUMNS = [
 const SCOPE_COLUMNS = [
     { label: t('esi_health.col_change') },
     { label: t('esi_health.col_added'), phone: false },
-    { label: t('esi_health.col_updated'), align: 'num' as const },
+    { label: t('esi_health.col_updated'), align: 'num' as const, phone: false },
     { label: t('esi_health.col_asking') },
 ]
+const updated_text = (scope: EsiScopeRollout) => t(t_key('esi_health.updated_', scope.unit))
+    .replace('~DONE', String(scope.updated))
+    .replace('~TOTAL', String(scope.total))
 // A character scope can only be suggested (an optional task); a Director
 // scope is either required of the corporation or not.
 const modes_for = (unit: string) => unit === 'corporations' ? ['none', 'require'] as const : ['none', 'suggest'] as const
@@ -196,12 +199,15 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                     <span class="[ manage-who__sub ]">
                                                         {t('esi_health.corp_sub').replace('~TICKER', corporation.ticker).replace('~COUNT', String(corporation.members))}
                                                     </span>
+                                                    <span class="[ manage-who__sub market-phone-only ]">
+                                                        {t('esi_health.col_director')}: {t(t_key('esi_health.director_', corporation.director_state))}
+                                                    </span>
                                                 </span>
                                             </StylessButton>
                                         </td>
                                         <td class:list={['num', { 'manage-muted': corporation.needs_readd === 0 }]}>{corporation.needs_readd}</td>
                                         <td class:list={['num is-wide', { 'manage-muted': corporation.unlinked === 0 }]}>{corporation.unlinked}</td>
-                                        <td><ManageStatusDot tone={director_tone(corporation.director_state)} text={t(t_key('esi_health.director_', corporation.director_state))} /></td>
+                                        <td class="[ is-wide ]"><ManageStatusDot tone={director_tone(corporation.director_state)} text={t(t_key('esi_health.director_', corporation.director_state))} /></td>
                                         <div slot="detail" class="[ esi-detail ]">
                                             <dl class="[ esi-facts ]">
                                                 <div>
@@ -315,12 +321,15 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                     <span class="[ manage-who__text ]">
                                                         <span class="[ manage-who__name ]">{pilot.main_character_name}</span>
                                                         <span class="[ manage-who__sub ]">{pilot.username}</span>
+                                                        <span class="[ manage-who__sub market-phone-only ]">
+                                                            {t('esi_health.col_main')}: {pilot.main_needs_readd ? t('esi_health.main_broken') : t('esi_health.main_fine')}
+                                                        </span>
                                                     </span>
                                                 </StylessButton>
                                             </td>
                                             <td class="[ is-wide ]">{pilot.corporation_ticker || '—'}</td>
                                             <td class="num">{pilot.characters.length}</td>
-                                            <td>
+                                            <td class="[ is-wide ]">
                                                 <ManageStatusDot
                                                     tone={pilot.main_needs_readd ? 'warn' : 'quiet'}
                                                     text={pilot.main_needs_readd ? t('esi_health.main_broken') : t('esi_health.main_fine')}
@@ -409,11 +418,12 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                         <span class="[ manage-who__text ]">
                                             <span class="[ manage-who__name ]">{t('esi_health.scope_name').replace('~GROUP', scope.scope_group).replace('~LABEL', scope.label)}</span>
                                             <span class="[ manage-who__sub ]">{scope.scope}</span>
+                                            <span class="[ manage-who__sub market-phone-only ]">{t('esi_health.col_updated')}: {updated_text(scope)}</span>
                                         </span>
                                     </StylessButton>
                                 </td>
                                 <td class="[ is-wide ]">{date_of(scope.added_on)}</td>
-                                <td class="num">{t(t_key('esi_health.updated_', scope.unit)).replace('~DONE', String(scope.updated)).replace('~TOTAL', String(scope.total))}</td>
+                                <td class="num is-wide">{updated_text(scope)}</td>
                                 <td><ManageStatusDot tone={dot.tone} text={dot.text} /></td>
                                 <form
                                     slot="detail"

@@ -14,7 +14,7 @@ receive is worked out when something is sent, never stored.
 | `timer_intel` | New timers of a campaign | one post each |
 | `capital_ping` | Capital kills near Amamake | one post each |
 | `amarr_fleet_ping` | Amarr fleets in the feed | one post each |
-| `lp_buyback`, `buyback` | Order threads | one forum |
+| `lp_buyback`, `buyback` | Order threads; `buyback` also flags contracts holding items whose price jumped | one forum |
 | `lp_conversion_alert` | The LP order digest | one channel |
 | `recruiter_alert` | Applicants with exit history | one channel |
 | `ship_haul_request` | Ships waiting for a capital pilot | one channel |

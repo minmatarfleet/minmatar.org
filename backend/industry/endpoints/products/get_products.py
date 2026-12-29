@@ -10,7 +10,9 @@ from industry.endpoints.products.schemas import (
     IndustryProductRef,
 )
 from industry.helpers.product_kinds import product_tab_and_kind
-from industry.helpers.stored_data import stored_data
+from industry.helpers.type_breakdown import (
+    stored_blueprint_or_reaction_type_ids,
+)
 from industry.models import IndustryProduct
 
 PATH = ""
@@ -38,8 +40,9 @@ def get_products(request):
     )
     kinds = {p.pk: product_tab_and_kind(p.eve_type) for p in products}
     # The list never waits on the SDE host for a recipe we don't store.
-    with stored_data():
-        blueprints = {p.pk: p.blueprint_or_reaction_type_id for p in products}
+    blueprints = stored_blueprint_or_reaction_type_ids(
+        p.eve_type_id for p in products
+    )
     return [
         IndustryProductListItem(
             id=p.pk,
@@ -49,7 +52,7 @@ def get_products(request):
             tab=kinds[p.pk][0],
             kind=kinds[p.pk][1],
             volume=p.volume,
-            blueprint_or_reaction_type_id=blueprints[p.pk],
+            blueprint_or_reaction_type_id=blueprints.get(p.eve_type_id),
             supplied_for=_refs(p.supplied_for.all()),
             supplies=_refs(p.supplies.all()),
         )

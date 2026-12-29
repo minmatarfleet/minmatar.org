@@ -64,6 +64,16 @@ def alliance_id_at(
     return None
 
 
+def _save_if_changed(model, stored, key: dict, values: dict) -> None:
+    """``update_or_create`` that leaves a row alone when nothing changed.
+    History rarely does, and every write is its own commit."""
+    if stored is not None and all(
+        getattr(stored, name) == value for name, value in values.items()
+    ):
+        return
+    model.objects.update_or_create(**key, defaults=values)
+
+
 def _alliance_history_qs(corporation_id: int):
     return EveCorporationAllianceHistory.objects.filter(
         corporation_id=corporation_id
@@ -94,6 +104,9 @@ def ensure_corporation_alliance_history(
         )
         return list(_alliance_history_qs(corporation_id))
 
+    stored = {
+        row.record_id: row for row in _alliance_history_qs(corporation_id)
+    }
     seen_record_ids: set[int] = set()
     for item in response.results() or []:
         record_id = item.get("record_id")
@@ -101,10 +114,11 @@ def ensure_corporation_alliance_history(
         if record_id is None or start_date is None:
             continue
         seen_record_ids.add(record_id)
-        EveCorporationAllianceHistory.objects.update_or_create(
-            corporation_id=corporation_id,
-            record_id=record_id,
-            defaults={
+        _save_if_changed(
+            EveCorporationAllianceHistory,
+            stored.get(record_id),
+            {"corporation_id": corporation_id, "record_id": record_id},
+            {
                 "alliance_id": item.get("alliance_id"),
                 "start_date": start_date,
                 "is_deleted": bool(item.get("is_deleted", False)),
@@ -233,10 +247,11 @@ def sync_character_corporation_history(
             alliance_cache[corporation_id], start_date
         )
         existing = existing_by_record.get(record_id)
-        EveCharacterCorporationHistory.objects.update_or_create(
-            character=character,
-            record_id=record_id,
-            defaults={
+        _save_if_changed(
+            EveCharacterCorporationHistory,
+            existing,
+            {"character": character, "record_id": record_id},
+            {
                 "corporation_id": corporation_id,
                 "start_date": start_date,
                 "is_deleted": row["is_deleted"],

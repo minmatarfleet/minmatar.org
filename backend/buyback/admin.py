@@ -2,6 +2,7 @@ from django.contrib import admin
 
 from .models import (
     BuybackAcceptedItem,
+    BuybackContractFlag,
     BuybackHangarSnapshot,
     BuybackLedgerEntry,
     BuybackPurchaseOrder,
@@ -144,6 +145,19 @@ class BuybackLedgerEntryAdmin(admin.ModelAdmin):
 class BuybackHangarSnapshotAdmin(admin.ModelAdmin):
     list_display = ("taken_at", "created_at")
     readonly_fields = ("taken_at", "quantities", "created_at")
+
+
+@admin.register(BuybackContractFlag)
+class BuybackContractFlagAdmin(admin.ModelAdmin):
+    list_display = ("contract_id", "created_at", "closed_at")
+    search_fields = ("contract_id",)
+    readonly_fields = (
+        "contract_id",
+        "items",
+        "discord_thread_id",
+        "created_at",
+        "closed_at",
+    )
 
 
 class BuybackPurchaseOrderLineInline(admin.TabularInline):

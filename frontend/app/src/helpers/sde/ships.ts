@@ -1,11 +1,12 @@
 import { sde_db } from '@helpers/sde_db';
+import { remember } from '@helpers/sde/remember';
 import { eq, and, or, sql, inArray } from 'drizzle-orm';
 import * as schema from '@/models/sde/schema.ts';
 
 import { SHIP_CATEGORY_ID, STRUCTURE_CATEGORY_ID } from '@helpers/sde/categories'
 import type { ShipFittingCapabilities, ShipInfo, ShipType, ShipMeta, ShipHull } from '@dtypes/layout_components'
 
-export async function get_ship_fitting_capabilities(ship_name:string) {
+export const get_ship_fitting_capabilities = remember(async (ship_name:string) => {
     console.log(`Requesting: sde_db.get_ship_fitting_capabilities(${ship_name})`)
 
     const q = await sde_db.select({
@@ -55,9 +56,9 @@ export async function get_ship_fitting_capabilities(ship_name:string) {
     })
 
     return capabilities
-}
+})
 
-export async function get_ship_info(ship_id:number) {
+export const get_ship_info = remember(async (ship_id:number) => {
     // console.log(`Requesting: sde_db.get_ship_info(${ship_id})`)
 
     const q = await sde_db.select({
@@ -103,7 +104,7 @@ export async function get_ship_info(ship_id:number) {
     } else {
         return null
     }
-}
+})
 
 export async function get_ships_type(ships_id:number[]) {
     // console.log(`Requesting: sde_db.get_ship_info(${ship_id})`)

@@ -9,6 +9,10 @@
 import { i18n } from '@helpers/i18n'
 const { translatePath } = i18n(Astro.url)
 
+import { split_guide_tables } from '@helpers/pageProgress'
+
+import GuideMarkdownParts from '@components/blocks/GuideMarkdownParts.astro'
+
 import './GuideMarkdown.scss'
 import '@fontsource/orbitron/500.css'
 import '@fontsource/orbitron/600.css'
@@ -37,8 +41,8 @@ const has_slot = Astro.slots.has('default')
 const parts = slot_marker && html.includes(slot_marker)
     ? html.split(slot_marker)
     : null
-const html_before = parts?.[0] ?? html
-const html_after = parts?.[1] ?? ''
+const parts_before = split_guide_tables(parts?.[0] ?? html)
+const parts_after = split_guide_tables(parts?.[1] ?? '')
 
 const character_modal_partial = translatePath('/partials/character_modal_component/')
 ---
@@ -74,7 +78,7 @@ const character_modal_partial = translatePath('/partials/character_modal_compone
     x-init="init_guide_md()"
     x-on:click="open_character_link($event)"
 >
-    <Fragment set:html={html_before} />
+    <GuideMarkdownParts parts={parts_before} />
     {has_slot && parts && <slot />}
-    {html_after && <Fragment set:html={html_after} />}
+    <GuideMarkdownParts parts={parts_after} />
 </div>

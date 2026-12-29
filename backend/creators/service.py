@@ -254,6 +254,8 @@ def poll_twitch_live() -> int:
     live_by_id = {str(s["user_id"]): s for s in streams if s.get("user_id")}
 
     updated = 0
+    # Checked, and nothing to change: these only get a new sync time.
+    unchanged = []
     now = timezone.now()
     for account in accounts:
         stream = live_by_id.get(account.platform_user_id)
@@ -280,8 +282,7 @@ def poll_twitch_live() -> int:
                 )
                 updated += 1
             else:
-                account.last_synced_at = now
-                account.save(update_fields=["last_synced_at", "updated_at"])
+                unchanged.append(account.pk)
         elif account.is_live:
             account.is_live = False
             account.live_started_at = None
@@ -298,8 +299,11 @@ def poll_twitch_live() -> int:
             )
             updated += 1
         else:
-            account.last_synced_at = now
-            account.save(update_fields=["last_synced_at", "updated_at"])
+            unchanged.append(account.pk)
+    if unchanged:
+        CreatorAccount.objects.filter(pk__in=unchanged).update(
+            last_synced_at=now, updated_at=now
+        )
     return updated
 
 

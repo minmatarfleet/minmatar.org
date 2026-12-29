@@ -80,3 +80,27 @@ export function wrapMarkdownSectionsInPanels(html: string, { folds = false } = {
 
     return out.join('\n')
 }
+
+export type GuideHtmlPart = {
+    html: string
+    /** Set when the part is a table: its name, from the heading above it. */
+    table_label?: string
+}
+
+const HTML_ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
+
+/**
+ * Split guide HTML at its tables, so GuideMarkdown can put each one in an
+ * XFadeScroll: a wide table then scrolls in its own box, not with the page (#4118).
+ */
+export function split_guide_tables(html: string): GuideHtmlPart[] {
+    let heading = ''
+
+    return html.split(/(<table\b[\s\S]*?<\/table>)/i).filter(Boolean).map((part) => {
+        if (/^<table\b/i.test(part)) return { html: part, table_label: heading ? `${heading} table` : 'Table' }
+
+        const last = [...part.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi)].at(-1)
+        if (last) heading = last[2].replace(/<[^>]+>/g, '').replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => HTML_ENTITIES[entity]).trim()
+        return { html: part }
+    })
+}

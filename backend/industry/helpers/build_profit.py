@@ -15,6 +15,7 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass, field, replace
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
+from eveonline.models import EveLocation
 from eveuniverse.models import EveType
 
 from app.cache import CachedRollup
@@ -218,9 +219,30 @@ class LocationProfit:
 # Freight --------------------------------------------------------------------
 
 
+# Every item at every location asks for these, so each is read once.
+
+
+def _baseline() -> Optional[EveLocation]:
+    return read_once("baseline_location", baseline_location)
+
+
+def _route_to(facility_key: str) -> Optional[EveFreightRoute]:
+    """The public route from the price baseline (Jita) to a facility."""
+    return read_once(
+        ("inbound_route", facility_key),
+        lambda: find_inbound_freight_route(facility_key),
+    )
+
+
 def _route_from(system_id: int) -> Optional[EveFreightRoute]:
     """The public route from a system to the price baseline (Jita)."""
-    baseline = baseline_location()
+    return read_once(
+        ("outbound_route", system_id), lambda: _read_route_from(system_id)
+    )
+
+
+def _read_route_from(system_id: int) -> Optional[EveFreightRoute]:
+    baseline = _baseline()
     if baseline is None:
         return None
     return (
@@ -269,10 +291,10 @@ def _trip_isk(
 
 def freight_in_isk(facility: Facility, load: Shipment) -> int:
     """Jita to the facility: its freight route, else whole trips."""
-    baseline = baseline_location()
+    baseline = _baseline()
     if baseline is None or load.m3 <= 0:
         return 0
-    route = find_inbound_freight_route(facility.key)
+    route = _route_to(facility.key)
     if route is not None:
         return route_cost_isk(route, math.ceil(load.m3), load.value_isk)
     return _trip_isk(
@@ -282,7 +304,7 @@ def freight_in_isk(facility: Facility, load: Shipment) -> int:
 
 def freight_out_isk(facility: Facility, load: Shipment) -> int:
     """The finished goods, from the facility back to Jita to sell."""
-    baseline = baseline_location()
+    baseline = _baseline()
     if baseline is None or load.m3 <= 0:
         return 0
     route = _route_from(facility.system_id)
@@ -315,11 +337,7 @@ class _Delivered:
             tid: eve_type_volume_m3(eve_type)
             for tid, eve_type in EveType.objects.in_bulk(ids).items()
         }
-        route = (
-            find_inbound_freight_route(facility_key)
-            if options.freight
-            else None
-        )
+        route = _route_to(facility_key) if options.freight else None
         self.per_m3 = 0.0
         self.collateral = 0.0
         if route is not None:

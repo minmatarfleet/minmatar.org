@@ -18,9 +18,10 @@ export function post_host_fields(post:{ host_group?: Post['host_group'], members
 
 /** With a token, members-only group posts the viewer may see are included. */
 export async function fetch_posts(post_request:PostRequest, access_token?:string | false | null) {
-    const { total_posts, posts } = await get_posts(post_request, access_token)
-    
-    const posts_tags = await get_posts_tags()
+    const [{ total_posts, posts }, posts_tags] = await Promise.all([
+        get_posts(post_request, access_token),
+        get_posts_tags(),
+    ])
 
     const chunk = posts.map(post => {
         const tags = post.tag_ids.map(tag_id => posts_tags.find(posts_tag => posts_tag.tag_id === tag_id)?.tag)
@@ -158,9 +159,10 @@ async function post_ui(api_post:Post) {
 
 /** A pilot's own posts. Pass their token to include their members-only group posts. */
 export async function fetch_user_posts(post_request:PostRequest, access_token?:string | false | null) {
-    const { total_posts, posts } = await get_posts(post_request, access_token)
-    
-    const posts_tags = await get_posts_tags()
+    const [{ total_posts, posts }, posts_tags] = await Promise.all([
+        get_posts(post_request, access_token),
+        get_posts_tags(),
+    ])
 
     return posts.map(post => {
         const tags = post.tag_ids.map(tag_id => posts_tags.find(posts_tag => posts_tag.tag_id === tag_id)?.tag)
@@ -211,12 +213,6 @@ const VALID_TAGS = [
 
 export async function fetch_posts_grouped_by_tags(post_request:PostRequest, filter_trash:boolean = false, access_token?:string | false | null) {
     let { total, chunk } = await fetch_posts(post_request, access_token)
-
-    const posts_tags = await get_posts_tags()
-    const tags_by_id: Record<string, string> = {}
-
-    for (const post_tag of posts_tags)
-        tags_by_id[post_tag.tag_id] = post_tag.tag
 
     const posts_by_tag: Record<string, PostListUI[]> = {}
     let total_post_count = 0
