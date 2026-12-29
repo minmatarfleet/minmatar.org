@@ -1,16 +1,18 @@
-// An empty page or tab shows one Sneak picture, with nothing to search; a search
-// that finds nothing names what was typed and clears it (EmptyState, #4133).
+// An empty page shows one Sneak picture (the applications list and its hidden
+// search are in testing/pages/empty_pages.test.ts); a search that finds nothing
+// names what was typed and clears it (EmptyState, #4133).
 
 import { assert, test } from '../harness.mjs'
 
 for (const width of ['desktop', 'phone']) {
-    test(`Corporation applications says it is empty, with no search @${width}`, async ({ visit }) => {
-        const { page } = await visit('admin', '/alliance/corporations/applications/', { width, expect_status: 200 })
+    // No test sends media, so the page stays empty in a full run.
+    test(`My media submissions shows one picture and keeps the header's button @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', '/media/submissions/', { width, expect_status: 200 })
         const empty = page.locator('.empty-state-pictured')
-        await empty.getByText('No applications waiting.').waitFor()
+        await empty.getByText('Nothing sent yet').waitFor()
         assert.equal(await empty.count(), 1)
-        assert.ok(await empty.getByRole('link', { name: 'See records' }).isVisible())
-        assert.equal(await page.getByPlaceholder('Search', { exact: true }).count(), 0)
+        assert.ok(await empty.locator('img').isVisible())
+        assert.equal(await empty.getByRole('link').count(), 0)
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, 'the page scrolls sideways')
     })
 

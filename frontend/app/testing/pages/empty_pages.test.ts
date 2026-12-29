@@ -1,9 +1,25 @@
 // Whole pages and tabs with nothing in them use the shared empty state: a Sneak
 // pose, a few words and at most one action (#4133, docs/design/empty-states).
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+
+const applications = vi.hoisted(() => ({ total: 0, fails: false }))
+vi.mock('@helpers/pages/applications', () => ({
+    get_applications_data: async () => {
+        if (applications.fails) throw new Error('down')
+        const rows = applications.total ? [ { corporation_id: 12, corporation_name: 'Corp', applications: [] } ] : []
+        return { corporations_applications: rows, total_applications: applications.total }
+    },
+}))
+vi.mock('@helpers/gates', async (original) => ({ ...(await original<any>()), get_gates: async () => ({ features: {}, legacy: { permissions: [] }, led_corporations: [] }), can: () => true }))
+vi.mock('@helpers/corporations/applications_access', () => ({ can_open_applications: () => true, applications_scope: () => 'all' }))
+vi.mock('@helpers/request_user', async (original) => ({
+    ...(await original<any>()),
+    get_request_user: () => ({ auth_token: 'token', user: { user_id: 1, username: 'pilot', permissions: [] } }),
+}))
 
 import AdminChanges from '@components/blocks/admin/AdminChanges.astro'
+import ApplicationsPage from '@/pages/alliance/corporations/applications.astro'
 import AssetsListAlpine from '@components/blocks/AssetsListAlpine.astro'
 import CorporationApplicationsList from '@components/blocks/CorporationApplicationsList.astro'
 import CorporationMembersList from '@components/blocks/CorporationMembersList.astro'
@@ -84,6 +100,19 @@ describe('nothing on the page', () => {
         expect(pictured(await render(FleetHistoryList, { history: empty_history, past_30_days: false }))).toEqual({
             pose: 'grass', title: 'No campaign fleets yet', href: null,
         })
+    })
+})
+
+describe('the search over the applications', () => {
+    afterEach(() => { Object.assign(applications, { total: 0, fails: false }) })
+    const searches = async () => (await render(ApplicationsPage)).querySelectorAll('input[x-model="character_name"], select[x-model="corporation_filter"]').length
+
+    test('is hidden with nothing to search, and kept when there is or a load failed', async () => {
+        expect(await searches()).toBe(0)
+        applications.total = 1
+        expect(await searches()).toBe(2)
+        Object.assign(applications, { total: 0, fails: true })
+        expect(await searches()).toBe(2)
     })
 })
 
