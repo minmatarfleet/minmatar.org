@@ -110,10 +110,26 @@ export const Grouped = {
     },
 }
 
+export const Multiple = {
+    name: 'Several choices',
+    tags: ['browser'], // measures the box
+    args: { multiple: true },
+    play: async ({ canvasElement }: Ctx) => {
+        const select = within(canvasElement).getByRole('listbox', { name: 'Hull' })
+        // The field is as tall as its list, so what follows it stays clear, and a list has no caret.
+        await expect(select.parentElement!.getBoundingClientRect().height).toBeGreaterThanOrEqual(select.getBoundingClientRect().height)
+        await expect(canvasElement.querySelector('svg')).toBeNull()
+    },
+}
+
 export const NarrowWidth = {
+    tags: ['browser'], // measures the box
     args: { width: '12rem' },
     play: async ({ canvasElement }: Ctx) => {
-        await expect(within(canvasElement).getByRole('combobox')).toBeVisible()
+        const select = within(canvasElement).getByRole('combobox')
+        await expect(select).toBeVisible()
+        const caret = canvasElement.querySelector('svg')!.getBoundingClientRect()
+        await expect(caret.right).toBeLessThanOrEqual(select.getBoundingClientRect().right)
     },
 }
 

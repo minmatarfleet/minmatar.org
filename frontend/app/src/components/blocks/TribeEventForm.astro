@@ -1,16 +1,15 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t, lang, translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
-import type { DiscordChannelUI, DiscordPreviewEventUI } from '@dtypes/layout_components'
+import type { DiscordChannelUI } from '@dtypes/layout_components'
 import type { EventFormValues } from '@helpers/tribe_event_form'
 import { eve_iso, recurrence_labels } from '@helpers/tribe_event_form'
-import { eve_clock, eve_day_short } from '@helpers/date'
 
 /**
  * Create or edit a tribe group event. The host is fixed to the group the
- * pilot came from. The form posts to its own page; the Discord preview on the
- * side is an htmx partial that re-renders on every change.
+ * pilot came from. The form posts to its own page; TribeEventAside, in the
+ * page's side column, previews it.
  */
 interface Props {
     mode:               'create' | 'edit';
@@ -61,23 +60,6 @@ const announce_text = channel_name
     ? t('tribes.event_form.announce_desc').replace('{channel}', channel_name.replace(/^#/, '')).replace('{role}', role_label)
     : fill(t('tribes.event_form.announce_no_channel'))
 
-// Rendered before the first preview arrives (and so the preview's CSS ships with the page).
-const initial_preview: DiscordPreviewEventUI | null = starts_iso && values.title
-    ? {
-        title: values.title,
-        when_label: t('tribes.event_form.when')
-            .replace('{date}', eve_day_short(lang, starts_iso, { weekday: true }))
-            .replace('{time}', eve_clock(starts_iso)),
-        where_label: values.where_kind === 'place'
-            ? values.location
-            : voice_channels.find((channel) => channel.id === values.voice_channel_id)?.name ?? '',
-        recurrence_label: values.recurrence === 'none' ? null : initial_repeats[values.recurrence],
-        cover_url,
-    }
-    : null
-
-const PREVIEW_URL = translatePath(`/partials/tribe_event_preview_component?tribe_id=${tribe_id}&group_id=${group_id}&mode=${mode}`)
-
 // Alpine: local form state only (where, visibility, the Repeats wording).
 const x_data = `{
     submitting: false,
@@ -100,7 +82,6 @@ const x_data = `{
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'
-import DiscordEmbedPreview from '@components/blocks/DiscordEmbedPreview.astro'
 import EventWherePicker from '@components/blocks/EventWherePicker.astro'
 import FlatPicker from '@components/blocks/FlatPicker.astro'
 import Input from '@components/blocks/Input.astro'
@@ -268,51 +249,9 @@ import Textarea from '@components/blocks/Textarea.astro'
             </Button>
         </FlexInline>
     </Flexblock>
-
-    <aside class="[ tribe-event-form__aside ]">
-        <div
-            class="[ tribe-event-form__preview ]"
-            hx-post={PREVIEW_URL}
-            hx-trigger="load, change from:#tribe-event-form delay:300ms, keyup changed from:#tribe-event-form delay:800ms"
-            hx-target="this"
-            hx-swap="innerHTML"
-            hx-vals={JSON.stringify({ role_name: role_name ?? '' })}
-            aria-live="polite"
-        >
-            {initial_preview ?
-                <DiscordEmbedPreview
-                    kind="event_announcement"
-                    channel_name={channel_name}
-                    role_name={role_name}
-                    content={null}
-                    event={initial_preview}
-                />
-                :
-                <p class="[ tribe-event-form__preview-note ]">{t('tribes.event_form.preview_incomplete')}</p>
-            }
-        </div>
-
-        <section class="[ tribe-event-form__shows ]" aria-labelledby="tribe-event-shows-title">
-            <h2 id="tribe-event-shows-title">{t('tribes.event_form.shows_title')}</h2>
-            <ul role="list">
-                <li>{t('tribes.event_form.shows.discord')}</li>
-                {channel_name &&
-                    <li>{t('tribes.event_form.shows.channel').replace('{channel}', channel_name.replace(/^#/, '')).replace('{role}', role_label)}</li>
-                }
-                <li>{fill(t('tribes.event_form.shows.page'))}</li>
-            </ul>
-        </section>
-    </aside>
 </form>
 
 <style lang="scss">
-    .tribe-event-form {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
-        align-items: start;
-        gap: var(--space-xl);
-    }
-
     .tribe-event-form__host {
         display: flex;
         flex-wrap: wrap;
@@ -342,6 +281,7 @@ import Textarea from '@components/blocks/Textarea.astro'
 
     .tribe-event-form__host-group {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: var(--space-xs);
         min-width: 0;
@@ -445,56 +385,6 @@ import Textarea from '@components/blocks/Textarea.astro'
         float: left;
         width: 100%;
         margin-bottom: var(--space-2xs);
-    }
-
-    .tribe-event-form__aside {
-        position: sticky;
-        top: var(--space-l);
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-m);
-        min-width: 0;
-    }
-
-    .tribe-event-form__preview {
-        min-width: 0;
-    }
-
-    // The preview partial renders this note too; its own styles never reach the page.
-    .tribe-event-form__preview :global(.tribe-event-form__preview-note) {
-        margin: 0;
-        padding: var(--space-s);
-        border: 1px dashed var(--border-color-hover);
-        color: var(--faded);
-    }
-
-    .tribe-event-form__shows {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-
-        h2 {
-            font-size: var(--step-0);
-        }
-
-        ul {
-            display: flex;
-            flex-direction: column;
-            gap: var(--space-2xs);
-            margin: 0;
-            padding-left: var(--space-s);
-            font-size: var(--step--1);
-        }
-    }
-
-    @media (max-width: 64rem) {
-        .tribe-event-form {
-            grid-template-columns: minmax(0, 1fr);
-        }
-
-        .tribe-event-form__aside {
-            position: static;
-        }
     }
 
     @media (max-width: 48rem) {

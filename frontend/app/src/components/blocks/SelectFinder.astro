@@ -304,8 +304,12 @@ import StylessButton from '@components/blocks/StylessButton.astro';
 </style>
 
 <style lang="scss" define:vars={{ width }}>
+    /* On the field, not the button, so the caret stays inside it. */
+    .select-finder {
+        max-width: var(--width);
+    }
+
     .select {
-        width: var(--width);
         backdrop-filter: blur(var(--input-backdrop-blur));
     }
 </style>

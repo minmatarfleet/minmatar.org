@@ -158,7 +158,7 @@ const product_columns = [
                                         </td>
                                         <td class="act">
                                             <form
-                                                class="[ manage-form ]"
+                                                class="[ manage-form min-w-[11rem] ]"
                                                 hx-post={partial_url({ part: 'pricing', q: query })}
                                                 hx-target="#industry-manage-pricing"
                                                 hx-select="#industry-manage-pricing"
@@ -205,7 +205,7 @@ const product_columns = [
                                     <td class="num is-wide">{location.order_count}</td>
                                     <td class="act">
                                         <form
-                                            class="[ manage-form flex-row! flex-wrap items-center justify-end gap-[var(--space-2xs)]! md:flex-nowrap! md:min-w-[24rem] ]"
+                                            class="[ manage-form flex-row! flex-wrap items-center justify-end gap-[var(--space-2xs)]! min-w-[11rem] md:flex-nowrap! md:min-w-[24rem] ]"
                                             hx-post={partial_url({ part: 'locations' })}
                                             hx-target="#industry-manage-locations"
                                             hx-select="#industry-manage-locations"

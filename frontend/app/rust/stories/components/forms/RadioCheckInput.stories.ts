@@ -55,6 +55,20 @@ export const CheckboxToggling = {
     },
 }
 
+export const OnlyPickedIsFilled = {
+    name: 'Only a picked box is filled',
+    tags: ['browser'], // asserts the computed style from the component's CSS
+    args: { label: 'Kite' },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const box = canvasElement.querySelector('.box') as HTMLElement
+        const empty = 'rgba(0, 0, 0, 0)'
+        await expect(getComputedStyle(box).backgroundColor).toBe(empty)
+        await expect(getComputedStyle(box).borderTopWidth).toBe('1px')
+        await userEvent.click(within(canvasElement).getByRole('checkbox'))
+        await expect(getComputedStyle(box).backgroundColor).not.toBe(empty)
+    },
+}
+
 export const Radio = {
     args: { type: 'radio', name: 'fleet_type', value: 'strategic', label: 'Strategic' },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
