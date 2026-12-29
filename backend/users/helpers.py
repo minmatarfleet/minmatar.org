@@ -83,13 +83,18 @@ def offboard_group(group_id: int):
 
 
 def get_user_permissions(user_id: int) -> list[str]:
+    return permissions_of(User.objects.get(id=user_id))
+
+
+def permissions_of(user: User) -> list[str]:
+    """`get_user_permissions` for a user already loaded, with whatever the
+    request has read about them (groups, affiliation, status)."""
     # Local import avoids users ↔ groups circular import at module load.
     # pylint: disable-next=import-outside-toplevel
     from groups.helpers.feature_access import (  # noqa: PLC0415
         legacy_permissions_for_profile,
     )
 
-    user = User.objects.get(id=user_id)
     permissions = set(user.get_all_permissions())
     permissions.update(legacy_permissions_for_profile(user))
     return list(permissions)
@@ -195,7 +200,7 @@ def expand_user_profile(
     }
 
     if include_permissions:
-        payload["permissions"] = get_user_permissions(user.id)
+        payload["permissions"] = permissions_of(user)
     else:
         payload["permissions"] = []
 
@@ -219,7 +224,7 @@ def get_user_profiles(user_ids: List[int]) -> List[UserProfileSchema]:
         return []
 
     users = User.objects.filter(id__in=user_ids).select_related(
-        "eveplayer", "eveplayer__primary_character"
+        "eveplayer", "eveplayer__primary_character", "community_status"
     )
     primary_characters = []
     for user in users:

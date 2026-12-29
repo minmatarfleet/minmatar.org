@@ -537,7 +537,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                 <FlexInline justification="flex-end">
                     <Button
                         size="sm"
-                        color="green"
+                        color="fleet-red"
                         off_disable={true}
                         x-bind:disabled="busy || !form_can_submit()"
                         x-on:click="post_order()"
@@ -650,7 +650,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                 <FlexInline justification="flex-end">
                     <Button
                         size="sm"
-                        color="green"
+                        color="fleet-red"
                         off_disable={true}
                         x-bind:disabled="busy || claim_amount_value() <= 0 || claim_amount_value() > claim_remaining || !claim_destination_value()"
                         x-on:click="submit_claim()"
@@ -721,7 +721,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                 <FlexInline justification="flex-end">
                     <Button
                         size="sm"
-                        color="green"
+                        color="fleet-red"
                         off_disable={true}
                         x-bind:disabled="busy || !claim_destination_value()"
                         x-on:click="submit_await_lp()"

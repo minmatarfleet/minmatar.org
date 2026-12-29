@@ -453,6 +453,7 @@ SITE_TEXT = frozenset(
         "inactive_reason",
         "decision_reason",
         "decision_reason_label",
+        "skip_reason",
     }
 )
 TEXT_NAME = re.compile(

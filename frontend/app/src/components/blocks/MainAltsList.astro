@@ -17,7 +17,9 @@ const {
 } = Astro.props
 
 import MainAltsBlock from '@components/blocks/MainAltsBlock.astro';
-import TextBox from '@components/layout/TextBox.astro';
+import Button from '@components/blocks/Button.astro';
+import EmptyState from '@components/blocks/EmptyState.astro';
+import { sneak_picture } from '@helpers/sneak';
 import Flexblock from '@components/compositions/Flexblock.astro';
 ---
 
@@ -28,7 +30,17 @@ import Flexblock from '@components/compositions/Flexblock.astro';
 >
     {mains.length > 0 &&
         <Flexblock class="[ correct-gaps ]">
-            <p x-show="(character_name !== '') && mains_filtered.lenght === 0" style="display: none;">{t('no_characters')}</p>
+            <div role="status">
+                <div x-show="character_name !== '' && Object.keys(mains_filtered).length === 0" style="display: none">
+                    <EmptyState hint={t('no_results')}>
+                        <img slot="picture" {...sneak_picture('capacitor')} />
+                        <span x-text={`character_name.trim() ? ${JSON.stringify(t('corporations.members.no_character_match'))}.replace('{query}', () => character_name.trim()) : ${JSON.stringify(t('no_characters'))}`} />
+                        <Button slot="action" type="button" size="sm" x-on:click="character_name = ''; filter()">
+                            {t('empty.clear_search')}
+                        </Button>
+                    </EmptyState>
+                </div>
+            </div>
             {mains.map( (main) => 
                 <MainAltsBlock main={main} />
             )}
@@ -37,9 +49,9 @@ import Flexblock from '@components/compositions/Flexblock.astro';
 
     {mains.length == 0 &&
         <slot>
-            <TextBox>
-                <p>{t('no_characters')}</p>
-            </TextBox>
+            <EmptyState title={t('no_characters')}>
+                <img slot="picture" {...sneak_picture('lens')} />
+            </EmptyState>
         </slot>
     }
 </div>

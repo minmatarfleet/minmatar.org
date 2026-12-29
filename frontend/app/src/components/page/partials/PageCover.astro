@@ -42,7 +42,7 @@ const animate_cover = !oob_swap || (old_cover !== image)
     class="[ viewport-cover ]"
     id="viewport-cover-oob"
     hx-swap-oob={oob_swap ? 'true' : undefined}
-    x-init={`sessionStorage.setItem("current_bg", '${image ?? ''}')`}
+    x-init={`sessionStorage.setItem("current_bg", ${JSON.stringify(image ?? '')})`}
     {...attributes}
 >
     {!video ?

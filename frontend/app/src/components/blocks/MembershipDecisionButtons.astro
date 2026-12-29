@@ -75,7 +75,7 @@ import Textarea from '@components/blocks/Textarea.astro'
 <div class:list={['[ membership-decision ]', Astro.props.class]} {...attributes}>
     {is_request &&
         <>
-            <DialogButton size="sm" color="green" max_width="680px" class="[ membership-decision__approve ]">
+            <DialogButton size="sm" variant="secondary" max_width="680px" class="[ membership-decision__approve ]">
                 {t('tribes.membership.approve')}
                 <div slot="header" class="[ membership-decision__title ]">
                     <img src={get_player_icon(review.character_id ?? 1, 64)} alt="" width="56" height="56" />
@@ -102,13 +102,13 @@ import Textarea from '@components/blocks/Textarea.astro'
                     <p class="[ membership-decision__status ]" role="status"></p>
                     <div class="[ membership-decision__foot ]">
                         <span>{sent_line}</span>
-                        <Button type="submit" size="sm" color="green">{t('tribes.membership.approve')}</Button>
+                        <Button type="submit" size="sm" variant="primary">{t('tribes.membership.approve')}</Button>
                         <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('tribes.membership.cancel')}</Button>
                     </div>
                 </form>
             </DialogButton>
 
-            <DialogButton size="sm" color="fleet-red" max_width="680px" class="[ membership-decision__deny ]">
+            <DialogButton size="sm" variant="tertiary" max_width="680px" class="[ membership-decision__deny ]">
                 {t('tribes.membership.deny')}
                 <div slot="header" class="[ membership-decision__title ]">
                     <img src={get_player_icon(review.character_id ?? 1, 64)} alt="" width="56" height="56" />
@@ -158,7 +158,7 @@ import Textarea from '@components/blocks/Textarea.astro'
 
                     <fieldset class="[ membership-decision__cooldown ]">
                         <legend>{t('tribes.membership.can_apply_again')}</legend>
-                        <ChipGroup aria_label={t('tribes.membership.can_apply_again')} variant="default">
+                        <ChipGroup aria_label={t('tribes.membership.can_apply_again')} wrap={true}>
                             {COOLDOWNS.map((days) =>
                                 <FilterChip
                                     type="radio"
@@ -206,7 +206,7 @@ import Textarea from '@components/blocks/Textarea.astro'
             <Button
                 type="button"
                 size="sm"
-                color="fleet-red"
+                variant="danger"
                 hx-post={`${action_url}&action=remove`}
                 hx-target={`#membership-status-${review.membership_id}`}
                 hx-swap="innerHTML"

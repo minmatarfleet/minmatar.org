@@ -72,7 +72,7 @@ beforeEach(() => {
     api.get_tribe_group.mockResolvedValue({ is_member: true })
 })
 
-test('the fleets, their metrics and the FC metrics are all requested before any of them answers', async () => {
+test('the fleets and the FC metrics are requested together, then the metrics of just those fleets', async () => {
     const fc = deferred<unknown[]>()
     const fleets = deferred<unknown[]>()
     const metrics = deferred<unknown[]>()
@@ -85,12 +85,33 @@ test('the fleets, their metrics and the FC metrics are all requested before any 
 
     expect(api.get_fleet_commander_metrics).toHaveBeenCalledTimes(1)
     expect(api.get_fleets_v3).toHaveBeenCalledTimes(1)
-    expect(api.get_fleets_metrics).toHaveBeenCalledTimes(1)
+    expect(api.get_fleets_metrics).not.toHaveBeenCalled()
+
+    fleets.resolve([fleet(1), fleet(2)])
+    await new Promise((r) => setTimeout(r, 0))
+    expect(api.get_fleets_metrics.mock.calls).toEqual([['token', [1, 2]]])
 
     fc.resolve([])
-    fleets.resolve([fleet(1)])
-    metrics.resolve([])
-    expect((await schedule).fleets.map((f) => f.id)).toEqual([1])
+    metrics.resolve([{ fleet_id: 2, characters: 7 }])
+    expect((await schedule).fleets.map((f) => [f.id, f.members_count])).toEqual([[1, undefined], [2, 7]])
+})
+
+test('no fleets, no metrics request', async () => {
+    api.get_fleets_v3.mockResolvedValue([])
+
+    expect(await fetch_fleets_auth('token')).toEqual([])
+    expect(api.get_fleets_metrics).not.toHaveBeenCalled()
+})
+
+test('a history too long to name by id asks for every fleet and shows only its own', async () => {
+    api.get_fleets_v3.mockResolvedValue(Array.from({ length: 101 }, (_, i) => fleet(i + 1)))
+    api.get_fleets_metrics.mockResolvedValue([{ fleet_id: 101, characters: 3 }, { fleet_id: 999, characters: 5 }])
+
+    const fleets = await fetch_fleets_auth('token')
+
+    expect(api.get_fleets_metrics.mock.calls).toEqual([['token', undefined]])
+    expect(fleets).toHaveLength(101)
+    expect(fleets.at(-1)?.members_count).toBe(3)
 })
 
 test('the doctrines and the next fleet signups are requested together, each once', async () => {
@@ -170,6 +191,8 @@ test('fetch_fleets_auth throws the fleets error before the metrics error, as bef
 })
 
 test('fetch_fleets_auth without FC metrics fetches them itself, once', async () => {
+    api.get_fleets_v3.mockResolvedValue([fleet(1, { start_time: in_hours(-1) })])
+
     await fetch_fleets_auth('token', false)
 
     expect(api.get_fleet_commander_metrics).toHaveBeenCalledTimes(1)

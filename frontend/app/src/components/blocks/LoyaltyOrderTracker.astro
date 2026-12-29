@@ -199,7 +199,7 @@ if (order.status === 'cancelled')
                         </ol>
                         <div class="[ loyalty-tracker__buttons ]">
                             <form hx-post={`${PARTIAL_URL}&action=lp_sent`}>
-                                <Button type="submit" color="fleet-red">{t('industry.loyalty.tracker.lp_sent')}</Button>
+                                <Button type="submit" size="sm" class="[ page-button ]" color="fleet-red">{t('industry.loyalty.tracker.lp_sent')}</Button>
                             </form>
                             {order.discord_thread_url && (
                                 <Button href={order.discord_thread_url} new_tab={true}>{t('industry.loyalty.tracker.thread')}</Button>
@@ -241,7 +241,7 @@ if (order.status === 'cancelled')
                         </div>
                         <div class="[ loyalty-tracker__buttons ]">
                             <form hx-post={`${PARTIAL_URL}&action=isk_sent`}>
-                                <Button type="submit" color="green">{t('industry.loyalty.tracker.isk_sent')}</Button>
+                                <Button type="submit" size="sm" class="[ page-button ]" color="fleet-red">{t('industry.loyalty.tracker.isk_sent')}</Button>
                             </form>
                             {order.discord_thread_url && (
                                 <Button href={order.discord_thread_url} new_tab={true}>{t('industry.loyalty.tracker.thread')}</Button>
@@ -261,7 +261,7 @@ if (order.status === 'cancelled')
                     )}
                     {manager_isk_sent && (
                         <form hx-post={`${PARTIAL_URL}&action=isk_sent`}>
-                            <Button type="submit" size="sm" color="green">{t('industry.loyalty.tracker.isk_sent')}</Button>
+                            <Button type="submit" size="sm">{t('industry.loyalty.tracker.isk_sent')}</Button>
                         </form>
                     )}
                 </div>

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { get_neocom_sections } from '@helpers/neocom'
+import { get_neocom_sections, lit_section } from '@helpers/neocom'
 import type { GateContext } from '@helpers/gates'
 
 const same_path = (path: string) => path
@@ -53,4 +53,24 @@ test('a page of the corporation they lead lights Your corporation, not Alliance'
 
 test('the home page lights nothing', () => {
     expect(active(gates(), '/')).toEqual([])
+})
+
+test('every page outside its own section lights the one it belongs to (#4122)', () => {
+    const everyone = gates({ user_id: 1, is_superuser: true, gate_source: 'legacy' })
+    const belongs = {
+        alliance: ['/brand/', '/posts/trash/', '/media/submit/', '/surveys/', '/newsletter/', '/warzone/yc128-10/', '/amamake-market/'],
+        fleets: ['/campaigns/hek/', '/brs/new/', '/voice/'],
+        ships: ['/assets/corporation/'],
+        learning: ['/guides/'],
+        universe: ['/structures/1/', '/intel/combatlog/', '/intel/affiliations/', '/dscan/abc/'],
+    }
+    for (const [section, pages] of Object.entries(belongs))
+        for (const page of pages) expect(active(everyone, page), page).toEqual([section])
+})
+
+test('the path of a corporation they lead starts at Alliance', () => {
+    const context = gates({ led_corporations: [RATTINI] })
+    const path = get_neocom_sections(context, '/', same_path).find((section) => section.key === 'corporation')!.href
+    expect(lit_section(get_neocom_sections(context, path, same_path))?.key).toBe('alliance')
+    expect(lit_section(get_neocom_sections(context, '/tasks/', same_path))).toBeUndefined()
 })

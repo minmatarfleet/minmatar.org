@@ -13804,6 +13804,7 @@
           },
           "offset": {
             "default": 0,
+            "maximum": 10000000,
             "minimum": 0,
             "title": "Offset",
             "type": "integer"
@@ -18038,6 +18039,11 @@
               }
             ],
             "title": "Buyback M3 90D"
+          },
+          "can_promote": {
+            "default": false,
+            "title": "Can Promote",
+            "type": "boolean"
           },
           "character_id": {
             "title": "Character Id",
@@ -47534,6 +47540,11 @@
             "title": "Clear Reinforce Hour",
             "type": "boolean"
           },
+          "clear_type_id": {
+            "default": false,
+            "title": "Clear Type Id",
+            "type": "boolean"
+          },
           "deployment_active": {
             "anyOf": [
               {
@@ -47684,6 +47695,17 @@
               }
             ],
             "title": "Short Name"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
           }
         },
         "title": "LocationPatch",
@@ -68433,6 +68455,146 @@
           "kind"
         ],
         "title": "RecordRequest",
+        "type": "object"
+      },
+      "RecruitResponse": {
+        "properties": {
+          "application_id": {
+            "title": "Application Id",
+            "type": "integer"
+          },
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Name"
+          },
+          "discord_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Id"
+          },
+          "member_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Since"
+          },
+          "moved_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moved To"
+          },
+          "recruited_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recruited By"
+          },
+          "status": {
+            "enum": [
+              "not_in_game",
+              "trial",
+              "on_leave",
+              "member",
+              "moved",
+              "left"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "trial_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Day"
+          }
+        },
+        "required": [
+          "application_id",
+          "status"
+        ],
+        "title": "RecruitResponse",
+        "type": "object"
+      },
+      "RecruitsResponse": {
+        "properties": {
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "recruits": {
+            "items": {
+              "$ref": "#/components/schemas/RecruitResponse"
+            },
+            "title": "Recruits",
+            "type": "array"
+          },
+          "view": {
+            "enum": [
+              "corporation",
+              "recruiter"
+            ],
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "recruits"
+        ],
+        "title": "RecruitsResponse",
         "type": "object"
       },
       "RedditActionResult": {
@@ -90598,6 +90760,62 @@
         ]
       }
     },
+    "/api/applications/recruits": {
+      "get": {
+        "description": "A CEO or director gets everyone accepted into one corporation they lead: corporation_id, or their main's. Anyone else who manages applications gets the pilots they accepted.",
+        "operationId": "applications_endpoints_get_recruits_get_recruits",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "corporation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corporation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecruitsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "How the pilots accepted in the last 6 months are getting on",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      }
+    },
     "/api/assistants": {
       "get": {
         "operationId": "agent_access_endpoints_get_assistants_get_assistants",
@@ -91998,6 +92216,7 @@
             "required": false,
             "schema": {
               "default": 0,
+              "maximum": 10000000,
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
@@ -92083,6 +92302,7 @@
             "required": false,
             "schema": {
               "default": 0,
+              "maximum": 10000000,
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
@@ -102780,6 +103000,16 @@
               }
             },
             "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "security": [
@@ -109124,7 +109354,7 @@
     },
     "/api/fleets/metrics": {
       "get": {
-        "description": "Alliance fleets of the last year, or just fleet_id. characters counts the distinct characters tracked in the fleet across every instance; members counts member rows, so a character tracked in two instances counts twice there.",
+        "description": "Alliance fleets of the last year, or just fleet_id, or just the fleet_ids of them. characters counts the distinct characters tracked in the fleet across every instance; members counts member rows, so a character tracked in two instances counts twice there.",
         "operationId": "fleets_endpoints_metrics_get_fleet_metrics_get_fleet_metrics",
         "parameters": [
           {
@@ -109141,6 +109371,25 @@
                 }
               ],
               "title": "Fleet Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fleet_ids",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fleet Ids"
             }
           }
         ],
@@ -115656,6 +115905,7 @@
             "required": false,
             "schema": {
               "default": 0,
+              "maximum": 10000000,
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
@@ -116014,6 +116264,7 @@
             "required": false,
             "schema": {
               "default": 0,
+              "maximum": 10000000,
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
@@ -119881,6 +120132,7 @@
             "required": false,
             "schema": {
               "default": 0,
+              "maximum": 10000000,
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
@@ -120699,6 +120951,7 @@
             "required": false,
             "schema": {
               "default": 0,
+              "maximum": 10000000,
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
@@ -120817,6 +121070,7 @@
             "required": false,
             "schema": {
               "default": 0,
+              "maximum": 10000000,
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
@@ -141551,6 +141805,7 @@
             "required": false,
             "schema": {
               "default": 0,
+              "maximum": 10000000,
               "minimum": 0,
               "title": "Offset",
               "type": "integer"

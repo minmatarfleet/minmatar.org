@@ -173,7 +173,7 @@ const refresh = state === 'open' && waits_for_chat(application)
 
                 {action &&
                     <div class="[ action ]" x-data="{ copied: false }">
-                        <Button variant="primary" {...action}>
+                        <Button variant="primary" size="sm" class="[ page-button ]" {...action}>
                             {state === 'accepted'
                                 ? <><span x-show="!copied">{t('corporations.application.copy_name').replace('~NAME', name)}</span><span x-show="copied" x-cloak>{t('copied')}</span></>
                                 : t('corporations.application.open_chat')

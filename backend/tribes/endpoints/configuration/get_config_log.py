@@ -5,6 +5,7 @@ from typing import Optional
 from ninja import Router
 
 from app.errors import ErrorResponse
+from app.paging import clamp_offset
 from tribes.endpoints.configuration import schemas
 from tribes.endpoints.configuration.helpers import (
     AUTH,
@@ -36,7 +37,7 @@ def get_config_log(
         tribe_id=tribe_id,
         group_id=group_id,
         limit=limit,
-        offset=max(0, offset),
+        offset=clamp_offset(offset),
     )
     return 200, {
         "total": total,

@@ -313,7 +313,7 @@ const is_published = post_id > 0 && post?.state === 'published'
                 <PageFormButton
                     type="button"
                     title={form_title}
-                    label={is_published ? t('save') : t('publish')}
+                    label={is_published ? t('save') : post_id > 0 ? t('publish') : t('create_post')}
                     disabled_when="disabled_publish"
                     x-on:click.prevent="form_submit('published')"
                 >

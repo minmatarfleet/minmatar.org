@@ -151,7 +151,8 @@ class Membership:
     def tribes(self) -> list[TeamRef]:
         """Tribes (with their groups) whose Team view this user sees.
 
-        A group chief sees their group as a one-group tribe.
+        A chief of one group sees it as that group; of several, as the tribe,
+        with only the groups they manage.
         """
 
         teams = []
@@ -172,15 +173,14 @@ class Membership:
             ]
             if not managed:
                 continue
-            # A one-group tribe is listed as its group (kind "tribe_group"),
-            # so it must carry the group's id, not the tribe's: the two only
-            # matched while test databases numbered them alike.
-            whole = len(managed) == len(tribe_groups) and len(managed) > 1
+            # The id is the group's for one group and the tribe's for
+            # several: it must never be read as the other (#4094).
+            several = len(managed) > 1
             teams.append(
                 TeamRef(
                     "tribe",
-                    tribe.pk if whole else managed[0].pk,
-                    tribe.name if whole else managed[0].name,
+                    tribe.pk if several else managed[0].pk,
+                    tribe.name if several else managed[0].name,
                     tuple(group.pk for group in managed),
                 )
             )

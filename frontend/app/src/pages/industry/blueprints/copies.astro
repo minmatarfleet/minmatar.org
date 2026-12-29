@@ -44,6 +44,8 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 import BlockList from '@components/compositions/BlockList.astro';
 
 import BlueprintTableAlpine from '@components/blocks/BlueprintTableAlpine.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
 import Button from '@components/blocks/Button.astro'
@@ -61,7 +63,7 @@ const page_title = t('industry.blueprint.copies.page_title');
 >
     <PageLayout
         layout="list"
-        title={page_title}
+        title={t('industry.blueprints.page_title')}
         tabs={blueprints_tabs(t, translatePath)}
         tabs_label={t('page_tabs.blueprints_label')}
         cover={{
@@ -161,13 +163,12 @@ const page_title = t('industry.blueprint.copies.page_title');
                     />
 
                     <span x-show="showing_results && blueprints_count > item_listing_limit">{t('narrow_down_blueprint_copies')}</span>
-                    
-                    <span x-show="showing_results && blueprints_count === 0">{t('no_blueprint_copies_to_display')}</span>
+
 
                     <span x-show="!showing_results">{t('industry.blueprints.search_first')}</span>
                 </FlexInline>
 
-                <FlexInline x-show="showing_results">
+                <FlexInline x-show="showing_results && blueprints_count > 0">
                     <h4>{t('results_limit')}:</h4>
 
                     <RadioCheckInput bare
@@ -212,6 +213,16 @@ const page_title = t('industry.blueprint.copies.page_title');
                 </FlexInline>
             </FlexInline>
             
+            {!fetching_error &&
+                <div role="status">
+                    <div x-show="showing_results && blueprints_count === 0" style="display: none">
+                        <EmptyState title={t('no_blueprint_copies_to_display')} hint={t('no_results')}>
+                            <img slot="picture" {...sneak_picture('capacitor')} />
+                        </EmptyState>
+                    </div>
+                </div>
+            }
+
             <BlueprintTableAlpine
                 is_copy={true}
             >

@@ -45,6 +45,8 @@ class SeedE2eTest(TestCase):
                 "scout",
                 "leader",
                 "hoarder",
+                "recruiter",
+                "two_corps",
             },
         )
         for persona in personas.values():
@@ -123,6 +125,58 @@ class SeedE2eTest(TestCase):
         admin = User.objects.get(id=personas["admin"]["user_id"]).username
         fc = User.objects.get(id=personas["fc"]["user_id"]).username
         self.assertEqual(ranks, {admin: "Strategic FC", fc: None})
+
+    def _recruits(self, persona, **params):
+        response = self.client.get(
+            "/api/applications/recruits",
+            params,
+            HTTP_AUTHORIZATION=f"Bearer {persona['token']}",
+        )
+        self.assertEqual(200, response.status_code)
+        return response.json()
+
+    def test_recruits_have_every_status_for_the_recruits_tab(self):
+        personas = _seed()
+        led = self._recruits(personas["leader"])["recruits"]
+        self.assertEqual(
+            [
+                (
+                    row["character_name"],
+                    row["recruited_by"],
+                    row["status"],
+                    row["moved_to"],
+                )
+                for row in led
+            ],
+            [
+                ("Ilsa Sorn", "Lena Corvus", "not_in_game", None),
+                ("Kaelen Vorn", "Halla Brenn", "trial", None),
+                ("Orrin Dahl", None, "trial", None),
+                ("Mira Aldis", "Lena Corvus", "on_leave", None),
+                ("Jorin Dask", "Lena Corvus", "member", None),
+                ("Pell Eskar", "Halla Brenn", "moved", "Cinder Vanguard"),
+                ("Rusk Ulma", "Halla Brenn", "left", None),
+            ],
+        )
+        accepted = self._recruits(personas["recruiter"])
+        self.assertEqual("recruiter", accepted["view"])
+        self.assertEqual(
+            ["Kaelen Vorn", "Pell Eskar", "Rusk Ulma"],
+            [row["character_name"] for row in accepted["recruits"]],
+        )
+
+    def test_the_leader_of_two_starts_on_their_mains_corporation(self):
+        persona = _seed()["two_corps"]
+        shown = self._recruits(persona)
+        self.assertEqual(98003815, shown["corporation_id"])
+        self.assertEqual(
+            ["Toma Rask"],
+            [row["character_name"] for row in shown["recruits"]],
+        )
+        other = self._recruits(persona, corporation_id=23456)
+        self.assertEqual(7, len(other["recruits"]))
+        user = User.objects.get(id=persona["user_id"])
+        self.assertFalse(can_use_feature(user, "applications.manage"))
 
     def test_refuses_a_database_with_users(self):
         User.objects.create(username="someone")

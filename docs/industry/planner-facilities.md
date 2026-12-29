@@ -9,6 +9,8 @@ A facility is a solar system that has at least one reported structure (`EveLocat
 - its scan (`EveLocation.fitting`) has industry rigs or industry services (`structures.capabilities.is_industry`), or
 - it is an engineering complex or refinery (`type_id` Raitaru, Azbel, Sotiyo, Athanor, Tatara) with no scan yet.
 
+A structure with no `type_id` is costed without any hull bonus. One with scanned rigs and no type is listed under **Needs attention** on `/structures/manage/`. A ship scan paste on its page that also holds the structure's own d-scan line fills the missing type; it never changes a type already set. A structure manager corrects a wrong type in the Django admin or with `type_id` / `clear_type_id` on `PATCH /api/structures/locations/{id}`.
+
 Which structures count depends on who sees the result:
 
 - **The planner** (facility list, facility card, plans, invention quotes, refine rate) names structures to whoever opens it, so it only uses public structures (audience "Everyone").
@@ -46,16 +48,21 @@ Narrow rigs only speed up their own products (`NARROW_RIG_CATEGORY_JOBS` in `fac
 
 | Rig category | Counts for |
 |---|---|
-| Capital ships | Capital ship groups: carriers, dreadnoughts, FAX, supers, titans, freighters, jump freighters, Rorqual |
+| Basic small, medium, large ships | T1 hulls of that size; freighters are large |
+| Advanced small, medium, large ships | T2 hulls of that size; subsystems are advanced medium, jump freighters advanced large |
+| Capital ships | Carriers, dreadnoughts (lancers too), FAX, capital industrials, command carriers. Not supers or titans: only the XL ship rig covers them |
 | Capital components | Capital Construction Components (group 873) |
 | Advanced capital components | Advanced Capital Construction Components (group 913) |
 | Ammunition | Charges (category 8) |
 | Drones and fighters | Drones and fighters (categories 18, 87) |
 
+The hull lists are the game's rig target filters (`SHIP_RIG_GROUP_CATEGORY` in `build_planner.py`). Group 4902 is in both medium lists, so either medium rig counts for it. Only the XL ship rig, which names no size, counts for every ship.
+
 Any other job gets only its class's broad rigs (Ships, Structure components, Advanced components, Modules); with none fitted it gets the hull's role bonuses. A Basic Capital Component rig gives a T2 component nothing, and a Thukker rig gives capital parts its larger capital-part bonus but other components its normal one.
 
 Known simplifications:
-- Broad rigs count for every job of their class: a Ships rig also counts for capital ships, and a Structure components or Advanced components rig for every component (fuel blocks, R.A.M., T2 and capital parts).
+- The facility card's one facility tax is from the structure that runs ship jobs with no sized rig in play. With sized rigs in different structures, a hull's job can run, and be taxed, elsewhere; job costs use the right tax.
+- Broad rigs count for every job of their class: the XL Ships rig also counts for a product built as a ship job that isn't a ship, and a Structure components or Advanced components rig for every component (fuel blocks, R.A.M., T2 and capital parts).
 - One reactor rig counts for every reaction, whichever family it is for, and an Invention rig counts for copying too.
 
 ## Caching
@@ -64,6 +71,6 @@ Each facility is built once (about four queries plus parsing every rig) and cach
 
 ## What pilots see
 
-The facility card lists the scanned structures by their real names, links each one to its location page, and shows when its fit was scanned. A structure with no scan says it is costed without rig bonuses. The refine yield tooltip names the rig and structure the yield comes from (for example "L Reprocessing Monitor I — Huola - Hydra Reactor and Refinery").
+The facility card lists the scanned structures by their real names, links each one to its location page, and shows when its fit was scanned. A structure with no scan says it is costed without rig bonuses. A manufacturing or reaction rig in the structure the planner uses says what that rig alone gives, not the best of the rigs beside it; the planner's rig tooltips show the same text. The refine yield tooltip names the rig and structure the yield comes from (for example "L Reprocessing Monitor I — Huola - Hydra Reactor and Refinery").
 
 Scans are pasted by pilots on the location page (`POST /api/structures/locations/{id}/fitting`). The planner reads the latest one; there is no ESI fitting sync.

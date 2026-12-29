@@ -36,13 +36,16 @@ try {
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import MembershipHistory from '@components/blocks/MembershipHistory.astro'
 ---
 
 {fetch_error ?
     <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error, delay: 0 }} />
     : events.length === 0 ?
-        <EmptyState title={t('tribes.membership.audit_empty')} hint={t('tribes.membership.audit_empty_hint')} />
+        <EmptyState title={t('tribes.membership.audit_empty')} hint={t('tribes.membership.audit_empty_hint')}>
+            <img slot="picture" {...sneak_picture('clock')} />
+        </EmptyState>
         :
         <MembershipHistory events={events} with_pilot={true} aria-label={t('tribes.membership.audit_label')} />
 }

@@ -1,7 +1,7 @@
 """The planner costs with reported locations and their scanned fittings."""
 
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from django.db import connection
 from django.test import Client
@@ -21,8 +21,10 @@ from eveuniverse.models import (
 from app.test import TestCase
 from buyback.helpers.purchase_fill import fill_purchase
 from eveonline.models import EveCharacter, EveLocation
+from industry.endpoints.planner.post_plan import _step_savings_cache_key
 from industry.helpers import reported_facilities as planner
 from industry.helpers.build_planner import Recipe, classify_job
+from industry.helpers.facility_api import facility_summary
 from industry.helpers.orders_profit_summary import build_orders_profit_summary
 from industry.helpers.facility_profiles import (
     AMAMAKE_SYSTEM_ID,
@@ -49,6 +51,7 @@ from industry.tests.facility_fixtures import (
     L_MONITOR_I,
     L_MONITOR_II,
     L_REACTOR_II,
+    L_THUKKER_ADV,
     XL_SHIP,
     XL_THUKKER,
     report_structure,
@@ -234,7 +237,9 @@ class ReportedFacilitiesTestCase(TestCase):
                 )
             ),
         )
-        ship = get_facility_profile("assah")[JobClass.SHIP_MANUFACTURING]
+        ship = planner.get_facility("assah").job_bonuses(
+            JobClass.SHIP_MANUFACTURING, "Basic medium ships"
+        )
         self.assertEqual(ship.structure_name, "Assah - Rigged Raitaru")
         self.assertEqual(ship.rig_tier, "T2")
         self.assertAlmostEqual(ship.rig_me, 0.024 * 1.9)
@@ -393,6 +398,150 @@ class RigCategoryTestCase(TestCase):
             0.0,
         )
 
+    def test_a_sized_ship_rig_counts_only_for_its_hulls(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Ship Yard",
+            AZBEL_TYPE_ID,
+            rigs(
+                (
+                    "Standup M-Set Basic Large Ship Manufacturing "
+                    "Material Efficiency II",
+                    0,
+                ),
+                (
+                    "Standup M-Set Basic Small Ship Manufacturing "
+                    "Material Efficiency I",
+                    0,
+                ),
+            ),
+        )
+        facility = planner.get_facility("assah")
+
+        def material(category):
+            return facility.job_bonuses(
+                JobClass.SHIP_MANUFACTURING, category
+            ).rig_me
+
+        small, large = material("Basic small ships"), material(
+            "Basic large ships"
+        )
+        self.assertGreater(small, 0.0)
+        self.assertGreater(large, small)
+        self.assertEqual(material("Advanced small ships"), 0.0)
+        self.assertEqual(material("Basic medium ships"), 0.0)
+        self.assertEqual(material("Capital ships"), 0.0)
+        # A ship in no rig's list gets none of the sized ones.
+        self.assertEqual(material(None), 0.0)
+
+    def test_either_medium_rig_counts_for_a_hull_in_both_lists(self):
+        cases = (
+            ("Basic", 0, ASSAH_SYSTEM_ID, "Assah"),
+            ("Advanced", 0, HUOLA_SYSTEM_ID, "Huola"),
+        )
+        for size, type_id, system_id, system_name in cases:
+            report_structure(
+                system_id,
+                system_name,
+                f"{size} Medium Yard",
+                AZBEL_TYPE_ID,
+                rigs(
+                    (
+                        f"Standup M-Set {size} Medium Ship Manufacturing "
+                        "Material Efficiency I",
+                        type_id,
+                    )
+                ),
+            )
+            facility = planner.get_facility(system_name.lower())
+            material = {
+                category: facility.job_bonuses(
+                    JobClass.SHIP_MANUFACTURING, category
+                ).rig_me
+                for category in (
+                    "Medium ships",
+                    "Basic small ships",
+                    "Basic large ships",
+                )
+            }
+            with self.subTest(size=size):
+                self.assertGreater(material["Medium ships"], 0.0)
+                self.assertEqual(material["Basic small ships"], 0.0)
+                self.assertEqual(material["Basic large ships"], 0.0)
+
+    def test_step_savings_are_recounted_when_a_sized_rig_yards_tax_changes(
+        self,
+    ):
+        medium = (
+            "Standup M-Set Basic Medium Ship Manufacturing Material "
+            "Efficiency I"
+        )
+        yard = report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Medium Yard",
+            AZBEL_TYPE_ID,
+            rigs((medium, 0)),
+            industry_facility_tax=0.01,
+        )
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Bare Yard",
+            AZBEL_TYPE_ID,
+            industry_facility_tax=0.005,
+        )
+        payload = MagicMock(invention_skills=None)
+
+        before = _step_savings_cache_key(payload, "assah", 10, 20)
+        yard.industry_facility_tax = 0.02
+        yard.save()
+
+        self.assertNotEqual(
+            _step_savings_cache_key(payload, "assah", 10, 20), before
+        )
+
+    def test_the_xl_ship_rig_counts_for_every_hull(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Big Yard",
+            SOTIYO_TYPE_ID,
+            rigs(XL_SHIP),
+        )
+        facility = planner.get_facility("assah")
+        for category in (None, "Basic small ships", "Capital ships"):
+            with self.subTest(category=category):
+                self.assertGreater(
+                    facility.job_bonuses(
+                        JobClass.SHIP_MANUFACTURING, category
+                    ).rig_me,
+                    0.0,
+                )
+
+    def test_ships_get_the_rig_category_of_their_hull(self):
+        cases = {
+            (2001, 25, 6): "Basic small ships",  # frigate
+            (2002, 324, 6): "Advanced small ships",  # assault frigate
+            (2003, 26, 6): "Basic medium ships",  # cruiser
+            (2004, 358, 6): "Advanced medium ships",  # heavy assault
+            (2005, 958, 32): "Advanced medium ships",  # subsystem
+            (2011, 963, 6): "Advanced medium ships",  # strategic cruiser
+            (2006, 513, 6): "Basic large ships",  # freighter
+            (2007, 900, 6): "Advanced large ships",  # marauder
+            (2008, 547, 6): "Capital ships",  # carrier
+            (2009, 4902, 6): "Medium ships",  # in both medium lists
+            (2010, 30, 6): None,  # titan: only the XL rig
+        }
+        for (type_id, group_id, category_id), expected in cases.items():
+            _type_in(type_id, group_id, category_id)
+            with self.subTest(group_id=group_id):
+                self.assertEqual(
+                    classify_job(_recipe(type_id), root_type_id=1),
+                    (JobClass.SHIP_MANUFACTURING, expected),
+                )
+
     def test_thukker_gives_capital_parts_their_bonus_only(self):
         report_structure(
             ASSAH_SYSTEM_ID,
@@ -418,7 +567,10 @@ class RigCategoryTestCase(TestCase):
                 "Capital components",
             ),
             (1003, 485, 6): (JobClass.SHIP_MANUFACTURING, "Capital ships"),
-            (1004, 27, 6): (JobClass.SHIP_MANUFACTURING, None),
+            (1004, 27, 6): (
+                JobClass.SHIP_MANUFACTURING,
+                "Basic large ships",
+            ),
             (1005, 83, 8): (JobClass.EQUIPMENT_MANUFACTURING, "Ammunition"),
             (1006, 100, 18): (
                 JobClass.EQUIPMENT_MANUFACTURING,
@@ -674,4 +826,90 @@ class FacilityCacheTestCase(TestCase):
         )
         self.assertEqual(
             planner.get_facility("amamake").system_cost_bonus, -0.25
+        )
+
+
+def _rig_texts(key):
+    return {
+        rig["name"]: rig["effects"]
+        for structure in facility_summary(key)["structures"]
+        for rig in structure["rigs"]
+    }
+
+
+class RigTextTestCase(TestCase):
+    """Each rig's text in the facility list is what that rig gives."""
+
+    def test_each_rig_shows_its_own_bonus(self):
+        material = (
+            "Standup M-Set Equipment Manufacturing Material Efficiency I"
+        )
+        faster = "Standup M-Set Equipment Manufacturing Time Efficiency II"
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Yard",
+            RAITARU_TYPE_ID,
+            rigs((material, 0), (faster, 0)),
+        )
+        texts = _rig_texts("assah")
+        self.assertEqual(
+            texts[material], ["Module, ammo and drone manufacturing ME +3.8%"]
+        )
+        self.assertEqual(
+            texts[faster], ["Module, ammo and drone manufacturing TE +45.6%"]
+        )
+
+    def test_a_thukker_rig_shows_both_of_its_bonuses(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Thukker Sotiyo",
+            SOTIYO_TYPE_ID,
+            rigs(XL_THUKKER),
+        )
+        self.assertEqual(
+            _rig_texts("assah")[XL_THUKKER[0]],
+            [
+                "Capital components ME +7%",
+                "Capital components TE +38%",
+                "Component manufacturing ME +3.8%",
+                "Component manufacturing TE +38%",
+            ],
+        )
+
+    def test_only_the_reprocessing_rig_in_use_shows_the_yield(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Refinery",
+            TATARA_TYPE_ID,
+            rigs((L_MONITOR_I[0], 0), (L_MONITOR_II[0], 0)),
+        )
+        texts = _rig_texts("assah")
+        self.assertEqual(
+            texts[L_MONITOR_I[0]], ["Not used for the planner's refine yield"]
+        )
+        self.assertIn("Facility base yield", texts[L_MONITOR_II[0]][0])
+
+    def test_a_thukker_rig_is_in_use_if_either_of_its_jobs_runs_there(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Thukker Sotiyo",
+            SOTIYO_TYPE_ID,
+            rigs(XL_THUKKER),
+        )
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Thukker Azbel",
+            AZBEL_TYPE_ID,
+            rigs(L_THUKKER_ADV),
+        )
+        texts = _rig_texts("assah")[L_THUKKER_ADV[0]]
+        self.assertTrue(texts[0].startswith("Advanced capital components"))
+        # Advanced components themselves run in the Sotiyo.
+        self.assertFalse(
+            [t for t in texts if t.startswith("Component manufacturing")]
         )

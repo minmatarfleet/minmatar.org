@@ -356,7 +356,7 @@ const progress: VoiceProgressStep[] = [
                                             >
                                                 <FlexInline justification="space-between">
                                                     <StylessButton type="button" class="[ voice-link ]" x-on:click="step = 'first_launch'">{t('voice.back')}</StylessButton>
-                                                    <Button type="submit" color="green">{t('voice.connect')}</Button>
+                                                    <Button type="submit" color="fleet-red" size="sm" class="[ page-button ]">{t('voice.connect')}</Button>
                                                 </FlexInline>
                                             </form>
                                         </>
@@ -393,7 +393,7 @@ const progress: VoiceProgressStep[] = [
                             hx-trigger={auto_connect ? 'submit, load' : 'submit'}
                         >
                             <FlexInline gap="var(--space-m)">
-                                <Button type="submit" color="green">{t('voice.connect')}</Button>
+                                <Button type="submit" color="fleet-red" size="sm" class="[ page-button ]">{t('voice.connect')}</Button>
                                 <FlexInline gap="var(--space-2xs)">
                                     <img src="/images/mumble-logo.svg" alt="" width="32" height="32" />
                                     <small>{t('voice.connect.opens_in')}</small>
@@ -523,7 +523,7 @@ const progress: VoiceProgressStep[] = [
                             hx-disabled-elt="find button"
                         >
                             <FlexInline gap="var(--space-m)">
-                                <Button type="submit" color="green">{t('voice.trouble.again')}</Button>
+                                <Button type="submit" color="fleet-red" size="sm" class="[ page-button ]">{t('voice.trouble.again')}</Button>
                                 <small class="[ voice-note ]">{t('voice.trouble.again_hint')}</small>
                             </FlexInline>
                         </form>

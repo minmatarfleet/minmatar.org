@@ -23,7 +23,7 @@ from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncMinute
 from django.utils import timezone
 
-from app.cache import CachedRollup
+from app.cache import CachedRollup, cache_get, cache_set
 from campaigns.models import SiteKind
 from campaigns.services.sites import payout_site_kind
 from discord.models import DiscordChannelActivityRecord
@@ -156,6 +156,9 @@ def _character_names(character_ids) -> dict[int, str]:
     }
 
 
+ENTITY_NAMES_SECONDS = 24 * 60 * 60
+
+
 def _entity_names(alliance_ids, corporation_ids) -> dict[int, str]:
     names: dict[int, str] = {}
     alliance_ids = {int(a) for a in alliance_ids if a}
@@ -182,14 +185,21 @@ def _entity_names(alliance_ids, corporation_ids) -> dict[int, str]:
         )
     missing = (alliance_ids | corporation_ids) - names.keys()
     if missing and live_esi_allowed():
+        # Rebuilt every two minutes from the same week of enemies: ask ESI
+        # for each name once a day, not on every build.
+        key = f"alliance:landing_names:v1:{timezone.now():%Y-%m-%d}"
+        known = cache_get(key) or {}
+        names.update({i: known[i] for i in missing & known.keys()})
+        missing -= known.keys()
+    if missing and live_esi_allowed():
         try:
-            names.update(
-                {
-                    k: v
-                    for k, v in resolve_entity_names(missing).items()
-                    if not v.startswith("Entity ")
-                }
-            )
+            resolved = {
+                k: v
+                for k, v in resolve_entity_names(missing).items()
+                if not v.startswith("Entity ")
+            }
+            names.update(resolved)
+            cache_set(key, {**known, **resolved}, ENTITY_NAMES_SECONDS)
         except Exception:  # pylint: disable=broad-except
             # Names are decoration: the line still reads "won a fight".
             logger.warning("Landing pulse name lookup failed", exc_info=True)
@@ -699,8 +709,10 @@ def _entity_subject(key, names, faction_id) -> tuple[str, str, int]:
     return "", "", 0
 
 
-def _combat_events(start, end) -> list[Event]:
-    by_killmail = _killmail_groups(start, end)
+def _combat_events(start, end, by_killmail=None) -> list[Event]:
+    """Pass ``by_killmail`` when the caller already read the window."""
+    if by_killmail is None:
+        by_killmail = _killmail_groups(start, end)
     if not by_killmail:
         return []
     firsts = [group[0] for group in by_killmail.values()]

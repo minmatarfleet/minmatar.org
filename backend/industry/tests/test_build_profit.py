@@ -24,7 +24,11 @@ from freight.models import EveFreightRoute, FreightPricingSettings
 from industry.helpers.build_ideas import build_ideas, refresh_build_ideas
 from industry.helpers.build_planner import plan_build
 from industry.helpers.build_options import ItemChoice
-from industry.helpers.build_profit import build_profit
+from industry.helpers.build_profit import (
+    baseline_location,
+    build_profit,
+    find_inbound_freight_route,
+)
 from industry.helpers.facility_profiles import (
     AMAMAKE_SYSTEM_ID,
     ATHANOR_TYPE_ID,
@@ -462,6 +466,21 @@ class LocationsTestCase(BuildProfitFixtures):
 
         self.assertLess(before, 120)
         self.assertLess(after - before, 40)
+
+    def test_routes_and_the_baseline_are_read_once(self):
+        report_structure(HUOLA_SYSTEM_ID, "Huola", "Yard", SOTIYO_TYPE_ID)
+        module = "industry.helpers.build_profit"
+        with patch(
+            f"{module}.baseline_location", wraps=baseline_location
+        ) as baseline, patch(
+            f"{module}.find_inbound_freight_route",
+            wraps=find_inbound_freight_route,
+        ) as inbound:
+            build_profit(ItemChoice(self.hull.id, 3))
+        self.assertEqual(baseline.call_count, 1)
+        asked = [call.args[0] for call in inbound.call_args_list]
+        self.assertTrue(asked)
+        self.assertEqual(len(asked), len(set(asked)))
 
 
 class ReactionTestCase(BuildProfitFixtures):

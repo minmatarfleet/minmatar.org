@@ -56,6 +56,14 @@ CELERYBEAT_MARKET = [
         },
     ),
     (
+        "[Market] Refresh Market Seeding",
+        {
+            "task": "market.tasks.refresh_market_seeding",
+            "schedule": crontab(minute="*/5"),
+            "options": {"expire_seconds": 4 * 60},
+        },
+    ),
+    (
         "[Market] Fetch Attributed Market Orders",
         {
             "task": "market.tasks.fetch_attributed_market_orders",

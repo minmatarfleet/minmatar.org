@@ -509,18 +509,6 @@ import PageFormButton from '@components/page/PageFormButton.astro'
             grid-template-rows: none;
             grid-template-areas: 'title' 'words' 'side' 'more' 'post';
         }
-
-        // In reach while the FC writes.
-        .aar-editor__post {
-            position: sticky;
-            bottom: 0;
-            z-index: 1;
-            padding-block-start: var(--space-xs);
-            /* Room for the Deployment Update, so the page never shows under the button. */
-            margin-block-end: calc(-1 * var(--bottom-bar-height, 0px));
-            padding-block-end: calc(var(--space-3xs) + var(--bottom-bar-height, 0px));
-            background-color: var(--background);
-        }
     }
 
     @media (max-width: 48rem) {

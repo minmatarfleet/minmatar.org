@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from authentication import AuthBearer
 from app.errors import ErrorResponse
+from app.paging import MAX_OFFSET
 from freight.endpoints.manage.common import can_manage, forbidden
 from freight.endpoints.manage.discount_common import user_names
 from freight.endpoints.manage.settings_common import (
@@ -26,7 +27,7 @@ ROUTE_SPEC = {
 
 class ChangeLogQuery(BaseModel):
     limit: int = Field(default=50, ge=1, le=200)
-    offset: int = Field(default=0, ge=0)
+    offset: int = Field(default=0, ge=0, le=MAX_OFFSET)
     target: Optional[str] = Field(default=None, pattern="^(route|settings)$")
 
 

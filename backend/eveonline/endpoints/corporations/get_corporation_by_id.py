@@ -3,9 +3,10 @@
 from eveuniverse.models import EveFaction
 from ninja import Router
 
+from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.endpoints.corporations.schemas import CorporationResponse
-from eveonline.helpers.characters import user_primary_character
+from eveonline.helpers.characters.identity import primary_characters_for_users
 from eveonline.helpers.corporations.permissions import (
     can_manage_corporation,
     can_view_alt_links,
@@ -26,14 +27,14 @@ router = Router(tags=["Corporations"])
 
 @router.get(
     "corporations/{corporation_id}",
-    response=CorporationResponse,
+    response={200: CorporationResponse, 404: ErrorResponse},
     auth=AuthBearer(),
     summary="Get a corporation by ID",
 )
 def get_corporation_by_id(request, corporation_id: int):
     corporation = load_corporation(corporation_id)
     if corporation is None:
-        corporation = EveCorporation.objects.get(corporation_id=corporation_id)
+        return 404, ErrorResponse(detail="Corporation not found")
     response = {
         "corporation_id": corporation.corporation_id,
         "corporation_name": corporation.name,
@@ -112,7 +113,14 @@ def _roster(user, corporation: EveCorporation) -> list[dict]:
         corporation_id=corporation.corporation_id
     )
     if show_sign_up:
-        characters = characters.select_related("token", "user")
+        characters = characters.select_related("token")
+    mains = (
+        primary_characters_for_users(
+            character.user_id for character in characters if character.token
+        )
+        if show_mains
+        else {}
+    )
     rows = []
     for character in characters:
         payload = {
@@ -127,7 +135,7 @@ def _roster(user, corporation: EveCorporation) -> list[dict]:
         if character.token:
             payload["registered"] = True
         if character.token and show_mains:
-            primary_character = user_primary_character(character.user)
+            primary_character = mains.get(character.user_id)
             if (
                 primary_character
                 and primary_character.character_id != character.character_id

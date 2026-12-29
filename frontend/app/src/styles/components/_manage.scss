@@ -505,7 +505,7 @@ button.manage-who {
 @media (max-width: 48rem) {
     // Auto layout, not fixed: an open row's colspan counts the hidden
     // columns, and fixed layout would give that phantom column a share.
-    // The first column takes what is left and truncates its name.
+    // The first column takes what is left and wraps its name.
     .manage-table {
         min-width: 0;
     }
@@ -513,6 +513,14 @@ button.manage-who {
     .manage-table .manage-row > td:first-child {
         width: 100%;
         max-width: 0;
+    }
+
+    .manage-table .manage-who__name {
+        white-space: normal;
+    }
+
+    .manage-table :is(.manage-who__name, .manage-who__sub) {
+        overflow-wrap: anywhere;
     }
 
     .manage-table .is-wide {

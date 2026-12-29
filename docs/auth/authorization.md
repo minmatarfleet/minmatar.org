@@ -137,7 +137,7 @@ Each feature carries `deny_community_statuses` (default: `["on_leave", "alumni"]
 - alumni are left out of the alliance health roster, so out of every health count and the trial/leave hygiene lists, and out of the corp page's community and fleet facts;
 - only the CEO or a superuser takes someone off alumni (back to active).
 
-**Trial to active** is someone else's call. The corp's CEO, directors and the People team promote trial members from the corp Members tab, but nobody except a superuser promotes their own account, whichever of its characters holds the role (`groups.helpers.is_self_promotion`). The endpoints refuse with 403 and the Members tab hides the button on the viewer's own row.
+**Trial to active** is someone else's call. The corp's CEO, directors and the People team promote trial members from the corp Members tab, but nobody except a superuser promotes their own account, whichever of its characters holds the role (`groups.helpers.is_self_promotion`). The endpoints refuse with 403 and the Members tab hides the button on the viewer's own row. A pilot whose main is in another corporation is that corporation's to promote: the Members tab offers Promote only where the endpoint the button calls allows it (`can_promote` on the row and on the opened pilot).
 
 Tasks, task reminders, ESI-health messages and surveys treat alumni like On Leave (`UserCommunityStatus.AWAY_STATUSES`).
 

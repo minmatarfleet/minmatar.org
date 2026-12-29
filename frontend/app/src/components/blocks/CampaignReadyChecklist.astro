@@ -77,7 +77,7 @@ import CampaignMeter from '@components/blocks/CampaignMeter.astro'
 
     {campaign.status === 'draft' &&
         <div class="[ campaign-ready__publish ]">
-            <Button color="green" hx-post={PUBLISH_URL} hx-swap="none">{t('campaigns.ready.publish')}</Button>
+            <Button variant="primary" size="sm" class="[ page-button ]" hx-post={PUBLISH_URL} hx-swap="none">{t('campaigns.ready.publish')}</Button>
         </div>
     }
 </ComponentBlock>

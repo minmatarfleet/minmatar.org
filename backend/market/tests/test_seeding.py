@@ -18,8 +18,13 @@ from fittings.models import EveDoctrine, EveDoctrineFitting
 from freight.models import EveFreightRoute
 from groups.helpers.feature_access import clear_feature_cache
 from market.helpers.seeding import advice
-from market.helpers.seeding.fits import build_seeding_fits, seeding_fit_detail
+from market.helpers.seeding.fits import (
+    FITS,
+    build_seeding_fits,
+    seeding_fit_detail,
+)
 from market.helpers.seeding.items import (
+    ITEMS,
     build_seeding_items,
     seeding_item_detail,
 )
@@ -32,6 +37,7 @@ from market.models import (
     MarketSeedingOrder,
     SeedingOrderStatus,
 )
+from market.tasks import refresh_market_seeding
 from market.tests.fitting_buy_access import grant_fitting_buy_orders
 from market.tests.test_restock import RestockFixtures
 
@@ -216,6 +222,64 @@ class SeedingItemsTestCase(SeedingFixtures):
             location=self.loc, item=self.gyro, quantity=1000
         )
         self.assertEqual(count(), 1)
+
+    def test_a_refresh_leaves_the_landing_card_nothing_to_build(self):
+        self._sell(self.gyro, *[70] * 12)
+        cache.clear()
+        self.assertEqual(refresh_market_seeding(), 2)
+        builders = ("items.build_seeding_items", "fits.build_seeding_fits")
+        with patch(f"market.helpers.seeding.{builders[0]}") as items:
+            with patch(f"market.helpers.seeding.{builders[1]}") as fits:
+                response = self.client.get("/api/market/restock/count")
+        self.assertEqual(response.json()["items"], 1)
+        items.assert_not_called()
+        fits.assert_not_called()
+
+    def test_a_refresh_shows_new_sales_before_the_cache_runs_out(self):
+        cache.clear()
+        refresh_market_seeding()
+        self._sell(self.gyro, *[70] * 12)
+        refresh_market_seeding()
+        response = self.client.get("/api/market/restock/count")
+        self.assertEqual(response.json()["items"], 1)
+
+    def test_a_list_that_fails_does_not_stop_the_others(self):
+        other = EveLocation.objects.create(
+            location_id=60015176,
+            location_name="Other",
+            short_name="Other",
+            solar_system_id=3,
+            solar_system_name="Other",
+            market_active=True,
+        )
+        cache.clear()
+
+        def build(location):
+            if location == self.loc:
+                raise ValueError("no prices")
+            return {"items": []}
+
+        with patch(
+            "market.helpers.seeding.refresh.build_seeding_items",
+            side_effect=build,
+        ), self.assertLogs("market.helpers.seeding.refresh", "ERROR"):
+            self.assertEqual(refresh_market_seeding(), 3)
+        self.assertIsNone(ITEMS.get(location_id=self.loc.location_id))
+        self.assertIsNotNone(FITS.get(location_id=self.loc.location_id))
+        self.assertIsNotNone(ITEMS.get(location_id=other.location_id))
+
+    def test_the_sales_are_read_once(self):
+        with CaptureQueriesContext(connection) as queries:
+            build_seeding_items(self.loc)
+        table = EveMarketInferredSale._meta.db_table
+        reads = [q for q in queries if f'FROM "{table}"' in q["sql"]]
+        self.assertEqual(len(reads), 1)
+
+    def test_only_the_last_30_days_count_for_the_month(self):
+        self._sell(self.gyro, 0, 0, 0, 0, 0, 0, 8)
+        row = self._items()["Gyrostabilizer II"]
+        self.assertEqual((row["sold_30d"], row["isk_30d"]), (0, 0))
+        self.assertEqual(row["weeks"][6], 8)
 
     def test_not_on_the_list(self):
         cases = {

@@ -69,6 +69,44 @@ RIG_RULES = (
         "engineering",
         ("Capital ships",),
     ),
+    # A sized ship rig covers one hull class; only the XL one, which names
+    # no size, covers every ship.
+    RigRule(
+        "Basic Small Ship Manufacturing",
+        "subcap",
+        "engineering",
+        ("Basic small ships",),
+    ),
+    RigRule(
+        "Basic Medium Ship Manufacturing",
+        "subcap",
+        "engineering",
+        ("Basic medium ships",),
+    ),
+    RigRule(
+        "Basic Large Ship Manufacturing",
+        "subcap",
+        "engineering",
+        ("Basic large ships",),
+    ),
+    RigRule(
+        "Advanced Small Ship Manufacturing",
+        "subcap",
+        "engineering",
+        ("Advanced small ships",),
+    ),
+    RigRule(
+        "Advanced Medium Ship Manufacturing",
+        "subcap",
+        "engineering",
+        ("Advanced medium ships",),
+    ),
+    RigRule(
+        "Advanced Large Ship Manufacturing",
+        "subcap",
+        "engineering",
+        ("Advanced large ships",),
+    ),
     RigRule("Ship Manufacturing", "subcap", "engineering", ("Ships",)),
     RigRule("Equipment Manufacturing", "modules", "engineering", ("Modules",)),
     RigRule(

@@ -34,6 +34,7 @@ vi.mock('@helpers/api.minmatar.org/exits', async (original) => ({
     get_application_history: async () => null,
 }))
 
+import { clear_gates_cache } from '@helpers/gates'
 import Page from '@/pages/alliance/corporations/application/[corporation_id]/[application_id].astro'
 import Partial from '@/pages/partials/corporation_application_component.astro'
 
@@ -56,7 +57,11 @@ const APPLICATION = {
 
 const api_error = (status: number) => new Error(`HTTP error! Status — ${status}`, { cause: status })
 
+let led_corporations: { corporation_id: number; name: string }[] = []
+
 beforeEach(() => {
+    led_corporations = []
+    clear_gates_cache()
     get_application_by_id.mockReset()
     get_corporation_by_id.mockReset()
     get_esi_corporation.mockReset()
@@ -68,7 +73,7 @@ beforeEach(() => {
         const path = new URL(String(input).replace(/^"?DUMMY-VALUE"?/, 'http://api')).pathname
         const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
         if (path === '/api/users/me/gates')
-            return json({ features: [], legacy: { permissions: [] }, gate_source: 'legacy', led_corporations: [] })
+            return json({ features: [], legacy: { permissions: [] }, gate_source: 'legacy', led_corporations })
         return json({}, 404)
     }))
 })
@@ -96,8 +101,16 @@ test('a reviewer the API admits sees the application without the staff gate', as
     expect(response.status).toBe(200)
     expect(html).toContain('Rat Applicant')
     expect(html).toContain('Rattini Tribe')
-    // The all-corps queue stays staff only, so its button is hidden.
+    // A recruiter without the staff permission can't open the list, so its link is hidden.
     expect(html).not.toContain('href="/alliance/corporations/applications/"')
+})
+
+test('a leader gets the link back to the list of applications', async () => {
+    led_corporations = [{ corporation_id: 98000001, name: 'Rattini Tribe' }]
+    get_application_by_id.mockResolvedValue(APPLICATION)
+    get_corporation_by_id.mockResolvedValue({ corporation_id: 98000001, corporation_name: 'Rattini Tribe' })
+
+    expect(await (await render_page()).text()).toContain('href="/alliance/corporations/applications/"')
 })
 
 test("the API's 403 is the page's 403", async () => {

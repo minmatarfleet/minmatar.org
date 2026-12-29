@@ -18,6 +18,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import RowList from '@components/blocks/RowList.astro'
 ---
 
@@ -35,7 +36,9 @@ import RowList from '@components/blocks/RowList.astro'
         </div>
 
         {stats.length === 0 ?
-            <EmptyState title={t('no_referrals')} />
+            <EmptyState title={t('no_referrals')}>
+                <img slot="picture" {...sneak_picture('flag')} />
+            </EmptyState>
             :
             <RowList responsive={false} width="100%" gap="0">
                 {/* Each row reads on its own: page, type, views. */}

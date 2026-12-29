@@ -31,7 +31,9 @@ from market.helpers.seeding import advice
 from market.models import EveMarketContract, EveMarketContractExpectation
 
 SALES_WINDOW_DAYS = 365
-CACHE_SECONDS = 5 * 60
+# refresh_market_seeding replaces it every 5 minutes. An hour outlasts the half
+# hour each day that the item history holds up the market queue.
+CACHE_SECONDS = 60 * 60
 COMPUTE_LOCK_SECONDS = 60
 
 FITS = CachedRollup(

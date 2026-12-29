@@ -17,6 +17,7 @@ from audit.models import AuditEntry
 from discord.models import DiscordUser
 from eveonline.models import (
     EveAlliance,
+    EveCorporation,
     EveCharacter,
     EveCharacterLog,
     EveCharacterSkill,
@@ -948,6 +949,25 @@ class CharacterRouterTestCase(TestCase):
             self.assertEqual(response.status_code, 200)
         self.assertFalse(EveCharacterTag.objects.exists())
 
+    def test_tags_of_an_unknown_character_or_tag_are_not_found(self):
+        ghost = EveCharacter(character_id=404404)
+        for method, path, data in (
+            ("post", "", [1]),
+            ("put", "", [1]),
+            ("delete", "/1", None),
+        ):
+            response = self.tag_request(method, ghost, path, data)
+            self.assertEqual(response.status_code, 404, method)
+
+        char = self.make_character(self.user, 123456, "Test Char")
+        tag = EveTag.objects.create(title="FAX", description="fax")
+        for method in ("post", "put"):
+            response = self.tag_request(
+                method, char, data=[tag.id, tag.id + 1000]
+            )
+            self.assertEqual(response.status_code, 404, method)
+        self.assertFalse(EveCharacterTag.objects.exists())
+
     def test_roles_lists_own_characters_main_first(self):
         alt = self.make_character(self.user, 1001, "Alt")
         main = self.make_character(self.user, 1002, "Main")
@@ -1155,6 +1175,81 @@ class CharacterRouterTestCase(TestCase):
         )
 
     @factory.django.mute_signals(signals.pre_save, signals.post_save)
+    def _queries_for(self, path):
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(
+                f"{BASE_URL}{path}",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+        self.assertEqual(response.status_code, 200)
+        return response.json(), len(queries)
+
+    def test_summary_queries_do_not_grow_with_characters(self):
+        DiscordUser.objects.create(user=self.user, id=1234, discord_tag="tag")
+        corporation = EveCorporation.objects.create(
+            corporation_id=98000001, name="Test Corporation"
+        )
+        alliance = EveAlliance.objects.create(
+            alliance_id=99000001, name="Test Alliance"
+        )
+
+        def add(character_id):
+            char = self.make_character(
+                self.user, character_id, f"Pilot {character_id}", False
+            )
+            char.corporation_id = corporation.corporation_id
+            char.alliance_id = alliance.alliance_id
+            char.esi_token_level = "Basic"
+            char.save()
+
+        add(20001)
+        _, one = self._queries_for("summary")
+        # In a corporation and an alliance the site doesn't know.
+        add(20002)
+        EveCharacter.objects.filter(character_id=20002).update(
+            corporation_id=98000002, alliance_id=99000002
+        )
+        add(20003)
+        data, three = self._queries_for("summary")
+
+        self.assertEqual(one, three)
+        self.assertEqual(
+            {
+                c["character_id"]: (
+                    c["corp_name"],
+                    c["alliance_name"],
+                    c["token_status"],
+                )
+                for c in data["characters"]
+            },
+            {
+                20001: ("Test Corporation", "Test Alliance", "ACTIVE"),
+                20002: ("", "", "ACTIVE"),
+                20003: ("Test Corporation", "Test Alliance", "ACTIVE"),
+            },
+        )
+
+    def test_token_queries_do_not_grow_with_tokens(self):
+        char = self.make_character(self.user, 10002, "Test Pilot", False)
+        path = f"{char.character_id}/tokens"
+        first, one = self._queries_for(path)
+        extra = Token.objects.create(
+            character_id=char.character_id, user=self.user
+        )
+        extra.scopes.add(Scope.objects.create(name="esi-test.scope.v1"))
+        # Someone else's token for the character is never listed.
+        Token.objects.create(
+            character_id=char.character_id,
+            user=User.objects.create(username="previous owner"),
+        )
+        tokens, three = self._queries_for(path)
+
+        self.assertEqual(one, three)
+        self.assertEqual(
+            [t["id"] for t in tokens], [first[0]["id"], str(extra.pk)]
+        )
+        self.assertEqual(tokens[1]["scopes"], ["esi-test.scope.v1"])
+
     def test_get_character_tokens(self):
         self.make_superuser()
 

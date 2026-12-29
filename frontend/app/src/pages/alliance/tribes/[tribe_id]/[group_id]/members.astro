@@ -28,7 +28,6 @@ import { get_characters_summary_sorted } from '@helpers/fetching/characters'
 import { load_membership_workspace, type MembershipWorkspaceData } from '@helpers/fetching/membership_workspace'
 import { MEMBERSHIP_TABS, read_membership_state } from '@helpers/membership_page'
 import { tribe_group_can_manage, tribe_group_is_leader } from '@helpers/tribe_group_viewer'
-import { seated_chiefs } from '@helpers/tribe_chiefs'
 
 let tribe_group: TribeGroup | null = null
 let workspace: MembershipWorkspaceData | null = null
@@ -51,12 +50,6 @@ try {
 const SETTINGS_URL = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/#chiefs`)
 
 const page_title = t('tribes.groups.membership.page_title').replace('{group}', tribe_group?.name ?? '')
-const chiefs = seated_chiefs(tribe_group).map((seat) => seat.chief.character_name)
-const chief_names = chiefs.length > 0 ? chiefs.join(', ') : tribe_group?.acting_chief?.character_name ?? ''
-const subtitle = !tribe_group ? '' : chief_names
-    ? t('tribes.membership.subtitle').replace('{tribe}', tribe_group.tribe_name).replace('{chief}', chief_names)
-    : tribe_group.tribe_name
-
 const breadcrumbs = [
     { page_title: t('alliance.page_title'), accumulated_path: translatePath('/alliance/') },
     { page_title: t('tribes.page_title'), accumulated_path: translatePath('/alliance/tribes/') },
@@ -98,9 +91,8 @@ import MembershipWorkspace from '@components/blocks/MembershipWorkspace.astro'
         wide={true}
         breadcrumbs={breadcrumbs}
     >
-        {subtitle && <span slot="count">{subtitle}</span>}
         {tribe_group &&
-            <Button slot="primary" variant="tertiary" href={SETTINGS_URL}>{t('tribes.membership.group_settings')}</Button>
+            <Button slot="primary" size="sm" variant="tertiary" href={SETTINGS_URL}>{t('tribes.membership.group_settings')}</Button>
         }
 
         {fetch_error ?

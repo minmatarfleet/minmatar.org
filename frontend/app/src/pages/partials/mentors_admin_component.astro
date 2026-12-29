@@ -81,7 +81,7 @@ import SettingsGroup from '@components/blocks/SettingsGroup.astro'
                                         <Button
                                             type="button"
                                             size="sm"
-                                            outline={true}
+                                            variant="tertiary"
                                             hx-post={post_url('mentor_status', { mentor_id: row.mentor_id })}
                                             hx-vals='{"status": "declined"}'
                                             hx-target="#mentors-admin"
@@ -92,7 +92,6 @@ import SettingsGroup from '@components/blocks/SettingsGroup.astro'
                                         <Button
                                             type="button"
                                             size="sm"
-                                            color="green"
                                             hx-post={post_url('mentor_status', { mentor_id: row.mentor_id })}
                                             hx-vals='{"status": "approved"}'
                                             hx-target="#mentors-admin"

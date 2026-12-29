@@ -4,6 +4,7 @@ from groups.helpers.feature_access import require_feature
 from ninja import Query
 
 from app.errors import ErrorResponse
+from app.paging import MAX_OFFSET
 from authentication import AuthBearer
 from onboarding.srp_gate import require_current_srp_onboarding
 from srp.endpoints.requests.helpers import (
@@ -35,7 +36,7 @@ def list_srp_requests(
     status: str | None = None,
     user_id: int | None = None,
     limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
 ):
     denied = require_feature(request.user, "srp.view")
     if denied:

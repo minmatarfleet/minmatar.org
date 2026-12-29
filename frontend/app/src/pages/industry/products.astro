@@ -31,6 +31,10 @@ import ProductsTab from '@components/blocks/industry/ProductsTab.astro'
         tabs={products_tabs(t, translatePath)}
         tabs_label={t('page_tabs.products_label')}
         active_tab={tab}
+        breadcrumbs={[
+            { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
+            { page_title: page_title, accumulated_path: '/industry/products/' },
+        ]}
         cover={{
             image: "/images/blueprint-cover.jpg",
             image_990: "/images/blueprint-cover.jpg",

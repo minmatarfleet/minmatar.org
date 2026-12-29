@@ -467,6 +467,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/applications/recruits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the pilots accepted in the last 6 months are getting on
+         * @description A CEO or director gets everyone accepted into one corporation they lead: corporation_id, or their main's. Anyone else who manages applications gets the pilots they accepted.
+         */
+        get: operations["applications_endpoints_get_recruits_get_recruits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assistants": {
         parameters: {
             query?: never;
@@ -5241,7 +5261,7 @@ export interface paths {
         };
         /**
          * Get fleet metrics
-         * @description Alliance fleets of the last year, or just fleet_id. characters counts the distinct characters tracked in the fleet across every instance; members counts member rows, so a character tracked in two instances counts twice there.
+         * @description Alliance fleets of the last year, or just fleet_id, or just the fleet_ids of them. characters counts the distinct characters tracked in the fleet across every instance; members counts member rows, so a character tracked in two instances counts twice there.
          */
         get: operations["fleets_endpoints_metrics_get_fleet_metrics_get_fleet_metrics"];
         put?: never;
@@ -25174,6 +25194,11 @@ export interface components {
             buyback_isk_90d?: number | null;
             /** Buyback M3 90D */
             buyback_m3_90d?: number | null;
+            /**
+             * Can Promote
+             * @default false
+             */
+            can_promote?: boolean;
             /** Character Id */
             character_id: number;
             /** Character Name */
@@ -36643,6 +36668,11 @@ export interface components {
              * @default false
              */
             clear_reinforce_hour?: boolean;
+            /**
+             * Clear Type Id
+             * @default false
+             */
+            clear_type_id?: boolean;
             /** Deployment Active */
             deployment_active?: boolean | null;
             /** Deployment Campaign Id */
@@ -36669,6 +36699,8 @@ export interface components {
             reinforce_hour?: number | null;
             /** Short Name */
             short_name?: string | null;
+            /** Type Id */
+            type_id?: number | null;
         };
         /** LocationResponse */
         LocationResponse: {
@@ -44648,6 +44680,42 @@ export interface components {
             type_id?: number | null;
             /** Until */
             until?: string | null;
+        };
+        /** RecruitResponse */
+        RecruitResponse: {
+            /** Application Id */
+            application_id: number;
+            /** Character Id */
+            character_id?: number | null;
+            /** Character Name */
+            character_name?: string | null;
+            /** Discord Id */
+            discord_id?: string | null;
+            /** Member Since */
+            member_since?: string | null;
+            /** Moved To */
+            moved_to?: string | null;
+            /** Recruited By */
+            recruited_by?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_in_game" | "trial" | "on_leave" | "member" | "moved" | "left";
+            /** Trial Day */
+            trial_day?: number | null;
+        };
+        /** RecruitsResponse */
+        RecruitsResponse: {
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /** Recruits */
+            recruits: components["schemas"]["RecruitResponse"][];
+            /**
+             * View
+             * @enum {string}
+             */
+            view: "corporation" | "recruiter";
         };
         /** RedditActionResult */
         RedditActionResult: {
@@ -53991,6 +54059,37 @@ export interface operations {
             };
         };
     };
+    applications_endpoints_get_recruits_get_recruits: {
+        parameters: {
+            query?: {
+                corporation_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecruitsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     agent_access_endpoints_get_assistants_get_assistants: {
         parameters: {
             query?: never;
@@ -61779,6 +61878,15 @@ export interface operations {
                     "application/json": components["schemas"]["CorporationResponse"];
                 };
             };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     eveonline_endpoints_corporations_put_corporation_activity_focus_put_corporation_activity_focus: {
@@ -66077,6 +66185,7 @@ export interface operations {
         parameters: {
             query?: {
                 fleet_id?: number | null;
+                fleet_ids?: number[] | null;
             };
             header?: never;
             path?: never;

@@ -54,7 +54,7 @@ export const Form = {
 export const SignedOut = {
     args: { page: { ...page, signed_in: false, characters: [], sales: [] } },
     play: async ({ canvasElement }: Ctx) => {
-        await expect(within(canvasElement).getByRole('link', { name: 'Sign in with your main character' })).toBeVisible()
+        await expect(within(canvasElement).getByRole('link', { name: 'Sign in to sell' })).toBeVisible()
     },
 }
 

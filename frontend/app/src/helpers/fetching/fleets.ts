@@ -32,6 +32,8 @@ import { host_group_ref } from '@helpers/fleet_hosts'
 
 const SOSALA_SYSTEM_ID = 30003070
 const DEFAULT_STAGGERING_SYSTEM = SOSALA_SYSTEM_ID
+// A long campaign's history can hold more ids than fit in a request line (4,094 bytes); it asks for the year.
+const METRICS_BY_ID_LIMIT = 100
 
 export async function fetch_fleets_auth(
     access_token:string,
@@ -43,12 +45,11 @@ export async function fetch_fleets_auth(
 ) {
     let api_fleets:Fleet[]
 
-    // The fleets, their metrics and the FC metrics don't depend on each
-    // other, so they are requested together. A fleets failure is still the
-    // error thrown, as when the metrics were only asked for afterwards.
-    const fleets_metrics_promise = simplified ? null : get_fleets_metrics(access_token)
+    // The FC metrics don't depend on the fleets, so they are requested
+    // together. The fleet metrics wait for the ids: counting every fleet of
+    // the year took longer than the two requests. A fleets failure is still
+    // the error thrown.
     const fc_metrics_promise = simplified ? null : Promise.resolve(fc_metrics ?? get_fleet_commander_metrics(access_token))
-    fleets_metrics_promise?.catch(() => null)
     fc_metrics_promise?.catch(() => null)
 
     api_fleets = await get_fleets_v3(access_token, upcoming ? 'active' : 'recent', host_group_id, campaign_id)
@@ -59,13 +60,13 @@ export async function fetch_fleets_auth(
     const fleet_ids = api_fleets.map(api_fleet =>  api_fleet.id)
 
     if (!simplified) {
-        const fleets_metrics = await (fleets_metrics_promise as Promise<FleetMetrics[]>)
-        const fleets_metrics_filtered = fleets_metrics.filter(metric => fleet_ids.includes(metric.fleet_id))
+        const asked_ids = fleet_ids.length <= METRICS_BY_ID_LIMIT ? fleet_ids : undefined
+        const fleets_metrics = fleet_ids.length > 0 ? await get_fleets_metrics(access_token, asked_ids) : []
         const fleet_commander_metrics = await (fc_metrics_promise as Promise<FleetCommanderMetrics[]>)
 
         return api_fleets.map( fleet => add_fleet_info(
             fleet,
-            fleets_metrics_filtered,
+            fleets_metrics,
             fleet_commander_metrics,
         ))
     }

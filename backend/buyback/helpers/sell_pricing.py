@@ -13,9 +13,9 @@ from market.helpers.pricing import (
 from buyback.models import EveBuybackSettings, SellPriceBasis
 
 TWOPLACES = Decimal("0.01")
-# A Jita price above this many times the guide price comes from a stray sell
-# order on a thin book (one overpriced listing left), not from the market.
-STRAY_PRICE_MULTIPLE = Decimal("3")
+# A lowest Jita sell above this many times the guide price is taken for a stray
+# order on a thin book, not the market. The same 20% as price_jumps.
+STRAY_PRICE_MULTIPLE = Decimal("1.2")
 
 
 def _as_decimal(value) -> Decimal | None:

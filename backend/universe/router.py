@@ -29,6 +29,7 @@ from django.utils import timezone
 from ninja import Router, Schema
 
 from app.errors import ErrorResponse
+from app.paging import clamp_offset
 from authentication import AuthBearer
 from campaigns.services import disclosure
 from campaigns.services.timers import TYPE_NAMES, timer_stage
@@ -768,12 +769,14 @@ def list_moons(
         return 403, ErrorResponse(detail="You cannot view moons")
     contents = can_see_moon_contents(request.user)
     page_size = max(1, min(page_size, MOONS_MAX_PAGE_SIZE))
-    page = max(1, page)
+    offset = clamp_offset((page - 1) * page_size)
+    page = offset // page_size + 1
 
     moons = EveMoon.objects.all()
     for token in q.split():
         match = Q(system__icontains=token) | Q(planet__iexact=token)
-        if token.isdigit():
+        # A moon number; isdigit() also accepts "²", which int() refuses.
+        if token.isdecimal() and len(token) < 10:
             match |= Q(moon=int(token))
         if contents:
             match |= Exists(
@@ -819,7 +822,6 @@ def list_moons(
         )
 
     total = moons.count()
-    offset = (page - 1) * page_size
     moons = list(
         moons[offset : offset + page_size].prefetch_related(
             *_moon_prefetches()

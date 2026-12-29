@@ -113,7 +113,7 @@ import MentorModalStyles from '@components/blocks/mentors/MentorModalStyles.astr
 
         <div class="[ mentor-modal__actions ]">
             <Button type="button" size="sm" color="transparent" modal-action="cancel">{t('cancel')}</Button>
-            <Button type="submit" size="sm" color="green" modal-action="accept">{reschedule ? t('mentors.reschedule.save') : t('mentors.accept.book')}</Button>
+            <Button type="submit" size="sm" variant="primary" modal-action="accept">{reschedule ? t('mentors.reschedule.save') : t('mentors.accept.book')}</Button>
         </div>
     </form>
 }

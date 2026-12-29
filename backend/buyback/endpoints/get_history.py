@@ -4,6 +4,7 @@ from typing import Literal, Optional
 
 from ninja import Query, Router
 
+from app.paging import MAX_OFFSET
 from authentication import AuthLenient
 from buyback.endpoints.purchase.serialization import order_response
 from buyback.endpoints.schemas import (
@@ -54,7 +55,7 @@ def get_history(
     request,
     kind: Literal["", "sell", "buy"] = Query(""),
     limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
     order: Optional[int] = Query(None),
 ):
     history = buyback_history(

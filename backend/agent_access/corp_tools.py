@@ -18,12 +18,16 @@ from __future__ import annotations
 
 from django.utils import timezone
 
+from agent_access import site_calls
 from alliance.helpers.hygiene import current_trial_rows
 from alliance.helpers.trial_report import latest_payload
 from eveonline.endpoints.corporations.get_corp_member_details import (
     member_rows,
 )
-from eveonline.helpers.alliances import member_corporations
+from eveonline.helpers.alliances import (
+    alliance_corporations,
+    member_corporations,
+)
 from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
 )
@@ -38,6 +42,29 @@ from eveonline.models import EveCharacter, EveCorporation
 from groups.models import UserCommunityStatus
 
 NOT_YOURS = "Not a corporation you can see"
+
+# Under the read tools' cap: some assistant clients set aside an answer of
+# about 50,000 characters unread.
+MEMBER_ANSWER_CHARS = 40_000
+# A member's row unless the full one is asked for.
+SHORT_MEMBER_FIELDS = (
+    "character_id",
+    "character_name",
+    "primary_character_name",
+    "community_status",
+    "corp_joined_at",
+    "last_active_at",
+    "fleets_90d",
+    "kills_90d",
+    "voice_hours_90d",
+    "timezone",
+    "registered",
+    "needs_readd",
+    "esi_suspended",
+    "trial_ready",
+    "characters_hidden",
+    "hidden_character_count",
+)
 
 TRIAL_TASKS = {
     "approve": "Ready to promote to active (Members tab, Promote)",
@@ -127,14 +154,44 @@ def list_corporations(user) -> dict:
     }
 
 
-def list_members(user, corporation: EveCorporation) -> dict:
-    rows = member_rows(user, corporation)
-    return {
+def _says(value, needle: str) -> bool:
+    """Whether the text is in something the row says. Field names don't
+    count: every row has `trial_ready`, so "trial" would match them all."""
+    if isinstance(value, dict):
+        return any(_says(item, needle) for item in value.values())
+    if isinstance(value, list):
+        return any(_says(item, needle) for item in value)
+    return needle in str(value).lower()
+
+
+def list_members(user, corporation: EveCorporation, args: dict) -> dict:
+    rows = sorted(
+        member_rows(user, corporation),
+        key=lambda r: (r.character_name.lower(), r.character_id),
+    )
+    # can_promote is the Members tab's bulk button; promote_trial_member
+    # follows the single endpoint, which differs in edge cases.
+    members = [
+        row.model_dump(mode="json", exclude_none=True, exclude={"can_promote"})
+        for row in rows
+    ]
+    needle = args.get("contains", "").strip().lower()
+    if needle:
+        members = [row for row in members if _says(row, needle)]
+    # Trimmed after the search: contains reads the whole row.
+    if not args.get("full"):
+        members = [
+            {k: v for k, v in row.items() if k in SHORT_MEMBER_FIELDS}
+            for row in members
+        ]
+    data = {
         "corporation": _corporation_ref(corporation),
-        "members": [
-            row.model_dump(mode="json", exclude_none=True) for row in rows
-        ],
+        "members": members[args.get("skip", 0) :],
     }
+    data, cut = site_calls.cut_to_fit(data, MEMBER_ANSWER_CHARS)
+    if cut:
+        data["cut"] = [*cut, "Use contains to narrow it, or skip to read on."]
+    return data
 
 
 def _corporation_user_ids(corporation: EveCorporation) -> set[int]:
@@ -168,6 +225,22 @@ def _snapshot() -> dict:
     return latest_payload() or {}
 
 
+def _review_scope(corporation: EveCorporation, note: str) -> dict:
+    """What the health review says about its own reach: it only reads some
+    corporations, and an empty answer for another isn't "nothing to do"."""
+    covered = (
+        alliance_corporations(include_holding_corporation=False)
+        .filter(pk=corporation.pk)
+        .exists()
+    )
+    if not covered:
+        note = (
+            "The alliance health review doesn't include this corporation, "
+            "so no tasks here doesn't mean there is nothing to do."
+        )
+    return {"covered": covered, "note": note}
+
+
 def trial_tasks(user, corporation: EveCorporation) -> dict:
     cid = corporation.corporation_id
     rows = [
@@ -193,7 +266,10 @@ def trial_tasks(user, corporation: EveCorporation) -> dict:
     return {
         "corporation": _corporation_ref(corporation),
         "tasks": tasks,
-        "note": "From the hourly alliance health review. Promote on the site.",
+        **_review_scope(
+            corporation,
+            "From the hourly alliance health review. Promote on the site.",
+        ),
     }
 
 
@@ -239,7 +315,10 @@ def leave_tasks(user, corporation: EveCorporation) -> dict:
         "corporation": _corporation_ref(corporation),
         "tasks": tasks,
         "on_leave_now": len(_still_in(corporation, on_leave)),
-        "note": "From the hourly alliance health review. Change status on the site.",
+        **_review_scope(
+            corporation,
+            "From the hourly alliance health review. Change status on the site.",
+        ),
     }
 
 

@@ -1,11 +1,19 @@
+import json
+
+from django.db import connection
 from django.db.models import signals
+from django.test.utils import CaptureQueriesContext
 from app.test import TestCase
 from eveonline.models import (
     EveCharacter,
     EveCharacterSkill,
+    EveCharacterSkillset,
     EveSkillset,
 )
-from eveonline.helpers.characters import compare_skills_to_skillset
+from eveonline.helpers.characters import (
+    compare_skills_to_skillset,
+    rebuild_character_skillsets,
+)
 
 
 class EveSkillsHelperTestCase(TestCase):
@@ -59,3 +67,70 @@ class EveSkillsHelperTestCase(TestCase):
             skillset2,
         )
         self.assertEqual(1, len(missing))
+
+    def test_rebuild_reads_and_writes_all_skillsets_together(self):
+        char = EveCharacter.objects.create(
+            character_id=1235, character_name="Test Char"
+        )
+        other = EveCharacter.objects.create(
+            character_id=1236, character_name="Other Char"
+        )
+        for name, level in (("First", 3), ("Second", 1)):
+            EveCharacterSkill.objects.create(
+                character=char,
+                skill_id=level,
+                skill_name=name,
+                skill_level=level,
+                skill_points=0,
+            )
+        texts = ("First III", "First II\nSecond V", "Third I", "Second I")
+        skillsets = [
+            EveSkillset.objects.create(
+                name=text,
+                total_skill_points=1,
+                # Stored with digits, one skill a line.
+                skills=text.replace("III", "3")
+                .replace("II", "2")
+                .replace("V", "5")
+                .replace("I", "1"),
+            )
+            for text in texts
+        ]
+        kept = EveCharacterSkillset.objects.create(
+            character=other,
+            eve_skillset=skillsets[0],
+            progress=1,
+            missing_skills="[]",
+        )
+        skills = list(EveCharacterSkill.objects.filter(character=char))
+
+        def rebuild(count):
+            with CaptureQueriesContext(connection) as queries:
+                rebuild_character_skillsets(char, skillsets[:count], skills)
+            return len(queries)
+
+        self.assertEqual(rebuild(1), rebuild(4))
+
+        rows = EveCharacterSkillset.objects.filter(character=char)
+        self.assertEqual(
+            {
+                row.eve_skillset_id: (
+                    json.loads(row.missing_skills),
+                    row.progress,
+                )
+                for row in rows
+            },
+            {
+                s.pk: compare_skills_to_skillset(char.character_id, s)
+                for s in skillsets
+            },
+        )
+        # Rebuilt, not added to; another pilot's rows are left alone.
+        self.assertEqual(rows.count(), 4)
+        kept.refresh_from_db()
+
+    def test_rebuild_with_no_skillsets(self):
+        char = EveCharacter.objects.create(
+            character_id=1237, character_name="Test Char"
+        )
+        self.assertEqual(rebuild_character_skillsets(char, [], []), 0)

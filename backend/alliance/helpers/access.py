@@ -58,6 +58,16 @@ def can_mutate_status(actor: User, target: User) -> bool:
     return primary.corporation_id in officer_corp_ids(actor)
 
 
+def is_another_corporations(actor, corporation_id: int, member) -> bool:
+    """Whether this viewer must leave the pilot to their main's corporation."""
+    primary = user_primary_character(member)
+    return (
+        primary is not None
+        and primary.corporation_id != corporation_id
+        and not is_alliance_executor(actor)
+    )
+
+
 def can_put_on_leave(actor: User, target: User) -> bool:
     """Put on leave: superuser, or CEO of the target's primary corp."""
     if not actor or not actor.is_authenticated:

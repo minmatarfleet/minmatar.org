@@ -178,6 +178,9 @@ class LocationPatch(Schema):
     clear_deployment_campaign: bool = False
     freight_route_active: Optional[bool] = None
     industry_delivery: Optional[bool] = None
+    # Corrects the EVE structure type. Set clear_type_id to remove it.
+    type_id: Optional[int] = None
+    clear_type_id: bool = False
     # Corporation or alliance names or tickers that may dock. None leaves
     # it alone; an empty list means anyone in the alliance.
     dock_access_names: Optional[List[str]] = None
@@ -936,6 +939,11 @@ def _patch_error(location, sent: dict) -> Optional[str]:
         v not in svc.GOOD_FOR_CHOICES for v in sent["good_for"]
     ):
         return "Unknown Good for tag."
+    type_id = sent.get("type_id")
+    if type_id is not None and not (
+        location.is_structure and type_id in svc.STRUCTURE_TYPE_NAMES
+    ):
+        return "Unknown structure type."
     hour = sent.get("reinforce_hour")
     if hour is not None and not 0 <= hour <= 23:
         return "Reinforce hour is 0 to 23."
@@ -1022,6 +1030,30 @@ def _patch_details(location, user, sent: dict):
             "changed Good for",
             {"good_for": good_for},
         )
+
+
+def _patch_type(location, user, sent: dict):
+    if sent.get("clear_type_id"):
+        type_id = None
+    elif sent.get("type_id") is not None:
+        type_id = sent["type_id"]
+    else:
+        return
+    if location.type_id == type_id:
+        return
+    before = location.type_id
+    location.type_id = type_id
+    svc.record_change(
+        location,
+        user,
+        "details",
+        (
+            f"set the type to {svc.STRUCTURE_TYPE_NAMES[type_id]}"
+            if type_id
+            else "cleared the structure type"
+        ),
+        {"from": before, "to": type_id},
+    )
 
 
 def _patch_audience(location, user, sent: dict):
@@ -1154,6 +1186,7 @@ def patch_location(request, location_id: int, payload: LocationPatch):
         _patch_audience(location, request.user, sent)
         _patch_dock_access(location, request.user, sent)
         _patch_campaign(location, request.user, sent)
+        _patch_type(location, request.user, sent)
         location.save()
     return get_location(request, location_id)
 
@@ -1256,12 +1289,30 @@ def post_fitting(request, location_id: int, payload: LocationFittingPaste):
     parsed = svc.parse_paste(payload.text)
     if not parsed.modules:
         return 400, {"detail": "No Standup modules found in the paste."}
+    # A d-scan line in the paste fills a missing structure type; a known one
+    # is never changed from here.
+    new_type = None
+    lines = svc.dscan_structures(payload.text) if not location.type_id else []
+    if lines:
+        own = location.location_name.casefold()
+        new_type = next(
+            (kind for name, kind in lines if name.casefold() == own), None
+        )
+        if new_type is None:
+            return 400, {
+                "detail": f"That d-scan line is for {lines[0][0]}, not "
+                f"{location.location_name}."
+            }
     new = svc.modules_as_json(parsed.modules)
     diff = svc.fitting_diff(location.fitting or [], new)
     location.fitting = new
     location.fitting_text = payload.text
 
     location.fitting_scanned_at = timezone.now()
+    summary = "pasted a new ship scan"
+    if new_type:
+        location.type_id = new_type
+        summary += f" and set the type to {svc.STRUCTURE_TYPE_NAMES[new_type]}"
     # Only the scan: a full save would put back a tax approved meanwhile.
     location.save(
         update_fields=[
@@ -1269,9 +1320,8 @@ def post_fitting(request, location_id: int, payload: LocationFittingPaste):
             "fitting_text",
             "fitting_scanned_at",
             "updated_at",
+            *(["type_id"] if new_type else []),
         ]
     )
-    svc.record_change(
-        location, request.user, "fitting", "pasted a new ship scan", diff
-    )
+    svc.record_change(location, request.user, "fitting", summary, diff)
     return get_location(request, location_id)

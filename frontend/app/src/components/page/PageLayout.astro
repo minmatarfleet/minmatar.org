@@ -58,12 +58,16 @@ const {
 delete attributes.class
 
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, lang } = i18n(Astro.url)
+
+import { page_path } from '@helpers/page_path'
 
 import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
 import PageCover from '@components/page/partials/PageCover.astro'
 import PageFoot from '@components/page/PageFoot.astro'
 import PageHeading from '@components/page/PageHeading.astro'
+
+const path = page_path({ t, lang, pathname: Astro.url.pathname, title, tabs, active_tab, breadcrumbs, breadcrumb_page_title })
 
 const aside = Astro.slots.has('aside') ? (await Astro.slots.render('aside')).trim() : ''
 ---
@@ -72,7 +76,7 @@ const aside = Astro.slots.has('aside') ? (await Astro.slots.render('aside')).tri
 
     {cover && <PageCover {...cover} />}
 
-    <PageBreadcrumbs breadcrumbs={breadcrumbs} breadcrumb_page_title={breadcrumb_page_title} />
+    <PageBreadcrumbs {...path} />
 
     <div class="[ page-layout__column ]">
         <PageHeading

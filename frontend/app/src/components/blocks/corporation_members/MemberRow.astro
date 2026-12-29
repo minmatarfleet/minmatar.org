@@ -84,7 +84,7 @@ const detail_url = translatePath(`/partials/corporation_member_insights_componen
             <>
                 <td class="member__problem">{labels.problem(row, group)}</td>
                 <td class="member__action">
-                    {group === 'ready' && can_promote &&
+                    {group === 'ready' && can_promote && row.can_promote &&
                         <Button type="button" size="sm" variant="secondary" narrow={true} data-row-action x-show="picked.length === 0" x-on:click={`ask('promote', [${row.character_id}])`}>
                             {t('corporations.members.promote')}
                         </Button>

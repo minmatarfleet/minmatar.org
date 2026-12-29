@@ -200,7 +200,7 @@ import JoinPictures from '@components/blocks/associates/JoinPictures.astro'
             <div class="[ associate-join__actions ]">
                 {primary &&
                     <div class="[ associate-join__primary ]">
-                        <Button type={'href' in primary ? undefined : 'button'} variant="primary" {...primary_attributes}>{label}</Button>
+                        <Button type={'href' in primary ? undefined : 'button'} variant="primary" size="sm" class="[ page-button ]" {...primary_attributes}>{label}</Button>
                     </div>
                 }
                 {checks?.ready &&

@@ -13,12 +13,12 @@ const {
 } = Astro.props
 ---
 
-<div class="[ select-group ][ max-h-[66px] relative ]">
+<div class:list={['[ select-group ][ relative ]', { 'max-h-[66px]': !attributes.multiple }]}>
     <select {...attributes} data-size={size}>
         <slot />
     </select>
     
-    <CaretIcon />
+    {!attributes.multiple && <CaretIcon />}
 </div>
 
 <style lang="scss">
@@ -92,7 +92,8 @@ const {
 </style>
 
 <style lang="scss" define:vars={{ width }}>
-    select {
+    /* On the field, not the select, so the caret stays inside it. :where lets a toolbar widen it. */
+    :where(.select-group) {
         max-width: var(--width);
     }
 </style>

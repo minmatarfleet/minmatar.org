@@ -925,6 +925,21 @@ class MoonApiTests(UniverseFixture):
         # Revenue order: Amamake (3b), then Teonusude 5, 4, 3, ...
         self.assertEqual([m["moon"] for m in body["moons"]], [4, 3])
 
+    def test_a_moon_page_past_the_end_is_empty(self, _):
+        director = self.pilots["director"]
+        for page in (10**9, 2**70):
+            response = self.get(director, f"/api/universe/moons?page={page}")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["moons"], [])
+            self.assertEqual(response.json()["total"], 1)
+
+    def test_moon_search_takes_digits_that_are_not_moon_numbers(self, _):
+        director = self.pilots["director"]
+        for token in ("²", "9" * 30):
+            response = self.get(director, f"/api/universe/moons?q={token}")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["total"], 0)
+
     def test_moons_search_and_rarity_filter(self, _):
         self._moon("Teonusude", 1, "Cinnabar", 1)
         self._moon("Teonusude", 2, "Bitumens", 1)

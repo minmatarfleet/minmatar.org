@@ -81,7 +81,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             ))}
             <form hx-post={url} hx-target="#standing-list" hx-swap="outerHTML" hx-disabled-elt="find button">
                 <input type="hidden" name="campaign_id" value={campaign.id} />
-                <Button type="submit" variant="primary">{t('intel.standings.start_add').replace('~N', String(campaign.groups.length))}</Button>
+                <Button type="submit" variant="primary" size="sm" class="[ page-button ]">{t('intel.standings.start_add').replace('~N', String(campaign.groups.length))}</Button>
             </form>
         </section>
     }

@@ -62,6 +62,7 @@ from . import (
     change_tools,
     character_tools,
     corporation_page_tools,
+    corporation_discord_tools,
     corporation_people_tools,
     content_tools,
     corp_tools,
@@ -582,6 +583,7 @@ CHANGE_TOOLS = (
     *tribe_member_tools.MEMBER_TOOLS,
     *tribe_group_tools.GROUP_TOOLS,
     *corporation_people_tools.PEOPLE_TOOLS,
+    *corporation_discord_tools.DISCORD_TOOLS,
     *corporation_page_tools.PAGE_TOOLS,
     *learning_tools.LEARNING_TOOLS,
     *task_tools.TASK_TOOLS,
@@ -686,6 +688,7 @@ def _withdraw_request(principal: Principal, args: dict, meta: dict):
 READ_GATES: dict[str, Gate] = {
     "list_group_applicants": group_chief,
     "list_team_tasks": team_leader,
+    "get_corporation_discord": corporation_leader,
     "get_intel": intel_viewer,
     "get_affiliations": affiliations_viewer,
     "get_survey_results": survey_manager,
@@ -716,6 +719,7 @@ CHANGE_GATES: dict[str, Gate] = {
     "decline_corporation_application": application_reviewer,
     "promote_trial_member": trial_promoter,
     "change_pilot_leave": corporation_leader,
+    "invite_to_corporation_discord": corporation_leader,
     "make_alumni": corporation_leader,
     "answer_departures": corporation_ceo,
     "refresh_corporation": corporation_leader,
@@ -772,7 +776,7 @@ OPEN_DOCTRINE_TOOLS = frozenset(
 )
 
 
-def _corporation_tool(handler):
+def _corporation_tool(handler, with_args=False):
     """A handler for one corporation the pilot may see, picked per call."""
 
     def run(principal: Principal, args: dict, meta: dict):
@@ -782,7 +786,8 @@ def _corporation_tool(handler):
             )
         except corp_tools.CorporationChoice as e:
             return None, str(e)
-        return handler(principal.user, corporation), ""
+        extra = (args,) if with_args else ()
+        return handler(principal.user, corporation, *extra), ""
 
     return run
 
@@ -819,11 +824,21 @@ PILOT_TOOLS = [
     _local_tool(
         "list_corporation_members",
         "One corporation's members as its Members tab shows them to you: "
-        "status (trial, active, on leave), join date, activity, timezone.",
-        CORPORATION_ID,
+        "status (trial, active, on leave), join date, activity, timezone, "
+        "by name. A large roster is cut: use contains or skip, and full for "
+        "a row's every field.",
+        {
+            **CORPORATION_ID,
+            **read_tools.COMMON,
+            "full": {
+                "type": "boolean",
+                "description": "Every field of each row (history, weekly "
+                "figures, mining, buyback). Narrow with contains.",
+            },
+        },
         [],
         corporation_leader,
-        _corporation_tool(corp_tools.list_members),
+        _corporation_tool(corp_tools.list_members, with_args=True),
     ),
     _local_tool(
         "corp_trial_tasks",
@@ -1198,7 +1213,23 @@ def _call(request_id, params: dict, principal: Principal, meta: dict):
         audit(False, True, str(e))
         return mcp.tool_result(request_id, None, str(e))
     audit(not error, False, error or "")
-    return mcp.tool_result(request_id, output, error)
+    return mcp.tool_result(request_id, _large_ids_as_text(output), error)
+
+
+# Above this a JavaScript number, as most assistant clients read JSON, loses
+# digits. Discord ids are above it.
+MAX_EXACT_NUMBER = 2**53 - 1
+
+
+def _large_ids_as_text(node):
+    """The answer with every number too large to arrive whole sent as text."""
+    if isinstance(node, dict):
+        return {k: _large_ids_as_text(v) for k, v in node.items()}
+    if isinstance(node, (list, tuple)):
+        return [_large_ids_as_text(item) for item in node]
+    if isinstance(node, int) and abs(node) > MAX_EXACT_NUMBER:
+        return str(node)
+    return node
 
 
 def _rate_limited(principal: Principal) -> str:

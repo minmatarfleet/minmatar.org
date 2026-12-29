@@ -79,12 +79,12 @@ const target_path = change_request.kind === 'doctrine'
                         />
                     }
                     {change_request.can_review &&
-                        <Button type="submit" name="action" value="approve" color="green" size="sm">
+                        <Button type="submit" name="action" value="approve" variant="secondary" size="sm">
                             {t('doctrine_changes.approve')}
                         </Button>
                     }
                     {change_request.can_review &&
-                        <Button type="submit" name="action" value="reject" size="sm">
+                        <Button type="submit" name="action" value="reject" variant="tertiary" size="sm">
                             {t('doctrine_changes.reject')}
                         </Button>
                     }

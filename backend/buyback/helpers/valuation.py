@@ -6,6 +6,7 @@ from typing import Sequence
 
 from eveonline.helpers.universe import resolve_types_by_name
 from eveuniverse.models import EveType
+from industry.helpers.compressed_ore import read_ore_portions
 from industry.helpers.stored_data import stored_data
 
 from buyback.helpers.accepted_items import (
@@ -81,6 +82,7 @@ def _estimate_guide_isk(
         else:
             flat_type_ids.append(eve_type.id)
 
+    read_ore_portions(ore_names)
     mineral_name_to_id = mineral_name_to_id_for_ores(ore_names)
     ore_market_names = [
         name

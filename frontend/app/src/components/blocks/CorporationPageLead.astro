@@ -1,0 +1,31 @@
+---
+/** What comes before a corporation's page: its facts, then the pilot's own application or unsent draft. Under the tabs, whichever is open. */
+import type { CorporationInfo, MyCorporationApplication } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    corporation:    CorporationInfo
+    /** The signed-in pilot; without one there is no application to show. */
+    user_id?:       number
+    application?:   MyCorporationApplication | null
+    trial_days?:    number | null
+    /** The application form, for a pilot who can apply. */
+    draft_href?:    string
+}
+
+const { corporation, user_id, application, trial_days, draft_href } = Astro.props
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import CorporationApplicationDraft from '@components/blocks/CorporationApplicationDraft.astro'
+import CorporationApplicationPanel from '@components/blocks/CorporationApplicationPanel.astro'
+import CorporationFacts from '@components/blocks/CorporationFacts.astro'
+---
+
+<Flexblock gap="var(--space-s)" class="[ corporation-page-lead ]">
+    <CorporationFacts corporation={corporation} />
+    {user_id && draft_href &&
+        <CorporationApplicationDraft corporation_id={corporation.corporation_id} user_id={user_id} href={draft_href} />
+    }
+    {user_id && application &&
+        <CorporationApplicationPanel corporation={corporation} application={application} user_id={user_id} trial_days={trial_days} />
+    }
+</Flexblock>

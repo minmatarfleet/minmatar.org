@@ -160,7 +160,7 @@ The site dropdown: a native `<select>` styled like `Input`, with a caret icon.
 - Import: `import Select from '@components/blocks/Select.astro'`
 - Props: `width?: string = '100%'`, `size?: 'lg' | 'sm' = 'lg'`
 - Slots: `default`
-- Stories (9): `frontend/app/rust/stories/components/forms/Select.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-select--docs: Default, Selected Value, Change Selection, Small, Required, Disabled, Grouped, Narrow Width, Keyboard focus ring
+- Stories (10): `frontend/app/rust/stories/components/forms/Select.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-select--docs: Default, Selected Value, Change Selection, Small, Required, Disabled, Grouped, Several choices, Narrow Width, Keyboard focus ring
 
 ### Textarea
 
@@ -178,7 +178,7 @@ A styled checkbox or radio: the native input is hidden by the stylesheet and a `
 - Import: `import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'`
 - Props: `label?: string`, `type: 'checkbox' | 'radio'`, `bare?: boolean = false`
 - Slots: `default`
-- Stories (12): `frontend/app/rust/stories/components/forms/RadioCheckInput.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-radiocheckinput--docs: Default, Checkbox toggles, Radio, Checked, Disabled, Custom label (default slot), Checked label turns bold, Bare Default, Bare Selecting, Bare Checked, Bare Checkbox, Bare Disabled
+- Stories (13): `frontend/app/rust/stories/components/forms/RadioCheckInput.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-radiocheckinput--docs: Default, Checkbox toggles, Only a picked box is filled, Radio, Checked, Disabled, Custom label (default slot), Checked label turns bold, Bare Default, Bare Selecting, Bare Checked, Bare Checkbox, Bare Disabled
 
 ### Switch
 
@@ -1095,6 +1095,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Corporations and tribes/QuizLinkMade**: `frontend/app/rust/stories/features/corporations-and-tribes/QuizLinkMade.stories.ts`, fixtures `frontend/app/rust/fixtures/features/quiz_links`. Scenarios: Default, One Pilot
 - **Corporations and tribes/QuizLinkMake**: `frontend/app/rust/stories/features/corporations-and-tribes/QuizLinkMake.stories.ts`. Scenarios: Default, One Pilot
 - **Corporations and tribes/QuizLinks**: `frontend/app/rust/stories/features/corporations-and-tribes/QuizLinks.stories.ts`, fixtures `frontend/app/rust/fixtures/features/quiz_links`. Scenarios: Default, Renaming, Empty
+- **Corporations and tribes/RecruitsTable**: `frontend/app/rust/stories/features/corporations-and-tribes/RecruitsTable.stories.ts`, fixtures `frontend/app/rust/fixtures/features/recruits`. Scenarios: Leader, Recruiter, Long Names, Empty
 - **Corporations and tribes/TrialProgressBar**: `frontend/app/rust/stories/features/corporations-and-tribes/TrialProgressBar.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: On Pace, Behind Pace, Past The Scale, Alliance Average, No Average Yet, Average Below Review, Compact
 - **Corporations and tribes/TribeEventRow**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeEventRow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Scheduled, Editable By Leader, Cancelled, Completed, No Date Not On Discord
 - **Corporations and tribes/TribeGroupChiefSeats**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupChiefSeats.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A member of 30 days, A member short of 30 days, An offer waiting, The tribe chief, More chiefs than timezones, Not a member

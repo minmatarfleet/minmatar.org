@@ -93,7 +93,6 @@ const BATTLES_PARTIAL_URL = translatePath(`/partials/campaign_battles_component?
 const FLEETS_PARTIAL_URL = translatePath(`/partials/campaign_fleets_component?campaign_id=${campaign.id}`)
 /** Fleets still to run (or running) sit above the history, which only lists finished ones. */
 const upcoming_fleets = fleets.filter((fleet) => fleet.is_live || fleet.status === 'pending')
-const SCHEDULE_FLEET_URL = translatePath(`/fleets/add/?campaign_id=${campaign.id}`)
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -210,7 +209,6 @@ const { auth_token } = get_request_user(Astro)
                         structures={structures}
                         slug={campaign.slug}
                         parties={campaign.parties ?? []}
-                        show_add_timer={true}
                     />
                 </ComponentBlock>
             </SectionTabPanel>
@@ -228,15 +226,10 @@ const { auth_token } = get_request_user(Astro)
         <SectionTabPanel id="fleets" id_prefix="campaign" is_default={default_tab === 'fleets'}>
             <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
                 <Flexblock gap='var(--space-s)'>
-                    <FlexInline gap='var(--space-s)' justification='space-between' class="[ items-center ]">
-                        <Flexblock gap='var(--space-3xs)'>
-                            <h3>{t('campaigns.fleets.title')}</h3>
-                            <small>{t('campaigns.fleets.hint')}</small>
-                        </Flexblock>
-                        <Button size='sm' color='green' href={SCHEDULE_FLEET_URL}>
-                            {t('campaigns.fleets.add')}
-                        </Button>
-                    </FlexInline>
+                    <Flexblock gap='var(--space-3xs)'>
+                        <h3>{t('campaigns.fleets.title')}</h3>
+                        <small>{t('campaigns.fleets.hint')}</small>
+                    </Flexblock>
                     {upcoming_fleets.length > 0 && <CampaignFleetsTable fleets={upcoming_fleets} />}
                     <LazyPartial url={FLEETS_PARTIAL_URL} trigger="reveal">
                         <CampaignPanelSkeleton label={t('campaigns.fleets.loading')} />

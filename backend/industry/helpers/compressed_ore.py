@@ -50,7 +50,7 @@ import logging
 import math
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from eveonline.helpers.universe import resolve_types_by_name
 from eveuniverse.models import EveMarketPrice, EveType, EveTypeMaterial
@@ -385,6 +385,42 @@ def _portion_from_type_rows(ore_name: str) -> Dict[str, float]:
             ("ore_portion", ore_name), lambda: _read_ore_portion(ore_name)
         )
     )
+
+
+def read_ore_portions(ore_names: Iterable[str]) -> None:
+    """Read many ores' materials at once, for a `stored_data()` block: each
+    is then there for `ore_materials_per_portion` without its own queries."""
+    if not only_stored():
+        return
+    bases = {name: base_ore_name(name) for name in ore_names}
+    candidates = {
+        candidate
+        for base in bases.values()
+        for candidate in (base, compressed_type_name(base))
+    }
+    type_ids: Dict[str, int] = {}
+    for type_id, name in (
+        EveType.objects.filter(name__in=candidates)
+        .order_by("id")
+        .values_list("id", "name")
+    ):
+        type_ids.setdefault(name, type_id)
+    yields: Dict[int, Dict[str, float]] = {}
+    for type_id, material, quantity in EveTypeMaterial.objects.filter(
+        eve_type_id__in=type_ids.values()
+    ).values_list("eve_type_id", "material_eve_type__name", "quantity"):
+        if material in MINERAL_NAMES or material in PI_P0_NAMES:
+            yields.setdefault(type_id, {})[material] = float(quantity)
+    for ore_name, base in bases.items():
+        found = [
+            type_ids[candidate]
+            for candidate in (base, compressed_type_name(base))
+            if candidate in type_ids
+        ]
+        if not found:
+            continue
+        portion = next((yields[i] for i in found if i in yields), {})
+        read_once(("ore_portion", ore_name), lambda value=portion: value)
 
 
 def _read_ore_portion(ore_name: str) -> Dict[str, float]:

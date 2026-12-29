@@ -2,11 +2,14 @@
 
 from django.contrib.auth.models import Permission, User
 from django.contrib.contenttypes.models import ContentType
+from django.db import connection
 from django.db.models import signals as django_signals
 from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
 from esi.models import Token
+from eveuniverse.models import EveCategory, EveGroup, EveType
 
-from eveonline.models import EveCharacter
+from eveonline.models import EveCharacter, EveLocation
 from eveonline.scopes import TokenType, add_scopes
 from tribes.helpers.token_requirements import character_has_required_token
 from tribes.models import (
@@ -14,6 +17,8 @@ from tribes.models import (
     TribeGroup,
     TribeGroupMembership,
     TribeGroupMembershipCharacter,
+    TribeGroupRequirement,
+    TribeGroupRequirementAssetType,
 )
 from app.testing import make_token
 
@@ -256,6 +261,53 @@ class RequiredTokenMissingFlagTestCase(TestCase):
             if r["character_id"] == self.character.character_id
         )
         self.assertTrue(row["missing_token"])
+
+    def test_available_characters_read_locations_once(self):
+        ship = EveType.objects.create(
+            id=990020,
+            name="Test hull",
+            published=True,
+            eve_group=EveGroup.objects.create(
+                id=990020,
+                name="Test hulls",
+                published=True,
+                eve_category=EveCategory.objects.create(
+                    id=990020, name="Test ships", published=True
+                ),
+            ),
+        )
+        staging = EveLocation.objects.create(
+            location_id=990021,
+            location_name="Staging",
+            solar_system_id=1,
+            solar_system_name="Test",
+            short_name="Test",
+        )
+        requirement = TribeGroupRequirement.objects.create(
+            tribe_group=self.group
+        )
+        asset = TribeGroupRequirementAssetType.objects.create(
+            requirement=requirement, eve_type=ship
+        )
+        asset.locations.add(staging)
+        EveCharacter.objects.create(
+            character_id=43002, character_name="Flag Alt", user=self.user
+        )
+        url = (
+            f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}"
+            f"/memberships/characters-available"
+        )
+        with CaptureQueriesContext(connection) as captured:
+            response = self.client.get(
+                url, HTTP_AUTHORIZATION=f"Bearer {self.auth}"
+            )
+        self.assertEqual(len(response.json()), 2)
+        reads = [
+            q
+            for q in captured
+            if "tribegrouprequirementassettype_locations" in q["sql"]
+        ]
+        self.assertEqual(len(reads), 1)
 
     def test_existing_membership_lists_missing_token(self):
         url = (

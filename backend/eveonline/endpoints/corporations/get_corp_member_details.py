@@ -14,6 +14,9 @@ from eveonline.endpoints.corporations.schemas import (
     CorporationMemberAccess,
     CorporationMemberDetails,
 )
+from eveonline.helpers.characters.identity import (
+    primary_characters_for_users,
+)
 from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
     can_view_academy_graduation,
@@ -28,6 +31,7 @@ from eveonline.models import EveCharacter, EvePlayer
 from exits.helpers.answers import can_answer
 from exits.helpers.history import members_with_history
 from exits.helpers.joins import can_lead
+from groups.helpers import is_self_promotion
 from groups.models import UserCommunityStatus, UserCommunityStatusHistory
 from timezones.schemas import TimezoneTag
 from timezones.services import timezone_tags_for
@@ -105,12 +109,35 @@ def member_rows(user, corporation) -> list[CorporationMemberDetails]:
         reveal_characters=can_view_member_characters(user, corporation),
         stats=corporation_stats(corporation.corporation_id),
         reveal_economics=can_view_member_economics(user, corporation),
+        promotable=promotable_user_ids(
+            user, corporation, [m.user_id for m in members if m.user_id]
+        ),
     )
     if can_lead(user, corporation):
         with_history = members_with_history(members)
         for row in rows:
             row.has_alliance_history = row.character_id in with_history
     return rows
+
+
+def promotable_user_ids(actor, corporation, user_ids) -> set[int]:
+    """Trial members among these whom this viewer may promote: the rules of
+    the bulk promote endpoint, which the Members tab's buttons call. The
+    pilot's main character decides, not the corporation being viewed."""
+    if not can_promote_corporation_trials(actor, corporation):
+        return set()
+    trials = UserCommunityStatus.objects.filter(
+        user_id__in=user_ids, status=UserCommunityStatus.STATUS_TRIAL
+    ).select_related("user")
+    users = [row.user for row in trials]
+    primaries = primary_characters_for_users({user.pk for user in users})
+    allowed = status_rights(actor)
+    return {
+        user.pk
+        for user in users
+        if allowed(primaries.get(user.pk), False)
+        and not is_self_promotion(actor, user)
+    }
 
 
 # EveCharacter rows carry large JSON columns; load only what the roster uses.
@@ -142,6 +169,7 @@ def member_details(
     reveal_characters: bool = True,
     stats: dict | None = None,
     reveal_economics: bool = False,
+    promotable: set[int] | None = None,
 ) -> list[CorporationMemberDetails]:
     """Roster rows. Fleets, kills and voice come from the cached stats (see
     stats_cache); they read as zero until the first refresh. Timezones come
@@ -209,6 +237,7 @@ def member_details(
             status_history=history.get(user_id, []) if user_id else [],
             trial_ready=bool(user_id and user_id in trial_ready),
             trial_reason=trial_ready.get(user_id) if user_id else None,
+            can_promote=user_id in (promotable or set()),
         )
         detail.last_active_at = _latest(
             detail.last_fleet_at, detail.last_mined_at, detail.last_buyback_at
@@ -374,6 +403,7 @@ def _person_row(group: list[CorporationMemberDetails]):
         status_history=group[0].status_history,
         trial_ready=group[0].trial_ready,
         trial_reason=group[0].trial_reason,
+        can_promote=group[0].can_promote,
         characters_hidden=True,
         hidden_character_count=len(group) - (1 if in_corp_identity else 0),
     )

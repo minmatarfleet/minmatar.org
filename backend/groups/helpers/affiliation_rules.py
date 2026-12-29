@@ -13,6 +13,12 @@ VIA_ALLIANCE = "alliance"
 VIA_FACTION = "faction"
 VIA_DEFAULT = "default"
 
+# Why a status went to active in UserCommunityStatusHistory when nobody
+# promoted the pilot: their type stopped taking trials.
+REASON_NO_LONGER_ALLIANCE = "No longer Alliance"
+REASON_FIX_TRIAL_COMMAND = "fix_trial_status_by_affiliation management command"
+TRIAL_CLEARED_REASONS = (REASON_NO_LONGER_ALLIANCE, REASON_FIX_TRIAL_COMMAND)
+
 
 def load_affiliation_rules() -> list[dict]:
     """Every type, highest priority first, with the ids on its lists."""

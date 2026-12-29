@@ -7,6 +7,7 @@ import type { ContentCard, ContentTab } from '@helpers/our_content'
 import { CONTENT_SERIES, by_eve_year, cards_on, reading_order } from '@helpers/our_content'
 
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import ContentCardGrid from '@components/blocks/our_content/ContentCardGrid.astro'
 import ContentLatest from '@components/blocks/our_content/ContentLatest.astro'
 import PaperGrid from '@components/blocks/our_content/PaperGrid.astro'
@@ -32,7 +33,9 @@ const comics = tab === 'comics'
     {tab === 'latest' ?
         <ContentLatest cards={shown} />
     : shown.length === 0 ?
-        <EmptyState title={t('no_post_to_display')} />
+        <EmptyState title={t('no_post_to_display')}>
+            <img slot="picture" {...sneak_picture('camera')} />
+        </EmptyState>
     : tab === 'videos' || tab === 'dispatches' ?
         <ContentCardGrid cards={shown} lead={true} />
     : tab === 'comics' ?

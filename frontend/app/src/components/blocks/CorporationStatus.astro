@@ -77,7 +77,7 @@ import ButtonAddPrimary from '@components/blocks/ButtonAddPrimary.astro';
                 (corporation?.status == 'available' && primary_character_id) ?
                     <Button
                         size='sm'
-                        color='green'
+                        variant="secondary"
                         href={translatePath(corporation_apply_path(corporation.corporation_id, corporation.corporation_name))}
                     >
                         {t('enlist_today')}
@@ -86,7 +86,7 @@ import ButtonAddPrimary from '@components/blocks/ButtonAddPrimary.astro';
                 corporation?.status == 'unauth' ?
                     <ButtonAuth
                         size='sm'
-                        color='green'
+                        variant="secondary"
                         return_url={translatePath(corporation_apply_path(corporation.corporation_id, corporation.corporation_name))}
                         dialog_title={t('corporation_join_request_dialog_title')}
                     >

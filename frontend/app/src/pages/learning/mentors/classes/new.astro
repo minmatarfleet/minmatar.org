@@ -42,6 +42,7 @@ const mentor = await get_learning_mentor(Astro)
         tabs={learning_tabs(t, translatePath, mentor)}
         tabs_label={t('learning.tabs.label')}
         active_tab="mentors"
+        breadcrumb_page_title={t('mentors.editor.create')}
         cover={{
             image: '/images/guides-cover.jpg',
             image_990: '/images/guides-cover.jpg',

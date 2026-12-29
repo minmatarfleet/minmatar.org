@@ -15,6 +15,8 @@ import LoyaltyOrderList from '@components/blocks/LoyaltyOrderList.astro'
 import Select from '@components/blocks/Select.astro'
 import HtmxPager from '@components/blocks/HtmxPager.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
+import { sneak_picture } from '@helpers/sneak'
 
 const { t, lang, translatePath } = i18n(Astro.url)
 
@@ -91,7 +93,14 @@ const rows = orders
         </FlexInline>
 
         {rows.length === 0 ? (
-            <EmptyState title={t('industry.loyalty.history.empty')} />
+            <EmptyState title={t('industry.loyalty.history.empty')}>
+                <img slot="picture" {...sneak_picture('capacitor')} />
+                {filters.status !== 'all' &&
+                    <Button slot="action" type="button" size="sm" hx-get={partial_url({ status: 'all', page: 1 })} hx-target={TARGET} hx-swap="outerHTML">
+                        {t('industry.loyalty.history.show_all')}
+                    </Button>
+                }
+            </EmptyState>
         ) : (
             <LoyaltyOrderList variant="history">
                 {rows.map((order) => (

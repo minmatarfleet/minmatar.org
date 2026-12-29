@@ -182,6 +182,8 @@ import FlexInlineSiblings from '@components/compositions/FlexInlineSiblings.astr
 const page_title = post?.title ?? t('new_post')
 const form_title = post_id > 0 ? t('edit_post') : t('create_post')
 const is_published = post_id > 0 && post?.state === 'published'
+/** The button that opened a new post says the same. */
+const publish_label = is_published ? t('save') : post_id > 0 ? t('publish') : t('create_post')
 ---
 
 <Viewport
@@ -392,14 +394,11 @@ const is_published = post_id > 0 && post?.state === 'published'
                                 type="submit"
                                 name="action"
                                 value="published"
-                                color='green'
+                                variant="primary"
                                 off_disable={true}
                                 x-bind:disabled="disabled_actions"
                             >
-                                {is_published ?
-                                    t('save') :
-                                    t('publish')
-                                }
+                                {publish_label}
                             </Button>
 
                             <Button
@@ -419,7 +418,7 @@ const is_published = post_id > 0 && post?.state === 'published'
                         value="published"
                         off_disable={true}
                         title={form_title}
-                        label={is_published ? t('save') : t('publish')}
+                        label={publish_label}
                         disabled_when="disabled_actions"
                     >
                         <Button

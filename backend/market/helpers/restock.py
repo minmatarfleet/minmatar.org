@@ -19,6 +19,7 @@ from django.db.models import (
     Q,
     Subquery,
     Sum,
+    Value,
     When,
 )
 from django.utils import timezone
@@ -101,9 +102,7 @@ def days_until_empty(listed: int, sold_7d: int) -> int | None:
     return listed * VOLUME_DAYS_7 // sold_7d
 
 
-def weekly_sales(
-    location: EveLocation, type_ids: list[int], now: datetime
-) -> dict[int, list[int]]:
+def weekly_sums(now: datetime) -> dict[str, Sum]:
     """Units sold in each of the last 12 weeks, this week first."""
     weeks = {}
     for week in range(SALES_WEEKS):
@@ -117,6 +116,22 @@ def weekly_sales(
                 output_field=IntegerField(),
             )
         )
+    return weeks
+
+
+def weekly_sales(
+    location: EveLocation, type_ids: list[int], now: datetime
+) -> dict[int, list[int]]:
+    """Units sold in each of the last 12 weeks by type, this week first."""
+    # The first bound a sale is newer than is its week. One CASE per sale:
+    # a SUM(CASE) per week tests every sale against every week's bounds.
+    week = Case(
+        *(
+            When(inferred_at__gte=now - timedelta(weeks=n + 1), then=Value(n))
+            for n in range(SALES_WEEKS)
+        ),
+        output_field=IntegerField(),
+    )
     rows = (
         EveMarketInferredSale.objects.filter(
             location=location,
@@ -124,10 +139,14 @@ def weekly_sales(
             inferred_at__gte=now - timedelta(weeks=SALES_WEEKS),
         )
         .order_by()
-        .values("item_id")
-        .annotate(**weeks)
+        .values("item_id", week=week)
+        .annotate(units=Sum("quantity"))
     )
-    return {row["item_id"]: [row[week] for week in weeks] for row in rows}
+    sales: dict[int, list[int]] = {}
+    for row in rows:
+        weeks = sales.setdefault(row["item_id"], [0] * SALES_WEEKS)
+        weeks[row["week"]] = row["units"]
+    return sales
 
 
 def listed_stock(

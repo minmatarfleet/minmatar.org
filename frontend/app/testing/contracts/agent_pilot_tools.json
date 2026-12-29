@@ -504,6 +504,12 @@
       "changes": false,
       "gate": "mcp_member"
     },
+    "get_corporation_discord": {
+      "admin": false,
+      "area": "corporations",
+      "changes": false,
+      "gate": "corporation_leader"
+    },
     "get_dm_answer": {
       "admin": true,
       "area": "",
@@ -647,6 +653,12 @@
       "area": "tasks",
       "changes": true,
       "gate": "team_leader"
+    },
+    "invite_to_corporation_discord": {
+      "admin": false,
+      "area": "corporations",
+      "changes": true,
+      "gate": "corporation_leader"
     },
     "invite_to_group": {
       "admin": false,

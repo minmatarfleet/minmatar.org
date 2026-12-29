@@ -36,6 +36,7 @@ LOG_MODELS = _labels(
     "surveys.SurveyChangelogEntry",
     # Ledgers (the LP ledger stays editable: staff post manual credits)
     "buyback.BuybackLedgerEntry",
+    "buyback.BuybackContractFlag",
     "industry.IndustryLoyaltyPointPriceHistory",
     # Misc logs
     "referrals.ReferralClick",

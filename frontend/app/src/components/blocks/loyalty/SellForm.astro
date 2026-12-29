@@ -81,7 +81,7 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
                 <b x-text={`fmt(amount ? amount * ${rate} : ${rate})`}>{number_thousand_separator(rate)}</b>{' '}
                 <span x-text={`amount ? 'ISK' : ${JSON.stringify(t('industry.loyalty.isk_per_lp'))}`}>{t('industry.loyalty.isk_per_lp')}</span>
             </Fragment>
-            <Button slot="action" type="submit" variant="primary" disabled x-bind:disabled="!amount || !character">
+            <Button slot="action" type="submit" variant="primary" size="sm" class="[ page-button ]" disabled x-bind:disabled="!amount || !character">
                 <span x-text={`amount ? ${JSON.stringify(t('industry.loyalty.sell.button_amount'))}.replace('{lp}', fmt(amount)) : ${JSON.stringify(t('industry.loyalty.sell.button'))}`}>{t('industry.loyalty.sell.button')}</span>
             </Button>
         </TradePanel>

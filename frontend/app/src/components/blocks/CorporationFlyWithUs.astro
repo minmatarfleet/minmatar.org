@@ -1,20 +1,15 @@
 ---
-/** What the corporation asks for, with the way to apply. Not shown to a pilot who can't: a member, or one who is waiting for an answer. */
+/** What the corporation asks for, and how soon it answers. The button to apply is beside the page's title. Not shown to a pilot who can't: a member, or one who is waiting for an answer. */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import type { CorporationInfo } from '@dtypes/api.minmatar.org'
 
-import Button from '@components/blocks/Button.astro'
-import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
-
 interface Props {
     corporation: CorporationInfo
-    /** The apply page. */
-    apply_href: string
 }
 
-const { corporation, apply_href } = Astro.props
+const { corporation } = Astro.props
 
 // Requirements are authored as Markdown bullets; show them as plain lines.
 const requirements = (corporation.requirements ?? [])
@@ -24,7 +19,7 @@ const acceptance_days = corporation.application_process?.acceptance_days
 const days = acceptance_days == null ? null : Math.max(1, Math.round(acceptance_days))
 ---
 
-<section class="[ fly-with-us ]" data-apply-link>
+{(requirements.length > 0 || days !== null) && <section class="[ fly-with-us ]" data-apply-link>
     <div class="[ ask ]">
         <h2>{t('corporations.about.fly_with_us')}</h2>
         {requirements.length > 0 &&
@@ -38,18 +33,12 @@ const days = acceptance_days == null ? null : Math.max(1, Math.round(acceptance_
             </ul>
         }
     </div>
-    <div class="[ apply ]">
-        <Button variant="primary" href={apply_href}>
-            {t('corporations.about.apply_to').replace('~NAME', corporation.corporation_name)}
-            <ExternalPageIcon />
-        </Button>
-        {days !== null &&
-            <small>
-                {(days === 1 ? t('corporations.about.answered_within_one') : t('corporations.about.answered_within')).replace('~DAYS', String(days))}
-            </small>
-        }
-    </div>
-</section>
+    {days !== null &&
+        <small>
+            {(days === 1 ? t('corporations.about.answered_within_one') : t('corporations.about.answered_within')).replace('~DAYS', String(days))}
+        </small>
+    }
+</section>}
 
 <style lang="scss">
     .fly-with-us {
@@ -97,16 +86,9 @@ const days = acceptance_days == null ? null : Math.max(1, Math.round(acceptance_
         }
     }
 
-    .apply {
+    small {
         flex: none;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: var(--space-2xs);
-
-        small {
-            color: var(--faded);
-        }
+        color: var(--faded);
     }
 
     @media (max-width: 48rem) {
@@ -118,10 +100,6 @@ const days = acceptance_days == null ? null : Math.max(1, Math.round(acceptance_
 
         ul {
             flex-direction: column;
-        }
-
-        .apply {
-            align-items: stretch;
         }
     }
 </style>

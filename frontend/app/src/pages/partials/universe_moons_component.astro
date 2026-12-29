@@ -79,6 +79,7 @@ const name_of = (moon: UniverseMoon) => `${moon.system} ${moon.planet} - Moon ${
 const drill_label = (moon: UniverseMoon) => moon.has_current_drill
     ? t('universe.moons.update_drill')
     : t('universe.moons.report_drill')
+const filtered = query !== '' || rarity_param !== 'all'
 const moons_list_url = `${PARTIAL_URL}${Astro.url.search}`
 const quality = (moon: UniverseMoon) => {
     if (!moon.rarity) return ''
@@ -133,6 +134,8 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
+import { sneak_picture } from '@helpers/sneak'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import LocalTime from '@components/blocks/LocalTime.astro'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
@@ -190,7 +193,14 @@ import UniverseMoonViewerMetenox from '@components/blocks/universe/UniverseMoonV
 
             <div id="universe-moons-list" class="[ manage-list ]" aria-live="polite">
                 {moons.length === 0
-                    ? <EmptyState title={query || rarity_param !== 'all' ? t('universe.moons.no_match') : t('universe.moons.empty')} />
+                    ? <EmptyState title={filtered ? t('universe.moons.no_match') : t('universe.moons.empty')} hint={filtered ? t('no_results') : undefined}>
+                        <img slot="picture" {...sneak_picture(filtered ? 'capacitor' : 'lens')} />
+                        {filtered &&
+                            <Button slot="action" type="button" size="sm" hx-get={PARTIAL_URL} hx-target="#universe-moons" hx-swap="outerHTML">
+                                {t('empty.clear_search')}
+                            </Button>
+                        }
+                    </EmptyState>
                     : (
                         <ManageTable caption={t('universe.tab.moons')} columns={columns} expandable={contents || any_own_contents} min_width="40rem">
                             {moons.map((moon) => {

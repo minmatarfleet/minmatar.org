@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { CorporationInfo, MyCorporationApplication } from '@dtypes/api.minmatar.org'
+import { get_gates } from '@helpers/gates'
 import { get_request_user } from '@helpers/request_user'
 import { get_corporation_id_by_slug, get_corporation_info, get_corporation_member_access } from '@helpers/api.minmatar.org/corporations'
 import { get_corporation_requirements, get_my_corporation_application } from '@helpers/api.minmatar.org/applications'
@@ -19,10 +20,8 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import TextBox from '@components/layout/TextBox.astro'
 import Markdown from '@components/blocks/Markdown.astro'
 import CorporationDiscordLink from '@components/blocks/CorporationDiscordLink.astro'
-import CorporationFacts from '@components/blocks/CorporationFacts.astro'
+import CorporationPageLead from '@components/blocks/CorporationPageLead.astro'
 import CorporationLogoRow from '@components/blocks/CorporationLogoRow.astro'
-import CorporationApplicationDraft from '@components/blocks/CorporationApplicationDraft.astro'
-import CorporationApplicationPanel from '@components/blocks/CorporationApplicationPanel.astro'
 import Button from '@components/blocks/Button.astro'
 import CorporationMediaGallery from '@components/blocks/CorporationMediaGallery.astro'
 import CorporationAboutIntro from '@components/blocks/CorporationAboutIntro.astro'
@@ -58,6 +57,7 @@ if (Astro.url.pathname !== canonical_path)
     return Astro.redirect(with_link_code(canonical_path, link_code(Astro.url.searchParams)), 301)
 
 const page_title = corporation.corporation_name
+const leads_corporation = (await get_gates(Astro)).led_corporations.some((led) => led.corporation_id === corporation_id)
 const share = await corporation_share(corporation, t)
 const biography = corporation.biography && corporation.biography !== corporation.introduction
     ? corporation.biography
@@ -155,6 +155,7 @@ const tabs: CorporationTab[] = [
     ...(can_edit_settings ? ['settings' as const] : []),
 ]
 const default_tab = tabs[0]
+const lead = { corporation, application, trial_days, user_id: user ? user.user_id : undefined, draft_href: can_apply ? `${apply_href}#about-you` : undefined }
 
 function tab_label(tab: CorporationTab) {
     switch (tab) {
@@ -229,21 +230,8 @@ const breadcrumbs = [
     {can_apply && <div hidden x-data x-init={`if (location.hash === '#apply') location.replace(${JSON.stringify(apply_href)})`} />}
 
     <Flexblock gap="var(--space-s)">
-        <CorporationFacts corporation={corporation} />
-
-        {user && can_apply &&
-            <CorporationApplicationDraft corporation_id={corporation_id} user_id={user.user_id} href={`${apply_href}#about-you`} />
-        }
-        {user && application &&
-            <CorporationApplicationPanel
-                corporation={corporation}
-                application={application}
-                user_id={user.user_id}
-                trial_days={trial_days}
-            />
-        }
-
-        {tabs.length === 0 && can_apply && <CorporationFlyWithUs corporation={corporation} apply_href={apply_href} />}
+        {tabs.length === 0 && <CorporationPageLead {...lead} />}
+        {tabs.length === 0 && can_apply && <CorporationFlyWithUs corporation={corporation} />}
         {tabs.length > 0 &&
             <SectionTabs
                 aria_label={t('corporations.detail.tabs_label')}
@@ -252,6 +240,7 @@ const breadcrumbs = [
                 hash_aliases={{ leadership: 'people' }}
                 x-on:resize.window="more_fit()"
             >
+                <CorporationPageLead {...lead} />
                 {has_about &&
                     <SectionTabPanel id="about" id_prefix="corporation" is_default={default_tab === 'about'}>
                         <Flexblock gap="var(--space-2xl)">
@@ -274,7 +263,7 @@ const breadcrumbs = [
                                 </CorporationSection>
                             }
                             <CorporationMediaGallery media={corporation.media ?? []} />
-                            {can_apply && <CorporationFlyWithUs corporation={corporation} apply_href={apply_href} />}
+                            {can_apply && <CorporationFlyWithUs corporation={corporation} />}
                         </Flexblock>
                     </SectionTabPanel>
                 }
@@ -347,6 +336,10 @@ const breadcrumbs = [
             </SectionTabs>
         }
     </Flexblock>
+
+    {leads_corporation &&
+        <a slot="foot" href={translatePath('/alliance/corporations/applications/')}>{t('corporations.applications.page_title')}</a>
+    }
 </PageLayout>
 {logo_items.length > 0 && <CorporationLogoRow slot="bar_switcher" items={logo_items} selected={selected_logo} />}
 </Viewport>

@@ -25,7 +25,9 @@ for (const width of ['desktop', 'phone']) {
         await page.getByText('700,000,000').waitFor()
         await page.getByRole('button', { name: 'More LP' }).click()
         await page.getByText('770,000,000').waitFor()
-        await page.getByRole('link', { name: 'Sign in with your main character' }).waitFor()
+        const sign_in = page.getByRole('link', { name: 'Sign in to sell' })
+        const { height } = await sign_in.boundingBox()
+        assert.ok(height <= 70, `the sign-in button is ${height}px high, so its words wrap (#4124)`)
         await no_sideways_scroll(page)
         await shot(page, `sell-signed-out-${width}`)
 
@@ -46,7 +48,7 @@ for (const width of ['desktop', 'phone']) {
     test(`a pilot sells LP, sees the steps and withdraws (${width})`, async ({ visit }) => {
         const { page } = await visit('member', SELL, { width, expect_status: 200 })
         const amount = page.getByLabel('LP to sell')
-        assert.ok(await page.getByRole('button', { name: 'Sell LP', exact: true }).isDisabled())
+        assert.ok(await page.locator('main').getByRole('button', { name: 'Sell LP', exact: true }).isDisabled())
         await page.getByRole('button', { name: '+1M' }).click()
         await page.getByRole('button', { name: '+500K' }).click()
         assert.equal(await amount.inputValue(), '1,500,000')
@@ -59,7 +61,7 @@ for (const width of ['desktop', 'phone']) {
         await no_sideways_scroll(page)
         await shot(page, `sell-form-${width}`)
 
-        await page.getByRole('button', { name: 'Sell 1,800,000 LP' }).click()
+        await page.locator('main').getByRole('button', { name: 'Sell 1,800,000 LP' }).click()
         await heading(page, 'Finding a buyer')
         assert.equal(await page.locator('[aria-current="step"]').innerText().then((text) => text.split('\n')[0].toLowerCase()), 'find a buyer')
         await no_sideways_scroll(page)
@@ -88,7 +90,7 @@ test('a pilot with a buyer copies where to send the LP, then says it was sent', 
 
 test('a builder picks ships, sees LP and blueprint prices, and orders; the LP team fills it', async ({ visit }) => {
     const { page } = await visit('member', BUY, { expect_status: 200 })
-    assert.ok(await page.getByRole('button', { name: 'Buy LP', exact: true }).isDisabled())
+    assert.ok(await page.locator('main').getByRole('button', { name: 'Buy LP', exact: true }).isDisabled())
     const more = (name) => page.getByRole('button', { name: `More ${name}` }).click()
     await more('Tempest Fleet Issue')
     await more('Tempest Fleet Issue')
@@ -96,11 +98,11 @@ test('a builder picks ships, sees LP and blueprint prices, and orders; the LP te
     // 218,000 LP at 750.
     const total = page.locator('.trade-panel__total')
     await total.getByText('163,500,000').waitFor()
-    await page.getByRole('button', { name: 'Buy 218,000 LP' }).waitFor()
+    await page.locator('main').getByRole('button', { name: 'Buy 218,000 LP' }).waitFor()
 
     // Blueprints add the LP store's ISK and 10% of the LP's price.
     await page.getByRole('radio', { name: 'Blueprints' }).check()
-    await page.getByRole('button', { name: 'Buy 3 blueprints' }).waitFor()
+    await page.locator('main').getByRole('button', { name: 'Buy 3 blueprints' }).waitFor()
     await page.getByText('45,000,000').waitFor()
     await page.getByText('16,350,000').waitFor()
     await total.getByText('224,850,000').waitFor()
@@ -117,7 +119,7 @@ test('a builder picks ships, sees LP and blueprint prices, and orders; the LP te
     await page.locator('.is-current', { hasText: '725' }).waitFor()
     await total.getByText('7,250,000,000').waitFor()
     await shot(page, 'buy-lp-desktop')
-    await page.getByRole('button', { name: 'Buy 10,000,000 LP' }).click()
+    await page.locator('main').getByRole('button', { name: 'Buy 10,000,000 LP' }).click()
     await heading(page, 'Send the ISK in a contract')
     await page.locator('b', { hasText: 'Harbour Conversion Desk' }).waitFor()
     await page.locator('.copy-values b', { hasText: '7,250,000,000' }).waitFor()

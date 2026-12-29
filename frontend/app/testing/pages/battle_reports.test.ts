@@ -79,7 +79,7 @@ test('a report is titled by its name, with its tools at the foot', async () => {
     expect(texts(doc, 'main h1')).toEqual(['Rifters on the Amamake gate'])
     const foot = doc.querySelector('.page-foot')!.textContent!
     for (const tool of ['Rebuild', 'Delete', 'br.evetools', 'zKillboard']) expect(foot).toContain(tool)
-    expect(doc.querySelector('.brs-report__header')!.textContent).not.toContain('Rebuild')
+    expect(doc.querySelector('.brs-report')!.textContent!.replace(foot, '')).not.toContain('Rebuild')
 })
 
 test('a new title reloads the page; the same title only redraws the report', async () => {

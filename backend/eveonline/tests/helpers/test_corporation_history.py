@@ -4,8 +4,10 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import factory
+from django.db import connection
 from django.db.models import signals
 from django.test import override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from esi.exceptions import ESIErrorLimitException
 
@@ -263,6 +265,56 @@ class CorporationHistorySyncTests(TestCase):
             character=self.character, record_id=1
         )
         self.assertEqual(500001, row.faction_id)
+
+    @override_settings(ALLOW_LIVE_ESI_IN_TESTS=True)
+    @factory.django.mute_signals(signals.pre_save, signals.post_save)
+    @patch("eveonline.helpers.characters.corporation_history.esi_public")
+    def test_unchanged_history_is_not_written_again(self, esi_public):
+        join = timezone.now() - timedelta(days=30)
+        founded = timezone.now() - timedelta(days=100)
+
+        def answer(alliance_id):
+            client = esi_public.return_value
+            client.get_character_corporation_history.return_value = (
+                _history_response(
+                    [
+                        {
+                            "record_id": 1,
+                            "corporation_id": 2001,
+                            "start_date": join.isoformat(),
+                        }
+                    ]
+                )
+            )
+            client.get_corporation_alliance_history.return_value = (
+                _history_response(
+                    [
+                        {
+                            "record_id": 1,
+                            "alliance_id": alliance_id,
+                            "start_date": founded.isoformat(),
+                        }
+                    ]
+                )
+            )
+
+        def history_writes():
+            with CaptureQueriesContext(connection) as captured:
+                sync_character_corporation_history(self.character, force=True)
+            return [
+                q["sql"]
+                for q in captured
+                if q["sql"].startswith(("INSERT", "UPDATE"))
+                and "history" in q["sql"].split("(")[0].split(" SET ")[0]
+            ]
+
+        answer(111)
+        self.assertGreaterEqual(len(history_writes()), 2)
+        self.assertEqual(history_writes(), [])
+        EveCharacterCorporationHistory.objects.update(alliance_id=222)
+        self.assertEqual(len(history_writes()), 1)
+        row = EveCharacterCorporationHistory.objects.get()
+        self.assertEqual(row.alliance_id, 111)
 
     @override_settings(ALLOW_LIVE_ESI_IN_TESTS=True)
     @factory.django.mute_signals(signals.pre_save, signals.post_save)

@@ -1,0 +1,129 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, lang, translatePath } = i18n(Astro.url)
+
+import type { DiscordChannelUI, DiscordPreviewEventUI } from '@dtypes/layout_components'
+import type { EventFormValues } from '@helpers/tribe_event_form'
+import { eve_iso, recurrence_labels } from '@helpers/tribe_event_form'
+import { eve_clock, eve_day_short } from '@helpers/date'
+
+/**
+ * Beside TribeEventForm: the event as Discord will show it, and where it is
+ * posted. An htmx partial that re-renders on every change of the form.
+ */
+interface Props {
+    mode:               'create' | 'edit';
+    values:             EventFormValues;
+    voice_channels:     DiscordChannelUI[];
+    tribe_id:           number;
+    group_id:           number;
+    group_name:         string;
+    cover_url:          string;
+    channel_name:       string | null;
+    role_name:          string | null;
+}
+
+const { mode, values, voice_channels, tribe_id, group_id, group_name, cover_url, channel_name, role_name } = Astro.props
+
+const fill = (text: string) => text.replaceAll('{group}', group_name)
+const starts_iso = eve_iso(values.eve_date, values.eve_time)
+const role_label = role_name ?? fill(t('tribes.settings.discord.role_none'))
+
+// Rendered before the first preview arrives (and so the preview's CSS ships with the page).
+const initial_preview: DiscordPreviewEventUI | null = starts_iso && values.title
+    ? {
+        title: values.title,
+        when_label: t('tribes.event_form.when')
+            .replace('{date}', eve_day_short(lang, starts_iso, { weekday: true }))
+            .replace('{time}', eve_clock(starts_iso)),
+        where_label: values.where_kind === 'place'
+            ? values.location
+            : voice_channels.find((channel) => channel.id === values.voice_channel_id)?.name ?? '',
+        recurrence_label: values.recurrence === 'none' ? null : recurrence_labels(new Date(starts_iso), {
+            none: t('tribes.event_form.repeat.none'),
+            weekly: t('tribes.event_form.repeat.weekly'),
+            monthly: t('tribes.event_form.repeat.monthly'),
+        })[values.recurrence],
+        cover_url,
+    }
+    : null
+
+const PREVIEW_URL = translatePath(`/partials/tribe_event_preview_component?tribe_id=${tribe_id}&group_id=${group_id}&mode=${mode}`)
+
+import DiscordEmbedPreview from '@components/blocks/DiscordEmbedPreview.astro'
+---
+
+<div class="[ tribe-event-aside ]">
+    <div
+        class="[ tribe-event-aside__preview ]"
+        hx-post={PREVIEW_URL}
+        hx-include="#tribe-event-form"
+        hx-trigger="load, change from:#tribe-event-form delay:300ms, keyup changed from:#tribe-event-form delay:800ms"
+        hx-target="this"
+        hx-swap="innerHTML"
+        hx-vals={JSON.stringify({ role_name: role_name ?? '' })}
+        aria-live="polite"
+    >
+        {initial_preview ?
+            <DiscordEmbedPreview
+                kind="event_announcement"
+                channel_name={channel_name}
+                role_name={role_name}
+                content={null}
+                event={initial_preview}
+            />
+            :
+            <p class="[ tribe-event-form__preview-note ]">{t('tribes.event_form.preview_incomplete')}</p>
+        }
+    </div>
+
+    <section class="[ tribe-event-aside__shows ]" aria-labelledby="tribe-event-shows-title">
+        <h2 id="tribe-event-shows-title">{t('tribes.event_form.shows_title')}</h2>
+        <ul role="list">
+            <li>{t('tribes.event_form.shows.discord')}</li>
+            {channel_name &&
+                <li>{t('tribes.event_form.shows.channel').replace('{channel}', channel_name.replace(/^#/, '')).replace('{role}', role_label)}</li>
+            }
+            <li>{fill(t('tribes.event_form.shows.page'))}</li>
+        </ul>
+    </section>
+</div>
+
+<style lang="scss">
+    .tribe-event-aside {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+    }
+
+    .tribe-event-aside__preview {
+        min-width: 0;
+    }
+
+    // The preview partial renders this note too; its own styles never reach the page.
+    .tribe-event-aside__preview :global(.tribe-event-form__preview-note) {
+        margin: 0;
+        padding: var(--space-s);
+        border: 1px dashed var(--border-color-hover);
+        color: var(--faded);
+    }
+
+    .tribe-event-aside__shows {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+
+        h2 {
+            font-size: var(--step-0);
+        }
+
+        ul {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            margin: 0;
+            padding-left: var(--space-s);
+            font-size: var(--step--1);
+        }
+    }
+</style>

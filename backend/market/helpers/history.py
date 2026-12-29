@@ -1,6 +1,7 @@
 """Helpers for updating EVE market item history from ESI region history."""
 
 import logging
+from datetime import date as date_type
 from datetime import datetime
 from decimal import Decimal
 
@@ -10,6 +11,42 @@ from eveuniverse.models import EveType
 from market.models import EveMarketItemHistory
 
 logger = logging.getLogger(__name__)
+
+
+DAY_FIELDS = ["average", "highest", "lowest", "order_count", "volume"]
+
+
+def _save_days(region_id: int, type_id: int, days: dict[date_type, dict]):
+    """Write the days that are new or changed. ESI answers with more than a
+    year of them, and only the last day or two differ from what we have."""
+    if not days:
+        return
+    stored = {
+        row.date: row
+        for row in EveMarketItemHistory.objects.filter(
+            region_id=region_id, item_id=type_id, date__gte=min(days)
+        )
+    }
+    new, changed = [], []
+    for day, values in days.items():
+        row = stored.get(day)
+        if row is None:
+            new.append(
+                EveMarketItemHistory(
+                    region_id=region_id, item_id=type_id, date=day, **values
+                )
+            )
+        elif any(getattr(row, name) != values[name] for name in values):
+            for name, value in values.items():
+                setattr(row, name, value)
+            changed.append(row)
+    # Two tasks can fetch the same type at once: the other one's row stands.
+    EveMarketItemHistory.objects.bulk_create(
+        new, batch_size=500, ignore_conflicts=True
+    )
+    EveMarketItemHistory.objects.bulk_update(
+        changed, DAY_FIELDS, batch_size=500
+    )
 
 
 def update_region_market_history_for_type(
@@ -52,6 +89,7 @@ def update_region_market_history_for_type(
         len(entries),
     )
 
+    days = {}
     updated = 0
     skipped = 0
     for entry in entries:
@@ -69,19 +107,15 @@ def update_region_market_history_for_type(
             )
             continue
 
-        EveMarketItemHistory.objects.update_or_create(
-            region_id=region_id,
-            item_id=type_id,
-            date=date,
-            defaults={
-                "average": Decimal(str(entry.get("average", 0))),
-                "highest": Decimal(str(entry.get("highest", 0))),
-                "lowest": Decimal(str(entry.get("lowest", 0))),
-                "order_count": int(entry.get("order_count", 0)),
-                "volume": int(entry.get("volume", 0)),
-            },
-        )
+        days[date] = {
+            "average": Decimal(str(entry.get("average", 0))),
+            "highest": Decimal(str(entry.get("highest", 0))),
+            "lowest": Decimal(str(entry.get("lowest", 0))),
+            "order_count": int(entry.get("order_count", 0)),
+            "volume": int(entry.get("volume", 0)),
+        }
         updated += 1
+    _save_days(region_id, type_id, days)
 
     logger.info(
         "update_region_market_history_for_type region_id=%s type_id=%s — completed: %s upserted, %s skipped out of %s entries",

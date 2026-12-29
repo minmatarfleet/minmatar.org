@@ -7,6 +7,7 @@ switched to Guest/Militia before the signal cleared trial.
 
 from django.core.management.base import BaseCommand
 
+from groups.helpers.affiliation_rules import REASON_FIX_TRIAL_COMMAND
 from groups.models import (
     AffiliationType,
     UserAffiliation,
@@ -83,7 +84,7 @@ class Command(BaseCommand):
                 user_id=user_id,
                 from_status=UserCommunityStatusHistory.STATUS_TRIAL,
                 to_status=UserCommunityStatusHistory.STATUS_ACTIVE,
-                reason="fix_trial_status_by_affiliation management command",
+                reason=REASON_FIX_TRIAL_COMMAND,
                 changed_by=None,
             )
             self.stdout.write(

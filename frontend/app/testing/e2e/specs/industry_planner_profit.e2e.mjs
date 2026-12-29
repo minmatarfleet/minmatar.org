@@ -71,3 +71,23 @@ for (const width of ['desktop', 'phone']) {
         assert.ok(overflow <= 0, `the page scrolls sideways by ${overflow}px`)
     })
 }
+
+test('a structure with several scanned rigs lists each of them', async ({ visit, allow }) => {
+    allow(/planner\/(facilities|plans)|Failed to load resource/)
+    const { page } = await visit('member', PLANNER, { expect_status: 200 })
+    // Scanned rigs carry no type id, so every one of them says 0.
+    const rig = (name) => ({ name, type_id: 0, job_class: null, tier: 'T1', effects: [] })
+    await page.route('**/api/industry/planner/facilities/*', async (route) => {
+        const response = await route.fetch()
+        const facility = await response.json()
+        facility.structures = [{
+            role: 'reaction', name: 'E2E Refinery', kind: 'tatara', type_id: 35836, location_id: 1035000000003,
+            fitting_scanned_at: null, effects: [], rigs: [rig('Reprocessing Monitor'), rig('Reactor Efficiency')],
+        }]
+        return route.fulfill({ response, json: facility })
+    })
+    await page.reload()
+    const names = page.locator('.planner-fitting-rigs .planner-fitting-piece small')
+    await names.getByText('Reactor Efficiency').waitFor()
+    assert.deepEqual(await names.allTextContents(), ['Reprocessing Monitor', 'Reactor Efficiency'])
+})

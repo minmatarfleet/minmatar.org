@@ -73,6 +73,7 @@ const drag = `{
 }`
 
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import ExpandRow from '@components/blocks/manage/ExpandRow.astro'
 import HelpCategoryForm from '@components/blocks/HelpCategoryForm.astro'
 import HelpPanelPreview from '@components/blocks/HelpPanelPreview.astro'
@@ -106,7 +107,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     </form>
 
     {settings.categories.length === 0 ?
-        <EmptyState title={t('help_settings.empty')} hint={t('admin_content.help.empty_hint')} />
+        <EmptyState title={t('help_settings.empty')} hint={t('admin_content.help.empty_hint')}>
+            <img slot="picture" {...sneak_picture('pencil')} />
+        </EmptyState>
         :
         <ManageTable caption={t('admin_content.help.options')} columns={COLUMNS} min_width="28rem">
             {settings.categories.map(category => {

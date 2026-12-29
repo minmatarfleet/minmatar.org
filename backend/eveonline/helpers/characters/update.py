@@ -10,7 +10,7 @@ from eveonline.client import EsiClient
 from eveonline.helpers.characters.assets import create_character_assets
 from eveonline.helpers.characters.roles import fill_roles_from_skills
 from eveonline.helpers.characters.skills import (
-    create_eve_character_skillset,
+    rebuild_character_skillsets,
     upsert_character_skills,
 )
 from eveonline.helpers.db_sync import replace_with_bulk_create
@@ -88,10 +88,7 @@ def update_character_skills(eve_character_id: int) -> bool:
     changed = upsert_character_skills(eve_character_id)
     # One read of the skills for every skillset, not one per skillset.
     skills = list(EveCharacterSkill.objects.filter(character=character))
-    for skillset in EveSkillset.objects.all():
-        create_eve_character_skillset(
-            eve_character_id, skillset, character, skills
-        )
+    rebuild_character_skillsets(character, EveSkillset.objects.all(), skills)
     fill_roles_from_skills(character, skills)
     return bool(changed)
 

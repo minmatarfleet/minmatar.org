@@ -37,6 +37,7 @@ const posts_text = (count: number) => count === 1 ? t('admin_content.tags.posts_
 import Button from '@components/blocks/Button.astro'
 import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import Input from '@components/blocks/Input.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
@@ -49,7 +50,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     {notice && <p class="[ manage-saved ]" role="status">{notice}</p>}
 
     {tags.length === 0 ?
-        <EmptyState title={t('post_tags.manage.empty')} hint={t('admin_content.tags.empty_hint')} />
+        <EmptyState title={t('post_tags.manage.empty')} hint={t('admin_content.tags.empty_hint')}>
+            <img slot="picture" {...sneak_picture('pencil')} />
+        </EmptyState>
         :
         <ManageTable caption={t('post_tags.manage.page_title')} columns={COLUMNS} expandable={false} min_width="20rem">
             {tags.map(tag => {

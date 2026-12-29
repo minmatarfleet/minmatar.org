@@ -277,12 +277,20 @@ class SellPricingTestCase(TestCase):
             self._stray(buy_price=None, split_price=None), Decimal("11.00")
         )
 
-    def test_sell_exactly_three_times_the_guide_is_kept(self):
+    def test_sell_exactly_at_the_limit_is_kept(self):
         self.assertEqual(
             self._price(
-                sell_price=Decimal("33.00"), split_price=Decimal("21.50")
+                sell_price=Decimal("13.20"), split_price=Decimal("11.60")
             ),
-            Decimal("21.50"),
+            Decimal("11.60"),
+        )
+
+    def test_sell_just_over_the_limit_uses_the_guide(self):
+        self.assertEqual(
+            self._price(
+                sell_price=Decimal("13.21"), split_price=Decimal("11.61")
+            ),
+            Decimal("11.00"),
         )
 
     def test_stray_sell_with_no_guide_leaves_the_book_alone(self):

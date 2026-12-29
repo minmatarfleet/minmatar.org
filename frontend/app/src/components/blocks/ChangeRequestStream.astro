@@ -31,10 +31,13 @@ const date = (value: string) => new Date(value).toLocaleDateString('en-GB', { da
 
 import ChangeRequestCard from '@components/blocks/ChangeRequestCard.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 ---
 
 {rows.length === 0 ?
-    <EmptyState title={t('doctrine_changes.queue_empty')} />
+    <EmptyState title={t('doctrine_changes.queue_empty')}>
+        <img slot="picture" {...sneak_picture('coffee')} />
+    </EmptyState>
     :
     <div class:list={['[ change-stream ]', Astro.props.class]} {...attributes}>
         <nav class="[ change-stream__queue ]" aria-label={t('doctrine_changes.queue_label')}>

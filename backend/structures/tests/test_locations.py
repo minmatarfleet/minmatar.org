@@ -2,11 +2,13 @@ import json
 from io import StringIO
 from unittest.mock import patch
 
+from django.contrib import admin
 from django.contrib.auth.models import Permission, User
 from django.core.management import call_command
 from django.test import Client
 
 from app.test import TestCase
+from eveonline.admin import EveLocationAdmin
 from eveonline.models import EveCharacter, EveCharacterAsset, EveLocation
 from groups.helpers.feature_access import (
     can_use_feature,
@@ -539,8 +541,6 @@ class LocationApiTestCase(TestCase):
         # pylint: disable=import-outside-toplevel
         from django.forms.models import model_to_dict
 
-        from eveonline.admin import EveLocationAdmin
-
         self._forward(deployment_active=True)
         data = model_to_dict(self.public)
         data["deployment_active"] = True
@@ -578,6 +578,145 @@ class LocationApiTestCase(TestCase):
             location=self.location, kind="fitting"
         )
         self.assertEqual(len(change.details["added"]), 4)
+
+    def _paste(self, text):
+        self._grant("view_evestructure", "structures")
+        return self.client.post(
+            f"/api/structures/locations/{self.location.location_id}/fitting",
+            data=json.dumps({"text": text}),
+            content_type="application/json",
+            **self._auth(),
+        )
+
+    def _dscan(self, name, type_id=35827):
+        return f"{type_id}\t{name}\tSotiyo\t12 km\n{SCAN}"
+
+    def _type_of_location(self, type_id=None):
+        EveLocation.objects.filter(pk=self.location.pk).update(
+            type_id=type_id, is_structure=True
+        )
+        self.location.refresh_from_db()
+
+    def test_a_dscan_line_sets_a_missing_structure_type(self):
+        self._type_of_location(None)
+        response = self._paste(self._dscan(self.location.location_name))
+        self.assertEqual(response.status_code, 200)
+        self.location.refresh_from_db()
+        self.assertEqual(self.location.type_id, 35827)
+        change = LocationChange.objects.get(
+            location=self.location, kind="fitting"
+        )
+        self.assertIn("Sotiyo", change.summary)
+
+    def test_a_dscan_line_never_changes_a_known_type(self):
+        self._type_of_location(35832)
+        response = self._paste(self._dscan(self.location.location_name))
+        self.assertEqual(response.status_code, 200)
+        self.location.refresh_from_db()
+        self.assertEqual(self.location.type_id, 35832)
+
+    def test_another_structures_dscan_line_is_refused(self):
+        self._type_of_location(None)
+        response = self._paste(self._dscan("Auga - Some Other Place"))
+        self.assertEqual(response.status_code, 400)
+        self.location.refresh_from_db()
+        self.assertIsNone(self.location.type_id)
+        self.assertFalse(self.location.fitting)
+
+    def test_a_dscan_line_of_no_structure_sets_nothing(self):
+        self._type_of_location(None)
+        response = self._paste(self._dscan(self.location.location_name, 587))
+        self.assertEqual(response.status_code, 200)
+        self.location.refresh_from_db()
+        self.assertIsNone(self.location.type_id)
+
+    def test_a_full_dscan_takes_the_type_from_this_structures_line(self):
+        own = f"35827\t{self.location.location_name}\tSotiyo\t12 km"
+        other = "35833\tAuga - Some Other Place\tFortizar\t200 km"
+        for label, text in (
+            ("own line first", f"{own}\n{other}\n{SCAN}"),
+            ("own line last", f"{other}\n{own}\n{SCAN}"),
+            ("scan first", f"{SCAN}\nRigs as of today\n{own}"),
+        ):
+            with self.subTest(label):
+                self._type_of_location(None)
+                response = self._paste(text)
+                self.assertEqual(response.status_code, 200)
+                self.location.refresh_from_db()
+                self.assertEqual(self.location.type_id, 35827)
+
+    def test_this_structures_name_does_not_vouch_for_another_line(self):
+        self._type_of_location(None)
+        response = self._paste(
+            f"{self.location.location_name}\n"
+            f"35833\tAuga - Some Other Place\tFortizar\t200 km\n{SCAN}"
+        )
+        self.assertEqual(response.status_code, 400)
+        self.location.refresh_from_db()
+        self.assertIsNone(self.location.type_id)
+
+    def _patch_type(self, **data):
+        return self.client.patch(
+            f"/api/structures/locations/{self.location.location_id}",
+            data=json.dumps(data),
+            content_type="application/json",
+            **self._auth(),
+        )
+
+    def test_a_manager_can_change_or_clear_the_structure_type(self):
+        self._type_of_location(35834)
+        self._grant("change_evelocation", "eveonline")
+        for data, expected, words in (
+            ({"type_id": 35827}, 35827, "Sotiyo"),
+            ({"clear_type_id": True}, None, "cleared"),
+        ):
+            with self.subTest(data=data):
+                response = self._patch_type(**data)
+                self.assertEqual(response.status_code, 200, response.content)
+                self.location.refresh_from_db()
+                self.assertEqual(self.location.type_id, expected)
+                change = LocationChange.objects.filter(
+                    location=self.location, kind="details"
+                ).latest("id")
+                self.assertIn(words, change.summary)
+
+    def test_only_structure_types_and_only_managers(self):
+        self._type_of_location(35827)
+        self._grant("view_evestructure", "structures")
+        self.assertEqual(self._patch_type(type_id=35832).status_code, 403)
+        self._grant("change_evelocation", "eveonline")
+        self.assertEqual(self._patch_type(type_id=587).status_code, 400)
+        self.location.refresh_from_db()
+        self.assertEqual(self.location.type_id, 35827)
+
+    def test_the_admin_can_edit_the_structure_type(self):
+        fields = [
+            field
+            for _, options in EveLocationAdmin(
+                EveLocation, admin.site
+            ).fieldsets
+            for field in options["fields"]
+        ]
+        self.assertIn("type_id", fields)
+
+    def test_attention_flags_rigs_without_a_structure_type(self):
+        def flagged(**fields):
+            EveLocation.objects.filter(pk=self.location.pk).update(**fields)
+            return [
+                item["location_id"]
+                for item in svc.attention_items(EveLocation.objects.all())
+                if item["kind"] == "no_structure_type"
+            ]
+
+        rig = [{"name": "Standup XL-Set Laboratory", "slot": "rig"}]
+        service = [{"name": "Standup Cloning Center I", "slot": "service"}]
+        mine = [self.location.location_id]
+        self.assertEqual(
+            flagged(is_structure=True, type_id=None, fitting=rig), mine
+        )
+        self.assertEqual(flagged(type_id=35827), [])
+        self.assertEqual(flagged(type_id=None, fitting=service), [])
+        self.assertEqual(flagged(fitting=rig, is_structure=False), [])
 
     def test_attention_flags_duplicate_short_names(self):
         EveLocation.objects.create(

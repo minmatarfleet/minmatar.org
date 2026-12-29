@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
     parseMarkdownWithSections,
+    split_guide_tables,
     wrapMarkdownSectionsInPanels,
 } from '@helpers/pageProgress/markdown'
 
@@ -48,5 +49,19 @@ World.
         expect(wrapped).toContain('class="guide-md-preamble"')
         expect(wrapped).toContain('Lead-in')
         expect(wrapped).toContain('data-section-id="overview"')
+    })
+
+    it('splits a guide at its tables, each named after the heading above it, and loses nothing', () => {
+        const table = '| Ship | ISK |\n| --- | --- |\n| Rifter | 1M |\n'
+        const markdown = `${table}\n## The "short" *answer*\n\n${table}\n### Ships & fits\n\n${table}\nLast words.\n`
+        const html = wrapMarkdownSectionsInPanels(parseMarkdownWithSections(markdown))
+        const parts = split_guide_tables(html)
+        const tables = parts.filter((part) => part.table_label)
+
+        expect(parts.map((part) => part.html).join('')).toBe(html)
+        expect(tables.map((part) => part.table_label)).toEqual(['Table', 'The "short" answer table', 'Ships & fits table'])
+        expect(tables.every((part) => /^<table>[\s\S]*<\/table>$/.test(part.html))).toBe(true)
+        expect(split_guide_tables('')).toEqual([])
+        expect(split_guide_tables('<p>No table.</p>')).toEqual([{ html: '<p>No table.</p>' }])
     })
 })

@@ -1,6 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import type { FleetHistory } from '@helpers/fetching/fleet_schedule'
 import { format_isk, format_volume_m3 } from '@helpers/numbers'
@@ -44,6 +44,9 @@ const stats = [
 ]
 
 import Flexblock from '@components/compositions/Flexblock.astro'
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import FleetHistoryRow from '@components/blocks/FleetHistoryRow.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 ---
@@ -83,7 +86,12 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             </div>
         </div>
         :
-        <p>{t('fleets.history.empty')}</p>
+        <EmptyState title={t(past_30_days ? 'fleets.history.empty' : 'campaigns.fleets.empty_title')}>
+            <img slot="picture" {...sneak_picture('grass')} />
+            {past_30_days &&
+                <Button slot="action" size="sm" href={translatePath('/fleets/upcoming/')}>{t('tasks.empty_action')}</Button>
+            }
+        </EmptyState>
     }
 
     {untracked.length > 0 &&

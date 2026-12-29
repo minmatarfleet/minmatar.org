@@ -148,7 +148,7 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
             <Fragment slot="action">
                 {needs_discord ?
                     <ConnectDiscordButton login_url={login_url} /> :
-                    <Button type="submit" variant="primary" disabled x-bind:disabled="!ready">
+                    <Button type="submit" variant="primary" size="sm" class="[ page-button ]" disabled x-bind:disabled="!ready">
                         <span x-text="button">{t(options.needs_ticket ? 'industry.loyalty.buy.open_a_ticket' : 'industry.loyalty.buy.button')}</span>
                     </Button>
                 }

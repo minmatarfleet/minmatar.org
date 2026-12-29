@@ -200,7 +200,7 @@ const state = `{
     /* Who an action would change, by their status; the API has the last word. */
     fits(action, ids) {
         const from = { promote: ['trial'], leave: ['active', 'trial'], restore: ['on_leave'] }[action] ?? []
-        return ids.filter((id) => from.includes(this.people[id]?.status))
+        return ids.filter((id) => from.includes(this.people[id]?.status) && (action !== 'promote' || this.people[id]?.promote))
     },
     ask(action, ids) {
         const fitting = this.fits(action, ids)
@@ -214,7 +214,7 @@ const loaded = JSON.stringify({
     shown: shown.map((row) => row.character_id),
     people: Object.fromEntries(shown.map((row) => {
         const primary = corporation_member_primary(row)
-        return [row.character_id, { name: primary.character_name, portrait: primary.character_id, status: row.community_status }]
+        return [row.character_id, { name: primary.character_name, portrait: primary.character_id, status: row.community_status, promote: row.can_promote }]
     })),
 })
 const show_label = `(total === 1 ? ${JSON.stringify(t('corporations.members.show_one'))} : ${JSON.stringify(t('corporations.members.show'))}).replace('~COUNT', total)`

@@ -244,7 +244,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                 <ul>
                     <li><a href={error_target.href}>{error_target.label}: {error_title}</a></li>
                 </ul>
-                <Button size="lg" color="fleet-red" disabled class="[ freight-summary__cta ]">
+                <Button size="sm" color="fleet-red" disabled class="[ freight-summary__cta page-button ]">
                     {t('freight.quote.get_instructions')}
                 </Button>
             </div>
@@ -258,7 +258,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                     </p>
                 }
                 <EmptyState title={needs_volume ? t('freight.quote.needs_volume') : needs_collateral ? t('freight.quote.needs_collateral') : t('freight.quote.prompt')} />
-                <Button size="lg" color="fleet-red" disabled class="[ freight-summary__cta ]">
+                <Button size="sm" color="fleet-red" disabled class="[ freight-summary__cta page-button ]">
                     {t('freight.quote.get_instructions')}
                 </Button>
             </Fragment>
@@ -328,7 +328,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                             </dl>
                         }
                     </div>
-                    <DialogButton size="lg" color="fleet-red" class="[ freight-summary__cta ]" max_width="44rem" {...log_use}>
+                    <DialogButton size="sm" color="fleet-red" class="[ freight-summary__cta page-button ]" max_width="44rem" {...log_use}>
                             {t('freight.quote.get_instructions')}
                         <div slot="header" class="[ freight-summary__dialog-head ]">
                             <h2>{t('freight.quote.instructions_title')}</h2>

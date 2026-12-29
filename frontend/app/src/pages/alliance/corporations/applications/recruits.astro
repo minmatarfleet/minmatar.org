@@ -1,0 +1,105 @@
+---
+/** Corporation applications > Recruits: the pilots accepted in the last 6 months and what became of them (#4111). */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { Recruits } from '@dtypes/api.minmatar.org'
+import { get_recruits } from '@helpers/api.minmatar.org/applications'
+import { can_open_applications } from '@helpers/corporations/applications_access'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { applications_tabs } from '@helpers/page_tabs'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return login_redirect(Astro)
+const gates = await get_gates(Astro)
+if (!can_open_applications(gates)) return HTTP_403_Forbidden()
+
+// Their main character's corporation comes first. Someone who leads none sees the pilots they accepted.
+const corporations = gates.led_corporations
+const corporation_id = corporations[0]?.corporation_id
+
+let recruits: Recruits | null = null
+let fetching_error: Error | null = null
+try {
+    recruits = await get_recruits(auth_token, corporation_id)
+} catch (error) {
+    if (error?.cause === 403) return HTTP_403_Forbidden()
+    fetching_error = error as Error
+}
+
+import Viewport from '@layouts/Viewport.astro'
+import PageLayout from '@components/page/PageLayout.astro'
+import Select from '@components/blocks/Select.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import RecruitsTable from '@components/blocks/recruits/RecruitsTable.astro'
+
+const PARTIAL = translatePath('/partials/recruits_component/')
+// The list still shows the last corporation, so the picker goes back to it. Not on `after-request`: htmx sends that
+// for a request a quicker pick replaced, too.
+const NOT_LOADED = `
+    $refs.error.textContent = ${JSON.stringify(t('recruits.not_loaded'))}.replace('{corporation}', () => $el.selectedOptions[0].text)
+    $el.value = shown`
+---
+
+<Viewport title={t('corporations.applications.recruits.page_title')} components={{ alert_dialog: true }}>
+    <PageLayout
+        layout="list"
+        title={t('applications')}
+        tabs={applications_tabs(t, translatePath, can(gates, 'applications.manage'))}
+        tabs_label={t('page_tabs.applications_label')}
+        cover={{
+            image: '/images/alliance-cover.jpg',
+            image_990: '/images/alliance-cover.jpg',
+            animated: false,
+            scrollable: true,
+            overlay: true,
+        }}
+    >
+        {corporations.length > 1 &&
+            <div slot="toolbar" x-data={`{ shown: '${corporation_id}' }`}>
+                <Select
+                    name="corporation_id"
+                    size="sm"
+                    autocomplete="off"
+                    aria-label={t('corporation')}
+                    aria-describedby="recruits-not-loaded"
+                    hx-get={PARTIAL}
+                    hx-trigger="change"
+                    hx-target="#recruits"
+                    hx-swap="outerHTML"
+                    hx-indicator="#recruits"
+                    hx-sync="this:replace"
+                    {...{
+                        // A retry in the list would answer for the last corporation, over the one just picked.
+                        'x-on:htmx:before-request': "$refs.error.textContent = ''; htmx.findAll('#recruits [hx-get]').forEach((retry) => { htmx.trigger(retry, 'htmx:abort'); retry.remove() })",
+                        'x-on:htmx:after-request': 'if ($event.detail.successful) shown = $el.value',
+                        'x-on:htmx:send-error': NOT_LOADED,
+                        'x-on:htmx:response-error': NOT_LOADED,
+                    }}
+                >
+                    {corporations.map((corporation) =>
+                        <option value={corporation.corporation_id} selected={corporation.corporation_id === corporation_id}>{corporation.name}</option>
+                    )}
+                </Select>
+                <small id="recruits-not-loaded" class="[ recruits-not-loaded ]" role="alert" x-ref="error"></small>
+            </div>
+        }
+
+        <div id="recruits">
+            {recruits && <RecruitsTable recruits={recruits.recruits} view={recruits.view} />}
+            {fetching_error && <ErrorRefetch args={{ partial: corporation_id ? `${PARTIAL}?corporation_id=${corporation_id}` : PARTIAL, error: fetching_error, delay: 0, target: '#recruits' }} />}
+        </div>
+    </PageLayout>
+</Viewport>
+
+<style lang="scss" is:global>
+    #recruits.htmx-request {
+        opacity: 0.5;
+    }
+
+    .recruits-not-loaded {
+        color: var(--fleet-red-text);
+    }
+</style>

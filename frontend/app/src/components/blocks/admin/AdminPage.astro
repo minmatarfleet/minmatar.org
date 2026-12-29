@@ -90,7 +90,7 @@ const is_index = !screen && Object.keys(open_subject).length === 0
 
 const ADMIN_URL = translatePath('/admin/')
 const breadcrumbs = [
-    { page_title: t('admin.page_title'), accumulated_path: ADMIN_URL },
+    ...(areas.length > 0 ? [{ page_title: t('admin.page_title'), accumulated_path: ADMIN_URL }] : []),
     ...(area ? [{ page_title: area.label, accumulated_path: area.href ?? area.entries[0]?.href ?? ADMIN_URL }] : []),
     ...(entry ? [{ page_title: entry.label, accumulated_path: entry.href }] : []),
     // A corporation or group reached from the list of all of them.
@@ -100,7 +100,6 @@ const breadcrumbs = [
 ]
 
 import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
 import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
@@ -111,13 +110,10 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
 ---
 
 <Viewport title={page_title} meta_description={meta_description ?? t('admin.description')} components={components} robots="noindex">
-<PageLanding wide={true} lang={lang}>
+<main id="content" lang={lang}>
+    <PageBreadcrumbs class:list={['[ admin-crumbs ]', { 'has-back': !is_index && areas.length > 0 }]} links_only={true} breadcrumbs={breadcrumbs} />
+    <div class="[ admin-column ]">
     <div class:list={['[ admin ]', { 'is-index': is_index, 'is-alone': areas.length === 0 }]} x-data="{ finding: '', answered: false, get searching() { return this.finding.trim().length > 1 } }" x-effect="if (!searching) answered = false" x-bind:class="searching && answered && 'is-finding'">
-        {areas.length > 0 &&
-            <div class="[ admin__crumbs ]">
-                <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            </div>
-        }
         {!is_index && areas.length > 0 &&
             <a class="[ admin__back ]" href={back?.href ?? ADMIN_URL}>
                 <CaretIcon aria-hidden="true" />
@@ -151,10 +147,18 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
             </Flexblock>
         </div>
     </div>
-</PageLanding>
+    </div>
+</main>
 </Viewport>
 
 <style lang="scss">
+    /* The edge, the column and the title of PageLayout. */
+    .admin-column {
+        max-inline-size: calc(var(--max-col-width) + 2 * var(--page-gutter) + var(--neocom-width));
+        margin-inline: auto;
+        padding: var(--space-l) var(--page-gutter) var(--space-xl) calc(var(--page-gutter) + var(--neocom-width));
+    }
+
     .admin {
         display: grid;
         grid-template-columns: 15rem minmax(0, 1fr);
@@ -168,7 +172,6 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .admin__crumbs,
     .admin__head {
         grid-column: 1 / -1;
     }
@@ -183,11 +186,12 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         align-items: center;
         justify-content: space-between;
         gap: var(--space-s);
+        min-block-size: var(--page-button-height);
     }
 
     .admin__title {
-        font-size: var(--step-4);
-        line-height: 1.1;
+        font-size: var(--step-3);
+        line-height: 1.17;
     }
 
     .admin__screen {
@@ -237,6 +241,12 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-2xs);
+
+        /* As beside the title of every other page. */
+        :global(.button) {
+            min-block-size: var(--page-button-height);
+            align-content: center;
+        }
     }
 
     /* A screen can have eight sections: small enough that a desktop shows them all.
@@ -251,13 +261,18 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
     }
 
     @media screen and (max-width: 890px) {
+        .admin-column {
+            padding: var(--space-s) var(--page-gutter) var(--space-xl);
+        }
+
         .admin {
             grid-template-columns: minmax(0, 1fr);
         }
 
         /* A screen is its own page: its name is the title, and the bar has the way back. */
-        .admin__crumbs {
-            display: none;
+        /* Hidden, not gone: the title stays under the bar, as on every page. */
+        .admin-crumbs.has-back {
+            visibility: hidden;
         }
 
         .admin:not(.is-index) {
@@ -275,8 +290,14 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
             display: none;
         }
 
+        .admin__head,
+        .admin__screen-head {
+            min-block-size: 0;
+        }
+
         .admin__heading {
-            font-size: var(--step-4);
+            font-size: var(--step-3);
+            line-height: 1.17;
         }
 
         .admin__back {

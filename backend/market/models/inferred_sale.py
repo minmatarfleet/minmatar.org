@@ -59,9 +59,17 @@ class EveMarketInferredSale(models.Model):
                 fields=["location", "inferred_at"],
                 name="market_infsale_loc_inferred",
             ),
+            # Holds every column the sales rollups read, so they never fetch
+            # the rows themselves (hundreds of thousands per rebuild).
             models.Index(
-                fields=["location", "item", "inferred_at"],
-                name="market_infsale_loc_item_inf",
+                fields=[
+                    "location",
+                    "item",
+                    "inferred_at",
+                    "quantity",
+                    "price",
+                ],
+                name="market_infsale_sales_cover",
             ),
         ]
         ordering = ["-inferred_at"]

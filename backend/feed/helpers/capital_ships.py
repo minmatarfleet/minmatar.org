@@ -42,13 +42,16 @@ def filter_capital_ship_type_ids(type_ids: Iterable[int]) -> set[int]:
     if not ids:
         return set()
 
-    capital_ids = set(
-        EveType.objects.filter(
-            id__in=ids,
-            eve_group__name__in=CAPITAL_SHIP_GROUPS,
-        ).values_list("id", flat=True)
+    group_names = dict(
+        EveType.objects.filter(id__in=ids).values_list("id", "eve_group__name")
     )
-    for type_id in ids - capital_ids:
+    capital_ids = {
+        type_id
+        for type_id, group_name in group_names.items()
+        if group_name in CAPITAL_SHIP_GROUPS
+    }
+    # Only hulls we don't have yet are looked up one by one, from ESI.
+    for type_id in ids - group_names.keys():
         if is_capital_ship_type(type_id):
             capital_ids.add(type_id)
     return capital_ids

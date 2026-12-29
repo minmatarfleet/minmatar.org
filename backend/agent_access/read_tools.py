@@ -55,6 +55,12 @@ from eveonline.endpoints.characters.get_skillsets_for_character import (
 from eveonline.endpoints.characters.tags.get_character_tags import (
     get_character_tags,
 )
+from eveonline.endpoints.corporations.get_corporation_discord import (
+    get_corporation_discord,
+)
+from eveonline.endpoints.corporations.get_corporation_discord_invites import (
+    get_corporation_discord_invites,
+)
 from eveonline.endpoints.corporations.get_corporation_info import (
     get_corporation_info,
 )
@@ -261,6 +267,19 @@ def lp_store(loyalty_point_id: int) -> int:
     if corporation_id is None:
         raise SiteRefused("No such LP currency. Take the id from prices.")
     return corporation_id
+
+
+def _discord_connection(data: dict) -> dict:
+    """Whether the Discord is connected. Its links, roles and member rules
+    stay on the site."""
+    bot = data["bot"]
+    return {
+        "connected": bot["connected"],
+        "status": bot["status"],
+        "server_name": bot["guild_name"],
+        "page_shows": data["page_source"],
+        "checked_at": bot["checked_at"],
+    }
 
 
 def _stock(data: dict, tracked: bool) -> dict:
@@ -609,6 +628,21 @@ READ_TOOLS = (
             "my_application": Section(get_my_application),
         },
         {"corporation_id": _id("The corporation, from the list.")},
+    ),
+    ReadTool(
+        "get_corporation_discord",
+        AgentArea.CORPORATIONS,
+        "For its CEO and directors: the corporation's Discord server. "
+        "Sections: connection (default), missing (members who aren't on it, "
+        "and the invites they got).",
+        {
+            "connection": Section(
+                get_corporation_discord, trim=_discord_connection
+            ),
+            "missing": Section(get_corporation_discord_invites),
+        },
+        {"corporation_id": _id("The corporation, from get_corporation.")},
+        ("corporation_id",),
     ),
     # Freight and buyback ------------------------------------------------
     ReadTool(

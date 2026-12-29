@@ -1405,7 +1405,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                             {t('industry.orders.planner.character_login_prompt')}
                                                         </p>
                                                         <ButtonAuth
-                                                            color='fleet-red'
+                                                            variant="secondary"
                                                             size='sm'
                                                             dialog_title={t('industry.orders.planner.character')}
                                                         >
@@ -1616,7 +1616,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                                     <small class="[ planner-tip__label ]" x-text="structure.kind"></small>
                                                                 </StylessButton>
                                                                 <div class="[ planner-fitting-rigs ]">
-                                                                    <template x-for="rig in (structure.rigs || [])" :key="rig.type_id">
+                                                                    <template x-for="(rig, rig_index) in (structure.rigs || [])" :key="rig_index">
                                                                         <StylessButton
                                                                             type="button"
                                                                             class="[ planner-fitting-piece planner-tip ]"

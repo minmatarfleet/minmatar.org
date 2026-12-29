@@ -20,6 +20,9 @@ signs in as:
 - hoarder: a superuser with ships and items nobody uses (_idle_assets.py).
 - leader: a director of the member corporation and a chief of one tribe
   group, with no other right (_admin_leader.py).
+- recruiter: accepts applications and leads no corporation (_recruits.py).
+- two_corps: a director of two corporations, with no other right
+  (_recruits.py).
 
 Prints {"personas": {name: {"user_id", "token"}}} as JSON on the last line.
 Run it on an empty, migrated database; it refuses one that has users.
@@ -121,6 +124,7 @@ from ._fleet_aar import seed_fleet_aars
 from ._fleet_media import seed_fleet_media
 from ._fleet_schedule import seed_fleet_schedule
 from ._quiz_links import seed_quiz_links
+from ._recruits import seed_recruits
 from ._site_posts import seed_site_posts
 from ._scouting import seed_scouting
 from ._srp_losses import seed_srp_losses
@@ -455,6 +459,7 @@ class Command(BaseCommand):
         seed_battle_reports(admin, member)
         seed_quiz_links()
         leader = seed_admin_leader(corp, TRIBE_ID)
+        recruiter, two_corps = seed_recruits(corp, leader)
         seed_assistant_requests(member)
         seed_ask_claude(admin)
         seed_buyback(admin, member, MEMBER_CHARACTER_ID)
@@ -500,6 +505,8 @@ class Command(BaseCommand):
                 ("scout", scout),
                 ("hoarder", hoarder),
                 ("leader", leader),
+                ("recruiter", recruiter),
+                ("two_corps", two_corps),
             )
         }
 
