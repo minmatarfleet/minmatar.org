@@ -149,7 +149,6 @@ import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
                                         <Button
                                             type="button"
                                             size="sm"
-                                            color="green"
                                             hx-post={post_url('teach', { class_id: row.mentor_class.id })}
                                             hx-target="#mentors-settings"
                                             hx-swap="outerHTML"

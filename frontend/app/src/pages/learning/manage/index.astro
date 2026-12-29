@@ -60,10 +60,10 @@ import Button from '@components/blocks/Button.astro'
     active_tab={section}
 >
     {screen.id === 'guides' &&
-        <Button slot="actions" size="sm" href={`${translatePath('/learning/manage/')}?screen=guides&new_guide=1`}>{t('learning_manage.guides_new')}</Button>
+        <Button slot="actions" size="sm" color="fleet-red" href={`${translatePath('/learning/manage/')}?screen=guides&new_guide=1`}>{t('learning_manage.guides_new')}</Button>
     }
     {screen.id === 'mentors' && section === 'classes' &&
-        <Button slot="actions" size="sm" href={translatePath(NEW_MENTOR_CLASS_PATH)}>{t('mentors.admin.create')}</Button>
+        <Button slot="actions" size="sm" color="fleet-red" href={translatePath(NEW_MENTOR_CLASS_PATH)}>{t('mentors.admin.create')}</Button>
     }
 
     <LazyPartial url={translatePath(screen.partial)} swap="outerHTML">

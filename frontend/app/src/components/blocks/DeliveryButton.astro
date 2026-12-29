@@ -51,7 +51,8 @@ import FlexInline from '@components/compositions/FlexInline.astro';
         </FlexInline>
         :
         <Button
-            color='green'
+            variant="primary"
+            size="sm" class="[ page-button ]"
             hx-patch={`${ORDER_DELIVERY_BUTTON_PARTIAL_URL}?${query_string({
                 order_id: order.id,
                 item_id: item.id,

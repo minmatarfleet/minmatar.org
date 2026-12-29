@@ -73,7 +73,7 @@ import TradeRate from '@components/blocks/loyalty/TradeRate.astro'
             }
             {sending && destinations.length === 0 && <p>{t('industry.loyalty.sell.no_destination')}</p>}
             {order.status === 'awaiting_lp' &&
-                <Button slot="action" type="button" variant="primary" {...turns_page(SELL_ID, sell_url(translatePath, { action: 'lp_sent', order: order.id }), 'post')}>
+                <Button slot="action" type="button" variant="primary" size="sm" class="[ page-button ]" {...turns_page(SELL_ID, sell_url(translatePath, { action: 'lp_sent', order: order.id }), 'post')}>
                     {t('industry.loyalty.sell.i_sent')}
                 </Button>
             }

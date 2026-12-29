@@ -118,7 +118,7 @@ import SettingRow from '@components/blocks/SettingRow.astro'
                                 <option value="">{t('campaigns.content.pick')}</option>
                                 {content.candidates.map((post) => <option value={String(post.post_id)}>{post.title} · {date(post.date_posted)}</option>)}
                             </Select>
-                            <Button type="submit" size="sm" color="green">{t('campaigns.content.attach_button')}</Button>
+                            <Button type="submit" size="sm" variant="primary">{t('campaigns.content.attach_button')}</Button>
                         </FlexInline>
                     </SettingRow>
                 </SettingsGroup>

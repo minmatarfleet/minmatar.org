@@ -1,0 +1,63 @@
+---
+/**
+ * A page's one main button (the default slot) whose words change with what is
+ * picked, such as "Sell 500,000 LP". While it is off the screen the page's
+ * bottom bar shows it, saying the same, and the bar's button presses this one.
+ * A form's button with fixed words is a `PageFormButton`.
+ */
+import { page_bar_members } from '@helpers/page_bar'
+
+interface Props {
+    /** What the bottom bar calls the page. */
+    title:              string;
+    /** Alpine expression, in the surrounding scope, for one live fact in the bar. */
+    fact?:              string;
+    [propName: string]: any;
+}
+
+const { title, fact = "''", ...attributes } = Astro.props
+delete attributes.class
+---
+
+{/* Every name starts with bar_: the button's own expressions read the scope around this one. */}
+<div
+    class:list={['[ page-bar-button ]', Astro.props.class]}
+    {...attributes}
+    x-data={`{
+        ${page_bar_members}
+        bar_seen: true,
+        bar_label: '',
+        bar_observers: [],
+        bar_button() {
+            return this.$root.querySelector('.button')
+        },
+        init() {
+            if (!this.bar_reachable() || typeof IntersectionObserver === 'undefined') return
+            const button = this.bar_button()
+            const read = () => { this.bar_label = button.textContent.trim() }
+            const seen = new IntersectionObserver(([entry]) => { this.bar_seen = entry.isIntersecting })
+            const words = new MutationObserver(read)
+            read()
+            seen.observe(button)
+            words.observe(button, { characterData: true, childList: true, subtree: true })
+            this.bar_observers = [seen, words]
+        },
+        destroy() {
+            this.bar_observers.forEach((observer) => observer.disconnect())
+            this.bar_release()
+        },
+        bar_show(open, label, fact) {
+            if (!label) return
+            this.bar_send('page', { title: ${JSON.stringify(title)}, fact, open, primary: { label, run: () => this.bar_press() } })
+        },
+        /* An off button can't say why: go to it, where the form does. */
+        bar_press() {
+            const button = this.bar_button()
+            if (button.disabled) return button.scrollIntoView({ block: 'center' })
+            button.click()
+        },
+    }`}
+    x-effect={`bar_show(!bar_seen, bar_label, ${fact})`}
+>
+    <slot />
+</div>

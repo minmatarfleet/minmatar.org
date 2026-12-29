@@ -18,10 +18,7 @@ const cancel_haul = async (page) => {
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel booking', exact: true }).click()
 }
 
-// The LP the member ordered in loyalty_trade.e2e.mjs takes the place of the form to buy, so the admin buys.
 const SCREENS = [
-    { name: 'Sell LP', persona: 'member', path: '/industry/loyalty/', strip: '.trade-panel__action' },
-    { name: 'Buy LP', persona: 'admin', path: '/industry/loyalty/buy/', strip: '.trade-panel__action' },
     { name: 'LP offers', persona: 'member', path: '/industry/loyalty/offers/', strip: '.loyalty-convert__copy' },
     { name: 'Freight ships', persona: 'member', path: '/market/freight/ships/', strip: '.ship-picker__dock', open: cancel_haul },
     { name: 'Freight calculator', cancels: true, persona: 'member', path: '/market/freight/calculator/', strip: '.freight-summary__dock', open: async (page) => {
@@ -29,9 +26,7 @@ const SCREENS = [
         await page.locator('#freight-m3').fill('10000')
         await page.locator('#freight-collateral').fill('1b')
     } },
-    { name: 'Ship orders', persona: 'member', path: '/market/ship-orders/', strip: '.order-picker__dock' },
     { name: 'Join as an associate', persona: 'outsider', path: '/alliance/corporations/associates/bring/', strip: '.associate-join__primary', open: seed_tab },
-    { name: 'After action report', persona: 'admin', path: '/fleets/history/124/aar/', strip: '.aar-editor__post' },
     { name: 'Admin request', persona: 'admin', path: '/admin/approve/', strip: '.admin-request__buttons', open: (page) => page.getByRole('link', { name: /^Freight, / }).first().click() },
     { name: 'Doctrine changes', persona: 'admin', path: '/ships/doctrines/edit/1/', strip: '.doctrine-bar', needs_sde: true, open: (page) => page.locator('#name').fill('Changed') },
 ]

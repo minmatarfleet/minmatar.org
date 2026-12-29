@@ -69,7 +69,7 @@ import TradeRate from '@components/blocks/loyalty/TradeRate.astro'
                 />
             }
             {purchase.ticket_url && !paying && purchase.status !== 'completed' &&
-                <Button slot="action" href={purchase.ticket_url} external variant="primary">{t('industry.loyalty.buy.open_ticket')}</Button>
+                <Button slot="action" href={purchase.ticket_url} external variant="primary" size="sm" class="[ page-button ]">{t('industry.loyalty.buy.open_ticket')}</Button>
             }
             {purchase.status === 'completed' &&
                 <Button slot="action" type="button" {...turns_page(BUY_ID, buy_url(translatePath, { again: 1 }))}>{t('industry.loyalty.buy.more')}</Button>

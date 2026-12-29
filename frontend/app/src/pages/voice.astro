@@ -88,11 +88,11 @@ import VoiceProgress from '@components/blocks/VoiceProgress.astro'
                     </Flexblock>
                     {returning
                         ? <Flexblock gap="var(--space-s)">
-                            <Button class="[ w-full text-center ]" href={`${SIGN_IN_URL}?then=connect`} color="green">{t('voice.welcome_back.title')}</Button>
+                            <Button class="[ w-full text-center page-button ]" size="sm" href={`${SIGN_IN_URL}?then=connect`} color="fleet-red">{t('voice.welcome_back.title')}</Button>
                             <a class="[ voice-secondary ]" href={SIGN_IN_URL}>{t('voice.welcome_back.setup')}</a>
                         </Flexblock>
                         : <Flexblock gap="var(--space-s)">
-                            <Button class="[ w-full text-center ]" href={SIGN_IN_URL}>{t('voice.sign_in.button')}</Button>
+                            <Button class="[ w-full text-center page-button ]" size="sm" color="fleet-red" href={SIGN_IN_URL}>{t('voice.sign_in.button')}</Button>
                             <small class="[ voice-secondary ]">{t('voice.sign_in.public')}</small>
                             <Markdown
                                 class="[ voice-secondary ]"

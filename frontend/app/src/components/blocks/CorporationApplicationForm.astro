@@ -222,7 +222,7 @@ const written = [
         <p class="[ application-error ]" role="alert"></p>
         <p class="[ error ]" role="alert" x-show="failed" x-cloak>{t('corporations.application.not_sent_try_again')}</p>
         <p class="[ error ]" data-question="length" x-show="is_missing('length')" x-cloak>{t('corporations.application.too_long')}</p>
-        <Button type="submit" variant="primary" x-bind:disabled="sending">{t('corporations.application.send')}</Button>
+        <Button type="submit" variant="primary" size="sm" class="[ page-button ]" x-bind:disabled="sending">{t('corporations.application.send')}</Button>
     </div>
 </div>
 

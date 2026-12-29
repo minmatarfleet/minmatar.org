@@ -27,6 +27,7 @@ import { fill } from '@helpers/text'
 
 import FluidFixed from '@components/compositions/FluidFixed.astro'
 import Button from '@components/blocks/Button.astro'
+import PageBarButton from '@components/blocks/PageBarButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
@@ -58,6 +59,7 @@ const data = {
         order_many: t('ship_orders.order_count_many'),
         add: t('ship_orders.add_about'),
         add_bigger: t('ship_orders.add_bigger'),
+        order_none: t('ship_orders.order_ships'),
     },
 }
 const HIDDEN = 'display: none'
@@ -92,7 +94,7 @@ const HIDDEN = 'display: none'
             if (this.count + more > this.most || this.missing_m3({ ...this.picks, [biggest.id]: this.picks[biggest.id] + more })) return this.text.add_bigger
             return this.text.add.replace('{count}', more).replace('{name}', biggest.name)
         },
-        get button() { return (this.count === 1 ? this.text.order_one : this.text.order_many).replace('{count}', this.count) },
+        get button() { return !this.count ? this.text.order_none : (this.count === 1 ? this.text.order_one : this.text.order_many).replace('{count}', this.count) },
         get ok() { return this.can_order && this.count > 0 && !this.short_m3 },
         shows(id) {
             const fit = this.fits.find((row) => row.id === id)
@@ -215,10 +217,11 @@ const HIDDEN = 'display: none'
                     <p x-show="count > 0" style={HIDDEN}><span class="[ order-picker__wide ]">{t('ship_orders.total')}</span><strong x-text="short(total) + ' ISK'"></strong></p>
                     <p class="[ ship-orders__muted ]" x-show="!hint"><span>{fill(t('ship_orders.ready_in'), { place })}</span><span>{ready}</span></p>
                 </div>
-                <Button type="submit" color="fleet-red" x-bind:disabled="!ok" disabled>
-                    <span x-text="count > 0 ? button : ''">{t('ship_orders.order_ships')}</span>
-                    <span x-show="count === 0">{t('ship_orders.order_ships')}</span>
-                </Button>
+                <PageBarButton title={t('ship_orders.title')} fact="hint || (count ? short(total) + ' ISK' : '')" class="[ order-picker__order ]">
+                    <Button type="submit" size="sm" variant="primary" class="[ page-button ]" x-bind:disabled="!ok" disabled>
+                        <span x-text="button">{t('ship_orders.order_ships')}</span>
+                    </Button>
+                </PageBarButton>
                 <p class="[ order-picker__hint ]" role="status" x-show="hint" style={HIDDEN}>
                     <span x-text="hint"></span>
                     <span class="[ order-picker__wide ]">{fill(t('ship_orders.freight_minimum'), { fee: short_isk(catalog.minimum_fee) })}</span>
@@ -428,6 +431,10 @@ const HIDDEN = 'display: none'
         gap: var(--space-s);
     }
 
+    .order-picker__dock :global(.order-picker__order .button) {
+        width: 100%;
+    }
+
     .order-picker__total p {
         display: flex;
         justify-content: space-between;
@@ -497,42 +504,16 @@ const HIDDEN = 'display: none'
 
         .order-picker__summary {
             position: static;
-            margin-block-end: calc(var(--space-3xl) + var(--space-l));
         }
 
         .order-picker__wide {
             display: none;
         }
 
-        .order-picker__dock {
-            position: fixed;
-            inset-block-end: 0;
-            inset-inline: 0;
-            z-index: var(--sticky-z-index);
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) auto;
-            align-items: center;
-            gap: 0 var(--space-s);
-            padding: var(--space-xs) var(--space-s);
-            /* Room for the Deployment Update, so the page never shows under the button. */
-            padding-block-end: calc(var(--space-xs) + var(--bottom-bar-height, 0px));
-            background-color: var(--background);
-            border-block-start: 1px solid var(--border-color-hover);
-
-            > :global(button) {
-                grid-column: 2;
-                grid-row: 1 / span 2;
-            }
-        }
-
         .order-picker__total p {
             flex-wrap: wrap;
             justify-content: flex-start;
             gap: 0 var(--space-3xs);
-        }
-
-        .order-picker__hint {
-            grid-column: 1;
         }
     }
 </style>

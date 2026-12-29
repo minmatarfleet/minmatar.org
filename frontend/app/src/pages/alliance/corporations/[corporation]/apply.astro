@@ -173,7 +173,7 @@ const title = t('corporations.about.apply_to').replace('~NAME', name)
 
             <div class="[ actions ]">
                 {needs_main && <ButtonAddPrimary dialog_title={title} redirect={return_path}>{t('corporations.application.add_main')}</ButtonAddPrimary>}
-                {next_step && <Button variant="primary" {...next_step.attributes}>{next_step.label}</Button>}
+                {next_step && <Button variant="primary" size="sm" class="[ page-button ]" {...next_step.attributes}>{next_step.label}</Button>}
                 {can_answer && state === 'blocked' && <Button type="button" x-on:click="go(2)">{t('corporations.requirements.apply_anyway')}</Button>}
             </div>
             {can_answer && state === 'blocked' && <p class="[ note ]">{t('corporations.application.anyway_note')}</p>}

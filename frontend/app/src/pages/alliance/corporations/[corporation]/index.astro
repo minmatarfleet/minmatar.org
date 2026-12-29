@@ -231,7 +231,7 @@ const breadcrumbs = [
 
     <Flexblock gap="var(--space-s)">
         {tabs.length === 0 && <CorporationPageLead {...lead} />}
-        {tabs.length === 0 && can_apply && <CorporationFlyWithUs corporation={corporation} apply_href={apply_href} />}
+        {tabs.length === 0 && can_apply && <CorporationFlyWithUs corporation={corporation} />}
         {tabs.length > 0 &&
             <SectionTabs
                 aria_label={t('corporations.detail.tabs_label')}
@@ -263,7 +263,7 @@ const breadcrumbs = [
                                 </CorporationSection>
                             }
                             <CorporationMediaGallery media={corporation.media ?? []} />
-                            {can_apply && <CorporationFlyWithUs corporation={corporation} apply_href={apply_href} />}
+                            {can_apply && <CorporationFlyWithUs corporation={corporation} />}
                         </Flexblock>
                     </SectionTabPanel>
                 }

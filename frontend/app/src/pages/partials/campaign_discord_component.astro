@@ -109,7 +109,7 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
                 </ul>
             }
             <div class="[ manage-actions ]">
-                {links.length > 0 && <Button type="submit" size="sm" color="green">{t('campaigns.manage.save')}</Button>}
+                {links.length > 0 && <Button type="submit" size="sm" variant="primary">{t('campaigns.manage.save')}</Button>}
                 <Button size="sm" href={CONNECT_URL}>{t('campaigns.discord.link_server')}</Button>
                 {error_message && <span class="[ manage-field__error ]" role="alert">{error_message}</span>}
                 {saved && <span class="[ manage-saved ]">{t('campaigns.manage.saved')}</span>}

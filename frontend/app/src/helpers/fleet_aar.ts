@@ -175,6 +175,7 @@ export function editor_scope(report: FleetAar, urls: EditorUrls, words: EditorWo
         },
         sent(event) {
             this.saving = false
+            const posting = this.post
             const refused = event.detail.successful && this.$refs.status.querySelector('[role=alert]')
             if (event.detail.successful && !refused) {
                 if (this.again) this.send(this.post)
@@ -183,6 +184,8 @@ export function editor_scope(report: FleetAar, urls: EditorUrls, words: EditorWo
             this.again = false
             this.dirty = true
             this.post = false
+            // Pressed from the bottom bar, the reason is further down the page.
+            if (posting) this.$refs.status.scrollIntoView({ block: 'center' })
             if (refused) return
             // No answer: say so, and try a draft again.
             const alert = document.createElement('span')

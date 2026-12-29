@@ -145,14 +145,15 @@ describe('People', () => {
 })
 
 describe('Fly with us', () => {
-    test('requirements, the apply page and the answer time', async () => {
-        const props = { apply_href: '/alliance/corporations/rattini-tribe/apply/' }
-        const html = await render(CorporationFlyWithUs, { ...props, corporation: corporation_page() })
-        expect(html).toContain(`href="${props.apply_href}"`)
+    test('requirements and the answer time, without a second Apply button', async () => {
+        const html = await render(CorporationFlyWithUs, { corporation: corporation_page() })
+        // The one beside the page's title is always in reach.
+        expect(html).not.toContain('button')
         expect(text(html)).toContain('Sense of humor')
         expect(text(html)).toContain('Usually answered in 1 day')
-        expect(await read(CorporationFlyWithUs, { ...props, corporation: corporation_page({ application_process: null }) }))
+        expect(await read(CorporationFlyWithUs, { corporation: corporation_page({ application_process: null }) }))
             .not.toContain('Usually answered')
+        expect(await read(CorporationFlyWithUs, { corporation: corporation_page({ application_process: null, requirements: [] }) })).toBe('')
     })
 })
 

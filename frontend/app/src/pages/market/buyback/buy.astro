@@ -258,7 +258,7 @@ const refine_hx = {
                                                     {t('industry.orders.planner.character_login_prompt')}
                                                 </p>
                                                 <ButtonAuth
-                                                    color="fleet-red"
+                                                    variant="secondary"
                                                     size="sm"
                                                     dialog_title={t('industry.orders.planner.character')}
                                                 >
@@ -299,9 +299,10 @@ const refine_hx = {
                         </fieldset>
                         <Button
                             variant="primary"
+                            size="sm"
                             x-bind:disabled="submitted || !paste"
                             type="submit"
-                            class="[ w-full ]"
+                            class="[ w-full page-button ]"
                         >
                             {t('buyback.purchase.submit')}
                         </Button>
