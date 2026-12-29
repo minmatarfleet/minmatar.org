@@ -140,7 +140,7 @@ SIDES_CACHE_SECONDS = 60 * 60
 
 def _sides(report: BattleReport):
     stamp = report.updated_at.timestamp() if report.updated_at else 0
-    key = f"battlereports:sides:{report.id}:{stamp}"
+    key = f"battlereports:sides:v2:{report.id}:{stamp}"
     cached = cache_get(key)
     if cached is None:
         cached = report_sides(

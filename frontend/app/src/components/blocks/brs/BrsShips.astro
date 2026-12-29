@@ -5,7 +5,7 @@ const { t } = i18n(Astro.url)
 import type { BattleReport, BattleReportSide } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
 import { format_isk } from '@helpers/numbers'
-import { is_fighter_group, ship_summary } from '@helpers/brs'
+import { is_fighter_group, ship_summary, side_colors } from '@helpers/brs'
 import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import Grid from '@components/compositions/Grid.astro'
@@ -31,6 +31,8 @@ interface Props {
 const { sides, killmails, ship_classes, move_url = null, target = 'brs-report', ...attributes } = Astro.props
 delete attributes.class
 
+const colors = side_colors(sides)
+
 const group_of = (type_id: number | null | undefined) => (type_id && ship_classes[type_id]) || t('fleets.report.other_ships')
 const is_hull = (type_id: number) => !is_fighter_group(ship_classes[type_id])
 
@@ -51,10 +53,10 @@ const sorts = [
     row_gap="var(--space-xl)"
     {...attributes}
 >
-    {sides.map(side => {
+    {sides.map((side, index) => {
         const summary = ship_summary(side, killmails, group_of, is_hull)
         return (
-            <BrsSideColumn side={side} team_count={sides.length} move_url={move_url} target={target}>
+            <BrsSideColumn side={side} color={colors[index]} team_count={sides.length} move_url={move_url} target={target}>
                 <div class="[ brs-ships__team ]" x-data="{ ships_view: 'types', ships_sort: 'isk' }">
                 <div class="[ brs-ships__toggles ]">
                     <div class="[ brs-ships__toggle ]" role="group" aria-label={t('brs.ships.show')}>

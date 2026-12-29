@@ -32,6 +32,7 @@ from buyback.models import (
 )
 from buyback.tests.helpers import BASE_URL, ensure_type
 from eveonline.models import EveCharacter, EveCharacterSkill, EveLocation
+from eveuniverse.models import EveMarketPrice
 from industry.helpers.facility_profiles import get_facility_refine_rate
 from industry.helpers.reprocessing_skills import (
     SKILL_COHERENT_ORE_PROCESSING,
@@ -227,6 +228,74 @@ class SellPricingTestCase(TestCase):
         prices = unit_prices_for_types([self.ore.id], settings=settings)
         self.assertEqual(prices[self.ore.id], Decimal("12.60"))
 
+    # One overpriced Jita listing doesn't set what a buyer pays.
+
+    def _price(
+        self, *, basis=SellPriceBasis.JITA_SPLIT, guide="11.00", **book
+    ):
+        EveMarketItemLocationPrice.objects.filter(item=self.ore).update(**book)
+        if guide is not None:
+            EveMarketPrice.objects.update_or_create(
+                eve_type=self.ore, defaults={"average_price": float(guide)}
+            )
+        settings = EveBuybackSettings.load()
+        settings.sell_price_basis = basis
+        settings.sell_markup = 0
+        settings.save()
+        return unit_prices_for_types([self.ore.id], settings=settings)[
+            self.ore.id
+        ]
+
+    def _stray(self, **kwargs):
+        book = {
+            "buy_price": Decimal("10.00"),
+            "sell_price": Decimal("14000.00"),
+            "split_price": Decimal("7005.00"),
+        }
+        return self._price(**{**book, **kwargs})
+
+    def test_stray_sell_split_uses_the_guide(self):
+        self.assertEqual(self._stray(), Decimal("11.00"))
+
+    def test_stray_sell_basis_uses_the_guide(self):
+        self.assertEqual(
+            self._stray(basis=SellPriceBasis.JITA_SELL), Decimal("11.00")
+        )
+
+    def test_stray_sell_keeps_the_live_buy_basis(self):
+        self.assertEqual(
+            self._stray(basis=SellPriceBasis.JITA_BUY), Decimal("10.00")
+        )
+
+    def test_stray_sell_never_goes_below_the_live_buy(self):
+        self.assertEqual(
+            self._stray(buy_price=Decimal("12.50")), Decimal("12.50")
+        )
+
+    def test_stray_sell_with_no_buy_orders_uses_the_guide(self):
+        self.assertEqual(
+            self._stray(buy_price=None, split_price=None), Decimal("11.00")
+        )
+
+    def test_sell_exactly_at_the_limit_is_kept(self):
+        self.assertEqual(
+            self._price(
+                sell_price=Decimal("13.20"), split_price=Decimal("11.60")
+            ),
+            Decimal("11.60"),
+        )
+
+    def test_sell_just_over_the_limit_uses_the_guide(self):
+        self.assertEqual(
+            self._price(
+                sell_price=Decimal("13.21"), split_price=Decimal("11.61")
+            ),
+            Decimal("11.00"),
+        )
+
+    def test_stray_sell_with_no_guide_leaves_the_book_alone(self):
+        self.assertEqual(self._stray(guide=None), Decimal("7005.00"))
+
 
 class SellPricingFallbackTestCase(TestCase):
     """
@@ -279,7 +348,7 @@ class SellPricingFallbackTestCase(TestCase):
             split_price=None,
         )
         for eve_type, average in (
-            (self.sell_only, "40.00"),
+            (self.sell_only, "45.00"),
             (self.history_only, "7.50"),
         ):
             EveMarketItemHistory.objects.create(
@@ -312,7 +381,7 @@ class SellPricingFallbackTestCase(TestCase):
             self._prices(SellPriceBasis.JITA_BUY),
             {
                 self.full.id: Decimal("10.00"),
-                self.sell_only.id: Decimal("40.00"),
+                self.sell_only.id: Decimal("45.00"),
                 self.history_only.id: Decimal("7.50"),
             },
         )
@@ -364,9 +433,9 @@ class SellPricingFallbackTestCase(TestCase):
         fill = fill_purchase("Oxygen\t10\nBiofuels\t5", settings=settings)
         self.assertEqual(
             [(pick.name, pick.unit_price) for pick in fill.picks],
-            [("Oxygen", 40.0)],
+            [("Oxygen", 45.0)],
         )
-        self.assertEqual(fill.contract_total, 400)
+        self.assertEqual(fill.contract_total, 450)
         self.assertEqual(
             [(row.name, row.quantity) for row in fill.shortfalls],
             [("Biofuels", 5)],

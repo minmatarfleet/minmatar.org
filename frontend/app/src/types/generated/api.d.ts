@@ -19467,6 +19467,11 @@ export interface components {
             ours: boolean;
             /** Pilots */
             pilots: components["schemas"]["FleetBattlePilot"][];
+            /**
+             * Stance
+             * @enum {string}
+             */
+            stance: "us" | "them" | "other";
             totals: components["schemas"]["FleetBattleTotals"];
         };
         /** BattleReportSideIn */

@@ -23,7 +23,9 @@ The snapshot rows are the fleet battle report's format (`fleets.helpers.fights.b
 
 ## Sides
 
-Sides, and the region all the report's systems are in (`region`), are worked out from the snapshot (`battlereports/services/report.py`) and cached per saved version of the report (`battlereports:sides:{id}:{updated_at}` and `battlereports:region:v1:{id}:{updated_at}`, one hour, `SIDES_CACHE_SECONDS` in `battlereports/endpoints/serializers.py`). The automatic split is the fleet report's `assign_sides`: side A holds Minmatar Fleet and BUILD pilots, or the most involved group when we weren't there.
+Sides, and the region all the report's systems are in (`region`), are worked out from the snapshot (`battlereports/services/report.py`) and cached per saved version of the report (`battlereports:sides:v2:{id}:{updated_at}` and `battlereports:region:v1:{id}:{updated_at}`, one hour, `SIDES_CACHE_SECONDS` in `battlereports/endpoints/serializers.py`). The automatic split is the fleet report's `assign_sides`: side A holds Minmatar Fleet and BUILD pilots, or the most involved group when we weren't there.
+
+Each side also says who it is to us (`stance`, `report.side_stances`): `us` holds Minmatar Fleet (else BUILD), `them` is the side on the most mails against it, and any other is `other`, allies included. The page paints us blue, them red and the others neither (`side_colors` in `frontend/app/src/helpers/brs.ts`). When we weren't there every side is `other` and the colors go by position.
 
 A report made from a campaign battle (below) is named once, after its first build: `campaigns.services.battle_report_link.name_sides` saves Minmatar Fleet (FL33T and BUILD), Allies (the campaign's ally parties), the enemy (the campaign's enemy parties, "<biggest> bloc" when there are several), and every other group as "<name> (third party)", clustered by its automatic side. An alliance the campaign doesn't list is never an ally. The one exception is an NPSI battle: the unlisted groups on our automatic side become "<biggest> (NPSI)". From then on the sides are saved sides like any other, so staff can edit them, and a rebuild keeps them.
 

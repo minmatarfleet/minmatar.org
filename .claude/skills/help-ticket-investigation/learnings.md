@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-28 — Hourly triage: buyback asks far too much for one ore
+
+**Category:** pulse.technology (one new ticket; tickets already answered or handled by a person skipped)
+**Verdict:** bug
+**Discord:** one reply with the PR link, what changes after deploy, and the auto-close line
+**PR:** fix, tests and skill
+**Symptom vs cause:** Buying a compressed ore from buyback stock was priced at about 600 times its value. Stock sells at the Jita split, and the only Jita sell order left was hugely overpriced, so the midpoint was too. The code took the live book as it was.
+**Durable rule:** a live sell price from a thin book needs a check against the guide price before it sets what a pilot pays.
+**Skill update:** added the stray Jita sell row.
+
 ## 2026-12-25 — Hourly triage: download every fit for pyfa
 
 **Category:** pulse.technology (one new ticket; tickets already answered or handled by a person skipped)
