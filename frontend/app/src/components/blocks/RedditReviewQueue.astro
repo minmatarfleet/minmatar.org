@@ -55,6 +55,7 @@ const decide = {
 import Button from '@components/blocks/Button.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -65,7 +66,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     {notice && <p class="[ manage-saved ]" role="status">{notice}</p>}
 
     {item === null ?
-        <EmptyState title={t('reddit_review.queue.empty')} hint={t('admin_content.reddit.empty_hint')} />
+        <EmptyState title={t('reddit_review.queue.empty')} hint={t('admin_content.reddit.empty_hint')}>
+            <img slot="picture" {...sneak_picture('coffee')} />
+        </EmptyState>
         :
         <ComponentBlock padding_inline="var(--space-m)" padding_block="var(--space-m)">
             <div class="[ reddit-review__inner ]" x-data="{ mode: 'changes', rejecting: false }">

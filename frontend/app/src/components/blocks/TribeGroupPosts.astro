@@ -27,14 +27,16 @@ const fill = (text: string) => text.replaceAll('{group}', group_name)
 
 import Grid from '@components/compositions/Grid.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import PostTile from '@components/blocks/PostTile.astro'
 ---
 
 {posts.length === 0 ?
     <EmptyState
         title={fill(t('tribes.group.posts.empty'))}
-        hint={can_post ? fill(t('tribes.group.posts.empty_hint')) : undefined}
-    />
+        hint={can_post ? fill(t('tribes.group.posts.empty_hint')) : undefined}>
+        <img slot="picture" {...sneak_picture('pencil')} />
+    </EmptyState>
     :
     <Grid
         class:list={['[ tribe-group-posts grid-fill ]', Astro.props.class]}

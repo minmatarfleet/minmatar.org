@@ -14,7 +14,7 @@ interface Props {
 const { recruits, view } = Astro.props
 
 import { i18n } from '@helpers/i18n'
-const { lang, t } = i18n(Astro.url)
+const { lang, t, translatePath } = i18n(Astro.url)
 
 import { recruit_status } from '@helpers/corporations/recruits'
 import { get_player_icon } from '@helpers/eve_image'
@@ -23,6 +23,7 @@ import { fill } from '@helpers/text'
 import Button from '@components/blocks/Button.astro'
 import DataGrid from '@components/blocks/DataGrid.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import Flexblock from '@components/compositions/Flexblock.astro'
 
 const with_recruiter = view === 'corporation'
@@ -31,7 +32,10 @@ const columns = [t('pilot'), ...(with_recruiter ? [t('recruits.recruited_by')] :
 
 <Flexblock gap="var(--space-s)">
     {recruits.length === 0 ?
-        <EmptyState title={t('recruits.empty')} />
+        <EmptyState title={t('recruits.empty')}>
+            <img slot="picture" {...sneak_picture('flag')} />
+            <Button slot="action" size="sm" href={translatePath('/alliance/corporations/applications/')}>{t('recruits.empty_action')}</Button>
+        </EmptyState>
     :
         <div class:list={['[ recruits ph-no-capture ]', { 'recruits--corporation': with_recruiter }]}>
             <DataGrid

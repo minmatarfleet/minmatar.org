@@ -38,6 +38,7 @@ const PARTIAL_URL = translatePath(`/partials/campaign_fleets_component?campaign_
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import FleetHistoryList from '@components/blocks/FleetHistoryList.astro'
 ---
 
@@ -53,6 +54,8 @@ import FleetHistoryList from '@components/blocks/FleetHistoryList.astro'
         />
         : history && (history.tracked.length > 0 || history.untracked.length > 0) ?
             <FleetHistoryList history={history} past_30_days={false} />
-            : <EmptyState title={t('campaigns.fleets.empty_title')} hint={t('campaigns.fleets.empty_hint')} />
+            : <EmptyState title={t('campaigns.fleets.empty_title')} hint={t('campaigns.fleets.empty_hint')}>
+                <img slot="picture" {...sneak_picture('flag')} />
+            </EmptyState>
     }
 </div>

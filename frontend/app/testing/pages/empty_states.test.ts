@@ -230,7 +230,8 @@ describe('nothing on the page', () => {
         expect(empty(html, 'clipboard')).toContain('No requests waiting.')
         expect(html).not.toContain('membership-filter-requests')
         expect(html).not.toContain('id="membership-review-requests"')
-        expect(html).toContain('membership-filter-members')
+        expect(html).toContain('No members yet')
+        expect(html).not.toContain('membership-filter-members')
     })
 })
 

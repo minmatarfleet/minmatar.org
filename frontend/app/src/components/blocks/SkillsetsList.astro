@@ -20,10 +20,11 @@ const {
     ...x_data
 } = Astro.props
 
-import TextBox from '@components/layout/TextBox.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Grid from '@components/compositions/Grid.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import SkillsetItem from '@components/blocks/SkillsetItem.astro'
 
@@ -64,17 +65,19 @@ const filters = [
         },
     }`}
 >
-    <ChipGroup>
-        {filters.map((filter) => (
-            <FilterChip
-                x-bind:class={`category === ${JSON.stringify(filter.id)} && 'is-active'`}
-                x-on:click={`set_category(${JSON.stringify(filter.id)})`}
-                x-bind:aria-pressed={`category === ${JSON.stringify(filter.id)} ? 'true' : 'false'`}
-            >
-                {filter.label}
-            </FilterChip>
-        ))}
-    </ChipGroup>
+    {skillsets.length > 0 &&
+        <ChipGroup>
+            {filters.map((filter) => (
+                <FilterChip
+                    x-bind:class={`category === ${JSON.stringify(filter.id)} && 'is-active'`}
+                    x-on:click={`set_category(${JSON.stringify(filter.id)})`}
+                    x-bind:aria-pressed={`category === ${JSON.stringify(filter.id)} ? 'true' : 'false'`}
+                >
+                    {filter.label}
+                </FilterChip>
+            ))}
+        </ChipGroup>
+    }
 
     <Grid
         id="skillset-list"
@@ -98,9 +101,9 @@ const filters = [
         ))}
         {skillsets.length == 0 &&
             <slot>
-                <TextBox>
-                    <p>{t('no_skillsets')}</p>
-                </TextBox>
+                <EmptyState title={t('no_skillsets')}>
+                    <img slot="picture" {...sneak_picture('lens')} />
+                </EmptyState>
             </slot>
         }
     </Grid>

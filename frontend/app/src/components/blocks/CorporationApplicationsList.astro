@@ -1,23 +1,30 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import type { Alert, CorporationApplications } from '@dtypes/layout_components'
 
 interface Props {
     corporations:   CorporationApplications[];
     alert?:         Alert | false;
+    /** The decided ones, not the ones still waiting. */
+    records?:       boolean;
     [propName: string]: any;
 }
 
 const {
     corporations,
     alert = false,
+    records = false,
     ...attributes
 } = Astro.props
 
+const has_applications = corporations.some(({ applications }) => applications.length > 0)
+
 import CorporationApplicationsBlock from '@components/blocks/CorporationApplicationsBlock.astro';
-import TextBox from '@components/layout/TextBox.astro';
+import Button from '@components/blocks/Button.astro';
+import EmptyState from '@components/blocks/EmptyState.astro';
+import { sneak_picture } from '@helpers/sneak';
 import Flexblock from '@components/compositions/Flexblock.astro';
 ---
 
@@ -26,9 +33,19 @@ import Flexblock from '@components/compositions/Flexblock.astro';
     class="[ corporations-applications-list ]"
     {...attributes}
 >
-    {corporations.length > 0 &&
+    {has_applications &&
         <Flexblock class="[ correct-gaps ]">
-            <p x-show="total_applications_filtered == 0" style="display: none;">{t('no_applications')}</p>
+            <div role="status">
+                <div x-show="total_applications_filtered === 0" style="display: none">
+                    <EmptyState hint={t('no_results')}>
+                        <img slot="picture" {...sneak_picture('capacitor')} />
+                        <span x-text={`character_name.trim() ? ${JSON.stringify(t('corporations.applications.no_match'))}.replace('{query}', () => character_name.trim()) : ${JSON.stringify(t('no_applications'))}`} />
+                        <Button slot="action" type="button" size="sm" x-on:click="character_name = ''; corporation_filter = '-1'; filter()">
+                            {t('empty.clear_search')}
+                        </Button>
+                    </EmptyState>
+                </div>
+            </div>
 
             {corporations.map( (corporation) => 
                 <CorporationApplicationsBlock corporation={corporation} />
@@ -36,11 +53,14 @@ import Flexblock from '@components/compositions/Flexblock.astro';
         </Flexblock>
     }
 
-    {corporations.length == 0 &&
+    {!has_applications &&
         <slot>
-            <TextBox>
-                <p>{t('no_applications')}</p>
-            </TextBox>
+            <EmptyState title={t(records ? 'corporations.applications.records.empty' : 'corporations.applications.empty')} hint={records ? undefined : t('corporations.applications.empty_hint')}>
+                <img slot="picture" {...sneak_picture('clipboard')} />
+                <Button slot="action" size="sm" href={translatePath(records ? '/alliance/corporations/applications/' : '/alliance/corporations/applications/records/')}>
+                    {t(records ? 'corporations.applications.records.empty_action' : 'corporations.applications.empty_action')}
+                </Button>
+            </EmptyState>
         </slot>
     }
 </div>

@@ -114,6 +114,7 @@ import FilterChip from '@components/blocks/FilterChip.astro'
 import ActionMenu from '@components/blocks/ActionMenu.astro'
 import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import ExternalLink from '@components/blocks/ExternalLink.astro'
 import CampaignTablePager from '@components/blocks/CampaignTablePager.astro'
@@ -136,7 +137,9 @@ import CampaignTablePager from '@components/blocks/CampaignTablePager.astro'
     </FlexInline>
 
     {structures.length === 0 ?
-        <EmptyState title={t('campaigns.structures.none')} hint={t('campaigns.structures.empty_hint')} />
+        <EmptyState title={t('campaigns.structures.none')} hint={t('campaigns.structures.empty_hint')}>
+            <img slot="picture" {...sneak_picture('lens')} />
+        </EmptyState>
         :
         <Fragment>
             <div class="[ campaign-table-toolbar ]">

@@ -16,6 +16,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
         aria-label={t('doctrines.search')}
         placeholder={t('doctrines.search')}
         x-on:input="$dispatch('doctrine-search', $el.value)"
+        x-on:doctrine-search.window="if ($event.detail === '') $el.value = ''"
         x-on:keydown.enter="$el.blur()"
     >
         <MagnifierIcon slot="icon" />

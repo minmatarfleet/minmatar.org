@@ -86,6 +86,7 @@ import Select from '@components/blocks/Select.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import Tag from '@components/blocks/Tag.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import { sneak_picture } from '@helpers/sneak'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 ---
 
@@ -98,7 +99,9 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
             {error && <p role="alert" class="[ media-stories__error ]">{error}</p>}
 
             {!story ?
-                <EmptyState title={t('media.publishing.empty')} />
+                <EmptyState title={t('media.publishing.empty')}>
+                    <img slot="picture" {...sneak_picture('coffee')} />
+                </EmptyState>
             :
                 <FixedFluid width="18rem" gap="var(--space-m)">
                     <nav class="[ media-stories__queue ]" aria-label={t('media.publishing.queue')}>
