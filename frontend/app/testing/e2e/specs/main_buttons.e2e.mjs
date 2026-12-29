@@ -30,7 +30,7 @@ const PAGES = [
     { name: 'timers in Admin', who: 'admin', path: '/intel/timers/manage/', words: 'Add timer' },
     { name: 'tribes in Admin', who: 'admin', path: '/tasks/settings/tribes/', words: 'Create tribe' },
     { name: 'buying from the buyback', who: 'member', path: '/market/buyback/buy/' },
-    { name: 'a corporation', who: 'joiner', path: '/alliance/corporations/cinder-vanguard/', words: 'Apply' },
+    { name: 'a corporation', who: 'anonymous', path: '/alliance/corporations/cinder-vanguard/', words: 'Apply' },
     { name: 'a campaign, Fleets', who: 'member', path: '/campaigns/e2e-push/#fleets', words: 'Add fleet' },
     { name: 'a campaign, Timers', who: 'admin', path: '/campaigns/e2e-push/#timers', words: 'Add timer' },
 ]
