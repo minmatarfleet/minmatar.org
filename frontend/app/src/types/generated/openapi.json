@@ -4819,6 +4819,15 @@
             "title": "Pilots",
             "type": "array"
           },
+          "stance": {
+            "enum": [
+              "us",
+              "them",
+              "other"
+            ],
+            "title": "Stance",
+            "type": "string"
+          },
           "totals": {
             "$ref": "#/components/schemas/FleetBattleTotals"
           }
@@ -4827,6 +4836,7 @@
           "index",
           "name",
           "ours",
+          "stance",
           "totals",
           "groups",
           "pilots"

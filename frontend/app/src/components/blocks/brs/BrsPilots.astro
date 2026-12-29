@@ -4,6 +4,7 @@ const { t } = i18n(Astro.url)
 
 import type { BattleReport, BattleReportSide } from '@dtypes/api.minmatar.org'
 import { battle_pilot_row } from '@helpers/fleet_fights'
+import { side_colors } from '@helpers/brs'
 import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
 import FleetBattlePilotRow from '@components/blocks/FleetBattlePilotRow.astro'
 import Grid from '@components/compositions/Grid.astro'
@@ -34,6 +35,8 @@ interface Props {
 const { sides, killmails = [], sort = 'involved', is_hull, move_url = null, target = 'brs-report', ...attributes } = Astro.props
 delete attributes.class
 
+const colors = side_colors(sides)
+
 const by_damage = sort === 'damage'
 const mail_isk = new Map(killmails.map(mail => [mail.id, mail.isk]))
 
@@ -46,8 +49,8 @@ function rows_of(side: BattleReportSide) {
 ---
 
 <Grid class:list={['[ brs-columns ]', Astro.props.class]} min_item_width="18rem" column_gap="var(--space-xl)" row_gap="var(--space-xl)" {...attributes}>
-    {sides.map(side => (
-        <BrsSideColumn side={side} team_count={sides.length} move_url={move_url} target={target}>
+    {sides.map((side, index) => (
+        <BrsSideColumn side={side} color={colors[index]} team_count={sides.length} move_url={move_url} target={target}>
             <div class="[ brs-pilots ]">
                 <div class="[ brs-pilots__head ]">
                     <span /><span>{t('fleets.report.col_pilot_ship')}</span>

@@ -141,12 +141,60 @@ def report_sides(rows: list[dict], names: dict, saved: list[dict] | None):
                 "name": name or _auto_name(team, index),
             }
         )
+    for side, stance in zip(sides, side_stances(rows, sides, teams)):
+        side["stance"] = stance
     return (
         sides,
         built["killmails"],
         built["systems"],
         _activity(rows, built["killmails"], count),
     )
+
+
+def side_stances(rows: list[dict], sides: list[dict], teams: dict) -> list:
+    """ "us", "them" or "other" for each side, for the report's colors.
+
+    "us" is the side holding Minmatar Fleet, else its associates. "them" is
+    the side on the most mails against it, so allies on a side of their own
+    aren't the enemy. Every side is "other" when we weren't there."""
+    present = [{group["id"] for group in side["groups"]} for side in sides]
+    us = next(
+        (
+            index
+            for alliance in (
+                MINMATAR_FLEET_ALLIANCE_ID,
+                MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID,
+            )
+            for index, groups in enumerate(present)
+            if alliance in groups
+        ),
+        None,
+    )
+    if us is None:
+        return ["other"] * len(sides)
+    against: Counter = Counter()
+    for row in rows:
+        victim = teams.get(
+            group_of(row["victim"]["corporation"], row["victim"]["alliance"])
+        )
+        shooters = {
+            teams.get(group_of(a[CORPORATION], a[ALLIANCE]))
+            for a in row["attackers"]
+        }
+        if victim == us:
+            against.update(shooters)
+        elif us in shooters:
+            against[victim] += 1
+    foes = [
+        index
+        for index, side in enumerate(sides)
+        if against[index] and not side["ours"]
+    ]
+    them = max(foes, key=lambda index: (against[index], -index), default=None)
+    return [
+        "us" if index == us else "them" if index == them else "other"
+        for index in range(len(sides))
+    ]
 
 
 def _has_ours(rows, team) -> bool:

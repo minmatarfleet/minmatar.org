@@ -7,7 +7,7 @@ import { query_string } from '@helpers/string'
 import { format_isk } from '@helpers/numbers'
 import { eve_clock } from '@helpers/fleet_fights'
 import { get_ships_type } from '@helpers/sde/ships'
-import { is_fighter_group, report_title, side_color, side_letter } from '@helpers/brs'
+import { is_fighter_group, report_title, side_colors, side_letter } from '@helpers/brs'
 import { eve_day_short } from '@helpers/date'
 
 import PageFoot from '@components/page/PageFoot.astro'
@@ -84,6 +84,7 @@ const facts = has_mails ? [
 const lead = { facts, report, notice: pending && has_mails ? t('brs.rebuilding') : !pending && report.incomplete ? t('brs.incomplete') : undefined }
 
 const picker = report.sides.length > 2
+const colors = side_colors(report.sides)
 const tabs = [
     { id: 'involved', label: t('brs.tab.involved') },
     { id: 'summary', label: t('brs.tab.summary') },
@@ -115,7 +116,7 @@ const tabs = [
                         <BrsReportLead {...lead} />
                         {picker &&
                             <ChipGroup aria_label={t('brs.teams_shown')} variant="default" wrap={true} class="[ brs-report__picker ]">
-                                {report.sides.map(side => (
+                                {report.sides.map((side, index) => (
                                     <FilterChip
                                         active={side.index < 2}
                                         count={side.totals.pilots}
@@ -123,7 +124,7 @@ const tabs = [
                                         x-bind:aria-pressed={`shown.includes(${side.index}).toString()`}
                                         x-on:click={`toggle(${side.index})`}
                                     >
-                                        <span class="[ brs-report__dot ]" style={`--side: ${side_color(side.index)}`} aria-hidden="true" />
+                                        <span class="[ brs-report__dot ]" style={`--side: ${colors[index]}`} aria-hidden="true" />
                                         <b>{side_letter(side.index)}</b>
                                         <span class="[ brs-report__pick-name ]">{side.name}</span>
                                     </FilterChip>

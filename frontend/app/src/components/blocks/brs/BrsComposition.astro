@@ -4,7 +4,7 @@ const { t } = i18n(Astro.url)
 
 import type { BattleReportSide } from '@dtypes/api.minmatar.org'
 import { get_group_logo } from '@helpers/eve_image'
-import { team_composition } from '@helpers/brs'
+import { team_composition, side_colors } from '@helpers/brs'
 import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
 import Grid from '@components/compositions/Grid.astro'
 
@@ -22,11 +22,13 @@ interface Props {
 
 const { sides, move_url = null, target = 'brs-report', ...attributes } = Astro.props
 delete attributes.class
+
+const colors = side_colors(sides)
 ---
 
 <Grid class:list={['[ brs-columns ]', Astro.props.class]} min_item_width="18rem" column_gap="var(--space-xl)" row_gap="var(--space-xl)" {...attributes}>
-    {sides.map(side => (
-        <BrsSideColumn side={side} team_count={sides.length} move_url={move_url} target={target}>
+    {sides.map((side, index) => (
+        <BrsSideColumn side={side} color={colors[index]} team_count={sides.length} move_url={move_url} target={target}>
             <ul class="[ brs-composition ]">
                 {team_composition(side).map(group => (
                     <li>
