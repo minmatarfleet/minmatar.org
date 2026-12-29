@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal, ROUND_HALF_UP
 
 from market.helpers.pricing import (
+    BaselineBookRow,
     baseline_book,
     get_history_averages_by_type_id,
 )
@@ -12,6 +13,9 @@ from market.helpers.pricing import (
 from buyback.models import EveBuybackSettings, SellPriceBasis
 
 TWOPLACES = Decimal("0.01")
+# A lowest Jita sell above this many times the guide price is taken for a stray
+# order on a thin book, not the market. The same 20% as price_jumps.
+STRAY_PRICE_MULTIPLE = Decimal("1.2")
 
 
 def _as_decimal(value) -> Decimal | None:
@@ -40,6 +44,21 @@ def _basis_from_row(
     return buy or sell
 
 
+def _without_stray_price(
+    row: BaselineBookRow, guide: Decimal | None
+) -> BaselineBookRow:
+    """
+    Replace a stray sell price, and the split it skews, with the guide (or
+    the live buy when that is higher). With no guide there is nothing to
+    judge the book against, so it is left alone.
+    """
+    sell = _as_decimal(row.sell)
+    if not guide or sell is None or sell <= guide * STRAY_PRICE_MULTIPLE:
+        return row
+    fair = max(guide, _as_decimal(row.buy) or guide)
+    return BaselineBookRow(sell=fair, buy=row.buy, split=fair)
+
+
 def unit_prices_for_types(
     type_ids: list[int],
     *,
@@ -48,7 +67,8 @@ def unit_prices_for_types(
     """
     Unit sell prices: configured Jita basis (with split as its fallback),
     then Forge history for every basis. Types with no price at all are
-    omitted; callers must not sell those at 0 ISK.
+    omitted; callers must not sell those at 0 ISK. A stray Jita sell order
+    far above the guide price doesn't set the price (_without_stray_price).
     """
     if not type_ids:
         return {}
@@ -57,9 +77,12 @@ def unit_prices_for_types(
     basis = loaded.sell_price_basis or SellPriceBasis.JITA_SPLIT
     markup = Decimal(str(loaded.sell_markup or 0))
     live = baseline_book(unique_ids)
+    guide = get_history_averages_by_type_id(unique_ids)
     prices: dict[int, Decimal] = {}
     for type_id in unique_ids:
         row = live.get(type_id)
+        if row is not None:
+            row = _without_stray_price(row, guide.get(type_id))
         unit = (
             _basis_from_row(basis, row.buy, row.sell, row.split)
             if row is not None
@@ -70,9 +93,8 @@ def unit_prices_for_types(
     # Same rule as the appraisal side (get_baseline_buy_prices): a type with
     # no usable live value at the baseline falls back to Forge history
     # (then EveMarketPrice), whatever the basis.
-    missing = [tid for tid in unique_ids if tid not in prices]
-    if missing:
-        prices.update(get_history_averages_by_type_id(missing))
+    for type_id, average in guide.items():
+        prices.setdefault(type_id, average)
     if markup:
         factor = Decimal("1") + markup
         prices = {tid: value * factor for tid, value in prices.items()}
