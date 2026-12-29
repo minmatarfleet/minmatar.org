@@ -19,10 +19,10 @@ test('a tester orders ships and cancels them', async ({ visit }) => {
     await page.getByRole('button', { name: 'Add 10mn Exequror', exact: true }).click()
     // One cruiser doesn't cover the route's smallest contract.
     await page.getByRole('status').getByText(/Add about \d+ × 10mn Exequror/).waitFor()
-    assert.equal(await page.getByRole('button', { name: 'Order 1 ship' }).isDisabled(), true)
+    assert.equal(await page.locator('main').getByRole('button', { name: 'Order 1 ship' }).isDisabled(), true)
 
     await page.getByRole('button', { name: 'Add Torpedo Typhoon', exact: true }).click()
-    await page.getByRole('button', { name: 'Order 2 ships' }).click()
+    await page.locator('main').getByRole('button', { name: 'Order 2 ships' }).click()
 
     await page.waitForURL(/\/yours\//)
     const order = page.getByRole('region', { name: /2 ships to/ }).filter({ hasText: 'Exequror' })
