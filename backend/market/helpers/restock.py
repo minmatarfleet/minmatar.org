@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 
 from django.db.models import (
     Case,
+    F,
     IntegerField,
     Min,
     OuterRef,
@@ -101,10 +102,27 @@ def days_until_empty(listed: int, sold_7d: int) -> int | None:
     return listed * VOLUME_DAYS_7 // sold_7d
 
 
+def weekly_sums(now: datetime) -> dict[str, Sum]:
+    """Units sold in each of the last 12 weeks, this week first."""
+    weeks = {}
+    for week in range(SALES_WEEKS):
+        window = {"inferred_at__gte": now - timedelta(weeks=week + 1)}
+        if week:
+            window["inferred_at__lt"] = now - timedelta(weeks=week)
+        weeks[f"week_{week}"] = Sum(
+            Case(
+                When(**window, then=F("quantity")),
+                default=0,
+                output_field=IntegerField(),
+            )
+        )
+    return weeks
+
+
 def weekly_sales(
     location: EveLocation, type_ids: list[int], now: datetime
 ) -> dict[int, list[int]]:
-    """Units sold in each of the last 12 weeks, this week first."""
+    """Units sold in each of the last 12 weeks by type, this week first."""
     # The first bound a sale is newer than is its week. One CASE per sale:
     # a SUM(CASE) per week tests every sale against every week's bounds.
     week = Case(

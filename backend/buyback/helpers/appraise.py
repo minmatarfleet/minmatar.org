@@ -29,6 +29,7 @@ from buyback.helpers.pricing import (
     price_flat_line,
     price_ore_line,
 )
+from buyback.helpers.price_jumps import UsualPrices, refuse_price_jump
 from buyback.models import EveBuybackSettings
 
 
@@ -92,6 +93,9 @@ def appraise_paste(
         list(mineral_name_to_id.keys()) + ore_market_names
     )
 
+    usual = UsualPrices.load(type_ids, list(buy_by_name))
+    ore_refine = float(rules["ore_refine"])
+
     priced: list[PricedLine] = []
     for line in paste_lines:
         eve_type = types_by_name.get(line.name)
@@ -153,31 +157,35 @@ def appraise_paste(
         rate_reason = rate_reason_for_in_demand(in_demand)
 
         if classification.category == BuybackCategory.ORE:
+            ore_line = price_ore_line(
+                name=eve_type.name,
+                quantity=line.quantity,
+                type_id=eve_type.id,
+                refine_rate=ore_refine,
+                jita_share=rate,
+                mineral_buy_by_name=buy_by_name,
+                rate_reason=rate_reason,
+                ore_unit_buy=ore_jita_buy_unit(eve_type.name, buy_by_name),
+            )
             priced.append(
-                price_ore_line(
-                    name=eve_type.name,
-                    quantity=line.quantity,
-                    type_id=eve_type.id,
-                    refine_rate=float(rules["ore_refine"]),
-                    jita_share=rate,
-                    mineral_buy_by_name=buy_by_name,
-                    rate_reason=rate_reason,
-                    ore_unit_buy=ore_jita_buy_unit(eve_type.name, buy_by_name),
+                refuse_price_jump(
+                    ore_line, usual.for_ore(eve_type.name, ore_refine)
                 )
             )
             continue
 
         buy_price: Decimal | None = buy_by_id.get(eve_type.id)
+        flat_line = price_flat_line(
+            name=eve_type.name,
+            quantity=line.quantity,
+            type_id=eve_type.id,
+            category=classification.category,
+            rate=rate,
+            buy_price=buy_price,
+            rate_reason=rate_reason,
+        )
         priced.append(
-            price_flat_line(
-                name=eve_type.name,
-                quantity=line.quantity,
-                type_id=eve_type.id,
-                category=classification.category,
-                rate=rate,
-                buy_price=buy_price,
-                rate_reason=rate_reason,
-            )
+            refuse_price_jump(flat_line, usual.for_type(eve_type.id))
         )
 
     accepted = [line for line in priced if line.accepted]
