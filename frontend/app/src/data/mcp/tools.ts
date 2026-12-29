@@ -42,6 +42,7 @@ export const GROUP_TOOLS = {
     corporation: ['list_corporation_members', 'corp_trial_tasks', 'corp_leave_tasks', 'corp_application_tasks', 'change_pilot_leave', 'make_alumni'],
     corporation_page: ['change_corporation_page', 'change_corporation_requirement', 'change_corporation_reddit_post', 'refresh_corporation'],
     corporation_applicants: ['decline_corporation_application'],
+    corporation_discord: ['get_corporation_discord', 'invite_to_corporation_discord'],
     trials: ['promote_trial_member'],
     departures: ['answer_departures'],
     recruit_scout: ['track_scout_reply'],
@@ -70,7 +71,7 @@ export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     chief: ['account', 'applicants', 'group_page', 'team', ...MEMBER_GROUPS],
     people: ['account', 'tribes', 'tribe_chiefs', 'trials', ...MEMBER_GROUPS.filter((group) => group !== 'tribes')],
     recruiter: ['account', 'corporations', 'corporation_applicants', ...MEMBER_GROUPS.filter((group) => group !== 'corporations')],
-    director: ['account', 'team', 'corporation', 'corporation_page', 'corporation_applicants', 'trials', ...MEMBER_GROUPS],
+    director: ['account', 'team', 'corporation', 'corporation_page', 'corporation_applicants', 'corporation_discord', 'trials', ...MEMBER_GROUPS],
     executor: ['account', 'team', 'alliance', 'departures', ...MEMBER_GROUPS],
     proposer: ['account', 'team', 'doctrines', 'proposals', 'skillsets', ...MEMBER_GROUPS],
     readiness: ['account', 'team', 'readiness', 'applicants', 'group_page', 'doctrines', ...MEMBER_GROUPS],
@@ -82,5 +83,5 @@ export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     supply: ['account', 'industry', 'orders', 'supply', ...MEMBER_GROUPS.filter((group) => group !== 'industry')],
     market: ['account', 'market', 'stocking', 'orders', 'settings', ...MEMBER_GROUPS.filter((group) => group !== 'market')],
     thinkspeak: ['account', 'learning', 'lessons', 'curation', 'settings', ...MEMBER_GROUPS.filter((group) => group !== 'learning')],
-    superuser: ['account', 'team', 'applicants', 'group_page', 'tribe_chiefs', 'group_channels', 'corporation', 'corporation_page', 'corporation_applicants', 'trials', 'departures', 'recruit_scout', 'alliance', 'doctrines', 'proposals', 'skillsets', 'readiness', 'surveys', 'affiliations', 'scouting', 'campaigning', 'prices', 'supply', 'orders', 'places', 'stocking', 'settings', 'lessons', 'curation', 'upkeep', 'calendars', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
+    superuser: ['account', 'team', 'applicants', 'group_page', 'tribe_chiefs', 'group_channels', 'corporation', 'corporation_page', 'corporation_applicants', 'corporation_discord', 'trials', 'departures', 'recruit_scout', 'alliance', 'doctrines', 'proposals', 'skillsets', 'readiness', 'surveys', 'affiliations', 'scouting', 'campaigning', 'prices', 'supply', 'orders', 'places', 'stocking', 'settings', 'lessons', 'curation', 'upkeep', 'calendars', ...MEMBER_GROUPS, 'discord', 'esi', 'reddit', 'media'],
 }

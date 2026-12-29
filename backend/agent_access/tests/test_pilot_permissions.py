@@ -170,8 +170,13 @@ TRIBE_RULES_TOOLS = frozenset({"change_group_rules"})
 SUPERUSER_TOOLS = frozenset({"set_group_channel"})
 RECRUITER_TOOLS = frozenset({"decline_corporation_application"})
 TRIAL_TOOLS = frozenset({"promote_trial_member"})
+# The corporation's Discord: its CEO and directors.
+CORP_DISCORD_TOOLS = frozenset(
+    {"get_corporation_discord", "invite_to_corporation_discord"}
+)
 CORP_CHANGE_TOOLS = (
-    RECRUITER_TOOLS
+    CORP_DISCORD_TOOLS
+    | RECRUITER_TOOLS
     | TRIAL_TOOLS
     | frozenset(
         {
