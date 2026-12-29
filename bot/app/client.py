@@ -247,7 +247,7 @@ async def before_track_voice_channels():
     await client.wait_until_ready()
 
 
-@tasks.loop(seconds=5)
+@tasks.loop(minutes=1)
 async def sync_help_ticket_panel():
     await deploy_or_update_panel(client)
 
