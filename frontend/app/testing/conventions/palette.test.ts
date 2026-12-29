@@ -164,11 +164,10 @@ const class_colour = (css_class: string, mode: (typeof MODES)[number]): RGB => {
 }
 
 describe('local time', () => {
-    for (const mode of MODES)
-        it(`every hour's colour reads at 4.5:1 or more (${mode})`, () => {
-            LOCAL_HOUR_BANDS.forEach(([css_class], hour) => {
-                for (const background of Object.values(BACKGROUNDS))
-                    expect(contrast(class_colour(css_class, mode), background), `${hour}:00`).toBeGreaterThanOrEqual(4.5)
-            })
-        })
+    it("every hour's colour reads at 4.5:1 or more, in colour-blind mode too", () => {
+        for (const mode of MODES)
+            for (const background of Object.values(BACKGROUNDS))
+                LOCAL_HOUR_BANDS.forEach(([css_class], hour) =>
+                    expect(contrast(class_colour(css_class, mode), background), `${hour}:00, ${mode}`).toBeGreaterThanOrEqual(4.5))
+    })
 })
