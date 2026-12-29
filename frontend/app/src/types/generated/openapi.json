@@ -7337,6 +7337,18 @@
             "title": "Name",
             "type": "string"
           },
+          "price_jump": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How far the Jita price is above usual (0.35 is 35%), when that is why the item is refused for now.",
+            "title": "Price Jump"
+          },
           "quantity": {
             "title": "Quantity",
             "type": "integer"

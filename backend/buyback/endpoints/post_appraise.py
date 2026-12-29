@@ -45,6 +45,7 @@ def post_appraise(request, payload: BuybackAppraiseRequest):
                 accepted=line.accepted,
                 reject_reason=line.reject_reason,
                 rate_reason=line.rate_reason,
+                price_jump=line.price_jump,
             )
             for line in result.lines
         ],
