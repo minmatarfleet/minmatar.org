@@ -46,7 +46,6 @@ test('a page not found keeps the edge other pages have @phone', async ({ visit }
 
 test('only the tabs come under the title, at both widths', async ({ visit }) => {
     const pages = [
-        ['member', '/ships/fittings/?area=pve', '.fitting-search'],
         ['anonymous', '/brs/e2ebradm/', '.brs-report__facts'],
         ['joiner', '/alliance/corporations/cinder-vanguard/', '.corporation-facts'],
         ['admin', '/alliance/tribes/901/950/members/', '#membership-workspace small'],
@@ -66,14 +65,16 @@ test('only the tabs come under the title, at both widths', async ({ visit }) => 
         }
 })
 
-test('on a phone the search stays where it is while typing @phone', async ({ visit }) => {
+// The list names each hull from the ship data, which CI doesn't have; FittingBrowser.test.ts checks the order there.
+test('on a phone the Fittings search is under the tabs, and stays there while typing @phone', async ({ visit }) => {
     const { page } = await visit('member', '/ships/fittings/?area=pve', { width: 'phone', expect_status: 200 })
     const search = page.getByRole('searchbox', { name: 'Search every fit' })
     const before = await rect(search)
+    assert.ok(before.top >= (await rect(page.locator('main .section-tabs-bar').first())).bottom)
     await search.fill('no such ship')
     await page.getByText('No fits match “no such ship”.').waitFor()
     near((await rect(search)).top, before.top, 'top of the search')
-})
+}, { needs_sde: true })
 
 test('a tab keeps the title and the share icon of its section', async ({ visit }) => {
     const tabs = [
