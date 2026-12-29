@@ -106,7 +106,7 @@ test('a pilot sees their own contract with no amounts', async ({ visit }) => {
 
 test('signed out, one button logs in to see your contracts', async ({ visit }) => {
     const { page } = await visit('anonymous', CONTRACTS, { width: 'phone', expect_status: 200 })
-    await page.getByRole('link', { name: 'Log in to see your contracts' }).waitFor()
+    await page.getByRole('link', { name: 'Sign in to see your contracts' }).waitFor()
     await page.getByText('Active contracts').waitFor()
     assert.equal(await page.getByRole('heading', { name: /contracts$/i, level: 2 }).count(), 0)
     assert.equal(await rows(page).count(), 0)

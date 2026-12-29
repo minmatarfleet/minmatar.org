@@ -174,7 +174,7 @@ _ACTIONS = (
     ),
     Action(
         "srp.amount",
-        "SRP amounts",
+        "Ship Reimbursement amounts",
         "ships",
         "srp_amounts",
         "srp.ShipReimbursementProgram",

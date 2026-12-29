@@ -63,7 +63,7 @@ STATUS_CHANGED = register(
     NotificationType(
         key=STATUS_CHANGED_KEY,
         feature="community",
-        label="My community status changed",
+        label="Your community status changed",
         description=(
             "When an officer promotes you off trial, puts you on leave, or "
             "takes you off leave."

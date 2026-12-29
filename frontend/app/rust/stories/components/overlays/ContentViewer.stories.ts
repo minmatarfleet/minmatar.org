@@ -50,9 +50,9 @@ export const Opens = {
     name: 'Opens with the title and a link to the page',
     play: async ({ canvasElement }: Ctx) => {
         const viewer = dialog(canvasElement)
-        open('The Goonswarm Effect - YC 128', '/alliance/propaganda/the-goonswarm-effect-251')
+        open('The Goonswarm Effect - YC128', '/alliance/propaganda/the-goonswarm-effect-251')
         await waitFor(() => expect(viewer.hasAttribute('open')).toBe(true))
-        await waitFor(() => expect(viewer.querySelector('#content-viewer-title')?.textContent).toBe('The Goonswarm Effect - YC 128'))
+        await waitFor(() => expect(viewer.querySelector('#content-viewer-title')?.textContent).toBe('The Goonswarm Effect - YC128'))
         await expect(attr(viewer.querySelector('.content-viewer__open') as Element, 'href')).toBe('/alliance/propaganda/the-goonswarm-effect-251')
         // Loading until the partial lands.
         await expect(attr(viewer, 'data-loading')).toBe('true')

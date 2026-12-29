@@ -42,7 +42,7 @@ def _payload(title: str, body: str, message: str, url: str) -> dict:
 
 
 def render_weekly(ctx: dict) -> dict:
-    """ctx: name, lines (["Re-add Teysha Redblade · waiting 3 days", ...])."""
+    """ctx: name, lines (["Log in with EVE again as Teysha Redblade · waiting 3 days", ...])."""
     lines = ctx.get("lines") or []
     count = len(lines)
     name = (ctx.get("name") or "").strip()
@@ -111,7 +111,7 @@ TASKS_REMINDER = register(
     NotificationType(
         key=TASKS_REMINDER_KEY,
         feature="tasks",
-        label="A leader reminds me",
+        label="A leader reminds you",
         description=(
             "At most once for each task, and only after it has waited "
             "two weeks."
@@ -130,7 +130,7 @@ TASKS_ASSIGNED = register(
     NotificationType(
         key=TASKS_ASSIGNED_KEY,
         feature="tasks",
-        label="Someone gives me a task",
+        label="Someone gives you a task",
         description="Sent when a leader gives you a task.",
         channels=(NotificationChannel.DISCORD, NotificationChannel.EVE_MAIL),
         defaults={

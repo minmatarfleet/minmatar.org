@@ -170,7 +170,7 @@ for (const width of ['desktop', 'phone']) {
             await other.page.getByText('Ask a chief for an invite.').waitFor()
             await other.page.screenshot({ path: `${shots}/tribe-invite-only-pilot-${width}.png` })
             const guest = await visit('anonymous', GROUP, { width, expect_status: 200 })
-            assert.equal(await guest.page.getByText('Log in to apply').count(), 0)
+            assert.equal(await guest.page.getByText('Sign in to apply').count(), 0)
         } finally {
             // Leave the group as the other specs expect it.
             await save(usual)

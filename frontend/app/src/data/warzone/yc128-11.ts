@@ -48,7 +48,7 @@ export const YC128_11: WarzoneIssue = {
     permalink_path: PERMALINK_PATH,
     cover_image: COVER_IMAGE,
     published_at: new Date('2026-11-30T00:00:00Z'),
-    period_utc: '1–30 Nov 2026 UTC',
+    period_utc: '1–30 Nov 2026 EVE time',
     previous_period_label: 'October',
     esi_as_of: '30 Nov 2026',
     who_won: 'Minmatar took three systems. Amamake cost 3.9 trillion.',
@@ -191,7 +191,7 @@ export const YC128_11: WarzoneIssue = {
             'One story that would not fit a normal issue: six hours in Amamake on the fifth, when nullsec brought its capitals and 3.9 trillion ISK died.',
         cta_label: 'The battle on zKillboard',
         dek: [
-            'Thursday the fifth. From 18:00 to midnight UTC, Amamake lost 2,442 ships. 5,321 pilots were on the mails, and 266 of them were militia. The most mails had Goonswarm Federation, Brave Collective, The Initiative. and Escalate. on them.',
+            'Thursday the fifth. From 18:00 to midnight EVE time, Amamake lost 2,442 ships. 5,321 pilots were on the mails, and 266 of them were militia. The most mails had Goonswarm Federation, Brave Collective, The Initiative. and Escalate. on them.',
             'Most of the ISK died between 18:00 and 21:00. 281 Zirnitras went down, and 155 Revelations and Revelation Navy Issues. The biggest single loss was a Salvation at 18:27, 15.3 billion, flown for Goonswarm Federation. Minmatar Fleet was on 141 of the kills and lost 35 ships.',
         ],
         ships: 2_442,

@@ -42,7 +42,7 @@ describe("the CEO's screens", () => {
   it("ask for the CEO when none is on the account, and come back to the page", async () => {
     api.get_led_corporations.mockResolvedValue([]);
     const { html } = await join();
-    expect(html).toContain("Sign in to EVE as its CEO.");
+    expect(html).toContain("Log in with EVE as its CEO.");
     expect(html).toContain("/redirects/add_ceo_token_init?redirect=%2Falliance%2Fcorporations%2Fassociates%2Fbring%2F");
   });
 

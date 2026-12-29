@@ -79,9 +79,9 @@ describe('nothing on the page', () => {
 
     test('skillsets: no filter chips over an empty list', async () => {
         const doc = await render(SkillsetsList, { skillsets: [], character })
-        expect(pictured(doc).title).toBe('No skillsets found')
+        expect(pictured(doc).title).toBe('No skill plans found')
         expect(doc.querySelector('[aria-pressed]')).toBeNull()
-        const learning = { label: 'Skillsets', empty_text: 'No skillsets', skillsets: [], character, login_href: null, login_label: 'Log in' }
+        const learning = { label: 'Skill plans', empty_text: 'No skill plans', skillsets: [], character, login_href: null, login_label: 'Sign in' }
         expect(pictured(await render(LearningSkillsets, learning)).href).toBe('/learning/')
         // Signed out, logging in stays the only thing to do.
         const signed_out = await render(LearningSkillsets, { ...learning, character: null, login_href: '/login' })

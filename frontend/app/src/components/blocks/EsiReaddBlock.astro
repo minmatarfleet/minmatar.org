@@ -64,8 +64,8 @@ import Button from '@components/blocks/Button.astro'
                     <b>{main.character_name} <span class="[ esi-readd__main ]">{t('account.main_tag')}</span></b>
                     <small>{t('account.readd_main_hint')}</small>
                 </div>
-                <Button size="sm" href={readd_url(main.character_id, '/account/')}>
-                    {t('account.readd_one').replace('~NAME', main.character_name)}
+                <Button size="sm" href={readd_url(main.character_id, '/account/')} aria-label={t('account.readd_next').replace('~NAME', main.character_name)}>
+                    {t('account.readd_one')}
                 </Button>
             </div>
         }
@@ -98,9 +98,10 @@ import Button from '@components/blocks/Button.astro'
                     size="sm"
                     color={main ? 'transparent' : 'fleet-red'}
                     href={readd_url(next_alt.character_id, alts.length > 1 ? '/account/?readd=alts' : '/account/')}
+                    aria-label={alts.length === 1 ? t('account.readd_next').replace('~NAME', next_alt.character_name) : undefined}
                 >
                     {alts.length === 1
-                        ? t('account.readd_one').replace('~NAME', next_alt.character_name)
+                        ? t('account.readd_one')
                         : (walking
                             ? t('account.readd_next').replace('~NAME', next_alt.character_name)
                             : t('account.readd_all').replace('~COUNT', String(alts.length)))}

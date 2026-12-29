@@ -76,12 +76,12 @@ describe('schedule filters', () => {
         expect(buttons).toEqual(['strategic', 'tribe'])
     })
 
-    it('shows My groups only to a pilot in some of the groups, not in none or all', () => {
+    it('shows Your groups only to a pilot in some of the groups, not in none or all', () => {
         const fleets = [strategic, dreads, mining]
         expect(schedule_filters(fleets, []).buttons).toEqual(['strategic', 'tribe'])
         expect(schedule_filters(fleets, [DREADS.id]).buttons).toEqual(['strategic', 'tribe', 'mine'])
         expect(schedule_filters(fleets, [DREADS.id, MINING.id]).buttons).toEqual(['strategic', 'tribe'])
-        // With tribe fleets alone, My groups still narrows the list.
+        // With tribe fleets alone, Your groups still narrows the list.
         expect(schedule_filters([dreads, mining], [DREADS.id]).buttons).toEqual(['tribe', 'mine'])
     })
 

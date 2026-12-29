@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { POST } from '@/pages/auth/sign_out_everywhere'
 
-// The account page's "Logout everywhere" form: ends every sign-in, then this browser's.
+// The account page's "Sign out everywhere" form: ends every sign-in, then this browser's.
 
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
 const TOKEN = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ user_id: 42, username: 'pilot' })}.signature`

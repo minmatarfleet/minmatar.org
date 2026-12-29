@@ -774,7 +774,7 @@ export function build_member_roster(
 
 // Spreadsheet readers get words, not codes.
 const ATTENTION_CSV_LABELS: Record<string, string> = {
-    esi_suspended: 'Re-add',
+    esi_suspended: 'Log in with EVE again',
     no_account: 'No site account',
     token_missing: 'No ESI token',
     trial_ready: 'Trial bar met',

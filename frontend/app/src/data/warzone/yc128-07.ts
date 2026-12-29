@@ -62,7 +62,7 @@ export const YC128_07: WarzoneIssue = {
     permalink_path: PERMALINK_PATH,
     cover_image: COVER_IMAGE,
     published_at: new Date('2026-07-31T00:00:00Z'),
-    period_utc: '1–31 Jul 2026 UTC',
+    period_utc: '1–31 Jul 2026 EVE time',
     previous_period_label: 'June',
     esi_as_of: '4 Sep 2026',
     who_won: 'Amarr took three. Hed did the dying.',

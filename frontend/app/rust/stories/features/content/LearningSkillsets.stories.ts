@@ -24,19 +24,19 @@ export default {
         login_label: { control: 'text' },
     },
     args: {
-        label: 'Skillsets',
-        empty_text: 'No skillsets',
+        label: 'Skill plans',
+        empty_text: 'No skill plans',
         skillsets: skillsets_typical,
         character: pilot,
         login_href: null,
-        login_label: 'Log in to view skillsets',
+        login_label: 'Sign in to view skill plans',
     },
 }
 
 export const WithProgress = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('region', { name: 'Skillsets' })).toBeVisible()
+        await expect(canvas.getByRole('region', { name: 'Skill plans' })).toBeVisible()
         await expect(canvas.getByText('Magic 14')).toBeVisible()
         await expect(canvasElement.querySelectorAll('.skillsets-catalog__item').length).toBe(6)
         await expect(canvas.getByText('Completed')).toBeVisible()
@@ -64,14 +64,14 @@ export const FilterByCategory = {
 export const NoSkillsets = {
     args: { skillsets: [] },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        await expect(within(canvasElement).getByText('No skillsets')).toBeVisible()
+        await expect(within(canvasElement).getByText('No skill plans')).toBeVisible()
     },
 }
 
 export const SignedOut = {
     args: { skillsets: [], character: null, login_href: '/auth/sso/?scopes=skills' },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        const login = within(canvasElement).getByRole('link', { name: 'Log in to view skillsets' })
+        const login = within(canvasElement).getByRole('link', { name: 'Sign in to view skill plans' })
         await expect(login).toHaveAttribute('href', '/auth/sso/?scopes=skills')
     },
 }

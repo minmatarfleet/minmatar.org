@@ -65,7 +65,7 @@ export const YC128_09: WarzoneIssue = {
     permalink_path: PERMALINK_PATH,
     cover_image: COVER_IMAGE,
     published_at: new Date('2026-09-30T00:00:00Z'),
-    period_utc: '1–30 Sep 2026 UTC',
+    period_utc: '1–30 Sep 2026 EVE time',
     previous_period_label: 'August',
     esi_as_of: '1 Oct 2026',
     who_won: 'Amarr took the south back. Amamake cost 625 billion.',

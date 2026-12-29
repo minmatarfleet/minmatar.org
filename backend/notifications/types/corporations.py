@@ -57,7 +57,7 @@ DISCORD_MEMBERS = register(
     NotificationType(
         key=DISCORD_MEMBERS_KEY,
         feature="corporations",
-        label="People to remove from my corporation’s Discord",
+        label="People to remove from your corporation’s Discord",
         description=(
             "When the corporation's Discord is set to tell the CEO, list "
             "people on the server who aren't allowed there."
@@ -119,7 +119,7 @@ DISCORD_INVITE = register(
     NotificationType(
         key=DISCORD_INVITE_KEY,
         feature="corporations",
-        label="Invites to my corporation’s Discord",
+        label="Invites to your corporation’s Discord",
         description=(
             "When your CEO or a director invites you to the corporation's "
             "Discord server."

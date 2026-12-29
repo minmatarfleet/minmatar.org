@@ -1,6 +1,6 @@
 # Tasks
 
-`/tasks/` shows each pilot what is waiting on them (My tasks) and holds their task settings and the old Manage screens in its Settings tab. Team views and projects were taken off the website in November 2026 until alliance-wide task management is designed; their backend (`taskboard/teams.py`, the `/api/tasks/teams` and `/api/tasks/projects` endpoints, the project models and templates) is kept. Backend: the `taskboard` app, mounted at `/api/tasks`. Frontend: `src/pages/tasks/`, `src/components/blocks/tasks/` and the `tasks_*` partials.
+`/tasks/` shows each pilot what is waiting on them (Your tasks) and holds their task settings and the old Manage screens in its Settings tab. Team views and projects were taken off the website in November 2026 until alliance-wide task management is designed; their backend (`taskboard/teams.py`, the `/api/tasks/teams` and `/api/tasks/projects` endpoints, the project models and templates) is kept. Backend: the `taskboard` app, mounted at `/api/tasks`. Frontend: `src/pages/tasks/`, `src/components/blocks/tasks/` and the `tasks_*` partials.
 
 The design aims to be useful without being overbearing. The rules below come from research into task tools (Linear, Asana, Basecamp, Things, Todoist, GitHub), into volunteer communities, and into EVE community tools (Alliance Auth, SeAT).
 

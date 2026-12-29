@@ -95,11 +95,11 @@ describe('tribe_group_apply_ui_state', () => {
 describe('tribe_group_shows_membership_action', () => {
     const base = { is_auth: true, is_leader: false, can_apply: false, has_open_membership: false }
 
-    it('shows Log in to apply to a logged-out pilot', () => {
+    it('shows Sign in to apply to a logged-out pilot', () => {
         expect(tribe_group_shows_membership_action({ ...base, is_auth: false })).toBe(true)
     })
 
-    it('shows no Log in to apply on an invite-only group, but keeps the membership button', () => {
+    it('shows no Sign in to apply on an invite-only group, but keeps the membership button', () => {
         expect(tribe_group_shows_membership_action({ ...base, is_auth: false, invite_only: true })).toBe(false)
         expect(tribe_group_shows_membership_action({ ...base, has_open_membership: true, invite_only: true })).toBe(true)
     })

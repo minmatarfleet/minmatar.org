@@ -55,7 +55,7 @@ def open_task(user, days_old: int = 5, now=None, **fields) -> Task:
         "kind": Task.KIND_AUTOMATIC,
         "rule": "reauth_character",
         "source_key": f"character:{user.pk}:{days_old}",
-        "title": f"Re-add {user.username}",
+        "title": f"Log in with EVE again as {user.username}",
         "user": user,
         "opened_at": opened,
         "last_activity_at": opened,
@@ -87,7 +87,10 @@ class WeeklyListTestCase(TestCase):
         messages.send_weekly_lists(now=SUNDAY_17)
         delivery = deliveries(self.pilot, TASKS_WEEKLY_KEY).get()
         self.assertEqual(delivery.channel, NotificationChannel.DISCORD)
-        self.assertIn("Re-add Teysha", delivery.payload["discord_message"])
+        self.assertIn(
+            "Log in with EVE again as Teysha",
+            delivery.payload["discord_message"],
+        )
 
     def test_nothing_waiting_means_no_message(self):
         say_yes(self.pilot)
@@ -224,7 +227,10 @@ class RemindTestCase(TestCase):
         messages.remind(self.chief, old)
         self.assertEqual(old.reminded_by, self.chief)
         delivery = deliveries(self.pilot, TASKS_REMINDER_KEY).get()
-        self.assertIn("Re-add Teysha", delivery.payload["discord_message"])
+        self.assertIn(
+            "Log in with EVE again as Teysha",
+            delivery.payload["discord_message"],
+        )
         with self.assertRaises(TaskError) as raised:
             messages.remind(self.chief, old)
         self.assertEqual(raised.exception.status_code, 409)

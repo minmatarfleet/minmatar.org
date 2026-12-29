@@ -89,7 +89,7 @@ export const fleet_invite_changes: InviteChanges = {
     changes: [
         {
             title: 'Answer from your phone without signing in',
-            text: 'Press “I\'m available” in Discord and you get a temporary signup form for your phone that requires no login and can be submitted in under a minute.',
+            text: 'Press “I\'m available” in Discord and you get a temporary signup form for your phone that needs no sign-in and can be submitted in under a minute.',
         },
         {
             title: 'Buttons clarify what they mean a bit better',

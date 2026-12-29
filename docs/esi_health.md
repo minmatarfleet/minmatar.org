@@ -9,7 +9,7 @@ One definition, in `esi_health.services.needs_readd_q`, used everywhere:
 - the character belongs to an account and isn't exempt, and
 - its token stopped refreshing (`esi_suspended`), or its token is gone while a token level is on record (it had one). Tokens deleted outside the refresh path never set `esi_suspended`; in November 2026 that left 15 alliance characters with no task and an "ACTIVE" label on the account page.
 
-The pilot gets two tasks at most: "Re-add <main>" and "Re-add N alts". Re-add links go straight to EVE's login for that character; the add endpoint asks for the access the character had, so there is nothing to pick. "Re-add all" walks the alts one login at a time (`/account/?readd=alts`).
+The pilot gets two tasks at most: "Log in with EVE again as <main>" and "Log in with EVE again: N alts". Their links go straight to EVE's login for that character; the add endpoint asks for the access the character had, so there is nothing to pick. "Re-add all" walks the alts one login at a time (`/account/?readd=alts`).
 
 ## Scope changes
 

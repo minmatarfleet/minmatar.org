@@ -43,7 +43,7 @@ export const Typical = {
 export const PilotsWithoutAPrimary = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        const row = canvas.getByText('No primary character').closest('[role=row]') as HTMLElement
+        const row = canvas.getByText('No main character').closest('[role=row]') as HTMLElement
         await expect(row.querySelector('img')).toBeNull()
         // Never active: the last active column shows a dash.
         await expect(within(row).getByText('—')).toBeVisible()

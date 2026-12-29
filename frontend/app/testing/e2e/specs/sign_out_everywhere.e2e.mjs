@@ -1,4 +1,4 @@
-// The account page's "Logout everywhere" button (Settings tab) asks first. Cancelling sends
+// The account page's "Sign out everywhere" button (Settings tab) asks first. Cancelling sends
 // nothing; accepting posts through htmx and follows the HX-Redirect. The post
 // itself is answered here, so the seeded member's sign-in keeps working for
 // the other specs (the endpoint is covered by its unit tests).
@@ -14,7 +14,7 @@ for (const width of ['desktop', 'phone']) {
             return route.fulfill({ status: 204, headers: { 'HX-Redirect': '/' } })
         })
 
-        const button = page.getByRole('button', { name: 'Logout everywhere', exact: true })
+        const button = page.getByRole('button', { name: 'Sign out everywhere', exact: true })
         await button.click()
         const dialog = page.getByRole('dialog').filter({ hasText: 'Every browser and app signed in to your account' })
         await dialog.waitFor()
@@ -25,7 +25,7 @@ for (const width of ['desktop', 'phone']) {
         assert.match(new URL(page.url()).pathname, /\/account\/$/)
 
         await button.click()
-        await dialog.getByRole('button', { name: 'Logout everywhere', exact: true }).click()
+        await dialog.getByRole('button', { name: 'Sign out everywhere', exact: true }).click()
         await page.waitForURL((url) => !url.pathname.endsWith('/account/'))
         assert.equal(posts.length, 1)
         assert.equal(posts[0].headers()['hx-request'], 'true')

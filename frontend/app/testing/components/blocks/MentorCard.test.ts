@@ -45,7 +45,7 @@ const render = async (props: Record<string, unknown>) => {
 test('a logged-out visitor gets a log-in link instead of the request button', async () => {
     const html = await render({ card: card(), login_href: '/redirects/auth_init?redirect_url=x' })
 
-    expect(html).toContain('Log in to request')
+    expect(html).toContain('Sign in to request')
     expect(html).toContain('href="/redirects/auth_init?redirect_url=x"')
     expect(html).not.toContain('x-on:click')
 })
@@ -54,13 +54,13 @@ test('a logged-in pilot keeps the request button', async () => {
     const html = await render({ card: card() })
 
     expect(html).toMatch(/>\s*Request\s*</)
-    expect(html).not.toContain('Log in to request')
+    expect(html).not.toContain('Sign in to request')
 })
 
 test('a full mentor says so, logged in or not', async () => {
     const html = await render({ card: card({ full: true }), login_href: '/login' })
 
-    expect(html).not.toContain('Log in to request')
+    expect(html).not.toContain('Sign in to request')
 })
 
 test('one pilot mentored reads in the singular (#3416)', async () => {

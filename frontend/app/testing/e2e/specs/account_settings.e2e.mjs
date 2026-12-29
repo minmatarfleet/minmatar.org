@@ -20,7 +20,7 @@ for (const width of ['desktop', 'phone']) {
             ['Display', 'Display'],
             ['Discord', 'Discord'],
             ['AI assistants', 'AI assistants'],
-            ['Login and access', 'Login and access'],
+            ['Sign-in and access', 'Sign-in and access'],
             ['Notifications', 'Notifications'],
         ]) {
             if (link) await page.getByRole('navigation', { name: 'Account settings' }).getByRole('link', { name: link, exact: true }).click()
@@ -35,7 +35,7 @@ for (const width of ['desktop', 'phone']) {
     })
 }
 
-for (const [hash, heading] of [['notifications', 'Notifications'], ['display', 'Display'], ['account', 'Login and access']]) {
+for (const [hash, heading] of [['notifications', 'Notifications'], ['display', 'Display'], ['account', 'Sign-in and access']]) {
     test(`an old /account/#${hash} link opens its settings section`, async ({ visit }) => {
         const { page } = await visit('member', `/account/#${hash}`)
         await content(page).getByRole('heading', { level: 2, name: heading, exact: true }).waitFor()
@@ -57,5 +57,5 @@ test('clearing the cache reloads the same section', async ({ visit }) => {
     const button = content(page).getByRole('button', { name: 'Clear cache' })
     await button.waitFor()
     await Promise.all([page.waitForEvent('load'), button.click()])
-    await content(page).getByRole('heading', { level: 2, name: 'Login and access' }).waitFor()
+    await content(page).getByRole('heading', { level: 2, name: 'Sign-in and access' }).waitFor()
 })

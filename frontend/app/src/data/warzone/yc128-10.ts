@@ -47,7 +47,7 @@ export const YC128_10: WarzoneIssue = {
     permalink_path: PERMALINK_PATH,
     cover_image: COVER_IMAGE,
     published_at: new Date('2026-10-31T00:00:00Z'),
-    period_utc: '1–31 Oct 2026 UTC',
+    period_utc: '1–31 Oct 2026 EVE time',
     previous_period_label: 'September',
     esi_as_of: '31 Oct 2026',
     who_won: 'Minmatar took one system. Amamake cost 461 billion.',
@@ -196,7 +196,7 @@ export const YC128_10: WarzoneIssue = {
             'One story that would not fit a normal issue: two hours in Amamake on the tenth, when a birthday brawl turned into a 461-billion-ISK capital fight.',
         cta_label: 'Amamake on zKillboard',
         dek: [
-            'Saturday the tenth. From 22:00 to midnight UTC, Amamake lost 690 ships. 1,056 pilots were on the mails. Most of the hulls were not militia ships. Minmatar Fleet formed for the birthday brawl. The rest of the grid was nullsec.',
+            'Saturday the tenth. From 22:00 to midnight EVE time, Amamake lost 690 ships. 1,056 pilots were on the mails. Most of the hulls were not militia ships. Minmatar Fleet formed for the birthday brawl. The rest of the grid was nullsec.',
             'A Hel died at 23:14, 53 billion, flown for Cryonic Origin. A Vehement died at 22:52. A Valravn died at 23:24 for Warlock Industries. Phoenix Navy Issues, Revelations, and Naglfars went with them. Sigma Grindset and The Obsidian Front lost dreadnoughts. So did Minmatar Fleet.',
         ],
         ships: 690,

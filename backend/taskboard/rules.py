@@ -185,10 +185,10 @@ def collect_reauth_character(user_ids: Optional[set[int]]) -> list[Item]:
                 Item(
                     source_key=f"character:{main_id}",
                     user_id=user_id,
-                    title=f"Re-add {main}",
+                    title=f"Log in with EVE again as {main}",
                     detail="Your main · EVE stopped letting us read it",
                     link_url=f"/account/?readd={main_id}",
-                    link_label="Re-add",
+                    link_label="Log in with EVE",
                 )
             )
         if alts:
@@ -199,9 +199,9 @@ def collect_reauth_character(user_ids: Optional[set[int]]) -> list[Item]:
                     source_key="alts",
                     user_id=user_id,
                     title=(
-                        f"Re-add {alts[0]}"
+                        f"Log in with EVE again as {alts[0]}"
                         if count == 1
-                        else f"Re-add {count} {kind}"
+                        else f"Log in with EVE again: {count} {kind}"
                     ),
                     detail=(
                         "EVE stopped letting us read it"
@@ -209,7 +209,7 @@ def collect_reauth_character(user_ids: Optional[set[int]]) -> list[Item]:
                         else _names(alts)
                     ),
                     link_url="/account/?readd=alts",
-                    link_label="Re-add",
+                    link_label="Log in with EVE",
                 )
             )
     return items
@@ -994,7 +994,7 @@ RULES: dict[str, Rule] = {
     for rule in (
         Rule(
             "reauth_character",
-            "Re-add a character",
+            "Log in with EVE again",
             "Opens when a character's ESI token stops working or is gone: "
             "one task for the main, one for the alts",
             AUDIENCE_PILOT,

@@ -555,7 +555,7 @@ SCREEN_NAMES = {
     "freight_routes": "Freight",
     "buyback": "Buyback",
     "lp_desk": "LP desk",
-    "srp_amounts": "SRP amounts",
+    "srp_amounts": "Ship Reimbursement amounts",
     "industry_settings": "Orders and prices",
     "task_rules": "Automatic tasks",
 }

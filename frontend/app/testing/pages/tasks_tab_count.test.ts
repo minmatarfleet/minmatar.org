@@ -1,7 +1,7 @@
 // @vitest-environment node
 // (happy-dom drops the Cookie header from Request, and the page reads auth_token from it.)
 //
-// The My tasks tab of /tasks/ carries the count of what needs the pilot; nothing goes under the title (#4007).
+// The Your tasks tab of /tasks/ carries the count of what needs the pilot; nothing goes under the title (#4007).
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
@@ -60,7 +60,7 @@ async function render() {
     return response.text()
 }
 
-test('the My tasks tab counts the tasks that need the pilot, with no count under the title', async () => {
+test('the Your tasks tab counts the tasks that need the pilot, with no count under the title', async () => {
     get_my_tasks.mockResolvedValue(board({
         needs_you: 2,
         now: [task(1, 'Fix your token')],
@@ -70,7 +70,7 @@ test('the My tasks tab counts the tasks that need the pilot, with no count under
 
     const html = await render()
 
-    expect(html).toMatch(/My tasks\s*<span class="[^"]*section-tab__meta--attention[^"]*"[^>]*>2</)
+    expect(html).toMatch(/Your tasks\s*<span class="[^"]*section-tab__meta--attention[^"]*"[^>]*>2</)
     expect(html).not.toContain('need you')
 })
 

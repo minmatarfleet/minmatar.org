@@ -31,5 +31,5 @@ test('Nobody in the window: says so', async () => {
 test('Logged out: asks to log in', async () => {
     const container = await AstroContainer.create()
     const html = await container.renderToString(RoleSpotlight, { props: { spotlight: null } })
-    expect(html).toContain('Log in to see who flies it.')
+    expect(html).toContain('Sign in to see who flies it.')
 })

@@ -66,9 +66,9 @@ test('Coordinators: a pilot offers PI, then takes it back', async ({ visit }) =>
     const pop_up = page.getByRole('dialog').filter({ visible: true })
     await pop_up.getByRole('button', { name: 'Offer PI', exact: true }).click()
     await card(page, 'PI').getByText('Member Pilot').waitFor()
-    await card(page, 'PI').getByRole('button', { name: 'Change my offer' }).click()
-    await pop_up.getByRole('button', { name: 'Change my offer', exact: true }).waitFor()
-    await page.getByRole('button', { name: 'Take back my offer' }).filter({ visible: true }).click()
+    await card(page, 'PI').getByRole('button', { name: 'Change your offer' }).click()
+    await pop_up.getByRole('button', { name: 'Change your offer', exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Take back your offer' }).filter({ visible: true }).click()
     await card(page, 'PI').getByRole('button', { name: 'Offer PI' }).waitFor()
     assert.equal(await card(page, 'PI').getByText('Member Pilot').count(), 0)
 })
@@ -89,16 +89,16 @@ test('Loyalty Points: a pilot offers LP, changes it and takes it back', async ({
     await lp.fill('600000')
     await page.getByRole('button', { name: 'Change to 600,000 LP' }).click()
     await page.getByRole('heading', { name: '2.1M of 4M LP' }).waitFor()
-    await page.getByRole('button', { name: 'Take back my offer' }).click()
+    await page.getByRole('button', { name: 'Take back your offer' }).click()
     await page.getByRole('heading', { name: '1.5M of 4M LP' }).waitFor()
 })
 
 test('signed out, the tabs say to log in instead of offering', async ({ visit }) => {
     const coordinators = (await visit('anonymous', COORDINATORS, { expect_status: 200 })).page
-    await coordinators.getByText('Log in to volunteer as a coordinator.').waitFor()
+    await coordinators.getByText('Sign in to volunteer as a coordinator.').waitFor()
     assert.equal(await coordinators.getByRole('button', { name: 'Offer minerals' }).count(), 0)
     const { page } = await visit('anonymous', LOYALTY, { expect_status: 200 })
-    await page.getByText('Log in to offer LP.').waitFor()
+    await page.getByText('Sign in to offer LP.').waitFor()
 })
 
 test('Order settings: managers save the order, pilots go back to Items', async ({ visit }) => {

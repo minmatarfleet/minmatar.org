@@ -10,7 +10,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'What an opened restock task shows on My tasks (`/tasks/`): one list to buy, then what each ship at the deployment gets.',
+                component: 'What an opened restock task shows on Your tasks (`/tasks/`): one list to buy, then what each ship at the deployment gets.',
             },
         },
     },

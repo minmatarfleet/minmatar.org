@@ -18,7 +18,7 @@ describe('admin requests', () => {
 
     it('names a request by its area and how many changes it has', () => {
         expect(admin_requests.map((request) => request_title(request, t))).toEqual([
-            'Freight, 3 changes', 'SRP amounts, Guardian', 'Doctrines and fittings, 2 changes',
+            'Freight, 3 changes', 'Ship Reimbursement amounts, Guardian', 'Doctrines and fittings, 2 changes',
         ])
         expect(request_title({ screen: 'doctrines', count: 1, title: '' }, t)).toBe('Doctrines and fittings, 1 change')
     })

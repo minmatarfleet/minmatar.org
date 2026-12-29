@@ -25,7 +25,7 @@ export const YC128_12: NewsletterIssue = {
     cover_image: COVER_IMAGE,
     share_image: `${IMG}/share.jpg`,
     eyebrow: "What's new on my.minmatar.org",
-    period_label: 'December YC 128',
+    period_label: 'December YC128',
     headline: 'We went to war in Providence, and moved fleets to our own voice server',
     dek: 'We went to war in Providence, shuffled the tribes, and moved fleets to our own voice server. Plus 17 chief seats looking for pilots.',
     lead_video: {

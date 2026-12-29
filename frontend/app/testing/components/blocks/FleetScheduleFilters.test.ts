@@ -77,7 +77,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('the row', () => {
     test('has the kinds in the list, with counts that leave out the fleet up next', async () => {
         const page = await render(MIXED, { my_group_ids: [DREADS.id] })
-        expect(labels(page)).toEqual(['All 4', 'Strategic 1', 'Training 1', 'Tribe fleets 2', 'My groups 1'])
+        expect(labels(page)).toEqual(['All 4', 'Strategic 1', 'Training 1', 'Tribe fleets 2', 'Your groups 1'])
         expect(page.querySelectorAll('.chip-group')).toHaveLength(1)
     })
 
@@ -146,7 +146,7 @@ describe('the picks', () => {
         expect(query()).toBe('')
     })
 
-    test('keep My groups as Tribe fleets once every tribe fleet is one of theirs', async () => {
+    test('keep Your groups as Tribe fleets once every tribe fleet is one of theirs', async () => {
         const state = open_at(await render(MIXED.slice(0, 3), { my_group_ids: [DREADS.id] }), '?kind=mine')
         expect(state.picked).toEqual(['tribe'])
         expect(showing(state)).toBe(1)

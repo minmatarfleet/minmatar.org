@@ -16,7 +16,7 @@ test('a pilot who is not signed in sees the taxes and is asked to log in', async
     const section = page.locator('#structure-taxes')
     assert.equal(await section.locator('#structure-tax-facility_tax').isDisabled(), true)
     assert.equal(await section.getByRole('button', { name: 'Suggest change' }).count(), 0)
-    await section.getByText('Log in to suggest').waitFor()
+    await section.getByText('Sign in to suggest').waitFor()
 })
 
 test('a suggestion that is not a percentage says which box is wrong', async ({ visit }) => {

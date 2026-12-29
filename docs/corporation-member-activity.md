@@ -45,8 +45,8 @@ The CEO and directors pick the view under the corporation page's **Settings › 
 | Both | as PvP | the PvP ones, Mined, Buyback, Last mined, Last active |
 
 - **The middle column follows the sort**: sorted by voice it shows voice, by status the status. On phones a row has room for one number, the sorted one.
-- **A line under the name** only says what is notable: trial bar met, re-add, no site account, no EVE login, on trial, on leave.
-- **Needs attention** lists pilots by problem (`member_attention_groups()`): Trial bar met, Not linked, Re-add, Negative standing and, for Mining and Both, No mining access. A pilot with two problems is in both groups.
+- **A line under the name** only says what is notable: trial bar met, log in with EVE again, no site account, no EVE login, on trial, on leave.
+- **Needs attention** lists pilots by problem (`member_attention_groups()`): Trial bar met, Not linked, Log in with EVE again, Negative standing and, for Mining and Both, No mining access. A pilot with two problems is in both groups.
 - **An opened pilot** (`MemberDetail`) shows how they compare with the alliance's active pilots, their characters, ships, history and kills. Every figure on the tab covers 90 days (`compare_user_90d()`); the pilot's own Trial tab keeps comparing 30 days.
 
 - **Who gets which view.** Only viewers who may see the figures (`can_view_economics`: CEO, directors, superusers) get the Mining or Both view; recruiters and People/Tech viewers get PvP, because the API sends them `null` (`member_view_focus()`).

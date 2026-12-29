@@ -351,7 +351,7 @@ ROWS: list[Rows] = [
         related=("eve_type",),
         order=("eve_type__name",),
         annotate=_latest_amount,
-        title="SRP amounts",
+        title="Ship Reimbursement amounts",
         numbers=(("now_pays", 1),),
     ),
     Rows(

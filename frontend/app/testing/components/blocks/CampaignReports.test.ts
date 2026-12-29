@@ -64,11 +64,11 @@ describe('campaign roster', () => {
         by_timezone: [{ bracket: 'EUTZ', pilots: 2 }, { bracket: 'USTZ', pilots: 1 }],
     }
 
-    test('a corporation without a name is not called "No primary character"', async () => {
+    test('a corporation without a name is not called "No main character"', async () => {
         const html = await render(CampaignRosterPanels, { roster })
         expect(html).toContain('Named Corp')
         expect(html.match(/Unknown corporation/g)).toHaveLength(1)
-        expect(html.match(/No primary character/g)).toHaveLength(1)
+        expect(html.match(/No main character/g)).toHaveLength(1)
     })
 
     test('explains why the timezone counts add up to more than the pilots', async () => {

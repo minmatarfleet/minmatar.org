@@ -177,7 +177,7 @@ describe('empty state edges', () => {
     test('signed-out fitting orders ask to log in, with no empty state', async () => {
         const html = await render(FittingOrdersPage, '/market/fitting_orders/', { signed_in: false })
         expect(html).not.toContain('/images/sneak/')
-        expect(html).toContain('Log in')
+        expect(html).toContain('Sign in')
     })
 
     test('fitting orders including completed ones say there are none yet', async () => {

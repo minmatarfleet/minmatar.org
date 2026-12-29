@@ -48,7 +48,7 @@ SUBMISSION = register(
     NotificationType(
         key=SUBMISSION_KEY,
         feature="publishing",
-        label="My media submissions",
+        label="Your media submissions",
         description=(
             "When a video or screenshot set you sent fails the check, is "
             "denied, or is posted."

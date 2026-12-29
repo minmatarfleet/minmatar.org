@@ -21,7 +21,7 @@ All of it needs `skillsets.manage`, is written through `/api/learning/manage` an
 Code: one file per endpoint in `backend/learning/endpoints/skill_plans/` (the write views register on the manage router,
 the pilot views on `/api/learning/skill-plans`; shared helpers in `common.py`).
 
-The UI is Manage → Learning → Skillsets (import, retire, delete and links in an open row) and the **Skill plans**
+The UI is Manage → Learning → Skill plans (import, retire, delete and links in an open row) and the **Skill plans**
 panel on the doctrine edit page.
 
 - **Import** reads one `Skill Name Level` per line, level `1`-`5` or `I`-`V`. Every bad line is reported with its line

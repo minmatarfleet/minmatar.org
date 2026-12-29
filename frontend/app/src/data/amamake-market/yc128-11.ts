@@ -33,7 +33,7 @@ export const YC128_11: AmamakeMarketIssue = {
     permalink_path: PERMALINK_PATH,
     cover_image: COVER_IMAGE,
     published_at: new Date('2026-11-30T00:00:00Z'),
-    period_utc: '1–30 Nov 2026 UTC',
+    period_utc: '1–30 Nov 2026 EVE time',
     previous_period_label: 'October',
     context_as_of: JITA_AS_OF ?? EXTRACTED_AT.slice(0, 10),
 
@@ -108,7 +108,7 @@ export const YC128_11: AmamakeMarketIssue = {
     methodology: [
         {
             label: 'Orders',
-            text: 'CCP does not post structure transactions. We snapshot the Amamake sell book about every fifteen minutes. A drop on an order counts as an order at that price. ISK is quantity times price, UTC month. Relists and cancels do not count, so every total is a floor. Empty columns on the day strip mean no snapshots.',
+            text: 'CCP does not post structure transactions. We snapshot the Amamake sell book about every fifteen minutes. A drop on an order counts as an order at that price. ISK is quantity times price, by month in EVE time. Relists and cancels do not count, so every total is a floor. Empty columns on the day strip mean no snapshots.',
         },
         {
             label: 'Profit',
@@ -128,7 +128,7 @@ export const YC128_11: AmamakeMarketIssue = {
         },
         {
             label: 'All Items Sold',
-            text: `Paginated catalog of every non-SKIN/BP type that moved this month (5 per page), ranked by ISK. Markup and Extra ISK are Amamake fill average minus Jita minus ${n(FREIGHT_ISK_PER_M3)} ISK/m³ freight. Anonymous visitors get a small browse budget; more flips need login. Jita as of ${JITA_AS_OF ?? 'month end'}.`,
+            text: `Paginated catalog of every non-SKIN/BP type that moved this month (5 per page), ranked by ISK. Markup and Extra ISK are Amamake fill average minus Jita minus ${n(FREIGHT_ISK_PER_M3)} ISK/m³ freight. Anonymous visitors get a small browse budget; more flips need you to sign in. Jita as of ${JITA_AS_OF ?? 'month end'}.`,
         },
         {
             label: 'Demand',

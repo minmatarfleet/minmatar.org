@@ -51,7 +51,7 @@ RECRUITMENT_LEAD = register(
     NotificationType(
         key=RECRUITMENT_LEAD_KEY,
         feature="recruitment",
-        label="Recruitment leads for my corporation",
+        label="Recruitment leads for your corporation",
         description=(
             "Pilots the scout routes to your corp, with a reply to paste."
         ),
@@ -121,7 +121,7 @@ SIGN_IN = register(
     NotificationType(
         key=SIGN_IN_KEY,
         feature="agent",
-        label="An AI assistant was connected to my account",
+        label="An AI assistant was connected to your account",
         description=(
             "Sent every time an AI assistant signs in as you, so a sign-in "
             "you didn't start is seen at once."
