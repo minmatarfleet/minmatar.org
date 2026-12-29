@@ -101,9 +101,7 @@ def days_until_empty(listed: int, sold_7d: int) -> int | None:
     return listed * VOLUME_DAYS_7 // sold_7d
 
 
-def weekly_sales(
-    location: EveLocation, type_ids: list[int], now: datetime
-) -> dict[int, list[int]]:
+def weekly_sums(now: datetime) -> dict[str, Sum]:
     """Units sold in each of the last 12 weeks, this week first."""
     weeks = {}
     for week in range(SALES_WEEKS):
@@ -117,6 +115,14 @@ def weekly_sales(
                 output_field=IntegerField(),
             )
         )
+    return weeks
+
+
+def weekly_sales(
+    location: EveLocation, type_ids: list[int], now: datetime
+) -> dict[int, list[int]]:
+    """Units sold in each of the last 12 weeks by type, this week first."""
+    weeks = weekly_sums(now)
     rows = (
         EveMarketInferredSale.objects.filter(
             location=location,

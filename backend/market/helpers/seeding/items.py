@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from django.db.models import Max, Sum
+from django.db.models import Max, Q, Sum
 from django.utils import timezone
 from eveuniverse.models import EveType
 
@@ -32,14 +32,15 @@ from market.helpers.restock import (
     SALES_WEEKS,
     items_on_fits,
     listed_stock,
-    weekly_sales,
+    weekly_sums,
 )
 from market.helpers.seeding import advice
 from market.models import EveMarketInferredSale, EveMarketItemExpectation
 from market.models.inferred_sale import EveMarketOrderBookSync
 from market.models.item import EveMarketItemOrder
 
-CACHE_SECONDS = 5 * 60
+# refresh_market_seeding replaces it every 5 minutes, before it runs out.
+CACHE_SECONDS = 15 * 60
 COMPUTE_LOCK_SECONDS = 60
 PRICE_LEVELS = 4
 
@@ -51,20 +52,35 @@ ITEMS = CachedRollup(
 )
 
 
-def _sold_30d(
+def _sales(
     location: EveLocation, type_ids: list[int]
-) -> dict[int, tuple[int, float]]:
-    """Units and ISK sold in 30 days, by type."""
-    return {
-        row["item_id"]: (int(row["units"]), float(row["isk"]))
-        for row in EveMarketInferredSale.objects.filter(
+) -> dict[int, tuple[list[int], int, float]]:
+    """Units sold in each of the last 12 weeks, and units and ISK sold in 30
+    days, by type. One query: it reads hundreds of thousands of rows."""
+    now = timezone.now()
+    since_30d = now - timedelta(days=VOLUME_DAYS_30)
+    weeks = weekly_sums(now)
+    rows = (
+        EveMarketInferredSale.objects.filter(
             location=location,
             item_id__in=type_ids,
-            inferred_at__gte=timezone.now() - timedelta(days=VOLUME_DAYS_30),
+            inferred_at__gte=now - timedelta(weeks=SALES_WEEKS),
         )
         .order_by()
         .values("item_id")
-        .annotate(units=Sum("quantity"), isk=Sum(ISK_EXPR))
+        .annotate(
+            **weeks,
+            units_30d=windowed_quantity_sum(since_30d),
+            isk_30d=Sum(ISK_EXPR, filter=Q(inferred_at__gte=since_30d)),
+        )
+    )
+    return {
+        row["item_id"]: (
+            [row[week] for week in weeks],
+            int(row["units_30d"]),
+            float(row["isk_30d"] or 0),
+        )
+        for row in rows
     }
 
 
@@ -84,8 +100,7 @@ def build_item_rows(
 ) -> list[dict]:
     """One row per type, the most ISK sold first."""
     type_ids = [eve_type.id for eve_type in types]
-    weekly = weekly_sales(location, type_ids, timezone.now())
-    sold = _sold_30d(location, type_ids)
+    sales = _sales(location, type_ids)
     stock = listed_stock(location, type_ids)
     jita = forge_baseline_by_type(type_ids)
     jita_30d = get_volume_weighted_average_by_type_id(
@@ -97,8 +112,7 @@ def build_item_rows(
     rows = []
     for eve_type in types:
         type_id = eve_type.id
-        weeks = weekly.get(type_id) or [0] * SALES_WEEKS
-        units, isk = sold.get(type_id, (0, 0.0))
+        weeks, units, isk = sales.get(type_id, ([0] * SALES_WEEKS, 0, 0.0))
         listed, cheapest = stock.get(type_id, (0, None))
         jita_price = jita.get(type_id) or None
         average_price = jita_30d.get(type_id) or jita_price
