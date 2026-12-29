@@ -38,11 +38,15 @@ If no usable file is found, the first SDE query throws
 helper does not open the file, so `npm run check`, `npm run test` and
 `astro build` work without it (the tests that query it skip when it is missing).
 
+The lookups a fitting repeats (item ids, names and categories, module and ship
+facts) are wrapped in `remember` (`src/helpers/sde/remember.ts`): each answer is
+kept until the process restarts, which a new SDE file needs anyway.
+
 ## Provision or upgrade it
 
 1. Download the Fuzzwork SQLite conversion of the SDE from
    <https://www.fuzzwork.co.uk/dump/> and decompress it
-   (`bunzip2 sqlite-latest.sqlite.bz2`). Note the CCP build number it was made
+   (`gunzip latest-sqlite.db.gz`). Note the CCP build number it was made
    from.
 2. Save it as `frontend/app/src/data/sde-<build>.sqlite`.
 3. If the build is new, set `SDE_BUILD` in `src/helpers/sde_path.mjs` and move

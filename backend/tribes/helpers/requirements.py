@@ -52,7 +52,7 @@ def _check_asset_condition(
         if using:
             qs = qs.using(using)
         # locations is M2M (staging only); empty = any location
-        location_ids = list(at.locations.values_list("location_id", flat=True))
+        location_ids = [loc.location_id for loc in at.locations.all()]
         if location_ids:
             qs = qs.filter(location_id__in=location_ids)
         count = qs.count()
@@ -133,7 +133,7 @@ def _build_requirement_display(
                 continue
             name = at.eve_type.name if at.eve_type else str(at.eve_type_id)
             loc = ""
-            if at.locations.exists():
+            if at.locations.all():
                 loc = " @ staging"
             minimum = getattr(at, "minimum_count", 1)
             labels.append(f"≥{minimum}× {name}{loc}")
@@ -192,13 +192,17 @@ def check_character_meets_requirements(
         requirements = list(req_qs.all())
 
     for req in requirements:
-        asset_qs = req.asset_types.select_related("eve_type")
-        skill_qs = req.qualifying_skills.select_related("eve_type")
         if using:
-            asset_qs = asset_qs.using(using)
-            skill_qs = skill_qs.using(using)
-        asset_types = list(asset_qs.all())
-        qualifying_skills = list(skill_qs.all())
+            asset_types = list(
+                req.asset_types.select_related("eve_type").using(using)
+            )
+            qualifying_skills = list(
+                req.qualifying_skills.select_related("eve_type").using(using)
+            )
+        else:
+            # What the caller prefetched, not two more queries per character.
+            asset_types = list(req.asset_types.all())
+            qualifying_skills = list(req.qualifying_skills.all())
 
         asset_met, asset_detail = _check_asset_condition(
             character, asset_types, using=using

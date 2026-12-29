@@ -31,6 +31,7 @@ from feed.helpers.capital_pings import (
     maybe_notify_capital_kill,
 )
 from feed.helpers.capital_ships import (
+    filter_capital_ship_type_ids,
     is_capital_ship_type,
     killmail_involves_capital,
 )
@@ -157,6 +158,20 @@ class CapitalShipTestCase(TestCase):
     def test_is_capital_ship_type(self):
         self.assertTrue(is_capital_ship_type(73790))
         self.assertFalse(is_capital_ship_type(17726))
+
+    def test_known_hulls_are_checked_in_one_query(self):
+        with self.assertNumQueries(1):
+            found = filter_capital_ship_type_ids([73790, 17726])
+        self.assertEqual(found, {73790})
+
+    def test_a_hull_we_do_not_have_is_still_looked_up(self):
+        with patch(
+            "feed.helpers.capital_ships.is_capital_ship_type",
+            return_value=True,
+        ) as lookup:
+            found = filter_capital_ship_type_ids([17726, 999999])
+        lookup.assert_called_once_with(999999)
+        self.assertEqual(found, {999999})
 
     def test_killmail_involves_capital_from_attacker(self):
         payload = make_killmail_payload(

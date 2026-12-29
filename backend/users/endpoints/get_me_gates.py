@@ -14,7 +14,7 @@ from eveonline.models import EvePlayer
 from groups.helpers.feature_access import get_user_feature_codes
 from tribes.helpers.executor import user_is_executor_q
 from tribes.models import TribeGroup
-from users.helpers import get_user_permissions
+from users.helpers import permissions_of
 
 GATE_SOURCES = ("legacy", "shadow", "features")
 DEFAULT_GATE_SOURCE = "legacy"
@@ -76,7 +76,7 @@ def get_me_gates(request):
     return UserGatesSchema(
         features=get_user_feature_codes(user),
         legacy=LegacyGatesSchema(
-            permissions=sorted(get_user_permissions(user.id)),
+            permissions=sorted(permissions_of(user)),
             is_superuser=user.is_superuser,
         ),
         gate_source=frontend_gate_source(),

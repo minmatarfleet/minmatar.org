@@ -24,7 +24,7 @@ its components count as demand).
 import copy
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from eveuniverse.models import (
     EveIndustryActivityMaterial,
@@ -133,6 +133,24 @@ def get_blueprint_or_reaction_type_id(eve_type: EveType) -> Optional[int]:
     """
     result = _get_blueprint_or_reaction_materials(eve_type)
     return result[0].id if result else None
+
+
+def stored_blueprint_or_reaction_type_ids(
+    type_ids: Iterable[int],
+) -> Dict[int, int]:
+    """Type id -> the blueprint or reaction that makes it, in one query, from
+    the recipes we store. Types nothing makes are left out."""
+    makers: Dict[int, int] = {}
+    for product_id, maker_id in (
+        EveIndustryActivityProduct.objects.filter(
+            product_eve_type_id__in=set(type_ids),
+            activity_id__in=(ACTIVITY_MANUFACTURING, ACTIVITY_REACTION),
+        )
+        .order_by("id")
+        .values_list("product_eve_type_id", "eve_type_id")
+    ):
+        makers.setdefault(product_id, maker_id)
+    return makers
 
 
 def _get_direct_components(

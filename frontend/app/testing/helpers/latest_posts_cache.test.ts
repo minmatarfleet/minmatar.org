@@ -12,7 +12,7 @@ vi.mock('@helpers/api.minmatar.org/posts', async (original) => ({
     get_posts_tags: api.get_posts_tags,
 }))
 
-import { fetch_latest_published_posts, reset_latest_posts_cache } from '@helpers/fetching/posts'
+import { fetch_latest_published_posts, fetch_posts_grouped_by_tags, reset_latest_posts_cache } from '@helpers/fetching/posts'
 
 const POST = {
     post_id: 1,
@@ -67,4 +67,14 @@ test('a TTL of 0 fetches every time', async () => {
     await fetch_latest_published_posts(3)
     await fetch_latest_published_posts(3)
     expect(api.get_posts).toHaveBeenCalledTimes(2)
+})
+
+test('posts grouped by tag ask for the tags once', async () => {
+    api.get_posts_tags.mockResolvedValue([{ tag_id: 7, tag: 'Dispatches' }])
+
+    const grouped = await fetch_posts_grouped_by_tags({ page_num: 1, page_size: 3 })
+
+    expect(grouped.post_count).toBe(1)
+    expect(grouped.posts_by_tag.Dispatches[0].title).toBe('Hello')
+    expect(api.get_posts_tags).toHaveBeenCalledTimes(1)
 })

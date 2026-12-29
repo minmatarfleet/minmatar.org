@@ -1,12 +1,16 @@
 """Identity hardening: inactive accounts, bot account, profile privacy, CORS."""
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.http import HttpResponse
 from django.test import RequestFactory, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 
 from app.cors import SimpleCorsMiddleware
 from authentication import is_service_account
+from discord.testing import without_discord_group_sync
 from eveonline.models import EveCharacter, EvePlayer
+from groups.models import UserCommunityStatus
 from users.jwt_auth import encode_jwt
 from users.helpers import parse_profile_ids
 
@@ -150,3 +154,26 @@ class CorsPathTests(TestCase):
         )
         response = self.middleware()(request)
         self.assertNotIn("Access-Control-Allow-Origin", response)
+
+
+class ProfileListQueryTests(TestCase):
+    def test_profiles_come_with_their_community_status(self):
+        users = []
+        with without_discord_group_sync():
+            for number in range(4):
+                user = User.objects.create(username=f"pilot{number}")
+                UserCommunityStatus.objects.update_or_create(
+                    user=user,
+                    defaults={"status": UserCommunityStatus.STATUS_TRIAL},
+                )
+                users.append(user)
+        ids = ",".join(str(user.id) for user in users)
+        with CaptureQueriesContext(connection) as captured:
+            response = self.client.get(f"/api/users/profiles?ids={ids}")
+        self.assertEqual(len(response.json()), 4)
+        one_by_one = [
+            q
+            for q in captured
+            if 'FROM "groups_usercommunitystatus"' in q["sql"]
+        ]
+        self.assertEqual(one_by_one, [])
