@@ -18,7 +18,11 @@ from fittings.models import EveDoctrine, EveDoctrineFitting
 from freight.models import EveFreightRoute
 from groups.helpers.feature_access import clear_feature_cache
 from market.helpers.seeding import advice
-from market.helpers.seeding.fits import build_seeding_fits, seeding_fit_detail
+from market.helpers.seeding.fits import (
+    FITS,
+    build_seeding_fits,
+    seeding_fit_detail,
+)
 from market.helpers.seeding.items import (
     ITEMS,
     build_seeding_items,
@@ -222,7 +226,7 @@ class SeedingItemsTestCase(SeedingFixtures):
     def test_a_refresh_leaves_the_landing_card_nothing_to_build(self):
         self._sell(self.gyro, *[70] * 12)
         cache.clear()
-        self.assertEqual(refresh_market_seeding(), 1)
+        self.assertEqual(refresh_market_seeding(), 2)
         builders = ("items.build_seeding_items", "fits.build_seeding_fits")
         with patch(f"market.helpers.seeding.{builders[0]}") as items:
             with patch(f"market.helpers.seeding.{builders[1]}") as fits:
@@ -239,7 +243,7 @@ class SeedingItemsTestCase(SeedingFixtures):
         response = self.client.get("/api/market/restock/count")
         self.assertEqual(response.json()["items"], 1)
 
-    def test_a_market_that_fails_does_not_stop_the_others(self):
+    def test_a_list_that_fails_does_not_stop_the_others(self):
         other = EveLocation.objects.create(
             location_id=60015176,
             location_name="Other",
@@ -259,8 +263,9 @@ class SeedingItemsTestCase(SeedingFixtures):
             "market.helpers.seeding.refresh.build_seeding_items",
             side_effect=build,
         ), self.assertLogs("market.helpers.seeding.refresh", "ERROR"):
-            self.assertEqual(refresh_market_seeding(), 1)
+            self.assertEqual(refresh_market_seeding(), 3)
         self.assertIsNone(ITEMS.get(location_id=self.loc.location_id))
+        self.assertIsNotNone(FITS.get(location_id=self.loc.location_id))
         self.assertIsNotNone(ITEMS.get(location_id=other.location_id))
 
     def test_the_sales_are_read_once(self):

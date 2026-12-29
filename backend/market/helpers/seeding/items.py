@@ -39,8 +39,9 @@ from market.models import EveMarketInferredSale, EveMarketItemExpectation
 from market.models.inferred_sale import EveMarketOrderBookSync
 from market.models.item import EveMarketItemOrder
 
-# refresh_market_seeding replaces it every 5 minutes, before it runs out.
-CACHE_SECONDS = 15 * 60
+# refresh_market_seeding replaces it every 5 minutes. An hour outlasts the half
+# hour each day that the item history holds up the market queue.
+CACHE_SECONDS = 60 * 60
 COMPUTE_LOCK_SECONDS = 60
 PRICE_LEVELS = 4
 

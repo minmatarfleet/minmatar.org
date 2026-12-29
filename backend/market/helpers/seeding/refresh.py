@@ -12,16 +12,20 @@ logger = logging.getLogger(__name__)
 
 
 def refresh_seeding() -> int:
-    """Rebuild the items and fits of every tracked market. One that fails
-    keeps its last lists and doesn't stop the others."""
-    refreshed = 0
+    """Rebuild the items and fits of every tracked market, and say how many
+    lists were stored. One that fails doesn't stop the others."""
+    stored = 0
     for location in EveLocation.objects.filter(market_active=True):
-        location_id = location.location_id
-        try:
-            ITEMS.store(build_seeding_items(location), location_id=location_id)
-            FITS.store(build_seeding_fits(location), location_id=location_id)
-        except Exception:  # pylint: disable=broad-exception-caught
-            logger.exception("Could not refresh seeding for %s", location_id)
-            continue
-        refreshed += 1
-    return refreshed
+        for rollup, build in (
+            (ITEMS, build_seeding_items),
+            (FITS, build_seeding_fits),
+        ):
+            try:
+                rollup.store(build(location), location_id=location.location_id)
+                stored += 1
+            except Exception:  # pylint: disable=broad-exception-caught
+                logger.exception(
+                    "Could not refresh %s",
+                    rollup.key(location_id=location.location_id),
+                )
+    return stored
