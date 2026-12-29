@@ -72,6 +72,8 @@ def refuse_price_jump(line: PricedLine, usual: Decimal | None) -> PricedLine:
         unit_price=None,
         line_total=None,
         rate_reason=None,
+        price_jump=float(jump),
+        usual_price=round(float(usual), 2),
         reject_reason=(
             f"Jita price is {int(jump * 100)}% above its usual price, "
             "so buyback isn't buying it for now"
