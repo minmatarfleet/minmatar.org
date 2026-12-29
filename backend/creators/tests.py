@@ -4,6 +4,8 @@ from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth.models import User
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.test import TestCase
@@ -345,6 +347,32 @@ class CreatorAccountsTestCase(TestCase):
         self.assertTrue(live_account.is_live)
         self.assertEqual(live_account.live_title, "Fleet night")
         self.assertFalse(offline.is_live)
+
+    @patch("creators.service.twitch_app_access_token", return_value="app-tok")
+    @patch("creators.service.TwitchClient")
+    def test_twitch_poll_marks_unchanged_accounts_in_one_write(
+        self, client_cls, app_token
+    ):
+        del app_token
+        accounts = [
+            CreatorAccount.objects.create(
+                user=User.objects.create(username=f"quiet{number}"),
+                provider=CreatorProvider.TWITCH,
+                platform_user_id=f"33{number}",
+                platform_username=f"quiet{number}",
+            )
+            for number in range(3)
+        ]
+        client_cls.return_value.get_streams.return_value = []
+        with CaptureQueriesContext(connection) as captured:
+            self.assertEqual(poll_twitch_live(), 0)
+        writes = [q for q in captured if q["sql"].startswith("UPDATE")]
+        self.assertEqual(len(writes), 1)
+        for account in accounts:
+            before = account.updated_at
+            account.refresh_from_db()
+            self.assertIsNotNone(account.last_synced_at)
+            self.assertGreater(account.updated_at, before)
 
     @patch("creators.service.twitch_app_access_token", return_value="app-tok")
     @patch("creators.service.TwitchClient")

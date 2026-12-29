@@ -1,9 +1,10 @@
 import { sde_db } from '@helpers/sde_db';
+import { remember } from '@helpers/sde/remember';
 import { eq, and, or, sql, inArray } from 'drizzle-orm';
 import * as schema from '@/models/sde/schema.ts';
 import { alias } from 'drizzle-orm/sqlite-core';
 
-export async function get_item_id(item_name:string) {
+export const get_item_id = remember(async (item_name:string) => {
     console.log(`Requesting: sde_db.get_item_id(${item_name})`)
 
     const q = await sde_db.select({
@@ -20,9 +21,9 @@ export async function get_item_id(item_name:string) {
     } else {
         return null
     }
-}
+})
 
-export async function get_item_name(type_id: number) {
+export const get_item_name = remember(async (type_id: number) => {
     const q = await sde_db.select({
         typeName: schema.invTypes.typeName,
     })
@@ -36,9 +37,9 @@ export async function get_item_name(type_id: number) {
         return q[0].typeName
     }
     return null
-}
+})
 
-export async function get_item_category(item_id:number) {
+export const get_item_category = remember(async (item_id:number) => {
     console.log(`Requesting: sde_db.get_item_category(${item_id})`)
 
     const q = await sde_db.select({
@@ -63,7 +64,7 @@ export async function get_item_category(item_id:number) {
     } else {
         return null
     }
-}
+})
 
 /** Type names for a batch of ids in one query; ids the SDE lacks are simply absent. */
 export async function get_type_names(type_ids:number[]):Promise<Map<number, string>> {

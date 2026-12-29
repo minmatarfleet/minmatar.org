@@ -5,8 +5,10 @@ import factory
 import jwt
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.db import connection
 from django.db.models import signals
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from django.core.cache import cache
 from esi.models import Token
@@ -454,6 +456,50 @@ class CorporationRouterTestCase(TestCase):
         self.assertEqual(10, payload["member_count"])
         self.assertEqual(2, payload["human_count"])
         self.assertNotIn("executor_notes", payload)
+
+    def test_roster_reads_every_main_at_once(self):
+        corp = self.create_corp(12345, "TestCorp", member_alliance())
+        self.user.is_superuser = True
+        self.user.save()
+
+        def add_pilot(number):
+            user = User.objects.create(username=f"roster{number}")
+            for offset, name in ((0, "Main"), (500, "Alt")):
+                character = EveCharacter.objects.create(
+                    character_id=40000 + number + offset,
+                    character_name=f"{name} {number}",
+                    corporation_id=corp.corporation_id,
+                    user=user,
+                    token=Token.objects.create(
+                        user=user, character_id=40000 + number + offset
+                    ),
+                )
+                if name == "Main":
+                    set_primary_character(user, character)
+
+        def read():
+            with CaptureQueriesContext(connection) as captured:
+                response = self.client.get(
+                    BASE_URL + "corporations/12345",
+                    HTTP_AUTHORIZATION=f"Bearer {self.token}",
+                )
+            self.assertEqual(200, response.status_code)
+            return len(captured), response.json()["members"]
+
+        add_pilot(1)
+        read()
+        few, _ = read()
+        add_pilot(2)
+        add_pilot(3)
+        many, members = read()
+        self.assertEqual(few, many)
+        mains = {
+            row["character_name"]: row.get("primary_character_name")
+            for row in members
+        }
+        self.assertEqual(mains["Alt 2"], "Main 2")
+        self.assertEqual(mains["Alt 3"], "Main 3")
+        self.assertIsNone(mains["Main 2"])
 
     def test_director_can_view_members_recruiter_cannot(self):
         corp = self.create_corp(12345, "TestCorp", member_alliance())

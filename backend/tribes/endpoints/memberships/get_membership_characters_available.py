@@ -25,7 +25,9 @@ def _build_available_character_schema(
     character, tg
 ) -> AvailableCharacterSchema:
     """Build AvailableCharacterSchema for one character and tribe group."""
-    req_snapshot = check_character_meets_requirements(character, tg)
+    req_snapshot = check_character_meets_requirements(
+        character, tg, requirements=list(tg.requirements.all())
+    )
     requirements = [
         RequirementQualificationSchema(
             requirement_id=rid,
@@ -62,6 +64,7 @@ def get_membership_characters_available(request, tribe_id: int, group_id: int):
         TribeGroup.objects.filter(pk=group_id, tribe_id=tribe_id)
         .prefetch_related(
             "requirements__asset_types__eve_type",
+            "requirements__asset_types__locations",
             "requirements__qualifying_skills__eve_type",
         )
         .first()

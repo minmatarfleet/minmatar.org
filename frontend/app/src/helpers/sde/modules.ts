@@ -1,10 +1,11 @@
 import { sde_db } from '@helpers/sde_db';
+import { remember } from '@helpers/sde/remember';
 import { eq, and, or, sql } from 'drizzle-orm';
 import * as schema from '@/models/sde/schema.ts';
 
 import type { Module } from '@dtypes/layout_components'
 
-export async function get_module_props(module_name:string) {
+export const get_module_props = remember(async (module_name:string) => {
     console.log(`Requesting: sde_db.get_module_props(${module_name})`)
 
     const q = await sde_db.select({
@@ -61,4 +62,4 @@ export async function get_module_props(module_name:string) {
     } else {
         return null
     }
-}
+})

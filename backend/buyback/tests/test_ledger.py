@@ -8,6 +8,7 @@ from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import Client, TestCase
 from django.utils import timezone
+from eveuniverse.models import EveTypeMaterial
 
 from app.testing import auth_headers, make_community_member
 from buyback.helpers.contracts_ledger import (
@@ -38,6 +39,11 @@ from eveonline.models import (
     EveCorporationContract,
     EveLocation,
 )
+from industry.helpers.compressed_ore import (
+    ore_materials_per_portion,
+    read_ore_portions,
+)
+from industry.helpers.stored_data import stored_data
 
 
 class HangarQuantitiesTestCase(TestCase):
@@ -487,8 +493,64 @@ class StockAndLedgerEndpointTestCase(TestCase):
         batch_estimate_guide_isk(
             [(self.eve_type.id, self.eve_type.name, qty) for qty in (1, 2, 3)]
         )
-        self.assertEqual(mock_read.call_count, 1)
+        # Read ahead with the other ores, never one at a time.
+        self.assertEqual(mock_read.call_count, 0)
         mock_esi.assert_not_called()
+
+    @staticmethod
+    def _type(type_id: int, name: str):
+        return ensure_type(
+            type_id=type_id,
+            name=name,
+            group_id=990010,
+            group_name="Test ores",
+            category_id=990010,
+            category_name="Test ore",
+        )
+
+    def test_ores_read_together_match_ores_read_alone(self):
+        tritanium = self._type(34, "Tritanium")
+        other = self._type(990010, "Not a mineral")
+        veldspar = self._type(1230, "Veldspar")
+        scordite = self._type(62536, "Compressed Scordite")
+        empty = self._type(1224, "Pyroxeres")
+        for ore, material, quantity in (
+            (veldspar, tritanium, 400),
+            (veldspar, other, 3),
+            (scordite, tritanium, 150),
+            (empty, other, 9),
+        ):
+            EveTypeMaterial.objects.create(
+                eve_type=ore, material_eve_type=material, quantity=quantity
+            )
+        names = [
+            "Veldspar",
+            "Compressed Veldspar",
+            "Scordite",
+            "Pyroxeres",
+            "Kernite",
+        ]
+        alone = {}
+        for name in names:
+            with stored_data():
+                alone[name] = ore_materials_per_portion(name)
+        with stored_data():
+            read_ore_portions(names)
+            with patch(
+                "industry.helpers.compressed_ore._read_ore_portion",
+                return_value={},
+            ) as lazy:
+                together = {n: ore_materials_per_portion(n) for n in names}
+        self.assertEqual(together, alone)
+        self.assertEqual(alone["Veldspar"], {"Tritanium": 400.0})
+        # Only the ore we have no row for is left to the one-by-one read.
+        self.assertEqual([c.args[0] for c in lazy.call_args_list], ["Kernite"])
+
+    def test_ores_are_read_in_two_queries(self):
+        self._type(1230, "Veldspar")
+        self._type(1228, "Scordite")
+        with stored_data(), self.assertNumQueries(2):
+            read_ore_portions(["Veldspar", "Scordite"])
 
     @patch("buyback.helpers.stock_stats.fetch_corporation_wallet_balance")
     @patch("buyback.endpoints.get_stock.batch_estimate_guide_isk")

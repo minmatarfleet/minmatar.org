@@ -54,15 +54,15 @@ class MeGatesTestCase(TestCase):
             self.assertEqual(self._get().status_code, 200)
         with CaptureQueriesContext(connection) as warm:
             self.assertEqual(self._get().status_code, 200)
-        # Measured after the fix: 18 for the request (auth, the pilot's
+        # Measured: 14 for the request (auth, the pilot's
         # lookups, led corporations, led tribe groups) and 4 for the rebuild. Before it, the
-        # rebuild added 3 for each of the registry's features. One of the 18
+        # rebuild added 3 for each of the registry's features. One of the 14
         # reads the pilot's tribe memberships, once, because a seeded group
         # (intel.scouts) is wired to a feature, and one reads the pilot's
         # auth groups, because a seeded group (Media Submitters, #3654) is. One reads which features
         # the pilot's characters were added to.
-        self.assertEqual(len(warm), 18)
-        self.assertEqual(len(cold), 22)
+        self.assertEqual(len(warm), 14)
+        self.assertEqual(len(cold), 18)
 
     def test_returns_features_and_legacy_permissions(self):
         self.user.user_permissions.add(

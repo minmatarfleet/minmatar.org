@@ -5,7 +5,9 @@ from datetime import date, timedelta
 from unittest.mock import patch
 
 from django.core.cache import cache
+from django.db import connection
 from django.test import Client, override_settings
+from django.test.utils import CaptureQueriesContext
 
 from app.test import TestCase as AppTestCase
 from app.testing import make_community_member
@@ -19,6 +21,7 @@ from industry.helpers.product_insights import (
     product_insights,
     products_moved,
 )
+from industry.helpers.stored_data import stored_data
 from industry.models import (
     IndustryOrderItem,
     IndustryOrderItemAssignment,
@@ -246,6 +249,26 @@ class ProductDetailTestCase(SupplyChainFixture):
             self._get(self.mineral_product)
         self.assertEqual(response.status_code, 200)
         fetch.assert_not_called()
+
+    def test_products_list_reads_every_recipe_at_once(self):
+        with CaptureQueriesContext(connection) as captured:
+            rows = Client().get("/api/industry/products").json()
+        recipes = [
+            q
+            for q in captured
+            if "eveindustryactivityproduct" in q["sql"].lower()
+        ]
+        self.assertGreater(len(rows), 1)
+        self.assertEqual(len(recipes), 1)
+        with stored_data():
+            self.assertEqual(
+                {r["id"]: r["blueprint_or_reaction_type_id"] for r in rows},
+                {
+                    p.pk: p.blueprint_or_reaction_type_id
+                    for p in IndustryProduct.objects.all()
+                },
+            )
+        self.assertTrue(any(r["blueprint_or_reaction_type_id"] for r in rows))
 
     def test_only_members_see_who_makes_it(self):
         self.job(EveCharacterIndustryJob, 3)
