@@ -21,7 +21,7 @@ from fittings.helpers.restock import ships_to_restock
 from groups.models import UserCommunityStatus
 from manage_hub.screens import SCREENS
 from tribes.helpers.chiefs import group_seats
-from tribes.models import Tribe, TribeGroup, TribeGroupMembership
+from tribes.models import TribeGroup, TribeGroupMembership
 from taskboard.models import (
     Project,
     ProjectTemplate,
@@ -515,14 +515,7 @@ def _team_scope(user, kind: str, team_id: int):
                 .prefetch_related("chief_seats")
                 .order_by("name")
             )
-            name = (
-                Tribe.objects.filter(pk=team_id)
-                .values_list("name", flat=True)
-                .first()
-                if kind == "tribe"
-                else team.label
-            ) or team.label
-            return name, _groups_q(team.group_ids), members, groups
+            return team.label, _groups_q(team.group_ids), members, groups
     return None
 
 
