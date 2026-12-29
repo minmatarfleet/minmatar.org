@@ -3,6 +3,7 @@
 from eveuniverse.models import EveFaction
 from ninja import Router
 
+from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.endpoints.corporations.schemas import CorporationResponse
 from eveonline.helpers.characters import user_primary_character
@@ -26,14 +27,14 @@ router = Router(tags=["Corporations"])
 
 @router.get(
     "corporations/{corporation_id}",
-    response=CorporationResponse,
+    response={200: CorporationResponse, 404: ErrorResponse},
     auth=AuthBearer(),
     summary="Get a corporation by ID",
 )
 def get_corporation_by_id(request, corporation_id: int):
     corporation = load_corporation(corporation_id)
     if corporation is None:
-        corporation = EveCorporation.objects.get(corporation_id=corporation_id)
+        return 404, ErrorResponse(detail="Corporation not found")
     response = {
         "corporation_id": corporation.corporation_id,
         "corporation_name": corporation.name,

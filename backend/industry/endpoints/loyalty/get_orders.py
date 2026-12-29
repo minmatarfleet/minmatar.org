@@ -3,6 +3,7 @@
 from typing import Optional
 
 from app.errors import ErrorResponse
+from app.paging import MAX_OFFSET
 from ninja import Query
 
 from industry.endpoints.loyalty.schemas import LoyaltyMarketOrdersListResponse
@@ -40,7 +41,7 @@ def get_orders(
     status: Optional[str] = Query(None),
     ordering: Optional[str] = Query(None),
     limit: Optional[int] = Query(None, ge=1, le=MAX_LIMIT),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
 ):
     """
     Order book listing. Defaults to active orders; pass ``status`` as a

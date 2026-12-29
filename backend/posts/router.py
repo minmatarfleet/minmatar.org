@@ -258,6 +258,9 @@ def extract_first_image_link(content: str) -> str:
     return ""
 
 
+# The largest page of posts a caller can ask for.
+MAX_PAGE_SIZE = 100
+
 router = Router(tags=["Posts"])
 
 
@@ -404,6 +407,7 @@ def get_posts(
         posts = posts.filter(state=status)
 
     if page_num:
+        page_size = max(1, min(page_size, MAX_PAGE_SIZE))
         paginator = Paginator(posts, per_page=page_size)
         posts = paginator.get_page(page_num)
         response["x-total-count"] = EvePost.objects.filter(
