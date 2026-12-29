@@ -74,7 +74,8 @@ def get_fleet_metrics(
             fleets = fleets.filter(audience_q | Q(created_by_id=user.pk))
     if fleet_id is not None:
         fleets = fleets.filter(id=fleet_id)
-    if fleet_ids is not None:
+    # Left out, a direct call (no request parsing) has Ninja's Query marker.
+    if isinstance(fleet_ids, list):
         fleets = fleets.filter(id__in=fleet_ids)
     fleets = (
         fleets.exclude(type__in=CAMPAIGN_FLEET_TYPES)

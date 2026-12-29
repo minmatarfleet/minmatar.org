@@ -713,9 +713,7 @@ class FleetRouterTestCase(TestCase):
 
     def test_fleet_metrics_for_several_fleets(self):
         setup_fc(self.user)
-        fleets = [
-            make_test_fleet(name, self.user) for name in ("A", "B", "C")
-        ]
+        fleets = [make_test_fleet(name, self.user) for name in ("A", "B", "C")]
         wanted = [fleets[0].id, fleets[2].id]
 
         def metrics(query=""):
