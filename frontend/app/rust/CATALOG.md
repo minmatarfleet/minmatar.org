@@ -160,7 +160,7 @@ The site dropdown: a native `<select>` styled like `Input`, with a caret icon.
 - Import: `import Select from '@components/blocks/Select.astro'`
 - Props: `width?: string = '100%'`, `size?: 'lg' | 'sm' = 'lg'`
 - Slots: `default`
-- Stories (9): `frontend/app/rust/stories/components/forms/Select.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-select--docs: Default, Selected Value, Change Selection, Small, Required, Disabled, Grouped, Narrow Width, Keyboard focus ring
+- Stories (10): `frontend/app/rust/stories/components/forms/Select.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-select--docs: Default, Selected Value, Change Selection, Small, Required, Disabled, Grouped, Several choices, Narrow Width, Keyboard focus ring
 
 ### Textarea
 
@@ -178,7 +178,7 @@ A styled checkbox or radio: the native input is hidden by the stylesheet and a `
 - Import: `import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'`
 - Props: `label?: string`, `type: 'checkbox' | 'radio'`, `bare?: boolean = false`
 - Slots: `default`
-- Stories (12): `frontend/app/rust/stories/components/forms/RadioCheckInput.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-radiocheckinput--docs: Default, Checkbox toggles, Radio, Checked, Disabled, Custom label (default slot), Checked label turns bold, Bare Default, Bare Selecting, Bare Checked, Bare Checkbox, Bare Disabled
+- Stories (13): `frontend/app/rust/stories/components/forms/RadioCheckInput.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-radiocheckinput--docs: Default, Checkbox toggles, Only a picked box is filled, Radio, Checked, Disabled, Custom label (default slot), Checked label turns bold, Bare Default, Bare Selecting, Bare Checked, Bare Checkbox, Bare Disabled
 
 ### Switch
 

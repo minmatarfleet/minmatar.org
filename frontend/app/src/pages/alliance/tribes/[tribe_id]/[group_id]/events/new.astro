@@ -63,6 +63,7 @@ const breadcrumbs = [
 
 import Viewport from '@layouts/Viewport.astro'
 import PageLayout from '@components/page/PageLayout.astro'
+import TribeEventAside from '@components/blocks/TribeEventAside.astro'
 import TribeEventForm from '@components/blocks/TribeEventForm.astro'
 ---
 
@@ -94,6 +95,18 @@ import TribeEventForm from '@components/blocks/TribeEventForm.astro'
             tribe_name={group.tribe_name}
             group_name={group.name}
             member_count={group.member_count}
+            cover_url={tribe_group_cover(group_id)}
+            channel_name={context.channel_name}
+            role_name={group.discord_role_name}
+        />
+        <TribeEventAside
+            slot="aside"
+            mode="create"
+            values={values}
+            voice_channels={context.voice_channels}
+            tribe_id={tribe_id}
+            group_id={group_id}
+            group_name={group.name}
             cover_url={tribe_group_cover(group_id)}
             channel_name={context.channel_name}
             role_name={group.discord_role_name}
