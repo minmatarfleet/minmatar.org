@@ -6,6 +6,7 @@ from django.utils import timezone
 from celery import chord, group
 
 from app.celery import app
+from buyback.helpers.accepted_items import get_active_accepted_type_ids
 from eveonline.client import EsiClient
 from eveonline.models import (
     EveCharacterContract,
@@ -612,8 +613,9 @@ def fetch_market_item_history():
     """
     Fire a task per unique type_id we track for Forge/Jita guide history.
 
-    Union of EveMarketItemOrder items and LP store catalog types (offers +
-    required items). Runs daily.
+    Union of EveMarketItemOrder items, LP store catalog types (offers +
+    required items) and the items buyback takes, whose usual price decides
+    whether it buys them. Runs daily.
     """
     logger.info("Starting fetch_market_item_history")
 
@@ -626,6 +628,7 @@ def fetch_market_item_history():
         logger.exception(
             "Failed to load LP catalog type ids for market history"
         )
+    type_ids.update(get_active_accepted_type_ids())
 
     if not type_ids:
         logger.info("No item types for market history, skipping")
