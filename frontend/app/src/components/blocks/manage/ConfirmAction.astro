@@ -30,6 +30,8 @@ interface Props {
     consequence:    string;
     /** The red confirm button ("Delete"). */
     confirm_label:  string;
+    /** The button that changes nothing: "Cancel", or "Keep it" when the action itself is a cancel. */
+    cancel_label?:  string;
     url:            string;
     /** Extra form fields posted with the confirm. */
     vals?:          Record<string, string | number>;
@@ -53,6 +55,7 @@ const {
     title,
     consequence,
     confirm_label,
+    cancel_label,
     url,
     vals = {},
     target,
@@ -106,7 +109,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
         <p class="[ manage-confirm__error manage-field__error ]" role="alert" x-ref="error"></p>
         <FlexInline justification="flex-end">
             <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">
-                {t('cancel')}
+                {cancel_label ?? t('cancel')}
             </Button>
             <Button type="submit" size="sm" color="fleet-red" x-bind:disabled="submitting">
                 {confirm_label}

@@ -91,10 +91,10 @@ const page_description = t('page_finder.fleets.history.description');
         x-data={`{
             fleets_count: ${fleets.length}
         }`}
-        breadcrumbs={[{
-            accumulated_path: '/fleets/upcoming/',
-            page_title: page_title
-        }]}
+        breadcrumbs={[
+            { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
+            { page_title: page_title, accumulated_path: '/fleets/history/' },
+        ]}
     >
         <Fragment slot="primary">
             {can_schedule && <Button variant="primary" size="sm" href={translatePath('/fleets/add/')}>{t('schedule_fleet')}</Button>}

@@ -15,6 +15,7 @@ export default {
             description: {
                 component: [
                     'The breadcrumb bar under the site header: a quick-navigation button (opens the page finder) and one arrow per path segment. By default the trail is generated from the URL and sitemap; pass `breadcrumbs` to set it by hand.',
+                    'The trail starts with the section the menu lights (`helpers/neocom.ts`), added when the trail leaves it out. `PageLayout` ends it with the open tab, unless that is the first one (`helpers/page_path.ts`).',
                     'Segments with child pages become a `BreadcrumbHub` dropdown unless `links_only` is set. Stories pass `breadcrumbs` because the generated trail depends on the current URL and the signed-in pilot (gates, sitemap permissions).',
                     'The trail is `<nav aria-label="Breadcrumb">` around an `<ol>`; the last crumb carries `aria-current="page"`. Each step is an arrow-shaped link drawn with a `clip-path`.',
                     'Use `breadcrumb_page_title` to rename the last generated segment (a fleet name instead of its id).',

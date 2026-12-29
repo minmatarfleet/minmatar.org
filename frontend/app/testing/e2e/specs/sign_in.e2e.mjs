@@ -52,3 +52,12 @@ test('coming back from sign-in opens the application', async ({ visit }) => {
     // No character yet, so that comes first.
     await page.getByRole('button', { name: 'Set your main character' }).waitFor({ timeout: 15_000 })
 })
+
+for (const path of ['/alliance/propaganda/my_posts/', '/alliance/propaganda/trash/', '/industry/orders/contract/?order_id=3817&item_id=1&assignment_id=1']) {
+    test(`signed out, ${path} offers to sign in and comes back`, async ({ visit }) => {
+        const { page } = await visit('anonymous', path, { expect_status: 200 })
+        assert.ok(await page.getByRole('button', { name: 'Continue with Discord' }).isVisible())
+        const saved = (await page.context().cookies()).find((cookie) => cookie.name === 'redirect_after_auth')
+        assert.equal(decodeURIComponent(saved.value), path)
+    })
+}

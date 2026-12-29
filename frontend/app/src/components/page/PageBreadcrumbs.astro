@@ -16,6 +16,8 @@ const gates = await get_gates(Astro)
 import type { PageFinderUI, Pages } from '@dtypes/layout_components'
 import sitemap from '@json/sitemap.json'
 import { route_exists } from '@helpers/routes'
+import { get_neocom_sections, lit_section } from '@helpers/neocom'
+import { start_at_section, translated_page_name } from '@helpers/page_path'
 
 interface Props {
     breadcrumbs?:               BreadcrumbLinkProps[];
@@ -106,13 +108,11 @@ const segments = pathname.split('/').filter(segment => segment && segment !== la
 
 const generated_breadcrumbs = segments.map((_, index) => {
     const accumulated_path = `/${segments.slice(0, index + 1).join('/')}/`
-    const dotted = segments.slice(0, index + 1).map(segment => segment.replaceAll('-', '_'))
-    const candidates = dotted.map((_, start) => `${dotted.slice(start).join('.')}.page_title`)
     const page_candidate = pages
         .filter(page => page.accumulated_path === accumulated_path)
         .map(page => page.page_title)
 
-    let page_title:string = candidates.map(candidate => t(dynamic_key(candidate))).find(translation => translation) ?? t(dynamic_key(page_candidate[0])) ?? page_candidate[0] ?? humanize_segment(segments[index])
+    let page_title:string = translated_page_name(t, segments.slice(0, index + 1)) ?? t(dynamic_key(page_candidate[0])) ?? page_candidate[0] ?? humanize_segment(segments[index])
 
     if (breadcrumb_page_title && index === segments.length - 1)
         page_title = breadcrumb_page_title
@@ -130,8 +130,15 @@ const trail:(BreadcrumbLinkProps & { exists?: boolean })[] = manual_breadcrumbs 
 
 // A parent named like the crumb after it ("Active structure timers > Active structure timers") says the
 // same thing twice: keep the deeper one, so the current page is never repeated.
-const breadcrumbs = trail.filter((crumb, index) =>
+const page_trail = trail.filter((crumb, index) =>
     index === trail.length - 1 || crumb.page_title?.trim() !== trail[index + 1].page_title?.trim()
+)
+
+// The menu and the path name the same section (#4122).
+const section = lit_section(get_neocom_sections(gates, pathname, translatePath))
+const breadcrumbs:(BreadcrumbLinkProps & { exists?: boolean })[] = start_at_section(
+    page_trail,
+    section && { page_title: t(t_key('', section.title, '')) ?? '', accumulated_path: section.href },
 )
 
 import BreadcrumbHub from '@components/page/BreadcrumbHub.astro';

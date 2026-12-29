@@ -158,7 +158,7 @@ import Textarea from '@components/blocks/Textarea.astro'
 
                     <fieldset class="[ membership-decision__cooldown ]">
                         <legend>{t('tribes.membership.can_apply_again')}</legend>
-                        <ChipGroup aria_label={t('tribes.membership.can_apply_again')} variant="default">
+                        <ChipGroup aria_label={t('tribes.membership.can_apply_again')} wrap={true}>
                             {COOLDOWNS.map((days) =>
                                 <FilterChip
                                     type="radio"

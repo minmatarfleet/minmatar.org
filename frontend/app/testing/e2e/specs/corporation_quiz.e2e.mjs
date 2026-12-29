@@ -33,7 +33,8 @@ for (const width of ['desktop', 'phone'])
         await no_sideways_scroll(page)
         await button(page, 'Small gangs').click()
         await heading(page, 'When do you play?').waitFor()
-        assert.equal(await page.evaluate(() => document.activeElement?.id), 'quiz-when')
+        // The question takes the focus a tick after it shows.
+        await page.waitForFunction(() => document.activeElement?.id === 'quiz-when', null, { timeout: 5_000 })
         await no_sideways_scroll(page)
 
         // Back keeps the answer, from the page or the browser.

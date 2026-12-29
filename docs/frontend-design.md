@@ -261,6 +261,10 @@ Where everything goes, as `PageLayout` props and slots:
 - **Settings** is the tab with `icon: 'cog'`: the gear at the right end of the tabs, never inside More, shown only to those
   who can use it. A landing page without tabs (Our tribes) puts the gear beside its title. Your account keeps the word
   Settings.
+- **The path at the top** starts with the section the menu lights (`src/helpers/neocom.ts`: an address outside its
+  section's own, such as `/dscan/`, is listed there), uses page names, and ends with the open tab unless that is the first
+  one (`src/helpers/page_path.ts`). `PageLayout` does this; a page passes `breadcrumbs` or `breadcrumb_page_title` only
+  when its address doesn't say where it is. The home page, account, tasks, Admin, `/mcp/` and `/legal/` light no section.
 - **Search, filters, sort and view toggles** are the list's first line (`toolbar`; inputs `size="sm"`), with the count at its
   right (`count`).
 - **A form's button** goes after the last question: `PageFormButton`.
