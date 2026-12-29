@@ -79,7 +79,8 @@ export const NothingDeployed = {
 export const NoDoctrines = {
     args: { places: [] },
     play: async ({ canvasElement }: PlayArgs) => {
-        await expect(within(canvasElement).queryAllByRole('link')).toHaveLength(0)
-        await expect(canvasElement.textContent?.trim()).not.toBe('')
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('No doctrines yet.')).toBeInTheDocument()
+        await expect(canvas.getByRole('link')).toHaveAccessibleName('See fittings')
     },
 }
