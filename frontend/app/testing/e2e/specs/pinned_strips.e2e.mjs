@@ -24,7 +24,7 @@ const SCREENS = [
     { name: 'Buy LP', persona: 'admin', path: '/industry/loyalty/buy/', strip: '.trade-panel__action' },
     { name: 'LP offers', persona: 'member', path: '/industry/loyalty/offers/', strip: '.loyalty-convert__copy' },
     { name: 'Freight ships', persona: 'member', path: '/market/freight/ships/', strip: '.ship-picker__dock', open: cancel_haul },
-    { name: 'Freight calculator', persona: 'member', path: '/market/freight/calculator/', strip: '.freight-summary__dock', open: async (page) => {
+    { name: 'Freight calculator', cancels: true, persona: 'member', path: '/market/freight/calculator/', strip: '.freight-summary__dock', open: async (page) => {
         await page.getByRole('group', { name: 'Popular routes' }).getByRole('button', { name: 'Jita → Amamake' }).click()
         await page.locator('#freight-m3').fill('10000')
         await page.locator('#freight-collateral').fill('1b')
@@ -51,9 +51,11 @@ const at_the_foot = (page, strip) => page.evaluate((selector) => {
     }
 }, strip)
 
-for (const { name, persona, path, strip, open, ...options } of SCREENS)
+for (const { name, persona, path, strip, open, cancels = false, ...options } of SCREENS)
     test(`${name}: nothing shows under the pinned button @phone`, async ({ visit, allow }) => {
         allow(/ERR_ABORTED|cancelled/i)
+        // Each change to the calculator cancels the quote before it (`hx-sync="this:replace"`), and htmx logs the cancelled one.
+        if (cancels) allow(/htmx:(sendAbort|afterRequest)/)
         const { page } = await visit(persona, path, { width: 'phone', expect_status: 200 })
         if (open !== seed_tab) await page.locator('.deployment-update__tab').waitFor()
         await open?.(page)
