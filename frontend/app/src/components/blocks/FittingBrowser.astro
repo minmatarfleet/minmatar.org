@@ -102,35 +102,36 @@ const state = `{
     x-bind:class="{ 'is-searching': query.trim() !== '' }"
     x-on:fitting-search.window="search($event.detail)"
 >
-    {area ?
-        <SectionTabs tabs={tabs} aria_label={t('fittings.areas')} id_prefix="fittings" active_tab={area} />
-        :
-        <div class="[ fitting-browser__tiles ]"><FittingAreaTiles areas={areas} /></div>
-    }
+    {area && <SectionTabs tabs={tabs} aria_label={t('fittings.areas')} id_prefix="fittings" active_tab={area} />}
 
-    {sizes.length > 0 &&
-        <div class="[ fitting-browser__sizes ]">
-            <ChipGroup aria_label={t('fittings.size')} wrap>
-                {sizes.map((option) =>
-                    <FilterChip
-                        active={option.size === size}
-                        count={option.count}
-                        x-bind:class={`{ 'is-active': size === '${option.size}' }`}
-                        x-bind:aria-pressed={`size === '${option.size}'`}
-                        x-on:click={`size = '${option.size}'`}
-                    >
-                        <img src={`/images/icons/ships/${ship_size_icon(option.size)}`} alt="" width="16" height="16" />
-                        {t(t_key('fittings.size.', option.size))}
-                    </FilterChip>
-                )}
-            </ChipGroup>
-            <Select aria-label={t('fittings.size')} x-model="size">
-                {sizes.map((option) =>
-                    <option value={option.size} selected={option.size === size}>{t(t_key('fittings.size.', option.size))} ({option.count})</option>
-                )}
-            </Select>
-        </div>
-    }
+    <div class="[ fitting-browser__first-line ]">
+        <slot name="search" />
+        {sizes.length > 0 &&
+            <div class="[ fitting-browser__sizes ]">
+                <ChipGroup aria_label={t('fittings.size')} wrap>
+                    {sizes.map((option) =>
+                        <FilterChip
+                            active={option.size === size}
+                            count={option.count}
+                            x-bind:class={`{ 'is-active': size === '${option.size}' }`}
+                            x-bind:aria-pressed={`size === '${option.size}'`}
+                            x-on:click={`size = '${option.size}'`}
+                        >
+                            <img src={`/images/icons/ships/${ship_size_icon(option.size)}`} alt="" width="16" height="16" />
+                            {t(t_key('fittings.size.', option.size))}
+                        </FilterChip>
+                    )}
+                </ChipGroup>
+                <Select aria-label={t('fittings.size')} x-model="size">
+                    {sizes.map((option) =>
+                        <option value={option.size} selected={option.size === size}>{t(t_key('fittings.size.', option.size))} ({option.count})</option>
+                    )}
+                </Select>
+            </div>
+        }
+    </div>
+
+    {!area && <div class="[ fitting-browser__tiles ]"><FittingAreaTiles areas={areas} /></div>}
 
     <div class="[ fitting-browser__list ]">
         {groups.map((group) =>
@@ -197,6 +198,17 @@ const state = `{
         .fitting-card b {
             color: var(--highlight);
             font-weight: 700;
+        }
+    }
+
+    .fitting-browser__first-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+
+        &:not(:has(*)) {
+            display: none;
         }
     }
 
@@ -273,9 +285,8 @@ const state = `{
             outline-offset: -2px;
         }
 
-        // A search is one plain list, without the areas it looks across.
+        // A search is one plain list. The tabs stay: without them the field would jump up while typing.
         .fitting-browser.is-searching {
-            .section-tabs,
             .fitting-browser__group > .ship-outline-label {
                 display: none;
             }

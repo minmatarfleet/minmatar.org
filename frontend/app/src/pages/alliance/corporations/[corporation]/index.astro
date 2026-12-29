@@ -20,10 +20,8 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import TextBox from '@components/layout/TextBox.astro'
 import Markdown from '@components/blocks/Markdown.astro'
 import CorporationDiscordLink from '@components/blocks/CorporationDiscordLink.astro'
-import CorporationFacts from '@components/blocks/CorporationFacts.astro'
+import CorporationPageLead from '@components/blocks/CorporationPageLead.astro'
 import CorporationLogoRow from '@components/blocks/CorporationLogoRow.astro'
-import CorporationApplicationDraft from '@components/blocks/CorporationApplicationDraft.astro'
-import CorporationApplicationPanel from '@components/blocks/CorporationApplicationPanel.astro'
 import Button from '@components/blocks/Button.astro'
 import CorporationMediaGallery from '@components/blocks/CorporationMediaGallery.astro'
 import CorporationAboutIntro from '@components/blocks/CorporationAboutIntro.astro'
@@ -157,6 +155,7 @@ const tabs: CorporationTab[] = [
     ...(can_edit_settings ? ['settings' as const] : []),
 ]
 const default_tab = tabs[0]
+const lead = { corporation, application, trial_days, user_id: user?.user_id, draft_href: can_apply ? `${apply_href}#about-you` : undefined }
 
 function tab_label(tab: CorporationTab) {
     switch (tab) {
@@ -231,20 +230,7 @@ const breadcrumbs = [
     {can_apply && <div hidden x-data x-init={`if (location.hash === '#apply') location.replace(${JSON.stringify(apply_href)})`} />}
 
     <Flexblock gap="var(--space-s)">
-        <CorporationFacts corporation={corporation} />
-
-        {user && can_apply &&
-            <CorporationApplicationDraft corporation_id={corporation_id} user_id={user.user_id} href={`${apply_href}#about-you`} />
-        }
-        {user && application &&
-            <CorporationApplicationPanel
-                corporation={corporation}
-                application={application}
-                user_id={user.user_id}
-                trial_days={trial_days}
-            />
-        }
-
+        {tabs.length === 0 && <CorporationPageLead {...lead} />}
         {tabs.length === 0 && can_apply && <CorporationFlyWithUs corporation={corporation} apply_href={apply_href} />}
         {tabs.length > 0 &&
             <SectionTabs
@@ -254,6 +240,7 @@ const breadcrumbs = [
                 hash_aliases={{ leadership: 'people' }}
                 x-on:resize.window="more_fit()"
             >
+                <CorporationPageLead {...lead} />
                 {has_about &&
                     <SectionTabPanel id="about" id_prefix="corporation" is_default={default_tab === 'about'}>
                         <Flexblock gap="var(--space-2xl)">

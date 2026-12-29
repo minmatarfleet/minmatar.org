@@ -1,0 +1,93 @@
+---
+/** What is true of the whole battle report: its facts, its description and who may see it. Under the tabs, whichever is open. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BattleReport } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    facts:      { label: string, value: string }[];
+    report:     BattleReport;
+    /** Why the figures can still change. */
+    notice?:    string;
+}
+
+const { facts, report, notice } = Astro.props
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+
+const has_header = facts.length > 0 || Boolean(report.description) || report.visibility === 'members'
+---
+
+{(has_header || notice) &&
+<Flexblock gap="var(--space-s)">
+    <header class="[ brs-report__header ]">
+        {facts.length > 0 &&
+            <dl class="[ brs-report__facts ]">
+                {facts.map(fact => (
+                    <div>
+                        <dt>{fact.label}</dt>
+                        <dd>{fact.value}</dd>
+                    </div>
+                ))}
+            </dl>
+        }
+        {report.description && <p class="[ brs-report__description ]">{report.description}</p>}
+        {report.visibility === 'members' && <span class="[ brs-report__tag ]">{t('brs.members_only')}</span>}
+    </header>
+
+    {notice && <p class="[ brs-report__notice ]" role="status">{notice}</p>}
+</Flexblock>
+}
+
+<style lang="scss">
+    .brs-report__header {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-s);
+
+        &:not(:has(*)) {
+            display: none;
+        }
+    }
+
+    .brs-report__facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-s) var(--space-xl);
+        margin: 0;
+
+        dt {
+            font-size: var(--step--2);
+            color: var(--faded);
+            margin-block-end: var(--space-3xs);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .brs-report__description {
+        margin: 0;
+        max-width: 70ch;
+    }
+
+    .brs-report__tag {
+        font-size: var(--step--1);
+        color: var(--faded);
+        border: 1px solid var(--border-color);
+        padding: var(--space-3xs) var(--space-2xs);
+    }
+
+    .brs-report__notice {
+        margin: 0;
+        padding: var(--space-2xs) var(--space-s);
+        background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+        border-inline-start: var(--space-3xs) solid var(--fleet-yellow);
+    }
+</style>

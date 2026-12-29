@@ -857,7 +857,6 @@
     },
     {
         "slug": "ships.srp.losses",
-        "share": false,
         "path": "/ships/srp/losses/",
         "publish": true,
         "description": "page_finder.ships.srp.losses.description",
@@ -973,7 +972,6 @@
     },
     {
         "slug": "ship_orders_yours",
-        "share": false,
         "path": "/market/ship-orders/yours/",
         "publish": false,
         "description": "page_finder.ship_orders_yours.description",

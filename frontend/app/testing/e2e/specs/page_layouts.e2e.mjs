@@ -165,7 +165,7 @@ test('with two deployments, the tab opens the one it names', async ({ visit }) =
 test('posts, learning, tasks and account pages have the shared header at both widths', async ({ visit }) => {
     const pages = [
         ['admin', '/posts/', 'Posts'],
-        ['admin', '/alliance/propaganda/my_posts/', 'Propaganda'],
+        ['admin', '/alliance/propaganda/my_posts/', 'Our content'],
         ['anonymous', '/learning/', 'Learning Center'],
         ['member', '/learning/fleet-roles/', 'Learning Center'],
         ['anonymous', '/learning/guides/navy-frigate-guide/', 'Faction Warfare Frigate Guide'],

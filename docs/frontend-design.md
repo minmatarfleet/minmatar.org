@@ -241,7 +241,8 @@ Every page uses one of five layouts (#4006; design in `docs/design/page-layouts/
 
 They share one column, one header at one height and one space under the tabs, so a page sets no widths, margins or
 padding of its own around its content. Settings pages have `SettingsLayout`; home, the corporation slideshow, the quiz and
-the monthly reports keep their own, on `PageLanding`. Every other page uses `PageLayout`.
+the monthly reports keep their own, on `PageLanding`. Admin has its own frame (`AdminPage`), with the same title, column and edges.
+Every other page uses `PageLayout`.
 
 Where everything goes, as `PageLayout` props and slots:
 
@@ -252,12 +253,14 @@ Where everything goes, as `PageLayout` props and slots:
 - **Share** is drawn by `PageTitle` on every page people can share, so pages add no share or copy link button of their own;
   a page with its own `<h1>` puts a `PageShare` beside it. `src/helpers/share_pages.ts` says which pages those are and what a
   visit through a shared link is recorded as: a page in `sitemap.json` has the icon unless it says `"share": false` (pages
-  only you can use, and forms), and a page about one thing (a fit, a fleet) needs an entry in `ITEM_PAGES`, a
+  only you can use, and forms; a tab has it when the other tabs of its page do, except Settings), and a page about one thing (a fit, a fleet) needs an entry in `ITEM_PAGES`, a
   `referrals.kind.*` label and, for its name in Account > Referrals, a kind in `backend/referrals/pages.py`.
 - **One main action**, red and level with the title (`primary`, a `Button variant="primary"`), hidden when the pilot can't
   do it, with at most one grey button beside it (`secondary`). No icons in either.
 - **Only sibling pages are tabs** (`tabs`), defined once per group in `src/helpers/page_tabs.ts` so every page of the group
-  shows the same ones. Nothing goes between the title and the tabs.
+  shows the same ones, and every tab keeps the section's title (Fleet History is titled "Fleets"). Nothing goes between the
+  title and the tabs: when `SectionTabs` is in the page's content, a search, facts or a notice for every tab go inside it, before
+  its panels.
 - **Settings** is the tab with `icon: 'cog'`: the gear at the right end of the tabs, never inside More, shown only to those
   who can use it. A landing page without tabs (Our tribes) puts the gear beside its title. Your account keeps the word
   Settings.

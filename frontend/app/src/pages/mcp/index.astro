@@ -3,9 +3,8 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import Viewport from '@layouts/Viewport.astro'
-import PageShare from '@components/page/PageShare.astro'
+import PageLayout from '@components/page/PageLayout.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
-import Wrapper from '@components/compositions/Wrapper.astro'
 import Grid from '@components/compositions/Grid.astro'
 import Button from '@components/blocks/Button.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
@@ -111,144 +110,128 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
 ---
 
 <Viewport title={t('mcp.page_title')} meta_description={t('page_finder.mcp.description')}>
-    <div class="mcp">
-        <section class="mcp-hero">
-            <img class="mcp-hero__cover" src="/images/fleets-cover.jpg" alt="" />
-            <Wrapper padding_inline="var(--mcp-gutter)" padding_block="0" max_width="var(--mcp-width)" centered={true} class="[ mcp-hero__inner ]">
-                <div class="mcp-hero__pitch">
-                    {/* The icon follows the last word; the label keeps it out of the heading's name. */}
-                    <h1 aria-label={t('mcp.hero.title')}>{t('mcp.hero.title')}&#x2060;<span class="mcp-hero__share"><PageShare /></span></h1>
-                    <p class="mcp-hero__lead">{t('mcp.hero.lead')}</p>
-                    <FlexInline gap="var(--space-l)" class="[ mcp-actions ]">
-                        <Button variant="primary" href="#connect" class="[ mcp-cta__button ]">{t('mcp.hero.connect')}</Button>
-                        <a class="mcp-text-action" href="#roles">{t('mcp.hero.roles')}</a>
-                    </FlexInline>
-                </div>
-                <div class="mcp-address light-transparency">
-                    <span class="mcp-address__label">{t('assistants.mcp_url')}</span>
-                    <code>{MCP_URL}</code>
-                    <ClipboardButton id="mcp-url">{MCP_URL}</ClipboardButton>
-                </div>
-            </Wrapper>
-        </section>
+    <PageLayout
+        layout="guide"
+        class="mcp"
+        title={t('mcp.page_title')}
+        cover={{ image: '/images/fleets-cover.jpg', image_990: '/images/fleets-cover.jpg', overlay: true, scrollable: true }}
+    >
+        <Button slot="primary" size="sm" variant="primary" href="#connect">{t('mcp.hero.connect')}</Button>
+
+        <div class="mcp-pitch">
+            <h2 class="mcp-title">{t('mcp.hero.title')}</h2>
+            <p class="mcp-pitch__lead">{t('mcp.hero.lead')}</p>
+            <a href="#roles">{t('mcp.hero.roles')}</a>
+            <div class="mcp-address light-transparency">
+                <span class="mcp-address__label">{t('assistants.mcp_url')}</span>
+                <code>{MCP_URL}</code>
+                <ClipboardButton id="mcp-url">{MCP_URL}</ClipboardButton>
+            </div>
+        </div>
 
         <section class="mcp-section" aria-labelledby="mcp-what">
-            <Wrapper padding_inline="var(--mcp-gutter)" padding_block="0" max_width="var(--mcp-width)" centered={true}>
-                <h2 id="mcp-what" class="mcp-title">{t('mcp.what.title')}</h2>
-                <Grid min_item_width="16rem" row_gap="var(--space-xl)" column_gap="var(--space-xl)" class="[ mcp-explain ]">
-                    {EXPLAIN.map((item) =>
-                        <div class="mcp-explain__item">
-                            <span class="mcp-explain__step" aria-hidden="true">{item.step}</span>
-                            <h3>{item.title}</h3>
-                            <p>{item.text}</p>
-                        </div>
-                    )}
-                </Grid>
-            </Wrapper>
+            <h2 id="mcp-what" class="mcp-title">{t('mcp.what.title')}</h2>
+            <Grid min_item_width="16rem" row_gap="var(--space-xl)" column_gap="var(--space-xl)" class="[ mcp-explain ]">
+                {EXPLAIN.map((item) =>
+                    <div class="mcp-explain__item">
+                        <span class="mcp-explain__step" aria-hidden="true">{item.step}</span>
+                        <h3>{item.title}</h3>
+                        <p>{item.text}</p>
+                    </div>
+                )}
+            </Grid>
         </section>
 
         <section id="connect" class="mcp-section mcp-section--backdrop" aria-labelledby="mcp-connect">
             <img class="mcp-backdrop" src="/images/supply-cover.jpg" alt="" loading="lazy" />
-            <Wrapper padding_inline="var(--mcp-gutter)" padding_block="0" max_width="var(--mcp-width)" centered={true}>
-                <h2 id="mcp-connect" class="mcp-title">{t('mcp.connect.title')}</h2>
-                <SectionTabs tabs={CLIENTS} aria_label={t('mcp.connect.title')} id_prefix="mcp-client" default_tab="claude" sync_hash={false}>
-                    {CLIENTS.map((client, index) =>
-                        <SectionTabPanel id={client.id} id_prefix="mcp-client" is_default={index === 0}>
-                            <ol class="mcp-steps light-transparency">
-                                {CLIENT_STEPS[client.id].map((step) =>
-                                    <li>
-                                        {emphasis(step.text).map((part) => part.strong ? <strong>{part.text}</strong> : part.text)}
-                                        {step.code && <pre><code>{step.code}</code></pre>}
-                                    </li>
-                                )}
-                            </ol>
-                        </SectionTabPanel>
-                    )}
-                </SectionTabs>
-            </Wrapper>
+            <h2 id="mcp-connect" class="mcp-title">{t('mcp.connect.title')}</h2>
+            <SectionTabs tabs={CLIENTS} aria_label={t('mcp.connect.title')} id_prefix="mcp-client" default_tab="claude" sync_hash={false}>
+                {CLIENTS.map((client, index) =>
+                    <SectionTabPanel id={client.id} id_prefix="mcp-client" is_default={index === 0}>
+                        <ol class="mcp-steps light-transparency">
+                            {CLIENT_STEPS[client.id].map((step) =>
+                                <li>
+                                    {emphasis(step.text).map((part) => part.strong ? <strong>{part.text}</strong> : part.text)}
+                                    {step.code && <pre><code>{step.code}</code></pre>}
+                                </li>
+                            )}
+                        </ol>
+                    </SectionTabPanel>
+                )}
+            </SectionTabs>
         </section>
 
         <section id="roles" class="mcp-section" aria-labelledby="mcp-roles">
-            <Wrapper padding_inline="var(--mcp-gutter)" padding_block="0" max_width="var(--mcp-width)" centered={true}>
-                <h2 id="mcp-roles" class="mcp-title">{t('mcp.roles.title')}</h2>
-                <SectionTabs tabs={PERSONAS} aria_label={t('mcp.roles.title')} id_prefix="mcp-persona" default_tab="member" sync_hash={false}>
-                    {PERSONAS.map((persona, index) =>
-                        <SectionTabPanel id={persona.id} id_prefix="mcp-persona" is_default={index === 0}>
-                            <p class="mcp-persona__lead">{persona.lead}</p>
-                            <div class="mcp-groups">
-                                {persona.groups.map((key, group_index) => {
-                                    const group = GROUPS[key]
-                                    return (
-                                        <CollapsibleBlock class="[ mcp-group ]" expanded={group_index === Math.min(2, persona.groups.length - 1)} padding_inline="0" gap="0">
-                                            <span slot="head" class="mcp-group__head">
-                                                <span class="mcp-group__name">
-                                                    <span class="mcp-group__title">{group.title}{group.admin && <span class="mcp-group__admin">{t('mcp.group.admin')}</span>}</span>
-                                                    <span class="mcp-group__summary">{group.summary}</span>
-                                                </span>
-                                                <span class="mcp-group__count">{group.tools.length} {group.tools.length === 1 ? t('mcp.group.tool') : t('mcp.group.tools')}</span>
+            <h2 id="mcp-roles" class="mcp-title">{t('mcp.roles.title')}</h2>
+            <SectionTabs tabs={PERSONAS} aria_label={t('mcp.roles.title')} id_prefix="mcp-persona" default_tab="member" sync_hash={false}>
+                {PERSONAS.map((persona, index) =>
+                    <SectionTabPanel id={persona.id} id_prefix="mcp-persona" is_default={index === 0}>
+                        <p class="mcp-persona__lead">{persona.lead}</p>
+                        <div class="mcp-groups">
+                            {persona.groups.map((key, group_index) => {
+                                const group = GROUPS[key]
+                                return (
+                                    <CollapsibleBlock class="[ mcp-group ]" expanded={group_index === Math.min(2, persona.groups.length - 1)} padding_inline="0" gap="0">
+                                        <span slot="head" class="mcp-group__head">
+                                            <span class="mcp-group__name">
+                                                <span class="mcp-group__title">{group.title}{group.admin && <span class="mcp-group__admin">{t('mcp.group.admin')}</span>}</span>
+                                                <span class="mcp-group__summary">{group.summary}</span>
                                             </span>
-                                            <div class="mcp-group__body">
-                                                <div class="mcp-try">
-                                                    <span class="mcp-try__label">{t('mcp.group.try')}</span>
-                                                    <p>“{group.ask}”</p>
-                                                </div>
-                                                <ul class="mcp-tools">
-                                                    {group.tools.map((tool) =>
-                                                        <li>
-                                                            <span class="mcp-tool__text">{tool.text}</span>
-                                                            <code>{tool.name}</code>
-                                                        </li>
-                                                    )}
-                                                </ul>
+                                            <span class="mcp-group__count">{group.tools.length} {group.tools.length === 1 ? t('mcp.group.tool') : t('mcp.group.tools')}</span>
+                                        </span>
+                                        <div class="mcp-group__body">
+                                            <div class="mcp-try">
+                                                <span class="mcp-try__label">{t('mcp.group.try')}</span>
+                                                <p>“{group.ask}”</p>
                                             </div>
-                                        </CollapsibleBlock>
-                                    )
-                                })}
-                            </div>
-                        </SectionTabPanel>
-                    )}
-                </SectionTabs>
-                <p class="mcp-note">{t('mcp.roles.note')}</p>
-                <p class="mcp-note">{t('mcp.roles.areas')}</p>
-            </Wrapper>
+                                            <ul class="mcp-tools">
+                                                {group.tools.map((tool) =>
+                                                    <li>
+                                                        <span class="mcp-tool__text">{tool.text}</span>
+                                                        <code>{tool.name}</code>
+                                                    </li>
+                                                )}
+                                            </ul>
+                                        </div>
+                                    </CollapsibleBlock>
+                                )
+                            })}
+                        </div>
+                    </SectionTabPanel>
+                )}
+            </SectionTabs>
+            <p class="mcp-note">{t('mcp.roles.note')}</p>
+            <p class="mcp-note">{t('mcp.roles.areas')}</p>
         </section>
 
         <section class="mcp-section mcp-section--safety" aria-labelledby="mcp-safety">
-            <Wrapper padding_inline="var(--mcp-gutter)" padding_block="0" max_width="var(--mcp-width)" centered={true}>
-                <h2 id="mcp-safety" class="mcp-title">{t('mcp.safety.title')}</h2>
-                <Grid min_item_width="13rem" row_gap="var(--space-m)" column_gap="var(--space-m)" class="[ mcp-safety ]">
-                    {SAFETY.map((fact) =>
-                        <div class="mcp-safety__item">
-                            <h3>{fact.title}</h3>
-                            <p>{fact.text}</p>
-                        </div>
-                    )}
-                </Grid>
-                <FlexInline gap="var(--space-l)" class="[ mcp-actions ]">
-                    <Button href={MANAGE_URL} class="[ mcp-cta__button ]">{t('mcp.safety.manage')}</Button>
-                </FlexInline>
-            </Wrapper>
+            <h2 id="mcp-safety" class="mcp-title">{t('mcp.safety.title')}</h2>
+            <Grid min_item_width="13rem" row_gap="var(--space-m)" column_gap="var(--space-m)" class="[ mcp-safety ]">
+                {SAFETY.map((fact) =>
+                    <div class="mcp-safety__item">
+                        <h3>{fact.title}</h3>
+                        <p>{fact.text}</p>
+                    </div>
+                )}
+            </Grid>
+            <FlexInline gap="var(--space-l)" class="[ mcp-actions ]">
+                <Button href={MANAGE_URL} class="[ mcp-cta__button ]">{t('mcp.safety.manage')}</Button>
+            </FlexInline>
         </section>
-    </div>
+    </PageLayout>
 </Viewport>
 
 <style lang="scss">
     .mcp {
-        --mcp-gutter: var(--space-2xl-3xl);
-        --mcp-width: calc(var(--max-col-width) + 2 * var(--mcp-gutter));
-
-        background: var(--background);
+        /* The backdrop is as wide as the screen. */
+        overflow-x: clip;
         color: var(--fleet-yellow);
-
-        @media (max-width: 48rem) {
-            --mcp-gutter: var(--space-m);
-        }
 
         h3 {
             margin: 0;
             font-family: var(--heading-font);
             font-weight: normal;
-            font-size: var(--step-2);
+            font-size: var(--step-1);
             line-height: 1.05;
             color: var(--highlight);
         }
@@ -281,8 +264,8 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
         margin: 0 0 var(--space-l);
         font-family: var(--heading-font);
         font-weight: normal;
-        font-size: var(--step-4);
-        line-height: 1;
+        font-size: var(--step-2);
+        line-height: 1.1;
         color: var(--highlight);
     }
 
@@ -296,92 +279,20 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
         min-inline-size: min(100%, calc(var(--space-3xl) * 3));
     }
 
-    .mcp .mcp-text-action {
-        font-size: var(--step-0);
-    }
-
-    .mcp-hero {
-        position: relative;
-        box-sizing: border-box;
-        display: flex;
-        min-block-size: min(72svh, 48rem);
-        padding-block: var(--space-2xl) var(--space-l);
-        overflow: hidden;
-        isolation: isolate;
-
-        &::before,
-        &::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            z-index: 1;
-            pointer-events: none;
-        }
-
-        &::before {
-            background: linear-gradient(90deg, color-mix(in srgb, var(--background) var(--tint-dense), transparent) 0%, color-mix(in srgb, var(--background) var(--tint-heavy), transparent) 45%, color-mix(in srgb, var(--background) var(--tint-strong), transparent) 100%);
-        }
-
-        &::after {
-            inset-block-start: auto;
-            block-size: 30%;
-            background: linear-gradient(180deg, transparent 0%, var(--background) 100%);
-        }
-
-        > :global(*:not(.mcp-hero__cover)) {
-            position: relative;
-            z-index: 2;
-        }
-    }
-
-    .mcp-hero__cover {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: 60% 40%;
-    }
-
-    .mcp-hero :global(.mcp-hero__inner) {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: var(--space-2xl);
-        inline-size: 100%;
-    }
-
-    .mcp-hero__pitch {
+    .mcp-pitch {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
         gap: var(--space-s);
 
-        h1 {
+        .mcp-title {
+            max-width: 24ch;
             margin: 0;
-            font-family: var(--heading-font);
-            font-weight: normal;
-            font-size: calc(var(--step-5) * 1.25);
-
-            @media (max-width: 48rem) {
-                font-size: calc(var(--step-5) * 1.1);
-            }
-
-            line-height: 0.95;
-            max-width: 18ch;
             text-wrap: balance;
-            color: var(--highlight);
         }
     }
 
-    .mcp-hero__share {
-        display: inline-flex;
-        margin-inline-start: var(--space-2xs);
-        vertical-align: 0.42em;
-        line-height: 1;
-    }
-
-    .mcp-hero__lead {
+    .mcp-pitch__lead {
         max-width: 36rem;
         font-size: var(--step-1);
         line-height: 1.5;
@@ -414,8 +325,6 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
     }
 
     .mcp-section--backdrop {
-        overflow: hidden;
-
         > :global(*:not(.mcp-backdrop)) {
             position: relative;
         }
@@ -423,8 +332,10 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
 
     .mcp-backdrop {
         position: absolute;
-        inset: 0;
-        width: 100%;
+        inset-block: 0;
+        inset-inline-start: calc(50% - 50vw - var(--neocom-width));
+        width: calc(100vw + 2 * var(--neocom-width));
+        max-width: none;
         height: 100%;
         object-fit: cover;
         opacity: 0.4;

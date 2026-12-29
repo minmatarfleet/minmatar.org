@@ -2,6 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { seated_chiefs } from '@helpers/tribe_chiefs'
 import { query_string } from '@helpers/string'
 import type { MembershipWorkspaceData } from '@helpers/fetching/membership_workspace'
 
@@ -87,6 +88,13 @@ const url_sync = `{
     },
 }`
 
+const { tribe_group } = data
+const chiefs = seated_chiefs(tribe_group).map((seat) => seat.chief.character_name)
+const chief_names = chiefs.length > 0 ? chiefs.join(', ') : tribe_group.acting_chief?.character_name ?? ''
+const group_line = chief_names
+    ? t('tribes.membership.subtitle').replace('{tribe}', () => tribe_group.tribe_name).replace('{chief}', () => chief_names)
+    : tribe_group.tribe_name
+
 import EmptyState from '@components/blocks/EmptyState.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
@@ -112,6 +120,7 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
         sync_hash={false}
         class="[ membership-page ]"
     >
+        <small>{group_line}</small>
         {(['requests', 'members'] as const).map((view) => {
             const rows = view === 'requests' ? data.requests : data.members
             const selected = view === 'requests' ? data.selected_request : data.selected_member
@@ -202,7 +211,6 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
         flex-wrap: wrap;
         align-items: flex-start;
         gap: var(--space-l);
-        padding-top: var(--space-m);
 
         > .membership-queue {
             flex: 0 1 25rem;
@@ -215,9 +223,4 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
         min-width: 0;
     }
 
-    .membership-page__clear,
-    .membership-page__invitations,
-    .membership-page__audit {
-        padding-top: var(--space-m);
-    }
 </style>
