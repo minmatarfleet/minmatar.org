@@ -4,7 +4,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { MembershipReview } from '@dtypes/api.minmatar.org'
 import { get_player_icon } from '@helpers/eve_image'
-import { confirm_attributes, destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 
 /**
  * The review header's actions. A request: Approve (a welcome note, from the
@@ -196,11 +196,10 @@ import Textarea from '@components/blocks/Textarea.astro'
                 hx-target={`#membership-status-${review.membership_id}`}
                 hx-swap="innerHTML"
                 hx-indicator=".loader"
-                {...confirm_attributes({
-                    title: t('tribes.membership.mark_inactive_title').replace('{name}', name),
-                    content: t('tribes.membership.mark_inactive_content').replace('{name}', name).replace('{group}', review.group_name),
-                    accept_label: t('tribes.membership.mark_inactive'),
-                    cancel_label: t('tribes.membership.cancel'),
+                {...destructive_confirm_attributes({
+                    action_label: t('tribes.membership.mark_inactive'),
+                    target: name,
+                    consequence: t('tribes.membership.mark_inactive_content').replace('{name}', name).replace('{group}', review.group_name),
                 })}
             >{t('tribes.membership.mark_inactive')}</Button>
             <Button

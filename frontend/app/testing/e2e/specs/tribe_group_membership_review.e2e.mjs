@@ -65,6 +65,24 @@ test('a chief reads the trial and the earlier decline', async ({ visit }) => {
     assert.match(await review.locator('[role="tabpanel"]:visible').innerText(), /Your Naglfar is in Jita/)
 })
 
+for (const width of ['desktop', 'phone']) {
+    test(`Mark inactive asks in red, and Cancel keeps the member @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', `${PAGE}?tab=members`, { width, expect_status: 200 })
+        const open = page.locator('#membership-review-members').getByRole('button', { name: 'Mark inactive' })
+        if (width === 'phone' && !(await open.isVisible()))
+            await page.locator('#membership-panel-members .membership-queue a').first().click()
+        await open.click()
+        const dialog = page.getByRole('dialog').filter({ hasText: 'shows under Inactive' })
+        const accept = dialog.getByRole('button', { name: 'Mark inactive', exact: true })
+        await accept.waitFor()
+        assert.equal(await accept.getAttribute('data-danger'), 'true')
+        assert.match(await accept.getAttribute('style'), /--fleet-red/)
+        await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+        await accept.waitFor({ state: 'hidden' })
+        await open.waitFor()
+    })
+}
+
 test('a decline with a wait reaches the pilot', async ({ visit }) => {
     const { page } = await visit('admin', PAGE, { expect_status: 200 })
     const review = page.locator('#membership-review-requests')

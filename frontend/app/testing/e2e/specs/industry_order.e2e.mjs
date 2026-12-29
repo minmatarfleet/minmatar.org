@@ -62,9 +62,12 @@ test('Coordinators: a pilot offers PI, then takes it back', async ({ visit }) =>
     const { page } = await visit('member', COORDINATORS, { expect_status: 200 })
     await card(page, 'PI').getByRole('button', { name: 'Offer PI' }).click()
     await page.locator('label').filter({ hasText: 'Nanites' }).filter({ visible: true }).click()
-    await page.getByRole('button', { name: 'Save', exact: true }).filter({ visible: true }).click()
+    // The button in the pop-up repeats the one that opened it (#4129).
+    const pop_up = page.getByRole('dialog').filter({ visible: true })
+    await pop_up.getByRole('button', { name: 'Offer PI', exact: true }).click()
     await card(page, 'PI').getByText('Member Pilot').waitFor()
     await card(page, 'PI').getByRole('button', { name: 'Change my offer' }).click()
+    await pop_up.getByRole('button', { name: 'Change my offer', exact: true }).waitFor()
     await page.getByRole('button', { name: 'Take back my offer' }).filter({ visible: true }).click()
     await card(page, 'PI').getByRole('button', { name: 'Offer PI' }).waitFor()
     assert.equal(await card(page, 'PI').getByText('Member Pilot').count(), 0)

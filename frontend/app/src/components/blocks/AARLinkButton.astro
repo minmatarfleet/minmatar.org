@@ -20,6 +20,8 @@ const {
 
 const AARLINK_BUTTON_PARTIAL_URL = `${translatePath('/partials/aarlink_button_component')}?fleet_id=${fleet_id}`
 
+const label = aarlink ? t('edit_aar_link') : t('add_aar_link')
+
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 
@@ -43,7 +45,7 @@ import TextGroup from '@components/blocks/TextGroup.astro';
                 size={size}
                 color="transparent"
             >
-                {aarlink ? t('edit_aar_link') : t('add_aar_link')}
+                {label}
 
                 <form
                     slot="dialog" 
@@ -79,7 +81,7 @@ import TextGroup from '@components/blocks/TextGroup.astro';
                                 size='sm'
                                 type="submit"
                             >
-                                {t('submit')}
+                                {label}
                             </Button>
                             <Button
                                 type="button"
