@@ -55,6 +55,10 @@ class AltLinksTestCase(TestCase):
             url, HTTP_AUTHORIZATION=f"Bearer {make_token(user)}"
         )
 
+    def test_an_unknown_corporation_is_not_found(self):
+        response = self._get(f"{CORP_URL}9", self.owner)
+        self.assertEqual(404, response.status_code)
+
     def test_a_login_outside_the_community_sees_no_roster(self):
         stranger = User.objects.create(username="stranger")
         self.assertEqual([], self._get(CORP_URL, stranger).json()["members"])

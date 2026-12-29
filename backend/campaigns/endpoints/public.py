@@ -9,6 +9,7 @@ from django.http import Http404
 from django.utils import timezone
 
 from app.errors import ErrorResponse
+from app.paging import clamp_offset
 from authentication import AuthBearer, AuthOptional
 from campaigns.endpoints.base import router
 from campaigns.endpoints import overlay, schemas, serializers
@@ -775,7 +776,7 @@ def get_killmails(
     )
     if outcome:
         queryset = queryset.filter(outcome=outcome)
-    start = max(0, offset)
+    start = clamp_offset(offset)
     return [
         serializers.killmail_out(mail)
         for mail in queryset[start : start + _clamp(limit)]
@@ -793,7 +794,7 @@ def get_sites(request, slug: str, limit: int = 50, offset: int = 0):
     if denied:
         return denied
 
-    start = max(0, offset)
+    start = clamp_offset(offset)
     rows = list(
         CampaignSiteCompletion.objects.filter(
             campaign=campaign

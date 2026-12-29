@@ -2,6 +2,7 @@
 
 from typing import List
 
+from app.paging import clamp_offset
 from authentication import AuthLenient
 from eveonline.helpers.characters.identity import primary_characters_for_users
 
@@ -43,7 +44,8 @@ def get_battle_reports(
     if q.strip():
         reports = reports.filter(title__icontains=q.strip())
     limit = max(1, min(limit, MAX_LIMIT))
-    page = list(reports[max(0, offset) : max(0, offset) + limit])
+    start = clamp_offset(offset)
+    page = list(reports[start : start + limit])
     mains = primary_characters_for_users(
         report.created_by_id for report in page if report.created_by_id
     )

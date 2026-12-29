@@ -30,6 +30,7 @@ from eveonline.models import (
     EveCharacter,
     EveCharacterLog,
     EveCorporation,
+    EveTag,
 )
 from eveonline.scopes import (
     parse_scope_groups,
@@ -114,6 +115,11 @@ def can_manage_tags(user: User, character: EveCharacter) -> bool:
     if user_in_team(user, TECH_TEAM) or user_in_team(user, PEOPLE_TEAM):
         return True
     return False
+
+
+def tags_exist(tag_ids: Iterable[int]) -> bool:
+    wanted = set(tag_ids)
+    return EveTag.objects.filter(id__in=wanted).count() == len(wanted)
 
 
 def outdated_scope_labels(

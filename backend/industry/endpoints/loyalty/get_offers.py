@@ -5,6 +5,7 @@ from typing import Optional
 from django.db.models import Max
 from ninja import Query
 
+from app.paging import MAX_OFFSET
 from industry.endpoints.loyalty.schemas import LoyaltyOffersListResponse
 from industry.endpoints.loyalty.serialization import (
     offer_economics_row_response,
@@ -40,7 +41,7 @@ def get_offers(
     q: Optional[str] = None,
     ordering: Optional[str] = Query(None),
     limit: Optional[int] = Query(None, ge=1, le=MAX_LIMIT),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
 ):
     page = query_lp_store_offers(
         currency=currency,

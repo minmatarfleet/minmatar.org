@@ -2,6 +2,7 @@
 
 from ninja import Query, Router
 
+from app.paging import MAX_OFFSET
 from authentication import AuthLenient
 from freight.endpoints.get_contracts import prepare_contract_responses
 from freight.endpoints.schemas import FreightContractHistoryResponse
@@ -28,7 +29,7 @@ def get_contracts_history(
     request,
     q: str = Query("", max_length=100),
     limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
 ):
     contracts, total = contracts_history_page(
         request.auth, query=q, limit=limit, offset=offset

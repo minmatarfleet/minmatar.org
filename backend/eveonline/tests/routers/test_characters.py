@@ -949,6 +949,25 @@ class CharacterRouterTestCase(TestCase):
             self.assertEqual(response.status_code, 200)
         self.assertFalse(EveCharacterTag.objects.exists())
 
+    def test_tags_of_an_unknown_character_or_tag_are_not_found(self):
+        ghost = EveCharacter(character_id=404404)
+        for method, path, data in (
+            ("post", "", [1]),
+            ("put", "", [1]),
+            ("delete", "/1", None),
+        ):
+            response = self.tag_request(method, ghost, path, data)
+            self.assertEqual(response.status_code, 404, method)
+
+        char = self.make_character(self.user, 123456, "Test Char")
+        tag = EveTag.objects.create(title="FAX", description="fax")
+        for method in ("post", "put"):
+            response = self.tag_request(
+                method, char, data=[tag.id, tag.id + 1000]
+            )
+            self.assertEqual(response.status_code, 404, method)
+        self.assertFalse(EveCharacterTag.objects.exists())
+
     def test_roles_lists_own_characters_main_first(self):
         alt = self.make_character(self.user, 1001, "Alt")
         main = self.make_character(self.user, 1002, "Main")

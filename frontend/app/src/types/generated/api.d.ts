@@ -61878,6 +61878,15 @@ export interface operations {
                     "application/json": components["schemas"]["CorporationResponse"];
                 };
             };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     eveonline_endpoints_corporations_put_corporation_activity_focus_put_corporation_activity_focus: {

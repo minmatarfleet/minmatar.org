@@ -1,6 +1,7 @@
 from ninja import Query, Router
 
 from app.errors import ErrorResponse
+from app.paging import MAX_OFFSET
 from authentication import AuthBearer
 from idle_assets.endpoints.common import NOT_FOUND
 from idle_assets.endpoints.schemas import (
@@ -81,7 +82,7 @@ def get_overview(
     reason: Reason | None = None,
     find: str = Query("", max_length=100),
     corporation_id: int | None = None,
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
 ):
     refused = denied(request.user)
     if refused:
