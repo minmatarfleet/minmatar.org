@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { CorporationInfo, MyCorporationApplication } from '@dtypes/api.minmatar.org'
+import { get_gates } from '@helpers/gates'
 import { get_request_user } from '@helpers/request_user'
 import { get_corporation_id_by_slug, get_corporation_info, get_corporation_member_access } from '@helpers/api.minmatar.org/corporations'
 import { get_corporation_requirements, get_my_corporation_application } from '@helpers/api.minmatar.org/applications'
@@ -58,6 +59,7 @@ if (Astro.url.pathname !== canonical_path)
     return Astro.redirect(with_link_code(canonical_path, link_code(Astro.url.searchParams)), 301)
 
 const page_title = corporation.corporation_name
+const leads_corporation = (await get_gates(Astro)).led_corporations.some((led) => led.corporation_id === corporation_id)
 const share = await corporation_share(corporation, t)
 const biography = corporation.biography && corporation.biography !== corporation.introduction
     ? corporation.biography
@@ -347,6 +349,10 @@ const breadcrumbs = [
             </SectionTabs>
         }
     </Flexblock>
+
+    {leads_corporation &&
+        <a slot="foot" href={translatePath('/alliance/corporations/applications/')}>{t('corporations.applications.page_title')}</a>
+    }
 </PageLayout>
 {logo_items.length > 0 && <CorporationLogoRow slot="bar_switcher" items={logo_items} selected={selected_logo} />}
 </Viewport>

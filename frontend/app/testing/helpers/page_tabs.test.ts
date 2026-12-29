@@ -47,6 +47,11 @@ describe('page tab groups', () => {
         expect(groups.applications[1].href).toBe('/en/alliance/corporations/applications/records/')
     })
 
+    it('Links on Corporation applications is only for application staff', () => {
+        expect(applications_tabs(t, translatePath).map((tab) => tab.id)).toEqual(['active', 'records', 'links', 'recruits'])
+        expect(applications_tabs(t, translatePath, false).map((tab) => tab.id)).toEqual(['active', 'records', 'recruits'])
+    })
+
     it('orders are the open ones and the history, with no summary over all of them', () => {
         expect(orders_tabs(t, translatePath).map((tab) => tab.href)).toEqual(['/en/industry/orders/', '/en/industry/orders/history/'])
     })

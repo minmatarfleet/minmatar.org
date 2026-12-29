@@ -2986,3 +2986,7 @@ export type ExportOfferRequest = ApiRequest<'ExportOfferRequest'>
 /** A named link to the corporation quiz, and what came of it. */
 export type NamedLink = ApiResponse<'NamedLink'>
 export type NamedLinkRequest = ApiRequest<'NamedLinkRequest'>
+
+/** The pilots accepted in the last 6 months, for a corporation's leaders or the recruiter who accepted them. */
+export type Recruits = ApiResponse<'RecruitsResponse'>
+export type Recruit = ApiResponse<'RecruitResponse'>

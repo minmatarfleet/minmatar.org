@@ -68456,6 +68456,146 @@
         "title": "RecordRequest",
         "type": "object"
       },
+      "RecruitResponse": {
+        "properties": {
+          "application_id": {
+            "title": "Application Id",
+            "type": "integer"
+          },
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Name"
+          },
+          "discord_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Id"
+          },
+          "member_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Since"
+          },
+          "moved_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moved To"
+          },
+          "recruited_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recruited By"
+          },
+          "status": {
+            "enum": [
+              "not_in_game",
+              "trial",
+              "on_leave",
+              "member",
+              "moved",
+              "left"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "trial_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Day"
+          }
+        },
+        "required": [
+          "application_id",
+          "status"
+        ],
+        "title": "RecruitResponse",
+        "type": "object"
+      },
+      "RecruitsResponse": {
+        "properties": {
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "recruits": {
+            "items": {
+              "$ref": "#/components/schemas/RecruitResponse"
+            },
+            "title": "Recruits",
+            "type": "array"
+          },
+          "view": {
+            "enum": [
+              "corporation",
+              "recruiter"
+            ],
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "recruits"
+        ],
+        "title": "RecruitsResponse",
+        "type": "object"
+      },
       "RedditActionResult": {
         "properties": {
           "detail": {
@@ -90615,6 +90755,62 @@
         ],
         "summary": "The caller's open corporation application, if any",
         "tags": [
+          "Applications"
+        ]
+      }
+    },
+    "/api/applications/recruits": {
+      "get": {
+        "description": "A CEO or director gets everyone accepted into one corporation they lead: corporation_id, or their main's. Anyone else who manages applications gets the pilots they accepted.",
+        "operationId": "applications_endpoints_get_recruits_get_recruits",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "corporation_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Corporation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecruitsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "How the pilots accepted in the last 6 months are getting on",
+        "tags": [
+          "Applications",
           "Applications"
         ]
       }

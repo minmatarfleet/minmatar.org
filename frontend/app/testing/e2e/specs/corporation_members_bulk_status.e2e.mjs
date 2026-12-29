@@ -19,7 +19,11 @@ async function put_on_leave(page) {
     const bar = page.getByRole('region', { name: 'Page actions' })
     await bar.getByText(/^\d+ selected$/).waitFor()
     const button = bar.getByRole('button', { name: 'Put on leave' })
-    assert.equal(await bar.getByRole('button', { name: 'Take off leave' }).isDisabled(), true, 'nobody ticked is on leave')
+    // One seeded pilot is on leave (_recruits.py): with them ticked both buttons fit somebody.
+    const back = bar.getByRole('button', { name: 'Take off leave' })
+    assert.equal(await back.isDisabled(), false, 'a ticked pilot is on leave')
+    await panel.locator('.member', { hasText: 'Mira Aldis' }).locator('.member-check').uncheck()
+    assert.equal(await back.isDisabled(), true, 'nobody ticked is on leave')
     const box = await button.boundingBox()
     assert.ok(box && box.x + box.width <= page.viewportSize().width + 1, 'the bar overflows the page')
 

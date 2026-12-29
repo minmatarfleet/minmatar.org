@@ -9,6 +9,7 @@ import type {
     MyCorporationApplication,
     MyCorporationRequirements,
     OpenCorporationApplication,
+    Recruits,
     RequirementCreateRequest,
     RequirementRule,
     RequirementUpdateRequest,
@@ -81,6 +82,15 @@ export async function get_corporation_applications_by_id(access_token:string, co
     return await api_request<CorporationApplicationDetails>(`${API_ENDPOINT}/${corporation_id}/applications/${application_id}`, {
         token: access_token,
         error: 'Error fetching corporation application',
+    })
+}
+
+/** The pilots accepted into a corporation the caller leads or, without one, by the caller (#4111). */
+export async function get_recruits(access_token: string, corporation_id?: number) {
+    const query = corporation_id ? `?corporation_id=${corporation_id}` : ''
+    return await api_request<Recruits>(`${import.meta.env.API_URL}/api/applications/recruits${query}`, {
+        token: access_token,
+        error: 'Error fetching recruits',
     })
 }
 

@@ -11,9 +11,10 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user) return login_redirect(Astro)
 
 import { get_gates, can } from '@helpers/gates'
+import { applications_scope, can_open_applications } from '@helpers/corporations/applications_access'
 const gates = await get_gates(Astro)
 
-const can_view_page = can(gates, 'applications.manage')
+const can_view_page = can_open_applications(gates)
 
 if (!can_view_page)
     return HTTP_403_Forbidden()
@@ -25,7 +26,7 @@ let applications_data:ApplicationsData = {}
 let data_fetching_error: Error | false = false
 
 try {
-    applications_data = await get_applications_data(auth_token as string, lang)
+    applications_data = await get_applications_data(auth_token as string, lang, false, applications_scope(gates))
 } catch (error) {
     data_fetching_error = error
 }
@@ -68,7 +69,7 @@ const page_title = t('corporations.applications.page_title')
         layout="list"
         title={t('applications')}
         bar_title={page_title}
-        tabs={applications_tabs(t, translatePath)}
+        tabs={applications_tabs(t, translatePath, can(gates, 'applications.manage'))}
         tabs_label={t('page_tabs.applications_label')}
         cover={{
             image: "/images/alliance-cover.jpg",

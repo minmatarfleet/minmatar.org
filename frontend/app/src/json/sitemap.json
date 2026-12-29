@@ -447,6 +447,16 @@
         }
     },
     {
+        "slug": "corporations.applications.recruits",
+        "share": false,
+        "path": "/alliance/corporations/applications/recruits/",
+        "description": "page_finder.corporations.applications.recruits.description",
+        "publish": true,
+        "permissions": {
+            "gate": "applications.manage"
+        }
+    },
+    {
         "slug": "corporations.members",
         "share": false,
         "path": "/alliance/corporations/members/",
