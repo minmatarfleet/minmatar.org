@@ -24,6 +24,7 @@ For someone with both, until they pick one:
 
 When both lists are empty, the corporation opens. A list they pick is always shown, also when it is empty. The rule is `_opens_on`
 in `get_recruits.py`.
+If the page can't load the list it opens on, it tries again with the first corporation they lead, which the picker then shows.
 
 ## Which pilots
 
