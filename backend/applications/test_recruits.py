@@ -176,30 +176,29 @@ class RecruitsTestCase(TestCase):
             )
         )
 
-    def get(self, corporation_id=None):
+    def get(self, corporation_id=None, mine=None):
+        asked = {"corporation_id": corporation_id, "mine": mine}
         return self.client.get(
             URL,
-            (
-                {}
-                if corporation_id is None
-                else {"corporation_id": corporation_id}
-            ),
+            {key: value for key, value in asked.items() if value is not None},
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
 
-    def answer(self, corporation_id=None):
-        response = self.get(corporation_id)
+    def answer(self, corporation_id=None, mine=None):
+        response = self.get(corporation_id, mine)
         self.assertEqual(200, response.status_code, response.content)
         return response.json()
 
-    def rows(self, corporation_id=None):
-        return self.answer(corporation_id)["recruits"]
+    def rows(self, corporation_id=None, mine=None):
+        return self.answer(corporation_id, mine)["recruits"]
 
-    def names(self, corporation_id=None):
-        return [row["character_name"] for row in self.rows(corporation_id)]
+    def names(self, corporation_id=None, mine=None):
+        return [
+            row["character_name"] for row in self.rows(corporation_id, mine)
+        ]
 
-    def only(self, corporation_id=None):
-        rows = self.rows(corporation_id)
+    def only(self, corporation_id=None, mine=None):
+        rows = self.rows(corporation_id, mine)
         self.assertEqual(1, len(rows), rows)
         return rows[0]
 
@@ -218,6 +217,7 @@ class RecruitsAccessTest(RecruitsTestCase):
         self.recruit()
         self.assertEqual(403, self.get().status_code)
         self.assertEqual(403, self.get(OURS).status_code)
+        self.assertEqual(403, self.get(mine=True).status_code)
 
     def test_a_director_sees_their_corporation(self):
         self.lead(self.ours)
@@ -248,12 +248,135 @@ class RecruitsAccessTest(RecruitsTestCase):
         self.assertEqual([main.character_name], self.names(OURS))
         self.assertEqual("first", first.username)
 
-    def test_a_director_who_manages_applications_still_sees_one(self):
+    def ceo_of(self, corporation, main_in=None):
+        """Their main is in main_in; an alt is the CEO if that isn't the
+        corporation."""
+        if main_in == corporation.corporation_id:
+            ceo = self.character(self.user, main_in, main=True)
+        else:
+            if main_in is not None:
+                self.character(self.user, main_in, main=True)
+            ceo = self.character(self.user, corporation.corporation_id)
+        corporation.ceo = ceo
+        corporation.save()
+        self.manage_applications()
+
+    def assert_opens_on_own(self, *mains):
+        answer = self.answer()
+        self.assertEqual("recruiter", answer["view"])
+        self.assertIsNone(answer["corporation_id"])
+        self.assertEqual(
+            [main.character_name for main in mains],
+            [row["character_name"] for row in answer["recruits"]],
+        )
+        for row in answer["recruits"]:
+            self.assertIsNone(row["recruited_by"])
+
+    def assert_opens_on(self, corporation_id, *mains):
+        answer = self.answer()
+        self.assertEqual("corporation", answer["view"])
+        self.assertEqual(corporation_id, answer["corporation_id"])
+        self.assertEqual(
+            [main.character_name for main in mains],
+            [row["character_name"] for row in answer["recruits"]],
+        )
+
+    def test_a_recruiter_with_an_empty_alt_corporation_opens_their_own(self):
+        self.ceo_of(self.associate, main_in=OURS)
+        other, _ = self.person("other")
+        _, mine = self.recruit("mine", by=self.user)
+        self.recruit("theirs", by=other)
+        self.assert_opens_on_own(mine)
+
+    def test_an_accept_into_the_alt_corporation_keeps_their_own_first(self):
+        self.ceo_of(self.associate, main_in=OURS)
+        _, mine = self.recruit("mine", by=self.user)
+        self.recruit("into the alt's", corporation_id=ASSOCIATE)
+        self.assert_opens_on_own(mine)
+
+    def test_main_outside_and_accepted_nobody_opens_the_corporation(self):
+        self.ceo_of(self.associate, main_in=OURS)
+        self.recruit("into ours")
+        self.recruit("long ago", by=self.user, applied=190, accepted=185)
+        _, theirs = self.recruit("theirs", corporation_id=ASSOCIATE)
+        self.assert_opens_on(ASSOCIATE, theirs)
+
+    def test_neither_list_has_anyone_opens_the_corporation(self):
+        self.ceo_of(self.associate, main_in=OURS)
+        self.assert_opens_on(ASSOCIATE)
+
+    def test_main_inside_a_corporation_with_recruits_opens_it(self):
+        self.ceo_of(self.associate, main_in=ASSOCIATE)
+        self.recruit("mine", by=self.user)
+        _, theirs = self.recruit("theirs", corporation_id=ASSOCIATE)
+        self.assert_opens_on(ASSOCIATE, theirs)
+
+    def test_main_inside_an_empty_corporation_opens_their_own(self):
+        self.ceo_of(self.associate, main_in=ASSOCIATE)
+        _, mine = self.recruit("mine", by=self.user)
+        self.assert_opens_on_own(mine)
+
+    def test_main_inside_an_empty_corporation_and_accepted_nobody(self):
+        self.ceo_of(self.associate, main_in=ASSOCIATE)
+        self.recruit("into ours")
+        self.assert_opens_on(ASSOCIATE)
+
+    def test_no_main_opens_their_own(self):
+        self.ceo_of(self.associate)
+        self.recruit("into the alt's", corporation_id=ASSOCIATE)
+        _, mine = self.recruit("mine", by=self.user, accepted=5)
+        self.assert_opens_on_own(mine)
+
+    def test_a_leader_of_several_opens_their_mains(self):
+        self.ceo_of(self.associate, main_in=OURS_TOO)
+        self.ours_too.directors.add(
+            EveCharacter.objects.get(user=self.user, corporation_id=OURS_TOO)
+        )
+        self.recruit("mine", by=self.user)
+        _, theirs = self.recruit("theirs", corporation_id=OURS_TOO)
+        self.assert_opens_on(OURS_TOO, theirs)
+
+    def test_the_corporation_they_pick_is_shown_even_when_empty(self):
         self.lead(self.ours)
         self.manage_applications()
         self.recruit(corporation_id=OURS_TOO, by=self.user)
-        self.assertEqual([], self.rows())
+        answer = self.answer(OURS)
+        self.assertEqual("corporation", answer["view"])
+        self.assertEqual([], answer["recruits"])
         self.assertEqual(403, self.get(OURS_TOO).status_code)
+
+    def test_a_leader_of_two_picks_the_pilots_they_accepted(self):
+        self.lead(self.ours, self.associate)
+        self.manage_applications()
+        _, first = self.recruit("first", by=self.user, accepted=5)
+        _, second = self.recruit(
+            "second", by=self.user, corporation_id=OURS_TOO, accepted=6
+        )
+        _, third = self.recruit("third", corporation_id=ASSOCIATE)
+        self.assertEqual(
+            [first.character_name, second.character_name],
+            self.names(mine=True),
+        )
+        self.assertEqual("recruiter", self.answer(mine=True)["view"])
+        self.assertEqual([first.character_name], self.names(OURS))
+        self.assertEqual([third.character_name], self.names(ASSOCIATE))
+
+    def test_their_own_list_is_shown_even_when_empty(self):
+        self.lead(self.ours)
+        self.manage_applications()
+        self.recruit("into ours")
+        answer = self.answer(mine=True)
+        self.assertEqual("recruiter", answer["view"])
+        self.assertEqual([], answer["recruits"])
+
+    def test_a_leader_who_does_not_manage_applications(self):
+        self.lead(self.associate)
+        self.recruit("accepted before", by=self.user)
+        answer = self.answer()
+        self.assertEqual("corporation", answer["view"])
+        self.assertEqual([], answer["recruits"])
+        self.assertEqual(403, self.get(mine=True).status_code)
+        self.assertEqual(403, self.get(ASSOCIATE, mine=True).status_code)
 
     def test_a_director_outside_the_alliance_is_refused(self):
         self.lead(self.outside)
@@ -283,6 +406,7 @@ class RecruitsAccessTest(RecruitsTestCase):
             [row["character_name"] for row in answer["recruits"]],
         )
         self.assertIsNone(answer["recruits"][0]["recruited_by"])
+        self.assertEqual(answer, self.answer(mine=True))
 
     def test_a_recruiter_cannot_ask_for_a_corporation(self):
         self.manage_applications()
@@ -380,6 +504,12 @@ class RecruitsRowsTest(RecruitsTestCase):
             self.move(main, OURS, 20)
             self.set_status(user, "trial")
 
+    def _pilots_more(self, count):
+        for number in range(count):
+            user, main = self.recruit(f"more{number}", by=self.user)
+            self.move(main, OURS, 20)
+            self.set_status(user, "trial")
+
     def _queries(self):
         with CaptureQueriesContext(connection) as queries:
             count = len(self.rows())
@@ -391,8 +521,8 @@ class RecruitsRowsTest(RecruitsTestCase):
         self.rows()  # the feature cache loads on the first call
         one = self._queries()
         self._pilots(29, self.user_two())
-        self.assertEqual((1, 15), one)
-        self.assertEqual((30, 15), self._queries())
+        self.assertEqual((1, 17), one)
+        self.assertEqual((30, 17), self._queries())
 
     def test_the_recruiter_view_costs_the_same_for_many(self):
         self.ours.directors.clear()
@@ -401,12 +531,21 @@ class RecruitsRowsTest(RecruitsTestCase):
         self._pilots(1, self.user)
         self.rows()
         one = self._queries()
-        for number in range(29):
-            user, main = self.recruit(f"more{number}", by=self.user)
-            self.move(main, OURS, 20)
-            self.set_status(user, "trial")
+        self._pilots_more(29)
         self.assertEqual((1, 17), one)
         self.assertEqual((30, 17), self._queries())
+
+    def test_opening_on_their_own_list_costs_the_same_for_many(self):
+        self.ours.directors.clear()
+        self.lead(self.associate)
+        self.manage_applications()
+        self.review()
+        self._pilots(1, self.user)
+        self.rows()
+        one, cost = self._queries()
+        self._pilots_more(29)
+        self.assertEqual((1, 30), (one, len(self.rows())))
+        self.assertEqual((30, cost), self._queries())
 
     def user_two(self):
         return self.person("second recruiter")[0]

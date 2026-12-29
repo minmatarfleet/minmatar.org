@@ -90762,7 +90762,7 @@
     },
     "/api/applications/recruits": {
       "get": {
-        "description": "A CEO or director gets everyone accepted into one corporation they lead: corporation_id, or their main's. Anyone else who manages applications gets the pilots they accepted.",
+        "description": "A CEO or director gets everyone accepted into one corporation they lead: corporation_id, or their main's. Anyone else who manages applications gets the pilots they accepted. A leader who manages applications too gets those with mine. With neither parameter they get their main's corporation if they lead it, else the pilots they accepted; when that list is empty, the other one.",
         "operationId": "applications_endpoints_get_recruits_get_recruits",
         "parameters": [
           {
@@ -90779,6 +90779,16 @@
                 }
               ],
               "title": "Corporation Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mine",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Mine",
+              "type": "boolean"
             }
           }
         ],

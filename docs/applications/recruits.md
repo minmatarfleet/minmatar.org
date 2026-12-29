@@ -10,6 +10,20 @@ with a link to message each one. The design is in [recruits-tab](../design/recru
   FL33T and BUILD, without the holding corporation. They have the Active, Records and Recruits tabs, for the corporations they lead.
   Links also needs `applications.manage`.
 - **Everyone else with `applications.manage`** sees only the pilots they accepted, into any corporation, and no recruiter names.
+- **Someone who leads a corporation and has `applications.manage`** gets both: "Pilots you accepted" is the picker's last option,
+  also when they lead one corporation. Many recruiters lead a small alt corporation while their main recruits for another.
+
+## Which list opens first
+
+For someone with both, until they pick one:
+
+- Their main is in a corporation they lead: that corporation. If nobody was accepted into it in the last 6 months, the pilots they
+  accepted.
+- Their main is somewhere else, or they have no main: the pilots they accepted. If there are none in the last 6 months, the first
+  corporation they lead.
+
+When both lists are empty, the corporation opens. A list they pick is always shown, also when it is empty. The rule is `_opens_on`
+in `get_recruits.py`.
 
 ## Which pilots
 
@@ -54,8 +68,8 @@ nothing. There is no button for a pilot who left or has no Discord account: `dis
 
 ## Code
 
-- `GET /api/applications/recruits`, with an optional `corporation_id`: `backend/applications/endpoints/get_recruits.py`. The rows
+- `GET /api/applications/recruits`, with an optional `corporation_id`, or `mine=true` for the pilots the caller accepted: `backend/applications/endpoints/get_recruits.py`. The rows
   and the status rule are in `backend/applications/recruits.py`.
 - The page is `frontend/app/src/pages/alliance/corporations/applications/recruits.astro`. Its table,
   `frontend/app/src/components/blocks/recruits/RecruitsTable.astro`, is loaded again by
-  `frontend/app/src/pages/partials/recruits_component.astro` when another corporation is picked.
+  `frontend/app/src/pages/partials/recruits_component.astro` when another list is picked (`corporation_id=mine` is their own).

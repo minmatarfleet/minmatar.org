@@ -8,7 +8,7 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-it('get_recruits asks for the corporation picked, or for the pilots the caller accepted', async () => {
+it("get_recruits asks for the corporation picked, the caller's own accepts, or the list the API opens", async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
     const fetch = vi.fn(async (..._: [string, RequestInit]) => new Response(JSON.stringify(recruits_for_leader)))
     vi.stubGlobal('fetch', fetch)
@@ -18,6 +18,9 @@ it('get_recruits asks for the corporation picked, or for the pilots the caller a
     expect(url).toMatch(/\/api\/applications\/recruits\?corporation_id=98000001$/)
     expect(options.headers).toMatchObject({ Authorization: 'Bearer token' })
 
+    await get_recruits('token', 'mine')
+    expect(fetch.mock.calls[1][0]).toMatch(/\/api\/applications\/recruits\?mine=true$/)
+
     await get_recruits('token')
-    expect(fetch.mock.calls[1][0]).toMatch(/\/api\/applications\/recruits$/)
+    expect(fetch.mock.calls[2][0]).toMatch(/\/api\/applications\/recruits$/)
 })

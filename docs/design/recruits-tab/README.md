@@ -22,7 +22,8 @@ A CEO, director or recruiter opens this tab to see how the pilots they accepted 
   isn't shown to them.
 - **Rows:** pilots accepted in the last 6 months, newest first.
 - **CEOs and directors** see every pilot accepted into the corporations they lead. The corporation picker is there when they lead
-  more than one.
+  more than one. When they also review applications, it is always there and its last option is "Pilots you accepted"
+  ([which list opens first](../../applications/recruits.md#which-list-opens-first)).
 - **Other recruiters** see only the pilots they accepted, without "Recruited by" and without the picker.
 - **Recruited by:** whoever pressed Accept, or "Not recorded".
 - **Message:** opens the pilot's Discord profile. The site sends nothing. A pilot who has left has no button.
