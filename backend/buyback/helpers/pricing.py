@@ -127,6 +127,9 @@ class PricedLine:
     refine_outputs: Optional[dict[str, int]] = None
     jita_buy: Optional[float] = None
     rate_reason: Optional[str] = None
+    # Set when a price jump refused the line: how far above usual, and usual.
+    price_jump: Optional[float] = None
+    usual_price: Optional[float] = None
 
 
 def _prorated_refine_outputs(
