@@ -29,10 +29,12 @@ describe('the button inside a pop-up', () => {
         coordinators, character_id: 7, partial: '/partials/order_coordinators_component/?order_id=1',
     })
 
-    test.each(['Offer minerals', 'Offer PI', 'Volunteer'])('repeats %s', async (offer) => {
-        const doc = await card(offer)
-        expect(opener_words(doc)).toContain(offer)
-        expect(submit_words(doc)).toEqual([offer])
+    test('repeats Offer minerals, Offer PI and Volunteer', async () => {
+        for (const offer of ['Offer minerals', 'Offer PI', 'Volunteer']) {
+            const doc = await card(offer)
+            expect(opener_words(doc)).toContain(offer)
+            expect(submit_words(doc)).toEqual([offer])
+        }
     })
 
     test('repeats Change my offer for a pilot who already offered', async () => {
@@ -41,23 +43,20 @@ describe('the button inside a pop-up', () => {
         expect(submit_words(doc)).toEqual(['Change my offer'])
     })
 
-    test.each([
-        ['Analyze Combat Log', {}],
-        ['Add Combat Log', { fleet_id: 501 }],
-    ])('repeats %s', async (label, props) => {
-        const doc = await render(AnalizeCombatLogButton, { target: '#logs', ...props })
+    const repeats = async (component: unknown, label: string, props: Record<string, unknown>) => {
+        const doc = await render(component, props)
         expect(opener_words(doc)).toContain(label)
         expect(submit_words(doc)).toEqual([label])
-    })
+    }
 
-    test.each([
-        ['Link an AAR from Discord', {}],
-        ['Edit the link', { aarlink: 'https://discord.com/channels/1/2' }],
-    ])('repeats %s', async (label, props) => {
-        const doc = await render(AARLinkButton, { fleet_id: 501, can_edit: true, ...props })
-        expect(opener_words(doc)).toContain(label)
-        expect(submit_words(doc)).toEqual([label])
-    })
+    test('repeats Analyze Combat Log', () => repeats(AnalizeCombatLogButton, 'Analyze Combat Log', { target: '#logs' }))
+
+    test('repeats Add Combat Log on a fleet', () => repeats(AnalizeCombatLogButton, 'Add Combat Log', { target: '#logs', fleet_id: 501 }))
+
+    test('repeats Link an AAR from Discord', () => repeats(AARLinkButton, 'Link an AAR from Discord', { fleet_id: 501, can_edit: true }))
+
+    test('repeats Edit the link when there is one', () =>
+        repeats(AARLinkButton, 'Edit the link', { fleet_id: 501, can_edit: true, aarlink: 'https://discord.com/channels/1/2' }))
 })
 
 test('Mark inactive asks as a destructive action, naming the member and what happens', async () => {
