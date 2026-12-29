@@ -654,6 +654,10 @@ def _rig_fit(module: dict, security: Optional[float]) -> RigFit:
         aux=aux,
         tier=caps.rig_tier(name),
         category=category,
+        bonuses=tuple(
+            (category_name, effect.materials, effect.time)
+            for category_name, effect in by_category.items()
+        ),
     )
 
 

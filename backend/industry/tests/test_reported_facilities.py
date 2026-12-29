@@ -24,6 +24,7 @@ from eveonline.models import EveCharacter, EveLocation
 from industry.endpoints.planner.post_plan import _step_savings_cache_key
 from industry.helpers import reported_facilities as planner
 from industry.helpers.build_planner import Recipe, classify_job
+from industry.helpers.facility_api import facility_summary
 from industry.helpers.orders_profit_summary import build_orders_profit_summary
 from industry.helpers.facility_profiles import (
     AMAMAKE_SYSTEM_ID,
@@ -50,6 +51,7 @@ from industry.tests.facility_fixtures import (
     L_MONITOR_I,
     L_MONITOR_II,
     L_REACTOR_II,
+    L_THUKKER_ADV,
     XL_SHIP,
     XL_THUKKER,
     report_structure,
@@ -824,4 +826,90 @@ class FacilityCacheTestCase(TestCase):
         )
         self.assertEqual(
             planner.get_facility("amamake").system_cost_bonus, -0.25
+        )
+
+
+def _rig_texts(key):
+    return {
+        rig["name"]: rig["effects"]
+        for structure in facility_summary(key)["structures"]
+        for rig in structure["rigs"]
+    }
+
+
+class RigTextTestCase(TestCase):
+    """Each rig's text in the facility list is what that rig gives."""
+
+    def test_each_rig_shows_its_own_bonus(self):
+        material = (
+            "Standup M-Set Equipment Manufacturing Material Efficiency I"
+        )
+        faster = "Standup M-Set Equipment Manufacturing Time Efficiency II"
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Yard",
+            RAITARU_TYPE_ID,
+            rigs((material, 0), (faster, 0)),
+        )
+        texts = _rig_texts("assah")
+        self.assertEqual(
+            texts[material], ["Module, ammo and drone manufacturing ME +3.8%"]
+        )
+        self.assertEqual(
+            texts[faster], ["Module, ammo and drone manufacturing TE +45.6%"]
+        )
+
+    def test_a_thukker_rig_shows_both_of_its_bonuses(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Thukker Sotiyo",
+            SOTIYO_TYPE_ID,
+            rigs(XL_THUKKER),
+        )
+        self.assertEqual(
+            _rig_texts("assah")[XL_THUKKER[0]],
+            [
+                "Capital components ME +7%",
+                "Capital components TE +38%",
+                "Component manufacturing ME +3.8%",
+                "Component manufacturing TE +38%",
+            ],
+        )
+
+    def test_only_the_reprocessing_rig_in_use_shows_the_yield(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Refinery",
+            TATARA_TYPE_ID,
+            rigs((L_MONITOR_I[0], 0), (L_MONITOR_II[0], 0)),
+        )
+        texts = _rig_texts("assah")
+        self.assertEqual(
+            texts[L_MONITOR_I[0]], ["Not used for the planner's refine yield"]
+        )
+        self.assertIn("Facility base yield", texts[L_MONITOR_II[0]][0])
+
+    def test_a_thukker_rig_is_in_use_if_either_of_its_jobs_runs_there(self):
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Thukker Sotiyo",
+            SOTIYO_TYPE_ID,
+            rigs(XL_THUKKER),
+        )
+        report_structure(
+            ASSAH_SYSTEM_ID,
+            "Assah",
+            "Thukker Azbel",
+            AZBEL_TYPE_ID,
+            rigs(L_THUKKER_ADV),
+        )
+        texts = _rig_texts("assah")[L_THUKKER_ADV[0]]
+        self.assertTrue(texts[0].startswith("Advanced capital components"))
+        # Advanced components themselves run in the Sotiyo.
+        self.assertFalse(
+            [t for t in texts if t.startswith("Component manufacturing")]
         )
