@@ -14393,7 +14393,7 @@ export const ui = {
         'mcp.tool.industry.list_industry_facilities': 'The alliance freeports the planner can cost at, with structures, rigs and taxes.',
         'mcp.tool.industry.get_system_industry': 'A system’s manufacturing and reaction cost indices, and its freeport if it has one.',
         'mcp.tool.industry.get_refine_rate': 'The reprocessing yield at a facility, with one of your characters’ skills and implants.',
-        'mcp.tool.corporation.list_corporation_members': 'Your corporation’s members as its Members tab shows them: status, join date, activity, timezone.',
+        'mcp.tool.corporation.list_corporation_members': 'Your corporation’s members as its Members tab shows them: status, join date, activity, timezone. A long list is read in parts.',
         'mcp.tool.corporation.corp_trial_tasks': 'Trial members grouped by what to do next: promote, check in, hold or too early.',
         'mcp.tool.corporation.corp_leave_tasks': 'Inactive members to put on leave, and members on leave who are back or still away.',
         'mcp.tool.corporation.corp_application_tasks': 'Pending applications, oldest first, with how long each has waited.',

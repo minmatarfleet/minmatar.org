@@ -109,6 +109,10 @@ class EndpointRightsTest(ReadCase):
                 )
 
 
+def by_character(rows):
+    return sorted(rows, key=lambda row: row["character_id"])
+
+
 class CorporationToolsTest(ReadCase):
     def setUp(self):
         super().setUp()
@@ -152,9 +156,10 @@ class CorporationToolsTest(ReadCase):
             ("list_corporation_members", "members", "members"),
             ("corp_application_tasks", "pending", "applications/open"),
         ):
-            reply = self.call_tool(
-                token, tool, {"corporation_id": corporation_id}
-            ).json()
+            arguments = {"corporation_id": corporation_id}
+            if tool == "list_corporation_members":
+                arguments["full"] = True
+            reply = self.call_tool(token, tool, arguments).json()
             told = reply.get("result", {}).get("structuredContent")
             shown = self.site(user, f"{path}/{page}")
             yield tool, told and told[rows], (
@@ -179,8 +184,22 @@ class CorporationToolsTest(ReadCase):
                     ):
                         self.assertEqual(told is None, shown is None)
                         if tool == "list_corporation_members" and shown:
+                            # The tool lists them by name, the site doesn't.
                             self.assertEqual(
-                                without_nulls(told), without_nulls(shown)
+                                by_character(without_nulls(told)),
+                                # The tool leaves the site's buttons out.
+                                by_character(
+                                    without_nulls(
+                                        [
+                                            {
+                                                k: v
+                                                for k, v in row.items()
+                                                if k != "can_promote"
+                                            }
+                                            for row in shown
+                                        ]
+                                    )
+                                ),
                             )
                             histories += sum(
                                 row["has_alliance_history"] for row in told

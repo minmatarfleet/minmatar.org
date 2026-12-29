@@ -114,7 +114,7 @@ describe('a mining corporation', () => {
 })
 
 describe('Needs attention', () => {
-    const ready = Array.from({ length: 6 }, (_, i) => roster_member({ character_id: i + 1, character_name: `Trial ${i + 1}`, community_status: 'trial', trial_ready: true }))
+    const ready = Array.from({ length: 6 }, (_, i) => roster_member({ character_id: i + 1, character_name: `Trial ${i + 1}`, community_status: 'trial', trial_ready: true, can_promote: true }))
 
     test('groups pilots by problem and hides empty groups', async () => {
         api.members.mockResolvedValue([...ready, roster_member({ character_id: 50, character_name: 'Foe', minmatar_standing: -2 }), roster_member({ character_id: 51, character_name: 'Fine' })])
@@ -136,6 +136,16 @@ describe('Needs attention', () => {
         expect(await list('&view=attention')).toMatch(/x-show="picked\.length === 0"[^>]*ask\('promote', \[1\]\)/)
         api.access.mockResolvedValue({ can_promote_trials: false, can_put_on_leave: false, can_restore_members: false })
         expect(await list('&view=attention')).not.toContain("ask('promote', [1])")
+    })
+
+    // A pilot whose main is in another corporation is that one's to promote.
+    test('a pilot the API says cannot be promoted has no Promote button and is not counted by the bar', async () => {
+        api.members.mockResolvedValue([{ ...ready[0], can_promote: false }])
+        const html = await list('&view=attention')
+        expect(html).toContain('Trial 1')
+        expect(html).not.toContain("ask('promote', [1])")
+        expect(html).toMatch(/("|&quot;)promote("|&quot;):false/)
+        expect(html).toContain("action !== 'promote' || this.people[id]?.promote")
     })
 
     test('says so when nothing is wrong', async () => {

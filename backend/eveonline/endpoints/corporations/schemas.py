@@ -315,6 +315,9 @@ class CorporationMemberDetails(Schema):
     # From the latest alliance health snapshot's trial review.
     trial_ready: bool = False
     trial_reason: Optional[str] = None
+    # On trial, and the bulk promote endpoint would let this viewer do it.
+    # Only the members list fills it; the top members list leaves it false.
+    can_promote: bool = False
     # CEO and directors: the member has alliance history (#3198).
     has_alliance_history: bool = False
     # Set when the viewer may not see which characters belong to this person:

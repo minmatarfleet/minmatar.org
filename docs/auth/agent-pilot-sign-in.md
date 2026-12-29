@@ -80,7 +80,8 @@ answer and the refusal are the site's, and a new section needs no new rule. The 
 - **Text a person wrote is marked**, as `{"written_by_a_person": "..."}`. The fields are `WRITTEN_FIELDS`, plus a
   section's own `written`: a test fails for a field that
   looks like free text and isn't there.
-- **A long answer is cut** to about 60,000 characters, and says what was left out. `contains` and `skip` read the rest.
+- **A long answer is cut** to about 60,000 characters, and says what was left out. `contains` and `skip` read the rest. `list_corporation_members` cuts at about 40,000, lists short rows by name, and gives every field with `full`.
+- **A number too large for a JavaScript number** (a Discord id) is sent as text (`pilot.py`).
 
 To add a section, import the endpoint function and add a `Section`. `test_read_tools.py` runs every section, and fails for one that writes.
 `find_settings` and `get_settings` come with the approval requests, because they show each action's mode.
@@ -361,7 +362,8 @@ exist, and counts toward revoking the sign-in. A member's row is the Members tab
 (`member_rows` in `get_corp_member_details.py`). An executor gets no other corporation's members, as on the site.
 `agent_access/tests/test_site_parity.py` holds these tools to the site's answers, and fails for an endpoint that keeps its rights in its sign-in class, which a tool calling the function
 would skip. Trial and leave tasks come from the hourly alliance health
-review (`AllianceHealthSnapshot`), trial rows only for pilots still on trial. Nothing here changes a status or an
+review (`AllianceHealthSnapshot`), trial rows only for pilots still on trial. The review reads FL33T's corporations
+only: for any other the answer says `covered: false`, so an empty list doesn't read as nothing to do. Nothing here changes a status or an
 application: pilots do that on the site.
 
 ## How a call is decided

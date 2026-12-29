@@ -18,6 +18,7 @@ export function roster_member(overrides: Partial<CorporationMemberDetails> & Pic
         voice_hours_90d: 0,
         timezone: { brackets: ['EUTZ'], secondary: [], weekend: [], source: 'activity' },
         community_status: 'active',
+        can_promote: false,
         corp_joined_at: '2024-08-21T00:00:00Z',
         last_fleet_at: null,
         person_fleets_90d: null,
