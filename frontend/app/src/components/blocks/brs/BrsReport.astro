@@ -21,6 +21,7 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import BrsPilots from '@components/blocks/brs/BrsPilots.astro'
+import BrsReportLead from '@components/blocks/brs/BrsReportLead.astro'
 import BrsShips from '@components/blocks/brs/BrsShips.astro'
 import BrsComposition from '@components/blocks/brs/BrsComposition.astro'
 import BrsTimeline from '@components/blocks/brs/BrsTimeline.astro'
@@ -80,6 +81,8 @@ const facts = has_mails ? [
     { label: t('brs.fact.pilots'), value: report.pilots.toString() },
 ] : []
 
+const lead = { facts, report, notice: pending && has_mails ? t('brs.rebuilding') : !pending && report.incomplete ? t('brs.incomplete') : undefined }
+
 const picker = report.sides.length > 2
 const tabs = [
     { id: 'involved', label: t('brs.tab.involved') },
@@ -99,23 +102,7 @@ const tabs = [
     hx-swap={pending ? 'outerHTML' : undefined}
 >
     <Flexblock gap="var(--space-l)">
-        <header class="[ brs-report__header ]">
-            {facts.length > 0 &&
-                <dl class="[ brs-report__facts ]">
-                    {facts.map(fact => (
-                        <div>
-                            <dt>{fact.label}</dt>
-                            <dd>{fact.value}</dd>
-                        </div>
-                    ))}
-                </dl>
-            }
-            {report.description && <p class="[ brs-report__description ]">{report.description}</p>}
-            {report.visibility === 'members' && <span class="[ brs-report__tag ]">{t('brs.members_only')}</span>}
-        </header>
-
-        {pending && has_mails && <p class="[ brs-report__notice ]" role="status">{t('brs.rebuilding')}</p>}
-        {!pending && report.incomplete && <p class="[ brs-report__notice ]" role="status">{t('brs.incomplete')}</p>}
+        {!has_mails && <BrsReportLead {...lead} />}
 
         {pending && !has_mails ?
             <EmptyState title={t('brs.building')} hint={t('brs.building_hint')} prominent={true} />
@@ -125,6 +112,7 @@ const tabs = [
                     <EmptyState title={t('brs.no_kills')} prominent={true} />
                     :
                     <SectionTabs tabs={tabs} aria_label={t('brs')} id_prefix="brs">
+                        <BrsReportLead {...lead} />
                         {picker &&
                             <ChipGroup aria_label={t('brs.teams_shown')} variant="default" wrap={true} class="[ brs-report__picker ]">
                                 {report.sides.map(side => (
@@ -185,56 +173,6 @@ const tabs = [
 </article>
 
 <style lang="scss">
-    .brs-report__header {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--space-s);
-
-        &:not(:has(*)) {
-            display: none;
-        }
-    }
-
-    .brs-report__facts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-s) var(--space-xl);
-        margin: 0;
-
-        dt {
-            font-size: var(--step--2);
-            color: var(--faded);
-            margin-block-end: var(--space-3xs);
-        }
-
-        dd {
-            margin: 0;
-            color: var(--highlight);
-            font-weight: 600;
-            font-variant-numeric: tabular-nums;
-        }
-    }
-
-    .brs-report__description {
-        margin: 0;
-        max-width: 70ch;
-    }
-
-    .brs-report__tag {
-        font-size: var(--step--1);
-        color: var(--faded);
-        border: 1px solid var(--border-color);
-        padding: var(--space-3xs) var(--space-2xs);
-    }
-
-    .brs-report__notice {
-        margin: 0;
-        padding: var(--space-2xs) var(--space-s);
-        background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
-        border-inline-start: var(--space-3xs) solid var(--fleet-yellow);
-    }
-
     .brs-report__picker {
         margin-block-end: var(--space-l);
     }

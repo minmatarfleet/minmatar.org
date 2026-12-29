@@ -33,3 +33,12 @@ import Wrapper from '@components/compositions/Wrapper.astro';
         <slot />
     </Wrapper>
 </main>
+
+<style lang="scss">
+    /* A centred message (403, 404, 500) keeps the page edge every other page has. */
+    @media (max-width: 890px) {
+        main.vertical-center > :global(.wrapper.compensate-neocom) {
+            padding-inline: var(--page-gutter) !important;
+        }
+    }
+</style>

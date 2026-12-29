@@ -77,7 +77,7 @@ const page_description = t('page_finder.fleets.history.description');
 <Viewport title={page_title} meta_description={page_description}>
     <PageLayout
         layout="list"
-        title={page_title}
+        title={t('fleets')}
         tabs={fleets_hub_tabs(t, translatePath, can(gates, 'campaigns.view'))}
         tabs_label={t('fleets.hub.label')}
         active_tab="history"
@@ -91,6 +91,7 @@ const page_description = t('page_finder.fleets.history.description');
         x-data={`{
             fleets_count: ${fleets.length}
         }`}
+        breadcrumb_page_title={page_title}
         breadcrumbs={[
             { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
             { page_title: page_title, accumulated_path: '/fleets/history/' },

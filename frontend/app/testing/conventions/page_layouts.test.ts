@@ -8,8 +8,6 @@ const SRC = resolve(__dirname, '../../src')
 
 // PageLanding is only the full-width column. These bring their own header, or fill the screen.
 const OWN_HEADER = [
-    // The Admin screens share this one.
-    'components/blocks/admin/AdminPage.astro',
     'pages/manage/kit.astro',
     // The monthly reports.
     'components/blocks/amamake-market/AmamakeMarketReportLanding.astro',

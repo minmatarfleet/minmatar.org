@@ -19,7 +19,24 @@ describe('the pages of the site', () => {
         expect(page?.title(t)).toBe('Battle reports')
     })
 
-    test.each(['/', '/account/', '/account/settings/', '/fleets/add/', '/brs/new/', '/ships/srp/losses/', '/structures/manage/', '/posts/399/', '/alliance/propaganda/my_posts/', '/no/such/page/'])(
+    test.each([
+        ['/ships/srp/losses/', 'ships.srp.losses', 'Your losses'],
+        ['/market/ship-orders/yours/', 'ship_orders_yours', 'Your ship orders'],
+        ['/posts/trash/', '/posts/trash/', 'Posts trash'],
+    ])('%s has the icon its section has', (path, page, name) => {
+        expect(share_page(path)).toMatchObject({ page, kind: 'site' })
+        expect(share_page(path)?.title(t)).toBe(name)
+    })
+
+    test("an order's tabs are recorded as the order, its Settings not at all", () => {
+        for (const tab of ['', 'fittings/', 'coordinators/', 'loyalty-points/'])
+            expect(share_page(`/industry/orders/7/${tab}`)).toMatchObject({ page: '/industry/orders/7/', kind: 'order' })
+        expect(share_page('/industry/orders/7/coordinators/')?.title(t)).toBe(share_page('/industry/orders/7/')?.title(t))
+        expect(share_page('/industry/orders/7/coordinators/')?.title(t)).toContain('7')
+        expect(share_page('/industry/orders/7/settings/')).toBeNull()
+    })
+
+    test.each(['/', '/account/', '/account/settings/', '/fleets/add/', '/brs/new/', '/structures/manage/', '/posts/399/', '/alliance/propaganda/my_posts/', '/no/such/page/'])(
         '%s has no icon', (path) => expect(share_page(path)).toBeNull(),
     )
 })

@@ -1833,7 +1833,6 @@ export const ui = {
 
         'propaganda.page_title': 'Propaganda',
         'alliance.propaganda.page_title': 'Our content',
-        'propaganda.leading_text': 'All our propaganda in a single place.',
         'propaganda.meta_description': 'All our propaganda in a single place.',
         'propaganda.description': 'All our propaganda in a single place.',
 
@@ -8512,6 +8511,7 @@ export const ui = {
         'page_finder.freight_ships.description': 'Move doctrine ships in another pilot’s capital.',
         'page_finder.fitting_sourcing.description': 'Buy parts in Jita that we need, for a fixed price.',
         'page_finder.ship_orders.description': 'Order fitted doctrine ships to a place.',
+        'ship_orders_yours.page_title': 'Your ship orders',
         'page_finder.ship_orders_yours.description': 'The fitted ships you ordered, and where they are.',
         'page_finder.ship_orders_supply.description': 'Fitted ships other pilots ordered, for you to supply.',
         'page_finder.freight_contracts.description': 'Courier contracts tracking.',

@@ -3,7 +3,8 @@
  * (PageShare), and what a visit through a shared link is recorded as.
  *
  * - The site's own pages come from sitemap.json, and are recorded under their
- *   slug as they always were. `"share": false` there takes the icon away.
+ *   slug as they always were. `"share": false` there takes the icon away. A tab has
+ *   it when the other tabs of its page do, except Settings.
  * - Pages about one thing (a fit, a fleet) are recorded under their own address.
  *   The backend names the kinds in `backend/referrals/pages.py`, with the
  *   page's own access checks; the rest are named here.
@@ -29,6 +30,7 @@ const UNLISTED_PAGES: Record<string, string> = {
     '/brs/':                        'brs',
     '/voice/':                      'voice.page_title',
     '/posts/':                      'posts.page_title',
+    '/posts/trash/':                'posts_trash.page_title',
     '/learning/guides/':            'guides.page_title',
     '/learning/mentors/':           'mentors.page_title',
     '/learning/skillplans/':        'learning.skillplans_page_title',
@@ -80,8 +82,10 @@ const ITEM_PAGES: ItemPage[] = [
     },
     {
         kind: 'order',
-        pattern: path('/(?:industry/orders|market/fitting_orders)/(\\d+)'),
-        title: ([, id], t) => t('fitting_buy.order_id').replace('{id}', id),
+        // Its tabs too, recorded as the order; Settings is the managers' own.
+        pattern: path('/(industry/orders|market/fitting_orders)/(\\d+)(?:/(?:fittings|coordinators|loyalty-points))?'),
+        page: ([, section, id]) => `/${section}/${id}/`,
+        title: ([, , id], t) => t('fitting_buy.order_id').replace('{id}', id),
     },
     {
         kind: 'news',
