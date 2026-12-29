@@ -348,7 +348,7 @@ class SellPricingFallbackTestCase(TestCase):
             split_price=None,
         )
         for eve_type, average in (
-            (self.sell_only, "40.00"),
+            (self.sell_only, "45.00"),
             (self.history_only, "7.50"),
         ):
             EveMarketItemHistory.objects.create(
@@ -381,7 +381,7 @@ class SellPricingFallbackTestCase(TestCase):
             self._prices(SellPriceBasis.JITA_BUY),
             {
                 self.full.id: Decimal("10.00"),
-                self.sell_only.id: Decimal("40.00"),
+                self.sell_only.id: Decimal("45.00"),
                 self.history_only.id: Decimal("7.50"),
             },
         )
