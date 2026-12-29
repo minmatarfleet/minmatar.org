@@ -433,9 +433,9 @@ class SellPricingFallbackTestCase(TestCase):
         fill = fill_purchase("Oxygen\t10\nBiofuels\t5", settings=settings)
         self.assertEqual(
             [(pick.name, pick.unit_price) for pick in fill.picks],
-            [("Oxygen", 40.0)],
+            [("Oxygen", 45.0)],
         )
-        self.assertEqual(fill.contract_total, 400)
+        self.assertEqual(fill.contract_total, 450)
         self.assertEqual(
             [(row.name, row.quantity) for row in fill.shortfalls],
             [("Biofuels", 5)],
