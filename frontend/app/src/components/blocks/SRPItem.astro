@@ -250,7 +250,7 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                     <FlexInline>
                         <Button
                             size='sm'
-                            color='green'
+                            variant="primary"
                             x-on:click="close_dialog()"
                             x-on:mouseenter="action = 'approve'"
                             hx-patch={`${SRP_TABLE_PARTIAL_URL}?${query_string({

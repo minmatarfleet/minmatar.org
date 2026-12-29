@@ -56,7 +56,7 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
                 <small>{t(side === 'sell' ? 'industry.loyalty.you_get' : 'industry.loyalty.you_pay')}</small>
                 <b x-text="fmt(lp * rate)">{number_thousand_separator(START * start_rate)}</b> ISK
             </Fragment>
-            <Button slot="action" href={login_url} variant="primary">{t(side === 'sell' ? 'industry.loyalty.sign_in' : 'industry.loyalty.buy.sign_in')}</Button>
+            <Button slot="action" href={login_url} variant="primary" size="sm" class="[ page-button ]">{t(side === 'sell' ? 'industry.loyalty.sign_in' : 'industry.loyalty.buy.sign_in')}</Button>
         </TradePanel>
     </FluidFixed>
 </div>

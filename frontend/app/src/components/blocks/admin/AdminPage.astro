@@ -241,6 +241,12 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-2xs);
+
+        /* As beside the title of every other page. */
+        :global(.button) {
+            min-block-size: var(--page-button-height);
+            align-content: center;
+        }
     }
 
     /* A screen can have eight sections: small enough that a desktop shows them all.

@@ -108,7 +108,7 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
                                     <MentorClassRow request={request} side={side} state={state} open={index === open_index} group="your-classes">
                                         {state === 'asking' &&
                                             <>
-                                                <Button type="button" size="sm" color="green" x-data x-on:click={modal_click(accept_url(request.id))}>
+                                                <Button type="button" size="sm" x-data x-on:click={modal_click(accept_url(request.id))}>
                                                     {t('mentors.accept')}
                                                 </Button>
                                                 <Button type="button" size="sm" color="transparent" hx-post={post_url('pass', { request_id: request.id })} hx-target="#mentors-home" hx-swap="outerHTML">

@@ -121,7 +121,7 @@ import IntelBlocTag from '@components/blocks/IntelBlocTag.astro'
                 <option value={relation} selected={relation === affiliation.relation}>{t(t_key('intel.affiliations.relation.', relation))}</option>
             )}
         </Select>
-        <Button size="sm" narrow={true} color="green" type="submit" name="status" value="confirmed">{confirm_label}</Button>
+        <Button size="sm" narrow={true} variant="secondary" type="submit" name="status" value="confirmed">{confirm_label}</Button>
         {status !== 'rejected' &&
             <Button size="sm" narrow={true} color="transparent" type="submit" name="status" value="rejected">{t('intel.affiliations.reject')}</Button>
         }

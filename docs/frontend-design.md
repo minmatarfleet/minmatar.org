@@ -256,7 +256,10 @@ Where everything goes, as `PageLayout` props and slots:
   only you can use, and forms; a tab has it when the other tabs of its page do, except Settings), and a page about one thing (a fit, a fleet) needs an entry in `ITEM_PAGES`, a
   `referrals.kind.*` label and, for its name in Account > Referrals, a kind in `backend/referrals/pages.py`.
 - **One main action**, red and level with the title (`primary`, a `Button variant="primary"`), hidden when the pilot can't
-  do it, with at most one grey button beside it (`secondary`). No icons in either.
+  do it, with at most one grey button beside it (`secondary`). No icons in either. A tab's own action goes here too, shown
+  while that tab is open (`src/helpers/tab_button.ts`). A main button further down the page is `size="sm"` with the class
+  `page-button`, which makes it as high (48px). Green is not a button colour. The same action on every row or card (Approve,
+  Request a class) is grey, and its refusal is `tertiary`; the red one is in the dialog it opens.
 - **Only sibling pages are tabs** (`tabs`), defined once per group in `src/helpers/page_tabs.ts` so every page of the group
   shows the same ones, and every tab keeps the section's title (Fleet History is titled "Fleets"). Nothing goes between the
   title and the tabs: when `SectionTabs` is in the page's content, a search, facts or a notice for every tab go inside it, before
@@ -284,6 +287,8 @@ too long), at most one live fact (`fact` slot), then the buttons. A page with no
 
 - `PageHeading` moves its own buttons into it, so a dialog button keeps its state and is never on the screen twice.
 - `PageFormButton` puts a form's button there until the form's own is on the screen.
+- `PageBarButton` (`src/components/blocks/`) does the same for a page's main button whose words change with what is picked
+  ("Sell 500,000 LP" on Loyalty Points, "Order 2 ships" on Ship orders).
 - Unfinished work takes it over until it is dealt with: `SaveBar` for unsaved changes, `SeedingPicksBar` for picked items. For
   another kind, send `page-bar:work` with `page_bar_members` (`src/helpers/page_bar.ts`). Work with more than two buttons sends
   `own: true` and teleports its content into `PAGE_BAR_WORK`, as the Members tab does for ticked pilots.
@@ -324,7 +329,7 @@ Admin in the phone menu. A screen keeps its own address and gate; it renders in
 
 ```astro
 <AdminPage screen="freight_routes" page_title={page_title} tabs={tabs} active_tab={section}>
-    <Button slot="actions" size="sm">Add route</Button>
+    <Button slot="actions" variant="primary" size="sm">Add route</Button>
     ...
 </AdminPage>
 ```
@@ -343,7 +348,8 @@ Admin in the phone menu. A screen keeps its own address and gate; it renders in
   (`/admin/assistants/`, superusers) says which actions need approval: [assistant-actions.md](architecture/assistant-actions.md).
 - **Find a setting** searches the settings by name and shows their value now, only on screens the person can open. A new
   setting is found once it has a line in `backend/manage_hub/find.py`; the screens are found by their name.
-- No intro, role badge or "back" button: the list says where you are. The main action goes in the `actions` slot.
+- No intro, role badge or "back" button: the list says where you are. The main action goes in the `actions` slot, red
+  and 48px high as on every other page.
 
 ### Pages the ContentViewer can show
 

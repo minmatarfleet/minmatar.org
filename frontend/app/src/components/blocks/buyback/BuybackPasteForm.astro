@@ -56,7 +56,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         x-on:click="if (answered) { answered = false; $el.select() }"
     >{paste}</Textarea>
     <p id={`${id}-error`} class="[ buyback-paste__error ]" role="alert" x-ref="error"></p>
-    <Button variant="primary" type="submit" x-bind:disabled="sending" x-show={is_answered ? 'changed' : undefined} style={is_answered ? 'display: none' : undefined}>{t('buyback.form.submit')}</Button>
+    <Button variant="primary" size="sm" class="[ page-button ]" type="submit" x-bind:disabled="sending" x-show={is_answered ? 'changed' : undefined} style={is_answered ? 'display: none' : undefined}>{t('buyback.form.submit')}</Button>
 </form>
 
 <style lang="scss">

@@ -91,7 +91,7 @@ const several_pilots = new Set(options.capitals.map((capital) => capital.charact
             <strong>{t('ships_tab.offer_limit_value').replace('~LIMIT', short_isk(options.limit))}</strong>
         </p>
         {options.needs_check && <p>{t('ships_tab.offer_check')}</p>}
-        <Button type="submit" size="lg" color="fleet-red" disabled={!ready}>{t('ships_tab.offer')}</Button>
+        <Button type="submit" variant="primary" size="sm" class="[ page-button ]" disabled={!ready}>{t('ships_tab.offer')}</Button>
     </form>
 </DialogButton>
 

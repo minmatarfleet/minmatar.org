@@ -236,11 +236,12 @@ const HIDDEN = 'display: none'
                     <strong x-text="full_isk(fee)"></strong>
                 </p>
                 {full
-                    ? <Button type="submit" size="lg" color="fleet-red" disabled={state.waiting_for_room}>{t(state.waiting_for_room ? 'ships_tab.telling' : 'ships_tab.tell_room')}</Button>
+                    ? <Button type="submit" size="sm" color="fleet-red" class="[ page-button ]" disabled={state.waiting_for_room}>{t(state.waiting_for_room ? 'ships_tab.telling' : 'ships_tab.tell_room')}</Button>
                     : <Button
                         type="submit"
-                        size="lg"
+                        size="sm"
                         color="fleet-red"
+                        class="[ page-button ]"
                         x-bind:disabled="heading.length === 0 ? way.waiting : (chosen.length === 0 || !run_id)"
                     >
                         <span x-show="heading.length > 0">{t('ships_tab.book')}</span>

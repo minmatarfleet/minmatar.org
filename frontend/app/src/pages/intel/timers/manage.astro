@@ -60,7 +60,7 @@ import StructureTimersManager from '@components/blocks/StructureTimersManager.as
     <Fragment slot="actions">
         <Button size="sm" color="transparent" href={translatePath('/universe/#timers')}>{t('manage.timers.active')}</Button>
         {can(gates, 'structures.timers.manage') &&
-            <TimerAddDialog size="sm" color="green" label={t('manage.timers.add')} />
+            <TimerAddDialog size="sm" label={t('manage.timers.add')} />
         }
     </Fragment>
 

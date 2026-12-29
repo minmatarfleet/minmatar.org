@@ -157,7 +157,7 @@ import Tag from '@components/blocks/Tag.astro';
                                             <div slot="visible-actions">
                                                 {missing_token && required_token_type &&
                                                     <Button
-                                                        color='green'
+                                                        variant="secondary"
                                                         size='sm'
                                                         href={`${FIX_CHARACTER_URL}&token_type=${required_token_type}&character_id=${pilot.character_id}`}
                                                     >
@@ -166,7 +166,7 @@ import Tag from '@components/blocks/Tag.astro';
                                                 }
                                                 {!missing_token && !is_member &&
                                                     <Button
-                                                        color='green'
+                                                        variant="secondary"
                                                         size='sm'
                                                         hx-post={`${TRIBE_GROUP_STATUS_PARTIAL_URL}&${query_string({
                                                             membership_id: membership_id,

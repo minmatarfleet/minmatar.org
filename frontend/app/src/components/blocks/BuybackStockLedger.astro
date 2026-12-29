@@ -67,7 +67,8 @@ import EmptyState from '@components/blocks/EmptyState.astro'
             {sections.length > 0 && <div class="[ stock-header__key ]"><BuybackKey /></div>}
             <div class="[ stock-header__actions ]">
                 <Button
-                    class="[ stock-header__buy ]"
+                    class="[ stock-header__buy page-button ]"
+                    size="sm"
                     variant="primary"
                     type="button"
                     x-on:click="$dispatch('buy-from-stock')"

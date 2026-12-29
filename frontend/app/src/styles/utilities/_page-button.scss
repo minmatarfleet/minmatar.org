@@ -1,0 +1,5 @@
+/* The main button of a page, outside the header and the bottom bar: a small Button, as high as the ones there. */
+.page-button {
+    min-block-size: var(--page-button-height);
+    align-content: center;
+}

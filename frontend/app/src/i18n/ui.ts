@@ -1008,7 +1008,6 @@ export const ui = {
         'doctrine_changes.preview': 'Show changes',
         'doctrine_changes.preview_title': 'Changes against the current version',
         'doctrine_changes.submit': 'Submit for review',
-        'doctrine_changes.submit_edit': 'Submit',
         'doctrine_changes.tags_saved': 'Tags saved.',
         'doctrine_changes.submitted': 'Change request submitted.',
 

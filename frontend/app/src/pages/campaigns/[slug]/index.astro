@@ -39,6 +39,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import CampaignDetailBody from '@components/blocks/CampaignDetail.astro'
 import { campaign_page_tabs, CAMPAIGN_HASH_ALIASES } from '@helpers/campaign_features'
 import { tab_button } from '@helpers/tab_button'
+import StructureReportDialog from '@components/blocks/structures/StructureReportDialog.astro'
 import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
 import CampaignComingSoon from '@components/blocks/CampaignComingSoon.astro'
 
@@ -160,8 +161,32 @@ const breadcrumbs = [
                     label={t('universe.timers.add')}
                     x-data={tab_button('timers', tabs, CAMPAIGN_HASH_ALIASES)}
                     x-show="shown"
+                    x-cloak
                     x-on:section-tabs:change.window="follow($event.detail.tab)"
                 />
+            }
+            {tabs.includes('structures') &&
+                <StructureReportDialog
+                    campaign_slug={slug}
+                    label={t('campaigns.structures.add')}
+                    x-data={tab_button('structures', tabs, CAMPAIGN_HASH_ALIASES)}
+                    x-show="shown"
+                    x-cloak
+                    x-on:section-tabs:change.window="follow($event.detail.tab)"
+                />
+            }
+            {tabs.includes('fleets') &&
+                <Button
+                    variant="primary"
+                    size="sm"
+                    href={translatePath(`/fleets/add/?campaign_id=${campaign?.id}`)}
+                    x-data={tab_button('fleets', tabs, CAMPAIGN_HASH_ALIASES)}
+                    x-show="shown"
+                    x-cloak
+                    x-on:section-tabs:change.window="follow($event.detail.tab)"
+                >
+                    {t('campaigns.fleets.add')}
+                </Button>
             }
         </Fragment>
 
@@ -205,3 +230,9 @@ const breadcrumbs = [
 
 </Viewport>
 
+<style lang="scss">
+    /* Beside the title: a dialog button of another tab takes no room, so the open tab's button has the phone's whole bar. */
+    :global(.page-heading__buttons > div:has(> .button[style*='display: none'])) {
+        display: none;
+    }
+</style>

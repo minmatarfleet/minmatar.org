@@ -48,7 +48,7 @@ import Button from '@components/blocks/Button.astro'
     components={{ alert_dialog: true, confirm_dialog: true, modal: true, }}
 >
     <Fragment slot="actions">
-        <TribeStructureButton mode="new_tribe" />
+        <TribeStructureButton mode="new_tribe" variant="primary" />
     </Fragment>
 
     {tribes_error && <ErrorRefetch args={{ partial: translatePath('/tasks/settings/tribes/'), error: tribes_error, delay: 0 }} />}

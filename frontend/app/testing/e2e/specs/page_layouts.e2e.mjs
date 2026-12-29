@@ -206,14 +206,14 @@ test('publishing setup fits a phone @phone', async ({ visit }) => {
 test("a new post is published from the form's button, and edited from the foot of the post @desktop", async ({ visit }) => {
     const { page } = await visit('admin', '/posts/new/', { expect_status: 200 })
     await page.getByRole('heading', { level: 1, name: 'Create post' }).waitFor()
-    const publish = page.locator('.page-form-button').getByRole('button', { name: 'Publish', exact: true })
+    const publish = page.locator('.page-form-button').getByRole('button', { name: 'Create post', exact: true })
     assert.equal(await publish.isDisabled(), true)
 
     await page.getByRole('textbox', { name: 'Add title' }).pressSequentially('A layout test post')
     await page.getByPlaceholder('Add excerpt').pressSequentially('What it is about')
     await page.keyboard.press('End')
     // The bar presses the form's button.
-    await bar(page).getByRole('button', { name: 'Publish', exact: true }).click()
+    await bar(page).getByRole('button', { name: 'Create post', exact: true }).click()
     await page.waitForURL(/\/posts\/\d+/)
     await page.getByRole('heading', { level: 1, name: 'Edit post' }).waitFor()
     await page.locator('.page-form-button').getByRole('button', { name: 'Save', exact: true }).waitFor()
