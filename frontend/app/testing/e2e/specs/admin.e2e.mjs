@@ -227,7 +227,8 @@ test('the button that adds something says whether its form is open', async ({ vi
     const add = page.locator('button[aria-controls="srp-add"]')
     await page.locator('button[aria-controls="srp-add"][aria-expanded="false"]').waitFor()
     await add.click()
-    await page.locator('button[aria-controls="srp-add"][aria-expanded="true"]').waitFor()
+    // The button hides once its form is open, so it is there but not visible.
+    await page.locator('button[aria-controls="srp-add"][aria-expanded="true"]').waitFor({ state: 'attached' })
     await page.locator('#srp-add').waitFor()
 })
 
