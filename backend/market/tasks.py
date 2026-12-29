@@ -41,6 +41,7 @@ from market.helpers.attributed_orders import (
 from market.helpers.order_book_sync import (
     sync_order_book_for_location,
 )
+from market.helpers.seeding.refresh import refresh_seeding
 from market.models import (
     EveMarketContract,
     EveMarketContractError,
@@ -251,6 +252,12 @@ def record_sell_order_health_snapshot_task(
     location_id: int | None = None,
 ) -> int:
     return record_sell_order_health_snapshots(location_id=location_id)
+
+
+@app.task(expires=4 * 60, exclusive=4 * 60)
+def refresh_market_seeding() -> int:
+    """What to bring to each market, for the seeding pages and /market/."""
+    return refresh_seeding()
 
 
 @app.task()

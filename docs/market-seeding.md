@@ -86,6 +86,11 @@ sync gets through, so a day with fewer than 75% of the usual number of syncs is 
 
 ## Caches
 
-`market:seeding_items` and `market:seeding_fits` for 5 minutes, `market:seeding_report` for an hour, all
+`market:seeding_items`, `market:seeding_fits` and `market:seeding_report` are kept for an hour, all
 `CachedRollup.get_or_compute` ([architecture/cached-aggregates.md](architecture/cached-aggregates.md)). Bump the version in
 the key when a row's shape changes.
+
+The items read 12 weeks of sales, which takes seconds, and `/market/` stops waiting for its count after 1.5. So
+`refresh_market_seeding` (`refresh.py`) rebuilds the items and fits of every tracked market every 5 minutes, and a visitor
+only builds them when the cache is empty. The hour covers the daily item history (12:15 UTC), which holds up the market
+queue for about 30 minutes: refreshes are skipped then, and the last lists stay.
