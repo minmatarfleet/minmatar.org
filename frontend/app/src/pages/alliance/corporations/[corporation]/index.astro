@@ -155,7 +155,7 @@ const tabs: CorporationTab[] = [
     ...(can_edit_settings ? ['settings' as const] : []),
 ]
 const default_tab = tabs[0]
-const lead = { corporation, application, trial_days, user_id: user?.user_id, draft_href: can_apply ? `${apply_href}#about-you` : undefined }
+const lead = { corporation, application, trial_days, user_id: user ? user.user_id : undefined, draft_href: can_apply ? `${apply_href}#about-you` : undefined }
 
 function tab_label(tab: CorporationTab) {
     switch (tab) {

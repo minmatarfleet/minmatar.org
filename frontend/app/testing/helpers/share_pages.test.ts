@@ -31,6 +31,8 @@ describe('the pages of the site', () => {
     test("an order's tabs are recorded as the order, its Settings not at all", () => {
         for (const tab of ['', 'fittings/', 'coordinators/', 'loyalty-points/'])
             expect(share_page(`/industry/orders/7/${tab}`)).toMatchObject({ page: '/industry/orders/7/', kind: 'order' })
+        expect(share_page('/industry/orders/7/coordinators/')?.title(t)).toBe(share_page('/industry/orders/7/')?.title(t))
+        expect(share_page('/industry/orders/7/coordinators/')?.title(t)).toContain('7')
         expect(share_page('/industry/orders/7/settings/')).toBeNull()
     })
 
