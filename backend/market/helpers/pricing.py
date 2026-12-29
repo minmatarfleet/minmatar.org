@@ -13,6 +13,7 @@ aka “ItemPrice”) as the Jita guide — see docs/market-pricing.md and
 import logging
 from datetime import date, timedelta
 from decimal import Decimal
+from statistics import median
 from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence
 
 from django.db import connection
@@ -32,6 +33,10 @@ VOLUME_WINDOWS: tuple[int, ...] = (1, 7, 30)
 # How far back the latest-row lookup checks (item, date) pairs before it
 # falls back to MAX(date) for a type. History is fetched daily.
 RECENT_HISTORY_DAYS = 7
+# The usual price: the median daily average over these days, once a type has
+# traded on enough of them to say what is usual.
+USUAL_PRICE_DAYS = 30
+USUAL_PRICE_MIN_DAYS = 7
 # Bounds each (item, date) IN list, for MySQL's range optimizer and SQLite's
 # variable limit.
 HISTORY_PAIRS_PER_QUERY = 1000
@@ -95,8 +100,8 @@ def enqueue_history_for_types(
     Queue a Forge/baseline history fetch for types that have no history row
     (or whose latest row is older than ``stale_before``). Returns the ids
     queued. The daily ``fetch_market_item_history`` only covers types on
-    alliance sell orders and the LP catalog; other callers use this to
-    bootstrap the types they price.
+    alliance sell orders, the LP catalog and what buyback takes; other
+    callers use this to bootstrap the types they price.
     """
     unique = sorted({int(tid) for tid in type_ids if tid})
     if not unique:
@@ -219,6 +224,33 @@ def get_history_averages_by_type_id(type_ids: list[int]) -> dict[int, Decimal]:
                 prices[int(type_id)] = Decimal(str(average))
 
     return prices
+
+
+def get_usual_prices_by_type_id(
+    type_ids: Iterable[int],
+) -> dict[int, Decimal]:
+    """
+    Usual price per type: the median of its daily history averages over the
+    last USUAL_PRICE_DAYS days in the price_baseline region. A few days of
+    spiked prices don't move a median. Types traded on fewer than
+    USUAL_PRICE_MIN_DAYS of those days are omitted: nothing says what is
+    usual for them.
+    """
+    unique_ids = list({int(tid) for tid in type_ids if tid})
+    if not unique_ids:
+        return {}
+    averages: Dict[int, List[Decimal]] = {}
+    for type_id, average in EveMarketItemHistory.objects.filter(
+        region_id=baseline_region_id(),
+        item_id__in=unique_ids,
+        date__gte=timezone.now().date() - timedelta(days=USUAL_PRICE_DAYS),
+    ).values_list("item_id", "average"):
+        averages.setdefault(int(type_id), []).append(Decimal(str(average)))
+    return {
+        type_id: median(values)
+        for type_id, values in averages.items()
+        if len(values) >= USUAL_PRICE_MIN_DAYS
+    }
 
 
 def get_prices_by_type_id(type_ids: list[int]) -> dict[int, int]:
