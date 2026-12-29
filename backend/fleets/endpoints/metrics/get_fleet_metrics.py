@@ -5,6 +5,7 @@ from typing import List, Optional
 
 from django.db.models import Count, F, OuterRef, Q, Subquery
 from django.utils import timezone
+from ninja import Query
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -31,7 +32,8 @@ ROUTE_SPEC = {
     "response": {200: List[EveFleetMetric], 403: ErrorResponse},
     "summary": "Get fleet metrics",
     "description": (
-        "Alliance fleets of the last year, or just fleet_id. characters "
+        "Alliance fleets of the last year, or just fleet_id, or just the "
+        "fleet_ids of them. characters "
         "counts the distinct characters tracked in the fleet across every "
         "instance; members counts member rows, so a character tracked in "
         "two instances counts twice there."
@@ -39,8 +41,16 @@ ROUTE_SPEC = {
 }
 
 
-def get_fleet_metrics(request, fleet_id: Optional[int] = None):
-    """All fleets of the last year, or just ``fleet_id`` (same filters)."""
+def get_fleet_metrics(
+    request,
+    fleet_id: Optional[int] = None,
+    fleet_ids: Optional[List[int]] = Query(None),
+):
+    """All fleets of the last year, or just the ones named (same filters).
+
+    Counting a year of attendance is the slow part, so a page that shows a
+    few fleets asks for those.
+    """
     denied = community_view_denied(getattr(request, "user", None))
     if denied:
         return denied
@@ -64,6 +74,9 @@ def get_fleet_metrics(request, fleet_id: Optional[int] = None):
             fleets = fleets.filter(audience_q | Q(created_by_id=user.pk))
     if fleet_id is not None:
         fleets = fleets.filter(id=fleet_id)
+    # Left out, a direct call (no request parsing) has Ninja's Query marker.
+    if isinstance(fleet_ids, list):
+        fleets = fleets.filter(id__in=fleet_ids)
     fleets = (
         fleets.exclude(type__in=CAMPAIGN_FLEET_TYPES)
         .annotate(instances=Count("evefleetinstance"))

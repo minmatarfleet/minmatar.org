@@ -1,11 +1,10 @@
 import json
 import logging
 from collections import defaultdict
-from typing import List
+from typing import Iterable
 
-import pydantic
 from eveonline.client import EsiClient
-
+from eveonline.helpers.db_sync import replace_with_bulk_create
 from eveonline.models import (
     EveCharacter,
     EveCharacterSkill,
@@ -14,13 +13,6 @@ from eveonline.models import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-class EveCharacterSkillResponse(pydantic.BaseModel):
-    skill_id: int
-    skill_name: str
-    skillpoints_in_skill: int
-    trained_skill_level: int
 
 
 def upsert_character_skills(character_id: int) -> bool:
@@ -100,58 +92,27 @@ def upsert_character_skill(
     return changed
 
 
-def compare_skills_to_skillset(
-    character_id: int,
-    skillset: EveSkillset,
-    character_skills: list[EveCharacterSkill] | None = None,
-):
-    """Compare a character's skills to a skillset.
+def _levels_by_name(skills: Iterable[EveCharacterSkill]) -> dict[str, int]:
+    return {skill.skill_name: skill.skill_level for skill in skills}
 
-    Pass ``character_skills`` to compare several skillsets against one read.
-    """
-    if character_skills is None:
-        character_skills = EveCharacterSkill.objects.filter(
-            character__character_id=character_id
-        )
-    skills: List[EveCharacterSkillResponse] = []
-    for skill in character_skills:
-        skills.append(
-            EveCharacterSkillResponse(
-                skill_id=skill.skill_id,
-                skill_name=skill.skill_name,
-                skillpoints_in_skill=skill.skill_points,
-                trained_skill_level=skill.skill_level,
-            )
-        )
-    skillset_lookup = {}
-    for skill in skillset.skills.split("\n"):
-        skill = skill.strip()
-        skillset_lookup[skill] = True
-    hydrated_skills = {}
-    for skill in skills:
-        hydrated_skills[skill.skill_name] = skill.model_dump()
+
+def _compare_levels(
+    levels: dict[str, int], skillset: EveSkillset
+) -> tuple[list[str], int]:
+    """(missing skills, progress) of a skillset at these trained levels."""
     missing_skills = []
     player_skill_count = 0
     total_skill_count = 0
-    for skill in skillset_lookup:
-        logger.debug("Checking skill %s", skill)
-        skill_name = skill[:-1].strip()
+    wanted = dict.fromkeys(
+        line.strip() for line in skillset.skills.split("\n")
+    )
+    for skill in wanted:
         skill_level = int(skill[-1])
-        if skill_name not in hydrated_skills:
+        trained = levels.get(skill[:-1].strip())
+        if trained is None or trained < skill_level:
             missing_skills.append(skill)
             total_skill_count += skill_level * 12
-        else:
-            logger.debug(
-                "Player has skill %s at level %s",
-                skill_name,
-                hydrated_skills[skill_name]["trained_skill_level"],
-            )
-            if (
-                hydrated_skills[skill_name]["trained_skill_level"]
-                < skill_level
-            ):
-                missing_skills.append(skill)
-                total_skill_count += skill_level * 12
+        if trained is not None:
             player_skill_count += skill_level * 12
     if missing_skills:
         progress = player_skill_count / total_skill_count
@@ -160,35 +121,42 @@ def compare_skills_to_skillset(
     return missing_skills, int(progress)
 
 
-def create_eve_character_skillset(
+def compare_skills_to_skillset(
     character_id: int,
     skillset: EveSkillset,
-    character: EveCharacter | None = None,
     character_skills: list[EveCharacterSkill] | None = None,
 ):
-    """Create a skillset for a character"""
-    logger.debug(
-        "Creating skillset for character %s and skillset %s",
-        character_id,
-        skillset.name,
-    )
-    if character is None:
-        character = EveCharacter.objects.get(character_id=character_id)
-    EveCharacterSkillset.objects.filter(
-        character=character, eve_skillset=skillset
-    ).delete()
-    missing_skills, progress = compare_skills_to_skillset(
-        character_id, skillset, character_skills
-    )
-    logger.debug(
-        "Character %s has %s missing skills for skillset %s",
-        character.character_id,
-        len(missing_skills),
-        skillset.name,
-    )
-    return EveCharacterSkillset.objects.create(
-        character=character,
-        eve_skillset=skillset,
-        progress=progress,
-        missing_skills=json.dumps(missing_skills),
+    """Compare a character's skills to a skillset."""
+    if character_skills is None:
+        character_skills = EveCharacterSkill.objects.filter(
+            character__character_id=character_id
+        )
+    return _compare_levels(_levels_by_name(character_skills), skillset)
+
+
+def rebuild_character_skillsets(
+    character: EveCharacter,
+    skillsets: Iterable[EveSkillset],
+    character_skills: Iterable[EveCharacterSkill],
+) -> int:
+    """Replace the character's progress on these skillsets, in one
+    transaction: a commit per skillset is a disk flush per skillset."""
+    levels = _levels_by_name(character_skills)
+    rows = []
+    for skillset in skillsets:
+        missing_skills, progress = _compare_levels(levels, skillset)
+        rows.append(
+            EveCharacterSkillset(
+                character=character,
+                eve_skillset=skillset,
+                progress=progress,
+                missing_skills=json.dumps(missing_skills),
+            )
+        )
+    return replace_with_bulk_create(
+        delete_queryset=EveCharacterSkillset.objects.filter(
+            character=character,
+            eve_skillset__in=[row.eve_skillset_id for row in rows],
+        ),
+        instances=rows,
     )

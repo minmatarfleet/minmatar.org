@@ -5,7 +5,10 @@ from django.db.models import Count
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from discord.models import DiscordUser
-from eveonline.endpoints.characters._helpers import build_character_response
+from eveonline.endpoints.characters._helpers import (
+    CharacterLookups,
+    build_character_response,
+)
 from eveonline.endpoints.characters.schemas import UserCharacterResponse
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCharacter
@@ -65,9 +68,14 @@ def get_summary(
         characters=[],
     )
     primary = user_primary_character(char_user)
-    chars = EveCharacter.objects.filter(user=char_user).annotate(
-        tag_count=Count("evecharactertag", distinct=True),
+    chars = list(
+        EveCharacter.objects.filter(user=char_user).annotate(
+            tag_count=Count("evecharactertag", distinct=True),
+        )
     )
+    lookups = CharacterLookups.load(chars)
     for char in chars:
-        response.characters.append(build_character_response(char, primary))
+        response.characters.append(
+            build_character_response(char, primary, lookups)
+        )
     return response

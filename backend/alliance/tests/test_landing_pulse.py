@@ -3,12 +3,20 @@ lines, Fleet activity engagements, mining from ledger deltas and the 60-minute
 delay on fleets and comms."""
 
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from alliance.helpers.landing_pulse import _feed_rows, build_fast, build_slow
+from alliance.helpers.landing_pulse import (
+    _entity_names,
+    _feed_rows,
+    build_fast,
+    build_slow,
+)
 from alliance.helpers.landing_week import build_week, landing_week
 from app.test import TestCase
 from campaigns.services import sites
@@ -619,6 +627,63 @@ class LandingPulseTestCase(TestCase):
         self.assertEqual(week["kills"][0]["others"], 1)
         self.assertEqual(len(week["fights"]), 1)
         self.assertEqual(week["fights"][0]["subject"], "Snuffed Out")
+
+    def test_week_reads_the_feed_once_and_asks_esi_for_a_name_once(self):
+        self._feed_mail(
+            961,
+            timedelta(minutes=5),
+            [
+                {
+                    "alliance_id": MINMATAR_FLEET_ALLIANCE_ID,
+                    "character_id": pilot.character_id,
+                }
+                for pilot in (self.pilot, self.wingman)
+            ],
+            # An alliance the site has no row for, so ESI names it.
+            {"character_id": 9001, "alliance_id": 99012345},
+        )
+        with (
+            patch(
+                "alliance.helpers.landing_pulse.live_esi_allowed",
+                return_value=True,
+            ),
+            patch(
+                "alliance.helpers.landing_pulse.resolve_entity_names",
+                return_value={99012345: "Named By ESI"},
+            ) as resolve,
+        ):
+            with CaptureQueriesContext(connection) as queries:
+                first = build_week(self.now)["tabs"]
+            second = build_week(self.now)["tabs"]
+
+        reads = [
+            q
+            for q in queries
+            if "attacker_summary" in q["sql"].split("FROM")[0]
+        ]
+        self.assertEqual(len(reads), 1)
+        self.assertEqual(resolve.call_count, 1)
+        self.assertEqual(first, second)
+        self.assertEqual(first["fights"][0]["subject"], "Named By ESI")
+
+    def test_a_name_esi_could_not_give_is_asked_for_again(self):
+        with (
+            patch(
+                "alliance.helpers.landing_pulse.live_esi_allowed",
+                return_value=True,
+            ),
+            patch(
+                "alliance.helpers.landing_pulse.resolve_entity_names",
+                side_effect=[
+                    {99012346: "Entity 99012346"},
+                    {99012346: "Named Later"},
+                ],
+            ),
+        ):
+            self.assertEqual(_entity_names([99012346], []), {})
+            self.assertEqual(
+                _entity_names([99012346], []), {99012346: "Named Later"}
+            )
 
     def test_feed_victims_come_from_columns_not_the_raw_json(self):
         # The week is rebuilt every two minutes from every feed mail of

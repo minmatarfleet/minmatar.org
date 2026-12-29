@@ -5261,7 +5261,7 @@ export interface paths {
         };
         /**
          * Get fleet metrics
-         * @description Alliance fleets of the last year, or just fleet_id. characters counts the distinct characters tracked in the fleet across every instance; members counts member rows, so a character tracked in two instances counts twice there.
+         * @description Alliance fleets of the last year, or just fleet_id, or just the fleet_ids of them. characters counts the distinct characters tracked in the fleet across every instance; members counts member rows, so a character tracked in two instances counts twice there.
          */
         get: operations["fleets_endpoints_metrics_get_fleet_metrics_get_fleet_metrics"];
         put?: never;
@@ -66185,6 +66185,7 @@ export interface operations {
         parameters: {
             query?: {
                 fleet_id?: number | null;
+                fleet_ids?: number[] | null;
             };
             header?: never;
             path?: never;
