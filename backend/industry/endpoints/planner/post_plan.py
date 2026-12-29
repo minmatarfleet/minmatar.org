@@ -34,6 +34,7 @@ from industry.helpers.plan_costing import (
 from industry.helpers.plan_profit import plan_profit
 from industry.helpers.facility_profiles import (
     get_facility_profile,
+    get_planner_facility,
     facility_exists,
     get_facility_reprocessing_tax,
 )
@@ -652,6 +653,13 @@ def _step_savings_cache_key(payload, key, me, te) -> str:
         *(
             f"{job_class.value}={bonuses.facility_tax}/{bonuses.system_cost_bonus}"
             for job_class, bonuses in get_facility_profile(key).items()
+        ),
+        # A sized rig can put a hull's jobs in another structure.
+        *(
+            f"{category}={bonuses.facility_tax}"
+            for category, bonuses in (
+                get_planner_facility(key).category_bonuses or {}
+            ).items()
         ),
     ]
     return "industry_plan_step_savings:v4:" + ":".join(str(p) for p in parts)

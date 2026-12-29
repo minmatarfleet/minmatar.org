@@ -38,6 +38,14 @@ class JobClass(str, Enum):
 # product is in that category (`build_planner.classify_job`); the other
 # categories count for every job of their class.
 NARROW_RIG_CATEGORY_JOBS: Dict[str, JobClass] = {
+    "Basic small ships": JobClass.SHIP_MANUFACTURING,
+    "Basic medium ships": JobClass.SHIP_MANUFACTURING,
+    "Basic large ships": JobClass.SHIP_MANUFACTURING,
+    "Advanced small ships": JobClass.SHIP_MANUFACTURING,
+    "Advanced medium ships": JobClass.SHIP_MANUFACTURING,
+    "Advanced large ships": JobClass.SHIP_MANUFACTURING,
+    # A product, not a rig: hulls both medium rig sizes cover.
+    "Medium ships": JobClass.SHIP_MANUFACTURING,
     "Capital ships": JobClass.SHIP_MANUFACTURING,
     "Capital components": JobClass.COMPONENT_MANUFACTURING,
     "Advanced capital components": JobClass.COMPONENT_MANUFACTURING,

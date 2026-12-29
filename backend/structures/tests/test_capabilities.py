@@ -64,6 +64,21 @@ class RigDetailsTestCase(TestCase):
         self.assertEqual(capital["materials"], 7.03)
         self.assertEqual(thukker["upgrade"], [])
 
+    def test_a_sized_ship_rig_names_its_hull_class(self):
+        for size, hulls in (
+            ("Basic Large", "Basic large ships"),
+            ("Advanced Small", "Advanced small ships"),
+        ):
+            name = (
+                f"Standup M-Set {size} Ship Manufacturing Material "
+                "Efficiency I"
+            )
+            with self.subTest(size=size):
+                self.assertEqual(
+                    [r["category"] for r in caps.rig_bonuses(name, 0.4)],
+                    [hulls],
+                )
+
     def test_reactor_rigs_ignore_lowsec_multiplier(self):
         bonuses = caps.rig_bonuses("Standup L-Set Reactor Efficiency II", 0.4)
         self.assertEqual(bonuses[0]["materials"], 2.4)
