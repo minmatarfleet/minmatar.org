@@ -19,8 +19,6 @@ import type { BattleReportCreate } from '@dtypes/api.minmatar.org'
 
 const FIGHTS = 3
 const SYSTEMS = 5
-// The form's times are EVE time (UTC).
-const eve_time = (value: string) => `${value}:00Z`
 
 let error: string | false = false
 let values: Record<string, string> = {}
@@ -47,7 +45,7 @@ if (Astro.request.method === 'POST') {
                 error = t('brs.form.need_times')
                 break
             }
-            body.fights?.push({ systems, start: eve_time(start), end: eve_time(end) })
+            body.fights?.push({ systems, start, end })
         }
     } else if (source === 'link')
         body.url = values.url ?? ''

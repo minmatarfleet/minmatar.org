@@ -271,12 +271,16 @@ delete attributes.class
             color: inherit;
             text-align: start;
             cursor: pointer;
-            opacity: 0.55;
-            transition: opacity var(--fast-transition);
 
-            &.is-current,
-            &:hover,
-            &:focus-visible {
+            // Only the picture dims: the date and title stay readable.
+            img {
+                opacity: 0.55;
+                transition: opacity var(--fast-transition);
+            }
+
+            &.is-current img,
+            &:hover img,
+            &:focus-visible img {
                 opacity: 1;
             }
         }

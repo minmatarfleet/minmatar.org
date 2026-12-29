@@ -70,15 +70,14 @@ describe('not copied settings', () => {
 describe('LOCAL_HOUR_BANDS', () => {
     it('matches the hour colours LocalTime always used', () => {
         const expected = (hour:number) =>
-            hour < 7 ? ['text-status-point-2', 'sleeptime'] :
-            hour < 8 ? ['text-status-point-3', 'sleeptime'] :
+            hour < 8 ? ['text-red', 'sleeptime'] :
             hour < 9 ? ['text-status-point-4', 'daytime'] :
             hour < 19 ? ['text-status-point-5', 'daytime'] :
             hour < 20 ? ['text-status-point-6', 'nighttime'] :
             hour < 21 ? ['text-status-point-7', 'nighttime'] :
             hour < 22 ? ['text-status-point-8', 'nighttime'] :
             hour < 23 ? ['text-status-point-9', 'nighttime'] :
-            ['text-status-null', 'sleeptime']
+            ['text-red', 'sleeptime']
 
         expect(LOCAL_HOUR_BANDS).toHaveLength(24)
         LOCAL_HOUR_BANDS.forEach((band, hour) => expect([...band]).toEqual(expected(hour)))

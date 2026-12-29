@@ -109,7 +109,7 @@ Never hardcode colors, spacing, type sizes, or fonts. Use the tokens below, whic
 - EVE meta groups: `--tech-i`, `--tech-ii`, `--storyline`, `--faction`, `--officer`, `--deadspace`, `--tech-iii`, `--abyssal`.
 - Security status: `--security-status-1` … `--security-status-null`.
 - Semantic: `--foreground` (default `--fleet-yellow`), `--background` (black), `--component-background` (`rgb(25,25,25)`), `--highlight` (white), `--faded`, `--button-color`, `--form-color`, `--border-color`, `--border-color-hover`.
-- Text colours: `--fleet-red-text`, `--green-text`, `--alliance-blue-text` (the colour mixed with white: red 75%, green 65%, blue 70%, at least 4.5:1 on the dark background in both modes). Use them for coloured text; use the plain token for fills, borders and badges.
+- Text colours: `--fleet-red-text`, `--green-text`, `--alliance-blue-text` (the colour mixed with white: red 75%, green 65%, blue 70%, at least 4.5:1 on the dark background in both modes). Use them for coloured text; use the plain token for fills, borders and badges. The `faint_text_colour` conventions rule fails on the plain token as text.
 - Alpha tints: `--border-color` (white 0.05: rules, panel borders), `--border-color-hover` (0.1: stronger rules), `--faded` (0.5: secondary text), `--surface-sunken` (black 0.22: stat tiles).
 - Tint ladder: a token over transparent uses `var(--tint-subtle)` 8%, `var(--tint-soft)` 15%, `var(--tint-medium)` 30%, `var(--tint-strong)` 45%, `var(--tint-bold)` 60%, `var(--tint-heavy)` 75% or `var(--tint-dense)` 90%, e.g. `color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent)`. The `tint_off_ladder` conventions rule fails on a literal percentage; `retired_token` fails on `--attention`, `--text-muted`, `--hairline*` and `--glow`.
 - Warnings are `--fleet-yellow` (a yellow Tag, Badge or border with dark text, never yellow body text); success is `--green-text`; danger is `--fleet-red-text`.
@@ -273,6 +273,7 @@ Where everything goes, as `PageLayout` props and slots:
   when its address doesn't say where it is. The home page, account, tasks, Admin, `/mcp/` and `/legal/` light no section.
 - **Search, filters, sort and view toggles** are the list's first line (`toolbar`; inputs `size="sm"`), with the count at its
   right (`count`).
+- **An EVE time** is entered with `EveTimeInput` (a date box and a 24-hour clock box), or `FlatPicker` with `time_24hr`. The browser's own box follows the pilot's locale (month first, AM and PM); the `browser_time_box` conventions rule fails on it.
 - **A form's button** goes after the last question: `PageFormButton`.
 - **Everything else**, admin tools too, is a quiet link at the foot of the page (`foot`).
 

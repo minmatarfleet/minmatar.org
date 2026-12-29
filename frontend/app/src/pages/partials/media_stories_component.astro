@@ -10,8 +10,8 @@ import type { StoryAction } from '@helpers/api.minmatar.org/publishing'
 import { confirm_attributes, destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { safe_href } from '@helpers/safe_html'
 import { escape_html } from '@helpers/string'
-import { eve_input_value, kind_platform, story_approval } from '@helpers/media'
-import type { PublishingStory, PublishingStoryChannel, PublishingTikTokCreator } from '@dtypes/api.minmatar.org'
+import { kind_platform, story_approval } from '@helpers/media'
+import type { PublishingStory, PublishingTikTokCreator } from '@dtypes/api.minmatar.org'
 
 // To approve (#3654): the queue of stories, and one story with every
 // channel's version. GET ?story=<id> picks the story; POST approve or
@@ -67,7 +67,6 @@ if (story?.channels.some((channel) => channel.kind === 'clip')) {
 const TIKTOK_INTERACTIONS = ['comment', 'duet', 'stitch'] as const
 const TIKTOK_MUSIC_URL = 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en'
 const TIKTOK_BRANDED_URL = 'https://www.tiktok.com/legal/page/global/bc-policy/en'
-const default_at = (channel: PublishingStoryChannel) => eve_input_value(channel.scheduled_for ?? story?.proposed_for)
 const story_url = (id: number) => `${PARTIAL_URL}?story=${id}`
 const RECOMMENDATIONS = ['approve', 'needs_changes', 'deny']
 const CHECKS = ['spec', 'frames', 'personal_details', 'music', 'copy']
@@ -77,6 +76,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 import FixedFluid from '@components/compositions/FixedFluid.astro'
 import Grid from '@components/compositions/Grid.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import EveTimeInput from '@components/blocks/manage/EveTimeInput.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import Input from '@components/blocks/Input.astro'
 import Textarea from '@components/blocks/Textarea.astro'
@@ -159,9 +159,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                     <Tag text={t(t_key('media.platform.', kind_platform(channel.kind)))} color="alliance-blue" />
                                                     <Switch name={`include-${channel.id}`} checked={true} aria-label={t('media.publishing.include').replace('{channel}', t(t_key('media.platform.', kind_platform(channel.kind))))} />
                                                 </FlexInline>
-                                                <ManageField label={t('media.publishing.goes_out')} for={`at-${channel.id}`}>
-                                                    <Input id={`at-${channel.id}`} name={`at-${channel.id}`} type="datetime-local" size="sm" value={default_at(channel)} />
-                                                </ManageField>
+                                                <EveTimeInput id={`at-${channel.id}`} name={`at-${channel.id}`} label={t('media.publishing.goes_out')} value={channel.scheduled_for ?? story.proposed_for} />
 
                                                 {channel.kind === 'screenshots' ?
                                                     <div class="[ media-stories__carousel ]">
@@ -259,9 +257,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                     <Tag text={t('media.platform.discord')} color="alliance-blue" />
                                                     <Switch name="include-discord" checked={true} aria-label={t('media.publishing.include').replace('{channel}', t('media.platform.discord'))} />
                                                 </FlexInline>
-                                                <ManageField label={t('media.publishing.goes_out')} for="at-discord">
-                                                    <Input id="at-discord" name="at-discord" type="datetime-local" size="sm" value={eve_input_value(story.proposed_for)} />
-                                                </ManageField>
+                                                <EveTimeInput id="at-discord" name="at-discord" label={t('media.publishing.goes_out')} value={story.proposed_for} />
                                                 <ManageField label={t('media.publishing.discord_text')} for="discord-text">
                                                     <Textarea id="discord-text" name="discord_text" rows="5" maxlength="1800">{story.discord_text}</Textarea>
                                                 </ManageField>
@@ -309,7 +305,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
     }
 
     .media-stories__error {
-        color: var(--fleet-red);
+        color: var(--fleet-red-text);
     }
 
     #media-stories :global([x-cloak]) {

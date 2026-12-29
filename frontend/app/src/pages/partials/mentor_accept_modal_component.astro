@@ -45,7 +45,7 @@ const post_mode = reschedule ? 'reschedule' : 'accept'
 
 import Button from '@components/blocks/Button.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import Input from '@components/blocks/Input.astro'
+import FlatPicker from '@components/blocks/FlatPicker.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import OptionCard from '@components/blocks/OptionCard.astro'
 import Textarea from '@components/blocks/Textarea.astro'
@@ -100,8 +100,23 @@ import MentorModalStyles from '@components/blocks/mentors/MentorModalStyles.astr
                 </span>
             </OptionCard>
             <div class="[ mentor-modal__when ]" x-show="slot === 'other'" x-cloak>
-                <Input type="date" name="date" min={date_min} value={reschedule ? current_date : undefined} size="sm" aria-label={t('mentors.accept.other_hint')} />
-                <Input type="time" name="time" step="900" value={reschedule ? current_time : undefined} size="sm" aria-label={t('mentors.accept.other_hint')} />
+                <FlatPicker
+                    name="date"
+                    data-size="sm"
+                    value={reschedule ? current_date : ''}
+                    aria-label={t('mentors.accept.other_date')}
+                    autocomplete="off"
+                    options={{ dateFormat: 'Y-m-d', minDate: date_min, allowInvalidPreload: true, allowInput: true, disableMobile: true } as any}
+                />
+                <FlatPicker
+                    name="time"
+                    data-size="sm"
+                    value={reschedule ? current_time : ''}
+                    aria-label={t('mentors.accept.other_time')}
+                    placeholder="00:00"
+                    autocomplete="off"
+                    options={{ enableTime: true, noCalendar: true, dateFormat: 'H:i', time_24hr: true, minuteIncrement: 15, allowInput: true, disableMobile: true } as any}
+                />
             </div>
         </fieldset>
 

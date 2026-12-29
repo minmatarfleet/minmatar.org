@@ -216,7 +216,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         {plan.optimal_steps.length > 0 &&
             <div class:list={['[ training-plan__group ]', { faded: plan.target !== 'optimal' }]}>
                 <div class="[ training-plan__group-head ]">
-                    <strong style="color: var(--green)">
+                    <strong style="color: var(--green-text)">
                         {plan.target === 'optimal' ? t('training.optimal') : t('training.then_optimal')}
                     </strong>
                     <strong>+{time_label(t, plan.optimal_days)}</strong>
@@ -348,7 +348,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     }
 
     .training-plan__ready {
-        color: var(--green);
+        color: var(--green-text);
         font-weight: 600;
     }
 

@@ -34,10 +34,6 @@ const QUESTION_TYPES: Record<SpotlightQuestion['type'], string> = {
 }
 const BLANK_ROWS = 2
 
-// <input type="datetime-local"> has no zone: read and write it as UTC.
-const to_input = (iso: string | null) => (iso ? iso.slice(0, 16) : '')
-const from_input = (value: string) => (value ? `${value}:00+00:00` : '')
-
 let notice: string | null = null
 let action_error: string | null = null
 
@@ -67,8 +63,8 @@ if (Astro.request.method === 'POST') {
             await update_campaign(auth_token as string, campaign_id, {
                 title: String(data.get('title') ?? ''),
                 status: String(data.get('status') ?? ''),
-                opens_at: from_input(String(data.get('opens_at') ?? '')),
-                closes_at: from_input(String(data.get('closes_at') ?? '')),
+                opens_at: String(data.get('opens_at') ?? ''),
+                closes_at: String(data.get('closes_at') ?? ''),
                 spotlight_questions: questions,
             })
             notice = 'Survey saved.'
@@ -119,6 +115,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
+import EveTimeInput from '@components/blocks/manage/EveTimeInput.astro'
 import Select from '@components/blocks/Select.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
@@ -163,11 +160,9 @@ const page_title = campaign ? `Edit ${campaign.title}` : 'Edit survey'
                                 <option value="closed" selected={campaign.status === 'closed'}>Closed</option>
                             </Select>
 
-                            <label for="opens_at">Opens (UTC)</label>
-                            <Input id="opens_at" type="datetime-local" name="opens_at" value={to_input(campaign.opens_at)} />
+                            <EveTimeInput id="opens_at" name="opens_at" label="Opens" value={campaign.opens_at} />
 
-                            <label for="closes_at">Closes (UTC)</label>
-                            <Input id="closes_at" type="datetime-local" name="closes_at" value={to_input(campaign.closes_at)} />
+                            <EveTimeInput id="closes_at" name="closes_at" label="Closes" value={campaign.closes_at} />
 
                             <h2>Extra questions</h2>
                             <small>
@@ -235,7 +230,7 @@ const page_title = campaign ? `Edit ${campaign.title}` : 'Edit survey'
 
 <style lang="scss">
     .err {
-        color: var(--fleet-red);
+        color: var(--fleet-red-text);
     }
 
     .question-row {

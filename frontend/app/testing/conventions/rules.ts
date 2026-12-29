@@ -50,6 +50,10 @@ const is_var_fallback = (m: RegExpMatchArray) => /var\(\s*--[\w-]+\s*,\s*$/.test
 
 /** `color-mix(in srgb, <colour> 45%, transparent)`: a literal percentage over transparent. */
 const TINT_LITERAL = /color-mix\(\s*in srgb\s*,(?:[^()]|\([^()]*\))*?\s[\d.]+%\s*,\s*transparent\s*\)/g
+/** Text in a brand colour that is too dark for it: `color: var(--green)`, not `background-color` or `--x_color`. */
+const FAINT_TEXT = /(?<![\w-])color\s*:\s*var\(--(?:fleet-red|green|alliance-blue)\)/g
+/** `type="datetime-local"` or `type="time"` on an input. */
+const BROWSER_TIME_BOX = /<(?:Input|input)\b[^>]*?\stype=["'](?:datetime-local|time)["']/g
 /** The retired colour tokens as custom properties; `--attention` inside a class name (`meta--attention`) is not one. */
 const RETIRED_TOKEN = /(?<![\w-])--(?:attention|text-muted|hairline(?:-medium|-strong)?|glow)(?![\w-])/g
 
@@ -314,6 +318,21 @@ const RULE_DEFINITIONS: ConventionRule[] = [
         kind: 'absolute',
         why: 'Rule 3: a colour over transparent uses the tint ladder: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent) with --tint-subtle (8%), --tint-soft (15%), --tint-medium (30%), --tint-strong (45%), --tint-bold (60%), --tint-heavy (75%) or --tint-dense (90%), not a literal percentage.',
         find: (file) => hits_in(file, [{ text: file.text, offset: 0 }], TINT_LITERAL),
+    },
+    {
+        id: 'faint_text_colour',
+        kind: 'absolute',
+        why: 'Rule 3: --fleet-red, --green and --alliance-blue are too dark to read as text (under 4.5:1). Coloured text uses var(--fleet-red-text), var(--green-text) or var(--alliance-blue-text); the plain token is for fills, borders and badges.',
+        exempt: Object.fromEntries(['ActionMenu', 'ActionMenuItem', 'Combobox', 'Countdown', 'SectionTabs'].map((name) => [
+            `src/components/blocks/${name}.astro`, 'Rust library component: changing its look needs a person\'s reason (issue #4135).',
+        ])),
+        find: (file) => hits_in(file, [{ text: file.text, offset: 0 }], FAINT_TEXT),
+    },
+    {
+        id: 'browser_time_box',
+        kind: 'absolute',
+        why: 'The browser draws datetime-local and time boxes in the pilot\'s locale, month first with AM and PM. An EVE time is entered with <EveTimeInput>, or <FlatPicker> with time_24hr.',
+        find: (file) => is_astro(file) ? hits_in(file, [astro_template(file.text)], BROWSER_TIME_BOX) : [],
     },
     {
         id: 'retired_token',

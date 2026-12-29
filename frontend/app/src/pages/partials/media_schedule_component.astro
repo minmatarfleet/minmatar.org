@@ -8,7 +8,7 @@ import { get_gates, can } from '@helpers/gates'
 import { get_schedule, decide_story } from '@helpers/api.minmatar.org/publishing'
 import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { eve_clock, eve_day_short } from '@helpers/date'
-import { eve_input_value, parse_eve_input, week_of } from '@helpers/media'
+import { parse_eve_input, week_of } from '@helpers/media'
 import type { PublishingSchedule } from '@dtypes/api.minmatar.org'
 
 // Schedule (#3654): one week, Monday to Sunday in EVE time, of approved
@@ -63,8 +63,7 @@ const empty_week = (schedule?.days ?? []).every((day) => day.entries.length === 
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
-import ManageField from '@components/blocks/manage/ManageField.astro'
-import Input from '@components/blocks/Input.astro'
+import EveTimeInput from '@components/blocks/manage/EveTimeInput.astro'
 import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -113,9 +112,7 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
                                                         <input type="hidden" name="id" value={entry.story_id} />
                                                         <input type="hidden" name="week" value={start} />
                                                         <Flexblock gap="var(--space-2xs)">
-                                                            <ManageField label={t('media.publishing.goes_out')} for={`move-${entry.story_id}-${day.date}`}>
-                                                                <Input id={`move-${entry.story_id}-${day.date}`} name="when" type="datetime-local" size="sm" value={eve_input_value(entry.at)} required />
-                                                            </ManageField>
+                                                            <EveTimeInput id={`move-${entry.story_id}-${day.date}`} name="when" label={t('media.publishing.goes_out')} value={entry.at} required />
                                                             <Button size="sm" type="submit">{t('media.publishing.save_time')}</Button>
                                                         </Flexblock>
                                                     </form>
@@ -149,7 +146,7 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
 
 <style lang="scss">
     .media-schedule__error {
-        color: var(--fleet-red);
+        color: var(--fleet-red-text);
     }
 
     .media-schedule__week {

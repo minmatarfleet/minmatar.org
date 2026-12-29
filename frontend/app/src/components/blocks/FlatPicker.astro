@@ -23,6 +23,8 @@ const {
             fp: null,
             init() {
                 this.fp = flatpickr($el, ${JSON.stringify(options)});
+                // The calendar sits at the end of the page: a press on it is not a press outside the dialog the field is in.
+                this.fp.calendarContainer?.addEventListener('mousedown', (event) => event.stopPropagation());
             }
         }`}
     />

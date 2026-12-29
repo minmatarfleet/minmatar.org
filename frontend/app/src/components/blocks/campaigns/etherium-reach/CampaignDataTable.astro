@@ -98,7 +98,7 @@ const columns = headers.map((label, index) => ({
 
     .er-table__row--success td:first-child:after {
         content: '▲';
-        color: var(--green);
+        color: var(--green-text);
     }
 
     :global(.er-table--no-markers) .er-table__row--success td:first-child:after {
@@ -111,7 +111,7 @@ const columns = headers.map((label, index) => ({
 
     // tr td outranks DataTable's td colour.
     tr td.er-table__cell--success {
-        color: var(--green);
+        color: var(--green-text);
     }
 
     tr td.er-table__cell--warning {
@@ -119,6 +119,6 @@ const columns = headers.map((label, index) => ({
     }
 
     tr td.er-table__cell--danger {
-        color: var(--fleet-red);
+        color: var(--fleet-red-text);
     }
 </style>

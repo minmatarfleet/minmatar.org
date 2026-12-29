@@ -690,9 +690,11 @@ button.manage-who {
     color: var(--faded);
 }
 
-// EveTimeInput: "EVE" inside the field, the pilot's time under it.
+// EveTimeInput: the date box, the shorter clock box, the pilot's time under them.
 .manage-time__field {
-    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-3xs);
 }
 
 .manage-time__unit {

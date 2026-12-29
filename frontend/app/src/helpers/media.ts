@@ -28,18 +28,18 @@ export function kind_platform(kind: string): string {
     return 'instagram'
 }
 
-/** A `datetime-local` value in EVE time (UTC), e.g. 2026-12-19T13:00. */
+/** A time as an EVE date and clock (UTC), e.g. 2026-12-19T13:00; blank when there is none. */
 export function eve_input_value(when: string | Date | null | undefined): string {
     if (!when) return ''
     const date = new Date(when)
     return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 16)
 }
 
-/** A `datetime-local` value read as EVE time (UTC), as ISO 8601; null when blank or not a time. */
+/** What EveTimeInput posts (2026-12-19T13:00:00Z), as ISO 8601; null when blank or not a time. */
 export function parse_eve_input(value: string | null | undefined): string | null {
     const text = (value ?? '').trim()
-    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(text)) return null
-    const date = new Date(`${text}:00Z`)
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00Z$/.test(text)) return null
+    const date = new Date(text)
     return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
