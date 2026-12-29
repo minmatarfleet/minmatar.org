@@ -28,7 +28,7 @@ const invalid_planet = Boolean(fetch_planets_error)
 
 <option
     value=""
-    x-text={`structure_type === 'player_owned_starbase' ? '${t('select_moon')}' : '${t('select_planet')}'`}
+    x-text={`structure_type === 'player_owned_starbase' ? ${JSON.stringify(t('select_moon'))} : ${JSON.stringify(t('select_planet'))}`}
 >
     {t('select_planet')}
 </option>
@@ -36,4 +36,4 @@ const invalid_planet = Boolean(fetch_planets_error)
     <option value={fetch === 'moon' ? celestial.replace(system, '').trim() : celestial.split(' ').pop()}>{celestial}</option>
 )}
 
-<div x-init={`invalid_planet = ${JSON.stringify(invalid_planet)}; invalid_planet_error = '${fetch_planets_error}'; $el.remove()`} class="[ hidden ]" />
+<div x-init={`invalid_planet = ${JSON.stringify(invalid_planet)}; invalid_planet_error = ${JSON.stringify(fetch_planets_error)}; $el.remove()`} class="[ hidden ]" />

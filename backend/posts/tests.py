@@ -11,7 +11,7 @@ from eveonline.models import EveCharacter
 from esi.models import Token
 from posts.authors import MINMATAR_FLEET_AUTHOR_NAME
 from posts.models import EvePost, EveTag
-from posts.router import extract_first_image_link
+from posts.router import MAX_PAGE_SIZE, extract_first_image_link
 from tribes.models import Tribe, TribeGroup
 
 BASE_URL = "/api/blog"
@@ -34,6 +34,34 @@ class PostsRouterTestCase(TestCase):
         self.client = Client()
 
         super().setUp()
+
+    def test_page_size_is_kept_within_bounds(self):
+        EvePost.objects.bulk_create(
+            EvePost(
+                title=f"Post {n}",
+                slug=f"post-{n}",
+                state="published",
+                content="Text",
+                user=self.user,
+            )
+            for n in range(MAX_PAGE_SIZE + 1)
+        )
+        for asked, served in (
+            (-1, 1),
+            (0, 1),
+            (12, 12),
+            (MAX_PAGE_SIZE, MAX_PAGE_SIZE),
+            (2**70, MAX_PAGE_SIZE),
+        ):
+            with self.subTest(page_size=asked):
+                response = self.client.get(
+                    f"{BASE_URL}/posts?page_num=1&page_size={asked}"
+                )
+                self.assertEqual(200, response.status_code)
+                self.assertEqual(served, len(response.json()))
+                self.assertEqual(
+                    str(MAX_PAGE_SIZE + 1), response["x-total-count"]
+                )
 
     def test_basic_blog_post(self):
         response = self.client.get(

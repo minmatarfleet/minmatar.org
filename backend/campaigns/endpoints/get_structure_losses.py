@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.errors import ErrorResponse
+from app.paging import clamp_offset
 from authentication import AuthOptional
 
 from campaigns.endpoints import schemas
@@ -33,5 +34,7 @@ def get_campaign_structure_losses(
     if denied:
         return denied
     return theatre.structure_losses(
-        campaign, max(1, min(limit, MAX_STRUCTURES)), offset=max(0, offset)
+        campaign,
+        max(1, min(limit, MAX_STRUCTURES)),
+        offset=clamp_offset(offset),
     )

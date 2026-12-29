@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone as dt_timezone
 
+from app.paging import clamp_offset
 from battlereports.models import BattleReport
 from campaigns.models import (
     BattleKind,
@@ -190,7 +191,7 @@ def battle_rows(
     filters = filters or BattleFilters(
         kind=kind, show="all" if third_party else "ours"
     )
-    start = max(0, offset)
+    start = clamp_offset(offset)
     rows = list(filtered_battles(campaign, filters)[start : start + limit])
     return battle_rows_for(rows, campaign, user)
 

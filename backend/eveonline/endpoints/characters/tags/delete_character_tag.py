@@ -16,7 +16,9 @@ ROUTE_SPEC = {
 
 
 def delete_character_tag(request, character_id: int, tag_id: int):
-    character = EveCharacter.objects.get(character_id=character_id)
+    character = EveCharacter.objects.filter(character_id=character_id).first()
+    if not character:
+        return 404, ErrorResponse(detail="Character not found")
     if not can_manage_tags(request.user, character):
         return 403, ErrorResponse(detail="Cannot manage tags for this user")
     set_roles_by_hand(character, remove=[tag_id])

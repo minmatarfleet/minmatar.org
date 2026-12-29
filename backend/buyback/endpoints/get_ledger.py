@@ -2,6 +2,7 @@
 
 from ninja import Query, Router
 
+from app.paging import MAX_OFFSET
 from authentication import AuthLenient
 from eveonline.helpers.characters.identity import (
     primary_characters_for_characters,
@@ -44,7 +45,7 @@ def get_ledger(
     request,
     reason: str | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
 ):
     qs = BuybackLedgerEntry.objects.select_related("eve_type").order_by(
         "-occurred_at", "-id"
