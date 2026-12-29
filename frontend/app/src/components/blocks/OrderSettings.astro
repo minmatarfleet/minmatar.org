@@ -71,7 +71,8 @@ import Textarea from '@components/blocks/Textarea.astro'
         label={t('industry.orders.cancel.view')}
         title={t('industry.orders.cancel.title').replace('{id}', String(order.id))}
         consequence={t('industry.orders.cancel.consequence').replace('{name}', () => order.character_name).replace('{id}', String(order.id))}
-        confirm_label={t('industry.orders.cancel.confirm')}
+        confirm_label={t('industry.orders.cancel.view')}
+        cancel_label={t('ship_orders.keep')}
         url={partial('order_cancel_component')}
         target="#order-settings"
         swap="none"

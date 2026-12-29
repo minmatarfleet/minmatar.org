@@ -41,6 +41,8 @@ delete attributes.class
 </div>
 
 <style lang="scss" is:global>
+    @use '../../../styles/mixins/drawer';
+
     .structure-add {
         display: flex;
         flex-direction: column;
@@ -144,6 +146,20 @@ delete attributes.class
 
         .done & {
             color: var(--green);
+        }
+    }
+
+    /* No room for every name on a phone: only the current step shows its own.
+       The others stay for screen readers. */
+    @include drawer.phone {
+        .structure-steps li:not(.now) :is(.structure-steps__t, .structure-steps__s) {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            min-height: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
         }
     }
 

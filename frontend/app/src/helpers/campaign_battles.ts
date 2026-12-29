@@ -34,7 +34,7 @@ export function remove_report_dialog_call(battle: CampaignBattle, t: Translate, 
     const name = battle.solar_system_name || t('campaigns.battles.report')
     const url = `${partial_url}&op=remove_report&battle_id=${battle.id}`
     return `show_destructive_confirm(${JSON.stringify({
-        action_label: t('campaigns.battles.remove_title'),
+        action_label: t('campaigns.battles.remove_report'),
         target: t('campaigns.battles.remove_target').replace('~NAME', name),
         consequence: t('campaigns.battles.remove_confirm'),
         cancel_label: t('campaigns.battles.keep_report'),
