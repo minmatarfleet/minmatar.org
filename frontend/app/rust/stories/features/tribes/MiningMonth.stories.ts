@@ -38,7 +38,7 @@ export const Guest = {
     args: { data: { ...mining_member, you: null, lists: null, next_fleet: null }, login_href: '/redirects/auth_init' },
     play: async ({ canvasElement }: Play) => {
         await expect(text(canvasElement)).toContain('Members see who mined what.')
-        await expect(text(canvasElement)).toContain('Log in to apply')
+        await expect(text(canvasElement)).toContain('Sign in to apply')
         await expect(text(canvasElement)).not.toContain('Vex Harkonen')
     },
 }

@@ -3,7 +3,7 @@ import type { CapitalHull, GuideSection, MetaBlock, TierList } from '@/data/capi
 export const guideMeta = {
     title: 'Carrier Guide',
     edition: 'Web Edition',
-    yc: 'YC 128',
+    yc: 'YC128',
     publisher: 'Minmatar Fleet Alliance',
     coverImage: '/images/guides/covers/carrier-guide.webp',
     seoImage: '/images/carriers-cover.webp',

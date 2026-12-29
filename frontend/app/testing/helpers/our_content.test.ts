@@ -47,7 +47,7 @@ describe('content_cards', () => {
     test("the monthly reports' own Reddit posts, unknown tags and untagged posts are on no tab", () => {
         expect(content_cards([
             post('Monthly Frontline Report - November YC128', 'Dispatches'),
-            post('Amamake Economic Report - November YC 128', 'Dispatches'),
+            post('Amamake Economic Report - November YC128', 'Dispatches'),
             post('Notes', 'Something new'),
             post('Notes 2', ''),
         ])).toEqual([])

@@ -172,7 +172,7 @@ TRIBE_INVITE_ANSWERED = register(
     NotificationType(
         key=TRIBE_INVITE_ANSWERED_KEY,
         feature="tribes",
-        label="Answers to my tribe invitations",
+        label="Answers to your tribe invitations",
         description=(
             "Ping me when a pilot I invited joins my group or declines."
         ),
@@ -333,7 +333,7 @@ TRIBE_EXTERNAL_GUILD_CLEANUP = register(
     NotificationType(
         key=TRIBE_EXTERNAL_GUILD_CLEANUP_KEY,
         feature="tribes",
-        label="The bot can't remove someone from my group's Discord",
+        label="The bot can't remove someone from your group's Discord",
         description=(
             "Ping me once when a pilot who left a group I lead is stuck in "
             "the group's own Discord server. The task stays on my list "
@@ -438,7 +438,7 @@ TRIBE_MEMBERSHIP_APPROVED = register(
     NotificationType(
         key=TRIBE_MEMBERSHIP_APPROVED_KEY,
         feature="tribes",
-        label="My tribe applications approved",
+        label="Your tribe applications approved",
         description=(
             "Ping me when a chief approves my application, with their "
             "welcome note."
@@ -461,7 +461,7 @@ TRIBE_MEMBERSHIP_DECLINED = register(
     NotificationType(
         key=TRIBE_MEMBERSHIP_DECLINED_KEY,
         feature="tribes",
-        label="My tribe applications declined",
+        label="Your tribe applications declined",
         description=(
             "Ping me when a chief declines my application, with the reason "
             "and when I can apply again."

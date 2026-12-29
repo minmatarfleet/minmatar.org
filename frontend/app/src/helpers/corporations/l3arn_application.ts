@@ -73,12 +73,12 @@ export const L3ARN_APPLICATION_TIMEZONE_EVE_WINDOWS: Record<
     L3arnApplicationTimezone,
     string
 > = {
-    US: 'EVE prime time: roughly 22:00–04:59 UTC',
-    US_AP: 'EVE prime time: roughly 05:00–09:59 UTC',
-    AP: 'EVE prime time: roughly 10:00–14:59 UTC',
-    AP_EU: 'EVE prime time: roughly 10:00–19:59 UTC (AUTZ–EUTZ overlap)',
-    EU: 'EVE prime time: roughly 15:00–19:59 UTC',
-    EU_US: 'EVE prime time: roughly 20:00–21:59 UTC',
+    US: 'EVE prime time: roughly 22:00–04:59 EVE time',
+    US_AP: 'EVE prime time: roughly 05:00–09:59 EVE time',
+    AP: 'EVE prime time: roughly 10:00–14:59 EVE time',
+    AP_EU: 'EVE prime time: roughly 10:00–19:59 EVE time (AUTZ–EUTZ overlap)',
+    EU: 'EVE prime time: roughly 15:00–19:59 EVE time',
+    EU_US: 'EVE prime time: roughly 20:00–21:59 EVE time',
 };
 
 /** Geographic regions inferred from the applicant's browser timezone. */

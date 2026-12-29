@@ -161,7 +161,7 @@ describe('nothing on the page', () => {
     test('Freight contracts: signed out still asks to log in', async () => {
         const html = await render(FreightPartial, '/partials/freight_contracts_component', { signed_in: false })
         expect(html).not.toContain('/images/sneak/')
-        expect(html).toContain('Log in')
+        expect(html).toContain('Sign in')
     })
 
     test('Freight history: a plain line', async () => {

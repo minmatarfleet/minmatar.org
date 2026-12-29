@@ -83,7 +83,7 @@ for (const width of ['desktop', 'phone']) {
 
 test('Assets: keep mine to myself is saved', async ({ visit }) => {
     const { page } = await visit('hoarder', MINE, { width: 'desktop' })
-    await page.getByRole('button', { name: 'Who sees my assets?' }).click()
+    await page.getByRole('button', { name: 'Who sees your assets?' }).click()
     const box = page.getByRole('checkbox', { name: /Keep mine to myself/ })
     await box.waitFor({ state: 'attached' })
     await shot(page, 'who')
@@ -92,7 +92,7 @@ test('Assets: keep mine to myself is saved', async ({ visit }) => {
     assert.equal((await saved).status(), 200)
 
     const { page: again } = await visit('hoarder', MINE, { width: 'desktop' })
-    await again.getByRole('button', { name: 'Who sees my assets?' }).click()
+    await again.getByRole('button', { name: 'Who sees your assets?' }).click()
     assert.equal(await again.getByRole('checkbox', { name: /Keep mine to myself/ }).isChecked(), true)
 })
 

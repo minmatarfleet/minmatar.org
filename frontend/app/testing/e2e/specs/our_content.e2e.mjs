@@ -97,7 +97,7 @@ for (const width of ['desktop', 'phone']) {
     test(`a pilot who can post finds their posts, the trash and connected accounts under the page @${width}`, async ({ visit }) => {
         const { page } = await visit('admin', PAGE, { width, expect_status: 200 })
         await page.getByRole('link', { name: 'Create post' }).filter({ visible: true }).waitFor()
-        await page.getByRole('link', { name: 'My posts' }).waitFor()
+        await page.getByRole('link', { name: 'Your posts' }).waitFor()
         await page.getByRole('link', { name: 'Trash' }).waitFor()
         await page.getByRole('button', { name: 'Connected accounts' }).click()
         await page.getByRole('heading', { name: 'Connected accounts' }).filter({ visible: true }).first().waitFor()

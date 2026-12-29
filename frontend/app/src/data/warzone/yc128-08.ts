@@ -65,7 +65,7 @@ export const YC128_08: WarzoneIssue = {
     permalink_path: PERMALINK_PATH,
     cover_image: COVER_IMAGE,
     published_at: new Date('2026-08-31T00:00:00Z'),
-    period_utc: '1–31 Aug 2026 UTC',
+    period_utc: '1–31 Aug 2026 EVE time',
     previous_period_label: 'July',
     esi_as_of: '4 Sep 2026',
     who_won: 'Minmatar pushed south. Kamela cost 350 billion.',

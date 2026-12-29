@@ -101,7 +101,7 @@ for (const width of ['desktop', 'phone']) {
         await page.waitForURL(/blueprint=none/)
         await planned_has(page, 'blueprint=none')
 
-        await page.getByText('Use my copies').click()
+        await page.getByText('Use your copies').click()
         await page.waitForURL(/blueprint=me2-4/)
         const me = page.getByLabel('ME', { exact: true })
         await me.fill('4')
@@ -118,13 +118,13 @@ for (const width of ['desktop', 'phone']) {
         const { page } = await visit('fc', `/industry/planner/?type_id=${SABRE}&quantity=10&tab=invention`, { width, expect_status: 200 })
         const source = (name) => page.getByRole('radio', { name, exact: true })
         const pick = (name) => page.locator('.build-invention').getByText(name, { exact: true }).click()
-        assert.equal(await source('Use my copies').isChecked(), true)
+        assert.equal(await source('Use your copies').isChecked(), true)
         assert.equal(await page.getByLabel('ME', { exact: true }).inputValue(), '5')
         await fits(page)
         await pick('Invent')
         await page.waitForURL(/blueprint=invent/)
         await page.getByRole('radio', { name: /Accelerant/ }).waitFor()
-        await pick('Use my copies')
+        await pick('Use your copies')
         await page.waitForURL((url) => !url.search.includes('blueprint'))
         assert.equal(await page.getByLabel('ME', { exact: true }).inputValue(), '5')
 
@@ -139,7 +139,7 @@ for (const width of ['desktop', 'phone']) {
 
         const settings = page.locator('.build-settings')
         await page.getByRole('button', { name: 'Settings' }).click()
-        await settings.getByText('Use my stock').click()
+        await settings.getByText('Use your stock').click()
         await fits(page)
         await settings.getByRole('button', { name: 'Save' }).click()
         await page.getByRole('button', { name: 'Settings (1)' }).waitFor()

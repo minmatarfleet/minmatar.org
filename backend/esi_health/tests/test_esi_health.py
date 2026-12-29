@@ -143,7 +143,13 @@ class NeedsReaddTestCase(TestCase):
                 "title", flat=True
             )
         )
-        self.assertEqual(titles, ["Re-add 3 alts", "Re-add Fariius"])
+        self.assertEqual(
+            titles,
+            [
+                "Log in with EVE again as Fariius",
+                "Log in with EVE again: 3 alts",
+            ],
+        )
         alts = Task.objects.get(rule="reauth_character", source_key="alts")
         self.assertEqual(alts.detail, "Detoxx, Flee65, Oneillies")
         self.assertEqual(alts.link_url, "/account/?readd=alts")
@@ -160,7 +166,7 @@ class NeedsReaddTestCase(TestCase):
                 rule="reauth_character", status=Task.STATUS_OPEN
             ).values_list("title", flat=True)
         )
-        self.assertEqual(open_titles, ["Re-add Flee65"])
+        self.assertEqual(open_titles, ["Log in with EVE again as Flee65"])
 
 
 class ScopeRolloutTestCase(TestCase):

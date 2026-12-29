@@ -30,7 +30,7 @@ const cards = (canvasElement: HTMLElement) => canvasElement.querySelectorAll('.s
 export const ReviewerQueue = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('heading', { name: 'Ship Reimbursement Program' })).toBeVisible()
+        await expect(canvas.getByRole('heading', { name: 'Ship Reimbursement' })).toBeVisible()
         await expect(canvas.getByText('5 killmails pending')).toBeVisible()
         await expect(cards(canvasElement)).toHaveLength(5)
         await expect(canvas.getByText('78,000,000 ISK')).toBeVisible()

@@ -6,4 +6,4 @@ Minmatar Fleet Alliance is against wide angle ship replacement programs.
 
 *   **Self sufficient players** – We want to teach our players to be self sufficient, not rely on the tit of our alliance to undock spaceships. 
 
-These are core values to our alliance, and we would sooner forego ship reimbursement altogether than compromise them. 
+These are core values to our alliance, and we would sooner forego SRP altogether than compromise them. 

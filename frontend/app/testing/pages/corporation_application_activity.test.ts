@@ -103,7 +103,7 @@ test("the column and the block come from the API", async () => {
   expect(html).toMatch(/Losses<\/p>\s*<p[^>]*>5</);
   expect(html).toMatch(/Most flown ship<\/dt>\s*<dd[^>]*>[\s\S]*Hurricane/);
   expect(html).toContain("Heimatar · Lowsec");
-  expect(html).toContain("18–22 UTC · EUTZ");
+  expect(html).toContain("18–22 EVE time · EUTZ");
   expect(html).toContain("4 solo · 6 small gang · 4 fleet");
   expect(html).toContain("data-chart=");
   expect(html).toContain("3 days ago");
@@ -122,7 +122,7 @@ test("uses TimezoneTags when the applicant has a stored timezone", async () => {
   expect(html).toContain("tz-tags");
   expect(html).toContain(">EUTZ<");
   expect(html).toContain(">USTZ<");
-  expect(html).not.toContain("18–22 UTC");
+  expect(html).not.toContain("18–22 EVE time");
 });
 
 test("formats Pochven space and UTC window without bracket", async () => {
@@ -135,7 +135,7 @@ test("formats Pochven space and UTC window without bracket", async () => {
   const html = await render();
 
   expect(html).toContain("Pochven");
-  expect(html).toContain("02–06 UTC");
+  expect(html).toContain("02–06 EVE time");
 });
 
 test("a character with no known age or skill points gets no line", async () => {

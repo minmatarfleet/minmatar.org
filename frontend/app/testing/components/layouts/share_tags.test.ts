@@ -28,5 +28,5 @@ test.each([['Viewport', Viewport], ['GuestsViewport', GuestsViewport]])('%s give
 test('the sign-in screen shows the page it leads to', async () => {
     const meta = await head(Viewport, '/redirects/auth_init/', { title: 'Fleet 1234', share_path: '/fleets/history/1234/' })
     expect(meta('og:image')).toMatch(/fleet\.jpg$/)
-    expect(meta('og:description')).toBe('Sign in with EVE to see this fleet.')
+    expect(meta('og:description')).toBe('Sign in to see this fleet.')
 })

@@ -27,7 +27,7 @@ export default {
 export const PartlyTrained = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('heading', { level: 2 })).toHaveTextContent('Magic 14 Skillset: Missing skills')
+        await expect(canvas.getByRole('heading', { level: 2 })).toHaveTextContent('Magic 14 Skill plan: Missing skills')
         await expect(canvas.getByText('3 skills missing')).toBeVisible()
         await expect(canvas.getByText('Gunnery IV')).toBeVisible()
         await expect(canvas.getByText('Small Projectile Turret V')).toBeVisible()
@@ -50,7 +50,7 @@ export const FullyTrained = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('0 skills missing')).toBeVisible()
-        await expect(canvas.getByText('Skillset is fully trained')).toBeVisible()
+        await expect(canvas.getByText('Skill plan is fully trained')).toBeVisible()
         // Nothing to copy.
         await expect(canvasElement.querySelector('#copy-skills')).toBeNull()
     },

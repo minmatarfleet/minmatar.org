@@ -3,8 +3,8 @@ import type { GlossaryEntry } from './types'
 export const guideMeta = {
     title: 'Faction Warfare Destroyer Guide',
     edition: 'Web Edition',
-    yc: 'YC 128',
-    originalEdition: 'First Edition · YC 126',
+    yc: 'YC128',
+    originalEdition: 'First Edition · YC126',
     publisher: 'Minmatar Fleet Alliance Thinkspeak Editions',
     location: 'Sosala, The Bleak Lands',
     coverImage: '/images/guides/covers/navy-destroyer-metagame.webp',
@@ -16,7 +16,7 @@ export const guideMeta = {
 
 export const credits = {
     firstEditionAuthor: 'Furl0w',
-    firstEditionLabel: 'First Edition · YC 126',
+    firstEditionLabel: 'First Edition · YC126',
     thanks:
         'Special thanks from the First Edition to Jakub Tivianne, Thehin Zamayid, the FL33T and BSB discords, and Faye Vaelent for design and editing.',
     quotes: [
@@ -33,7 +33,7 @@ export type GuideResource = {
 
 export const additionalResources: GuideResource[] = [
     {
-        title: 'Navy Destroyer Metagame — First Edition (Furl0w, YC 126)',
+        title: 'Navy Destroyer Metagame — First Edition (Furl0w, YC126)',
         href: guideMeta.firstEditionUrl,
         note: 'Original PDF this web edition grows from—fits, matchup notes, and solo plex tactics for navy destroyers.',
     },

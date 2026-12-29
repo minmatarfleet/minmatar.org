@@ -104,7 +104,7 @@ class GiveTaskTest(LeaderCase):
         task = self.task(
             kind=Task.KIND_AUTOMATIC,
             rule="reauth_character",
-            title="Re-add a character",
+            title="Log in with EVE again",
             user=self.recruit,
             opened_at=now - timedelta(days=60),
         )

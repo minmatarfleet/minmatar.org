@@ -3,7 +3,7 @@ import type { GuideSection, MetaBlock } from '@/data/capital-guide'
 export const guideMeta = {
     title: 'FAX Guide',
     edition: 'Web Edition',
-    yc: 'YC 128',
+    yc: 'YC128',
     publisher: 'Minmatar Fleet Alliance',
     coverImage: '/images/guides/covers/force-auxiliary-carrier-guide.webp',
     seoImage: '/images/faxes-cover.webp',

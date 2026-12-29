@@ -49,7 +49,7 @@ for (const width of ['desktop', 'phone'])
 
 test('a pilot with no CEO on the account is asked to sign in as one', async ({ visit }) => {
     const { page } = await visit('outsider', BRING, { width: 'phone', expect_status: 200 })
-    const sign_in = page.getByRole('link', { name: 'Sign in as the CEO' })
+    const sign_in = page.getByRole('link', { name: 'Log in with EVE as the CEO' })
     await sign_in.waitFor()
     // Pinned to the bottom, within reach of a thumb.
     const box = await sign_in.boundingBox()

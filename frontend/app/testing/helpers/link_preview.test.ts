@@ -49,7 +49,7 @@ describe('what a shared link shows (#4025)', () => {
 
     test('a fleet says to sign in, never what it is', () => {
         expect(tags({ path: '/fleets/history/1234/', title: 'Secret roam', description: 'To Amarr' }))
-            .toMatchObject({ title: 'Fleet 1234', description: 'Sign in with EVE to see this fleet.', image: picture('fleet') })
+            .toMatchObject({ title: 'Fleet 1234', description: 'Sign in to see this fleet.', image: picture('fleet') })
     })
 
     test('an address that is no page shows the home picture under its own title', () => {

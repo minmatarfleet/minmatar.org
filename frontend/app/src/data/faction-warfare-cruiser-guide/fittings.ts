@@ -5,7 +5,7 @@ import { withGuideKnownKey } from '@helpers/guide_fittings'
  * Example fits for the Faction Warfare Cruiser Guide.
  * fittingId 0 = copy-only (not yet linked in the Fleet library).
  * Names follow navy-destroyer-metagame style: `{Role/Weapon/Prop} {Ship}`.
- * EFTs from Dato Koppla (YC 128) where available; others stay header-only until filled.
+ * EFTs from Dato Koppla (YC128) where available; others stay header-only until filled.
  */
 export const GUIDE_FITTING_KEY_PREFIX = 'guide.fw-cruiser'
 

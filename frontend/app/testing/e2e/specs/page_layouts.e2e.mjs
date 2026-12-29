@@ -172,7 +172,7 @@ test('posts, learning, tasks and account pages have the shared header at both wi
         ['member', '/learning/guides/mumble-guide/', 'Mumble guide'],
         ['anonymous', '/legal/privacy/', 'Privacy Policy'],
         ['admin', '/tasks/', 'Tasks'],
-        ['admin', '/media/submissions/', 'My media submissions'],
+        ['admin', '/media/submissions/', 'Your media submissions'],
         ['admin', '/account/', 'Test Pilot'],
         ['anonymous', '/voice/', 'Fleet voice'],
     ]
@@ -231,5 +231,5 @@ test('on Tasks, Settings is the gear beside the tabs @desktop', async ({ visit }
     assert.ok(await gear.locator('svg').isVisible())
     await gear.click()
     await page.waitForURL('**#settings')
-    await page.getByRole('heading', { name: 'My settings' }).waitFor()
+    await page.getByRole('heading', { name: 'Your settings' }).waitFor()
 })

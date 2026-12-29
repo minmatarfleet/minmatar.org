@@ -100,8 +100,8 @@ test('a purchase is private to its pilot and the buyback team', async ({ visit }
 test('only members see who traded with buyback', async ({ visit }) => {
     for (const width of ['desktop', 'phone']) {
         const signed_out = (await visit('anonymous', HISTORY, { width, expect_status: 200 })).page
-        await signed_out.getByText('Log in to see your trades.').waitFor()
-        const login = signed_out.locator('.empty-state').getByRole('link', { name: 'Log in' })
+        await signed_out.getByText('Sign in to see your trades.').waitFor()
+        const login = signed_out.locator('.empty-state').getByRole('link', { name: 'Sign in' })
         assert.match(await login.getAttribute('href'), /redirect_url=.*buyback.*history/)
         assert.equal(await signed_out.locator('.buyback-row').count(), 0)
         assert.equal(await signed_out.getByRole('heading', { name: 'Finished' }).count(), 0)

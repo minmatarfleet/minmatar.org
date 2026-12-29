@@ -3,8 +3,8 @@ import type { GlossaryEntry } from './types'
 export const guideMeta = {
     title: 'Faction Warfare Frigate Guide',
     edition: 'Web Edition',
-    yc: 'YC 128',
-    originalEdition: 'First Edition · YC 128',
+    yc: 'YC128',
+    originalEdition: 'First Edition · YC128',
     publisher: 'Minmatar Fleet Alliance Thinkspeak Editions',
     location: 'Sosala, The Bleak Lands',
     coverImage: '/images/guides/covers/navy-frigate-guide.webp',

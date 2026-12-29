@@ -77,7 +77,7 @@ export const CopiesInEve = {
     args: { choice: { ...build_choice, tab: 'invention' }, profit: build_own, signed_in: true },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('radio', { name: 'Use my copies' })).toBeChecked()
+        await expect(canvas.getByRole('radio', { name: 'Use your copies' })).toBeChecked()
         await expect(canvas.getByLabelText('ME')).toHaveValue(5)
     },
 }
@@ -98,7 +98,7 @@ export const StockSettings = {
         await userEvent.click(canvas.getByRole('button', { name: 'Settings' }))
         const dialog = within(document.body)
         await waitFor(() => expect(dialog.getByRole('button', { name: 'Paste stock' })).toBeVisible())
-        await expect(dialog.getByRole('checkbox', { name: 'Use my stock' })).toBeChecked()
+        await expect(dialog.getByRole('checkbox', { name: 'Use your stock' })).toBeChecked()
     },
 }
 

@@ -3,7 +3,7 @@
 //
 // The account page's Settings tab (SettingsLayout) and the partial its sections load.
 // On phones the page actions become the sticky bottom bar, and on /account/
-// that bar was "Logout" (#3418): logout sits in Settings, Login and access.
+// that bar was "Logout" (#3418): logout sits in Settings, Sign-in and access.
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
@@ -84,7 +84,7 @@ test('?section= opens that section, and an unknown one the first', async () => {
     expect(current(await page('?section=nope'))).toBe('notifications')
 })
 
-test('logout is in Login and access, not the page actions', async () => {
+test('logout is in Sign-in and access, not the page actions', async () => {
     expect(await page()).not.toContain('/auth/logout/')
 
     const html = await section('access')

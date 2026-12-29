@@ -6,7 +6,7 @@ import { assert, test } from '../harness.mjs'
 
 for (const width of ['desktop', 'phone']) {
     // No test sends media, so the page stays empty in a full run.
-    test(`My media submissions shows one picture and keeps the header's button @${width}`, async ({ visit }) => {
+    test(`Your media submissions shows one picture and keeps the header's button @${width}`, async ({ visit }) => {
         const { page } = await visit('admin', '/media/submissions/', { width, expect_status: 200 })
         const empty = page.locator('.empty-state-pictured')
         await empty.getByText('Nothing sent yet').waitFor()

@@ -6,7 +6,7 @@ import { test } from '../harness.mjs'
 
 const PAGES = [
     ['anonymous', '/intel/', 'Tools'],
-    ['admin', '/intel/combatlog/', 'Combatlog analyzer', 'Analyze Combat Log'],
+    ['admin', '/intel/combatlog/', 'Combat log analyzer', 'Analyze combat log'],
     ['fc', '/intel/capitals/', 'Capital intel'],
     ['fc', '/intel/capitals/99000901/', 'E2E Hostiles'],
     ['fc', '/intel/affiliations/', 'Affiliations'],

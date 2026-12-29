@@ -596,7 +596,7 @@ describe('Needs attention (#4066)', () => {
         expect(groups([pilot(3, 'Fine')])).toEqual({})
     })
 
-    it('puts pilots who are away last under Re-add', () => {
+    it('puts pilots who are away last under Log in with EVE again', () => {
         expect(groups([
             pilot(1, 'Away', { needs_readd: true, community_status: 'on_leave' }),
             pilot(2, 'Here', { needs_readd: true, community_status: 'active' }),

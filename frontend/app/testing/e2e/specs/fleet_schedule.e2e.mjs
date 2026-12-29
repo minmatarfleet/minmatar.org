@@ -23,19 +23,19 @@ for (const width of ['desktop', 'phone']) {
     test(`Fleet Schedule: kinds add up, stay in the address and survive a reload (${width})`, async ({ visit }) => {
         const { page } = await visit('fc', SCHEDULE, { width })
         await shows(page, 4)
-        assert.deepEqual(await labels(row(page).getByRole('button')), ['all 4', 'strategic 1', 'training 1', 'tribe fleets 2', 'my groups 1'])
+        assert.deepEqual(await labels(row(page).getByRole('button')), ['all 4', 'strategic 1', 'training 1', 'tribe fleets 2', 'your groups 1'])
         const spotlights = await page.locator('.fleet-spotlight').count()
 
         await chip(page, 'Training').click()
         await shows(page, 1)
-        await chip(page, 'My groups').click()
+        await chip(page, 'Your groups').click()
         await shows(page, 2)
         assert.equal(new URL(page.url()).search, '?kind=training&kind=mine')
         assert.equal(await page.locator('.fleet-spotlight').filter({ visible: true }).count(), spotlights)
 
         await page.reload()
         await shows(page, 2)
-        assert.deepEqual(await picked(page), ['training 1', 'my groups 1'])
+        assert.deepEqual(await picked(page), ['training 1', 'your groups 1'])
         if (width === 'phone') {
             const box = await chip(page, 'Training').boundingBox()
             assert.ok(box.x >= 0 && box.x + box.width <= 390, 'the pick is out of sight')
@@ -51,7 +51,7 @@ for (const width of ['desktop', 'phone']) {
 test('Fleet Schedule: the place menu narrows the list and the numbers', async ({ visit }) => {
     const { page } = await visit('member', SCHEDULE, { width: 'desktop' })
     await shows(page, 4)
-    assert.equal(await chip(page, 'My groups').count(), 0)
+    assert.equal(await chip(page, 'Your groups').count(), 0)
     await place(page).selectOption({ label: 'Forward staging' })
     await shows(page, 1)
     assert.deepEqual(await picked(page), ['all 1'])

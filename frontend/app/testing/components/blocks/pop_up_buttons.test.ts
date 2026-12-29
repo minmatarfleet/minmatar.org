@@ -37,10 +37,10 @@ describe('the button inside a pop-up', () => {
         }
     })
 
-    test('repeats Change my offer for a pilot who already offered', async () => {
+    test('repeats Change your offer for a pilot who already offered', async () => {
         const doc = await card('Offer minerals', [{ id: 1, character_id: 7, character_name: 'Member Pilot', eve_types: [type] }])
-        expect(opener_words(doc)).toEqual(expect.arrayContaining(['Change my offer', 'Take back my offer']))
-        expect(submit_words(doc)).toEqual(['Change my offer'])
+        expect(opener_words(doc)).toEqual(expect.arrayContaining(['Change your offer', 'Take back your offer']))
+        expect(submit_words(doc)).toEqual(['Change your offer'])
     })
 
     const repeats = async (component: unknown, label: string, props: Record<string, unknown>) => {
@@ -49,7 +49,7 @@ describe('the button inside a pop-up', () => {
         expect(submit_words(doc)).toEqual([label])
     }
 
-    test('repeats Analyze Combat Log', () => repeats(AnalizeCombatLogButton, 'Analyze Combat Log', { target: '#logs' }))
+    test('repeats Analyze combat log', () => repeats(AnalizeCombatLogButton, 'Analyze combat log', { target: '#logs' }))
 
     test('repeats Add Combat Log on a fleet', () => repeats(AnalizeCombatLogButton, 'Add Combat Log', { target: '#logs', fleet_id: 501 }))
 

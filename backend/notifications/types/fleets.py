@@ -225,7 +225,7 @@ FLEET_CLOSED = register(
     NotificationType(
         key="fleets.closed",
         feature="fleets",
-        label="When my fleet closes",
+        label="When your fleet closes",
         description=(
             "Send me an Eve mail with my fleet's numbers, an AAR link and "
             "battle report links two hours after I stop tracking a fleet."
@@ -463,7 +463,7 @@ SRP_FLEET_DENIED = register(
     NotificationType(
         key="srp.fleet_denied",
         feature="srp",
-        label="When my fleet commander rejects my SRP request",
+        label="When your fleet commander rejects your SRP request",
         description=(
             "Tells you when the FC of the fleet rejects your SRP request, "
             "with their reason."

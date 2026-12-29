@@ -26,7 +26,7 @@ def render_esi_message(ctx: dict) -> dict:
         who = f"**{first}** and {others} other characters"
     else:
         who = f"**{first}**"
-    title = f"{sender}, for the alliance: please re-add your characters"
+    title = f"{sender}, for the alliance: please log in with EVE again"
     body = (
         f"We can't read {who} from EVE any more. Fleet sign-ups and SRP "
         "need them. It takes a minute per character."
@@ -43,7 +43,7 @@ ESI_MESSAGE = register(
     NotificationType(
         key=ESI_MESSAGE_KEY,
         feature="tasks",
-        label="A superuser asks me to re-add characters",
+        label="A superuser asks you to log in with EVE again",
         description=(
             "Sent by hand from Manage › ESI health, at most once a week."
         ),

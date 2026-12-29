@@ -42,7 +42,7 @@ export const StructuresNotChecked = {
 export const SignIn = {
     args: { screen: { view: 'sign_in' } },
     play: async ({ canvasElement }: Play) => {
-        await expect(within(canvasElement).getByRole('link', { name: 'Sign in as the CEO' })).toBeVisible()
+        await expect(within(canvasElement).getByRole('link', { name: 'Log in with EVE as the CEO' })).toBeVisible()
     },
 }
 

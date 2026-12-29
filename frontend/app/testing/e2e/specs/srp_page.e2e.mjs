@@ -68,7 +68,7 @@ test('SRP page: the old Killmails address opens the Queue', async ({ visit }) =>
         const { page } = await visit('member', '/ships/srp/killmails/', { width })
         await page.waitForURL('**/ships/srp/queue/')
         await page.getByLabel('Ship Reimbursement pages').getByRole('link', { name: 'Queue', exact: true }).waitFor()
-        assert.equal(await page.getByRole('link', { name: 'SRP amounts' }).count(), 0, 'only SRP managers get the gear')
+        assert.equal(await page.getByRole('link', { name: 'Ship Reimbursement amounts' }).count(), 0, 'only SRP managers get the gear')
         await assert_no_sideways_scroll(page)
         await shot(page, `queue-${width}`)
     }
@@ -124,7 +124,7 @@ test('SRP page: the bar has no empty buttons before the scripts start', async ({
 
 test('SRP amounts: a manager moves a ship to another fleet role', async ({ visit }) => {
     const { page } = await visit('admin', '/ships/srp/', { width: 'desktop' })
-    await page.getByRole('link', { name: 'SRP amounts' }).click()
+    await page.getByRole('link', { name: 'Ship Reimbursement amounts' }).click()
     await page.waitForURL('**/ships/srp/programs/')
     const role = page.getByRole('combobox', { name: /Guardian/ })
     await role.waitFor()

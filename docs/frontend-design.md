@@ -492,3 +492,21 @@ npm run test       # vitest
 ```
 
 Do not merge frontend changes that fail `npm run check`.
+
+## One word for each thing
+
+Use the same word everywhere, in `i18n/ui.ts`, guides and Discord messages. `testing/helpers/one_word.test.ts` fails on
+the old ones.
+
+| Meaning | Write |
+| --- | --- |
+| Get in | Sign in; "Log in with EVE" when the button opens EVE's login |
+| Leave | Sign out |
+| Renew EVE access | Log in with EVE again |
+| Main character | Main |
+| Our clock | EVE time, not UTC |
+| Training lists | Skill plans |
+| Fight log | Combat log |
+| Losses paid back | Ship Reimbursement in titles, SRP in text |
+| The pilot's own things | Your, not My, unless the pilot is speaking ("I've got my minerals") |
+| EVE year | YC128, no space |

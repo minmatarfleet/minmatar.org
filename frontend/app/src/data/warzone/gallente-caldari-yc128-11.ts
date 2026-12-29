@@ -65,7 +65,7 @@ export const GALLENTE_CALDARI_YC128_11: WarzoneIssue = {
     permalink_path: PERMALINK_PATH,
     cover_image: COVER_IMAGE,
     published_at: new Date('2026-11-30T00:00:00Z'),
-    period_utc: '1–30 Nov 2026 UTC',
+    period_utc: '1–30 Nov 2026 EVE time',
     previous_period_label: 'October',
     esi_as_of: '7 Dec 2026',
     zone: 'gallente-caldari',

@@ -39,8 +39,8 @@ export const Typical = {
         await expect(canvas.getByText('482')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Kills', pressed: true })).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'This week', pressed: true })).toBeVisible()
-        // The last row has no corporation: no logo and the "No primary character" label.
-        await expect(canvas.getByText('No primary character')).toBeVisible()
+        // The last row has no corporation: no logo and the "No main character" label.
+        await expect(canvas.getByText('No main character')).toBeVisible()
         await expect(canvasElement.querySelectorAll('img')).toHaveLength(6)
     },
 }

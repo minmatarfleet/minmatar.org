@@ -69,7 +69,7 @@ def post_membership_characters_available_refresh(
     has_skills = Token.get_token(payload.character_id, SCOPE_SKILLS)
     if not has_assets and not has_skills:
         return 400, {
-            "detail": "Character has no token with assets or skills scope. Re-add the character with the correct scopes."
+            "detail": "Character has no token with assets or skills scope. Log in with EVE again and allow them."
         }
 
     # Inline, not queued: the response is built from the fresh data. Going

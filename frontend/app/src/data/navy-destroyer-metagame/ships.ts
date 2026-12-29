@@ -383,7 +383,7 @@ export const talwarGuide: ShipGuide = {
             id: 'overview',
             title: 'Overview',
             paragraphs: [
-                'Released with Cradle of War (YC 128), the Talwar Fleet Issue is the newest hull in the navy destroyer lineup. Solo meta is still being defined: pilots are experimenting, and most matchup charts below are early reads rather than settled wisdom.',
+                'Released with Cradle of War (YC128), the Talwar Fleet Issue is the newest hull in the navy destroyer lineup. Solo meta is still being defined: pilots are experimenting, and most matchup charts below are early reads rather than settled wisdom.',
                 'The standout solo line so far is a 10MN afterburner rocket brawler. Five launchers, MASB burst tank, and scram range control let you stat-check many classic MWD + scram + web destroyers. It is harder to fly than the numbers suggest because 10MN range control takes practice.',
                 'Light-missile fleet fits exist but early reports are poor: the hull wants to be up close with rockets, not orbiting at missile falloff in a gang.',
             ],

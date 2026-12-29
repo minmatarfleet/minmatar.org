@@ -45,9 +45,9 @@ test("Withdraw keeps the actions layout and a single ? in its URL (TRB-1)", asyn
   expect(params.get("membership_id")).toBe("21");
 });
 
-test("A logged-out pilot gets Log in to apply as the primary", async () => {
+test("A logged-out pilot gets Sign in to apply as the primary", async () => {
   const html = await render(null, { is_auth: false });
-  expect(html).toContain("Log in to apply");
+  expect(html).toContain("Sign in to apply");
   expect(html).not.toContain("hx-delete");
 });
 

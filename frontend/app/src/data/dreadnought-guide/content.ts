@@ -3,7 +3,7 @@ import type { CapitalHull, CrosstrainingRow, GuideSection, MetaBlock, TierList }
 export const guideMeta = {
     title: 'Dread Guide',
     edition: 'Web Edition',
-    yc: 'YC 128',
+    yc: 'YC128',
     publisher: 'Minmatar Fleet Alliance',
     coverImage: '/images/guides/covers/dreadnought-guide.webp',
     seoImage: '/images/dreads-cover.webp',

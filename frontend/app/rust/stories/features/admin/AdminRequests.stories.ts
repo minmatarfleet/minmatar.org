@@ -24,7 +24,7 @@ export const Default = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('link', { name: /Freight, 3 changes/ })).toHaveAttribute('href', '/admin/approve/1/')
-        await expect(canvas.getByText('SRP amounts, Guardian')).toBeInTheDocument()
+        await expect(canvas.getByText('Ship Reimbursement amounts, Guardian')).toBeInTheDocument()
         await expect(canvas.getByRole('link', { name: /Doctrines and fittings, 2 changes/ })).toHaveAttribute('href', '/ships/doctrines/review/')
     },
 }

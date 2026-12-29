@@ -73,7 +73,7 @@ export const OnlyNewPlayerSkillsets = {
 export const NoSkillsets = {
     args: { skillsets: [] },
     play: async ({ canvasElement }: PlayArgs) => {
-        await expect(within(canvasElement).getByText('No skillsets found')).toBeVisible()
+        await expect(within(canvasElement).getByText('No skill plans found')).toBeVisible()
         await expect(tiles(canvasElement)).toHaveLength(0)
     },
 }

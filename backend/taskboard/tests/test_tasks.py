@@ -86,7 +86,7 @@ class AutomaticTaskTestCase(TestCase):
         task = Task.objects.get(rule="reauth_character")
         self.assertEqual(task.user, self.pilot)
         self.assertEqual(task.weight, Weight.NEEDS_YOU)
-        self.assertEqual(task.title, "Re-add Teysha")
+        self.assertEqual(task.title, "Log in with EVE again as Teysha")
 
         character.esi_suspended = False
         character.save()
@@ -457,7 +457,7 @@ class TasksApiTestCase(TestCase):
         response = self.get("/mine", self.pilot)
         self.assertEqual(response.status_code, 200)
         titles = [row["title"] for row in response.json()["this_week"]]
-        self.assertIn("Re-add Teysha", titles)
+        self.assertIn("Log in with EVE again as Teysha", titles)
         self.assertEqual(
             self.get("/mine/count", self.pilot).json(),
             # The re-add task, plus the pilot's automatic suggestion.

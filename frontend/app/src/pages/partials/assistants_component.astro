@@ -51,7 +51,7 @@ try {
     console.log(error)
 }
 
-const when = (iso: string | null) => iso ? iso.slice(0, 16).replace('T', ' ') + ' UTC' : t('assistants.never')
+const when = (iso: string | null) => iso ? iso.slice(0, 16).replace('T', ' ') + ' EVE time' : t('assistants.never')
 
 import Button from '@components/blocks/Button.astro'
 import ButtonConfirm from '@components/blocks/ButtonConfirm.astro'

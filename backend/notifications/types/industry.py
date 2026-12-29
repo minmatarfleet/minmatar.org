@@ -298,7 +298,7 @@ ORDER_JOB = register(
     NotificationType(
         key="industry.order.job",
         feature="industry",
-        label="When my build starts",
+        label="When your build starts",
         description=(
             "Nudge me with the hand-in link once my manufacturing job is going."
         ),
@@ -345,7 +345,7 @@ LP_PURCHASE = register(
     NotificationType(
         key="industry.loyalty.purchase",
         feature="industry",
-        label="When my LP order moves on",
+        label="When your LP order moves on",
         description=(
             "Tell me when you have my ISK, when the LP or blueprints are "
             "sent, or when you can't fill my order."
@@ -391,7 +391,7 @@ REFINING_ASKED = register(
     NotificationType(
         key="industry.refining.asked",
         feature="industry",
-        label="When someone asks me to refine ore",
+        label="When someone asks you to refine ore",
         description=(
             "Only for characters you switched on with Refine for others in "
             "the build planner."
@@ -429,7 +429,7 @@ BUILD_PLAN_READY = register(
     NotificationType(
         key="industry.plan.ready",
         feature="industry",
-        label="When the jobs of my build plan are ready",
+        label="When the jobs of your build plan are ready",
         description=(
             "Only for plans with Ping me on Discord on, in the build planner."
         ),
