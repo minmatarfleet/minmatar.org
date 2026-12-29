@@ -3854,7 +3854,6 @@ export const ui = {
         'industry.orders.cancel.title': 'Cancel order #{id}?',
         'industry.orders.cancel.consequence':
             '{name}\'s order #{id} is deleted. They and everyone who claimed a build are told why.',
-        'industry.orders.cancel.confirm': 'Delete order',
         'industry.orders.cancel.reason': 'Reason (10 to 500 characters)',
         'industry.orders.cancel.reason_length': 'Give a reason of 10 to 500 characters.',
         'industry.manage.page_title': 'Order tools',
@@ -10444,7 +10443,7 @@ export const ui = {
         'campaigns.battles.report_added': 'Report added. Its kills arrive in a few minutes.',
         'campaigns.battles.report_removed': 'Report removed. Its kills no longer count.',
         'campaigns.battles.remove': 'Remove',
-        'campaigns.battles.remove_title': 'Remove the report for ~NAME?',
+        'campaigns.battles.remove_report': 'Remove report',
         'campaigns.battles.remove_confirm': 'Kills only this report brought in stop counting toward the war.',
         'campaigns.battles.status_pending': 'Pulling kills from zKillboard…',
         'campaigns.battles.status_needs_link': "Couldn't read this report. Add its zKillboard related link.",
