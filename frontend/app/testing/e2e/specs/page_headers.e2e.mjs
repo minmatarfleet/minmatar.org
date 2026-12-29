@@ -50,6 +50,7 @@ test('only the tabs come under the title, at both widths', async ({ visit }) => 
         ['anonymous', '/brs/e2ebradm/', '.brs-report__facts'],
         ['joiner', '/alliance/corporations/cinder-vanguard/', '.corporation-facts'],
         ['admin', '/alliance/tribes/901/950/members/', '#membership-workspace small'],
+        ['member', '/alliance/tribes/901/950/', '.tribe-chief-notice'],
     ]
     for (const width of ['desktop', 'phone'])
         for (const [who, path, moved] of pages) {

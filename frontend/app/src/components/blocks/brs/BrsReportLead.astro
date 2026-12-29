@@ -20,24 +20,24 @@ const has_header = facts.length > 0 || Boolean(report.description) || report.vis
 ---
 
 {(has_header || notice) &&
-<Flexblock gap="var(--space-s)">
-    <header class="[ brs-report__header ]">
-        {facts.length > 0 &&
-            <dl class="[ brs-report__facts ]">
-                {facts.map(fact => (
-                    <div>
-                        <dt>{fact.label}</dt>
-                        <dd>{fact.value}</dd>
-                    </div>
-                ))}
-            </dl>
-        }
-        {report.description && <p class="[ brs-report__description ]">{report.description}</p>}
-        {report.visibility === 'members' && <span class="[ brs-report__tag ]">{t('brs.members_only')}</span>}
-    </header>
+    <Flexblock gap="var(--space-s)">
+        <header class="[ brs-report__header ]">
+            {facts.length > 0 &&
+                <dl class="[ brs-report__facts ]">
+                    {facts.map(fact => (
+                        <div>
+                            <dt>{fact.label}</dt>
+                            <dd>{fact.value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            }
+            {report.description && <p class="[ brs-report__description ]">{report.description}</p>}
+            {report.visibility === 'members' && <span class="[ brs-report__tag ]">{t('brs.members_only')}</span>}
+        </header>
 
-    {notice && <p class="[ brs-report__notice ]" role="status">{notice}</p>}
-</Flexblock>
+        {notice && <p class="[ brs-report__notice ]" role="status">{notice}</p>}
+    </Flexblock>
 }
 
 <style lang="scss">
