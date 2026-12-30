@@ -667,9 +667,9 @@ Acolyte II x5
 
 Javelin M x2000
 Spike M x6308
-Caldari Navy Antimatter Charge M x2000
-Caldari Navy Iron Charge M x1744
-Caldari Navy Thorium Charge M x2000
+Federation Navy Antimatter Charge M x2000
+Federation Navy Iron Charge M x1744
+Federation Navy Thorium Charge M x2000
 Nanite Repair Paste x132
 ECCM Script x1
 Scan Resolution Script x1
@@ -715,7 +715,7 @@ Hobgoblin II x5
 
 Null M x1000
 Void M x2800
-Caldari Navy Antimatter Charge M x1000
+Federation Navy Antimatter Charge M x1000
 Nanite Repair Paste x50`,
     },
     {

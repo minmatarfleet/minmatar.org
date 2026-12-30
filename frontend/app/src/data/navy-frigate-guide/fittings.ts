@@ -107,7 +107,7 @@ Hornet EC-300 x5
 
 Null S x2000
 Void S x3000
-Caldari Navy Antimatter Charge S x1000
+Federation Navy Antimatter Charge S x1000
 Nanite Repair Paste x50`,
     },
     {
@@ -140,9 +140,9 @@ Small Transverse Bulkhead I
 
 Hobgoblin II x5
 
-Caldari Navy Antimatter Charge S x2000
-Caldari Navy Iridium Charge S x1500
-Caldari Navy Iron Charge S x1500
+Federation Navy Antimatter Charge S x2000
+Federation Navy Iridium Charge S x1500
+Federation Navy Iron Charge S x1500
 Nanite Repair Paste x50`,
     },
     {
@@ -248,8 +248,8 @@ Small Transverse Bulkhead II
 Scourge Javelin Rocket x2000
 Nova Rage Rocket x1500
 Scourge Rage Rocket x1000
-Caldari Navy Antimatter Charge S x1000
-Caldari Navy Iridium Charge S x1000
+Federation Navy Antimatter Charge S x1000
+Federation Navy Iridium Charge S x1000
 Nanite Repair Paste x50`,
     },
     {
