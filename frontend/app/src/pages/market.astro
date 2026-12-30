@@ -2,7 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { can, get_gates } from '@helpers/gates'
+import { ANONYMOUS_GATES, can, get_gates } from '@helpers/gates'
 import { market_cards } from '@helpers/landing_cards'
 
 import {
@@ -22,10 +22,11 @@ const restock = await get_restock_count().catch((error) => {
     return null
 })
 
+const gates = await get_gates(Astro).catch(() => ANONYMOUS_GATES)
 // Only pilots added to Ship orders see its card.
-const can_order_ships = await get_gates(Astro)
-    .then((gates) => can(gates, 'market.ship_orders'))
-    .catch(() => false)
+const can_order_ships = can(gates, 'market.ship_orders')
+// The ships to restock are on the Contracts tab. Without items either, the fixed line: "fully stocked" could be wrong.
+const visible_restock = can(gates, 'market.contracts.view') ? restock : restock?.items ? { ...restock, ships: 0 } : null
 
 import Viewport from '@layouts/Viewport.astro';
 
@@ -51,6 +52,6 @@ const page_title = t('market.page_title');
             align: 'right',
         }}
     >
-        <LandingCards cards={market_cards(t, translatePath, restock, can_order_ships)} />
+        <LandingCards cards={market_cards(t, translatePath, visible_restock, can_order_ships)} />
     </PageLayout>
 </Viewport>

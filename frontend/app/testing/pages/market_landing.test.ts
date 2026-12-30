@@ -4,6 +4,12 @@ import { expect, test, vi } from 'vitest'
 const { get_restock_count } = vi.hoisted(() => ({ get_restock_count: vi.fn() }))
 vi.mock('@helpers/api.minmatar.org/market', async (original) => ({ ...(await original<object>()), get_restock_count }))
 
+// Ships are counted for pilots who see contracts (market_contracts_gate.test.ts has the others).
+vi.mock('@helpers/gates', async (original) => ({
+    ...(await original<object>()),
+    can: (_gates: unknown, gate: string) => gate === 'market.contracts.view',
+}))
+
 import MarketPage from '@/pages/market.astro'
 
 const render = async () =>

@@ -2,8 +2,11 @@
 
 from ninja import Router
 
+from app.errors import ErrorResponse
+from authentication import AuthLenient
 from eveonline.models import EveLocation
 
+from market.endpoints.contracts_only import contracts_only
 from market.endpoints.cache import get_cached
 from market.endpoints.schemas import MarketContractMetricsResponse
 from market.helpers.contracts import (
@@ -25,8 +28,10 @@ router = Router(tags=["Market"])
         "Finished volume windows and 30d unstocked time for contracts "
         "at a location. Intended to load after the main contracts list."
     ),
-    response=list[MarketContractMetricsResponse],
+    auth=AuthLenient(),
+    response={200: list[MarketContractMetricsResponse], 403: ErrorResponse},
 )
+@contracts_only
 @get_cached(
     key_suffix=lambda req, location_id: f"contracts-metrics:v2:{location_id}"
 )

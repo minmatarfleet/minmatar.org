@@ -12129,7 +12129,7 @@ export interface paths {
         };
         /**
          * Get Seeding Fits
-         * @description Fits we want on contract, have up, or sold in a year, the most ISK sold in 30 days first.
+         * @description Fits we want on contract, have up, or sold in a year, the most ISK sold in 30 days first. Alliance and Associate pilots only.
          */
         get: operations["market_endpoints_seeding_get_fits_get_seeding_fits"];
         put?: never;
@@ -82199,6 +82199,15 @@ export interface operations {
                     "application/json": components["schemas"]["MarketContractResponse"][];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     market_endpoints_get_contracts_metrics_fetch_eve_market_contract_metrics: {
@@ -82219,6 +82228,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketContractMetricsResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -83511,6 +83529,15 @@ export interface operations {
                     "application/json": components["schemas"]["RestockContractsResponse"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     market_endpoints_restock_get_restock_count_get_restock_count: {
@@ -83578,6 +83605,15 @@ export interface operations {
                     "application/json": components["schemas"]["SeedingFitsResponse"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     market_endpoints_seeding_get_fit_get_seeding_fit: {
@@ -83600,6 +83636,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeedingFitDetail"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

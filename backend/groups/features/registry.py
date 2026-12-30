@@ -393,6 +393,18 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         legacy_permission="eveonline.change_evelocation",
         default_tribe_group_codes=_tribe_codes("supply.market"),
     ),
+    "market.contracts.view": FeatureDefinition(
+        code="market.contracts.view",
+        label="See market contracts",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "See the Contracts tab on Market seeding: which fits are on "
+            "contract, what sold and who sells them. Alliance and associate "
+            "members only, also on leave."
+        ),
+        default_affiliation_names=_aff("Alliance", "Associate"),
+        deny_community_statuses=("alumni",),
+    ),
     "market.fitting_buy_orders.create": FeatureDefinition(
         code="market.fitting_buy_orders.create",
         label="Create fitting buy orders",

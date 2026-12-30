@@ -295,6 +295,11 @@
             "feature": "market.manage",
             "legacy": { "perms": ["eveonline.change_evelocation"], "superuser": true }
         },
+        "market.contracts.view": {
+            "feature": "market.contracts.view",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "Market seeding's Contracts tab: Alliance and Associate pilots. No permission expresses it, so legacy mode reads the feature too."
+        },
         "market.fitting_buy_orders.create": {
             "feature": "market.fitting_buy_orders.create",
             "legacy": { "perms": [], "superuser": true, "or_feature": true },
