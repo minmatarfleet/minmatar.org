@@ -225,18 +225,24 @@ def _snapshot() -> dict:
     return latest_payload() or {}
 
 
-def _review_scope(corporation: EveCorporation, note: str) -> dict:
-    """What the health review says about its own reach: it only reads some
-    corporations, and an empty answer for another isn't "nothing to do"."""
-    covered = (
+def review_covers(corporation: EveCorporation) -> bool:
+    """Whether the alliance health review reads this corporation."""
+    return (
         alliance_corporations(include_holding_corporation=False)
         .filter(pk=corporation.pk)
         .exists()
     )
+
+
+def _review_scope(corporation: EveCorporation, note: str) -> dict:
+    """What the health review says about its own reach: it only reads some
+    corporations, and an empty answer for another isn't "nothing to do"."""
+    covered = review_covers(corporation)
     if not covered:
         note = (
             "The alliance health review doesn't include this corporation, "
-            "so no tasks here doesn't mean there is nothing to do."
+            "so no tasks here doesn't mean there is nothing to do. "
+            "corp_activity_review shows who has been quiet."
         )
     return {"covered": covered, "note": note}
 
