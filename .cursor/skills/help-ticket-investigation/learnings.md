@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-30 — Hourly triage: LP in a corporation wallet, and how to ask the bot
+
+**Category:** pulse.technology (two new tickets; tickets already answered or handled by a person skipped)
+**Verdict:** feature request (issue) + clarify
+**Discord:** one reply each with the auto-close line: the issue link and how to sell today; how to write a ticket
+**PR:** skill only
+**Symptom vs cause:** (1) Sell LP only lists the pilot's characters, so LP kept in an alt corporation's LP wallet seemed unsellable. The "less LP than that" line is a hint, and the button still works. ESI has no endpoint for a corporation's LP balance. Filed as #4158. (2) A ticket opened with a greeting asked how to prompt the technology bot. There is no command: the ticket text is the request. Production data was not needed.
+**Durable rule:** before calling a form a dead end, check whether its warning disables the button.
+**Skill update:** added the corporation LP row.
+
 ## 2026-12-28 — Hourly triage: buyback asks far too much for one ore
 
 **Category:** pulse.technology (one new ticket; tickets already answered or handled by a person skipped)
