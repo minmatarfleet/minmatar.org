@@ -20,6 +20,48 @@ for (const width of ['desktop', 'phone']) {
     })
 }
 
+for (const [width, side_by_side] of [[1920, true], [1280, true], [1000, false], [390, false]]) {
+    test(`a long queue never covers the open change @${width}px`, async ({ visit }) => {
+        const { page } = await visit('admin', PAGE, { expect_status: 200 })
+        await page.setViewportSize({ width, height: 800 })
+        // Two changes are seeded: repeat the last row until the queue is far taller than the window.
+        await page.locator('.change-stream__list').evaluate((list) => {
+            for (let i = 0; i < 30; i++) list.append(list.lastElementChild.cloneNode(true))
+        })
+        const queue = page.locator('.change-stream__queue')
+        const open = page.locator('.change-stream__open')
+        // Taller than the window, as a real diff is, so the queue has somewhere to stick.
+        await open.evaluate((el) => { el.style.minHeight = '2000px' })
+
+        for (const scroll of [0, 300, 900]) {
+            await page.evaluate((top) => window.scrollTo(0, top), scroll)
+            const [a, b] = [await queue.boundingBox(), await open.boundingBox()]
+            const beside = a.x + a.width <= b.x
+            assert.equal(beside, side_by_side, `scrolled ${scroll}px: queue ${JSON.stringify(a)}, open ${JSON.stringify(b)}`)
+            assert.ok(beside || a.y + a.height <= b.y, `scrolled ${scroll}px, the queue covers the open change`)
+            assert.ok(a.height <= 800, 'the queue is taller than the window')
+        }
+    })
+}
+
+test('opening a change far down a long queue keeps its row in view', async ({ visit }) => {
+    const { page } = await visit('admin', PAGE, { expect_status: 200 })
+    await page.route('**/partials/doctrine_change_queue_component/**', async (route) => {
+        const response = await route.fetch()
+        const filler = '<li><a class="change-stream__row" href="#">Filler</a></li>'.repeat(60)
+        await route.fulfill({ response, body: (await response.text()).replace(/<ul[^>]*change-stream__list[^>]*>/, (ul) => ul + filler) })
+    })
+    await queue_rows(page).filter({ hasText: 'Home Fortizar' }).click()
+    await page.getByText('New guide text for [FL33T] Home Fortizar').waitFor()
+    assert.equal(await queue_rows(page).count(), 62)
+    await page.waitForFunction(() => {
+        const queue = document.querySelector('.change-stream__queue').getBoundingClientRect()
+        const row = document.querySelector('.change-stream__queue [aria-current]').getBoundingClientRect()
+        return row.top >= queue.top && row.bottom <= queue.bottom
+    }, null, { timeout: 5000 })
+    assert.equal(await page.evaluate(() => window.scrollY), 0, 'the page scrolled too')
+})
+
 test('the URL opens the same change again', async ({ visit }) => {
     const { page } = await visit('admin', PAGE, { expect_status: 200 })
     await queue_rows(page).filter({ hasText: 'Home Fortizar' }).click()
