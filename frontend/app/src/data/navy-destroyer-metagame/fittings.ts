@@ -38,7 +38,7 @@ Small Transverse Bulkhead II
 
 Null S x2500
 Void S x5000
-Caldari Navy Antimatter Charge S x1000
+Federation Navy Antimatter Charge S x1000
 Nanite Repair Paste x50`,
     },
     {
@@ -72,10 +72,10 @@ Small Transverse Bulkhead II
 Small Transverse Bulkhead II
 
 
-Caldari Navy Antimatter Charge S x2000
-Caldari Navy Iridium Charge S x2000
-Caldari Navy Iron Charge S x2000
-Caldari Navy Thorium Charge S x2000
+Federation Navy Antimatter Charge S x2000
+Federation Navy Iridium Charge S x2000
+Federation Navy Iron Charge S x2000
+Federation Navy Thorium Charge S x2000
 Nanite Repair Paste x120`,
     },
     {
@@ -297,7 +297,7 @@ Small Thermal Shield Reinforcer I
 
 Null S x2500
 Void S x5000
-Caldari Navy Antimatter Charge S x1000
+Federation Navy Antimatter Charge S x1000
 Nanite Repair Paste x100
 Navy Cap Booster 400 x25`,
     },
@@ -334,7 +334,7 @@ Small Hybrid Burst Aerator I
 
 Null S x2500
 Void S x5000
-Caldari Navy Antimatter Charge S x1000
+Federation Navy Antimatter Charge S x1000
 Nanite Repair Paste x50`,
     },
     {
@@ -368,10 +368,10 @@ Small Hybrid Collision Accelerator I
 Small Thermal Shield Reinforcer II
 
 
-Caldari Navy Antimatter Charge S x2000
-Caldari Navy Iridium Charge S x2000
-Caldari Navy Iron Charge S x2000
-Caldari Navy Thorium Charge S x2000
+Federation Navy Antimatter Charge S x2000
+Federation Navy Iridium Charge S x2000
+Federation Navy Iron Charge S x2000
+Federation Navy Thorium Charge S x2000
 Nanite Repair Paste x120
 Navy Cap Booster 400 x25`,
     },
@@ -442,9 +442,9 @@ Small Transverse Bulkhead I
 Hobgoblin II x3
 Hammerhead II x2
 
-Caldari Navy Antimatter Charge S x2000
-Caldari Navy Iridium Charge S x1500
-Caldari Navy Iron Charge S x1500
+Federation Navy Antimatter Charge S x2000
+Federation Navy Iridium Charge S x1500
+Federation Navy Iron Charge S x1500
 Nanite Repair Paste x50`,
     },
     {

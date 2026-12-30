@@ -116,4 +116,11 @@ describe('parse_eft', () => {
     it('tolerates empty input', () => {
         expect(parse_eft(null)).toEqual({ ship: '', name: '', modules: [], cargo: [] })
     })
+
+    // CCP took the offers out of the LP stores in June 2026 and will convert what is left to Federation Navy.
+    it('loads no Caldari Navy hybrid ammo in a guide fit', () => {
+        const retired = /Caldari Navy (Antimatter|Iridium|Iron|Lead|Plutonium|Thorium|Tungsten|Uranium) Charge/
+        const fits = [...cruiser_fits, ...destroyer_fits, ...frigate_fits]
+        expect(fits.filter(fit => retired.test(fit.eftFormat ?? '')).map(fit => fit.name)).toEqual([])
+    })
 })

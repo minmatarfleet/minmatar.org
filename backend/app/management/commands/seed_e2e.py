@@ -23,6 +23,8 @@ signs in as:
 - recruiter: accepts applications and leads no corporation (_recruits.py).
 - two_corps: a director of two corporations, with no other right
   (_recruits.py).
+- alt_ceo: accepts applications, and an alt is the CEO of an associate
+  corporation (_recruits.py).
 
 Prints {"personas": {name: {"user_id", "token"}}} as JSON on the last line.
 Run it on an empty, migrated database; it refuses one that has users.
@@ -459,7 +461,7 @@ class Command(BaseCommand):
         seed_battle_reports(admin, member)
         seed_quiz_links()
         leader = seed_admin_leader(corp, TRIBE_ID)
-        recruiter, two_corps = seed_recruits(corp, leader)
+        recruiter, two_corps, alt_ceo = seed_recruits(corp, leader)
         seed_assistant_requests(member)
         seed_ask_claude(admin)
         seed_buyback(admin, member, MEMBER_CHARACTER_ID)
@@ -507,6 +509,7 @@ class Command(BaseCommand):
                 ("leader", leader),
                 ("recruiter", recruiter),
                 ("two_corps", two_corps),
+                ("alt_ceo", alt_ceo),
             )
         }
 

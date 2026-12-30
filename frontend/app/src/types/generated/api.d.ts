@@ -476,7 +476,7 @@ export interface paths {
         };
         /**
          * How the pilots accepted in the last 6 months are getting on
-         * @description A CEO or director gets everyone accepted into one corporation they lead: corporation_id, or their main's. Anyone else who manages applications gets the pilots they accepted.
+         * @description A CEO or director gets everyone accepted into one corporation they lead: corporation_id, or their main's. Anyone else who manages applications gets the pilots they accepted. A leader who manages applications too gets those with mine. With neither parameter they get their main's corporation if they lead it, else the pilots they accepted; when that list is empty, the other one.
          */
         get: operations["applications_endpoints_get_recruits_get_recruits"];
         put?: never;
@@ -54073,6 +54073,7 @@ export interface operations {
         parameters: {
             query?: {
                 corporation_id?: number | null;
+                mine?: boolean;
             };
             header?: never;
             path?: never;
