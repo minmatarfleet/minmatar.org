@@ -133153,8 +133153,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Fetch Eve Market Contracts",
         "tags": [
           "Market",
@@ -133191,8 +133206,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Fetch Eve Market Contract Metrics",
         "tags": [
           "Market",
@@ -135281,8 +135311,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Restock Contracts",
         "tags": [
           "Market",
@@ -135384,7 +135429,7 @@
     },
     "/api/market/seeding/fits": {
       "get": {
-        "description": "Fits we want on contract, have up, or sold in a year, the most ISK sold in 30 days first.",
+        "description": "Fits we want on contract, have up, or sold in a year, the most ISK sold in 30 days first. Alliance and Associate pilots only.",
         "operationId": "market_endpoints_seeding_get_fits_get_seeding_fits",
         "parameters": [
           {
@@ -135412,6 +135457,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -135465,6 +135520,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [

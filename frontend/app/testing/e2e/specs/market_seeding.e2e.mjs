@@ -56,7 +56,7 @@ for (const width of ['desktop', 'phone']) {
     })
 
     test(`Contracts lists the fits nobody has up @${width}`, async ({ visit }) => {
-        const { page } = await visit('anonymous', `${PATH}contracts/`, { width, expect_status: 200 })
+        const { page } = await visit('member', `${PATH}contracts/`, { width, expect_status: 200 })
         await page.getByText('Nobody is selling these in Amamake.').waitFor()
         await has_rows(page, 2)
         await page.getByRole('button', { name: 'Show 1 more' }).click()
@@ -68,6 +68,13 @@ for (const width of ['desktop', 'phone']) {
         await link.waitFor()
         assert.match(await link.getAttribute('href'), /\/ships\/fittings\/normal\/\d+-ac-wolf\//)
         await no_sideways_scroll(page)
+    })
+
+    test(`Contracts are only for Alliance and Associate pilots @${width}`, async ({ visit }) => {
+        const { page } = await visit('outsider', PATH, { width, expect_status: 200 })
+        await page.getByRole('link', { name: 'Market Report' }).first().waitFor({ state: 'attached' })
+        assert.equal(await page.locator('a[href*="/market/ops/contracts/"]').count(), 0)
+        await visit('outsider', `${PATH}contracts/`, { width, expect_status: 403 })
     })
 
     test(`Market Report shows what sold in 30 days @${width}`, async ({ visit }) => {
@@ -323,7 +330,7 @@ test('old links reach the right tab, and Stock history is under the report', asy
         ['/market/ops/contracts/?location_name=amamake', '/market/ops/contracts/'],
         ['/market/contracts/', '/market/ops/contracts/'],
     ]) {
-        const { page } = await visit('anonymous', from, { expect_status: 200 })
+        const { page } = await visit('member', from, { expect_status: 200 })
         assert.equal(new URL(page.url()).pathname, to, from)
     }
     const { page } = await visit('anonymous', `${PATH}report/`, { expect_status: 200 })

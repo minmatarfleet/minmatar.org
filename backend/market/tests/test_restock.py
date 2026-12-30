@@ -1,6 +1,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -8,6 +9,7 @@ from django.utils import timezone
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase
+from app.testing import make_token
 from eveonline.models import EveLocation
 from fittings.models import EveFitting
 from market.helpers.restock import (
@@ -28,6 +30,7 @@ from market.models.item import (
     EveMarketItemExpectation,
     EveMarketItemOrder,
 )
+from market.tests.fitting_buy_access import grant_fitting_buy_orders
 
 BASE_URL = "/api/market/restock"
 JITA = "market.helpers.restock.forge_baseline_by_type"
@@ -92,6 +95,14 @@ class RestockFixtures(TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def _sign_in_member(self):
+        """Contracts are only for Alliance and Associate pilots."""
+        member = User.objects.create(username="member")
+        grant_fitting_buy_orders(member)
+        self.client.defaults["HTTP_AUTHORIZATION"] = (
+            f"Bearer {make_token(member)}"
+        )
+
     def _type(self, type_id, name):
         return EveType.objects.create(
             id=type_id, name=name, published=True, eve_group=self.group
@@ -149,6 +160,10 @@ class RestockFixtures(TestCase):
 
 
 class RestockTestCase(RestockFixtures):
+    def setUp(self):
+        super().setUp()
+        self._sign_in_member()
+
     def test_row_shows_the_slowest_and_busiest_week(self):
         control = self.modules[0]
         self._sell(control, 70, *[50] * 10, 90)
@@ -310,6 +325,10 @@ class RestockTestCase(RestockFixtures):
 
 class RestockEdgeCaseTestCase(RestockFixtures):
     """Edge cases from the spec, sharing the setup above."""
+
+    def setUp(self):
+        super().setUp()
+        self._sign_in_member()
 
     def _sale(self, ago, quantity, eve_type=None, location=None):
         EveMarketInferredSale.objects.create(
@@ -503,6 +522,8 @@ class RestockEdgeCaseTestCase(RestockFixtures):
             )
 
         add(0)
+        # The rules on who sees contracts are read once, then remembered.
+        self._get("contracts")
         few = queries()
         for number in range(1, 8):
             add(number)

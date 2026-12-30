@@ -33,7 +33,7 @@ for (const width of ['desktop', 'phone']) {
 }
 
 test('the Market seeding card counts the rows Basic lists, and its picture opens them', async ({ visit }) => {
-    const { page } = await visit('anonymous', '/market/', { expect_status: 200 })
+    const { page } = await visit('member', '/market/', { expect_status: 200 })
     const card = page.getByRole('link', { name: /Market seeding/ }).filter({ hasText: /Restock \d+ items and 2 ships\./ })
     const [, items] = /Restock (\d+) items/.exec(await card.textContent())
     await card.click({ position: { x: 20, y: 20 } })

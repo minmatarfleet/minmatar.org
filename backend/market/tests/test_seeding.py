@@ -16,7 +16,6 @@ from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter, EveLocation
 from fittings.models import EveDoctrine, EveDoctrineFitting
 from freight.models import EveFreightRoute
-from groups.helpers.feature_access import clear_feature_cache
 from market.helpers.seeding import advice
 from market.helpers.seeding.fits import (
     FITS,
@@ -416,7 +415,7 @@ class SeedingMarketsTestCase(SeedingFixtures):
                 content_type__app_label="structures",
             )
         )
-        clear_feature_cache()
+        grant_fitting_buy_orders(self.user)
         return {"HTTP_AUTHORIZATION": f"Bearer {make_token(self.user)}"}
 
     def test_a_member_switches_to_the_deployment_by_name(self):
@@ -481,17 +480,20 @@ class SeedingMarketsTestCase(SeedingFixtures):
         for path in ("items", "fits", "report"):
             url = f"{BASE_URL}/{path}?market=deployment"
             self.assertEqual(self.client.get(url, **member).status_code, 200)
-            self.assertEqual(self.client.get(url).status_code, 404)
+            # Contracts are refused before the market is looked up.
+            refused = 403 if path == "fits" else 404
+            self.assertEqual(self.client.get(url).status_code, refused)
         self.assertEqual(
             self._markets(),
             [{"key": "staging", "name": "Amamake", "tracked": True}],
         )
-        for path in ("items/519", f"fits/{self.fit.pk}"):
-            url = f"{BASE_URL}/{path}?market=deployment"
-            self.assertEqual(
-                self.client.get(url).json()["detail"],
-                "We don't track this market.",
-            )
+        url = f"{BASE_URL}/items/519?market=deployment"
+        self.assertEqual(
+            self.client.get(url).json()["detail"],
+            "We don't track this market.",
+        )
+        url = f"{BASE_URL}/fits/{self.fit.pk}?market=deployment"
+        self.assertEqual(self.client.get(url).status_code, 403)
 
     def test_a_stale_session_still_sees_home(self):
         stale = {"HTTP_AUTHORIZATION": "Bearer nonsense"}
@@ -590,7 +592,10 @@ class SeedingFitsTestCase(SeedingFixtures):
             (row["mismatched"], row["match_low"], row["match_high"]),
             (2, 57, 79),
         )
-        detail = self.client.get(f"{BASE_URL}/fits/{self.fit.id}").json()
+        detail = self.client.get(
+            f"{BASE_URL}/fits/{self.fit.id}",
+            headers=self._auth(self._member()),
+        ).json()
         self.assertEqual((detail["listed"], detail["mismatched"]), (5, 2))
 
     def test_contracts_that_match_their_fit_have_no_warning(self):
@@ -644,14 +649,14 @@ class SeedingFitsTestCase(SeedingFixtures):
                 }
             ],
         )
-        url = f"{BASE_URL}/fits/{self.fit.id}"
-        self.assertEqual(self.client.get(url).json()["listed"], 2)
-        self.assertEqual(
-            self.client.get(f"{BASE_URL}/fits/0").status_code, 404
-        )
-        self.assertEqual(
-            len(self.client.get(f"{BASE_URL}/fits").json()["fits"]), 1
-        )
+        member = self._auth(self._member())
+
+        def get(path):
+            return self.client.get(f"{BASE_URL}/{path}", headers=member)
+
+        self.assertEqual(get(f"fits/{self.fit.id}").json()["listed"], 2)
+        self.assertEqual(get("fits/0").status_code, 404)
+        self.assertEqual(len(get("fits").json()["fits"]), 1)
 
 
 class SeedingOrdersTestCase(SeedingFixtures):

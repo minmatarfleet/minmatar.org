@@ -3,6 +3,8 @@ from collections import defaultdict
 from django.db.models import Count, Max
 from ninja import Router
 
+from app.errors import ErrorResponse
+from authentication import AuthLenient
 from eveonline.models import (
     EveCharacter,
     EveCharacterContract,
@@ -12,6 +14,7 @@ from eveonline.models import (
 )
 from fittings.models import EveDoctrineFitting
 
+from market.endpoints.contracts_only import contracts_only
 from market.endpoints.cache import get_cached
 from market.endpoints.schemas import (
     MarketContractDoctrineResponse,
@@ -142,8 +145,10 @@ def _sellers_by_fitting(
         "Fetch market contracts for a location (stock, sellers, doctrines). "
         "Volume and fleet metrics are on GET /contracts/metrics."
     ),
-    response=list[MarketContractResponse],
+    auth=AuthLenient(),
+    response={200: list[MarketContractResponse], 403: ErrorResponse},
 )
+@contracts_only
 @get_cached(key_suffix=lambda req, location_id: f"contracts:{location_id}")
 def fetch_eve_market_contracts(request, location_id: int):
     try:

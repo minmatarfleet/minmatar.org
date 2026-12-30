@@ -6,6 +6,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import community_denied
 from market.endpoints.seeding.schemas import Haul, SeedingLine
+from market.helpers.contract_access import fit_lines_denied
 from market.helpers.seeding.markets import (
     MARKET_STAGING,
     MarketKey,
@@ -37,7 +38,9 @@ ROUTE_SPEC = {
 
 
 def post_seeding_order(request, payload: SaveSeedingOrderRequest):
-    denied = community_denied(request.user)
+    denied = community_denied(request.user) or fit_lines_denied(
+        request.user, payload.lines
+    )
     if denied:
         return denied
     order_id = save_seeding_order(

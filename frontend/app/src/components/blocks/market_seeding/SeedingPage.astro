@@ -8,7 +8,7 @@
  * both items and fits); the bar at the foot opens it as an order.
  */
 import type { SeedingMarket } from '@dtypes/api.minmatar.org'
-import { can, get_gates } from '@helpers/gates'
+import { ANONYMOUS_GATES, can, get_gates } from '@helpers/gates'
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
 const { t, translatePath } = i18n(Astro.url)
@@ -48,10 +48,11 @@ const { tab } = Astro.props
 const { auth_token } = get_request_user(Astro)
 const params = read_seeding_params(Astro.url.searchParams)
 
-const [loaded_markets, can_manage] = await Promise.all([
+const [loaded_markets, gates] = await Promise.all([
     get_seeding_markets(auth_token).catch((): SeedingMarket[] => STAGING_ONLY),
-    get_gates(Astro).then((gates) => can(gates, 'market.manage')).catch(() => false),
+    get_gates(Astro).catch(() => ANONYMOUS_GATES),
 ])
+const can_manage = can(gates, 'market.manage')
 const markets = loaded_markets.length ? loaded_markets : STAGING_ONLY
 const market = markets.find(({ key }) => key === params.market) ?? markets[0]
 const view = tab === 'report' ? params.view : market.tracked ? params.view : 'basic'
@@ -101,7 +102,7 @@ const x_data = `{
         layout="list"
         title={page_title}
         title_path={SEEDING_PATHS.items}
-        tabs={market_seeding_tabs(t, (path) => seeding_url(translatePath(path), place))}
+        tabs={market_seeding_tabs(t, (path) => seeding_url(translatePath(path), place), can(gates, 'market.contracts.view'))}
         tabs_label={t('seeding.tabs_label')}
         active_tab={tab}
         cover={{
