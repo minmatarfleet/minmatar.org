@@ -169,8 +169,8 @@ def list_members(user, corporation: EveCorporation, args: dict) -> dict:
         member_rows(user, corporation),
         key=lambda r: (r.character_name.lower(), r.character_id),
     )
-    # can_promote is the Members tab's bulk button; promote_trial_member
-    # follows the single endpoint, which differs in edge cases.
+    # The list leaves the promote offer out: promote_trial_member checks the
+    # right itself (alliance.helpers.access.can_promote_pilot).
     members = [
         row.model_dump(mode="json", exclude_none=True, exclude={"can_promote"})
         for row in rows
