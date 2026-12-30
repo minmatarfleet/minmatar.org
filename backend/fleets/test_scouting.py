@@ -19,6 +19,7 @@ from fleets.models import (
     EveFleetScoutReport,
     EveFleetScoutRequest,
 )
+from groups.helpers.feature_access import clear_feature_cache
 from intel.affiliations import resolve
 from intel.constants import INTEL_SCOUTS_CODE
 from intel.models import IntelBloc, IntelEntity
@@ -70,6 +71,10 @@ class ScoutingTestCase(TestCase):
         super().setUp()
         cache.clear()
         self.addCleanup(cache.clear)
+        # Kept in the process for 30 seconds, so also after an earlier test
+        # that wired the community feature: this fleet's FC then has no rights.
+        clear_feature_cache()
+        self.addCleanup(clear_feature_cache)
         self.users = {
             name: User.objects.create_user(name) for name in FEATURES
         }
