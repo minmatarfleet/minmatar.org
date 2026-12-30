@@ -28,14 +28,17 @@ for (const [width, side_by_side] of [[1920, true], [1280, true], [1000, false], 
         await page.locator('.change-stream__list').evaluate((list) => {
             for (let i = 0; i < 30; i++) list.append(list.lastElementChild.cloneNode(true))
         })
-        const queue = page.locator('.change-stream__queue')
         const open = page.locator('.change-stream__open')
         // Taller than the window, as a real diff is, so the queue has somewhere to stick.
         await open.evaluate((el) => { el.style.minHeight = '2000px' })
 
         for (const scroll of [0, 300, 900]) {
-            await page.evaluate((top) => window.scrollTo(0, top), scroll)
-            const [a, b] = [await queue.boundingBox(), await open.boundingBox()]
+            // Both in one go: the page above can still move after the resize, between two calls.
+            const [a, b] = await page.evaluate((top) => {
+                window.scrollTo(0, top)
+                return ['.change-stream__queue', '.change-stream__open']
+                    .map((selector) => document.querySelector(selector).getBoundingClientRect().toJSON())
+            }, scroll)
             const beside = a.x + a.width <= b.x
             assert.equal(beside, side_by_side, `scrolled ${scroll}px: queue ${JSON.stringify(a)}, open ${JSON.stringify(b)}`)
             assert.ok(beside || a.y + a.height <= b.y, `scrolled ${scroll}px, the queue covers the open change`)
