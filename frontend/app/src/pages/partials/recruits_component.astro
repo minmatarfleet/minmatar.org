@@ -1,7 +1,7 @@
 ---
 /**
- * The recruits of one corporation someone leads (`corporation_id`), or the pilots they accepted. It brings back
- * its own box (`outerHTML`), so the corporation picker still finds it after an error.
+ * The recruits of one corporation someone leads (`corporation_id`), or the pilots they accepted
+ * (`corporation_id=mine`). It brings back its own box (`outerHTML`), so the picker still finds it after an error.
  */
 import type { Recruits } from '@dtypes/api.minmatar.org'
 import { get_recruits } from '@helpers/api.minmatar.org/applications'
@@ -15,13 +15,14 @@ Astro.response.headers.set('Cache-Control', 'private, no-store')
 const { auth_token } = get_request_user(Astro)
 if (!auth_token || !can_open_applications(await get_gates(Astro))) return HTTP_403_Forbidden()
 
-const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '') || undefined
+const picked = Astro.url.searchParams.get('corporation_id') ?? ''
+const list = picked === 'mine' ? picked : parseInt(picked) || undefined
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0
 
 let recruits: Recruits | null = null
 let fetching_error: Error | null = null
 try {
-    recruits = await get_recruits(auth_token, corporation_id)
+    recruits = await get_recruits(auth_token, list)
 } catch (error) {
     if (error?.cause === 403) return HTTP_403_Forbidden()
     fetching_error = error as Error
@@ -31,7 +32,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import RecruitsTable from '@components/blocks/recruits/RecruitsTable.astro'
 
 const PARTIAL = i18n(Astro.url).translatePath('/partials/recruits_component/')
-const partial = corporation_id ? `${PARTIAL}?corporation_id=${corporation_id}` : PARTIAL
+const partial = list ? `${PARTIAL}?corporation_id=${list}` : PARTIAL
 ---
 
 <div id="recruits">
