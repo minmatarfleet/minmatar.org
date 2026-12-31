@@ -126,6 +126,7 @@ character's skill plan. The old 3D page (`/ships/fittings/render/{id}`) redirect
   EVE Model Gallery and are up to 20 MB, so only those of 5 MB or less are used: `src/data/ship_models.json`, made by
   `frontend/app/scripts/ship_models.mjs`. Run that too after CCP adds a hull. Phones, slower computers, reduced motion, data saving and
   every other hull keep the picture. The 3D viewer's script loads only with a model.
+- **Behind the page** is the red nebula (`fitting-cover.jpg`), across the whole screen and darker on the left, under the words.
 - **No price:** an opened fit doesn't say what is for sale or what SRP pays (removed at BearThatCares' request). `supply` still
   answers it for other callers: the lowest price of one whole fit at each place, from contracts or the market, and how many.
   The market counts whole fits (hull, modules and cargo) the sell orders there cover, priced at the cheapest orders for one.

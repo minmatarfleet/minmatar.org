@@ -116,12 +116,10 @@ const canonical_url = seo_input.canonicalUrl
         title={short_name}
         breadcrumb_page_title={short_name}
         cover={{
-            image: "/images/fits-cover.jpg",
-            image_990: "/images/fits-cover.jpg",
+            image: '/images/fitting-cover.jpg',
+            image_990: '/images/fitting-cover.jpg',
             alt: t('fitting.cover_alt'),
-            animated: false,
-            scrollable: true,
-            overlay: true
+            full_screen: true,
         }}
     >
         <FittingCopy slot="primary" place="header" eft={fitting.eft_format} check={details.check} />
@@ -146,6 +144,24 @@ const canonical_url = seo_input.canonicalUrl
 <style lang="scss" is:global>
     .fitting-item {
         --fitting-side: 30.5rem;
+    }
+
+    // The nebula fills the screen, dark on the left, where the words are.
+    .fitting-item > .viewport-cover {
+        img {
+            opacity: 0.8;
+        }
+
+        .viewport-cover__art {
+            opacity: 1;
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to right, color-mix(in srgb, var(--black) var(--tint-heavy), transparent), color-mix(in srgb, var(--black) var(--tint-medium), transparent));
+        }
     }
 
     @media (max-width: 75rem) {

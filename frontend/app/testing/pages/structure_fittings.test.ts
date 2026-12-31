@@ -155,6 +155,19 @@ describe('the fitting page of a structure', () => {
         expect(html).toContain('Standup Market Hub I')
     })
 
+    it('has the nebula across the whole screen, as every fit does (#4177)', async () => {
+        const Page = (await import('../../src/pages/ships/fittings/normal/[fitting_id].astro')).default
+        const container = await AstroContainer.create()
+        const html = await container.renderToString(Page, {
+            params: { fitting_id: '1-home-staging' },
+            request: new Request('http://localhost/ships/fittings/normal/1-home-staging/'),
+        })
+        const cover = html.slice(html.indexOf('viewport-cover'))
+
+        expect(cover).toContain('src="/images/fitting-cover.jpg"')
+        expect(cover).toContain('full-screen')
+    })
+
     it('has no check of skills, signed in or not', async () => {
         const Page = (await import('../../src/pages/ships/fittings/normal/[fitting_id].astro')).default
         const container = await AstroContainer.create()
