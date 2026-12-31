@@ -179,6 +179,8 @@ export type TribeEventAnnouncementPreview = ApiResponse<'TribeEventAnnouncementP
 // Tribe group invitations (docs/tribes/tribe-invitations.md)
 export type TribeInvitation = ApiResponse<'InvitationSchema'>
 export type TribeInvitationCandidate = ApiResponse<'InvitationCandidateSchema'>
+export type TribeInvitationBlocked = ApiResponse<'BlockedPilotSchema'>
+export type TribeInvitationsError = ApiResponse<'SendInvitationsErrorSchema'>
 export type TribeInvitationsSend = ApiRequest<'SendInvitationsRequest'>
 
 export type Tribe = ApiResponse<'TribeSchema'>

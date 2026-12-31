@@ -3,7 +3,6 @@ import { i18n } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
 import type { MembershipReview } from '@dtypes/api.minmatar.org'
-import { get_player_icon, get_corporation_logo } from '@helpers/eve_image'
 import { eve_day_short } from '@helpers/date'
 
 /**
@@ -60,6 +59,7 @@ const open = tabs.find((tab) => tab.id === section)?.id ?? 'qual'
 
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+import MembershipHead from '@components/blocks/MembershipHead.astro'
 import MembershipRequirements from '@components/blocks/MembershipRequirements.astro'
 import MembershipBackground from '@components/blocks/MembershipBackground.astro'
 import MembershipHistory from '@components/blocks/MembershipHistory.astro'
@@ -72,38 +72,25 @@ import MembershipDecisionButtons from '@components/blocks/MembershipDecisionButt
     data-membership-id={review.membership_id}
     {...attributes}
 >
-    <header class="[ membership-review__head ]">
-        <img
-            class="[ membership-review__portrait ]"
-            src={get_player_icon(review.character_id ?? 1, 128)}
-            alt=""
-            width="112"
-            height="112"
-        />
-        <div class="[ membership-review__who ]">
-            <h2>{review.character_name}</h2>
-            {review.corporation_name &&
-                <div class="[ membership-review__corp ]">
-                    {review.corporation_id &&
-                        <img src={get_corporation_logo(review.corporation_id, 32)} alt="" width="24" height="24" />
-                    }
-                    <span class="[ membership-review__corp-name ]">{review.corporation_name}</span>
-                    {review.corporation_days !== null && review.corporation_days !== undefined &&
-                        <span title={review.corporation_joined_at ? t('tribes.membership.joined_corp').replace('{date}', day(review.corporation_joined_at)) : undefined}>
-                            · {days(review.corporation_days)}
-                        </span>
-                    }
-                </div>
-            }
-            {meta.text && <span title={meta.title}>{meta.text}</span>}
-        </div>
+    <MembershipHead
+        character_id={review.character_id}
+        character_name={review.character_name}
+        corporation_id={review.corporation_id}
+        corporation_name={review.corporation_name}
+        meta={meta}
+    >
+        {review.corporation_days !== null && review.corporation_days !== undefined &&
+            <span slot="corporation" title={review.corporation_joined_at ? t('tribes.membership.joined_corp').replace('{date}', day(review.corporation_joined_at)) : undefined}>
+                · {days(review.corporation_days)}
+            </span>
+        }
         <MembershipDecisionButtons
             review={review}
             tribe_id={tribe_id}
             group_id={group_id}
             action_url={action_url}
         />
-    </header>
+    </MembershipHead>
 
     <SectionTabs
         tabs={tabs}
@@ -134,58 +121,5 @@ import MembershipDecisionButtons from '@components/blocks/MembershipDecisionButt
         display: flex;
         flex-direction: column;
         gap: var(--space-l);
-    }
-
-    /* Portrait, who, then the decision on the right; the decision drops
-       under the name on narrow screens. */
-    .membership-review__head {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        align-items: center;
-        gap: var(--space-m);
-
-        @media (max-width: 48rem) {
-            grid-template-columns: auto minmax(0, 1fr);
-
-            > .membership-decision {
-                grid-column: 1 / -1;
-            }
-        }
-    }
-
-    .membership-review__portrait {
-        flex: none;
-        width: 7rem;
-        height: 7rem;
-    }
-
-    .membership-review__who {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-
-        h2 {
-            margin: 0;
-            font-size: var(--step-3);
-            overflow-wrap: anywhere;
-            line-height: 1;
-            color: var(--highlight);
-        }
-    }
-
-    .membership-review__corp {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-2xs);
-
-        img {
-            width: var(--space-m);
-            height: var(--space-m);
-        }
-    }
-
-    .membership-review__corp-name {
-        color: var(--highlight);
     }
 </style>

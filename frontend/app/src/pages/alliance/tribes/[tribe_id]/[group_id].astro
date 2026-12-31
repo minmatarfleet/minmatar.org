@@ -50,6 +50,7 @@ import {
     get_tribe_group_about,
     get_group_events,
     get_discord_channels,
+    get_group_invitations,
     get_my_invitations,
     get_group_ranks,
     get_tribes,
@@ -118,6 +119,8 @@ let events: TribeEvent[] = []
 let voice_channels: DiscordChannelUI[] = []
 let fetch_group_error: Error | false = false
 let my_invitations: TribeInvitation[] = []
+/** The group's invites, for the people who manage it. */
+let group_invitations: TribeInvitation[] = []
 
 try {
     tribe = await get_tribe(tribe_id, auth_token)
@@ -163,16 +166,20 @@ try {
     voice_channels = voice_list.map(discord_channel_ui)
 
     if (auth_token && user) {
-        const [summary, memberships, available, invitations] = await Promise.all([
+        const [summary, memberships, available, invitations, sent_invitations] = await Promise.all([
             get_characters_summary_sorted(auth_token),
             get_memberships(auth_token as string, tribe_id, group_id, { mine: true }).catch(() => []),
             get_membership_characters_available(auth_token as string, tribe_id, group_id).catch(() => []),
             get_my_invitations(auth_token as string).catch(() => []),
+            tribe_group.can_manage
+                ? get_group_invitations(auth_token as string, tribe_id, group_id).catch(() => [])
+                : Promise.resolve([]),
         ])
         user_characters = summary.characters ?? []
         membership_by_group.set(group_id, memberships[0] ?? null)
         available_characters = available
         my_invitations = invitations
+        group_invitations = sent_invitations
     }
 } catch (error) {
     fetch_group_error = error as Error
@@ -452,6 +459,7 @@ import LandingSwiper from '@components/blocks/LandingSwiper.astro'
 import TribeStructureButton from '@components/blocks/TribeStructureButton.astro'
 import Tag from '@components/blocks/Tag.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
+import TribeGroupInvited from '@components/blocks/TribeGroupInvited.astro'
 import TribeGroupInvitationBanner from '@components/blocks/TribeGroupInvitationBanner.astro'
 import TribeGroupChiefSeats from '@components/blocks/TribeGroupChiefSeats.astro'
 import SettingsLayout from '@components/blocks/SettingsLayout.astro'
@@ -506,7 +514,6 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                 tribe_id={tribe_id}
                 group_id={group_id}
                 group_name={tribe_group.name}
-                on_group_page={true}
             />
         }
         {show_primary && tribe_group &&
@@ -542,7 +549,6 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                             tabs={tribe_tabs}
                             hash_aliases={TRIBE_GROUP_HASH_ALIASES}
                         >
-                            {show_invite && <div id="tribe-invitations" class="[ empty:hidden ]"></div>}
                             {!invitation && membership?.status === 'inactive' && membership.decided_at &&
                                 <TribeGroupDeclined membership={membership} />
                             }
@@ -714,6 +720,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                                 partial_url={CHIEF_SEATS_PARTIAL_URL}
                                             />
                                         }
+                                        {tribe_group.can_manage && <TribeGroupInvited invitations={group_invitations} tribe_id={tribe_id} group_id={group_id} />}
                                         <div x-show="!editing_ranks">
                                             <FleetCommandersList commanders={commanders}>
                                                 {member_ranks && member_ranks.ranks.length > 0 &&
@@ -754,6 +761,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                     group={tribe_group}
                                     partial_url={CHIEF_SEATS_PARTIAL_URL}
                                 />
+                                {tribe_group.can_manage && <TribeGroupInvited invitations={group_invitations} tribe_id={tribe_id} group_id={group_id} />}
                                 <TribeGroupMembersGallery
                                     roster={roster}
                                     member_count={tribe_group.member_count}

@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from app.testing import make_token
 from discord.models import DiscordUser
-from eveonline.models import EveCharacter, EvePlayer
+from eveonline.models import EveCharacter, EveCorporation, EvePlayer
 from groups.models import UserCommunityStatus
 from notifications.models import NotificationChannel, NotificationDelivery
 from tribes.helpers.invitation_discord import decline_custom_id
@@ -21,6 +21,7 @@ from tribes.helpers.invitations import (
     BLOCK_INVITED,
     BLOCK_MEMBER,
     BLOCK_TRIAL,
+    REINVITE_WAIT_DAYS,
     expire_due_invitations,
     invite_blocker,
 )
@@ -194,6 +195,53 @@ class InvitationTestCase(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("Teysha Blackblade", response.json()["detail"])
         self.assertEqual(TribeGroupInvitation.objects.count(), 1)
+
+    def test_a_refused_send_names_each_pilot_and_invites_nobody(self):
+        member, _ = _pilot("naomi", 91004, "Naomi Skylar")
+        TribeGroupMembership.objects.create(
+            user=member, tribe_group=self.group, status="active"
+        )
+        declined, _ = _pilot("hakkar", 91005, "Hakkar Naskingum")
+        answered = timezone.now() - timedelta(days=2)
+        TribeGroupInvitation.objects.create(
+            tribe_group=self.group,
+            user=declined,
+            invited_by=self.chief,
+            status=TribeGroupInvitation.STATUS_DECLINED,
+            expires_at=answered,
+            responded_at=answered,
+        )
+        response = self._invite([self.pilot.pk, member.pk, declined.pk])
+        self.assertEqual(response.status_code, 400)
+        blocked = {p["user_id"]: p for p in response.json()["blocked"]}
+        self.assertEqual(set(blocked), {member.pk, declined.pk})
+        self.assertEqual(blocked[member.pk]["blocker"], BLOCK_MEMBER)
+        self.assertEqual(blocked[member.pk]["character_name"], "Naomi Skylar")
+        self.assertEqual(
+            blocked[declined.pk]["blocker_date"],
+            (answered + timedelta(days=REINVITE_WAIT_DAYS)).isoformat(),
+        )
+        self.assertFalse(
+            TribeGroupInvitation.objects.filter(user=self.pilot).exists()
+        )
+        # Without them, the others go.
+        self.assertEqual(self._invite([self.pilot.pk]).status_code, 200)
+
+    def test_search_and_list_give_each_pilot_a_corporation(self):
+        EveCorporation.objects.create(
+            corporation_id=98000001, name="Soltech Armada"
+        )
+        self.pilot_char.corporation_id = 98000001
+        self.pilot_char.save()
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {self.chief_token}"}
+        found = self.client.get(
+            self._group_url("/candidates?q=teysha"), **headers
+        ).json()[0]
+        self._invite([self.pilot.pk])
+        listed = self.client.get(self._group_url(), **headers).json()[0]
+        for row in (found, listed):
+            self.assertEqual(row["corporation_id"], 98000001)
+            self.assertEqual(row["corporation_name"], "Soltech Armada")
 
     def test_accept_makes_active_membership_approved_by_inviter(self):
         self._invite([self.pilot.pk])

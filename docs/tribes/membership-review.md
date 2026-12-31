@@ -4,12 +4,12 @@ A group's chiefs (anyone `user_can_manage_group` allows) decide who joins on `/a
 
 ## The page
 
-Four tabs: **Requests**, **Members**, **Invitations** (the existing invite flow, [tribe-invitations.md](tribe-invitations.md)) and **Audit log**.
+Three tabs: **Requests**, **Members** and **Audit log**. **Invite members** is beside Group settings ([tribe-invitations.md](tribe-invitations.md)).
 
 Requests and Members are a queue on the left and a review pane on the right (`MembershipQueue`, `MembershipReview`).
 
 - **Requests** lists pending applications, oldest first. The filter chips are All / Qualified / Unqualified.
-- **Members** lists the group's members, longest-serving first. The filter chips are Active / Inactive / Unqualified. Former members (inactive) stay listed so a chief can see who left and why.
+- **Members** lists the group's members, longest-serving first. The filter chips are Active / Invited / Inactive / Unqualified; one with nobody in it is hidden. Invited lists the group's invites. Former members (inactive) stay listed so a chief can see who left and why.
 - Clicking a row loads that pilot's review into the pane (htmx, `tribe_group_membership_review_component`). `J` and `K` move through the visible rows.
 - Qualified means a committed character of the pilot meets a requirement right now, at the requirement's staging locations. The chip uses `characters_meeting_requirements_batch(..., respect_locations=True)`; the review pane decides met the same way (one character holding both the hulls and the skills), so the two always agree.
 
@@ -39,7 +39,7 @@ The decline is stored on the membership (`reapply_after`) and on its history row
 
 For members, **Mark inactive** ends the membership without calling it a removal (`DELETE .../memberships/{id}?inactive=true`, history reason `inactive`); **Remove** is the existing removal. Both ask first with a red button (`destructive_confirm_attributes`).
 
-After any decision the membership area re-renders in place, without reloading the page (`MembershipWorkspace`, swapped by `tribe_group_membership_review_component`). It stays on the same tab, filter chip and section, opens the next pilot the filter shows (below the decided one, else above), and shows a one-line status ("Declined. Your reason goes to them on Discord."). Approving from the Invitations tab stays on Invitations. Approving from the invite dialog on another page opens the Requests tab.
+After any decision the membership area re-renders in place, without reloading the page (`MembershipWorkspace`, swapped by `tribe_group_membership_review_component`). It stays on the same tab, filter chip and section, opens the next pilot the filter shows (below the decided one, else above), and shows a one-line status ("Declined. Your reason goes to them on Discord."). Approving from the invite pop-up (`from=invite`) shows a toast and searches again, with the pop-up open.
 
 ## The URL
 
@@ -47,9 +47,9 @@ The page keeps what is open in its query string, so a reload or a link shared wi
 
 | Parameter | Values | Default |
 | --- | --- | --- |
-| `tab` | `requests`, `members`, `invitations`, `audit` | the pilot's tab when `m` is set, else Requests when there are requests, else Members |
-| `m` | a membership id | the first pilot the filter shows |
-| `filter` | Requests: `all`, `qualified`, `unqualified`. Members: `active`, `inactive`, `unqualified` | the first chip |
+| `tab` | `requests`, `members`, `audit` (an old `invitations` opens Members on the Invited filter) | the pilot's tab when `m` is set, else Requests when there are requests, else Members |
+| `m` | a membership id, or an invite's id with a minus sign | the first pilot the filter shows |
+| `filter` | Requests: `all`, `qualified`, `unqualified`. Members: `active`, `invited`, `inactive`, `unqualified` | the first chip |
 | `section` | `qual`, `back`, `hist` | `qual` (Qualifications / Capabilities) |
 
 Clicking a tab, a row, a chip or a section replaces the URL in place (no new history entry each time). Older links that named the tab in the hash (`#members`) still open that tab.

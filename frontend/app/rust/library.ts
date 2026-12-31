@@ -22,7 +22,7 @@ export const RUST_LIBRARY = {
         'blocks/FlatPicker', 'blocks/Kbd', 'blocks/Combobox',
     ],
     'Components/Feedback': [
-        'blocks/EmptyState', 'blocks/ErrorRefetch', 'blocks/ShowAlert', 'blocks/Progress',
+        'blocks/EmptyState', 'blocks/ErrorRefetch', 'blocks/ShowAlert', 'blocks/Toast', 'blocks/Progress',
         'blocks/Countdown', 'blocks/LocalTime', 'blocks/CountUpAnimation', 'blocks/LazyPartial',
         'blocks/SkipToContent',
     ],

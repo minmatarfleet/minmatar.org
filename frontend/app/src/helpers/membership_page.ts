@@ -1,4 +1,5 @@
-import type { MembershipQueueRow } from '@dtypes/api.minmatar.org'
+import type { MembershipQueueRow, TribeInvitation } from '@dtypes/api.minmatar.org'
+import { answered_invitations, waiting_invitations } from '@helpers/tribe_invitations'
 
 /**
  * The chief's membership page keeps what it shows in its query string
@@ -6,14 +7,43 @@ import type { MembershipQueueRow } from '@dtypes/api.minmatar.org'
  * chip and the pilot's section. The server renders exactly that, so nothing
  * jumps after load, and a decision re-renders the same view in place.
  */
-export const MEMBERSHIP_TABS = ['requests', 'members', 'invitations', 'audit'] as const
+export const MEMBERSHIP_TABS = ['requests', 'members', 'audit'] as const
 export type MembershipTab = typeof MEMBERSHIP_TABS[number]
 export type MembershipPageQueue = 'requests' | 'members'
+
+/** The Members filter that lists the group's invites. */
+export const INVITED = 'invited'
+
+/** A row of the queue: a membership, or an invite under the Invited filter. */
+export interface QueueRow extends MembershipQueueRow {
+    invitation?: TribeInvitation;
+}
+
+/**
+ * An invite's id among the memberships of the queue (`m=` in the URL): below
+ * zero, so it is never taken for a membership's.
+ */
+export const invite_row_id = (invitation_id: number) => -invitation_id
+
+/** Invites as rows for the Members queue: the waiting ones, then the ones no longer waiting. */
+export function invite_rows(invitations: TribeInvitation[]): QueueRow[] {
+    return [...waiting_invitations(invitations), ...answered_invitations(invitations)].map((invitation) => ({
+        membership_id: invite_row_id(invitation.id),
+        user_id: invitation.user_id,
+        character_id: invitation.character_id,
+        character_name: invitation.character_name,
+        corporation_ticker: null,
+        since: invitation.created_at,
+        days: null,
+        state: INVITED,
+        invitation,
+    }))
+}
 
 /** Filter chips per queue, the first being the default. */
 export const MEMBERSHIP_FILTERS: Record<MembershipPageQueue, readonly string[]> = {
     requests: ['all', 'qualified', 'unqualified'],
-    members: ['active', 'inactive', 'unqualified'],
+    members: ['active', INVITED, 'inactive', 'unqualified'],
 }
 
 /** The pilot's own tabs: Qualifications / Capabilities, Background / Activity, History. */
@@ -40,10 +70,12 @@ const one_of = <T extends string>(value: string | null, allowed: readonly T[]): 
 
 export function read_membership_state(params: URLSearchParams): MembershipPageState {
     const m = parseInt(params.get('m') ?? '')
+    // Invitations was a tab of its own; older links still name it.
+    const was_invitations = params.get('tab') === 'invitations'
     return {
-        tab: one_of(params.get('tab'), MEMBERSHIP_TABS),
+        tab: was_invitations ? 'members' : one_of(params.get('tab'), MEMBERSHIP_TABS),
         m: Number.isFinite(m) ? m : null,
-        filter: params.get('filter'),
+        filter: was_invitations ? INVITED : params.get('filter'),
         section: one_of(params.get('section'), REVIEW_SECTIONS),
     }
 }
@@ -73,8 +105,10 @@ export function resolve_membership_view(
 ): MembershipPageView {
     const in_requests = state.m !== null && requests.some((row) => row.membership_id === state.m)
     const in_members = state.m !== null && members.some((row) => row.membership_id === state.m)
+    // With nobody but invited pilots, Requests stays the first thing to see.
+    const has_members = members.some((row) => row.state !== INVITED)
     const tab: MembershipTab = state.tab
-        ?? (in_requests ? 'requests' : in_members ? 'members' : requests.length > 0 || members.length === 0 ? 'requests' : 'members')
+        ?? (in_requests ? 'requests' : in_members ? 'members' : requests.length > 0 || !has_members ? 'requests' : 'members')
 
     const filter_for = (view: MembershipPageQueue) =>
         tab === view ? one_of(state.filter, MEMBERSHIP_FILTERS[view]) ?? MEMBERSHIP_FILTERS[view][0] : MEMBERSHIP_FILTERS[view][0]

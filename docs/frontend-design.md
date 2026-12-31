@@ -246,6 +246,19 @@ rest scrolls. `DialogButton`'s `bar` slot puts an action such as Clear beside th
 `filter-sheet` on the content for one-line choices and two columns of tick boxes (`styles/components/_filter-sheet.scss`; #3981,
 `docs/design/phone-filters/`).
 
+### Toasts
+
+`Toast` is the one message that says an action is done ("3 invited", "Invite link copied"; #4198). `Viewport` renders it once: a page never
+does. It stands at the bottom centre above the bottom bar, leaves after five seconds unless it is pointed at or has the focus, and can carry
+up to three portraits and one link (`helpers/toast.ts`).
+
+- From a partial: `Astro.response.headers.set('HX-Trigger', toast_trigger({ text }))`, or `return only_trigger(toast_trigger({ text }))` when
+  nothing is swapped. Use the helper, as headers are ASCII only.
+- From Alpine: `$dispatch('toast:show', { text })`.
+- `tone: 'failed'` is red and stays until it is closed. Use it when there is no form left to say it in: what failed in a form is said in the
+  form, and something that needs a decision is a dialog.
+- A dialog that opens closes the toasts that are done, so they never cover its buttons.
+
 ### Page layouts
 
 Every page uses one of five layouts (#4006; design in `docs/design/page-layouts/`). Pass `layout` to `PageLayout`

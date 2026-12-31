@@ -23,7 +23,10 @@ beforeEach(() => {
     api.get_tribe_group.mockResolvedValue({ id: 950, name: 'Dreads' })
     api.get_membership_queue.mockImplementation(async (_t, _tr, _g, view: keyof typeof rows) => ({ rows: rows[view] }))
     api.get_membership_review.mockImplementation(async (_t, _tr, _g, id: number) => ({ membership_id: id }))
-    api.get_group_invitations.mockResolvedValue([{}, {}])
+    api.get_group_invitations.mockResolvedValue([
+        { id: 5, status: 'pending', dm_status: 'sent', expires_at: '2026-11-06T00:00:00Z', character_name: 'Doran Kett' },
+        { id: 6, status: 'accepted', dm_status: 'sent', expires_at: '2026-11-06T00:00:00Z', character_name: 'Hela Brutori' },
+    ])
 })
 
 describe('load_membership_queue', () => {
@@ -41,8 +44,16 @@ describe('load_membership_queue', () => {
 describe('load_membership_workspace', () => {
     it("renders the open tab's pilot with the page", async () => {
         const data = await load_membership_workspace('t', 901, 950, state('m=11&filter=inactive'))
-        expect(data).toMatchObject({ tab: 'members', selected_member: 11, invitation_count: 2, first_review: { membership_id: 11 } })
+        expect(data).toMatchObject({ tab: 'members', selected_member: 11, first_invitation: null, first_review: { membership_id: 11 } })
         expect(data.tribe_group.name).toBe('Dreads')
+    })
+
+    it('opens the first invite on the Invited filter, without asking for a review', async () => {
+        const data = await load_membership_workspace('t', 901, 950, state('tab=members&filter=invited'))
+        expect(data).toMatchObject({ selected_member: -5, first_invitation: { id: 5 }, first_review: null })
+        // The pilot who joined is a member, not an invite.
+        expect(data.members.map((row) => row.membership_id)).toEqual([10, 11, -5])
+        expect(api.get_membership_review).not.toHaveBeenCalled()
     })
 
     it('reuses what the caller loaded and opens no pilot on Audit', async () => {
@@ -56,6 +67,6 @@ describe('load_membership_workspace', () => {
         api.get_group_invitations.mockRejectedValue(new Error('down'))
         api.get_membership_review.mockRejectedValue(new Error('down'))
         const data = await load_membership_workspace('t', 901, 950, state(''))
-        expect(data).toMatchObject({ tab: 'requests', selected_request: 1, invitation_count: null, first_review: null })
+        expect(data).toMatchObject({ tab: 'requests', selected_request: 1, first_review: null })
     })
 })
