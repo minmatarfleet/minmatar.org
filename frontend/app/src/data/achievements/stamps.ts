@@ -1,15 +1,11 @@
 /**
- * Which picture each stamp uses, and which stamps go beside a pilot's name
- * (docs/design/pilot-achievements/README.md). The codes come from the API
- * (backend/achievements/constants.py).
+ * Which picture each stamp uses (docs/design/pilot-achievements/README.md). The
+ * codes come from the API (backend/achievements/constants.py).
  */
 import type { PilotAchievements, PilotPosition } from '@dtypes/api.minmatar.org'
 
 /** Pilots on gold paper, as TOP_PILOTS in the backend. */
 export const TOP_PILOTS = 10
-const HEADER_STAMPS = 3
-
-const PAPERS = ['first', 'standard', 'bronze', 'silver', 'gold', 'platinum']
 
 /** The art behind the page of a pilot who fought there most. */
 const DEPLOYMENT_COVERS: Record<string, string> = {
@@ -57,28 +53,6 @@ export const sorted_deployments = (deployments: Deployment[]) =>
 
 export const stamp_count = (profile: PilotAchievements) =>
     profile.deployments.length + profile.awards.length + profile.roles.length + profile.weekly_tops.length
-
-export interface HeaderStamp {
-    kind: 'role' | 'deployment'
-    code: string
-    src: string
-    rank?: number
-}
-
-/**
- * The best paper from Fleet Command and the roles, and the best deployment.
- * Either fills in for the other when there is too little of it.
- */
-export function header_stamps(profile: PilotAchievements): HeaderStamp[] {
-    const roles = [...profile.roles]
-        .sort((a, b) => PAPERS.indexOf(b.paper) - PAPERS.indexOf(a.paper) || b.fleets - a.fleets)
-        .map((role): HeaderStamp => ({ kind: 'role', code: role.role, src: role_image(role) }))
-    const deployments = [...profile.deployments]
-        .sort((a, b) => a.rank - b.rank || b.days - a.days)
-        .map((row): HeaderStamp => ({ kind: 'deployment', code: row.code, src: deployment_image(row.code, row.rank), rank: row.rank }))
-    const places = Math.min(deployments.length, Math.max(1, HEADER_STAMPS - roles.length))
-    return [...roles.slice(0, HEADER_STAMPS - places), ...deployments.slice(0, places)]
-}
 
 /** Two short sheets fit side by side; anything longer takes the full width. */
 export const sheets_side_by_side = (profile: PilotAchievements) =>
