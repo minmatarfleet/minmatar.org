@@ -33,7 +33,7 @@ for (const width of ['desktop', 'phone']) {
         await page.getByRole('heading', { name: NAME, level: 1 }).waitFor()
         const over = page.locator('#fitting-over')
         assert.match(await over.innerText(), /^[\d.]+ CPU( and [\d,.]+ PG)? over for Fitter Main/)
-        assert.equal(await page.locator('.fitting-ring__bar--cpu.is-over').count(), 1)
+        assert.equal(await page.locator('.fitting-ring__number--cpu.is-over').count(), 1)
         await over.getByRole('button', { name: 'See swaps' }).click()
         assert.equal(await page.getByRole('tab', { name: 'Skill plan' }).getAttribute('aria-selected'), 'true')
         const swaps = page.locator('#fitting-swaps')
@@ -45,30 +45,35 @@ for (const width of ['desktop', 'phone']) {
         await no_overflow(page)
     }, SDE)
 
-    test(`no two modules on the ring overlap, and none leave it @${width}`, async ({ visit }) => {
+    test(`every module on the ring is in reach, and none leave it @${width}`, async ({ visit }) => {
         const { page } = await open_page(visit, 'anonymous', { width })
-        const { boxes, stage } = await page.evaluate(() => {
-            const box = (el) => { const { left, top, right, bottom } = el.getBoundingClientRect(); return { left, top, right, bottom } }
-            return { boxes: [...document.querySelectorAll('.fitting-ring__slot')].map(box), stage: box(document.querySelector('.fitting-ring__stage')) }
+        const slots = await page.evaluate(() => {
+            document.querySelector('.fitting-ring__stage').scrollIntoView({ block: 'center' })
+            const stage = document.querySelector('.fitting-ring__stage').getBoundingClientRect()
+            return [...document.querySelectorAll('.fitting-ring__slot')].map((slot) => {
+                const { left, top, right, bottom } = slot.getBoundingClientRect()
+                return {
+                    inside: left >= stage.left - 1 && right <= stage.right + 1 && top >= stage.top - 1 && bottom <= stage.bottom + 1,
+                    // Nothing covers its middle, such as the module beside it.
+                    on_top: slot.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2)),
+                }
+            })
         })
-        assert.ok(boxes.length > 10, `${boxes.length} slots`)
-        for (const [index, a] of boxes.entries()) {
-            assert.ok(a.left >= stage.left - 1 && a.right <= stage.right + 1 && a.top >= stage.top - 1 && a.bottom <= stage.bottom + 1)
-            for (const b of boxes.slice(index + 1))
-                assert.ok(Math.min(a.right, b.right) - Math.max(a.left, b.left) < 1 || Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) < 1, 'two slots overlap')
-        }
+        assert.ok(slots.length > 10, `${slots.length} slots`)
+        assert.ok(slots.every(({ inside }) => inside), 'a slot leaves the ring')
+        assert.ok(slots.every(({ on_top }) => on_top), 'a slot is covered')
     }, SDE)
 
-    test(`the price and Copy are in reach, and EFT swaps with the ring @${width}`, async ({ visit }) => {
+    test(`the price and Copy are in reach, and EFT opens under the ring @${width}`, async ({ visit }) => {
         const { page } = await open_page(visit, 'fitter', { width })
         await page.getByText('295M ISK').first().waitFor()
-        await page.getByRole('button', { name: 'EFT', exact: true }).click()
-        const eft = page.locator('.fitting-details__eft')
+        const eft = page.locator('.fitting-extras__eft')
+        await eft.waitFor({ state: 'hidden' })
+        await page.getByText('EFT', { exact: true }).click()
         await eft.waitFor()
         assert.match(await eft.innerText(), /^\[Brutix Navy Issue, /)
-        await page.locator('.fitting-ring__stage').waitFor({ state: 'hidden' })
-        await page.getByRole('button', { name: 'Visual', exact: true }).click()
         await page.locator('.fitting-ring__stage').waitFor()
+        await page.getByText('EFT', { exact: true }).click()
         await eft.waitFor({ state: 'hidden' })
         const copy = page.getByRole('button', { name: 'Copy fit', exact: true }).locator('visible=true').first()
         const box = await copy.boundingBox()
@@ -108,7 +113,7 @@ test('another character is checked in place, and Copy turns red', async ({ visit
     await page.getByRole('tab', { name: 'Skill plan' }).click()
     await pick(page, 'Fitter Main', 'Fitter Alt')
     await page.locator('.fitting-over').waitFor({ state: 'detached' })
-    assert.equal(await page.locator('.fitting-ring__bar.is-over').count(), 0)
+    assert.equal(await page.locator('.fitting-ring__number.is-over').count(), 0)
     assert.equal(await page.locator('#fitting-copy-header').getByRole('button', { name: 'Copy with swaps' }).count(), 0)
     assert.equal(await variant(), 'primary')
     assert.equal(await page.getByRole('tab', { name: 'Skill plan' }).getAttribute('aria-selected'), 'true')

@@ -112,9 +112,12 @@ on the Skill plan tab asks `fitting_check_component` again, which sends the ring
 character's skill plan. The old 3D page (`/ships/fittings/render/{id}`) redirects to the fitting page.
 
 - **The ring** (`FittingRing`, positions in `frontend/app/src/helpers/fitting_ring.ts`) has high slots at the top, mid on
-  the right, low at the bottom, rigs on the left, and subsystems or services with them. The icons shrink until every slot has
-  its place, so none overlap at 25 slots or more. Each module names the CPU and power grid it takes with the pilot's skills
-  (`modules` of the check). Drones are the round icons on the inner left: four kinds, or three and how many more.
+  the right, low at the bottom, rigs on the left, and subsystems or services with them. Each slot is a piece cut
+  from the ring with its icon tilted to match, every rack is centred on its side and reads left to right or top to bottom, and
+  the pieces get narrower until all fit. Each module names the CPU and power grid it takes with the pilot's skills
+  (`modules` of the check). Under the ring are two grey bars, PG and
+  CPU, red when the fit is over, then closed rows: drones (four kinds, or three and how many more), cargo, pods, refits and the
+  EFT text.
 - **The ship in the middle** is a cut-out in `frontend/app/public/images/ships/cutouts/`, one per hull, made once from the
   image server's renders. After CCP adds a hull, run `frontend/app/scripts/cutout_ships.py` with its type ID (its header says how) and
   commit the picture and `src/data/ship_cutouts.json`. A hull without one shows its ordinary render, faded.

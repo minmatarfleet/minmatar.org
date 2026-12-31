@@ -1,50 +1,72 @@
 ---
-/** Under a fit's ring: closed rows with a count for what few pilots need: cargo, pods and refits. */
+/** Under a fit's ring: closed rows for what few pilots need: drones, cargo, pods, refits and the EFT text. */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import type { Fitting } from '@dtypes/api.minmatar.org'
-import type { FittingGroup } from '@dtypes/layout_components'
+import type { CargoItem, FittingGroup } from '@dtypes/layout_components'
 import { short_fit_name } from '@helpers/doctrine_groups'
+import { get_item_icon } from '@helpers/eve_image'
+import { ring_drones } from '@helpers/fitting_ring'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import CopyPodButton from '@components/blocks/CopyPodButton.astro'
 
 interface Props {
+    drones?:    CargoItem[];
     groups:     FittingGroup[];
     refits?:    Fitting['refits'];
+    eft:        string;
 }
 
-const { groups, refits = [] } = Astro.props
+const { drones = [], groups, refits = [], eft } = Astro.props
+
+const { shown, more } = ring_drones(drones)
 ---
 
-{(groups.length > 0 || refits.length > 0) &&
-    <div class="[ fitting-extras ]">
-        {groups.map(({ key = '', name, modules }) =>
-            <details>
-                <summary><span>{name}</span><span>{modules.length}</span></summary>
-                <ul role="list">
-                    {modules.map((module) =>
-                        <li><span>{module.name}</span>{(module.amount ?? 1) > 1 && <small>×{module.amount}</small>}</li>
-                    )}
-                </ul>
-                {key !== 'cargo' && <CopyPodButton pod={modules} id={`fitting-${key}`} text={t('fitting_view.copy_pod')} />}
-            </details>
-        )}
-        {refits.length > 0 &&
-            <details>
-                <summary><span>{t('refits')}</span><span>{refits.length}</span></summary>
-                <ul role="list">
-                    {refits.map((refit) =>
-                        <li>
-                            <span>{short_fit_name(refit.name)}{refit.description && <small>{refit.description}</small>}</span>
-                            <ClipboardButton id={`fitting-refit-${refit.id}`} text={t('copy')} aria-label={t('fitting_view.copy_refit').replace('{name}', short_fit_name(refit.name))} source="fitting" iconed={false} narrow>{refit.eft_format}</ClipboardButton>
-                        </li>
-                    )}
-                </ul>
-            </details>
-        }
-    </div>
-}
+<div class="[ fitting-extras ]">
+    {drones.length > 0 &&
+        <details>
+            <summary>
+                <span>{t('drones')}</span>
+                <span class="[ fitting-extras__drones ]">
+                    {shown.map((drone) => <span><img src={get_item_icon(drone.id, 64)} width="24" height="24" alt={drone.name} loading="lazy" />{drone.amount ?? 1}</span>)}
+                    {more > 0 && <span>+{more}</span>}
+                </span>
+            </summary>
+            <ul role="list">
+                {drones.map(({ name, amount = 1 }) => <li><span>{name}</span><small>×{amount}</small></li>)}
+            </ul>
+        </details>
+    }
+    {groups.map(({ key = '', name, modules }) =>
+        <details>
+            <summary><span>{name}</span><span>{modules.length}</span></summary>
+            <ul role="list">
+                {modules.map((module) =>
+                    <li><span>{module.name}</span>{(module.amount ?? 1) > 1 && <small>×{module.amount}</small>}</li>
+                )}
+            </ul>
+            {key !== 'cargo' && <CopyPodButton pod={modules} id={`fitting-${key}`} text={t('fitting_view.copy_pod')} />}
+        </details>
+    )}
+    {refits.length > 0 &&
+        <details>
+            <summary><span>{t('refits')}</span><span>{refits.length}</span></summary>
+            <ul role="list">
+                {refits.map((refit) =>
+                    <li>
+                        <span>{short_fit_name(refit.name)}{refit.description && <small>{refit.description}</small>}</span>
+                        <ClipboardButton id={`fitting-refit-${refit.id}`} text={t('copy')} aria-label={t('fitting_view.copy_refit').replace('{name}', short_fit_name(refit.name))} source="fitting" iconed={false} narrow>{refit.eft_format}</ClipboardButton>
+                    </li>
+                )}
+            </ul>
+        </details>
+    }
+    <details>
+        <summary><span>{t('fitting_view.eft')}</span></summary>
+        <pre class="[ fitting-extras__eft ]" tabindex="0" aria-label={t('fitting_view.eft')}>{eft.trim().replace(/(\r?\n){3,}/g, '\n\n')}</pre>
+    </details>
+</div>
 
 <style lang="scss">
     details {
@@ -82,9 +104,37 @@ const { groups, refits = [] } = Astro.props
             transform: rotate(45deg);
         }
 
-        > :last-child {
+        > :nth-child(2) {
             margin-inline-start: auto;
         }
+    }
+
+    .fitting-extras__drones {
+        display: flex;
+        gap: var(--space-2xs);
+
+        > span {
+            display: flex;
+            align-items: center;
+            gap: var(--space-3xs);
+            color: var(--neutral-400);
+            font-variant-numeric: tabular-nums;
+        }
+
+        img {
+            border-radius: 50%;
+        }
+    }
+
+    .fitting-extras__eft {
+        margin: 0;
+        background: none;
+        padding-inline-start: var(--space-s);
+        color: var(--neutral-300);
+        font-family: var(--content-font);
+        font-size: var(--step--1);
+        line-height: 1.6;
+        white-space: pre-wrap;
     }
 
     details[open] > summary::before {
