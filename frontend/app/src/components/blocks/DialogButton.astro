@@ -2,7 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import type { ButtonColors, ButtonSizes } from '@dtypes/layout_components';
+import type { ButtonColors, ButtonSizes, DialogWidths } from '@dtypes/layout_components';
 
 interface Props {
     size?:                  ButtonSizes;
@@ -10,17 +10,12 @@ interface Props {
     hidden?:                boolean;
     narrow?:                boolean;
     id?:                    string;
-    max_width?:             string;
+    /** How wide the dialog is on desktop: `small`, `medium` (default) or `large`. See Dialog. */
+    width?:                 DialogWidths;
     inside_swiper?:         boolean;
-    thin_dialog?:           boolean;
     disable_when_open?:     boolean;
-    non_centered?:          boolean;
-    close_button?:          boolean;
-    full_screen?:           boolean;
-    body_full_h?:           boolean;
     styless?:               boolean;
-    transparent?:           boolean;
-    /** Phones: the drawer's title, for a dialog without a heading. */
+    /** The dialog's title, when it has no heading. */
     dialog_title?:          string;
     [propName: string]:     any;
 }
@@ -31,16 +26,10 @@ const {
     hidden = false,
     narrow = false,
     id,
-    max_width = '700px',
+    width = 'medium',
     inside_swiper = false,
-    thin_dialog = false,
     disable_when_open = false,
-    non_centered = true,
-    close_button = true,
-    full_screen = false,
-    body_full_h = false,
     styless = false,
-    transparent = false,
     dialog_title,
     ...attributes
 } = Astro.props
@@ -60,14 +49,12 @@ import StylessButton from '@components/blocks/StylessButton.astro';
         open_dialog() {
             this.button_dialog_open = true
             ${inside_swiper ? 'if (swiper != null) swiper.allowTouchMove = false' : ''}
-            ${transparent && "$refs.body.classList.add('overflow-hidden')"}
         },
         close_dialog() {
             if (!this.button_dialog_open) return
 
             this.button_dialog_open = false
             ${inside_swiper ? 'if (swiper != null) swiper.allowTouchMove = true' : ''}
-            ${transparent && "$refs.body.classList.remove('overflow-hidden')"}
         }
     }`}
     @dialog_opened.stop={disable_when_open ? "$el.querySelector('button').setAttribute('disabled', '')" : undefined}
@@ -99,24 +86,14 @@ import StylessButton from '@components/blocks/StylessButton.astro';
 
     <template x-teleport="body">
         <Dialog
-            breakout={true}
-            close_button={close_button}
-            non_centered={non_centered}
-            full_screen={full_screen}
-            body_full_h={body_full_h}
-            class:list={[
-                'flex button-dialog w-full component overflow-y-auto',
-                { 'button-dialog-h-max': full_screen === false },
-            ]}
+            width={width}
+            class="[ button-dialog component ]"
             x-bind:class="(button_dialog_open ? 'open' : '')"
             x-bind:aria-hidden="button_dialog_open == false"
             x-trap="button_dialog_open"
             x-bind:inert="!button_dialog_open"
             @keyup.escape.window="!$event.target?.closest?.('[data-combobox-escape]') && close_dialog()"
             @mousedown.outside="button_dialog_open && !$event.target.closest('[data-dialog-base]') && close_dialog()"
-            style={max_width ? `--dialog-max-width: ${max_width}` : undefined}
-            thin={thin_dialog}
-            transparent={transparent}
             dialog_title={dialog_title}
             x-init="if (typeof htmx !== 'undefined') htmx.process($el); $watch('button_dialog_open', v => { if(v) $nextTick(() => $el.focus()) })"
             tabindex="-1"
@@ -130,13 +107,3 @@ import StylessButton from '@components/blocks/StylessButton.astro';
         </Dialog>
     </template>
 </div>
-
-<style lang="scss">
-    .button-dialog {
-        max-height: 100%;
-    }
-
-    .button-dialog-h-max {
-        max-height: 88vh;
-    }
-</style>

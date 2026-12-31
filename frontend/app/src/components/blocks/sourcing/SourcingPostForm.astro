@@ -21,6 +21,7 @@ const lines = rows.map((row) => ({ pay: row.pay, quantity: row.quantity, on: tru
 const [cost_before, cost_after] = fill(t('sourcing.you_pay_up_to'), { day: day_after(manage.deliver_days, lang) }).split('{isk}')
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Input from '@components/blocks/Input.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
@@ -71,9 +72,9 @@ import SourcingItem from '@components/blocks/sourcing/SourcingItem.astro'
             <StylessButton type="button" class="[ sourcing-dialog__remove ]" x-on:click={`lines[${index}].on = false`} aria-label={fill(t('sourcing.take_off'), { name: row.name })}><TrashIcon /></StylessButton>
         </div>
     ))}
-    <div class="[ sourcing-dialog__foot ]">
-        <p x-show="!over">{cost_before}<strong x-text="isk(cost)" />{cost_after}</p>
-        <p class="[ sourcing__error ]" role="alert" x-show="over" style="display: none">{fill(t('sourcing.over_room'), { isk: isk(manage.room_isk) })}</p>
+    <DialogActions class="[ sourcing-dialog__foot ]" phone_cancel={false}>
+        <p slot="start" class="[ dialog-actions__start ]" x-show="!over">{cost_before}<strong x-text="isk(cost)" />{cost_after}</p>
+        <p slot="start" class="[ dialog-actions__start sourcing__error ]" role="alert" x-show="over" style="display: none">{fill(t('sourcing.over_room'), { isk: isk(manage.room_isk) })}</p>
         <Button type="submit" size="sm" variant="primary" x-bind:disabled="!ok"><span x-text="button">{items_text(rows.length, t)}</span></Button>
-    </div>
+    </DialogActions>
 </form>

@@ -24,7 +24,7 @@ const ready = sale.length > 0 && sale.every((contract) => contract.ready)
 
 {sale.length > 0 ?
     <div class="[ assets-offer ]">
-        <DialogButton size="sm" variant={ready ? 'secondary' : 'primary'} max_width="36rem">
+        <DialogButton size="sm" variant={ready ? 'secondary' : 'primary'} width="small">
             {t(ready ? 'assets_page.contract_ready' : 'assets_page.contract_it')}
             <AssetsSale slot="dialog" contracts={sale} id={id} />
         </DialogButton>
@@ -32,7 +32,7 @@ const ready = sale.length > 0 && sale.every((contract) => contract.ready)
 : offer &&
     <div class="[ assets-offer ]">
         <strong>{assets_isk(offer.isk)}</strong>
-        <DialogButton size="sm" color="fleet-red" max_width="36rem">
+        <DialogButton size="sm" color="fleet-red" width="small">
             {t('assets_page.see_offer')}
             <AssetsSell slot="dialog" offer={offer} place={place.system_name ?? ''} id={id} />
         </DialogButton>

@@ -25,13 +25,14 @@ const changed = changed_in_dialog(settings)
 const blueprint = items.length === 1 && !items[0].is_invented && !items[0].is_reaction ? items[0].here : null
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Input from '@components/blocks/Input.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import Switch from '@components/blocks/Switch.astro'
 ---
 
-<DialogButton styless={true} non_centered={false} transparent={true} max_width="32rem" class="[ build-settings__open ]">
+<DialogButton styless={true} width="small" class="[ build-settings__open ]">
     {t('industry.planner.settings')}{changed > 0 && ` (${changed})`}
     <form
         slot="dialog"
@@ -74,19 +75,20 @@ import Switch from '@components/blocks/Switch.astro'
             {signed_in && <Switch name="use_stock" checked={settings.use_stock}>{t('industry.planner.use_stock')}</Switch>}
         </div>
         {!signed_in && settings.use_stock && <input type="hidden" name="use_stock" value="on" />}
-        <div class="[ build-settings__actions ]">
-            <Button type="submit" variant="primary" size="sm">{t('save')}</Button>
+        <DialogActions class="[ build-settings__actions ]" phone_cancel={false}>
             {signed_in &&
                 <StylessButton
+                    slot="start"
                     type="button"
-                    class="[ build-settings__paste ]"
+                    class="[ dialog-actions__start build-settings__paste ]"
                     hx-get={`${translatePath('/partials/build_stock_component/')}?${choice_query(choice)}`}
                     hx-target="closest form"
                     hx-swap="outerHTML"
                     hx-indicator=".loader"
                 >{t('industry.planner.paste_stock')}</StylessButton>
             }
-        </div>
+            <Button type="submit" variant="primary" size="sm">{t('save')}</Button>
+        </DialogActions>
     </form>
 </DialogButton>
 

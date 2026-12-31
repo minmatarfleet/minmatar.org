@@ -45,8 +45,12 @@ export const Default = {
         await expect(attr(open, 'class')).toContain('open')
         await expect(open).toHaveAttribute('aria-labelledby', 'alert-dialog-title')
         await waitFor(() => expect(within(open).getByText(FULL.content)).toBeVisible())
-        await waitFor(() => expect(within(open).getByRole('button', { name: 'OK' })).toBeVisible())
+        // It only informs, so on desktop it has just the X.
+        await waitFor(() => expect(within(open).getByRole('button', { name: 'Close' })).toBeVisible())
         await expect(within(open).queryByRole('button', { name: 'Cancel' })).toBeNull()
+        if (window.matchMedia('(min-width: 48.01rem)').matches && !navigator.userAgent.includes('HappyDOM')) {
+            await expect(within(open).queryByRole('button', { name: 'OK' })).toBeNull()
+        }
     },
 }
 
@@ -54,9 +58,9 @@ export const AcceptCloses = {
     name: 'OK closes the dialog and resolves true',
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
-        const result = show(canvasElement, FULL)
+        const result = show(canvasElement, { ...FULL, show_cancel: true })
         const open = await canvas.findByRole('dialog', { name: 'Fleet is full' })
-        await userEvent.click(within(open).getByRole('button', { name: 'OK' }))
+        await userEvent.click(await within(open).findByRole('button', { name: 'OK' }))
         await expect(await result).toBe(true)
         await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull())
         await expect(dialog()).toHaveAttribute('aria-hidden', 'true')

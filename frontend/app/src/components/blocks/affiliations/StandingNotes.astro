@@ -38,7 +38,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                                 <small class="[ standing-notes__audience ]"><LockIcon size={14} aria-hidden="true" />{t(t_key('intel.standings.audience.', record.audience))}</small>
                             }
                             {can_edit &&
-                                <DialogButton styless max_width="34rem" class="[ standing-link ]">
+                                <DialogButton styless width="small" class="[ standing-link ]">
                                     {t('intel.standings.change')}
                                     <StandingRecordForm slot="dialog" kind="note" url={url} standing={standing} record={record} />
                                 </DialogButton>

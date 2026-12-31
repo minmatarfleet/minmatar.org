@@ -68,7 +68,7 @@ const breadcrumbs = [
     >
         <Fragment slot="primary">
             {can_create_campaigns &&
-                <DialogButton variant="primary" size="sm" max_width="40rem">
+                <DialogButton variant="primary" size="sm">
                     {t('campaigns.manage.new')}
                     <div slot="dialog" class="[ campaign-new-dialog ]">
                         <LazyPartial url={NEW_CAMPAIGN_PARTIAL_URL} trigger="reveal" swap="outerHTML">

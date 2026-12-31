@@ -17,6 +17,7 @@ import { get_player_icon } from '@helpers/eve_image'
 import { PAGE_BAR_WORK, page_bar_members } from '@helpers/page_bar'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 
@@ -95,7 +96,7 @@ const vals = `JSON.stringify({ character_ids: confirm.ids.join(','), names: JSON
 
 {allowed.length > 0 &&
     <div hidden x-data={`{ words: ${words} }`}>
-        <DialogButton id={confirm_id} size="sm" variant="secondary" max_width="26rem" tabindex="-1">
+        <DialogButton id={confirm_id} size="sm" variant="secondary" width="small" tabindex="-1">
             <span x-text="words[confirm.action]?.label"></span>
             <h3 slot="header" x-text="(confirm.ids.length === 1 ? words[confirm.action]?.title_one : words[confirm.action]?.title)?.replace('~COUNT', confirm.ids.length)"></h3>
             <div slot="dialog" class="[ member-confirm ]">
@@ -112,22 +113,25 @@ const vals = `JSON.stringify({ character_ids: confirm.ids.join(','), names: JSON
                     x-show="confirm.skipped > 0"
                     x-text={`(confirm.skipped === 1 ? ${JSON.stringify(t('corporations.members.bulk.skipped_one'))} : ${JSON.stringify(t('corporations.members.bulk.skipped'))}).replace('~COUNT', confirm.skipped)`}
                 ></p>
-                {allowed.map((item) => (
-                    <Button
-                        size="sm"
-                        type="button"
-                        variant="primary"
-                        x-show={`confirm.action === '${item.action}'`}
-                        hx-post={`${post_url}&action=${item.action}`}
-                        hx-target={target}
-                        hx-swap="innerHTML"
-                        x-bind:hx-vals={vals}
-                        x-on:click="close_dialog()"
-                        {...{ 'x-on:htmx:after-request': 'if ($event.detail.successful) picked = []' }}
-                    >
-                        {item.label}
-                    </Button>
-                ))}
+                <DialogActions phone_cancel={false}>
+                    {allowed.map((item) => (
+                        <Button
+                            size="sm"
+                            type="button"
+                            data-main
+                            variant="primary"
+                            x-show={`confirm.action === '${item.action}'`}
+                            hx-post={`${post_url}&action=${item.action}`}
+                            hx-target={target}
+                            hx-swap="innerHTML"
+                            x-bind:hx-vals={vals}
+                            x-on:click="close_dialog()"
+                            {...{ 'x-on:htmx:after-request': 'if ($event.detail.successful) picked = []' }}
+                        >
+                            {item.label}
+                        </Button>
+                    ))}
+                </DialogActions>
             </div>
         </DialogButton>
     </div>

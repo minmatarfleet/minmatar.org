@@ -128,7 +128,7 @@ export const ContractInstructions = {
         await expect(dialog.getByText('Rattini Tribe (corporation contract)')).toBeInTheDocument()
         await expect(dialog.getAllByText('Huola - Bombeldo\'s Freeport Factory')[0]).toBeInTheDocument()
         await expect(dialog.getAllByText('URGENT EXPRESS')[0]).toBeInTheDocument()
-        await expect(dialog.getByRole('button', { name: 'Copy Reward' })).toBeInTheDocument()
+        await expect(await dialog.findByRole('button', { name: 'Copy Reward' })).toBeInTheDocument()
         await expect(dialog.getByRole('button', { name: 'Copy all' })).toBeInTheDocument()
         await expect(dialog.getByText(/URGENT in the description pings the Freighters/)).toBeInTheDocument()
     },

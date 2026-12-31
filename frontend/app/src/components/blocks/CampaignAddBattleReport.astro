@@ -31,16 +31,16 @@ delete attributes.class
 const field_id = `${target.replace('#', '')}-report-url`
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import Input from '@components/blocks/Input.astro'
 ---
 
 <div class:list={['[ campaign-add-report ]', Astro.props.class]} {...attributes}>
     {message && <p class:list={['[ campaign-add-report__message ]', { 'campaign-add-report__message--error': is_error }]} role="status">{message}</p>}
     {can_add ?
-        <DialogButton size="sm" color="transparent" max_width="32rem">
+        <DialogButton size="sm" color="transparent" width="small">
             {t('campaigns.battles.add_report')}
             <h3 slot="header">{t('campaigns.battles.add_report')}</h3>
             <form slot="dialog" hx-post={partial_url} hx-target={target} hx-swap="outerHTML">
@@ -54,9 +54,9 @@ import Input from '@components/blocks/Input.astro'
                         placeholder="https://br.evetools.org/br/…"
                     />
                     <small>{t('campaigns.battles.report_hint')}</small>
-                    <FlexInline justification="flex-end">
+                    <DialogActions phone_cancel={false}>
                         <Button type="submit" size="sm">{t('campaigns.battles.add_report_submit')}</Button>
-                    </FlexInline>
+                    </DialogActions>
                 </Flexblock>
             </form>
         </DialogButton>

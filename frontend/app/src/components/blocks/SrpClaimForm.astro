@@ -25,6 +25,7 @@ const blocked = claim_blocked(t, killmail)
 const log_range = t('srp.claim.log_range')
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Input from '@components/blocks/Input.astro'
 import SrpChecks from '@components/blocks/SrpChecks.astro'
 import SrpDialog from '@components/blocks/SrpDialog.astro'
@@ -97,7 +98,9 @@ import Textarea from '@components/blocks/Textarea.astro'
 
             <div id="srp-claim-error" class="[ srp-claim__error ]" role="alert"></div>
 
-            <Button type="submit" variant="primary">{t('srp.claim.submit').replace('{amount}', format_isk(killmail.amount))}</Button>
+            <DialogActions phone_cancel={false}>
+                <Button type="submit" variant="primary">{t('srp.claim.submit').replace('{amount}', format_isk(killmail.amount))}</Button>
+            </DialogActions>
         </form>
     }
 </SrpDialog>

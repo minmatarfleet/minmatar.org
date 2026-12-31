@@ -27,6 +27,7 @@ const scope = logs_scope(characters, {
 })
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import FleetShareDrop from '@components/blocks/FleetShareDrop.astro'
 import FleetShareFolder from '@components/blocks/FleetShareFolder.astro'
 import FleetShareLogLink from '@components/blocks/FleetShareLogLink.astro'
@@ -60,9 +61,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         </ul>
         <p class="[ share-logs__error ]" role="alert" x-show="error" x-text="error" style="display: none"></p>
         <div class="[ share-logs__error ]" role="alert" data-refusal></div>
-        <Button type="submit" variant="primary" x-show="logs.length > 0" x-bind:disabled="reading > 0" style="display: none">
-            <span x-text="label"></span>
-        </Button>
+        <DialogActions phone_cancel={false}>
+            <Button type="submit" size="sm" variant="primary" x-show="logs.length > 0" x-bind:disabled="reading > 0" style="display: none">
+                <span x-text="label"></span>
+            </Button>
+        </DialogActions>
     </form>
 
     <FleetShareLogLink fleet_id={fleet_id} />

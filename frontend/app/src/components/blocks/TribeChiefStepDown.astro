@@ -38,9 +38,9 @@ const seat_key = `step-down-${tribe_id}-${group_id ?? 'tribe'}`
 const results_id = `chief-swap-results-${seat_key}`
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Input from '@components/blocks/Input.astro'
 
@@ -50,7 +50,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
 <DialogButton
     size="sm"
     color="transparent"
-    max_width="560px"
+    width="small"
     class:list={['[ tribe-chief-step-down ]', Astro.props.class]}
     {...attributes}
 >
@@ -85,8 +85,10 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
                 </div>
             </Flexblock>
 
-            <FlexInline justification="space-between">
+            <DialogActions>
                 <Button
+                    slot="start"
+                    class="[ dialog-actions__start ]"
                     type="button"
                     size="sm"
                     color="transparent"
@@ -98,10 +100,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
                 >
                     {t('tribes.step_down.without')}
                 </Button>
-                <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">
-                    {t('close')}
-                </Button>
-            </FlexInline>
+            </DialogActions>
         </Flexblock>
     </div>
 </DialogButton>

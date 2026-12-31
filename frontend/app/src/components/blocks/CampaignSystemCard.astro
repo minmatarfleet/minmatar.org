@@ -79,6 +79,7 @@ const advantage_warning = system.advantage_basis === 'unknown' || system.advanta
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Button from '@components/blocks/Button.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Input from '@components/blocks/Input.astro'
@@ -161,7 +162,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     </Flexblock>
                     {advantage_warning && <small class="[ campaign-advantage-warning ]">{advantage_warning}</small>}
                     {show_report &&
-                        <DialogButton size='sm' color='transparent' max_width='420px'>
+                        <DialogButton size='sm' color='transparent' width="small">
                             {t('campaigns.system.report_advantage')}
                             <Flexblock slot='dialog' gap='var(--space-s)'>
                                 <h3>{t('campaigns.advantage.dialog_title')} · {system.name}</h3>
@@ -182,9 +183,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                             <small>{t('campaigns.advantage.enemy_pct')}</small>
                                             <Input type='number' name='enemy_pct' min='0' max='100' step='0.1' value='0' required />
                                         </label>
-                                        <Button size='sm' variant="primary" type='submit'>
-                                            {t('campaigns.advantage.submit')}
-                                        </Button>
+                                        <DialogActions phone_cancel={false}>
+                                            <Button size='sm' variant="primary" type='submit'>
+                                                {t('campaigns.advantage.submit')}
+                                            </Button>
+                                        </DialogActions>
                                     </Flexblock>
                                 </form>
                             </Flexblock>

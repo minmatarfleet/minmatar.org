@@ -1,15 +1,12 @@
 /**
- * What a phone drawer (Dialog on a phone, `styles/components/_drawer.scss`)
- * needs from the page: its title in the bar beside the X, and room for the
- * keyboard.
+ * What a pop-up (Dialog) needs from the page: its title in the bar beside the X,
+ * on every screen, and room for the keyboard when it is a drawer on a phone.
  *
  * The title is the first heading of the content, wherever a caller put it: the
  * `header` slot, the content, or a partial htmx loads later. The bar repeats its
  * words and the heading itself is hidden. A dialog with no heading passes
  * `dialog_title`; `data-dialog-title` picks another element than the first heading.
  */
-export const PHONE = '(max-width: 48rem)'
-
 const IN_BAR = 'data-in-dialog-bar'
 const HIDDEN = '[hidden], [style*="display: none"]'
 
@@ -62,17 +59,16 @@ export function sync_dialog_title(dialog:Element) {
 
 const watched = new WeakSet<Element>()
 
-/** Keeps the bar's title right while the dialog is open on a phone. Called once per dialog, from its bar. */
+/** Keeps the bar's title right while the dialog is open. Called once per dialog, from its bar. */
 export function watch_dialog(bar:Element) {
     const dialog = bar.closest('.dialog')
-    if (!dialog || watched.has(dialog) || typeof window.matchMedia !== 'function') return
+    if (!dialog || watched.has(dialog)) return
     watched.add(dialog)
 
-    const phone = window.matchMedia(PHONE)
     let watching = false
     const content = new MutationObserver(() => sync_dialog_title(dialog))
     const opened = () => {
-        const active = phone.matches && dialog.classList.contains('open')
+        const active = dialog.classList.contains('open')
         if (active === watching) return
         watching = active
         if (!active) return content.disconnect()

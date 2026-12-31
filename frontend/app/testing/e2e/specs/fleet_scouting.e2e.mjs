@@ -79,7 +79,7 @@ for (const width of ['desktop', 'phone']) {
         if (width === 'desktop') await page.getByRole('tab', { name: 'Checklist', exact: true }).waitFor()
 
         await card.getByRole('button', { name: 'See all 58 pilots' }).click()
-        const dialog = page.locator('#modal-description')
+        const dialog = page.locator('.modal .dialog')
         await dialog.getByText('Fraternity. pilot 1', { exact: true }).waitFor()
         await shot(page, `everyone-${width}`)
     }, SDE)

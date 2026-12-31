@@ -39,9 +39,6 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 >
     <Dialog
         dialog_title={t('find_fitting')}
-        breakout={true}
-        non_centered={true}
-        class="[ w-full ]"
         x-data={`{
             close_dialog() {
                 if (!fittings_finder_open)
@@ -61,11 +58,9 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
         @keyup.escape.window="close_dialog()"
         x-bind:class="(fittings_finder_open ? 'open' : '')"
         x-bind:aria-hidden="fittings_finder_open == false"
-        thin={true}
         x-trap="fittings_finder_open"
         x-bind:inert="!fittings_finder_open"
-        style="--dialog-max-width: 500px"
-        close_button={false}
+        width="small"
     >
         <Flexblock gap="0">
             <Input
@@ -135,10 +130,6 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
         margin-block-start: var(--space-3xs) !important;
     }
 
-    .dialog {
-        top: 12%;
-    }
-    
     .fitting-finder-list {
         overflow-y: auto;
         max-height: 320px;

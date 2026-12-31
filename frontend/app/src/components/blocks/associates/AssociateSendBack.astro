@@ -16,6 +16,7 @@ const REASONS = ['no_application', 'transfers_on', 'other'] as const
 const title = t('associates.accept.what_to_fix').replace('{ceo}', () => request.ceo_name)
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import OptionCard from '@components/blocks/OptionCard.astro'
 import SrpDialog from '@components/blocks/SrpDialog.astro'
 import Textarea from '@components/blocks/Textarea.astro'
@@ -40,7 +41,9 @@ import Textarea from '@components/blocks/Textarea.astro'
             <Textarea id="associate-accept-note" name="note" rows="3" maxlength="300" x-bind:required="reason === 'other'" />
         </div>
         <div id="associate-accept-error" class="[ associate-send-back__error ]" role="alert"></div>
-        <Button type="submit" variant="primary">{t('associates.accept.tell')}</Button>
+        <DialogActions phone_cancel={false}>
+            <Button type="submit" size="sm" variant="primary">{t('associates.accept.tell')}</Button>
+        </DialogActions>
     </form>
 </SrpDialog>
 

@@ -209,7 +209,7 @@ import JumpTryOn from '@components/blocks/jump_planner/JumpTryOn.astro'
 
     <div class="[ jump-planner__links ]">
         <StylessButton type="button" class="[ jump-planner__how ]" {...opens_modal(translatePath('/partials/jump_cyno_pilots_component/'))}>{t('jump_planner.light.title')}</StylessButton>
-        <DialogButton styless={true} non_centered={false} transparent={true} max_width="32rem" class="[ jump-planner__how ]">
+        <DialogButton styless={true} width="small" class="[ jump-planner__how ]">
             {t('jump_planner.how.title')}
             <div slot="dialog" class="[ jump-how ]">
                 <h2>{t('jump_planner.how.title')}</h2>

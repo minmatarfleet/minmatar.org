@@ -72,17 +72,13 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
         <div class="[ system-finder-dialog ]">
             <Dialog
                 dialog_title={t('find_system')}
-                breakout={true}
-                non_centered={true}
-                thin={true}
-                class="[ w-full max-w-[500px] ]"
                 x-bind:class="(system_finder_open ? 'open' : '')"
                 x-bind:aria-hidden="system_finder_open == false"
                 x-trap="system_finder_open"
                 x-bind:inert="!system_finder_open"
                 @keyup.escape.window="close_dialog()"
                 @mousedown.outside="open && close_dialog()"
-                style="--dialog-max-width: 500px"
+                width="small"
             >
                 <Flexblock gap="0">
                     <div class="[ py-[var(--space-2xs)] px-[var(--space-s)] ]">
@@ -130,10 +126,6 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 </div>
 
 <style lang="scss">
-    .dialog {
-        top: 12%;
-    }
-
     .system-finder-list {
         overflow-y: auto;
         max-height: 320px;

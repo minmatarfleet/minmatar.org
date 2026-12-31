@@ -17,8 +17,20 @@ $page_showing: 3rem;
 $slide: 250ms ease-out;
 $tallest: calc(100dvh - #{$page_showing} - var(--keyboard-height, 0px));
 
+// A button that only closes the dialog: one that also sends something is an answer, not a way out.
+$closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-post], [hx-put], [hx-patch], [hx-delete])";
+
+// The row of buttons that ends a form or a question: DialogActions, and the rows of partials that don't use it yet.
+$actions: ":is(.dialog-actions, .flex-inline:has(> .button[type='submit']), .flex-inline:has(> .button[x-on\\:click='close_dialog()']), .flex-inline:has(> .flex-inline > .button[x-on\\:click='close_dialog()']), .manage-actions, .mentor-modal__actions, .membership-decision__foot, .dialog-base-actions)";
+
 @mixin phone {
     @media (max-width: 48rem) {
+        @content;
+    }
+}
+
+@mixin desktop {
+    @media (min-width: 48.01rem) {
         @content;
     }
 }

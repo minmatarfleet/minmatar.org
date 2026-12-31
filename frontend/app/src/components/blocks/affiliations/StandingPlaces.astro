@@ -50,7 +50,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                     <strong>
                         {can_edit
                             ? (
-                                <DialogButton styless max_width="34rem" class="[ standing-place__open ]">
+                                <DialogButton styless width="small" class="[ standing-place__open ]">
                                     {record.system_name}
                                     <StandingRecordForm slot="dialog" kind={record.kind} url={url} standing={standing} record={record} />
                                 </DialogButton>

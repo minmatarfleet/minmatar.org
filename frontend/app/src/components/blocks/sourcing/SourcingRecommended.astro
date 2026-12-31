@@ -34,7 +34,7 @@ import SourcingPostForm from '@components/blocks/sourcing/SourcingPostForm.astro
         {saved > 0 && <p>{t('sourcing.save')} <strong>{isk(saved)}</strong></p>}
         {manage.can_post
             ? <div class="[ sourcing__post ]">
-                <DialogButton size="sm" variant="primary" color={undefined} max_width="720px">
+                <DialogButton size="sm" variant="primary" color={undefined}>
                     {t('sourcing.post')}
                     <h2 slot="header">{t('sourcing.post')}</h2>
                     <SourcingPostForm slot="dialog" manage={manage} url={url} />

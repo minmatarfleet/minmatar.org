@@ -34,6 +34,7 @@ import { number_thousand_separator } from '@helpers/numbers'
 import { counted, fill } from '@helpers/text'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
@@ -113,7 +114,7 @@ const what = (pilot: AssetPilot) => items
         {error && <p role="alert">{error}</p>}
         {left_out > 0 && !message && <p>{fill(t('assets_page.ask_more'), { count: number_thousand_separator(left_out) })}</p>}
         {can_ask &&
-            <DialogButton color="fleet-red" size="sm" max_width="28rem" non_centered={false} x-bind:disabled="picked.length === 0">
+            <DialogButton color="fleet-red" size="sm" width="small" x-bind:disabled="picked.length === 0">
                 <span x-text="say('button')">{ticked.length ? counted(t, title_key, ticked_count) : t(items ? 'assets_page.ask_none' : 'assets_page.ask_none_ships')}</span>
                 <form
                     slot="dialog"
@@ -143,7 +144,9 @@ const what = (pilot: AssetPilot) => items
                         <span>{t('assets_page.add_note')}</span>
                         <Textarea name="note" rows="2" maxlength="200" />
                     </label>
-                    <Button type="submit" color="fleet-red" size="sm">{t('assets_page.send')}</Button>
+                    <DialogActions phone_cancel={false}>
+                        <Button type="submit" color="fleet-red" size="sm">{t('assets_page.send')}</Button>
+                    </DialogActions>
                 </form>
             </DialogButton>
         }

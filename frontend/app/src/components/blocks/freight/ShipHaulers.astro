@@ -23,6 +23,7 @@ import { isk_input_text } from '@helpers/market_settings'
 import { haul_day, short_isk, time_in_alliance } from '@helpers/ship_hauls'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Input from '@components/blocks/Input.astro'
@@ -60,7 +61,7 @@ const settings_fields = [
                     <strong class="[ truncate ]">{check.character_name}</strong>
                     <span>{check.ship_name}</span>
                     <span>{t('ships_tab.leaves').replace('~DAY', haul_day(check.leaves_on, lang))}</span>
-                    <DialogButton size="sm" variant="secondary" max_width="28rem" aria-label={t('ship_haulers.check_name').replace('~NAME', check.character_name)}>
+                    <DialogButton size="sm" variant="secondary" width="small" aria-label={t('ship_haulers.check_name').replace('~NAME', check.character_name)}>
                         {t('ship_haulers.check')}
                         <form slot="dialog" class="[ ship-haulers__dialog ]" {...swap} hx-disabled-elt="find button[type='submit']">
                             <input type="hidden" name="user_id" value={check.user_id} />
@@ -81,10 +82,10 @@ const settings_fields = [
                                     <span class="[ market-unit ]" aria-hidden="true">ISK</span>
                                 </span>
                             </label>
-                            <div class="[ ship-haulers__buttons ]">
-                                <Button type="submit" name="action" value="decline" formnovalidate>{t('ship_haulers.decline')}</Button>
-                                <Button type="submit" name="action" value="approve" color="fleet-red">{t('ship_haulers.approve')}</Button>
-                            </div>
+                            <DialogActions phone_cancel={false}>
+                                <Button type="submit" size="sm" variant="danger" name="action" value="decline" formnovalidate>{t('ship_haulers.decline')}</Button>
+                                <Button type="submit" size="sm" name="action" value="approve" color="fleet-red">{t('ship_haulers.approve')}</Button>
+                            </DialogActions>
                         </form>
                     </DialogButton>
                 </li>
@@ -164,7 +165,7 @@ const settings_fields = [
         </ul>
     }
 
-    <DialogButton styless max_width="32rem" class="[ ship-hauls__link ]">
+    <DialogButton styless width="small" class="[ ship-hauls__link ]">
         {t('ship_haulers.limits')}
         <form slot="dialog" class="[ ship-haulers__dialog ]" {...swap} hx-disabled-elt="find button[type='submit']">
             <input type="hidden" name="action" value="settings" />
@@ -180,7 +181,9 @@ const settings_fields = [
                     </label>
                 ))}
             </div>
-            <Button type="submit" size="lg" color="fleet-red">{t('ship_haulers.save')}</Button>
+            <DialogActions phone_cancel={false}>
+                <Button type="submit" size="sm" color="fleet-red">{t('ship_haulers.save')}</Button>
+            </DialogActions>
         </form>
     </DialogButton>
 </section>
@@ -351,12 +354,6 @@ const settings_fields = [
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
         gap: var(--space-s);
-    }
-
-    .ship-haulers__buttons {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: var(--space-2xs);
     }
 
     @media (max-width: 48rem) {

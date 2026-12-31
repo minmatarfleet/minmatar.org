@@ -1,21 +1,7 @@
 /* Every Dialog on a phone is a drawer from the bottom edge. Its callers set their
    own widths, heights and tops for desktop, so the drawer's place is !important.
-   Desktop is in Dialog.astro. */
+   All screens and desktop: _dialog.scss. */
 @use '../mixins/drawer';
-
-/* A button that only closes the dialog: one that also sends something is an answer, not a way out. */
-$closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-post], [hx-put], [hx-patch], [hx-delete])";
-
-.dialog-bar {
-    display: contents;
-}
-
-.dialog-bar__title,
-.dialog-bar__action,
-.dialog-bar__close--phone,
-.dialog-dim:not(.transparent-dialog) {
-    display: none;
-}
 
 @include drawer.phone {
     html:has(.dialog.open) {
@@ -69,7 +55,6 @@ $closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-pos
         }
 
         .dialog-bar__title {
-            display: block;
             flex: 1;
             min-width: 0;
             margin: 0;
@@ -91,37 +76,8 @@ $closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-pos
             @include drawer.bar_button;
         }
 
-        .dialog-bar .dialog-bar__close--phone {
-            @include drawer.bar_button;
-
-            svg {
-                width: 12px;
-            }
-        }
-
-        /* Shown in the bar instead (helpers/drawer.ts). */
-        [data-in-dialog-bar] {
-            display: none !important;
-
-            + * {
-                margin-block-start: 0 !important;
-            }
-        }
-
-        /* The modal's own corner X: the bar has one. */
-        .wrapper > [modal-action='cancel'],
-        .wrapper > [persistent-modal-action='cancel'] {
-            display: none;
-        }
-
         /* The row of buttons that ends a form or a question. */
-        .flex-inline:has(> .button[type='submit']),
-        .flex-inline:has(> .button[x-on\:click='close_dialog()']),
-        .flex-inline:has(> .flex-inline > .button[x-on\:click='close_dialog()']),
-        .manage-actions,
-        .mentor-modal__actions,
-        .membership-decision__foot,
-        .dialog-base-actions {
+        #{drawer.$actions} {
             flex-direction: column;
             flex-wrap: nowrap;
             align-items: stretch;
@@ -143,13 +99,13 @@ $closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-pos
 
             /* The second choice is plain text, under the main one. */
             > .button[data-variant='tertiary'],
-            > .button#{$closes}:not(:only-child),
+            > .button#{drawer.$closes}:not(:only-child),
             > .button[data-cancel],
             > span:has(> [alert-dialog-action='close']) {
                 order: 1;
             }
 
-            > .button#{$closes}:not(:only-child),
+            > .button#{drawer.$closes}:not(:only-child),
             > .button[data-cancel],
             > span > .button[alert-dialog-action='close'] {
                 --button_background_color: transparent;
@@ -168,6 +124,10 @@ $closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-pos
             }
         }
 
+        .dialog-actions > [data-desktop-only] {
+            display: none;
+        }
+
         .button[data-size='lg'] {
             min-height: drawer.$button_height;
             padding-block: var(--space-2xs);
@@ -182,55 +142,6 @@ $closes: "[x-on\\:click='close_dialog()']:not([type='submit'], [hx-get], [hx-pos
         label:has(> input:is([type='checkbox'], [type='radio']) + .box) {
             min-height: drawer.$target;
             align-items: center;
-        }
-    }
-
-    .dialog-dim,
-    .dialog-dim:not(.transparent-dialog) {
-        @include drawer.dim;
-
-        display: block;
-        position: fixed !important;
-        inset: 0;
-        z-index: var(--backdrop-z-index);
-        opacity: 0;
-        visibility: hidden;
-        /* It catches the tap that closes the drawer until it has faded, so the tap never reaches the page. */
-        pointer-events: all;
-        transition: opacity 250ms ease-out, visibility 0s 250ms;
-
-        &::before {
-            display: none;
-        }
-    }
-
-    .dialog.open + .dialog-dim {
-        opacity: 1;
-        visibility: visible;
-        transition: opacity 250ms ease-out;
-    }
-
-    /* The site's modals open from inside another drawer and cover it; alerts and confirmations cover both.
-       Each dims what is under it, so each takes two layers. */
-    .dialog-base {
-        .dialog {
-            z-index: var(--alert-z-index);
-        }
-
-        .dialog-dim,
-        .dialog-base-backdrop {
-            z-index: var(--page-finder-z-index);
-        }
-
-        &:is(.alert-dialog, .confirm-dialog) {
-            .dialog {
-                z-index: var(--tooltips-z-index);
-            }
-
-            .dialog-dim,
-            .dialog-base-backdrop {
-                z-index: var(--dialog-close-z-index);
-            }
         }
     }
 }

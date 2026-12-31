@@ -18,7 +18,7 @@ export default {
             description: {
                 component: [
                     'The base under `AlertDialog`, `ConfirmDialog` and `Modal`: the backdrop, Escape, the focus trap (focus returns to the trigger), `role="dialog"` with `aria-modal`, the label and description wiring, the region a partial is swapped into and closing. Use those three; reach for `DialogBase` only to add another site-wide dialog.',
-                    '`name` is the state prefix on the page scope (`<name>_open`, `<name>_content`, `<name>_partial`, ...) and `show_<name>()` opens it, returning a promise that settles on the first click on an element with a `<name-with-dashes>-action` attribute. `titled` adds a title and puts the default slot in a row of buttons below the content; without it the content is the whole dialog with a corner button. `persistent` makes the backdrop ignore clicks.',
+                    '`name` is the state prefix on the page scope (`<name>_open`, `<name>_content`, `<name>_partial`, ...) and `show_<name>()` opens it, returning a promise that settles on the first click on an element with a `<name-with-dashes>-action` attribute. `titled` adds a title and puts the default slot in a row of buttons below the content; without it the content is the whole dialog, and its first heading is the title. `persistent` makes the backdrop ignore clicks.',
                     'Partials arrive by htmx swap into the content region (`hx-trigger="intersect"`); `partial_once` loads each partial once per opening and `partial_params` lets the modal POST params. It needs the `<name>_*` state (`AlpineScripts`); the stories use the `PageScope` decorator, which provides it.',
                 ].join('\n\n'),
             },
@@ -31,9 +31,7 @@ export default {
         backdrop_action: { control: 'radio', options: ['close', 'cancel'], description: 'Value of the backdrop\'s action attribute.' },
         partial_once: { control: 'boolean', description: 'Load the partial once per opening.' },
         partial_params: { control: 'boolean', description: 'The partial may be POSTed with `<name>_partial_params`.' },
-        close_button: { control: 'boolean', description: 'Corner close button of the Dialog.' },
-        thin: { control: 'boolean', description: 'Minimal padding.' },
-        max_width: { control: 'text', description: 'Dialog max width, set as `--dialog-max-width`.' },
+        width: { control: 'radio', options: ['small', 'medium', 'large'], description: 'Desktop width: 512, 704 or 960px.' },
     },
     args: {
         name: 'modal',
@@ -42,9 +40,7 @@ export default {
         backdrop_action: 'cancel',
         partial_once: true,
         partial_params: true,
-        close_button: true,
-        thin: true,
-        max_width: '750px',
+        width: 'medium',
     },
 }
 
@@ -67,11 +63,11 @@ export const Untitled = {
 
 export const Titled = {
     args: {
-        name: 'confirm_dialog', titled: true, thin: false, partial_once: false, partial_params: false, max_width: '500px',
+        name: 'confirm_dialog', titled: true, partial_once: false, partial_params: false, width: 'small',
         slots: {
             default: [
-                { component: Button, props: { size: 'sm', 'confirm-dialog-action': 'accept' }, slots: { default: 'Cancel fleet' } },
                 { component: Button, props: { size: 'sm', 'confirm-dialog-action': 'cancel' }, slots: { default: 'Keep fleet' } },
+                { component: Button, props: { size: 'sm', 'confirm-dialog-action': 'accept' }, slots: { default: 'Cancel fleet' } },
             ],
         },
     },
@@ -82,7 +78,7 @@ export const Titled = {
         await expect(open).toHaveAttribute('aria-labelledby', 'confirm-dialog-title')
         await expect(open).toHaveAttribute('aria-describedby', 'confirm-dialog-description')
 
-        const yes = within(open).getByRole('button', { name: 'Cancel fleet' })
+        const yes = await within(open).findByRole('button', { name: 'Cancel fleet' })
         // A second click on accept finds the promise already settled.
         await userEvent.dblClick(yes)
         await expect(await result).toBe(true)

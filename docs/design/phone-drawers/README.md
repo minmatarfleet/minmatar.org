@@ -2,7 +2,8 @@
 
 Status: built ([#3987](https://github.com/minmatarfleet/minmatar.org/issues/3987)). The screens are the
 images in this folder: the site's own pages with a prototype style on top, and made-up data. "Freight systems" in
-`production.webp` is the live site. Desktop stays as it is.
+`production.webp` is the live site. Desktop has its own look since
+[#4129](https://github.com/minmatarfleet/minmatar.org/issues/4129): see "Pop-ups" in `docs/frontend-design.md`.
 
 The rule: on a phone, every modal slides up from the bottom edge.
 
@@ -48,7 +49,7 @@ The rule: on a phone, every modal slides up from the bottom edge.
 - **The title** is the first heading of the content, wherever the caller put it, including content htmx loads later.
   `helpers/drawer.ts` repeats its words in the title row and hides the heading. A dialog without a heading passes `dialog_title`
   (the finders do). `data-dialog-title` picks another element.
-- **The buttons** at the end are found by what they are: a `FlexInline` with a submit button or one that calls `close_dialog()`,
+- **The buttons** at the end are found by what they are: a `DialogActions` row, a `FlexInline` with a submit button or one that calls `close_dialog()`,
   `manage-actions`, a membership decision's foot, or a site dialog's actions.
 - **The keyboard:** `helpers/drawer.ts` measures it into `--keyboard-height`, and the drawer sits on that.
 - `ContentViewer` and `FittingView` are native `<dialog>` elements and use the mixin themselves, at full height. `FittingView` is a

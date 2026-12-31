@@ -215,12 +215,30 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | `FittingView` + `FittingViewLink` | Opening a fitting, or its skill plan, in a modal (a doctrine's ships, the Fleet Roles ship cards' View fitting and View skill plan). Its body is `FittingDetails`, which the fitting page uses too: the ring, what it costs, the skill plan and who flies it. One `FittingView` per page; the link is a `Button` to the fitting page. |
 | `SettingsLayout` + `SettingsGroup` + `SettingRow` + `SaveBar` | Every settings page. See below. |
 
-### Modals on phones
+### Pop-ups
+
+Every pop-up is drawn by `Dialog` (so by `DialogButton`, `AlertDialog`, `ConfirmDialog` and `show_modal`) and looks the same: one title
+size beside the X, a solid box, the page behind it dimmed (#4129; `src/styles/components/_dialog.scss`). A caller sets one thing, `width`:
+
+| `width` | Desktop | For |
+| --- | --- | --- |
+| `small` | 512px | A question, a confirmation or a few fields |
+| `medium` (default) | 704px | A form or some text |
+| `large` | 960px | A table, steps or two columns |
+
+A partial loaded into the site's modal says its width with `data-dialog-width` on its root element.
+
+- Start the content with one heading: it becomes the title, wherever it is. Without a heading, pass `dialog_title`.
+- End a form with `DialogActions`: the action on the right, in red, with a plain Cancel to its left. The action repeats the words that
+  opened the pop-up ("Add moon" opens "Add moon"). A second, quieter action such as Reset goes in its `start` slot.
+- A pop-up that only informs has no button on desktop, just the X.
+- Don't set a pop-up's position, colour, title size or padding yourself. `testing/conventions` fails on the old props.
+
+### Pop-ups on phones
 
 Under 48rem every `Dialog` (so every `DialogButton`, alert, confirmation and `show_modal`) is a drawer from the bottom edge, with
-its title and the X in a row that stays put (#3987; `docs/design/phone-drawers/`). Give the content one heading first: it becomes the
-drawer's title. Without a heading, pass `dialog_title`. End a form with a `FlexInline` or `manage-actions` row: the submit button goes full width with Cancel under it. Don't
-position a dialog for phones yourself. A native `<dialog>` uses the `styles/mixins/_drawer.scss` mixins.
+its title and the X in a row that stays put (#3987; `docs/design/phone-drawers/`). `DialogActions` (or a
+`manage-actions` row) puts the submit button at full width with Cancel under it. Don't position a dialog for phones yourself. A native `<dialog>` uses the `styles/mixins/_drawer.scss` mixins.
 
 Give content that can be taller than the phone a wrapper with the class `dialog-foot` around its button: it stays in view while the
 rest scrolls. `DialogButton`'s `bar` slot puts an action such as Clear beside the X, on phones only. Filters use both, with

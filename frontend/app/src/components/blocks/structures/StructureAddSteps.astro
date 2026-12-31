@@ -67,6 +67,7 @@ const hour = (value: number | null) => value === null ? '' : String(value)
 const go = (value: string) => JSON.stringify({ go: value })
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import Input from '@components/blocks/Input.astro'
@@ -106,10 +107,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             <StylessButton type="button" class="[ structure-add__link ]" hx-post={URL} hx-vals={go('docked')} hx-target="#structure-add" hx-swap="innerHTML">
                 {t('structures.add.use_docked')}
             </StylessButton>
-            <div class="[ manage-actions ]">
+            <DialogActions>
                 <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('match')} hx-target="#structure-add" hx-swap="innerHTML" hx-disabled-elt="this">{t('structures.add.next')}</Button>
-                <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
-            </div>
+            </DialogActions>
         </div>
     }
 
@@ -131,9 +131,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     </ul>
                 )
             }
-            <div class="[ manage-actions ]">
+            <DialogActions cancel={false}>
                 <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('paste')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.back')}</Button>
-            </div>
+            </DialogActions>
         </div>
     }
 
@@ -151,7 +151,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             <small class="[ manage-muted ]">
                 {t(t_key('structures.add.source_', state.match_status === 'found' ? state.id_source : state.match_status || 'none')).replace('~CHARACTER', state.found_with)}
             </small>
-            <div class="[ manage-actions ]">
+            <DialogActions cancel={false}>
+                <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('paste')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.back')}</Button>
                 {(state.match_status === 'found' || state.match_status === 'none') &&
                     <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('fitting')} hx-target="#structure-add" hx-swap="innerHTML">
                         {state.match_status === 'none' ? t('structures.add.next_pending') : t('structures.add.next')}
@@ -160,8 +161,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 {state.match_status === 'listed' && state.location_id &&
                     <Button size="sm" color="fleet-red" href={translatePath(`/structures/${state.location_id}/`)}>{t('structures.add.open_it')}</Button>
                 }
-                <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('paste')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.back')}</Button>
-            </div>
+            </DialogActions>
         </div>
     }
 
@@ -187,17 +187,17 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     <StructureFit rigs={rigs} services={services.map((s) => s.label)} is_structure={true} scanned={true} />
                 </Fragment>
             }
-            <div class="[ manage-actions ]">
-                {state.modules.length > 0
-                    ? <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('reinforce')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.next')}</Button>
-                    : <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('fitting_read')} hx-target="#structure-add" hx-swap="innerHTML" hx-disabled-elt="this">{t('structures.add.read_scan')}</Button>
-                }
+            <DialogActions cancel={false}>
+                <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('match_back')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.back')}</Button>
                 {state.modules.length > 0
                     ? <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('fitting_read')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.read_again')}</Button>
                     : <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('reinforce_skip')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.skip_scan')}</Button>
                 }
-                <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('match_back')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.back')}</Button>
-            </div>
+                {state.modules.length > 0
+                    ? <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('reinforce')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.next')}</Button>
+                    : <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('fitting_read')} hx-target="#structure-add" hx-swap="innerHTML" hx-disabled-elt="this">{t('structures.add.read_scan')}</Button>
+                }
+            </DialogActions>
         </div>
     }
 
@@ -212,10 +212,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     ))}
                 </Select>
             </ManageField>
-            <div class="[ manage-actions ]">
-                <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('details')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.next')}</Button>
+            <DialogActions cancel={false}>
                 <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('fitting')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.back')}</Button>
-            </div>
+                <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('details')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.next')}</Button>
+            </DialogActions>
         </div>
     }
 
@@ -243,10 +243,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             <ManageField label={t('structures.add.about')} for="structure-add-about">
                 <Textarea id="structure-add-about" name="description" rows="3" maxlength="4000" />
             </ManageField>
-            <div class="[ manage-actions ]">
-                <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('submit')} hx-target="#structure-add" hx-swap="innerHTML" hx-disabled-elt="this">{t('structures.add.send')}</Button>
+            <DialogActions cancel={false}>
                 <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('reinforce')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.back')}</Button>
-            </div>
+                <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('submit')} hx-target="#structure-add" hx-swap="innerHTML" hx-disabled-elt="this">{t('structures.add.send')}</Button>
+            </DialogActions>
         </div>
     }
 
@@ -256,10 +256,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 <h3>{t('structures.add.sent_title')}</h3>
                 <p>{t('structures.add.sent_body')}</p>
             </div>
-            <div class="[ manage-actions ]">
-                <Button type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('structures.add.done')}</Button>
+            <DialogActions cancel={false}>
                 <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('paste_new')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.another')}</Button>
-            </div>
+                <Button data-main type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('structures.add.done')}</Button>
+            </DialogActions>
         </div>
     }
 </StructureSteps>

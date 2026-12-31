@@ -43,7 +43,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                         : <span>{t('intel.standings.discord').replace('~NAME', record.discord_name)}</span>
                     )}
                     {can_edit &&
-                        <DialogButton styless max_width="34rem" class="[ standing-link ]" aria-label={t('intel.standings.change_named').replace('~NAME', record.character_name)}>
+                        <DialogButton styless width="small" class="[ standing-link ]" aria-label={t('intel.standings.change_named').replace('~NAME', record.character_name)}>
                             {t('intel.standings.change')}
                             <StandingRecordForm slot="dialog" kind="contact" url={url} standing={standing} record={record} />
                         </DialogButton>

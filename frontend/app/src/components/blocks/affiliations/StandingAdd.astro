@@ -31,7 +31,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
 ---
 
 <div class="[ standing-add ]" x-data={`{ kind: '${open_at ?? ''}', keep: ${open_at !== undefined} }`}>
-    <DialogButton variant="primary" size="sm" class="[ page-button ]" max_width="40rem">
+    <DialogButton variant="primary" size="sm" class="[ page-button ]">
         {t('intel.standings.add')}
         <div slot="dialog" x-init="$watch('button_dialog_open', (open) => { if (open && !keep) kind = ''; keep = false }); if (keep) $nextTick(() => open_dialog())">
             <div x-show="kind === ''">

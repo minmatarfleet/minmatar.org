@@ -26,6 +26,9 @@ export interface ConventionRule {
     exempt?: Record<string, string>
 }
 
+/** A dialog told how to look: the props Dialog and its wrappers had before every pop-up shared one box. */
+const DIALOG_LOOK = /<(?:Dialog|DialogButton|DialogBase|PageHelp)\b(?:[^<>{}]|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})*?\s(?:max_width|thin|thin_dialog|transparent|full_screen|body_full_h|non_centered|close_button|breakout|fixed)=/g
+
 const is_astro = (file: SourceFile) => file.path.endsWith('.astro')
 const is_script = (file: SourceFile) => /\.(ts|js|mjs)$/.test(file.path)
 
@@ -614,6 +617,12 @@ const RULE_DEFINITIONS: ConventionRule[] = [
             if (!is_astro(file) || file.path === 'src/components/blocks/HtmxPager.astro') return []
             return hits_in(file, [astro_template(file.text)], HX_GET_VALUE, (m) => PAGE_PARAM.test(m[1] ?? m[2] ?? m[3] ?? ''))
         },
+    },
+    {
+        id: 'dialog_look',
+        kind: 'absolute',
+        why: 'A pop-up only picks a `width` (small, medium or large). Its title row, its X, its box and the dimmed page come from src/components/blocks/Dialog.astro and are the same everywhere (#4129).',
+        find: (file) => (is_astro(file) ? hits_in(file, [astro_template(file.text)], DIALOG_LOOK) : []),
     },
     {
         id: 'component_font',

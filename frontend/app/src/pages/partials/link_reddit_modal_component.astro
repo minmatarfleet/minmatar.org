@@ -36,12 +36,14 @@ if (Astro.request.method === 'POST') {
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Input from '@components/blocks/Input.astro'
 ---
 
 {saved ?
     <div
         class="[ reddit-link-modal ]"
+        data-dialog-width="small"
         x-data={`{
             init() {
                 setTimeout(() => { window.location.reload() }, 700)
@@ -53,7 +55,7 @@ import Input from '@components/blocks/Input.astro'
         </p>
     </div>
     :
-    <div class="[ reddit-link-modal ]">
+    <div class="[ reddit-link-modal ]" data-dialog-width="small">
         <form
             method="post"
             hx-post={PARTIAL_URL}
@@ -92,9 +94,11 @@ import Input from '@components/blocks/Input.astro'
                     />
                 </Flexblock>
 
-                <Button type="submit" size="sm" color="fleet-red" off_disable={true}>
-                    {t('content.connect.reddit_submit')}
-                </Button>
+                <DialogActions phone_cancel={false}>
+                    <Button type="submit" size="sm" color="fleet-red" off_disable={true}>
+                        {t('content.connect.reddit_submit')}
+                    </Button>
+                </DialogActions>
             </Flexblock>
         </form>
     </div>
@@ -103,7 +107,6 @@ import Input from '@components/blocks/Input.astro'
 <style lang="scss">
     .reddit-link-modal {
         padding: var(--space-s);
-        max-width: 28rem;
     }
 
     .reddit-link-modal__title {
