@@ -38,8 +38,9 @@ export const OnlyLosses = {
         await userEvent.click(losses)
         await waitFor(() => expect(losses).toHaveAttribute('aria-pressed', 'true'))
         await expect(losses).toHaveClass('is-active')
-        const shown = Array.from(canvasElement.querySelectorAll('li')).filter((row) => row.style.display !== 'none')
-        await expect(shown).toHaveLength(1)
+        // The rows hide a moment after the chip changes.
+        const shown = () => Array.from(canvasElement.querySelectorAll('li')).filter((row) => row.style.display !== 'none')
+        await waitFor(() => expect(shown()).toHaveLength(1))
     },
 }
 
