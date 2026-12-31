@@ -67,6 +67,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   or written about it (a post, a meeting, a ticket), and check it with them first.
   *Why:* the LP store was drawn around selling LP to us. Its purpose was helping pilots of any militia convert their
   own, so the whole flow was drawn again.
+- **When a page is called ugly, find the job it doesn't do.** Ask, or look at what the person was trying to finish on it, and draw that
+  first. The new look comes with it.
+  *Why:* a fleet's Invites tab was "lacking some design quality". The next message said why it was open: there was no way to fill the ships
+  the fleet needed. A tidier copy of the same tab would have missed it. Built around the job, it was approved in the first round.
 - **Settle who gets a new feature first, and whether it replaces anything.** Ask both before drawing. Expect "a few people we add, and
   nothing is replaced", and use the site's one setting for that, not a list for each feature.
   *Why:* ordering fitted ships was drawn for every pilot. It was a new feature for a few people, and two designs on the same day
@@ -169,6 +173,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   private canvas. Swap every name, logo, system and pilot for an invented one with a script, then search the visible text, the
   search fields and the quotes for the old ones, and look at each sheet.
   Do this for anything only members can see, such as timers: change the times and the number of rows too.
+  For a fleet that hasn't flown yet, change the kinds of ship, how many, the day and the place. A new name alone still shows the plan.
   *Why:* the swapped screens still had a real group's name typed in a search box, and another's in the name of a structure.
 - **Find each control on the live site before you draw it.** Copy where it sits and how it behaves, not just its look: the
   arrow that opens a row is where that page's other tables have it (the right edge on the market pages), settings are the
@@ -236,7 +241,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   Cover every line, the small print too, or a "remove this" on the bare spot says nothing about what to remove.
   *Why:* three "cut this" comments on one flat picture had to be guessed, and the first guess took out the wrong text.
 - **Render and measure each board before sharing it.** Size every board to its content. Check that nothing wraps,
-  truncates or leaves an empty column.
+  truncates or leaves an empty column. Measure tables at 1280 as well: columns that fit at 1440 can cut the names there.
   *Why:* empty space and clipped text cost a comment each and hide the real feedback.
 - **Measure new wording before you share it.** Put it in the narrowest place it appears, with the longest number it can hold,
   and shorten it until it stays on one line. Do the same with wording from a comment, and say what you shortened. The
@@ -366,6 +371,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Ask whether a number leads to what people will do.** Before you rank a page by it, say in one sentence why a high number means a pilot
   should act, and look for a case where it doesn't.
   *Why:* ships were ranked by how many we lose, and a lost ship isn't always one that someone would buy or fly.
+- **When a page ranks people, test the ranking on what already happened.** Compare two or three signals against past results, keep the
+  one that separates people best, and show it as a plain chance ("7 in 10") with the rule one click away. Say who may see it.
+  *Why:* pilots to invite were sorted by where their ship was, then by name. Fleets flown at the same time of day told best who comes, and
+  turned "invite some people" into "25 to fill it".
 - **When pilots weigh it differently, show the facts and leave out the verdict.** A verdict fits a check with one right answer, such as
   whether a ship fits. What to build or sell depends on the pilot, so show the amount and where it comes from.
   *Why:* two rounds sorted ships into groups such as "Running out". What was wanted was how much ISK moves, and how.
