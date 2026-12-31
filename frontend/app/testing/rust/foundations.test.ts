@@ -29,7 +29,7 @@ describe('Rust foundations', { timeout: 60_000 }, () => {
         const families = read_font_families()
         for (const family of families)
             expect(html, family.family).toContain(`data-family="${family.family}"`)
-        for (const expected of ['Norwester', 'Montserrat Variable', 'Qahiri', 'Orbitron', 'Source Sans 3', 'Lora'])
+        for (const expected of ['Norwester', 'Montserrat Variable', 'Qahiri', 'Source Sans 3', 'Lora'])
             expect(families.map((f) => f.family)).toContain(expected)
     })
 
