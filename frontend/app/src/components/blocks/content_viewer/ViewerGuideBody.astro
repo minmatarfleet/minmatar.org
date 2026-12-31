@@ -29,6 +29,7 @@ const html = guide
 
 <style lang="scss">
     @use '../../../styles/mixins/drawer';
+    @use '../../../styles/mixins/table_heading';
 
     .viewer-guide {
         max-width: var(--max-text-width);
@@ -74,13 +75,8 @@ const html = guide
         }
 
         .viewer-guide :global(th) {
-            font-family: var(--default-font);
-            font-weight: 500;
-            letter-spacing: normal;
-            text-transform: none;
-            vertical-align: bottom;
+            @include table_heading.heading;
             overflow-wrap: normal;
-            color: var(--faded);
         }
 
         .viewer-guide :global(td:first-child) {

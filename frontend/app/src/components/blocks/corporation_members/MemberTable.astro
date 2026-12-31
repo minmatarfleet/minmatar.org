@@ -64,7 +64,7 @@ const cells = headings ? [
                     >
                         <StylessButton type="button" class="member-table__sort" x-on:click={`sort_by('${key}', '${next_direction(key)}')`}>
                             {labels.column(key)}
-                            {sorted(key) && <span aria-hidden="true">{headings.direction === 'asc' ? '▴' : '▾'}</span>}
+                            {sorted(key) && <span class="member-table__arrow" aria-hidden="true">{headings.direction === 'asc' ? '▲' : '▼'}</span>}
                         </StylessButton>
                     </th>
                 ))}
@@ -76,6 +76,7 @@ const cells = headings ? [
 </table>
 
 <style lang="scss">
+    @use '../../../styles/mixins/table_heading';
     @use '../../../styles/mixins/tick';
 
     // The columns of the design at 72rem. The opened pilot lines up with them (MemberDetail).
@@ -112,14 +113,10 @@ const cells = headings ? [
         }
 
         th {
+            @include table_heading.heading;
             height: 2.75rem;
-            font-family: var(--default-font);
-            font-size: var(--step--1);
-            font-weight: normal;
-            letter-spacing: normal;
-            text-transform: none;
+            vertical-align: middle;
             white-space: nowrap;
-            color: var(--faded);
 
             &.is-third {
                 text-align: end;
@@ -128,16 +125,15 @@ const cells = headings ? [
                     justify-content: flex-end;
                 }
             }
+        }
 
-            &[aria-sort] {
-                color: var(--highlight);
-            }
+        :global(.member-table__arrow) {
+            @include table_heading.arrow;
         }
 
         :global(.member-table__sort) {
             display: inline-flex;
             align-items: center;
-            gap: var(--space-3xs);
             min-height: 2.75rem;
             color: inherit;
 

@@ -1,5 +1,5 @@
 ---
-/** One fit in the fittings list: the ship, and the fit's name over its style. The whole card opens it in the page's FittingView. */
+/** One fit in the fittings list: the ship's art fills the card, with the fit's style and name over its foot. The whole card opens it in the page's FittingView. */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -8,7 +8,6 @@ import { get_type_render } from '@helpers/eve_image'
 import { fitting_view_attributes } from '@helpers/fitting_view'
 
 import ShipOutlineLabel from '@components/blocks/ShipOutlineLabel.astro'
-import CaretIcon from '@components/icons/CaretIcon.astro'
 
 interface Props {
     fit:        BrowseFit;
@@ -30,35 +29,29 @@ const says_type = fit.style.toLowerCase() !== fit.ship_type.toLowerCase()
     data-search={fit.search}
 >
     {fit.new_player && <ShipOutlineLabel text={t('fitting.tag.new_player_friendly')} />}
-    <img src={get_type_render(fit.ship_id, 256)} alt="" width="88" height="88" loading="lazy" />
+    <div class="[ fitting-card__art ]">
+        <img src={get_type_render(fit.ship_id, 512)} alt="" width="512" height="512" loading="lazy" />
+    </div>
     <div class="[ fitting-card__text ]">
         <h2><a {...fitting_view_attributes({ fitting_id: fit.id, fitting_name: fit.full_name, translatePath })}>{fit.name}</a></h2>
         <p>
             {fit.style && <span class="[ fitting-card__style ]">{fit.style}</span>}{says_type && <span class="[ fitting-card__type ]">{fit.style ? fit.ship_type.toLowerCase() : fit.ship_type}</span>}
         </p>
     </div>
-    <CaretIcon class="[ fitting-card__caret ]" aria-hidden="true" />
 </li>
 
 <style lang="scss">
     .fitting-card {
         position: relative;
+        // Keeps the art, at -1, over the page and under the outline.
+        isolation: isolate;
         display: flex;
-        align-items: center;
-        gap: var(--space-xs);
-        min-height: 5.5rem;
-        padding-inline-end: var(--space-2xs);
-        background: color-mix(in srgb, var(--neutral-600) var(--tint-subtle), transparent);
+        align-items: flex-end;
+        aspect-ratio: 3 / 2;
+        background: var(--neutral-800);
 
         &[hidden] {
             display: none;
-        }
-
-        > img {
-            flex: none;
-            inline-size: 5.5rem;
-            block-size: 5.5rem;
-            object-fit: cover;
         }
     }
 
@@ -67,20 +60,40 @@ const says_type = fit.style.toLowerCase() !== fit.ship_type.toLowerCase()
         outline-offset: -2px;
     }
 
+    .fitting-card__art {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+
+        > img {
+            inline-size: 100%;
+            block-size: 100%;
+            object-fit: cover;
+        }
+
+        // What the words are read against, whatever the ship's sky.
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, color-mix(in srgb, var(--black) var(--tint-dense), transparent), color-mix(in srgb, var(--black) var(--tint-heavy), transparent) 45%, transparent 85%);
+        }
+    }
+
     .fitting-card__text {
-        flex: 1;
+        // The heading comes first for screen readers; the style shows above it.
+        display: flex;
+        flex-direction: column-reverse;
         min-width: 0;
-        padding-block: var(--space-3xs);
+        padding: var(--space-2xs) var(--space-xs);
     }
 
     h2 {
         margin: 0;
         color: var(--highlight);
-        font-family: var(--content-font);
-        font-size: var(--step--1);
-        font-weight: 600;
-        line-height: 1.35;
-        text-transform: none;
+        font-size: var(--step-0);
+        line-height: 1.15;
         overflow-wrap: anywhere;
     }
 
@@ -105,12 +118,6 @@ const says_type = fit.style.toLowerCase() !== fit.ship_type.toLowerCase()
         }
     }
 
-    .fitting-card__caret {
-        flex: none;
-        color: var(--highlight);
-        transform: rotate(-90deg);
-    }
-
     p {
         margin: 0;
         color: var(--fleet-yellow);
@@ -119,14 +126,7 @@ const says_type = fit.style.toLowerCase() !== fit.ship_type.toLowerCase()
 
     @media (max-width: 48rem) {
         .fitting-card {
-            min-height: 4.75rem;
-            padding-inline: var(--space-2xs);
-            background: none;
-
-            > img {
-                inline-size: 3.25rem;
-                block-size: 3.25rem;
-            }
+            aspect-ratio: 4 / 3;
 
             // The outline is around all of them.
             > :global(.ship-outline-label) {
@@ -138,18 +138,22 @@ const says_type = fit.style.toLowerCase() !== fit.ship_type.toLowerCase()
             outline: 0;
         }
 
-        h2 {
-            font-size: var(--step-0);
+        .fitting-card__text {
+            padding: var(--space-2xs);
         }
 
-        p {
+        h2 {
             font-size: var(--step--1);
         }
     }
 
-    @media (hover: hover) {
-        .fitting-card:hover {
-            background: var(--border-color-hover);
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        .fitting-card__art > img {
+            transition: transform 600ms ease;
+        }
+
+        .fitting-card:hover .fitting-card__art > img {
+            transform: scale(1.08);
         }
     }
 </style>

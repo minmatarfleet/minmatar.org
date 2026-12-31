@@ -218,7 +218,7 @@ def process_bulk_community_status_row(
 
 
 SELF_PROMOTE_ERROR = (
-    "You can't end your own trial: another officer or the People team "
+    "You can't end your own trial: another officer or an executor "
     "reviews it"
 )
 

@@ -99,10 +99,6 @@ const { auth_token } = get_request_user(Astro)
         }
     }
 
-    .data-grid-head + .assets-group {
-        border-block-start-width: 1px;
-    }
-
     .assets-group__line.data-grid-row {
         position: relative;
         min-height: var(--space-2xl);
@@ -120,8 +116,6 @@ const { auth_token } = get_request_user(Astro)
 
     .assets-list .data-grid-head {
         padding-inline: var(--space-xs);
-        border-block-end: 0;
-        color: var(--faded);
     }
 
     /* One row of pictures: what doesn't fit is left out, not laid over the count. */

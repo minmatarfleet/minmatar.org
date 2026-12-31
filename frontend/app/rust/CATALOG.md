@@ -1252,7 +1252,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/DoctrineGap**: `frontend/app/rust/stories/features/ships/DoctrineGap.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Elsewhere, No Ship, Skills
 - **Ships/DoctrinesList**: `frontend/app/rust/stories/features/ships/DoctrinesList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Deployed And Home, Signed Out, Search By Ship, No Match, Nothing Deployed, No Doctrines
 - **Ships/DoctrineSwitcher**: `frontend/app/rust/stories/features/ships/DoctrineSwitcher.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Two Places, Hidden Deployment, One Place, Phone
-- **Ships/FittingBrowser**: `frontend/app/rust/stories/features/ships/FittingBrowser.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Area, Many Fits, Search, No Match, Empty Area
+- **Ships/FittingBrowser**: `frontend/app/rust/stories/features/ships/FittingBrowser.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Area, Many Fits, Phone, Search, No Match, Empty Area
 - **Ships/FittingCopy**: `frontend/app/rust/stories/features/ships/FittingCopy.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: With Swaps, Fits
 - **Ships/FittingDetails**: `frontend/app/rust/stories/features/ships/FittingDetails.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Opened, Signed out, nothing for sale known, never changed, Structure
 - **Ships/FittingDownload**: `frontend/app/rust/stories/features/ships/FittingDownload.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Area, Nothing Shown
@@ -1262,7 +1262,6 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/FittingOver**: `frontend/app/rust/stories/features/ships/FittingOver.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Over, Over on both, signed out, no swaps
 - **Ships/FittingOverview**: `frontend/app/rust/stories/features/ships/FittingOverview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Overview, No description, no tags, signed out
 - **Ships/FittingPilots**: `frontend/app/rust/stories/features/ships/FittingPilots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Pilots, Nobody
-- **Ships/FittingPrice**: `frontend/app/rust/stories/features/ships/FittingPrice.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: For Sale, None For Sale
 - **Ships/FittingRing**: `frontend/app/rust/stories/features/ships/FittingRing.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Fits, Over on CPU, two swaps away, 25 slots and seven kinds of drone, Not checked
 - **Ships/FittingSkillPlan**: `frontend/app/rust/stories/features/ships/FittingSkillPlan.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: What a pilot has left, and the swaps, Signed Out, A pilot with every skill, No plan yet
 - **Ships/FittingTagInputs**: `frontend/app/rust/stories/features/ships/FittingTagInputs.stories.ts`. Scenarios: New Fit, Tagged Fit

@@ -160,7 +160,7 @@ const state = `{
 
 <style lang="scss" is:global>
     .fitting-browser {
-        --fitting-columns: 3;
+        --fitting-columns: 4;
 
         display: flex;
         flex-direction: column;
@@ -250,7 +250,7 @@ const state = `{
 
     @media (min-width: 48.01rem) and (max-width: 70rem) {
         .fitting-browser {
-            --fitting-columns: 2;
+            --fitting-columns: 3;
         }
     }
 
@@ -265,41 +265,56 @@ const state = `{
             }
         }
 
-        .fitting-browser__list {
-            grid-template-columns: minmax(0, 1fr);
-            gap: var(--space-xs);
+        .fitting-browser {
+            --fitting-columns: 2;
         }
 
-        .fitting-browser__group {
+        .fitting-browser__list {
+            gap: var(--space-2xs);
+        }
+
+        // A search is one plain list. The tabs stay: without them the field would jump up while typing.
+        .fitting-browser.is-searching {
+            .fitting-browser__group,
+            .fitting-browser__group > ul {
+                display: contents;
+            }
+
+            .fitting-browser__group > .ship-outline-label {
+                display: none;
+            }
+        }
+
+        .fitting-browser:not(.is-searching) .fitting-browser__group {
             position: relative;
+            grid-column: 1 / -1;
 
             &:not(:has(.fitting-card:not([hidden]))) {
                 display: none;
             }
 
-            .fitting-card + .fitting-card {
-                border-top: 1px solid var(--border-color);
+            > ul {
+                display: grid;
+                grid-template-columns: repeat(var(--fitting-columns), minmax(0, 1fr));
+                gap: var(--space-2xs);
             }
         }
 
         .fitting-browser:not(.is-searching) .fitting-browser__group--new {
-            margin-top: var(--space-2xs);
+            margin-block: var(--space-2xs) var(--space-3xs);
             outline: 2px solid var(--green);
-            outline-offset: -2px;
-        }
+            outline-offset: 2px;
 
-        // A search is one plain list. The tabs stay: without them the field would jump up while typing.
-        .fitting-browser.is-searching {
-            .fitting-browser__group > .ship-outline-label {
-                display: none;
+            // Still centred on the outline, which is outside the cards here, and over them.
+            > .ship-outline-label {
+                z-index: 1;
+                top: -3px;
             }
 
-            .fitting-browser__list {
-                gap: 0;
-            }
-
-            .fitting-browser__group--new + .fitting-browser__group:has(.fitting-card:not([hidden])) {
-                border-top: 1px solid var(--border-color);
+            // The odd one out fills its row, so the outline has no hole.
+            .fitting-card:nth-child(odd of :not([hidden])):nth-last-child(1 of :not([hidden])) {
+                grid-column: 1 / -1;
+                aspect-ratio: 8 / 3;
             }
         }
     }

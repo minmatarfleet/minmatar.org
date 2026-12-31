@@ -8,7 +8,7 @@ the row opens, so the roster itself stays one cached read.
 from ninja import Router
 
 from alliance.endpoints.trial.schemas import MemberInsightsResponse
-from alliance.helpers.access import is_another_corporations
+from alliance.helpers.access import can_promote_pilot
 from alliance.helpers.status_change import available_actions, restore_status
 from alliance.helpers.trial_report import member_insights
 from app.errors import ErrorResponse
@@ -72,9 +72,7 @@ def get_corp_member_insights(request, corporation_id: int, character_id: int):
         # The rules of the single promote endpoint, which this button calls.
         can_promote=on_trial
         and can_promote_corporation_trials(request.user, corporation)
-        and not is_another_corporations(
-            request.user, corporation_id, character.user
-        )
+        and can_promote_pilot(request.user, character.user)
         and not is_self_promotion(request.user, character.user),
         community_status=status,
         status_actions=status_actions,

@@ -135,7 +135,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `publishing.approve` | `staff` | `publishing.approve_submission` | staff permission; superusers and the `Media Editors` group, which a migration gives the permission (approve, schedule, send back, publish; no `on_leave` deny) |
 | `publishing.setup` | `staff` | `publishing.manage_setup` | staff permission; superusers only (the publishing setup page: sign-ins, storage, Discord channels; no `on_leave` deny) |
 | `alliance.health` | `staff` | `alliance.view_alliancehealth` | staff permission (no `on_leave` deny) |
-| `alliance.health.executor` | `auth_group` | — | People Team auth group (every corporation on the health board, change any member's community status) |
+| `alliance.health.executor` | `auth_group` | — | People Team auth group (every corporation on the health board, change any member's community status, except promoting from trial) |
 | `tribes.structure.manage` | `auth_group` | `tribes.change_tribe` | People Team auth group (create, rename and archive tribes and groups, change any chief; see [tribes/tribe-structure.md](../tribes/tribe-structure.md)) |
 | `tribes.configure` | `staff` | `tribes.change_tribegroup` | staff permission; superusers (a group's join rules and switches, locks, a tribe's description and Discord channel, the configuration log; *granting* pilot features to a group is superusers only; see [tribes/group-settings.md](../tribes/group-settings.md#superuser-configuration)) |
 | `corporations.affiliation.manage` | `auth_group` | `groups.change_affiliationtype` | People Team auth group (put a corporation on an affiliation type or take it off, with history; see [authorization.md](authorization.md#setting-a-corporations-affiliation)) |

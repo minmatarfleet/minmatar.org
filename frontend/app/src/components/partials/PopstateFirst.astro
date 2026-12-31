@@ -1,0 +1,21 @@
+---
+/**
+ * Lets a pop-up with its own history entry (FittingView) take a Back or
+ * Forward before the ClientRouter does, which would load the page again.
+ *
+ * Every popstate is announced as a `page:popstate` event; preventDefault() on
+ * it keeps the popstate from the router. It has to be an inline script in the
+ * head: listeners on window run in the order they were added, capture or not
+ * (Chromium), and the router's module adds its own once the page is parsed.
+ */
+---
+
+<script is:inline>
+    if (!window.__popstate_first_bound) {
+        window.__popstate_first_bound = true
+        window.addEventListener('popstate', (event) => {
+            if (!window.dispatchEvent(new CustomEvent('page:popstate', { cancelable: true })))
+                event.stopImmediatePropagation()
+        })
+    }
+</script>

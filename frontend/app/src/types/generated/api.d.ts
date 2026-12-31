@@ -4236,7 +4236,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Move a trial member to active (CEO, directors, People team) */
+        /** Move a trial member to active (CEO, directors, executors) */
         post: operations["eveonline_endpoints_corporations_post_corp_member_promote_post_corp_member_promote"];
         delete?: never;
         options?: never;

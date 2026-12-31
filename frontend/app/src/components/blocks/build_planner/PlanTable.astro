@@ -24,10 +24,6 @@ type Props = Pick<ComponentProps<typeof DataTable>, 'columns' | 'caption'>
             vertical-align: middle;
         }
 
-        :global(.data-table thead th) {
-            color: var(--foreground);
-        }
-
         // Figures sit apart, though the cells have no padding.
         :global(.data-table .data-table__numeric) {
             padding-inline-start: var(--space-s);

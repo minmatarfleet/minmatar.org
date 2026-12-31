@@ -2,8 +2,8 @@
 
 The corp Members tab changes a member's community status through here, so
 every change gets the same permission checks
-(``can_put_on_leave`` for leave and alumni, ``can_mutate_status``
-otherwise), the same allowed transitions and the same snapshot patch.
+(``can_put_on_leave`` for leave and alumni, ``can_promote_pilot`` for
+promote, ``can_mutate_status`` otherwise), the same allowed transitions and the same snapshot patch.
 Nobody but a superuser promotes their own account off trial.
 
 Taking someone off leave returns them to the status they had before the
@@ -22,7 +22,11 @@ from dataclasses import dataclass
 
 from django.contrib.auth.models import User
 
-from alliance.helpers.access import can_mutate_status, can_put_on_leave
+from alliance.helpers.access import (
+    can_mutate_status,
+    can_promote_pilot,
+    can_put_on_leave,
+)
 from alliance.helpers.health_snapshot_patch import (
     apply_status_change_to_latest_snapshot,
 )
@@ -126,8 +130,10 @@ def restore_status(user: User, status: str | None) -> str:
 def can_change_status(
     actor: User, target: User, action: str, status: str | None = None
 ) -> bool:
-    """What ``needs_ceo`` names is the CEO's call. Everything else: officers
-    and the People team."""
+    """What ``needs_ceo`` names is the CEO's call, and promoting follows
+    ``can_promote_pilot``. Everything else: officers and the People team."""
+    if action == "promote":
+        return can_promote_pilot(actor, target)
     if needs_ceo(action, status):
         return can_put_on_leave(actor, target)
     return can_mutate_status(actor, target)

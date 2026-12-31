@@ -86,7 +86,8 @@ any other edit. A change request waiting on the fit gets the new tags too, so ap
 The list (`/ships/fittings/`, `FittingBrowser`, rules in `frontend/app/src/helpers/fitting_browse.ts`) shows one area at
 a time. The first four areas are tabs; the others are in More, and show as a tab while open. The whole card opens the fit. It opens on Solo, then on the last area picked, kept in the `fittings_area` cookie. New player
 friendly fits come first, then tech 1 hulls, then the rest. An area with 13 fits or more also asks for a ship size. A
-search looks in every area, by name, hull, ship class and tags, and its field is as wide as a card. A fit no area holds is under Other, which is gone once
+search looks in every area, by name, hull, ship class and tags, and its field is as wide as a card. Each card (`FittingBrowseCard`) is the ship's art with
+the style and name over it: four in a row, three on tablets and two on phones, where new player friendly fits share one outline ([design](design/visual-character/README.md)). A fit no area holds is under Other, which is gone once
 every fit has one. Old links with `?tag=` or `?ship_type=` open that area, or search for it.
 
 **Download** (`FittingDownload`, the icon after share on the title) gives the fits shown, or every fit, as one file in EVE's fitting XML, for pyfa and the EVE
@@ -118,8 +119,8 @@ character's skill plan. The old 3D page (`/ships/fittings/render/{id}`) redirect
 - **The ship in the middle** is a cut-out in `frontend/app/public/images/ships/cutouts/`, one per hull, made once from the
   image server's renders. After CCP adds a hull, run `frontend/app/scripts/cutout_ships.py` with its type ID (its header says how) and
   commit the picture and `src/data/ship_cutouts.json`. A hull without one shows its ordinary render, faded.
-- **Price** is the lowest price of one whole fit at each place, from contracts or the market, and how many are there.
-
+- **No price:** an opened fit doesn't say what is for sale or what SRP pays (removed at BearThatCares' request). `supply` still
+  answers it for other callers: the lowest price of one whole fit at each place, from contracts or the market, and how many.
   The market counts whole fits (hull, modules and cargo) the sell orders there cover, priced at the cheapest orders for one.
 - **It fits** when the character can use the hull and every module, and CPU, power grid and calibration are enough. Ammo
   and drones they can't use yet don't count: those are the skill plan's.

@@ -1,4 +1,4 @@
-import type { Fitting, FittingChanges, FittingCheck, FittingSkillPlan, FittingSupplyPlace, HullPilot } from '@dtypes/api.minmatar.org'
+import type { Fitting, FittingChanges, FittingCheck, FittingSkillPlan, HullPilot } from '@dtypes/api.minmatar.org'
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/fittings`
@@ -37,15 +37,6 @@ export async function get_fitting_check(id:number, token?:ApiToken, character_id
         token,
         signal,
         error: 'Error checking the fit',
-    })
-}
-
-/** What is for sale at home, and in the deployments the viewer may know about. */
-export async function get_fitting_supply(id:number, token?:ApiToken, signal?:AbortSignal) {
-    return await api_request<FittingSupplyPlace[]>(`${API_ENDPOINT}/${id}/supply`, {
-        token,
-        signal,
-        error: 'Error fetching contracts',
     })
 }
 

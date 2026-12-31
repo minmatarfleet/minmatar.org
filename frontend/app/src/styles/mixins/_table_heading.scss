@@ -1,0 +1,25 @@
+// The one look of a table's column headings: muted text over a line, no box.
+// DataTable, ManageTable, MemberTable, the guides and bare tables all use it;
+// spacing and alignment stay with each table.
+
+@mixin heading {
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--highlight) var(--tint-medium), transparent);
+    font-family: var(--default-font);
+    font-size: var(--step--1);
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--faded);
+
+    &[aria-sort='ascending'],
+    &[aria-sort='descending'] {
+        color: var(--highlight);
+    }
+}
+
+// The triangle after the sorted column's name.
+@mixin arrow {
+    margin-inline-start: 0.4em;
+    font-size: 0.7em;
+}

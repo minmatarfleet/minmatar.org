@@ -603,7 +603,7 @@ class CorporationRouterTestCase(TestCase):
                 "can_edit_settings": False,
                 "can_view_departures": False,
                 "can_view_graduation": False,
-                "can_promote_trials": True,
+                "can_promote_trials": False,
                 "can_put_on_leave": False,
                 "can_restore_members": False,
                 "can_view_economics": False,
