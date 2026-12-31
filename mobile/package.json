@@ -40,7 +40,7 @@
     "css-what": "^8.1.0",
     "decode-uri-component": "^0.5.1",
     "domutils": "^4.1.2",
-    "glob@13": "^15.0.9",
+    "glob@13": "^15.0.14",
     "http-cache-semantics": "^4.3.0",
     "linkify-it": "^5.0.2",
     "markdown-it": "^14.3.3",

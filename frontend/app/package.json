@@ -94,9 +94,12 @@
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "@redocly/openapi-core": "1.34.20",
+    "@redocly/openapi-core": {
+      ".": "1.34.20",
+      "js-yaml": "^4.3.3"
+    },
     "@sentry/bundler-plugin-core": {
-      "glob": "^15.0.9"
+      "glob": "^15.0.14"
     },
     "@tailwindcss/typography": {
       "postcss-selector-parser": "^6.1.5"
