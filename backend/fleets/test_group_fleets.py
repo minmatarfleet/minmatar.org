@@ -578,9 +578,11 @@ class GroupFleetScheduleTests(GroupFleetTestBase):
 
 class GroupFleetMetricsTests(GroupFleetTestBase):
     def test_members_only_fleets_not_counted(self):
-        alliance = self.alliance_fleet()
-        hidden = self.group_fleet()
-        open_fleet = self.group_fleet(open_to_alliance=True)
+        # Now, not hours ahead: that is next month at the end of one.
+        now = timezone.now()
+        alliance = self.alliance_fleet(start_time=now)
+        hidden = self.group_fleet(start_time=now)
+        open_fleet = self.group_fleet(open_to_alliance=True, start_time=now)
         led = set(led_fleets().values_list("id", flat=True))
         self.assertEqual(led, {alliance.id, open_fleet.id})
 
