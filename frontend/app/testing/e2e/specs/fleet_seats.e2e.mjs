@@ -88,9 +88,9 @@ for (const width of ['phone', 'desktop']) {
 test('picks stay when a seat is edited, and a search and Ship in narrow the list', async ({ visit }) => {
     const { page } = await visit('admin', TAB, { expect_status: 200 })
     await open_tab(page)
-    await page.locator('.seat-pilots__search input:visible').fill('pilot 2')
+    await page.locator('.seat-pilots__search input:visible').fill('flyer 2')
     const names = await page.locator('[data-seat-pilot]:visible').evaluateAll((rows) => rows.map((row) => row.dataset.name))
-    assert.ok(names.length > 0 && names.every((name) => name.includes('Pilot 2')), names.join())
+    assert.ok(names.length > 0 && names.every((name) => name.includes('Flyer 2')), names.join())
     await page.locator('[data-seat-pilot]:visible').first().click()
     await page.locator('.seat-pilots__search input:visible').fill('')
     await page.getByRole('button', { name: /^Ship in/ }).click()
