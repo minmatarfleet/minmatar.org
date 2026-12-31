@@ -27,10 +27,26 @@ const BASE = '/rust'
 const PORT = Number(process.env.PORT ?? 6007)
 const HOST = process.env.HOST ?? '0.0.0.0'
 
+// Sent with every response. The library runs in a window and frame group of
+// its own: pages on other origins can neither embed it nor keep a handle on it.
+export const ISOLATION_HEADERS = {
+    'cross-origin-opener-policy': 'same-origin',
+    'content-security-policy': "frame-ancestors 'self'",
+}
+
 /** `render_handler`: the render server's (request, response) handler. */
 export function create_rust_app({ render_handler, static_root = static_dir }) {
     const app = new Hono()
     let healthy = false
+
+    app.use('*', async (c, next) => {
+        await next()
+        // The render server has already sent its own response.
+        if (c.res === RESPONSE_ALREADY_SENT)
+            return
+        for (const [name, value] of Object.entries(ISOLATION_HEADERS))
+            c.res.headers.set(name, value)
+    })
 
     app.get(BASE, (c) => c.redirect(`${BASE}/`, 301))
 
@@ -41,6 +57,8 @@ export function create_rust_app({ render_handler, static_root = static_dir }) {
     app.on(['GET', 'POST'], `${BASE}/api/render`, async (c) => {
         const { incoming, outgoing } = c.env
         incoming.url = '/api/render'
+        for (const [name, value] of Object.entries(ISOLATION_HEADERS))
+            outgoing.setHeader(name, value)
         await render_handler(incoming, outgoing)
         return RESPONSE_ALREADY_SENT
     })
