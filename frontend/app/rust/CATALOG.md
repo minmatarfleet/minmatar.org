@@ -1246,14 +1246,14 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/FittingCopy**: `frontend/app/rust/stories/features/ships/FittingCopy.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: With Swaps, Fits
 - **Ships/FittingDetails**: `frontend/app/rust/stories/features/ships/FittingDetails.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Opened, Signed out, nothing for sale known, never changed, Structure
 - **Ships/FittingDownload**: `frontend/app/rust/stories/features/ships/FittingDownload.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Area, First Visit
-- **Ships/FittingExtras**: `frontend/app/rust/stories/features/ships/FittingExtras.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Closed, A fit with only cargo
+- **Ships/FittingExtras**: `frontend/app/rust/stories/features/ships/FittingExtras.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Closed, A fit with only cargo, Seven kinds of drone
 - **Ships/FittingHistory**: `frontend/app/rust/stories/features/ships/FittingHistory.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Closed, Opened, Fit made after the history began
 - **Ships/FittingLink**: `frontend/app/rust/stories/features/ships/FittingLink.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Anchor, Without Name, As Button
 - **Ships/FittingOver**: `frontend/app/rust/stories/features/ships/FittingOver.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Over, Over on both, signed out, no swaps
 - **Ships/FittingOverview**: `frontend/app/rust/stories/features/ships/FittingOverview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Overview, No description, no tags, signed out
 - **Ships/FittingPilots**: `frontend/app/rust/stories/features/ships/FittingPilots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Pilots, Nobody
 - **Ships/FittingPrice**: `frontend/app/rust/stories/features/ships/FittingPrice.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: For Sale, None For Sale
-- **Ships/FittingRing**: `frontend/app/rust/stories/features/ships/FittingRing.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Fits, Over on CPU, two swaps away, 25 slots and seven kinds of drone, Not checked
+- **Ships/FittingRing**: `frontend/app/rust/stories/features/ships/FittingRing.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Fits, Over on CPU, two swaps away, 25 slots, Not checked
 - **Ships/FittingSkillPlan**: `frontend/app/rust/stories/features/ships/FittingSkillPlan.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: What a pilot has left, and the swaps, Signed Out, A pilot with every skill, No plan yet
 - **Ships/FittingTagInputs**: `frontend/app/rust/stories/features/ships/FittingTagInputs.stories.ts`. Scenarios: New Fit, Tagged Fit
 - **Ships/SkillItem**: `frontend/app/rust/stories/features/ships/SkillItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Nothing Trained, Partly Trained, Level One

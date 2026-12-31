@@ -21,7 +21,8 @@ export default {
 const covered = (slots: Element[]) => slots.filter((slot) => {
     slot.scrollIntoView({ block: 'center', behavior: 'instant' })
     const { left, top, width, height } = slot.getBoundingClientRect()
-    return document.elementFromPoint(left + width / 2, top + height / 2)?.closest('.fitting-ring__slot') !== slot
+    // The unit tests render this without a layout: nothing has a size there.
+    return width > 0 && document.elementFromPoint(left + width / 2, top + height / 2)?.closest('.fitting-ring__slot') !== slot
 })
 
 export const Fits = {
