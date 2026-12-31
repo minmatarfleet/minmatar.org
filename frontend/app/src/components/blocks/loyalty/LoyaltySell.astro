@@ -6,14 +6,14 @@ const { lang, t, translatePath } = i18n(Astro.url)
 import { confirm_attributes } from '@helpers/confirm_dialog'
 import { get_corporation_logo } from '@helpers/eve_image'
 import { format_close_time } from '@helpers/loyalty_order_stats'
-import { sale_destinations, sale_rows, sale_tracker, SELL_ID, sell_url, turns_page, type SellPage } from '@helpers/loyalty_trade'
+import { sale_destinations, sale_rows, sale_tracker, SELL_ID, sell_url, turns_page, type SellPage, type SellPicked } from '@helpers/loyalty_trade'
 import { number_thousand_separator } from '@helpers/numbers'
 
 interface Props {
     page:       SellPage;
     login_url:  string;
     error?:     string;
-    picked?:    { character_id: number, quantity: number } | null;
+    picked?:    SellPicked | null;
 }
 
 const { page, login_url, error, picked } = Astro.props

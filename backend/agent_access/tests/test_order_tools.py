@@ -270,6 +270,29 @@ class LpTest(PilotApprovesCase):
         text = self.refused("the site said no", LP, **self.sell)
         self.assertIn("already have a sell order", text)
 
+    def test_selling_from_a_corporation(self):
+        self.refused(
+            "a value that fits", LP, **self.sell, corporation="Test Foundry"
+        )
+        self.sell.pop("character")
+        self.refused(
+            "one clear target", LP, **self.sell, corporation="Someone Else"
+        )
+        request = self.filed(LP, **self.sell, corporation="Test Foundry")
+        self.assertIn(
+            "from Test Foundry's LP wallet", request.changes.get().new
+        )
+        self.approved(request)
+        order = IndustryLoyaltyPointMarketOrder.objects.get()
+        self.assertEqual(
+            (FOUNDRY, "Test Foundry", None),
+            (
+                order.seller_corporation_id,
+                order.seller_corporation_name,
+                order.seller_character_id,
+            ),
+        )
+
     def test_a_price_that_moved_places_nothing(self):
         requests = [self.filed(LP, **self.buy), self.filed(LP, **self.sell)]
         IndustryLoyaltyPoint.objects.update(

@@ -75,6 +75,36 @@ for (const width of ['desktop', 'phone']) {
     })
 }
 
+test('a pilot sells LP from a corporation, and the LP desk says which', async ({ visit }) => {
+    const { page } = await visit('member', SELL, { expect_status: 200 })
+    await shot(page, 'sell-corporation-link-desktop')
+    await page.getByRole('button', { name: 'Sell from a corporation' }).click()
+    const row = page.locator('.sell-form__from-corporation .option-card').first()
+    const name = await row.locator('.seller-rows__name').innerText()
+    await row.click()
+    await page.getByLabel('LP to sell').fill('2500000')
+    await page.getByLabel('LP to sell').blur()
+    await shot(page, 'sell-corporation-desktop')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await no_sideways_scroll(page)
+    await shot(page, 'sell-corporation-phone')
+    await page.locator('main').getByRole('button', { name: 'Sell 2,500,000 LP' }).click()
+    await heading(page, 'Finding a buyer')
+    await shot(page, 'sell-corporation-finding-phone')
+
+    const { page: desk } = await visit('admin', DESK, { expect_status: 200 })
+    const card = desk.locator('.loyalty-lanes__card', { hasText: `From ${name}` })
+    await card.scrollIntoViewIfNeeded()
+    await shot(desk, 'desk-corporation-desktop')
+    await card.locator('a', { hasText: '#' }).first().click()
+    await desk.getByText(`LP from ${name}`).waitFor()
+    await shot(desk, 'order-corporation-desktop')
+
+    await page.getByRole('button', { name: 'Withdraw' }).click()
+    await confirm(page, 'Withdraw')
+    await page.getByLabel('LP to sell').waitFor()
+})
+
 test('a pilot with a buyer copies where to send the LP, then says it was sent', async ({ visit }) => {
     const { page } = await visit('fc', SELL, { expect_status: 200 })
     await heading(page, /Send your LP by/)

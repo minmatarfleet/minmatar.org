@@ -2,6 +2,7 @@ import {
     get_loyalty_buy_options,
     get_loyalty_capabilities,
     get_loyalty_currencies,
+    get_loyalty_sell_options,
     get_loyalty_stats,
     get_my_loyalty_orders,
     get_my_loyalty_purchases,
@@ -14,15 +15,20 @@ import { current_purchase, current_sale, was_turned_down, type BuyPage, type Sel
 export async function fetch_sell_page(auth_token: string | false, start_over = false): Promise<SellPage | null> {
     const currency = tlf_currency(await get_loyalty_currencies())
     if (!currency) return null
-    const signed_out = { currency, signed_in: false, can_trade: false, characters: [], order: null, sales: [], median_seconds: null }
+    const signed_out = { currency, signed_in: false, can_trade: false, characters: [], corporations: [], order: null, sales: [], median_seconds: null }
     if (!auth_token) return signed_out
 
-    const [orders, capabilities, summary, stats] = await Promise.all([
+    const [orders, capabilities, summary, stats, options] = await Promise.all([
         get_my_loyalty_orders(auth_token),
         get_loyalty_capabilities(auth_token),
         get_characters_summary(auth_token),
         // One line under the tracker: never worth an error.
         get_loyalty_stats(currency.id).catch((error) => {
+            console.log(error)
+            return null
+        }),
+        // Without them the pilot still sells from a character.
+        get_loyalty_sell_options(auth_token).catch((error) => {
             console.log(error)
             return null
         }),
@@ -34,6 +40,7 @@ export async function fetch_sell_page(auth_token: string | false, start_over = f
         characters: [...summary.characters]
             .sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.character_name.localeCompare(b.character_name))
             .map(({ character_id, character_name }) => ({ character_id, character_name })),
+        corporations: options?.corporations ?? [],
         order: current_sale(orders, start_over),
         sales: orders,
         median_seconds: stats?.median_close_seconds ?? null,

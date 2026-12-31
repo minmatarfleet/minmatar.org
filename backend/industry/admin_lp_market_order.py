@@ -53,6 +53,7 @@ class IndustryLoyaltyPointMarketOrderAdmin(admin.ModelAdmin):
     inlines = (IndustryLoyaltyPointMarketOrderClaimInline,)
     readonly_fields = (
         "total_isk_display",
+        "seller_corporation_name",
         "ledger_entries_link",
         "created_at",
         "updated_at",
@@ -82,6 +83,7 @@ class IndustryLoyaltyPointMarketOrderAdmin(admin.ModelAdmin):
             {
                 "fields": (
                     "created_by",
+                    "seller_corporation_name",
                     "claimed_by",
                     "destination_character_name",
                 ),

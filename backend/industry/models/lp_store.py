@@ -641,6 +641,17 @@ class IndustryLoyaltyPointMarketOrder(models.Model):
     seller_character_name = models.CharField(
         max_length=255, blank=True, default="", db_default=""
     )
+    seller_corporation_id = models.BigIntegerField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Corporation whose LP wallet a sell order's LP comes from, "
+            "instead of a character."
+        ),
+    )
+    seller_corporation_name = models.CharField(
+        max_length=255, blank=True, default="", db_default=""
+    )
     discord_thread_id = models.BigIntegerField(null=True, blank=True)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

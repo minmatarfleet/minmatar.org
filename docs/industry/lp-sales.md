@@ -1,6 +1,6 @@
 # LP sales (Buy LP)
 
-Pilots buy loyalty points from us, or the blueprints they pay for, on **Buy LP** (`/industry/loyalty/buy/`). The buyer sends the ISK first, in a contract; then the LP team sends the LP to their corporation, or the blueprints in a contract to their character. Selling LP to us is in [lp-buyback.md](lp-buyback.md).
+Pilots buy loyalty points from us, or the blueprints they pay for, on **Buy LP** (`/industry/loyalty/buy/`). The buyer sends the ISK first, in a contract; then the LP team sends the LP to their corporation, or the blueprints in a contract to their character. Most alt corporations have no row of their own in our database, so EVE names those (`_corporation_names` in `backend/industry/helpers/lp_purchases.py`, kept for a day); one EVE can't name right now is left out. Selling LP to us is in [lp-buyback.md](lp-buyback.md).
 
 Code: `backend/industry/helpers/lp_purchases.py` (prices, steps), `backend/industry/helpers/lp_purchase_discord.py` (tickets and team notices), `backend/industry/models/lp_purchase.py` (models), `backend/industry/endpoints/loyalty/*purchase*.py` and `get_buy_options.py` (API), `bot/app/lp_purchases/` (ticket buttons), `frontend/app/src/components/blocks/loyalty/` and `frontend/app/src/helpers/loyalty_trade.ts` (pages).
 

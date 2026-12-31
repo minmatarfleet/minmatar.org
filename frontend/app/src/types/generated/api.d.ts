@@ -8736,6 +8736,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/loyalty/sell-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Corporations the signed-in pilot can sell LP from */
+        get: operations["industry_endpoints_loyalty_get_sell_options_get_sell_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/loyalty/settings": {
         parameters: {
             query?: never;
@@ -26108,6 +26125,8 @@ export interface components {
             quantity: number;
             /** Seller Character Id */
             seller_character_id?: number | null;
+            /** Seller Corporation Id */
+            seller_corporation_id?: number | null;
             /** Side */
             side: string;
             /**
@@ -37266,6 +37285,13 @@ export interface components {
              * @default
              */
             seller_character_name?: string;
+            /** Seller Corporation Id */
+            seller_corporation_id?: number | null;
+            /**
+             * Seller Corporation Name
+             * @default
+             */
+            seller_corporation_name?: string;
             /** Side */
             side: string;
             /** Status */
@@ -37605,6 +37631,14 @@ export interface components {
             total_isk: number;
             /** Uses Ticket */
             uses_ticket: boolean;
+        };
+        /**
+         * LoyaltySellOptionsResponse
+         * @description Whose LP the signed-in pilot can sell, besides their characters'.
+         */
+        LoyaltySellOptionsResponse: {
+            /** Corporations */
+            corporations: components["schemas"]["LoyaltyPurchaseDestination"][];
         };
         /**
          * LoyaltyShipOffer
@@ -74506,6 +74540,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_loyalty_get_sell_options_get_sell_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltySellOptionsResponse"];
                 };
             };
         };

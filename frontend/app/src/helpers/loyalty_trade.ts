@@ -7,6 +7,8 @@ import type {
     LoyaltyCurrency,
     LoyaltyMarketOrder,
     LoyaltyPurchase,
+    LoyaltySell,
+    LoyaltySellOptions,
 } from '@dtypes/api.minmatar.org'
 import { eve_day, eve_day_short } from '@helpers/date'
 import type { i18n } from '@helpers/i18n'
@@ -32,12 +34,32 @@ export interface TradeCharacter {
     character_name: string
 }
 
+/** What the pilot had picked: `seller` is a character id, or a `corporation_seller`. */
+export interface SellPicked {
+    seller:     string
+    quantity:   number
+}
+
+const CORPORATION = 'corporation-'
+/** A corporation in the form's one list of characters and corporations. */
+export const corporation_seller = (id: number): string => `${CORPORATION}${id}`
+export const corporation_seller_id = (seller: string): number | null =>
+    seller.startsWith(CORPORATION) ? parseInt(seller.slice(CORPORATION.length)) || null : null
+
+/** Who the order says the LP comes from. */
+export function sell_from(seller: string): Pick<LoyaltySell, 'seller_character_id' | 'seller_corporation_id'> {
+    const seller_corporation_id = corporation_seller_id(seller)
+    return seller_corporation_id ? { seller_corporation_id } : { seller_character_id: parseInt(seller) || 0 }
+}
+
 export interface SellPage {
     currency:       LoyaltyCurrency
     signed_in:      boolean
     /** Selling is for our own pilots. */
     can_trade:      boolean
     characters:     TradeCharacter[]
+    /** Corporations whose LP wallet they can sell from. */
+    corporations:   LoyaltySellOptions['corporations']
     /** The order in progress, or the one that just finished. */
     order:          LoyaltyMarketOrder | null
     sales:          LoyaltyMarketOrder[]
@@ -160,7 +182,7 @@ export function sale_tracker(t: Translate, lang: string, order: LoyaltyMarketOrd
     return {
         title,
         steps: [
-            { title: t('industry.loyalty.step.placed'), note: lp, image: face, state: state_of(0, now) },
+            { title: t('industry.loyalty.step.placed'), note: lp, image: order.seller_corporation_id ? get_corporation_logo(order.seller_corporation_id, 128) : face, state: state_of(0, now) },
             now > 1
                 ? {
                     title: t('industry.loyalty.step.buyer_found'),
