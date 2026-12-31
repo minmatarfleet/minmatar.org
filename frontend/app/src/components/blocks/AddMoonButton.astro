@@ -24,10 +24,10 @@ const {
 const ADD_MOON_RESULT_PARTIAL_URL = translatePath('/partials/add_moon_result_component/')
 
 import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import DialogButton from "@components/blocks/DialogButton.astro";
 import Button from '@components/blocks/Button.astro';
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Textarea from '@components/blocks/Textarea.astro';
 
 import AddIcon from '@components/icons/buttons/AddIcon.astro';
@@ -74,22 +74,15 @@ import AddIcon from '@components/icons/buttons/AddIcon.astro';
                 </Flexblock>
             </Flexblock>
 
-            <FlexInline justification='flex-end'>
+            <DialogActions>
                 <Button
                     size='sm'
                     type="submit"
                     variant="primary"
                 >
-                    {t('save')}
+                    {t('add_moon')}
                 </Button>
-                <Button
-                    type="button"
-                    size='sm'
-                    x-on:click="close_dialog()"
-                >
-                    {t('close')}
-                </Button>
-            </FlexInline>
+            </DialogActions>
         </Flexblock>
     </form>
 </DialogButton>

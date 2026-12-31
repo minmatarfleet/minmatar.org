@@ -83,10 +83,10 @@ const labels = LABELS[mode]
 const asks_name = mode === 'new_tribe' || mode === 'new_group' || mode === 'rename'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Input from '@components/blocks/Input.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 ---
@@ -94,7 +94,7 @@ import Textarea from '@components/blocks/Textarea.astro'
 <DialogButton
     size="sm"
     color="transparent"
-    max_width="32rem"
+    width="small"
     class:list={['[ tribe-structure ]', Astro.props.class]}
     {...attributes}
 >
@@ -171,14 +171,11 @@ import Textarea from '@components/blocks/Textarea.astro'
 
             <div class="[ tribe-structure__error ]" role="alert"></div>
 
-            <FlexInline justification="flex-end">
-                <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">
-                    {t('cancel')}
-                </Button>
+            <DialogActions>
                 <Button type="submit" size="sm" variant={mode === 'archive' ? 'danger' : 'primary'}>
                     {labels.submit}
                 </Button>
-            </FlexInline>
+            </DialogActions>
         </Flexblock>
     </form>
 </DialogButton>

@@ -606,16 +606,13 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
                 <template x-teleport="body">
                     <Dialog
-                        breakout={true}
-                        non_centered={true}
-                        class:list={['flex button-dialog w-full component overflow-y-auto']}
+                        class="[ component ]"
                         x-bind:class="(review_open ? 'open' : '')"
                         x-bind:aria-hidden="review_open == false"
                         x-trap="review_open"
                         x-bind:inert="!review_open"
                         x-on:keyup.escape.window="close_dialog()"
                         x-on:mousedown.outside="review_open && close_dialog()"
-                        style="--dialog-max-width: 640px"
                         x-init="htmx.process($el)"
                         tabindex="-1"
                     >

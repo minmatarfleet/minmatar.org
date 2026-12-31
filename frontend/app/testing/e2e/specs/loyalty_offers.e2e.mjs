@@ -140,6 +140,6 @@ test('the ? explains how we pick', async ({ visit }) => {
     await dialog.getByText(/^Jita prices from /).waitFor()
     await page.waitForTimeout(500)
     await shot(page, 'help')
-    await dialog.getByRole('button', { name: 'Done' }).click()
+    await dialog.getByRole('button', { name: 'Close' }).click()
     await dialog.waitFor({ state: 'detached' })
 })

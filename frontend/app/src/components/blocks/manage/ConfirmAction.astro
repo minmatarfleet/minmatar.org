@@ -74,13 +74,13 @@ const { t } = i18n(Astro.url)
 
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Button from '@components/blocks/Button.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 ---
 
 <DialogButton
     size={size}
     color={color}
-    max_width="32rem"
+    width="small"
     class={Astro.props.class}
     {...attributes}
 >
@@ -107,13 +107,10 @@ import FlexInline from '@components/compositions/FlexInline.astro'
         <slot name="fields" />
         <p class="[ manage-confirm__consequence ]"><slot name="consequence">{consequence}</slot></p>
         <p class="[ manage-confirm__error manage-field__error ]" role="alert" x-ref="error"></p>
-        <FlexInline justification="flex-end">
-            <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">
-                {cancel_label ?? t('cancel')}
-            </Button>
+        <DialogActions cancel={cancel_label ?? t('cancel')}>
             <Button type="submit" size="sm" color="fleet-red" x-bind:disabled="submitting">
                 {confirm_label}
             </Button>
-        </FlexInline>
+        </DialogActions>
     </form>
 </DialogButton>

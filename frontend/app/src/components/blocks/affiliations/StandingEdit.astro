@@ -18,6 +18,7 @@ import { STANDINGS } from '@helpers/intel_standings'
 const title = group.standing ? t('intel.standings.edit') : t('intel.standings.set')
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Input from '@components/blocks/Input.astro'
 import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro'
@@ -27,7 +28,7 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
     styless={group.standing !== null}
     variant={group.standing ? undefined : 'primary'}
     color={undefined}
-    max_width="34rem"
+    width="small"
     class={group.standing ? '[ standing-link ]' : undefined}
 >
     {title}
@@ -56,7 +57,9 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
             <Input size="sm" name="main_alliance" maxlength="128" autocomplete="off" value={group.main_alliance} />
         </label>
         <p id="standing-edit-error" class="[ standing-edit__error ]" role="alert"></p>
-        <Button type="submit" variant="primary" name="action" value="standing">{t('intel.standings.save')}</Button>
+        <DialogActions phone_cancel={false}>
+            <Button size="sm" type="submit" variant="primary" name="action" value="standing">{t('intel.standings.save')}</Button>
+        </DialogActions>
         {group.standing &&
             <div class="[ standing-edit__more ]">
                 <Button type="submit" variant="tertiary" formnovalidate name="action" value="read">{t('intel.standings.read_again')}</Button>

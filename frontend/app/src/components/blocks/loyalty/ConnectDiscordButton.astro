@@ -10,15 +10,18 @@ interface Props {
 const { login_url } = Astro.props
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 ---
 
-<DialogButton variant="primary" size="sm" class="[ page-button ]" x-bind:disabled="!ready" max_width="24rem">
+<DialogButton variant="primary" size="sm" class="[ page-button ]" x-bind:disabled="!ready" width="small">
     {t('industry.loyalty.buy.open_a_ticket')}
     <div slot="dialog" class="[ connect-discord ]">
         <h2>{t('industry.loyalty.buy.connect_discord')}</h2>
         <p>{t('industry.loyalty.buy.connect_discord_line')}</p>
-        <Button href={login_url} color="fleet-red">{t('industry.loyalty.buy.connect_discord')}</Button>
+        <DialogActions phone_cancel={false}>
+            <Button size="sm" href={login_url} color="fleet-red">{t('industry.loyalty.buy.connect_discord')}</Button>
+        </DialogActions>
     </div>
 </DialogButton>
 

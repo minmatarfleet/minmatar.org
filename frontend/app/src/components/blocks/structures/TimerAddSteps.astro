@@ -88,6 +88,7 @@ const reported_url = !already_reported
             : ''
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
 import Textarea from '@components/blocks/Textarea.astro'
@@ -131,10 +132,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             <StylessButton type="button" class="[ structure-add__link ]" hx-post={URL} hx-vals={go('by_hand')} hx-target="closest form" hx-swap="innerHTML">
                 {t('timers.add.by_hand')}
             </StylessButton>
-            <div class="[ manage-actions ]">
+            <DialogActions>
                 <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('check')} hx-target="closest form" hx-swap="innerHTML" hx-disabled-elt="this">{t('timers.add.next')}</Button>
-                <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
-            </div>
+            </DialogActions>
         </div>
     }
 
@@ -162,10 +162,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 </ManageField>
             </div>
             <EveTimeInput id="timer-add-timer" name="timer" label={t('timers.add.timer')} value={state.timer || null} required />
-            <div class="[ manage-actions ]">
-                <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('owner')} hx-target="closest form" hx-swap="innerHTML" hx-disabled-elt="this">{t('timers.add.next')}</Button>
+            <DialogActions cancel={false}>
                 <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('paste')} hx-target="closest form" hx-swap="innerHTML">{t('timers.add.back')}</Button>
-            </div>
+                <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('owner')} hx-target="closest form" hx-swap="innerHTML" hx-disabled-elt="this">{t('timers.add.next')}</Button>
+            </DialogActions>
         </div>
     }
 
@@ -197,10 +197,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             {can_verify &&
                 <Switch shape="square" name="verify_timer" label={t('verify_timer')} description={t('verify_timer_description')} />
             }
-            <div class="[ manage-actions ]">
-                <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('send')} hx-target="closest form" hx-swap="innerHTML" hx-disabled-elt="this">{t('timers.add.send')}</Button>
+            <DialogActions cancel={false}>
                 <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('check_back')} hx-target="closest form" hx-swap="innerHTML">{t('timers.add.back')}</Button>
-            </div>
+                <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('send')} hx-target="closest form" hx-swap="innerHTML" hx-disabled-elt="this">{t('timers.add.send')}</Button>
+            </DialogActions>
         </div>
     }
 
@@ -211,10 +211,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 <p>{selected_campaign ? t('timers.add.sent_body_campaign').replace('~CAMPAIGN', selected_campaign.name) : t('timers.add.sent_body')}</p>
                 {verify_error && <p class="[ manage-field__error ]" role="alert">{t('timers.add.verify_failed').replace('~ERROR', verify_error)}</p>}
             </div>
-            <div class="[ manage-actions ]">
-                <Button type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('timers.add.done')}</Button>
+            <DialogActions cancel={false}>
                 <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('paste_new')} hx-target="closest form" hx-swap="innerHTML">{t('timers.add.another')}</Button>
-            </div>
+                <Button data-main type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('timers.add.done')}</Button>
+            </DialogActions>
         </div>
     }
 </StructureSteps>

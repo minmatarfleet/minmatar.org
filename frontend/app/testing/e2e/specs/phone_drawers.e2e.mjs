@@ -1,6 +1,6 @@
 // Modals on phones (#3987): every one is a drawer from the bottom edge
-// (components/blocks/Dialog.astro, styles/components/_drawer.scss). Desktop
-// keeps its dialog.
+// (components/blocks/Dialog.astro, styles/components/_drawer.scss). Desktop:
+// dialog_look.e2e.mjs.
 
 import { assert, test } from '../harness.mjs'
 
@@ -149,14 +149,4 @@ test('on a phone a post opens in a tall drawer, with its page behind an icon', a
     const title = await viewer.getByRole('heading', { name: /Economic report/ }).evaluate((h) => ({ cut: h.scrollWidth > h.clientWidth, lines: h.clientHeight / parseFloat(getComputedStyle(h).lineHeight) }))
     assert.equal(title.cut, false)
     assert.equal(Math.round(title.lines), 2)
-})
-
-test('on desktop a modal stays a panel near the top, with its own heading', async ({ visit }) => {
-    const page = await open_new_task(visit, 'desktop')
-    await page.waitForFunction(() => Math.round(document.querySelector('.dialog.open').getBoundingClientRect().top) === 75)
-    const drawer = await box_of(open_drawer(page))
-    assert.ok(drawer.width < 800)
-    assert.equal(await open_drawer(page).locator('.dialog-bar__title').isVisible(), false)
-    assert.equal(await open_drawer(page).getByRole('heading', { name: 'Create task' }).count(), 1)
-    assert.equal(await page.locator('.dialog.open + .dialog-dim').isVisible(), false)
 })

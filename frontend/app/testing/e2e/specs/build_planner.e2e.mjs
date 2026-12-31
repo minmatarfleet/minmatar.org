@@ -264,7 +264,7 @@ for (const width of ['desktop', 'phone']) {
         await message.fill(' ')
         await send.click()
         await page.getByText('Write a message first').waitFor()
-        await page.getByRole('button', { name: 'OK' }).click()
+        await page.locator('.alert-dialog').getByRole('button', { name: 'Close' }).click()
         await message.fill(words)
         await send.click()
         await page.getByRole('heading', { name: 'Sent to Fleet Commander' }).waitFor()

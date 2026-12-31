@@ -59,7 +59,7 @@ const help = { ...swap, 'hx-vals': JSON.stringify({ action: 'help', booking_id: 
     <div class="[ ship-haul__head ]">
         <h2 id={id}>{booking_title(booking, t)}</h2>
         {to_send
-            ? <DialogButton size="sm" color="fleet-red" max_width="36rem">
+            ? <DialogButton size="sm" color="fleet-red" width="small">
                 {t('ships_tab.show_contract')}
                 <div slot="dialog" class="[ ship-haul__contract ]">
                     <div>

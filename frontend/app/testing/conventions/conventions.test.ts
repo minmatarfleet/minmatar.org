@@ -317,6 +317,12 @@ describe('convention rule matchers', () => {
         expect(count('hand_rolled_pager', astro(`<HtmxPager hx_get="/x?page=2" />`, 'src/components/blocks/HtmxPager.astro'))).toBe(0)
     })
 
+    it('dialog_look: a dialog that sets more than its width, not other components with those props', () => {
+        expect(count('dialog_look', astro('<DialogButton size="sm" x-data={`{ a: { b: 1 } }`} max_width="700px">'))).toBe(1)
+        expect(count('dialog_look', astro('<Dialog\n    close_button={false}\n>'))).toBe(1)
+        expect(count('dialog_look', astro('<DialogButton width="small">\n<Wrapper max_width="80rem">'))).toBe(0)
+    })
+
     it('component_font: Google Fonts links and literal font-family, not the font tokens', () => {
         expect(count('component_font', { path: 'src/styles/_global.scss', text: "@import url('https://fonts.googleapis.com/css2?family=Inter');" }) ).toBe(1)
         expect(count('component_font', astro(`<style>body { font-family: Inter, sans-serif; }</style>`))).toBe(1)

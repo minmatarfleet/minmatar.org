@@ -247,6 +247,15 @@ import Textarea from '@components/blocks/Textarea.astro'
         }
     }
 
+    /* The links on the left, the one action on the right. */
+    @media (min-width: 48.01rem) {
+        .fleet-ship__actions :global(button[type="submit"]) {
+            order: 1;
+            width: auto;
+            margin-inline-start: auto;
+        }
+    }
+
     @media (max-width: 48rem) {
         .fleet-ship {
             grid-template-columns: minmax(0, 1fr);

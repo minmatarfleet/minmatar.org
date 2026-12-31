@@ -22,6 +22,7 @@ const rows = prices.volume_discounts.map((row, key) => ({ key, from: number_thou
 const AMOUNT = '[0-9,]*[1-9][0-9,]*'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -33,6 +34,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
 <form
     id={PRICES_ID}
     class="[ loyalty-prices ]"
+    data-dialog-width="small"
     aria-labelledby="loyalty-prices-title"
     hx-post={url}
     hx-target="this"
@@ -116,18 +118,12 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
     </div>
 
     {error && <p class="[ loyalty-prices__error ]" role="alert">{error}</p>}
-    <Button type="submit" variant="primary" size="sm" class="[ page-button ]">{t('save')}</Button>
+    <DialogActions phone_cancel={false}>
+        <Button type="submit" variant="primary" size="sm">{t('save')}</Button>
+    </DialogActions>
 </form>
 
 <style lang="scss">
-    // The site's modal is wider than this form needs, and doesn't scroll.
-    :global(.modal .dialog:has(.loyalty-prices)) {
-        inset-block-start: var(--space-m);
-        max-width: 32.5rem;
-        max-height: calc(100dvh - 2 * var(--space-m));
-        overflow-y: auto;
-    }
-
     .loyalty-prices {
         display: flex;
         flex-direction: column;
@@ -155,10 +151,6 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
             font-variant-numeric: tabular-nums;
         }
 
-        :global(> .button) {
-            justify-content: center;
-            width: 100%;
-        }
     }
 
     .loyalty-prices__group {

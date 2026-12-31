@@ -44,7 +44,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
     <header class="[ standing-agreements__header ]">
         <h2>{t('intel.standings.agreements')}</h2>
         {ended.length > 0 &&
-            <DialogButton styless class="[ standing-link ]" max_width="40rem" color={undefined}>
+            <DialogButton styless class="[ standing-link ]" color={undefined}>
                 {t('intel.standings.agreements_ended').replace('~N', String(ended.length))}
                 <div slot="dialog" class="[ standing-ended ]">
                     <h2>{t('intel.standings.agreements_ended_title')}</h2>
@@ -112,7 +112,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                         }
                     </span>
                     {can_edit &&
-                        <DialogButton styless class="[ standing-link ]" max_width="40rem" color={undefined} aria-label={t('intel.standings.change_named').replace('~NAME', () => title(record))}>
+                        <DialogButton styless class="[ standing-link ]" color={undefined} aria-label={t('intel.standings.change_named').replace('~NAME', () => title(record))}>
                             {t('intel.standings.change')}
                             <StandingRecordForm slot="dialog" kind="agreement" url={url} standing={standing} record={record} group={group} />
                         </DialogButton>

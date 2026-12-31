@@ -6,7 +6,7 @@ const { t } = i18n(Astro.url)
 import type { AffiliationImpact } from '@dtypes/api.minmatar.org'
 
 import Button from '@components/blocks/Button.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 
 interface Props {
     impact:     AffiliationImpact;
@@ -54,12 +54,12 @@ const lines = [
 </ul>
 {impact.moves.length === 0 && <p>{t('affiliation_types.impact.no_change')}</p>}
 <p><small>{t('affiliation_types.delay')}</small></p>
-<FlexInline justify="flex-end">
-    <Button size="sm" narrow={true} type="button" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
+<DialogActions>
     <Button
         size="sm"
         narrow={true}
         type="button"
+        data-main
         color={action === 'add' ? 'alliance-blue' : 'fleet-red'}
         hx-post={post_url}
         hx-target={target}
@@ -68,7 +68,7 @@ const lines = [
     >
         {t(action === 'add' ? 'affiliation_types.add' : 'affiliation_types.remove_from').replace('~TYPE', type_name)}
     </Button>
-</FlexInline>
+</DialogActions>
 
 <style lang="scss">
     .affiliation-impact li {

@@ -72,7 +72,7 @@ const refresher = (tab: keyof typeof views) => ({
         breadcrumbs={breadcrumbs}
         x-data="{ prices_from: '', set_rate: 0 }"
     >
-        <PageHelp slot="help" label={t('industry.loyalty.offers.help.title')} max_width="40rem" transparent={false}>
+        <PageHelp slot="help" label={t('industry.loyalty.offers.help.title')}>
             <Flexblock slot="dialog" gap="var(--space-s)">
                 <h2 class="[ loyalty-help__title ]">{t('industry.loyalty.offers.help.title')}</h2>
                 <ul class="[ loyalty-help__list ]">

@@ -6,6 +6,7 @@ import { status_denied_messages as build_status_denied_messages } from '@helpers
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Dialog from '@components/blocks/Dialog.astro'
 import LoyaltyDeskLanes from '@components/blocks/LoyaltyDeskLanes.astro'
 import Input from '@components/blocks/Input.astro'
@@ -416,17 +417,14 @@ import OptionCard from '@components/blocks/OptionCard.astro'
     />
     <template x-teleport="body">
         <Dialog
-            breakout={true}
-            non_centered={true}
-            close_button={true}
-            class="[ loyalty-orders__post-dialog w-full component overflow-y-auto ]"
+            class="[ loyalty-orders__post-dialog component ]"
             x-bind:class="post_dialog_open ? 'open' : ''"
             x-bind:aria-hidden="post_dialog_open == false"
             x-trap="post_dialog_open"
             x-bind:inert="!post_dialog_open"
             x-on:keyup.escape.window="post_dialog_open && close_dialog()"
             x-on:mousedown.outside="post_dialog_open && close_dialog()"
-            style="--dialog-max-width: 520px"
+            width="small"
             tabindex="-1"
         >
             <Flexblock gap="var(--space-l)" class="[ loyalty-orders__form ]">
@@ -534,7 +532,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                         </Flexblock>
                     </Flexblock>
                 </Flexblock>
-                <FlexInline justification="flex-end">
+                <DialogActions>
                     <Button
                         size="sm"
                         color="fleet-red"
@@ -544,27 +542,21 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                     >
                         {t('industry.loyalty.post_buy')}
                     </Button>
-                    <Button size="sm" x-on:click="close_dialog()">
-                        {t('cancel')}
-                    </Button>
-                </FlexInline>
+                </DialogActions>
             </Flexblock>
         </Dialog>
     </template>
 
     <template x-teleport="body">
         <Dialog
-            breakout={true}
-            non_centered={true}
-            close_button={true}
-            class="[ loyalty-orders__claim-dialog w-full component overflow-y-auto ]"
+            class="[ loyalty-orders__claim-dialog component ]"
             x-bind:class="claim_dialog_open ? 'open' : ''"
             x-bind:aria-hidden="claim_dialog_open == false"
             x-trap="claim_dialog_open"
             x-bind:inert="!claim_dialog_open"
             x-on:keyup.escape.window="claim_dialog_open && close_dialog()"
             x-on:mousedown.outside="claim_dialog_open && close_dialog()"
-            style="--dialog-max-width: 520px"
+            width="small"
             tabindex="-1"
         >
             <Flexblock gap="var(--space-l)" class="[ loyalty-orders__form ]">
@@ -647,7 +639,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                         </Flexblock>
                     </Flexblock>
                 </Flexblock>
-                <FlexInline justification="flex-end">
+                <DialogActions>
                     <Button
                         size="sm"
                         color="fleet-red"
@@ -657,27 +649,21 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                     >
                         {t('industry.loyalty.claim.submit')}
                     </Button>
-                    <Button size="sm" x-on:click="close_dialog()">
-                        {t('cancel')}
-                    </Button>
-                </FlexInline>
+                </DialogActions>
             </Flexblock>
         </Dialog>
     </template>
 
     <template x-teleport="body">
         <Dialog
-            breakout={true}
-            non_centered={true}
-            close_button={true}
-            class="[ loyalty-orders__await-lp-dialog w-full component overflow-y-auto ]"
+            class="[ loyalty-orders__await-lp-dialog component ]"
             x-bind:class="await_lp_dialog_open ? 'open' : ''"
             x-bind:aria-hidden="await_lp_dialog_open == false"
             x-trap="await_lp_dialog_open"
             x-bind:inert="!await_lp_dialog_open"
             x-on:keyup.escape.window="await_lp_dialog_open && close_dialog()"
             x-on:mousedown.outside="await_lp_dialog_open && close_dialog()"
-            style="--dialog-max-width: 520px"
+            width="small"
             tabindex="-1"
         >
             <Flexblock gap="var(--space-l)" class="[ loyalty-orders__form ]">
@@ -718,7 +704,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                         </Flexblock>
                     </Flexblock>
                 </Flexblock>
-                <FlexInline justification="flex-end">
+                <DialogActions>
                     <Button
                         size="sm"
                         color="fleet-red"
@@ -728,10 +714,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                     >
                         {t('industry.loyalty.await_lp.submit')}
                     </Button>
-                    <Button size="sm" x-on:click="close_dialog()">
-                        {t('cancel')}
-                    </Button>
-                </FlexInline>
+                </DialogActions>
             </Flexblock>
         </Dialog>
     </template>

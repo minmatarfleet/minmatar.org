@@ -15,10 +15,17 @@ interface Props {
     name="alert_dialog"
     titled={true}
     backdrop_action="close"
-    close_button={false}
-    class="[ w-full max-h-[80vh] overflow-y-auto ]"
-    max_width="500px"
+    width="small"
 >
+    <span x-show="alert_dialog_show_cancel" x-cloak>
+        <Button
+            size='sm'
+            type="button"
+            alert-dialog-action="close"
+        >
+            <span x-text={`alert_dialog_cancel_label || ${JSON.stringify(t('cancel'))}`}>{t('cancel')}</span>
+        </Button>
+    </span>
     {/* Real <a target=_blank>: Open click stays a user gesture (mobile popup-safe). */}
     <span x-show="!!alert_dialog_accept_href" x-cloak>
         <Button
@@ -31,7 +38,7 @@ interface Props {
             <span x-text={`alert_dialog_accept_label || ${JSON.stringify(t('open'))}`}>{t('open')}</span>
         </Button>
     </span>
-    <span x-show="!alert_dialog_accept_href">
+    <span x-show="!alert_dialog_accept_href" x-bind:data-informs="alert_dialog_informs">
         <Button
             size='sm'
             alert-dialog-action="accept"
@@ -45,15 +52,6 @@ interface Props {
             hx-indicator=".loader"
         >
             <span x-text={`alert_dialog_accept_label || ${JSON.stringify(t('ok'))}`}>{t('ok')}</span>
-        </Button>
-    </span>
-    <span x-show="alert_dialog_show_cancel" x-cloak>
-        <Button
-            size='sm'
-            type="button"
-            alert-dialog-action="close"
-        >
-            <span x-text={`alert_dialog_cancel_label || ${JSON.stringify(t('cancel'))}`}>{t('cancel')}</span>
         </Button>
     </span>
 </DialogBase>

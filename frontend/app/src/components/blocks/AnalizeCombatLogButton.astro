@@ -47,6 +47,7 @@ import Dialog from '@components/blocks/Dialog.astro';
 import Textarea from '@components/blocks/Textarea.astro';
 import Input from '@components/blocks/Input.astro';
 import Button from '@components/blocks/Button.astro';
+import DialogActions from '@components/blocks/DialogActions.astro'
 import SelectFinder from '@components/blocks/SelectFinder.astro';
 import CollapsableButton from '@components/blocks/CollapsableButton.astro';
 import Switch from '@components/blocks/Switch.astro';
@@ -116,9 +117,8 @@ import Markdown from './Markdown.astro'
 
     <template x-teleport="body">
         <Dialog
-            breakout={true}
-            non_centered={true}
-            class="[ combat-log-dialog ][ w-full max-w-[700px] component overflow-y-auto ]"
+            width="large"
+            class="[ combat-log-dialog ][ component ]"
             x-bind:class="(combatlog_dialog_open ? 'open' : '')"
             x-bind:aria-hidden="combatlog_dialog_open == false"
             x-trap="combatlog_dialog_open"
@@ -266,21 +266,14 @@ import Markdown from './Markdown.astro'
                         }
                     </Flexblock>
 
-                    <FlexInline justification='flex-end'>
+                    <DialogActions>
                         <Button
                             size='sm'
                             type="submit"
                         >
                             {label}
                         </Button>
-                        <Button
-                            type="button"
-                            size='sm'
-                            x-on:click="close_dialog()"
-                        >
-                            {t('close')}
-                        </Button>
-                    </FlexInline>
+                    </DialogActions>
                 </Flexblock>
             </form>
         </Dialog>
@@ -288,10 +281,3 @@ import Markdown from './Markdown.astro'
 </div>
 
 <script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.0.4/pako.min.js"></script>
-
-<style lang="scss">
-    .combat-log-dialog {
-        max-width: 60rem;
-        max-height: min(750px, 88vh);
-    }
-</style>

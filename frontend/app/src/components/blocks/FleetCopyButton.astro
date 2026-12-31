@@ -25,18 +25,18 @@ const COPY_URL = `${translatePath('/partials/fleet_copy_component')}?${query_str
 const HOUR_BANDS = local_hour_bands(t)
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import Grid from '@components/compositions/Grid.astro'
 
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import FlatPicker from '@components/blocks/FlatPicker.astro'
 ---
 
 <DialogButton
     size="sm"
     color="transparent"
-    max_width="32rem"
+    width="small"
 >
     {t('fleets.copy.button')}
 
@@ -111,15 +111,7 @@ import FlatPicker from '@components/blocks/FlatPicker.astro'
                 <div class="[ fleet-copy__error ]" role="alert"></div>
             </Flexblock>
 
-            <FlexInline justification="flex-end">
-                <Button
-                    type="button"
-                    size="sm"
-                    color="transparent"
-                    x-on:click="close_dialog()"
-                >
-                    {t('cancel')}
-                </Button>
+            <DialogActions>
                 <Button
                     variant="primary"
                     type="submit"
@@ -129,7 +121,7 @@ import FlatPicker from '@components/blocks/FlatPicker.astro'
                     <span x-show="!submitting">{t('fleets.copy.submit')}</span>
                     <span x-show="submitting" style="display: none">{t('fleets.copy.submitting')}</span>
                 </Button>
-            </FlexInline>
+            </DialogActions>
         </Flexblock>
     </form>
 </DialogButton>

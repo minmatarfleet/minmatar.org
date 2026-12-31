@@ -34,6 +34,7 @@ const reason_id = `srp-reject-reason-${srp.id}`
 import FlexInline from '@components/compositions/FlexInline.astro';
 
 import Button from '@components/blocks/Button.astro';
+import DialogActions from '@components/blocks/DialogActions.astro'
 import SrpChecks from '@components/blocks/SrpChecks.astro';
 import Textarea from '@components/blocks/Textarea.astro';
 import ClipboardButton from '@components/blocks/ClipboardButton.astro';
@@ -145,9 +146,6 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
 
     <div class="[ srp-process-dialog ]">
         <Dialog
-            breakout={true}
-            non_centered={true}
-            class="[ w-full max-w-[600px] component ]"
             x-bind:class="(srp_process_dialog_open ? 'open' : '')"
             x-bind:aria-hidden="srp_process_dialog_open == false"
             x-trap="srp_process_dialog_open"
@@ -245,51 +243,51 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                     />
                 </Flexblock>
 
-                <FlexInline justification='space-between'>
-                    <ClipboardButton text={t('copy_all')} id={`srp-dialog-copy-${srp.id}`}>{`${srp.primary_character_name} ${srp.amount}`}</ClipboardButton>
-                    <FlexInline>
-                        <Button
-                            size='sm'
-                            variant="primary"
-                            x-on:click="close_dialog()"
-                            x-on:mouseenter="action = 'approve'"
-                            hx-patch={`${SRP_TABLE_PARTIAL_URL}?${query_string({
-                                fleet_id : JSON.stringify(srp.fleet_id ?? 0),
-                                reimbursement_id : JSON.stringify(srp.id),
-                                remove_table: JSON.stringify(remove_table),
-                                fleet_title: JSON.stringify(fleet_title),
-                                filterable: JSON.stringify(filterable),
-                                status: 'approved'
-                            })}`}
-                            hx-target={target}
-                            hx-swap="outerHTML transition:true"
-                            hx-indicator=".loader"
-                        >
-                            {t('approved')}
-                        </Button>
-                        <Button
-                            type="button"
-                            size='sm'
-                            x-on:click="close_dialog()"
-                            x-on:mouseenter="action = 'reject'"
-                            x-bind:disabled="!reject_reason.trim()"
-                            hx-include={`#${reason_id}`}
-                            hx-patch={`${SRP_TABLE_PARTIAL_URL}?${query_string({
-                                fleet_id : JSON.stringify(srp.fleet_id ?? 0),
-                                reimbursement_id : JSON.stringify(srp.id),
-                                remove_table: JSON.stringify(remove_table),
-                                fleet_title: JSON.stringify(fleet_title),
-                                filterable: JSON.stringify(filterable),
-                                status: 'rejected'
-                            })}`}
-                            hx-target={target}
-                            hx-swap="outerHTML transition:true"
-                            hx-indicator=".loader"
-                        >
-                            {t('rejected')}
-                        </Button>
-                    </FlexInline>
-                </FlexInline>
+                <DialogActions phone_cancel={false}>
+                    <span slot="start" class="[ dialog-actions__start ]"><ClipboardButton text={t('copy_all')} id={`srp-dialog-copy-${srp.id}`}>{`${srp.primary_character_name} ${srp.amount}`}</ClipboardButton></span>
+                    <Button
+                        variant="danger"
+                        type="button"
+                        size='sm'
+                        x-on:click="close_dialog()"
+                        x-on:mouseenter="action = 'reject'"
+                        x-bind:disabled="!reject_reason.trim()"
+                        hx-include={`#${reason_id}`}
+                        hx-patch={`${SRP_TABLE_PARTIAL_URL}?${query_string({
+                            fleet_id : JSON.stringify(srp.fleet_id ?? 0),
+                            reimbursement_id : JSON.stringify(srp.id),
+                            remove_table: JSON.stringify(remove_table),
+                            fleet_title: JSON.stringify(fleet_title),
+                            filterable: JSON.stringify(filterable),
+                            status: 'rejected'
+                        })}`}
+                        hx-target={target}
+                        hx-swap="outerHTML transition:true"
+                        hx-indicator=".loader"
+                    >
+                        {t('rejected')}
+                    </Button>
+                    <Button
+                        data-main
+                        size='sm'
+                        variant="primary"
+                        x-on:click="close_dialog()"
+                        x-on:mouseenter="action = 'approve'"
+                        hx-patch={`${SRP_TABLE_PARTIAL_URL}?${query_string({
+                            fleet_id : JSON.stringify(srp.fleet_id ?? 0),
+                            reimbursement_id : JSON.stringify(srp.id),
+                            remove_table: JSON.stringify(remove_table),
+                            fleet_title: JSON.stringify(fleet_title),
+                            filterable: JSON.stringify(filterable),
+                            status: 'approved'
+                        })}`}
+                        hx-target={target}
+                        hx-swap="outerHTML transition:true"
+                        hx-indicator=".loader"
+                    >
+                        {t('approved')}
+                    </Button>
+                </DialogActions>
             </Flexblock>
         </Dialog>
     </div>

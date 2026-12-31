@@ -32,7 +32,7 @@ import ItemBadge from '@components/blocks/ItemBadge.astro'
             <small class="[ buyback-demand__label ]">{heading}</small>
             <BuybackProducts products={products.slice(0, DEMAND_PRODUCTS_SHOWN)} />
             {more > 0 &&
-                <DialogButton styless={true} transparent={true} max_width="30rem" non_centered={false} class="[ buyback-demand__more ]">
+                <DialogButton styless={true} width="small" class="[ buyback-demand__more ]">
                     {t('buyback.demand.more').replace('{count}', String(more))}
                     <Flexblock slot="dialog" gap="var(--space-s)">
                         <h2>{item.name}</h2>

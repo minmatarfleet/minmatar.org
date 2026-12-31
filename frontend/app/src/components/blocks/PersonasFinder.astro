@@ -45,8 +45,6 @@ const translations = {
         dialog_title={t('find_persona')}
         x-bind:class="(personas_finder_open ? 'open' : '')"
         x-bind:aria-hidden="personas_finder_open == false"
-        breakout={true}
-        class="[ w-full max-w-[500px] ]"
         x-trap="personas_finder_open"
         x-bind:inert="!personas_finder_open"
     >
@@ -91,12 +89,7 @@ const translations = {
         pointer-events: none !important;
     }
 
-    .dialog {
-        top: 22%;
-    }
-    
     .persona-list {
-        position: absolute;
         overflow-y: auto;
         max-height: 320px;
         background-color: var(--neutral-900);

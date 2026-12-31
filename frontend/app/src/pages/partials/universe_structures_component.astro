@@ -273,7 +273,7 @@ import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
                                         <div class="[ manage-actions ]">
                                             <Button type="button" size="sm" color="transparent" hx-post={PARTIAL_URL} hx-vals={JSON.stringify({ structure_id: row.id, action: 'confirm' })} hx-target="#universe-structures" hx-swap="outerHTML">{t('universe.structures.still_standing')}</Button>
                                             {can_observe &&
-                                                <DialogButton size="sm" variant="tertiary" max_width="32rem">
+                                                <DialogButton size="sm" variant="tertiary" width="small">
                                                     {t('universe.structures.record_condition')}
                                                     <form slot="dialog" class="[ universe-form ]" hx-post={PARTIAL_URL} hx-target="#universe-structures" hx-swap="outerHTML">
                                                         <h3>{t('universe.structures.record_condition')}</h3>
@@ -291,7 +291,7 @@ import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
                                                 </DialogButton>
                                             }
                                             {can_target &&
-                                                <DialogButton size="sm" variant="tertiary" max_width="32rem">
+                                                <DialogButton size="sm" variant="tertiary" width="small">
                                                     {t(row.is_target ? 'universe.structures.edit_target' : 'universe.structures.mark_target')}
                                                     <form slot="dialog" class="[ universe-form ]" hx-post={PARTIAL_URL} hx-target="#universe-structures" hx-swap="outerHTML">
                                                         <h3>{t(row.is_target ? 'universe.structures.edit_target' : 'universe.structures.mark_target')}</h3>
@@ -319,7 +319,7 @@ import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
                                                 />
                                             }
                                             {row.can_change_visibility &&
-                                                <DialogButton size="sm" color="transparent" max_width="40rem">
+                                                <DialogButton size="sm" color="transparent">
                                                     {t('universe.structures.change_visibility')}
                                                     <form slot="dialog" class="[ universe-form ]" hx-post={PARTIAL_URL} hx-target="#universe-structures" hx-swap="outerHTML">
                                                         <h3>{t('universe.visibility.title')}</h3>

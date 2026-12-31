@@ -69,11 +69,11 @@ const qualify_label = (available: TribeAvailableCharacter) => {
 // Avoid adding a frontmatter line with a string literal (e.g. ?? "" or ?? ''). It triggers
 // esbuild "Unterminated string literal" when compiling this .astro file. Use template for defaults (e.g. data-api-url={import.meta.env.API_URL}).
 import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 import Wrapper from '@components/compositions/Wrapper.astro';
 
 import DialogButton from "@components/blocks/DialogButton.astro";
 import Button from '@components/blocks/Button.astro';
+import DialogActions from '@components/blocks/DialogActions.astro'
 import SelectableCharacterCard from '@components/blocks/SelectableCharacterCard.astro';
 import CharacterCard from '@components/blocks/CharacterCard.astro';
 import LandingSwiper from '@components/blocks/LandingSwiper.astro';
@@ -88,13 +88,8 @@ import Tag from '@components/blocks/Tag.astro';
     narrow={false}
     hidden={hidden}
     styless={styless}
-    max_width='1020px'
+    width="large"
     disable_when_open={true}
-    transparent={true}
-    full_screen={true}
-    body_full_h={true}
-    non_centered={false}
-    close_button={false}
     {...attributes}
 >
     {label ?? t('tribes.detail.apply')}
@@ -221,7 +216,7 @@ import Tag from '@components/blocks/Tag.astro';
                 <div id={`${target_id}-swiper-button-next`} class="[ swiper-button-next hidden! lg:block! ]"></div>
             </Wrapper>
 
-            <FlexInline justification='flex-end'>
+            <DialogActions>
                 <div
                     class="[ apply-tooltip ]"
                     x-bind:data-tippy-content={`character_ids === '[]' && '${t('apply_character_selection_required')}'`}
@@ -236,16 +231,7 @@ import Tag from '@components/blocks/Tag.astro';
                         {submit_label ?? t('apply')}
                     </Button>
                 </div>
-
-                <Button
-                    type="button"
-                    size='sm'
-                    color='transparent'
-                    x-on:click="close_dialog()"
-                >
-                    {t('close')}
-                </Button>
-            </FlexInline>
+            </DialogActions>
         </Flexblock>
     </form>
 </DialogButton>

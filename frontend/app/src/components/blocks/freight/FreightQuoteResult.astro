@@ -50,6 +50,7 @@ import { FREIGHT_QUOTE_ERROR_CODES, freight_error_field, freight_minimum, freigh
 
 import Button from '@components/blocks/Button.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Tag from '@components/blocks/Tag.astro'
@@ -328,14 +329,16 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                             </dl>
                         }
                     </div>
-                    <DialogButton size="sm" color="fleet-red" class="[ freight-summary__cta page-button ]" max_width="44rem" {...log_use}>
+                    <DialogButton size="sm" color="fleet-red" class="[ freight-summary__cta page-button ]" {...log_use}>
                             {t('freight.quote.get_instructions')}
                         <div slot="header" class="[ freight-summary__dialog-head ]">
                             <h2>{t('freight.quote.instructions_title')}</h2>
                             <p>{t('freight.quote.instructions_lead')}</p>
                         </div>
                         <FreightContractInstructions slot="dialog" quote={quote} />
-                        <Button slot="footer" type="button" size="sm" color="transparent" class="[ freight-summary__done ]" @click="close_dialog()">{t('freight.quote.instructions_done')}</Button>
+                        <DialogActions slot="footer" cancel={false}>
+                            <Button type="button" size="sm" color="transparent" class="[ freight-summary__done ]" x-on:click="close_dialog()">{t('freight.quote.instructions_done')}</Button>
+                        </DialogActions>
                     </DialogButton>
                 </div>
             </Fragment>
