@@ -26,7 +26,7 @@ import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
-import ManageSwitch from '@components/blocks/manage/ManageSwitch.astro'
+import Switch from '@components/blocks/Switch.astro'
 import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
 ---
 
@@ -111,8 +111,8 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
     </div>
 
     <div class="[ loyalty-prices__group loyalty-prices__switches ]">
-        <ManageSwitch name="allow_sell" label={t('industry.loyalty.prices.we_buy')} checked={prices.allow_sell} />
-        <ManageSwitch name="allow_buy" label={t('industry.loyalty.prices.we_sell')} checked={prices.allow_buy} />
+        <Switch layout="row" role="switch" value="on" name="allow_sell" label={t('industry.loyalty.prices.we_buy')} checked={prices.allow_sell} />
+        <Switch layout="row" role="switch" value="on" name="allow_buy" label={t('industry.loyalty.prices.we_sell')} checked={prices.allow_buy} />
     </div>
 
     {error && <p class="[ loyalty-prices__error ]" role="alert">{error}</p>}
@@ -219,9 +219,9 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
         cursor: pointer;
     }
 
-    .loyalty-prices__switches :global(.manage-switch) {
-        flex-direction: row-reverse;
-        justify-content: space-between;
+    .loyalty-prices__switches :global(.switch) {
+        display: grid;
+        align-items: center;
         min-height: 2.75rem;
     }
 

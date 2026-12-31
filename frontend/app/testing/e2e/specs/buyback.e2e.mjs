@@ -66,7 +66,7 @@ test('History puts sales and purchases in one list, and the filter narrows it', 
         await page.waitForURL(/type=buy/)
         await rows(page).first().waitFor()
         assert.equal(await rows(page).filter({ hasText: 'Jorn Vask' }).count(), 0)
-        assert.equal(await filter.locator('[aria-current="page"]').innerText(), 'Buy')
+        assert.equal((await filter.locator('[aria-current="page"]').textContent()).trim(), 'Buy')
         await no_sideways_scroll(page)
     }
 })

@@ -66,7 +66,7 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import Button from '@components/blocks/Button.astro'
 import SrpPage from '@components/blocks/SrpPage.astro'
 import SRPTable from '@components/blocks/SRPTable.astro';
-import RadioCheckPill from '@components/blocks/RadioCheckPill.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
 import Input from '@components/blocks/Input.astro'
 import NumberNameTooltip from '@components/blocks/NumberNameTooltip.astro'
 import ButtonSRPLearnMore from '@components/blocks/ButtonSRPLearnMore.astro'
@@ -104,13 +104,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
         {can_view_all_srp &&
             <FlexInline id="srp-filters-oob" gap="var(--space-3xs)" class="[ srp-filters ]">
                 {ship_types.map(type =>
-                    <RadioCheckPill
-                        type='checkbox'
-                        name="srp_ship_type_filter"
-                        x-model="srp_ship_type_filter"
-                        label={type}
-                        value={type}
-                    />
+                    <FilterChip type="checkbox" name="srp_ship_type_filter" value={type} input_attributes={{ 'x-model': 'srp_ship_type_filter' }}>{type}</FilterChip>
                 )}
             </FlexInline>
         }
