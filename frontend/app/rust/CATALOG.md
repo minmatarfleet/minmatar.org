@@ -144,6 +144,14 @@ The site text field: a bordered, blurred-glass `<input>` inside an `.input-group
 - Slots: `icon`
 - Stories (14): `frontend/app/rust/stories/components/forms/Input.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-input--docs: Default, Accepts Text, Named, Required, Disabled, Read Only, Small, Narrow Number, With Icon, With Prefix, Prefix is not part of the value, Number type, Narrow Width, Keyboard focus ring
 
+### SearchField
+
+The search of a list: the icon, "Search" and an X once something is typed, 44px high like the filters beside it.
+
+- Import: `import SearchField from '@components/blocks/SearchField.astro'`
+- Props: `label: string`, `value?: string`
+- Stories (3): `frontend/app/rust/stories/components/forms/SearchField.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-searchfield--docs: Default, Typed, In a form
+
 ### InputError
 
 Wraps a field and overlays a warning marker at its right edge while an Alpine expression is true.
@@ -561,7 +569,7 @@ One row of an `ActionMenu`: a link (`href`), a button, a submit button, a plain 
 The generic popover: a trigger (`button` slot) that toggles a panel (default slot) anchored under it.
 
 - Import: `import Dropdown from '@components/blocks/Dropdown.astro'`
-- Props: `variant?: 'default' | 'button' = 'default'`, `color?: ButtonColors = 'fleet-red'`, `size?: ButtonSizes = 'sm'`, `trigger_label?: string`
+- Props: `variant?: 'default' | 'button' | 'filter' = 'default'`, `color?: ButtonColors = 'fleet-red'`, `size?: ButtonSizes = 'sm'`, `trigger_label?: string`, `align?: 'start' | 'end' = 'end'`, `active?: string = 'false'`, `filled?: boolean = false`, `neutral?: boolean = false`
 - Slots: `button`, `default`
 - Stories (7): `frontend/app/rust/stories/components/navigation/Dropdown.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-dropdown--docs: Default, Button Variant, Escape closes the panel, Escape closes only the panel, not a surrounding dialog, Outside click closes the panel, Labelled Trigger, Panel with controls
 
@@ -618,6 +626,23 @@ A labelled row of `FilterChip`s (`role="group"`).
 - Props: `aria_label?: string`, `role?: astroHTML.JSX.HTMLAttributes['role'] = 'group'`, `wrap?: boolean = false`, `scroll_below?: string = ''`, `variant?: 'default' | 'views' | 'segmented' | 'grid' = "views"` switches between views of the same thing (Basic and`
 - Slots: `default`
 - Stories (14): `frontend/app/rust/stories/components/navigation/ChipGroup.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-chipgroup--docs: Default, Wrapping, Few chips, Scrolls in a narrow container, Link chips, Without aria_label, Alpine filter, Wraps on desktop, scrolls on phone, Segmented, Segmented, arrow keys, Views, A picked segment is gold, The open view is underlined, not filled, Grid of link cards
+
+### FilterLine
+
+The one line above a list: search, the filters, menus at the right end, then sort.
+
+- Import: `import FilterLine from '@components/blocks/FilterLine.astro'`
+- Props: `id: string`, `search?: { label: string, [attribute: string]: any }`, `filters?: FilterSet`, `menus?: FilterSet[] = []`, `sort?: FilterSet`, `sort_in?: 'line' | 'drawer' = "drawer"`.`, `filters_show?: string`, `show_text?: string = "''"`, `matching?: string = 'matching'`
+- Slots: `search`, `end`
+- Stories (3): `frontend/app/rust/stories/components/navigation/FilterLine.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-filterline--docs: Default, One filter, Search only
+
+### FilterMenu
+
+A filter that opens a menu of choices.
+
+- Import: `import FilterMenu from '@components/blocks/FilterMenu.astro'`
+- Props: `set: FilterSet`, `id: string`, `neutral?: boolean`, `align?: 'start' | 'end'`
+- Stories (3): `frontend/app/rust/stories/components/navigation/FilterMenu.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-filtermenu--docs: Ticks, One choice, Sort
 
 ### ExternalLink
 

@@ -1,0 +1,64 @@
+---
+/**
+ * A filter that opens a menu of choices, looking like the FilterChips beside
+ * it: gold and filled once something is picked. Ticks apply at once, a single
+ * choice closes the menu, and Clear shows only while something is ticked. The
+ * pick lives in the page's own Alpine state (`set.model`). `neutral` is the
+ * look of a sort menu, which hides nothing.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { FilterSet } from '@dtypes/layout_components'
+import { button_count, button_label, clear_sets, filter_options, is_picked, is_picked_on_load, picked_on_load } from '@helpers/filter_line'
+
+import Dropdown from '@components/blocks/Dropdown.astro'
+import FilterOptions from '@components/blocks/FilterOptions.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+interface Props {
+    set:                FilterSet
+    /** The list's id, which names the radios. */
+    id:                 string
+    neutral?:           boolean
+    /** The edge the open menu shares with its button. */
+    align?:             'start' | 'end'
+    [propName: string]: any
+}
+
+const { set, id, neutral = false, align = 'end', ...attributes } = Astro.props
+
+const picked = picked_on_load(set)
+const options = filter_options(set)
+const long = (set.groups?.length ?? 0) > 1
+const first_label = set.multiple ? undefined : options.find(({ value }) => value === picked[0])?.label
+---
+
+<Dropdown
+    variant="filter"
+    align={align}
+    active={neutral ? 'false' : is_picked(set)}
+    filled={!neutral && is_picked_on_load(set)}
+    neutral={neutral}
+    {...attributes}
+    class:list={['[ filter-menu ]', Astro.props.class]}
+>
+    <Fragment slot="button">
+        {neutral && <span class="[ visually-hidden ]">{set.label}</span>}
+        <span x-text={button_label(set)}>{first_label ?? set.menu_label ?? set.label}</span>
+        <span class="[ filter-menu__count ]" x-text={button_count(set)}>{set.multiple && picked.length > 0 ? picked.length : ''}</span>
+    </Fragment>
+    <div
+        class:list={['[ filter-menu__options ]', { 'filter-menu__options--long': long }]}
+        role="group"
+        aria-label={set.label}
+        x-on:click={set.multiple ? undefined : "if ($event.target.matches('input') && $event.detail) close()"}
+    >
+        <FilterOptions id={id} set={set} place="menu" counted={!neutral} />
+    </div>
+    {set.multiple &&
+        <div class="[ filter-menu__foot ]" x-show={`${set.model}.length > 0`} style={picked.length > 0 ? undefined : 'display: none'}>
+            <StylessButton type="button" x-on:click={`${clear_sets([set])}; $el.closest('.filter-panel').querySelector('input').focus()`}>{t('filters.clear')}</StylessButton>
+        </div>
+    }
+</Dropdown>

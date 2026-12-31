@@ -2,11 +2,20 @@
 import type { ButtonColors, ButtonSizes } from '@dtypes/layout_components';
 
 interface Props {
-    variant?:           'default' | 'button';
+    /** `filter` looks like a FilterChip and opens a solid panel under it: use FilterMenu. */
+    variant?:           'default' | 'button' | 'filter';
     color?:             ButtonColors;
     size?:              ButtonSizes;
     /** Accessible name for the trigger, when its visible text alone is ambiguous (one menu per row). */
     trigger_label?:     string;
+    /** `filter`: the panel edge that is level with the trigger's. */
+    align?:             'start' | 'end';
+    /** `filter`: Alpine that says whether the trigger is filled. */
+    active?:            string;
+    /** `filter`: the same for the first paint. */
+    filled?:            boolean;
+    /** `filter`: a plain outline, for a menu that filters nothing (sort). */
+    neutral?:           boolean;
     [propName: string]: any;
 }
 
@@ -15,9 +24,21 @@ const {
     color = 'fleet-red',
     size = 'sm',
     trigger_label,
+    align = 'end',
+    active = 'false',
+    filled = false,
+    neutral = false,
     ...attributes
 } = Astro.props
 
+const is_filter = variant === 'filter'
+// A keyboard goes into the panel, which is at the end of the page. Escape and a click outside put the focus back themselves.
+const placed = is_filter
+    ? { [`x-anchor.fixed.bottom-${align}.offset.8`]: '$refs.trigger', 'x-trap.noreturn': 'expanded' }
+    : { 'x-anchor.fixed.bottom-end': '$refs.trigger' }
+
+import FilterChip from '@components/blocks/FilterChip.astro';
+import CaretIcon from '@components/icons/CaretIcon.astro';
 import CollapsableButton from "@components/blocks/CollapsableButton.astro";
 ---
 
@@ -61,6 +82,22 @@ import CollapsableButton from "@components/blocks/CollapsableButton.astro";
     @keydown.escape="escape($event)"
     @keyup.escape="escape_released($event)"
 >
+    {is_filter ?
+        <FilterChip
+            class:list={['[ filter-menu__button ]', { 'is-neutral': neutral }]}
+            @click="toggle()"
+            active={filled}
+            :id="id"
+            x-ref="trigger"
+            aria-label={trigger_label}
+            aria-pressed={undefined}
+            x-bind:class={`{ 'is-active': ${active} }`}
+            x-bind:aria-expanded="expanded.toString()"
+            aria-haspopup="true"
+        >
+            <slot name="button" />
+            <CaretIcon aria-hidden="true" x-bind:class="expanded ? 'is-up' : ''" />
+        </FilterChip> :
     <CollapsableButton
         appearance={variant === 'button' ? 'button' : 'plain'}
         color={color}
@@ -74,18 +111,20 @@ import CollapsableButton from "@components/blocks/CollapsableButton.astro";
     >
         <slot name="button" />
     </CollapsableButton>
+    }
  
     <template x-teleport="body">
         <div
             class:list={[
                 attributes.class,
-                '[ dropdown-panel solid-transparency ][ px-[var(--space-3xs)] py-[var(--space-3xs)] ]',
+                '[ dropdown-panel ]',
+                is_filter ? '[ filter-panel ]' : '[ solid-transparency ][ px-[var(--space-3xs)] py-[var(--space-3xs)] ]',
                 { 'button-dropdown-panel': variant === 'button' },
             ]}
             x-ref="panel"
             x-show="expanded"
             x-cloak
-            x-anchor.fixed.bottom-end="$refs.trigger"
+            {...placed}
             x-bind:style="expanded ? { '--button-dropdown-min-width': `${$refs.trigger?.offsetWidth || 0}px` } : {}"
             @mousedown.outside="expanded && close_if_outside($event)"
             @keydown.escape="escape($event)"

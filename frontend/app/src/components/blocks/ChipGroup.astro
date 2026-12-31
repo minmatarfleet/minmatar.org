@@ -75,7 +75,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
     : below_width ?
     <XFadeScroll below={below_width}>
         <FlexInline
-            gap="var(--space-3xs)"
+            gap="0.5rem"
             class:list={['[ chip-group chip-group--wrap ]', Astro.props.class]}
             data-scroll-below={below_width}
             role={role}
@@ -87,7 +87,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
     </XFadeScroll>
     : wrap ?
     <FlexInline
-        gap="var(--space-3xs)"
+        gap="0.5rem"
         class:list={['[ chip-group chip-group--wrap ]', Astro.props.class]}
         role={role}
         aria-label={aria_label}
@@ -98,7 +98,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
     :
     <XFadeScroll>
         <FlexInline
-            gap="var(--space-3xs)"
+            gap="0.5rem"
             class:list={['[ chip-group ]', Astro.props.class]}
             role={role}
             aria-label={aria_label}

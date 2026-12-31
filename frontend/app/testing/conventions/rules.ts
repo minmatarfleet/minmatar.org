@@ -549,7 +549,7 @@ const RULE_DEFINITIONS: ConventionRule[] = [
     {
         id: 'raw_form_control',
         kind: 'absolute',
-        why: 'Form controls are <Input>, <Select>, <Textarea>, <RadioCheckInput>, <Switch>, <FlatPicker> (labels, errors, the token styling); a raw <select>, <textarea> or non-hidden <input> bypasses them.',
+        why: 'Form controls are <Input>, <Select>, <Textarea>, <RadioCheckInput>, <Switch>, <FlatPicker>, <SearchField>, FilterLine (labels, errors, the token styling); a raw <select>, <textarea> or non-hidden <input> bypasses them.',
         exempt: {
             'src/components/blocks/DiscordServerAccess.astro': 'borderless text input typed inside a chip tray (the tray draws the field border); Input would add a second shell',
             'src/components/blocks/FittingBuyOrderContractPrices.astro': 'number field nested inside a segmented radio chip ("custom %"); Input is a block shell and would break the chip',
@@ -573,6 +573,7 @@ const RULE_DEFINITIONS: ConventionRule[] = [
             const exempt = COMPONENT_FILES(
                 'blocks/Input', 'blocks/Select', 'blocks/Textarea', 'blocks/RadioCheckInput',
                 'blocks/Switch', 'blocks/FlatPicker', 'blocks/FilterChip', 'blocks/OptionCard', 'blocks/RadioCheck',
+                'blocks/SearchField', 'blocks/FilterOptions',
             )
             if (exempt.includes(file.path)) return []
             return hits_in(file, [astro_template(file.text)], RAW_FORM_CONTROL)

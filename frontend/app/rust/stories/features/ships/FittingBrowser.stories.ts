@@ -39,9 +39,16 @@ export const ManyFits = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(shown(canvasElement)).toHaveLength(12)
-        await userEvent.click(canvas.getByRole('button', { name: /Cruiser/ }))
+        await userEvent.click(canvas.getByRole('radio', { name: /Cruiser/ }))
         await waitFor(() => expect(shown(canvasElement)).toEqual(['Blaster Vexor', 'Neut Vexor']))
-        await expect(canvas.getByRole('button', { name: /Cruiser/ })).toHaveClass('is-active')
+        await expect(canvas.getByRole('radio', { name: /Cruiser/ })).toBeChecked()
+        // On a phone the size is one button, named after what is picked. A search looks at every size.
+        const button = canvasElement.querySelector('.filter-line__button')!
+        await waitFor(() => expect(button).toHaveTextContent(/Cruiser\s*2/))
+        await expect(button).toHaveClass('is-active')
+        search('rifter')
+        await waitFor(() => expect(canvas.queryByRole('radio', { name: /Cruiser/ })).toBeNull())
+        search('')
     },
 }
 

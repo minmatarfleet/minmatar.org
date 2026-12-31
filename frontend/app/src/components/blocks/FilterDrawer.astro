@@ -1,0 +1,80 @@
+---
+/**
+ * A list's filters on a phone: one button that opens them in a drawer. With a
+ * single question the button is that filter ("Frigate 18"); with more it is
+ * Filters and how many are on. Part of FilterLine.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { FilterSet } from '@dtypes/layout_components'
+import { button_count, button_label, clear_sets, filter_options, is_picked, is_picked_on_load, picked_count, picked_on_load } from '@helpers/filter_line'
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import FilterOptions from '@components/blocks/FilterOptions.astro'
+import Select from '@components/blocks/Select.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+
+interface Props {
+    id:         string
+    sets:       FilterSet[]
+    sort?:      FilterSet
+    /** Alpine: the words of the button that closes it ("Show 15 items"). */
+    show_text:  string
+    /** Alpine: how many rows match. */
+    matching:   string
+}
+
+const { id, sets, sort, show_text, matching } = Astro.props
+
+const only = sets.length === 1 && !sort ? sets[0] : undefined
+const title = only ? only.label : t('filters.title')
+const clear = clear_sets(sets)
+const total = sets.map(picked_count).join(' + ') || '0'
+const active = only ? is_picked(only) : `${total} > 0`
+const label = only ? button_label(only) : JSON.stringify(title)
+const count = only ? button_count(only) : `${total} || ''`
+const first_label = only && !only.multiple ? filter_options(only).find(({ value }) => value === picked_on_load(only)[0])?.label : undefined
+---
+
+<DialogButton
+    styless
+    width="small"
+    class:list={['[ filter-line__button ]', { 'is-active': (only ? [only] : sets).some(is_picked_on_load) && (only || total !== '0') }]}
+    x-bind:class={`{ 'is-active': ${active} }`}
+    aria-haspopup="dialog"
+>
+    <span x-text={label}>{first_label ?? title}</span>
+    <span class="[ filter-menu__count ]" x-text={count}></span>
+    <CaretIcon aria-hidden="true" />
+    {clear &&
+        <StylessButton
+            slot="bar"
+            type="button"
+            x-show={`${total} > 0`}
+            style="display: none"
+            x-on:click={`${clear}; $el.closest('.dialog').focus()`}
+        >{t('filters.clear')}</StylessButton>
+    }
+    <div slot="dialog" class="[ filter-sheet ]">
+        <h2>{title}</h2>
+        {sets.map((set, index) => set.drawer_select ?
+            <Select size="sm" aria-label={set.label} x-model={set.model} x-on:change={set.change}>
+                {filter_options(set).map(({ value, label }) => <option value={value}>{label}</option>)}
+            </Select> :
+            <FilterOptions id={id} set={set} headed={index > 0} place="drawer" counted={Boolean(only)} />
+        )}
+        {sort &&
+            <Select size="sm" aria-label={sort.label} x-model={sort.model} x-on:change={sort.change}>
+                {filter_options(sort).map(({ value, label }) => <option value={value} selected={value === sort.picked}>{t('filters.sort_by').replace('{column}', label)}</option>)}
+            </Select>
+        }
+        <div class="[ dialog-foot ]">
+            <Button type="button" variant="primary" size="sm" x-on:click="close_dialog()" x-bind:disabled={`${matching} === 0`}>
+                <span x-text={show_text}></span>
+            </Button>
+        </div>
+    </div>
+</DialogButton>
