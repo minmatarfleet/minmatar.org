@@ -160,9 +160,9 @@ for (const width of ['desktop', 'phone']) {
         const { page } = await visit('member', '/universe/', { width, expect_status: 200 })
         // On a phone the rigs are in the Filters drawer.
         await page.getByRole('button', { name: width === 'phone' ? 'Filters' : 'Rigs', exact: true }).click()
-        const panel = page.locator(width === 'phone' ? '.filter-sheet' : '.filter-panel').filter({ visible: true })
-        await panel.locator('[type="checkbox"]').first().waitFor({ state: 'attached' })
-        await settled(page)
+        const panel = page.locator(width === 'phone' ? '.dialog.open' : '.filter-panel').filter({ visible: true })
+        await panel.locator('.filter-option').first().waitFor()
+        if (width === 'phone') await settled(page)
         const { left, right, spill, page_width, window_width } = await panel.evaluate((menu) => {
             const box = menu.getBoundingClientRect()
             return {
