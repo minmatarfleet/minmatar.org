@@ -175,7 +175,7 @@ class LineOwnerTests(ShipTargetTestBase):
             "get", f"/{fleet.id}/targets/{logi.id}/owners", self.strat
         )
         self.assertEqual(response.status_code, 200, response.content)
-        rows = response.json()
+        rows = response.json()["pilots"]
         self.assertEqual(
             [row["user_id"] for row in rows], [self.outsider.id, self.pilot.id]
         )
@@ -191,7 +191,7 @@ class LineOwnerTests(ShipTargetTestBase):
         response = self.call(
             "get", f"/{fleet.id}/targets/{logi.id}/owners", self.strat
         )
-        self.assertEqual(response.json(), [])
+        self.assertEqual(response.json()["pilots"], [])
 
     def test_skips_who_keeps_their_assets_to_themselves(self):
         fleet = self.private_fleet()
@@ -201,23 +201,17 @@ class LineOwnerTests(ShipTargetTestBase):
         response = self.call(
             "get", f"/{fleet.id}/targets/{logi.id}/owners", self.strat
         )
-        self.assertEqual([], response.json())
+        self.assertEqual([], response.json()["pilots"])
         self.assertEqual(
             0, target_owner_counts(fleet, {self.pilot.id})[0]["own"]
         )
 
-    def test_hidden_from_pilots_and_public_fleets(self):
+    def test_hidden_from_pilots(self):
         fleet = self.private_fleet()
         logi = self.line(fleet, "Logistics", 20, types=[GUARDIAN])
         self.invite(fleet, self.pilot)
         response = self.call(
             "get", f"/{fleet.id}/targets/{logi.id}/owners", self.pilot
-        )
-        self.assertEqual(response.status_code, 404)
-        public = self.private_fleet(invite_only=False)
-        line = self.line(public, "Logistics", 20, types=[GUARDIAN])
-        response = self.call(
-            "get", f"/{public.id}/targets/{line.id}/owners", self.strat
         )
         self.assertEqual(response.status_code, 404)
 
@@ -227,7 +221,7 @@ class LineOwnerTests(ShipTargetTestBase):
         self.own(self.outsider, GUARDIAN)
         owners = self.call(
             "get", f"/{fleet.id}/targets/{logi.id}/owners", self.strat
-        ).json()
+        ).json()["pilots"]
         with patch("discord.outbox.on_commit_enqueue"):
             response = self.call(
                 "post",

@@ -13815,6 +13815,36 @@
         "title": "CertificateSchema",
         "type": "object"
       },
+      "ChanceGroup": {
+        "description": "How likely pilots who flew this many fleets are to come.",
+        "properties": {
+          "fleets_from": {
+            "title": "Fleets From",
+            "type": "integer"
+          },
+          "fleets_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleets To"
+          },
+          "in_ten": {
+            "title": "In Ten",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fleets_from",
+          "in_ten"
+        ],
+        "title": "ChanceGroup",
+        "type": "object"
+      },
       "ChangeLogQuery": {
         "properties": {
           "limit": {
@@ -34715,6 +34745,11 @@
             "title": "Can See Leak Trace",
             "type": "boolean"
           },
+          "can_see_owners": {
+            "default": false,
+            "title": "Can See Owners",
+            "type": "boolean"
+          },
           "fleet_id": {
             "title": "Fleet Id",
             "type": "integer"
@@ -43775,6 +43810,17 @@
             "title": "Invite Id",
             "type": "integer"
           },
+          "seat_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seat Id"
+          },
           "sent_at": {
             "anyOf": [
               {
@@ -43786,6 +43832,14 @@
               }
             ],
             "title": "Sent At"
+          },
+          "ship_type_ids": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Ship Type Ids",
+            "type": "array"
           },
           "ships": {
             "items": {
@@ -74243,6 +74297,25 @@
         "title": "ScoutedPilot",
         "type": "object"
       },
+      "SeatPick": {
+        "description": "A pilot picked to bring a ship the fleet needs.",
+        "properties": {
+          "ship_type_id": {
+            "title": "Ship Type Id",
+            "type": "integer"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "ship_type_id"
+        ],
+        "title": "SeatPick",
+        "type": "object"
+      },
       "SeedingFit": {
         "properties": {
           "days_left": {
@@ -81474,6 +81547,28 @@
             "title": "At Formup",
             "type": "boolean"
           },
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked"
+          },
+          "chance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chance"
+          },
           "character_id": {
             "title": "Character Id",
             "type": "integer"
@@ -81481,6 +81576,45 @@
           "character_name": {
             "title": "Character Name",
             "type": "string"
+          },
+          "fleets_flown": {
+            "title": "Fleets Flown",
+            "type": "integer"
+          },
+          "free_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free At"
+          },
+          "in_ten": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Ten"
+          },
+          "last_flown": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Flown"
           },
           "location_name": {
             "title": "Location Name",
@@ -81506,9 +81640,44 @@
           "ship_type_id",
           "ship_name",
           "location_name",
-          "at_formup"
+          "at_formup",
+          "fleets_flown"
         ],
         "title": "TargetLineOwner",
+        "type": "object"
+      },
+      "TargetLineOwnersResponse": {
+        "properties": {
+          "chances": {
+            "items": {
+              "$ref": "#/components/schemas/ChanceGroup"
+            },
+            "title": "Chances",
+            "type": "array"
+          },
+          "fleets": {
+            "title": "Fleets",
+            "type": "integer"
+          },
+          "formup": {
+            "title": "Formup",
+            "type": "string"
+          },
+          "pilots": {
+            "items": {
+              "$ref": "#/components/schemas/TargetLineOwner"
+            },
+            "title": "Pilots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pilots",
+          "fleets",
+          "formup",
+          "chances"
+        ],
+        "title": "TargetLineOwnersResponse",
         "type": "object"
       },
       "TargetListResponse": {
@@ -88404,6 +88573,14 @@
               "type": "string"
             },
             "title": "Onboarding",
+            "type": "array"
+          },
+          "seats": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SeatPick"
+            },
+            "title": "Seats",
             "type": "array"
           },
           "timezones": {
@@ -115781,7 +115958,7 @@
     },
     "/api/fleets/{fleet_id}/targets/{target_id}/owners": {
       "get": {
-        "description": "Private fleets: alliance players not yet invited who own a hull this line counts, from ESI assets. The fleet's creator and Strategic FCs only.",
+        "description": "Alliance players not yet invited who own a hull this line counts and can fly it, the most likely to come first. Strategic FCs who can send this fleet's invites.",
         "operationId": "fleets_endpoints_private_targets_get_line_owners",
         "parameters": [
           {
@@ -115808,11 +115985,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/TargetLineOwner"
-                  },
-                  "title": "Response",
-                  "type": "array"
+                  "$ref": "#/components/schemas/TargetLineOwnersResponse"
                 }
               }
             },

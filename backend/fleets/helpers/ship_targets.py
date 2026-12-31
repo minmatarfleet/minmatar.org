@@ -9,18 +9,33 @@ from __future__ import annotations
 
 from collections import defaultdict
 
+from django.db.models.functions import Coalesce
+
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
-from eveonline.models import EveCharacterAsset, EveLocation
+from eveonline.helpers.characters.identity import primary_refs_for_users
+from eveonline.models import EveCharacter, EveCharacterAsset, EveLocation
 from fleets.helpers.composition import fleet_composition
+from fleets.helpers.invite_chance import (
+    CHANCES,
+    GROUPS_FROM,
+    fleets_flown,
+    group_from,
+    in_ten,
+)
 from fleets.helpers.private_fleets import (
     _group_ids_by_type,
     _line_matches,
+    invite_blocks,
     volunteer_hulls,
 )
-from fleets.models import EveFleet, EveFleetInvite, EveFleetShipTarget
+from fleets.models import (
+    EveFleet,
+    EveFleetComing,
+    EveFleetInvite,
+    EveFleetShipTarget,
+    EveFleetShipVolunteer,
+)
 
-# Find pilots lists at most this many players for one line.
-MAX_LINE_OWNERS = 50
 # Copy from lists the creator's last few fleets that had targets.
 MAX_PAST_FLEETS = 5
 
@@ -101,11 +116,16 @@ def unmatched_hulls(fleet: EveFleet) -> list[dict]:
     ]
 
 
-def line_owners(fleet: EveFleet, target: EveFleetShipTarget) -> list[dict]:
-    """Alliance players not yet invited who own a hull this line counts,
-    from their characters' ESI assets. One row per player: the first
-    matching hull found, at the fleet's form-up location when they have
-    one there."""
+def line_owners(fleet: EveFleet, target: EveFleetShipTarget) -> dict:
+    """Alliance players not yet invited who own a hull this line counts and
+    can fly it, the most likely to come first. One row per player, with the
+    hull that suits best: at the form-up, then flown last. Pilots who can't
+    be invited now come last, with why."""
+    # Imported here: hull_use reads the fleet models.
+    # pylint: disable=import-outside-toplevel
+    from idle_assets.models import HullUse
+
+    type_ids = line_type_ids(target)
     invited = set(
         EveFleetInvite.objects.filter(eve_fleet=fleet).values_list(
             "user_id", flat=True
@@ -113,15 +133,14 @@ def line_owners(fleet: EveFleet, target: EveFleetShipTarget) -> list[dict]:
     )
     if fleet.created_by_id:
         invited.add(fleet.created_by_id)
-    type_ids = line_type_ids(target)
-    if not type_ids:
-        return []
     assets = list(
         EveCharacterAsset.objects.filter(
             type_id__in=type_ids,
             character__alliance_id=MINMATAR_FLEET_ALLIANCE_ID,
             character__user__is_active=True,
         )
+        # Its pilot has to free it in game first.
+        .exclude(in_asset_safety=True)
         .exclude(character__user_id__in=invited)
         # They keep where their ships are to themselves.
         .exclude(character__user__private_assets__isnull=False)
@@ -131,35 +150,127 @@ def line_owners(fleet: EveFleet, target: EveFleetShipTarget) -> list[dict]:
             "character__character_name",
             "type_id",
             "type_name",
+            Coalesce("root_location_id", "location_id"),
             "location_name",
         )
         .order_by("character__user_id", "id")
     )
+    uses = {
+        (user_id, type_id): (last_used, can_fly)
+        for user_id, type_id, last_used, can_fly in HullUse.objects.filter(
+            type_id__in=type_ids
+        ).values_list("user_id", "type_id", "last_used", "can_fly")
+    }
+    systems = _system_names(asset[5] for asset in assets)
     formup = _formup_name(fleet)
     best: dict[int, dict] = {}
-    for user_id, character_id, name, type_id, type_name, location in assets:
-        here = bool(formup) and formup in (location or "")
-        current = best.get(user_id)
-        if current and (current["at_formup"] or not here):
+    for user_id, character_id, name, type_id, hull, place, station in assets:
+        last_used, can_fly = uses.get((user_id, type_id), (None, None))
+        # None is a pilot whose skills we haven't read: they stay.
+        if can_fly is False:
             continue
-        best[user_id] = {
+        row = {
             "user_id": user_id,
             "character_id": character_id,
             "character_name": name,
             "ship_type_id": type_id,
-            "ship_name": type_name,
-            "location_name": location or "",
-            "at_formup": here,
+            "ship_name": hull,
+            "location_name": systems.get(place)
+            or (station or "").split(" - ")[0],
+            "at_formup": bool(formup) and formup in (station or ""),
+            "last_flown": last_used,
         }
-    rows = sorted(
-        best.values(),
+        if user_id not in best or _ship_order(row) < _ship_order(
+            best[user_id]
+        ):
+            best[user_id] = row
+    return {
+        **_with_chances(fleet, best),
+        "formup": formup,
+        "pilots": _in_order(best.values()),
+    }
+
+
+def _ship_order(row: dict) -> tuple:
+    """At the form-up first, then flown last."""
+    flown = row["last_flown"]
+    return (not row["at_formup"], -flown.timestamp() if flown else 0)
+
+
+def _in_order(rows) -> list[dict]:
+    return sorted(
+        rows,
         key=lambda row: (
-            not row["at_formup"],
-            row["location_name"],
-            row["character_name"],
+            row["blocked"] is not None,
+            -(row["chance"] or 0),
+            # Only tells pilots apart while we have no chances.
+            0 if row["chance"] else -row["fleets_flown"],
+            *_ship_order(row),
+            row["character_name"].lower(),
         ),
     )
-    return rows[:MAX_LINE_OWNERS]
+
+
+def _with_chances(fleet: EveFleet, best: dict[int, dict]) -> dict:
+    """Fill in who each pilot is, how likely they are to come and why they
+    can't be invited. Returns what the whole list shares."""
+    fleets, flown = fleets_flown(best, fleet.start_time)
+    chances = CHANCES.get_or_queue() or {}
+    mains = primary_refs_for_users(best)
+    blocks = invite_blocks(fleet, best)
+    signed_up = _signed_up_user_ids(fleet, best)
+    for user_id, row in best.items():
+        if user_id in mains:
+            row["character_id"], row["character_name"] = mains[user_id]
+        count = flown.get(user_id, 0)
+        blocked, week = blocks.get(user_id, (None, None))
+        row.update(
+            fleets_flown=count,
+            chance=chances.get(group_from(count)),
+            blocked="signed_up" if user_id in signed_up else blocked,
+            free_at=week["free_at"] if week else None,
+        )
+        row["in_ten"] = in_ten(row["chance"]) if row["chance"] else None
+    return {
+        "fleets": fleets,
+        "chances": [
+            {
+                "fleets_from": low,
+                "fleets_to": above - 1 if above else None,
+                "in_ten": in_ten(chances[low]),
+            }
+            for low, above in zip(GROUPS_FROM, (None, *GROUPS_FROM))
+            if low in chances
+        ],
+    }
+
+
+def _signed_up_user_ids(fleet: EveFleet, user_ids) -> set[int]:
+    """Who is coming already, so an invite would be wasted on them."""
+    return set(
+        EveFleetComing.objects.filter(
+            eve_fleet=fleet, user_id__in=list(user_ids)
+        ).values_list("user_id", flat=True)
+    ) | set(
+        EveCharacter.objects.filter(
+            user_id__in=list(user_ids),
+            character_id__in=EveFleetShipVolunteer.objects.filter(
+                eve_fleet=fleet
+            ).values("character_id"),
+        ).values_list("user_id", flat=True)
+    )
+
+
+def _system_names(location_ids) -> dict[int, str]:
+    # Imported here: places reads the structures app.
+    # pylint: disable=import-outside-toplevel
+    from idle_assets.helpers.places import places
+
+    return {
+        location_id: place.system_name
+        for location_id, place in places(location_ids).items()
+        if place.system_name
+    }
 
 
 def my_target_hangar(fleet: EveFleet, user) -> dict:

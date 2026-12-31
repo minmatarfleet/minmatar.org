@@ -190,6 +190,17 @@ def reminder_embed(invite) -> dict:
     }
 
 
+def _in_your_ship(invite) -> str:
+    """ " in your **Typhoon**", for a pilot asked to bring a ship."""
+    if not invite.ship_type_id:
+        return ""
+    # pylint: disable=import-outside-toplevel
+    from eveuniverse.models import EveType
+
+    hull = EveType.objects.filter(id=invite.ship_type_id).first()
+    return f" in your **{hull.name}**" if hull else ""
+
+
 def invite_embed(invite, *, reminder: bool = False) -> dict:
     if reminder:
         return reminder_embed(invite)
@@ -231,10 +242,13 @@ def invite_embed(invite, *, reminder: bool = False) -> dict:
     if fleet.invite_only:
         description = (
             f"**{_fc_name(fleet)}** is inviting you to a private "
-            f"{fleet.get_type_display()}."
+            f"{fleet.get_type_display()}{_in_your_ship(invite)}."
         )
     else:
-        description = f"**{_fc_name(fleet)}** would like you on this fleet."
+        description = (
+            f"**{_fc_name(fleet)}** would like you on this fleet"
+            f"{_in_your_ship(invite)}."
+        )
     if note:
         description += f"\n> {note}"
     description += (

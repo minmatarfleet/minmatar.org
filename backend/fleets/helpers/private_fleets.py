@@ -149,6 +149,29 @@ def opted_out_user_ids(user_ids) -> set[int]:
     )
 
 
+def invite_blocks(
+    fleet: EveFleet, user_ids
+) -> dict[int, tuple[str, dict | None]]:
+    """Pilots who can't be invited now: why, and for the weekly cap, the
+    invite that counts."""
+    user_ids = set(user_ids)
+    invited = set(
+        EveFleetInvite.objects.filter(
+            eve_fleet=fleet, user_id__in=list(user_ids)
+        ).values_list("user_id", flat=True)
+    )
+    if fleet.created_by_id in user_ids:
+        invited.add(fleet.created_by_id)
+    out = {user_id: ("invited", None) for user_id in invited}
+    if is_capped_fleet(fleet):
+        rest = user_ids - invited
+        opted_out = opted_out_user_ids(rest)
+        out.update({user_id: ("opted_out", None) for user_id in opted_out})
+        for user_id, row in weekly_invites(rest - opted_out).items():
+            out[user_id] = ("capped", row)
+    return out
+
+
 def stop_fleet_invites(user) -> None:
     # pylint: disable=import-outside-toplevel
     from notifications.models import (
@@ -634,13 +657,23 @@ def send_wave(
     tribe_group_ids=(),
     corporation_ids=(),
     user_ids=(),
+    seats=None,
     onboarding=(),
     timezones=None,
     note: str = "",
 ) -> EveFleetInviteWave:
-    """Invite the new players in these picks and queue their DMs."""
+    """Invite the new players in these picks and queue their DMs. ``seats``
+    is pilot -> the hull they are asked to bring, for one of the fleet's ship
+    targets; those pilots are picked by name."""
     if fleet.status in ("complete", "cancelled"):
         raise PrivateFleetError("This fleet has ended")
+    seats = dict(seats or {})
+    seat_names = seat_names_by_hull(fleet, seats.values())
+    if set(seats.values()) - set(seat_names):
+        raise PrivateFleetError(
+            "The ships this fleet needs changed. Pick your pilots again."
+        )
+    user_ids = {*user_ids, *seats}
     preview = wave_preview(
         fleet,
         tribe_group_ids=tribe_group_ids,
@@ -676,6 +709,10 @@ def send_wave(
             tribe_group_ids=tribe_group_ids,
             corporation_ids=corporation_ids,
         )
+        sources |= {
+            user_id: (EveFleetInvite.SOURCE_SEAT, seat_names[type_id])
+            for user_id, type_id in seats.items()
+        }
         number = (
             EveFleetInviteWave.objects.filter(eve_fleet=fleet).aggregate(
                 top=Max("number")
@@ -701,6 +738,7 @@ def send_wave(
                     dm_delivered=False if user_id in no_discord else None,
                     source_kind=sources.get(user_id, ("", ""))[0],
                     source_name=sources.get(user_id, ("", ""))[1][:128],
+                    ship_type_id=seats.get(user_id),
                 )
                 for user_id in new
             ]
@@ -928,6 +966,29 @@ def _line_matches(target: EveFleetShipTarget, type_id, group_id) -> bool:
     return type_id in set(target.ship_type_ids or []) or (
         group_id is not None and group_id in set(target.group_ids or [])
     )
+
+
+def seats_by_hull(fleet: EveFleet, type_ids) -> dict[int, EveFleetShipTarget]:
+    """Hull -> the ship target it counts for now, for those that do."""
+    type_ids = {type_id for type_id in type_ids if type_id}
+    if not type_ids:
+        return {}
+    targets = list(EveFleetShipTarget.objects.filter(eve_fleet=fleet))
+    groups = _group_ids_by_type(type_ids)
+    out = {}
+    for type_id in type_ids:
+        for target in targets:
+            if _line_matches(target, type_id, groups.get(type_id)):
+                out[type_id] = target
+                break
+    return out
+
+
+def seat_names_by_hull(fleet: EveFleet, type_ids) -> dict[int, str]:
+    return {
+        type_id: target.name
+        for type_id, target in seats_by_hull(fleet, type_ids).items()
+    }
 
 
 def volunteer_hulls(fleet: EveFleet) -> list[tuple[int, int]]:

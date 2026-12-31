@@ -45,6 +45,7 @@ Users today:
 | Build planner refiners | `industry/helpers/build_profit.py` | compute, 5 minutes | On request, from the Refining tab and the header's hint |
 | Materials of an order's ship | `industry/helpers/order_supply.py` | compute, 24 hours | On request, from an order's Coordinators tab |
 | Build planner batch sizes | `industry/helpers/build_profit.py` | compute, 5 minutes | On request, from the header's hint |
+| How likely invited pilots are to come | `fleets/helpers/invite_chance.py` | queue | `refresh_invite_chances`, every day |
 | Ships worth building | `industry/helpers/build_ideas.py` | queue | `refresh_build_ideas_task`, every hour |
 | What to restock in Amamake (items and contracts) | `market/helpers/restock.py` | compute, 5 minutes | On request |
 | Market seeding: items and fits | `market/helpers/seeding/items.py`, `fits.py` | compute, 1 hour | `refresh_market_seeding`, every 5 minutes; on request after a miss |
