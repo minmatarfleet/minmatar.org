@@ -9,7 +9,7 @@ const details = { check: fit_check_over, check_error: null, pilots: hull_pilots,
 export default {
     title: 'Features/Ships/FittingDetails',
     component: FittingDetails,
-    parameters: { docs: { description: { component: 'One opened fit, in the FittingView and on its own page: its price, then Overview, Skill plan and History, with the ring beside them. Visual / EFT turns the ring into the text. On a phone the ring comes first. History is there only on a fit that has changed.' } } },
+    parameters: { docs: { description: { component: 'One opened fit, in the FittingView and on its own page: its price, then Overview, Skill plan and History, with the ring beside them. Drones, cargo, pods, refits and the EFT text are closed rows under the ring. On a phone the ring comes first. History is there only on a fit that has changed.' } } },
     argTypes: {
         fitting: { control: 'object', description: 'The fitting.' },
         contents: { control: 'object', description: 'What `fitting_contents` returns: slots, drones, cargo and pods.' },
@@ -31,11 +31,11 @@ export const Opened = {
     play: async ({ canvasElement }: PlayArgs) => {
         const view = within(canvasElement)
         await expect(tabs(canvasElement)).toEqual(['Overview', 'Skill plan', 'History'])
-        await userEvent.click(view.getByRole('button', { name: 'EFT' }))
-        await waitFor(() => expect(canvasElement.querySelector('pre')).toBeVisible())
-        await waitFor(() => expect(canvasElement.querySelector('.fitting-ring')).not.toBeVisible())
-        await userEvent.click(view.getByRole('button', { name: 'Visual' }))
-        await waitFor(() => expect(canvasElement.querySelector('.fitting-ring')).toBeVisible())
+        const eft = canvasElement.querySelector('pre')
+        await expect(eft).not.toBeVisible()
+        await userEvent.click(view.getByText('EFT'))
+        await waitFor(() => expect(eft).toBeVisible())
+        await expect(canvasElement.querySelector('.fitting-ring')).toBeVisible()
         await userEvent.click(view.getByRole('button', { name: 'See swaps' }))
         await waitFor(() => expect(view.getByRole('heading', { name: 'Swap 2 modules to fit' })).toBeVisible())
     },

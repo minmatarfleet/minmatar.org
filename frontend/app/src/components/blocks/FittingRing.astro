@@ -3,19 +3,18 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 /**
- * A fit as the game shows it: its slots in a ring around the ship, its drones
- * on the inner left, and what it takes of the ship's power grid and CPU on the
- * inner lower right, in numbers at the corner. The modules to swap for this
- * pilot have a gold outline; the ring itself is the fit as it is.
+ * A fit as the game shows it: its slots in a ring around the ship, each a piece
+ * of the ring, and under it what the fit takes of the ship's power grid and CPU.
+ * The bars are grey, and red when it is over. The modules to swap for this pilot
+ * have a gold outline; the ring itself is the fit as it is.
  *
  * Pointing at a module or focusing it names it. On a phone a tap anywhere on
  * the ring picks the nearest one and opens a drawer with its name, slot and
  * what it takes. Picking another character sends the ring again (`oob`).
  */
 import type { FittingCheck } from '@dtypes/api.minmatar.org'
-import type { CargoItem } from '@dtypes/layout_components'
 import { get_item_icon, get_type_render } from '@helpers/eve_image'
-import { DRONE_SIZE, drone_point, module_load, ring_arc, ring_bar, ring_drones, ring_layout, ring_point, ship_cutout, type RingSlot } from '@helpers/fitting_ring'
+import { module_load, ring_bar, ring_layout, ring_piece, ship_cutout, type RingSlot } from '@helpers/fitting_ring'
 
 import StylessButton from '@components/blocks/StylessButton.astro'
 import ArrowRight from '@components/icons/buttons/ArrowRight.astro'
@@ -24,22 +23,14 @@ interface Props {
     ship_id:    number;
     ship_name:  string;
     ring:       RingSlot[];
-    drones?:    CargoItem[];
     /** Without one there are no bars. */
     check:      FittingCheck | null;
     oob?:       boolean;
 }
 
-const { ship_id, ship_name, ring, drones = [], check, oob = false } = Astro.props
+const { ship_id, ship_name, ring, check, oob = false } = Astro.props
 
-const CO_PROCESSOR = 3888
-const POWER_DIAGNOSTIC_SYSTEM = 1541
-// Where each bar ends, in degrees clockwise from the right: they meet at the lower right.
-const MIDDLE = 46
-const GAP = 1
-
-const { slots: placed, size } = ring_layout(ring)
-const { shown, more } = ring_drones(drones)
+const { slots: placed, size, step } = ring_layout(ring)
 const cutout = ship_cutout(ship_id)
 const swapped = new Set(check?.swaps.map(({ type_id }) => type_id))
 
@@ -54,23 +45,21 @@ function detail({ rack, module }:RingSlot):string {
     ].filter(Boolean).join(', ')
 }
 
-const amount_of = ({ name, amount = 1 }:CargoItem) => amount > 1 ? `${name} ×${amount}` : name
-const icons = [
-    ...placed.flatMap((slot) => slot.module ? [{
-        id: slot.module.id, name: slot.module.name, detail: detail(slot), x: slot.x, y: slot.y, size,
-        drone: false, offline: slot.module.offline, swap: swapped.has(slot.module.id),
-    }] : []),
-    ...shown.map((drone, index) => ({
-        id: drone.id, name: amount_of(drone), detail: t('fitting_view.drone'), ...drone_point(index), size: DRONE_SIZE,
-        drone: true, offline: false, swap: false,
-    })),
-]
-const empty = placed.filter(({ module }) => !module)
-const place = ({ x, y }:{ x:number, y:number }, side:number) => `left: ${(x * 100).toFixed(2)}%; top: ${(y * 100).toFixed(2)}%; width: ${(side * 100).toFixed(2)}%`
+let filled = 0
+const pieces = placed.map(({ module, angle }) => ({
+    outline: ring_piece(angle, step),
+    swap: module !== null && swapped.has(module.id),
+    // Its place among the modules, or null for an empty slot.
+    index: module && filled++,
+}))
+const icons = placed.flatMap(({ module, x, y, tilt, rack }) => module ? [{
+    id: module.id, name: module.name, detail: detail({ rack, module }), x, y, tilt, offline: module.offline, swap: swapped.has(module.id),
+}] : [])
+const percent = (value:number) => `${(value * 100).toFixed(2)}%`
 
 const bars = check?.checked ? [
-    { id: 'power', unit: t('fitting_view.pg'), name: t('fitting_view.powergrid'), icon: POWER_DIAGNOSTIC_SYSTEM, at: ring_point(-6, 0.343), ends: [MIDDLE - GAP, 1], ...ring_bar(check.power_used, check.power_output) },
-    { id: 'cpu', unit: t('fitting_view.cpu'), name: t('fitting_view.cpu'), icon: CO_PROCESSOR, at: ring_point(96, 0.343), ends: [MIDDLE + GAP, 89], ...ring_bar(check.cpu_used, check.cpu_output) },
+    { id: 'power', unit: t('fitting_view.pg'), name: t('fitting_view.powergrid'), ...ring_bar(check.power_used, check.power_output) },
+    { id: 'cpu', unit: t('fitting_view.cpu'), name: t('fitting_view.cpu'), ...ring_bar(check.cpu_used, check.cpu_output) },
 ] : []
 
 const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon(id, 64), name, detail, x, y }))
@@ -86,7 +75,7 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
         picked: null,
         // The nearest module to a tap, unless it was on the ship in the middle.
         pick(event) {
-            if (event.target.closest('[data-more]') || !window.matchMedia('(max-width: 60rem)').matches) return
+            if (!window.matchMedia('(max-width: 60rem)').matches) return
             const button = event.target.closest('[data-module]')
             if (button) return this.show(Number(button.dataset.module))
             const box = this.$refs.stage.getBoundingClientRect()
@@ -106,13 +95,17 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
     }`}
 >
     <div class="[ fitting-ring__stage ]" x-ref="stage" x-on:click="pick($event)">
-        <svg class="[ fitting-ring__band ]" viewBox="0 0 1000 1000" aria-hidden="true">
-            <circle cx="500" cy="500" r="432" />
-            {bars.map(({ id, ends: [from, to], fill, over }) =>
-                <g class:list={[`fitting-ring__bar fitting-ring__bar--${id}`, { 'is-over': over }]}>
-                    <path d={ring_arc(from, to)} />
-                    {fill > 0 && <path class="[ fitting-ring__used ]" d={ring_arc(from, from + (to - from) * fill / 100)} />}
-                </g>
+        <svg class="[ fitting-ring__pieces ]" viewBox="0 0 1000 1000" aria-hidden="true">
+            <circle cx="500" cy="500" r="355" />
+            {pieces.map(({ outline, index, swap }) => index === null ?
+                <path class="[ fitting-ring__piece fitting-ring__piece--empty ]" d={outline}><title>{t('fitting_view.empty_slot')}</title></path> :
+                <path
+                    class:list={['[ fitting-ring__piece ]', { 'fitting-ring__piece--swap': swap }]}
+                    d={outline}
+                    x-bind:class={`{ 'is-named': named === ${index} || picked === ${index} }`}
+                    x-on:mouseenter={`named = ${index}`}
+                    x-on:mouseleave="named = null"
+                />
             )}
         </svg>
         <img
@@ -122,16 +115,13 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
             height="512"
             alt={ship_name}
         />
-        {bars.map(({ icon, at }) => <img class="[ fitting-ring__end ]" src={get_item_icon(icon, 64)} style={place(at, 0.05)} width="64" height="64" alt="" />)}
-        {empty.map((slot) => <span class="[ fitting-ring__slot fitting-ring__slot--empty ]" style={place(slot, size)} title={t('fitting_view.empty_slot')}></span>)}
         {icons.map((icon, index) =>
             <StylessButton
                 type="button"
-                class:list={['[ fitting-ring__slot ]', { 'fitting-ring__slot--drone': icon.drone, 'fitting-ring__slot--swap': icon.swap, 'fitting-ring__slot--offline': icon.offline }]}
-                style={place(icon, icon.size)}
+                class:list={['[ fitting-ring__slot ]', { 'fitting-ring__slot--offline': icon.offline }]}
+                style={`left: ${percent(icon.x)}; top: ${percent(icon.y)}; width: ${percent(size)}; rotate: ${icon.tilt.toFixed(2)}deg`}
                 data-module={index}
                 aria-label={`${icon.name}, ${icon.detail}${icon.swap ? `, ${t('fitting_view.to_swap')}` : ''}`}
-                x-bind:class={`{ 'is-picked': picked === ${index} }`}
                 x-on:mouseenter={`named = ${index}`}
                 x-on:mouseleave="named = null"
                 x-on:focus={`named = ${index}`}
@@ -140,30 +130,6 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
                 <img src={get_item_icon(icon.id, 64)} width="64" height="64" alt="" />
             </StylessButton>
         )}
-        {more > 0 &&
-            <StylessButton
-                type="button"
-                class="[ fitting-ring__slot fitting-ring__slot--drone fitting-ring__more ]"
-                style={place(drone_point(shown.length), DRONE_SIZE)}
-                data-more
-                popovertarget="fitting-drones"
-                aria-label={t('fitting_view.all_drones').replace('{count}', String(drones.length))}
-            >+{more}</StylessButton>
-            <ul
-                id="fitting-drones"
-                class="[ fitting-ring__drones ]"
-                popover
-                role="list"
-                x-on:toggle="if ($event.newState !== 'open') return
-                    const at = $refs.stage.querySelector('[data-more]').getBoundingClientRect()
-                    $el.style.left = Math.max(8, Math.min(at.left, window.innerWidth - $el.offsetWidth - 8)) + 'px'
-                    $el.style.top = Math.max(8, Math.min(at.bottom + 4, window.innerHeight - $el.offsetHeight - 8)) + 'px'"
-            >
-                {drones.map((drone) =>
-                    <li><img src={get_item_icon(drone.id, 64)} width="24" height="24" alt="" loading="lazy" /><span>{drone.name}</span><span>×{drone.amount ?? 1}</span></li>
-                )}
-            </ul>
-        }
         <template x-if="named !== null">
             <span class="[ fitting-ring__name ]" aria-hidden="true" x-text="modules[named].name" x-bind:style="`left: ${modules[named].x * 100}%; top: ${modules[named].y * 100}%`" x-bind:class="{ 'is-left': modules[named].x < 0.3, 'is-right': modules[named].x > 0.7 }"></span>
         </template>
@@ -171,8 +137,8 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
 
     {bars.length > 0 &&
         <dl class="[ fitting-ring__numbers ]">
-            {bars.map(({ id, unit, name, used, total, over }) =>
-                <div class:list={[`fitting-ring__number--${id}`, { 'is-over': over }]}>
+            {bars.map(({ id, unit, name, used, total, over, fill }) =>
+                <div class:list={[`fitting-ring__number fitting-ring__number--${id}`, { 'is-over': over }]} style={`--fill: ${fill.toFixed(1)}%`}>
                     <dt><abbr title={name}>{unit}</abbr></dt>
                     <dd><b>{used}</b> / {total}</dd>
                 </div>
@@ -204,13 +170,6 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
     @use '../../styles/mixins/drawer';
 
     .fitting-ring {
-        // The game's own bars are too dark on our black (docs/design/fitting-detail-view).
-        --ring-power: color-mix(in srgb, var(--fleet-red-blind) 75%, var(--neutral-500));
-        --ring-power-text: color-mix(in srgb, var(--fleet-red-blind) 55%, var(--fleet-yellow));
-        --ring-cpu: color-mix(in srgb, cadetblue 88%, var(--black));
-        --ring-cpu-text: color-mix(in srgb, cadetblue 70%, var(--highlight));
-        --ring-over: color-mix(in srgb, red 75%, var(--fleet-red-300));
-
         position: relative;
         display: flow-root;
     }
@@ -223,58 +182,53 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
         aspect-ratio: 1;
     }
 
-    .fitting-ring__band {
+    .fitting-ring__pieces {
         position: absolute;
         inset: 0;
         width: 100%;
         height: 100%;
-        fill: none;
 
         circle {
-            stroke: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
-            stroke-width: 136;
+            fill: none;
+            stroke: var(--neutral-800);
+            stroke-width: 1;
+            vector-effect: non-scaling-stroke;
         }
     }
 
-    .fitting-ring__bar {
-        stroke: color-mix(in srgb, var(--highlight) var(--tint-soft), transparent);
-        stroke-width: 20;
+    .fitting-ring__piece {
+        fill: var(--neutral-800);
+        stroke: none;
+        stroke-width: 2;
+        vector-effect: non-scaling-stroke;
+
+        &.is-named {
+            stroke: var(--highlight);
+        }
     }
 
-    .fitting-ring__bar--power .fitting-ring__used {
-        stroke: var(--ring-power);
+    .fitting-ring__piece--empty {
+        fill: none;
+        stroke: var(--neutral-700);
+        stroke-width: 1;
+        pointer-events: all;
     }
 
-    .fitting-ring__bar--cpu .fitting-ring__used {
-        stroke: var(--ring-cpu);
-    }
-
-    .fitting-ring__bar.is-over .fitting-ring__used {
-        stroke: var(--ring-over);
-    }
-
-    // Its red is an orange close to the power grid's: stripes tell them apart.
-    .color-blind-mode .fitting-ring__bar.is-over .fitting-ring__used {
-        stroke: var(--fleet-red-text);
-        stroke-dasharray: 14 6;
+    .fitting-ring__piece--swap {
+        stroke: var(--fleet-yellow);
     }
 
     .fitting-ring__ship {
         position: absolute;
-        inset: 23%;
-        width: 54%;
-        height: 54%;
+        inset: 18.5%;
+        width: 63%;
+        height: 63%;
+        pointer-events: none;
         object-fit: contain;
     }
 
     .fitting-ring__ship--faded {
         mask-image: radial-gradient(closest-side, black 55%, transparent);
-    }
-
-    .fitting-ring__end {
-        position: absolute;
-        height: auto;
-        translate: -50% -50%;
     }
 
     .fitting-ring__slot {
@@ -285,10 +239,9 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
         margin: 0;
         padding: 0;
         border: 0;
-        outline: 1px solid var(--neutral-700);
-        outline-offset: -1px;
-        background: color-mix(in srgb, var(--background) var(--tint-heavy), transparent);
-        color: var(--highlight);
+        // Its piece of the ring is outlined instead.
+        outline: none;
+        background: none;
         cursor: default;
 
         img {
@@ -296,65 +249,11 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
             width: 100%;
             height: 100%;
         }
-
-        &:is(button):is(:hover, :focus-visible, .is-picked) {
-            z-index: 1;
-            outline: 2px solid var(--highlight);
-        }
-    }
-
-    .fitting-ring__slot--empty {
-        background: color-mix(in srgb, var(--background) var(--tint-medium), transparent);
-    }
-
-    .fitting-ring__slot--swap {
-        outline: 2px solid var(--fleet-yellow);
     }
 
     .fitting-ring__slot--offline img {
         filter: grayscale(1);
         opacity: 0.4;
-    }
-
-    .fitting-ring__slot--drone,
-    .fitting-ring__slot--drone img {
-        border-radius: 50%;
-    }
-
-    .fitting-ring__more {
-        font-family: var(--content-font);
-        font-size: var(--step--1);
-        line-height: 1;
-        cursor: pointer;
-    }
-
-    .fitting-ring__drones {
-        position: fixed;
-        inset: auto;
-        margin: 0;
-        padding: var(--space-2xs) var(--space-xs);
-        border: 1px solid var(--border-color-hover);
-        background: var(--component-background);
-        color: var(--highlight);
-        font-size: var(--step--1);
-        list-style: none;
-
-        li {
-            display: flex;
-            align-items: center;
-            gap: var(--space-2xs);
-            padding-block: var(--space-3xs);
-        }
-
-        img {
-            border-radius: 50%;
-        }
-
-        span:last-child {
-            margin-inline-start: auto;
-            padding-inline-start: var(--space-s);
-            font-variant-numeric: tabular-nums;
-        }
     }
 
     .fitting-ring__name {
@@ -380,26 +279,15 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
     }
 
     .fitting-ring__numbers {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        width: fit-content;
-        margin: -1.25rem 0 var(--space-xs) auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-m);
+        max-width: var(--ring-width, 100%);
+        margin: var(--space-s) auto;
         color: var(--neutral-400);
         font-size: var(--step--1);
-        line-height: 1.5;
+        line-height: 1.4;
         font-variant-numeric: tabular-nums;
-
-        > div {
-            display: flex;
-            flex-direction: row-reverse;
-            gap: var(--space-3xs);
-        }
-
-        dt {
-            width: 2.5em;
-            font-weight: 700;
-        }
 
         dd {
             margin: 0;
@@ -415,16 +303,28 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
         }
     }
 
-    .fitting-ring__number--power dt {
-        color: var(--ring-power-text);
-    }
+    .fitting-ring__number {
+        --bar: var(--neutral-400);
 
-    .fitting-ring__number--cpu dt {
-        color: var(--ring-cpu-text);
-    }
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--space-3xs);
 
-    .fitting-ring__numbers > .is-over :is(dt, b) {
-        color: var(--fleet-red-text);
+        &::after {
+            content: '';
+            flex: 0 0 100%;
+            height: var(--space-3xs);
+            background: linear-gradient(to right, var(--bar) var(--fill), var(--neutral-800) 0);
+        }
+
+        &.is-over {
+            --bar: color-mix(in srgb, red 75%, var(--fleet-red-300));
+
+            b {
+                color: var(--fleet-red-text);
+            }
+        }
     }
 
     .fitting-ring__drawer {
@@ -486,10 +386,6 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
     @media (max-width: 60rem) {
         .fitting-ring__name {
             display: none;
-        }
-
-        .fitting-ring__numbers {
-            margin-top: -0.5rem;
         }
     }
 </style>

@@ -3,10 +3,9 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 /**
- * One fit, opened: Overview, Skill plan and History, with the
- * ring beside them whichever is open. The ring turns into the EFT text with
- * the Visual / EFT switch; cargo, pods and refits are closed rows under it. On
- * a phone the ring comes first, then the tabs. The viewer and the fit's own
+ * One fit, opened: Overview, Skill plan and History, with the ring beside them
+ * whichever is open. Drones, cargo, pods, refits and the EFT text are closed
+ * rows under it. On a phone the ring comes first, then the tabs. The viewer and the fit's own
  * page both use it.
  */
 import type { Fitting } from '@dtypes/api.minmatar.org'
@@ -20,7 +19,6 @@ import FittingExtras from '@components/blocks/FittingExtras.astro'
 import FittingHistory from '@components/blocks/FittingHistory.astro'
 import FittingOver from '@components/blocks/FittingOver.astro'
 import FittingOverview from '@components/blocks/FittingOverview.astro'
-import StylessButton from '@components/blocks/StylessButton.astro'
 import FittingRing from '@components/blocks/FittingRing.astro'
 import FittingSkillPlan from '@components/blocks/FittingSkillPlan.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
@@ -53,7 +51,6 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
 <div
     class="[ fitting-details ]"
     x-data={`{
-        eft: false,
         see_swaps() {
             document.getElementById('${id_prefix}-tab-skills').click()
             this.$nextTick(() => {
@@ -65,23 +62,15 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
         },
     }`}
 >
-    <div class="[ fitting-details__switch ]" role="group" aria-label={t('fitting_view.show_as')}>
-        <StylessButton type="button" class="is-active" aria-pressed="true" x-bind:class="{ 'is-active': !eft }" x-effect="$el.setAttribute('aria-pressed', !eft)" x-on:click="eft = false">{t('fitting_view.visual')}</StylessButton>
-        <StylessButton type="button" aria-pressed="false" x-bind:class="{ 'is-active': eft }" x-effect="$el.setAttribute('aria-pressed', eft)" x-on:click="eft = true">{t('fitting_view.eft')}</StylessButton>
-    </div>
-
     <div class="[ fitting-details__side ]">
-        <div class="[ fitting-details__visual ]" x-show="!eft">
-            <FittingRing ship_id={fitting.ship_id} ship_name={contents.ship_name} ring={contents.slots} drones={contents.drones} check={check} />
-        </div>
-        <pre class="[ fitting-details__eft ]" x-show="eft" style="display: none" tabindex="0" aria-label={t('fitting_view.eft')}>{fitting.eft_format.trim().replace(/(\r?\n){3,}/g, '\n\n')}</pre>
+        <FittingRing ship_id={fitting.ship_id} ship_name={contents.ship_name} ring={contents.slots} check={check} />
         <div id="fitting-over">
             {check ?
                 <FittingOver check={check} /> :
                 check_error && <ErrorRefetch args={{ partial: CHECK_PARTIAL, error: check_error, delay: 0, target: '#fitting-over' }} />
             }
         </div>
-        <FittingExtras groups={contents.groups} refits={fitting.refits} />
+        <FittingExtras drones={contents.drones} groups={contents.groups} refits={fitting.refits} eft={fitting.eft_format} />
     </div>
 
     <div class="[ fitting-details__main ]">
@@ -109,62 +98,14 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
     .fitting-details {
         display: grid;
         grid-template:
-            'main switch' auto
-            'main side' 1fr
-            / minmax(0, 1fr) var(--fitting-side, 24rem);
+            'main side' auto
+            / minmax(0, 1fr) var(--fitting-side, 26rem);
         column-gap: var(--space-l);
-    }
-
-    .fitting-details__switch {
-        grid-area: switch;
-        position: relative;
-        z-index: 1;
-        justify-self: start;
-        display: flex;
-        gap: var(--space-s);
-
-        button {
-            min-height: 2.25rem;
-            padding: 0;
-            border: solid transparent;
-            border-width: 2px 0;
-            background: none;
-            color: var(--neutral-400);
-            font-family: var(--content-font);
-            font-size: var(--step--1);
-            cursor: pointer;
-
-            &.is-active,
-            &:hover {
-                color: var(--highlight);
-            }
-
-            &.is-active {
-                border-bottom-color: var(--fleet-yellow);
-            }
-        }
     }
 
     .fitting-details__side {
         grid-area: side;
         min-width: 0;
-    }
-
-    // The switch is in the ring's empty corner.
-    .fitting-details__visual {
-        margin-top: -2rem;
-    }
-
-    .fitting-details__eft {
-        margin: var(--space-xs) 0 var(--space-m);
-        padding: var(--space-s);
-        border: 1px solid var(--border-color-hover);
-        background: color-mix(in srgb, var(--background) var(--tint-bold), transparent);
-        color: var(--highlight);
-        font-family: var(--content-font);
-        font-size: var(--step--1);
-        line-height: 1.6;
-        white-space: pre-wrap;
     }
 
     .fitting-details__main {
@@ -199,21 +140,10 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
     @media (max-width: 60rem) {
         .fitting-details {
             grid-template:
-                'switch' auto
                 'side' auto
                 'main' auto
                 / minmax(0, 1fr);
             row-gap: var(--space-s);
-        }
-
-        .fitting-details__switch {
-            button {
-                min-height: 2.75rem;
-            }
-        }
-
-        .fitting-details__visual {
-            margin-top: 0;
         }
 
         // A tablet has room for a ring that would push everything else off the screen.

@@ -54,7 +54,7 @@ import FittingSkillPlan from '@components/blocks/FittingSkillPlan.astro'
 ) : (
     <>
         <FittingOver check={check} />
-        <FittingRing ship_id={fitting.ship_id} ship_name={contents.ship_name} ring={contents.slots} drones={contents.drones} check={check} oob />
+        <FittingRing ship_id={fitting.ship_id} ship_name={contents.ship_name} ring={contents.slots} check={check} oob />
         <FittingCopy place="header" eft={fitting.eft_format} check={check} oob />
         <FittingCopy place="bar" eft={fitting.eft_format} check={check} oob />
         {check.checked && <FittingSkillPlan fitting_id={fitting_id} plan={plan} check={check} signed_in={Boolean(auth_token)} page_url={`${get_site_origin(Astro.url.origin)}${translatePath(fitting_path(fitting.id, fitting.name))}`} oob />}
