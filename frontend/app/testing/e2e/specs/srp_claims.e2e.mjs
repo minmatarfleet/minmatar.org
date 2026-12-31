@@ -7,7 +7,7 @@ const EVERY_ANSWER = '/fleets/history/3790/'
 
 const SDE = { needs_sde: true }
 
-const dialog = (page) => page.locator('#modal-description')
+const dialog = (page) => page.locator('.modal .dialog')
 
 /** For the pull request: `E2E_SHOTS=/tmp/shots`. */
 const shot = async (page, name) => {

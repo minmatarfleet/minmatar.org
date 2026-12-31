@@ -16,6 +16,7 @@ const submit = t('fleets.media.video_form.submit')
 const retry = t('fleets.media.video_form.retry')
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import FleetShareTips from '@components/blocks/FleetShareTips.astro'
 import Input from '@components/blocks/Input.astro'
 import SrpDialog from '@components/blocks/SrpDialog.astro'
@@ -62,9 +63,11 @@ import SrpDialog from '@components/blocks/SrpDialog.astro'
                 use={t('fleets.media.video_form.use')}
             />
         </div>
-        <Button type="submit" variant="primary">
-            <span x-text={`refused ? ${JSON.stringify(retry)} : ${JSON.stringify(submit)}`}>{submit}</span>
-        </Button>
+        <DialogActions phone_cancel={false}>
+            <Button type="submit" size="sm" variant="primary">
+                <span x-text={`refused ? ${JSON.stringify(retry)} : ${JSON.stringify(submit)}`}>{submit}</span>
+            </Button>
+        </DialogActions>
     </form>
 </SrpDialog>
 

@@ -111,6 +111,7 @@ const fleet_time = fleet?.tracking?.start_time && fleet.tracking.end_time ?
     undefined
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Input from '@components/blocks/Input.astro'
 import SrpClaimForm from '@components/blocks/SrpClaimForm.astro'
@@ -191,7 +192,9 @@ fleet && losses.length > 0 ?
                 aria-describedby={link_error ? 'srp-claim-link-error' : undefined}
             />
             {link_error && <p id="srp-claim-link-error" role="alert">{link_error}</p>}
-            <Button type="submit" variant="primary">{t('srp.claim.continue')}</Button>
+            <DialogActions phone_cancel={false}>
+                <Button type="submit" size="sm" variant="primary">{t('srp.claim.continue')}</Button>
+            </DialogActions>
         </form>
         {fleet_id > 0 &&
             <StylessButton type="button" class="[ srp-dialog__other ]" {...turns_modal(claim_url(translatePath, { fleet_id }))}>{t('srp.claim.pick_loss')}</StylessButton>

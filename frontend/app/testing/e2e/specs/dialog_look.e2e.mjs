@@ -126,7 +126,7 @@ test('on desktop a pop-up that only informs has just the X', async ({ visit }) =
 })
 
 test('on desktop an alert that only informs has just the X, and one that asks keeps its buttons', async ({ visit }) => {
-    const { page } = await visit('admin', '/tasks/', { expect_status: 200 })
+    const { page } = await visit('member', '/industry/planner/', { expect_status: 200 })
     // Its promise settles when the alert closes: don't return it from the page.
     const alert = (options) => page.evaluate((given) => {
         window.alert_answer = 'open'
