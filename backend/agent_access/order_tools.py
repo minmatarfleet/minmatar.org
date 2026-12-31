@@ -111,6 +111,18 @@ def _my_character(user, args: dict):
     )
 
 
+def _my_corporation(user, args: dict) -> tuple[int, str] | None:
+    """The corporation whose LP they sell, or None when they named none."""
+    if not args.get("corporation"):
+        return None
+    corporations, _ = destinations(user)
+    return one_match(
+        "corporation",
+        args["corporation"],
+        {str(pk): (name, (pk, name)) for pk, name in corporations},
+    )
+
+
 # From buyback's stock ------------------------------------------------------
 
 STOCK_ACTIONS = {
@@ -195,6 +207,9 @@ def _plan_sell(user, args: dict) -> Plan:
     quantity = number(args, "quantity", "sell")
     tier = args.get("speed") or STANDARD
     character = _my_character(user, args)
+    corporation = _my_corporation(user, args)
+    if character and corporation:
+        raise misfit("Name the character or the corporation, not both.")
     try:
         price = pilot_sell_price(currency, tier)
         check_sell_quantity(currency, quantity)
@@ -207,9 +222,12 @@ def _plan_sell(user, args: dict) -> Plan:
         quantity=quantity,
         tier=tier,
         seller_character_id=character and character.character_id,
+        seller_corporation_id=corporation and corporation[0],
         expected_isk_per_lp=price,
     )
     who = f" from {character.character_name}" if character else ""
+    if corporation:
+        who = f" from {corporation[1]}'s LP wallet"
     return Plan(
         target="Your LP sell order",
         before="no sell order in progress",
@@ -648,6 +666,11 @@ ORDER_TOOLS = (
             "speed": choice_of("For sell: standard without it.", TIERS),
             "character": text(
                 "For sell: the pilot's character with the LP, by name or id."
+            ),
+            "corporation": text(
+                "For sell, instead of character: the corporation whose LP "
+                "wallet it comes from, by name or id. One the pilot's "
+                "characters are in."
             ),
         },
         ("side", "loyalty_point_id"),

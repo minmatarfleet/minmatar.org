@@ -1736,6 +1736,9 @@ export interface LoyaltyMarketOrder {
     /** The character the LP comes from, when the seller said. */
     seller_character_id?:       number | null;
     seller_character_name?:     string;
+    /** Or the corporation whose LP wallet it comes from. */
+    seller_corporation_id?:     number | null;
+    seller_corporation_name?:   string;
     claimed_by_user_id:         number | null;
     claimed_by_name:            string | null;
     claimed_by_character_id:    number | null;
@@ -1809,11 +1812,12 @@ export type LoyaltyOfferRequiredItem = ApiResponse<'LoyaltyOfferRequiredItem'>
 export type LoyaltyOfferConversionCosts = ApiResponse<'LoyaltyOfferConversionCosts'>
 export type LoyaltyOffersList = ApiResponse<'LoyaltyOffersListResponse'>
 export type LoyaltyBuyOptions = ApiResponse<'LoyaltyBuyOptionsResponse'>
+export type LoyaltySellOptions = ApiResponse<'LoyaltySellOptionsResponse'>
 export type LoyaltyShipOffer = ApiResponse<'LoyaltyShipOffer'>
 export type LoyaltyCharacterLp = ApiResponse<'LoyaltyCharacterLpResponse'>
 export type LoyaltyPurchase = ApiResponse<'LoyaltyPurchaseResponse'>
 /** A sell order from the Sell LP form; the rest of the request has defaults. */
-export type LoyaltySell = Pick<Schemas['CreateLoyaltyMarketOrderRequest'], 'loyalty_point_id' | 'quantity' | 'seller_character_id' | 'expected_isk_per_lp'>
+export type LoyaltySell = Pick<Schemas['CreateLoyaltyMarketOrderRequest'], 'loyalty_point_id' | 'quantity' | 'seller_character_id' | 'seller_corporation_id' | 'expected_isk_per_lp'>
 export type LoyaltyPurchaseCreate = ApiRequest<'CreateLoyaltyPurchaseRequest'>
 export type LoyaltyPurchaseAction = ApiRequest<'LoyaltyPurchaseActionRequest'>['action']
 

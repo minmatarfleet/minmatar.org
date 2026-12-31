@@ -1,0 +1,133 @@
+---
+/**
+ * Whose LP to sell, one card each: characters or corporations. Lives in
+ * SellForm's Alpine scope: `seller` and `pick()`.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { SELL_PATH } from '@helpers/loyalty_trade'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    rows: {
+        value:          string;
+        name:           string;
+        image:          string;
+        lp?:            number | null;
+        /** Beside the name, such as "Corporation". */
+        kind?:          string;
+        /** EVE won't say how much LP it has until the pilot adds access. */
+        needs_access?:  boolean;
+    }[];
+    [propName: string]: any;
+}
+
+const { rows, ...attributes } = Astro.props
+const show_lp_url = `${translatePath('/redirects/add_character_init')}?redirect=${translatePath(SELL_PATH)}`
+
+delete attributes.class
+
+import OptionCard from '@components/blocks/OptionCard.astro'
+---
+
+<ul class:list={['[ seller-rows ]', Astro.props.class]} role="list" {...attributes}>
+    {rows.map((row) =>
+        <li>
+            <OptionCard name="seller" value={row.value} input_attributes={{ 'x-model': 'seller', 'x-on:change': 'pick()' }}>
+                <img src={row.image} alt="" width="48" height="48" loading="lazy" />
+                <span class="[ seller-rows__name ]">{row.name}</span>
+                {row.lp != null && <span class="[ seller-rows__lp ]"><b>{number_thousand_separator(row.lp)}</b> LP</span>}
+                {row.kind && <span class="[ seller-rows__lp ]">{row.kind}</span>}
+                <span class="[ seller-rows__dot ]" aria-hidden="true"></span>
+            </OptionCard>
+            {row.needs_access && <a class="[ seller-rows__show ]" href={show_lp_url}>{t('industry.loyalty.sell.show_lp')}</a>}
+        </li>
+    )}
+</ul>
+
+<style lang="scss">
+    .seller-rows {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            position: relative;
+        }
+
+        :global(.option-card__body) {
+            gap: var(--space-s);
+            padding: var(--space-s);
+        }
+
+        img {
+            flex: none;
+            width: 3rem;
+            height: 3rem;
+        }
+
+        :global(input:checked + .option-card__body) .seller-rows__dot {
+            border-color: var(--fleet-yellow);
+            background-color: var(--fleet-yellow);
+        }
+    }
+
+    .seller-rows__dot {
+        flex: none;
+        width: 1.125rem;
+        height: 1.125rem;
+        border: 1px solid var(--border-color-hover);
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 3px var(--component-background);
+    }
+
+    .seller-rows__name {
+        flex: 1;
+        min-width: 0;
+        color: var(--highlight);
+        overflow-wrap: anywhere;
+    }
+
+    .seller-rows__lp {
+        flex: none;
+        color: var(--faded);
+        font-size: var(--step--1);
+
+        b {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+            font-weight: 400;
+        }
+    }
+
+    // Over the card, beside the dot: a link can't sit inside a label.
+    .seller-rows .seller-rows__show {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: calc(1.125rem + 2 * var(--space-s));
+        display: flex;
+        align-items: center;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    @media (max-width: 48rem) {
+        .seller-rows {
+            :global(.option-card__body) {
+                padding: var(--space-xs);
+            }
+
+            img {
+                width: 2.5rem;
+                height: 2.5rem;
+            }
+        }
+    }
+</style>

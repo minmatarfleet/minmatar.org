@@ -41,8 +41,9 @@
 .guide-shell__title {
     margin: 0;
     font-family: var(--guide-shell-display-font);
-    font-size: clamp(var(--step-1), 3vw, var(--step-3));
-    letter-spacing: 0.1em;
+    font-size: var(--step-3);
+    line-height: 1.15;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--highlight);
 }

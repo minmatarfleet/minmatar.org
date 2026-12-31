@@ -198,6 +198,11 @@ def order_starter_message(order: IndustryLoyaltyPointMarketOrder) -> str:
         f"Pilot: {_display_name(order.created_by)}",
         f"Status: {order.get_status_display()}",
     ]
+    if order.seller_corporation_name:
+        parts.append(
+            f"LP comes from: **{order.seller_corporation_name}** "
+            "(corporation LP wallet)"
+        )
     due_at = express_due_at(order)
     if due_at is not None:
         parts.append(
@@ -293,6 +298,13 @@ def _destination_label(
     return (order.destination_character_name or "").strip() or "(unset)"
 
 
+def _from_corporation(order: IndustryLoyaltyPointMarketOrder) -> str:
+    """Whose LP wallet the LP leaves, when it isn't the pilot's own."""
+    if not order.seller_corporation_name:
+        return ""
+    return f", from **{order.seller_corporation_name}**'s LP wallet"
+
+
 def _send_lp_line(
     order: IndustryLoyaltyPointMarketOrder,
     sender,
@@ -304,7 +316,7 @@ def _send_lp_line(
         return ""
     mention = _user_mention(sender)
     prefix = f"{mention} " if mention else ""
-    return f"\n{prefix}Send LP to: **{dest}**"
+    return f"\n{prefix}Send LP to: **{dest}**{_from_corporation(order)}"
 
 
 def _lp_quantity_for_isk(
@@ -430,7 +442,8 @@ def _awaiting_lp_message(order: IndustryLoyaltyPointMarketOrder) -> str:
             "",
             ":package: Awaiting LP transfer",
             f"Claimed by **{_display_name(order.claimed_by)}**",
-            f"Send LP to: **{_destination_label(order)}**",
+            f"Send LP to: **{_destination_label(order)}**"
+            f"{_from_corporation(order)}",
             "",
             "Take a screenshot of the LP transfer and paste it in this thread.",
             order_site_url(order),

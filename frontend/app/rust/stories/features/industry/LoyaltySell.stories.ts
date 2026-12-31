@@ -13,6 +13,7 @@ const page: SellPage = {
         { character_id: 634915984, character_name: 'Arda Vell' },
         { character_id: 2112625428, character_name: 'Tovi Karsk' },
     ],
+    corporations: [{ id: 98741960, name: 'Boreal Foundry' }, { id: 98429201, name: 'Harrow Logistics' }],
     order: null,
     sales: [{ ...loyalty_sale_with_buyer, status: 'completed', completed_at: '2026-12-14T12:00:00Z' }],
     median_seconds: 28 * 3600,
@@ -48,6 +49,19 @@ export const Form = {
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Sell 1,500,000 LP' })).toBeEnabled())
         await expect(canvas.getByText('1,050,000,000')).toBeVisible()
         await expect(canvas.getByRole('heading', { name: 'Your sales' })).toBeVisible()
+    },
+}
+
+export const FromACorporation = {
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await userEvent.click(canvas.getByRole('button', { name: 'Sell from a corporation' }))
+        const corporation = await canvas.findByRole('radio', { name: /Boreal Foundry/ })
+        await waitFor(() => expect(corporation).toHaveFocus())
+        await userEvent.click(corporation)
+        await userEvent.type(canvas.getByLabelText('LP to sell'), '2500000')
+        await waitFor(() => expect(canvas.getByRole('button', { name: 'Sell 2,500,000 LP' })).toBeEnabled())
+        await expect(canvas.getByText('This character has less LP than that.')).not.toBeVisible()
     },
 }
 
