@@ -38,6 +38,7 @@ beforeEach(() => {
         [`${API}/stats`]: { median_close_seconds: 7200 },
         [`${API}/purchases/mine`]: [],
         [`${API}/buy-options`]: loyalty_buy_options,
+        [`${API}/sell-options`]: { corporations: [{ id: 98700001, name: 'Boreal Foundry' }] },
     }
     client.api_request.mockReset()
     client.api_request.mockImplementation(async (url: string) => {
@@ -53,6 +54,13 @@ describe('fetch_sell_page', () => {
         const page = await fetch_sell_page('token')
         expect(page?.characters.map((c) => c.character_name)).toEqual(['Main Kald', 'Bren Kald', 'Zuri Kald'])
         expect(page).toMatchObject({ signed_in: true, can_trade: true, order: null, median_seconds: 7200 })
+    })
+
+    it('offers the corporations to sell from, and still opens without them', async () => {
+        expect((await fetch_sell_page('token'))?.corporations).toEqual([{ id: 98700001, name: 'Boreal Foundry' }])
+        vi.spyOn(console, 'log').mockImplementationOnce(() => {})
+        answers[`${API}/sell-options`] = new Error('down')
+        expect(await fetch_sell_page('token')).toMatchObject({ can_trade: true, corporations: [] })
     })
 
     it('shows the sale in progress, and still opens without the stats', async () => {
