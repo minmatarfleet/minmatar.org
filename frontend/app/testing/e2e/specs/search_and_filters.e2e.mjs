@@ -128,7 +128,7 @@ test('Universe: a menu opens from the keyboard, and Escape goes back to its butt
     await has_cards(page, 1)
     await page.keyboard.press('Escape')
     await panel(page).waitFor({ state: 'hidden' })
-    assert.match(await page.evaluate(() => document.activeElement.textContent), /Rigs/)
+    await page.waitForFunction(() => document.activeElement.matches('.filter-menu__button') && /Rigs/.test(document.activeElement.textContent))
 })
 
 test('Universe: on a phone everything is in one drawer @phone', async ({ visit }) => {
@@ -211,7 +211,7 @@ for (const [list, [persona, path, open]] of Object.entries(OTHER_LISTS)) {
             assert.deepEqual([...new Set(line.map(({ height }) => Math.round(height)))], [44], JSON.stringify(line))
             assert.equal(new Set(line.map(({ top }) => Math.round(top))).size, 1, `more than one line: ${JSON.stringify(line)}`)
             await no_sideways_scroll(page)
-        })
+        }, { needs_sde: list === 'Doctrines' })
     }
 }
 
