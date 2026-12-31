@@ -110,7 +110,7 @@ the result on `IntelGroupRead`: the systems they got their kills in, and the fin
 
 - Only editors and Recon get recommendations; others get no sign of them. Those from the timer board also need the timer board.
 - **Confirm** saves it as an ordinary record with the audience the Add form starts with. **Not theirs** hides it. Both are kept in
-  `IntelRecommendationDecision` and can be undone from the tab for a day.
+  `IntelRecommendationDecision` and can be undone from the tab for a day. Undoing one brings back an earlier answer it replaced.
 - After either answer, a structure destroyed later is new evidence and is recommended again. The other rules see the same
   events every day, so one answer to those stands.
 - What the viewer already finds on the page isn't recommended. A record they may not see changes nothing for them.
