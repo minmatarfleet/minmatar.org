@@ -52,3 +52,18 @@ test('a menu card grows its picture under the pointer', async ({ visit }) => {
     await card.hover()
     await page.waitForFunction((start) => document.querySelector('.landing-card img').getBoundingClientRect().width > start * 1.05, before)
 })
+
+for (const width of ['desktop', 'phone']) {
+    test(`the grey button beside a title hides the cover behind it @${width}`, async ({ visit }) => {
+        const { page } = await visit('fc', '/fleets/', { width, expect_status: 200 })
+        const button = page.locator('[data-page-heading-buttons] .button[data-variant="secondary"]').first()
+        await button.waitFor()
+        const alpha = await button.evaluate((node) => {
+            const canvas = document.createElement('canvas').getContext('2d')
+            canvas.fillStyle = getComputedStyle(node).backgroundColor
+            canvas.fillRect(0, 0, 1, 1)
+            return canvas.getImageData(0, 0, 1, 1).data[3]
+        })
+        assert.equal(alpha, 255, 'the fill is see-through')
+    })
+}
