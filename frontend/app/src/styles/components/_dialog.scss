@@ -199,6 +199,10 @@ $closes: ":is(#{drawer.$closes}, [modal-action='cancel']:not([type='submit']))";
             --inner-button-color: var(--highlight);
 
             border-color: transparent;
+
+            &:not(:focus-visible) {
+                outline-color: transparent;
+            }
         }
 
         /* The action is red, whatever its caller asked for. */

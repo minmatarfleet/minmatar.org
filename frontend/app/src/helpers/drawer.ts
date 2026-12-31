@@ -92,8 +92,16 @@ export function watch_keyboard() {
     visible.addEventListener('scroll', update)
 }
 
+/** Focuses a field of a dialog that is just opening: until its first frame it is hidden, and a hidden field takes no focus. */
+export function focus_in_dialog(field:HTMLElement | null, frames = 30) {
+    if (!field) return
+    field.focus()
+    if (document.activeElement !== field && frames > 0) requestAnimationFrame(() => focus_in_dialog(field, frames - 1))
+}
+
 declare global {
     interface Window {
+        focus_in_dialog?: typeof focus_in_dialog
         watch_dialog?: typeof watch_dialog
     }
 }
@@ -102,6 +110,7 @@ declare global {
 export function start_drawers() {
     if (window.watch_dialog) return
     window.watch_dialog = watch_dialog
+    window.focus_in_dialog = focus_in_dialog
     watch_keyboard()
     document.querySelectorAll('.dialog-bar').forEach(watch_dialog)
 }

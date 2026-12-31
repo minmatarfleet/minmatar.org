@@ -241,7 +241,7 @@ export const PersonaFinderXData = `
     async show_personas_finder(role = 'all') {
         this.persona_finder_role = role
         this.personas_finder_open = true
-        document.querySelector('.personas_finder input').focus()
+        window.focus_in_dialog?.(document.querySelector('.personas_finder input'))
         
         const result = await this.personas_finder_accept()
         this.personas_finder_open = false
@@ -272,7 +272,7 @@ export const PageFinderXData = `
 
         const data = Alpine.$data(root)
         data.pages_finder_open = true
-        root.querySelector('input')?.focus()
+        window.focus_in_dialog?.(root.querySelector('input'))
 
         const result = await this.pages_finder_accept()
         data.pages_finder_open = false
@@ -309,7 +309,7 @@ export const FittingFinderXData = `
 
         const data = Alpine.$data(root)
         data.fittings_finder_open = true
-        root.querySelector('input')?.focus()
+        window.focus_in_dialog?.(root.querySelector('input'))
 
         const result = await this.fittings_finder_accept()
         data.fittings_finder_open = false
@@ -336,7 +336,7 @@ export const CorporationFinderXData = `
     corporations_finder_open: false,
     async show_corporations_finder() {
         this.corporations_finder_open = true
-        document.querySelector('.corporations_finder input').focus()
+        window.focus_in_dialog?.(document.querySelector('.corporations_finder input'))
         
         const result = await this.corporations_finder_accept()
         this.corporations_finder_open = false
@@ -363,7 +363,7 @@ export const AllianceFinderXData = `
     alliances_finder_open: false,
     async show_alliances_finder() {
         this.alliances_finder_open = true
-        document.querySelector('.alliances_finder input').focus()
+        window.focus_in_dialog?.(document.querySelector('.alliances_finder input'))
         
         const result = await this.alliances_finder_accept()
         this.alliances_finder_open = false

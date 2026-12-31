@@ -110,6 +110,8 @@ test('on desktop a confirmation has the way out on the left and the action in re
     await page.locator('#campaign-battles').getByRole('button', { name: /^Remove/ }).filter({ visible: true }).first().click()
     await settled(page)
     assert_actions(await assert_shared(page, 'Remove report', 'small'), 'Keep report', 'Remove report')
+    const outline = await open_dialog(page).getByRole('button', { name: 'Keep report', exact: true }).evaluate((button) => getComputedStyle(button).outlineColor)
+    assert.equal(outline, 'rgba(0, 0, 0, 0)', 'the way out has no border')
 
     // Keeping it sends nothing and closes it.
     await open_dialog(page).getByRole('button', { name: 'Keep report', exact: true }).click()
@@ -158,4 +160,15 @@ test('Cancel in a tribe group rename leaves the name alone', async ({ visit }) =
     await open_dialog(page).getByRole('button', { name: 'Cancel', exact: true }).click()
     await open_dialog(page).waitFor({ state: 'detached' })
     assert.equal(await page.getByRole('heading', { level: 1 }).innerText(), before)
+})
+
+test('a finder opens with the cursor in its search box', async ({ visit }) => {
+    for (const width of ['desktop', 'phone']) {
+        const { page } = await visit('member', '/', { width, expect_status: 200 })
+        await page.evaluate(() => { void window.Alpine.$data(document.querySelector('.page-finder-list')).show_pages_finder() })
+        await settled(page)
+        assert.equal(await page.evaluate(() => document.activeElement?.tagName), 'INPUT', width)
+        await page.keyboard.type('fleets')
+        assert.equal(await page.evaluate(() => document.activeElement?.value), 'fleets', width)
+    }
 })
