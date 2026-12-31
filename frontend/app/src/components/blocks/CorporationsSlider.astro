@@ -105,15 +105,12 @@ import AssociatesSlide from '@components/blocks/AssociatesSlide.astro';
 }
 
 <style lang="scss">
-    // The slides fill the screen above the logo row. The Deployment Update has
-    // a strip of its own under the logos (--bottom-bar-height). The page keeps
-    // the same room at its end, so it is taken off here.
+    // The slides fill the screen above the logo row.
     .corporations-slider {
         display: flex;
         flex-direction: column;
         width: 100%;
         min-height: 100svh;
-        margin-block-end: calc(-1 * var(--bottom-bar-height, 0px));
     }
 
     .swiper {
@@ -133,7 +130,7 @@ import AssociatesSlide from '@components/blocks/AssociatesSlide.astro';
         position: sticky;
         inset-block-end: 0;
         z-index: var(--sticky-z-index);
-        padding-block-end: max(var(--space-xs), var(--bottom-bar-height, 0px));
+        padding-block-end: var(--space-xs);
     }
 
     .dock-link {
@@ -173,7 +170,7 @@ import AssociatesSlide from '@components/blocks/AssociatesSlide.astro';
             display: flex;
             flex-direction: column;
             gap: var(--space-2xs);
-            padding-block-end: calc(max(var(--space-xs), env(safe-area-inset-bottom)) + var(--bottom-bar-height, 0px));
+            padding-block-end: max(var(--space-xs), env(safe-area-inset-bottom));
         }
 
         .dock-link {

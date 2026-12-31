@@ -126,42 +126,6 @@ test('moving to another page leaves no button of the last one behind @phone', as
     assert.equal(await page.getByRole('button', { name: 'Add timer', exact: true }).count(), 1)
 })
 
-test('the Deployment Update tab is lit until opened, and stays plain after', async ({ visit }) => {
-    const { page } = await visit('member', '/market/', { expect_status: 200 })
-    await page.evaluate(() => localStorage.setItem('deployment_update_opened', '[]'))
-    await page.reload()
-    const tab = page.getByRole('link', { name: /^Deployment Update/ })
-    await tab.waitFor()
-    await page.locator('.deployment-update__tab.is-lit').waitFor()
-
-    // Its station's own page doesn't show it.
-    await tab.click()
-    await page.waitForURL('**/structures/60015176/')
-    await tab.waitFor({ state: 'hidden' })
-
-    await page.goto(new URL('/market/', page.url()).href)
-    await tab.waitFor()
-    assert.equal(await page.locator('.deployment-update__tab.is-lit').count(), 0)
-})
-
-test('with two deployments, the tab opens the one it names', async ({ visit }) => {
-    const { page } = await visit('member', '/market/', { expect_status: 200 })
-    // A second one beside the seeded station, in the partial's own state.
-    await page.route('**/partials/deployment_update_component*', async (route) => {
-        const response = await route.fetch()
-        const body = (await response.text()).replace(/deployments: \[/,
-            'deployments: [{&#34;key&#34;:&#34;:900&#34;,&#34;name&#34;:&#34;The first one&#34;,&#34;href&#34;:&#34;/market/buyback/&#34;},')
-        await route.fulfill({ response, body })
-    })
-    await page.evaluate(() => localStorage.setItem('deployment_update_opened', '[]'))
-    await page.reload()
-    const tab = page.getByRole('link', { name: /^Deployment Update/ })
-    await tab.filter({ hasText: 'The first one' }).waitFor()
-    await tab.click()
-    await page.waitForURL('**/market/buyback/')
-    assert.equal(await page.evaluate(() => localStorage.getItem('deployment_update_opened')), '[":900"]')
-})
-
 test('posts, learning, tasks and account pages have the shared header at both widths', async ({ visit }) => {
     const pages = [
         ['admin', '/posts/', 'Posts'],

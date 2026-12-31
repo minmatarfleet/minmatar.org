@@ -10,6 +10,17 @@ Since then the line with the price, the stock and SRP was removed from the page 
 It replaces the detail page designed in [fittings-page](../fittings-page/README.md) and the separate 3D page for very wide screens.
 The list and the way in stay as they are, and so does the History tab from [fitting-history](../fitting-history/README.md).
 
+## Redrawn on 2026-12-30
+
+Reviewed on the live site, the ring looked "ugly on desktop". The approved redraw is
+[Fit ring on desktop](https://claude.ai/artifact/FcNVPcRAHZsZyXXBnsc1yV). Where it differs from the rest of this page, it wins:
+
+- **Each slot is a piece cut from the ring,** and its icon tilts with it. Square boxes on a circle looked crooked.
+- **Every rack is centred on its own side,** so the ring is symmetrical, and reads left to right or top to bottom.
+- **Nothing is in the ring's corners.** PG and CPU are two bars under it, grey, and red only when over.
+- **No Visual / EFT switch.** It looked like a second set of tabs. The EFT text is a closed row under Cargo hold.
+- **Drones are a closed row** with their icons and counts, instead of icons inside the ring.
+
 ## What changed between the first boards and the approved ones
 
 | Part | Today | First boards | Approved | Why |

@@ -644,6 +644,13 @@ export const deployment_public: Stagings = {
     campaigns: [{ slug: 'jita-push', name: 'Jita Push', locations: [] }],
 }
 
+/** A campaign with its own picture on the card. */
+export const deployment_providence: Stagings = {
+    home: null,
+    deployments: [],
+    campaigns: [{ slug: 'second-providence-war', name: 'Second Providence War', locations: [] }],
+}
+
 /** A deployment that serves no campaign. */
 export const deployment_without_campaign: Stagings = {
     home: null,

@@ -296,8 +296,9 @@ const swap = { 'hx-target': 'closest .admin-request', 'hx-swap': 'outerHTML', 'h
             margin-block-start: auto;
             inset-block-end: 0;
             padding-block-start: var(--space-2xs);
-            /* Room for the Deployment Update, so the page never shows under the button. */
-            margin-block-end: calc(-1 * var(--bottom-bar-height, 0px));
+            /* Room for the bottom bar, so the page never shows under the button. */
+            /* Down over the end padding of AdminPage's column too, to the edge of the screen. */
+            margin-block-end: calc(-1 * (var(--space-xl) + var(--bottom-bar-height, 0px)));
             padding-block-end: calc(var(--space-2xs) + var(--bottom-bar-height, 0px));
             border-block-start: 1px solid var(--border-color);
             background-color: var(--background);

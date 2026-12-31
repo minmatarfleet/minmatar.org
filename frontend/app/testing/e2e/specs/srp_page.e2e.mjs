@@ -82,26 +82,22 @@ test('SRP page: the bar at the bottom copies our code', async ({ visit }) => {
     await page.getByRole('link', { name: 'Buy PLEX or game time to support SRP' }).waitFor()
 })
 
-// The Deployment Update under the bar once pushed it up, with the page showing in the gap.
+// Something under the bar once pushed it up, with the page showing in the gap.
 for (const width of ['desktop', 'phone'])
-    test(`SRP page: the Markee Dragon bar is at the foot of the screen, under the Deployment Update (${width})`, async ({ visit }) => {
+    test(`SRP page: the Markee Dragon bar is at the foot of the screen (${width})`, async ({ visit }) => {
         const { page } = await visit('member', '/ships/srp/', { width })
-        await page.locator('.deployment-update__tab').waitFor()
         const code = page.getByRole('button', { name: 'Copy code MINMATAR' })
         const measure = () => code.evaluate((node) => {
             const bar = node.closest('#page-bar, .srp-bar:not(#page-bar *)').getBoundingClientRect()
             return {
-                top: bar.top,
                 gap: window.innerHeight - bar.bottom,
-                tab: document.querySelector('.deployment-update__tab').getBoundingClientRect().bottom,
             }
         })
         for (const place of ['top', 'middle', 'end']) {
             await page.evaluate((to) => window.scrollTo(0, { top: 0, middle: 400, end: document.body.scrollHeight }[to]), place)
             await page.waitForTimeout(200)
-            const { top, gap, tab } = await measure()
+            const { gap } = await measure()
             assert.ok(Math.abs(gap) <= 1, `${gap}px under the bar at the ${place} of the page`)
-            assert.ok(Math.abs(tab - top) <= 1, `the tab ends at ${tab}, the bar starts at ${top}`)
             await shot(page, `bar-${width}-${place}`)
         }
         assert.equal(await page.locator('#page-bar').getByRole('button').filter({ visible: true }).count(), 1, 'only the code: no empty buttons')

@@ -2,6 +2,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import DeploymentUpdate from '@components/blocks/DeploymentUpdate.astro'
 import {
     deployment_member,
+    deployment_providence,
     deployment_public,
     deployment_without_campaign,
 } from '../../../fixtures/features/campaigns'
@@ -16,8 +17,9 @@ export default {
         docs: {
             description: {
                 component: [
-                    'News of the alliance\'s deployment: a small tab on top of the bottom bar, or at the foot of the screen when there is none (`Viewport` loads it from `deployment_update_component` into `PageBar`). It opens the campaign and names it when pointed at. A deployment that serves no campaign opens its station.',
-                    'It is lit until the pilot opens it, then plain until a deployment changes; what was opened is kept in the browser. It is not shown on the campaign\'s own page.',
+                    'News of the alliance\'s deployment: a card that comes in above the bottom bar a second after the page, with the campaign\'s art, its name and one button (`Viewport` loads it from `deployment_update_component` into `PageBar`). A deployment that serves no campaign shows its station on a plain sky.',
+                    'It leaves after 10 seconds, but waits while it is pointed at or has the focus. Closed or opened, it stays away until the deployment changes; when it left by itself it comes back another day, three times in all. What was seen is kept in the browser. It waits for the analytics question, and is not shown on the campaign\'s own page.',
+                    'The pictures are in `src/data/campaigns/deployment_art.ts`, by campaign. One without a picture gets the plain sky.',
                 ].join('\n\n'),
             },
         },
@@ -28,73 +30,82 @@ export default {
     args: { stagings: deployment_member },
 }
 
-// Every story starts unopened, whatever an earlier one left behind.
-const unopened = async () => { localStorage.removeItem('deployment_update_opened') }
-
-const tab = (root: HTMLElement) => within(root).getByRole('link', { name: /Deployment Update/ })
-/** Its state, not its class: the unit tests' DOM reads an old class back. */
-const lit = (root: HTMLElement): boolean => (window as any).Alpine.$data(tab(root)).lit
-/** Pressing the tab, without leaving the story. */
-const press = async (root: HTMLElement) => {
-    root.addEventListener('click', (event) => event.preventDefault(), { once: true })
-    await userEvent.click(tab(root))
+const state = (root: HTMLElement) => (window as any).Alpine.$data(root.querySelector('.deployment-update'))
+/** A browser that has seen nothing yet, whatever an earlier story left behind. */
+const unseen = (root: HTMLElement) => {
+    localStorage.removeItem('deployment_update_opened')
+    localStorage.removeItem('deployment_update_seen')
+    state(root).shown = null
+    state(root).arrive_soon()
 }
+/** The card after its second's wait. */
+const arrived = async (root: HTMLElement, key: string) => {
+    await waitFor(() => expect(state(root).shown).toBe(key), { timeout: 4000 })
+    return within(root.querySelector(`aside[data-deployment="${key}"]`) as HTMLElement)
+}
+const opened = () => JSON.parse(localStorage.getItem('deployment_update_opened') ?? '[]')
 
-export const Lit = {
-    beforeEach: unopened,
+export const Campaign = {
+    args: { stagings: deployment_providence },
     play: async ({ canvasElement }: Ctx) => {
-        await expect(within(canvasElement).getByRole('complementary', { name: 'Deployment Update' })).toBeInTheDocument()
-        await expect(tab(canvasElement)).toHaveAttribute('href', '/campaigns/jita-push/')
-        await waitFor(() => expect(lit(canvasElement)).toBe(true))
-        await expect(tab(canvasElement).textContent).toContain('Jita Push')
+        unseen(canvasElement)
+        const card = await arrived(canvasElement, 'second-providence-war:')
+        await expect(card.getByText('Second Providence War')).toBeInTheDocument()
+        await expect(await card.findByRole('link', { name: 'See the campaign' })).toHaveAttribute('href', '/campaigns/second-providence-war/')
+        // It arrives without taking the focus.
+        await expect(canvasElement.contains(document.activeElement)).toBe(false)
     },
 }
 
-export const Opened = {
-    beforeEach: unopened,
+export const Closed = {
+    name: 'Closed, it stays away',
     play: async ({ canvasElement }: Ctx) => {
-        await waitFor(() => expect(lit(canvasElement)).toBe(true))
-        // What arriving on the campaign's page does.
-        const state = (window as any).Alpine.$data(tab(canvasElement))
-        state.open(state.shown)
-        await waitFor(() => expect(lit(canvasElement)).toBe(false))
-        await expect(tab(canvasElement)).toHaveAttribute('href', '/campaigns/jita-push/')
+        unseen(canvasElement)
+        const card = await arrived(canvasElement, 'jita-push:60003760')
+        await userEvent.click(await card.findByRole('button', { name: 'Close' }))
+        await expect(state(canvasElement).shown).toBeNull()
+        await expect(opened()).toEqual(['jita-push:60003760'])
+        // Not even on another day.
+        localStorage.removeItem('deployment_update_seen')
+        state(canvasElement).arrive()
+        await expect(state(canvasElement).shown).toBeNull()
     },
 }
 
 export const TwoDeployments = {
-    name: 'With two, a press opens the one it names',
-    args: { stagings: { ...deployment_member, deployments: [...deployment_member.deployments, ...deployment_without_campaign.deployments.map((location) => ({ ...location, location_id: 60000001, name: 'Amamake staging' }))] } },
-    beforeEach: unopened,
+    name: 'With two, the one seen least comes first',
+    args: { stagings: { ...deployment_member, deployments: [...deployment_member.deployments, { ...deployment_without_campaign.deployments[0], location_id: 60000001, name: 'Amamake staging', short_name: 'Amamake staging' }] } },
     play: async ({ canvasElement }: Ctx) => {
-        const named = await waitFor(() => {
-            const name = tab(canvasElement).textContent
-            expect(name).toMatch(/Jita Push|Amamake staging/)
-            return name
-        })
-        const href = tab(canvasElement).getAttribute('href') ?? ''
-        await press(canvasElement)
-        await new Promise((resolve) => { setTimeout(resolve, 50) })
-        await expect(tab(canvasElement)).toHaveAttribute('href', href)
-        await expect(tab(canvasElement).textContent).toBe(named)
+        unseen(canvasElement)
+        await arrived(canvasElement, 'jita-push:60003760')
+        // The next day.
+        const seen = JSON.parse(localStorage.getItem('deployment_update_seen') ?? '{}')
+        localStorage.setItem('deployment_update_seen', JSON.stringify({ ...seen, day: 'yesterday' }))
+        state(canvasElement).shown = null
+        state(canvasElement).arrive()
+        const card = await arrived(canvasElement, ':60000001')
+        await expect(card.getByText('Amamake staging')).toBeInTheDocument()
     },
 }
 
 export const Public = {
     args: { stagings: deployment_public },
-    beforeEach: unopened,
     play: async ({ canvasElement }: Ctx) => {
         await expect(canvasElement.innerHTML).not.toContain('Jita IV - Moon 4')
-        await expect(tab(canvasElement)).toHaveAttribute('href', '/campaigns/jita-push/')
+        unseen(canvasElement)
+        const card = await arrived(canvasElement, 'jita-push:')
+        await expect(await card.findByRole('link', { name: 'See the campaign' })).toHaveAttribute('href', '/campaigns/jita-push/')
     },
 }
 
 export const WithoutCampaign = {
+    name: 'No campaign: the station on a plain sky',
     args: { stagings: deployment_without_campaign },
-    beforeEach: unopened,
     play: async ({ canvasElement }: Ctx) => {
-        await expect(tab(canvasElement)).toHaveAttribute('href', '/structures/60003760/')
-        await expect(tab(canvasElement).textContent).toContain('Jita IV - Moon 4 - Caldari Navy Assembly Plant')
+        unseen(canvasElement)
+        const card = await arrived(canvasElement, ':60003760')
+        await expect(card.getByText('Jita IV - Moon 4')).toBeInTheDocument()
+        await expect(await card.findByRole('link', { name: 'See the station' })).toHaveAttribute('href', '/structures/60003760/')
     },
 }
 
@@ -102,7 +113,6 @@ export const Nothing = {
     args: { stagings: { home: null, deployments: [], campaigns: [] } },
     parameters: { rust: { allow_empty: true } },
     play: async ({ canvasElement }: Ctx) => {
-        const canvas = within(canvasElement)
-        await expect(canvas.queryByRole('complementary')).toBeNull()
+        await expect(canvasElement.querySelector('.deployment-update')).toBeNull()
     },
 }

@@ -44,19 +44,16 @@ for (const width of ['desktop', 'phone'])
         await switcher(page).waitFor()
     })
 
-// #4064: a slide's words and buttons stop above the logos, and the Deployment
-// Update has its own strip under them.
+// #4064: a slide's words and buttons stop above the logos, which end at the foot of the window.
 const WINDOWS = [[1280, 600], [1280, 700], [1024, 700], [1440, 900], [390, 844], [390, 667]]
 
 function measure_slides() {
     const box = (element) => element.getBoundingClientRect()
     const row = box(document.querySelector('.corporation-logo-row'))
     const buttons = [...document.querySelectorAll('.dock .button')].filter((button) => button.checkVisibility())
-    const tab = [...document.querySelectorAll('.deployment-update a')].find((link) => link.checkVisibility())
     return {
         logos: row.top,
         dock_end: Math.max(row.bottom, ...buttons.map((button) => box(button).bottom)),
-        tab: tab && box(tab).top,
         window: window.innerHeight,
         page: document.documentElement.scrollHeight,
         slides: [...document.querySelectorAll('.corporation-slide')].map((slide) => {
@@ -85,7 +82,7 @@ function check_slides(seen) {
         assert.ok(slide.button_rows <= 1, `${slide.name} has its buttons on ${slide.button_rows} rows`)
         assert.ok(!slide.overflows, `${slide.name}'s buttons or their labels don't fit`)
     }
-    assert.ok(seen.tab >= seen.dock_end, `the Deployment Update starts at ${seen.tab}, the logos and buttons end at ${seen.dock_end}`)
+    assert.ok(seen.window >= seen.dock_end && seen.window - seen.dock_end <= 24, `the logos and buttons end at ${seen.dock_end} of ${seen.window}`)
     assert.ok(seen.page <= seen.window, `the page scrolls: ${seen.page} > ${seen.window}`)
 }
 
@@ -95,7 +92,6 @@ for (const [width, height] of WINDOWS)
         await page.setViewportSize({ width, height })
         await page.reload({ waitUntil: 'networkidle' })
         await page.locator('.swiper-slide-active[data-hash]').waitFor()
-        await page.locator('.deployment-update a').first().waitFor()
 
         // The buttons under the logos follow the slide, and the associates' one is the longest.
         for (const name of ['MegaCorp', 'Associates']) {
