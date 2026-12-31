@@ -69,8 +69,9 @@ def trial_promotion_rights(actor: User):
     """Who may end a pilot's trial, for every Promote button and the task
     behind them (#4101): the CEO and directors of the corporation the pilot's
     main character is in, any member corporation, the alliance executors and
-    superusers. The People team does not. Returns ``allowed(primary)``, with the actor's rights read once. Nobody
-    promotes themselves: callers check ``is_self_promotion``."""
+    superusers. The People team does not. Returns ``allowed(primary)``, with
+    the actor's rights read once. Nobody promotes themselves: callers check
+    ``is_self_promotion``."""
     alliance_wide = promotes_alliance_wide(actor)
     led = set()
     if actor and actor.is_authenticated:

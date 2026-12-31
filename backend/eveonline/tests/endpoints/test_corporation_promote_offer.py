@@ -29,6 +29,10 @@ from eveonline.models import (
     EveCorporation,
     EvePlayer,
 )
+from groups.helpers.feature_access import clear_feature_cache
+from groups.management.commands.sync_pilot_features import (
+    Command as SyncFeatures,
+)
 from groups.models import UserCommunityStatus
 
 __all__ = ["setUpModule", "tearDownModule"]
@@ -171,8 +175,11 @@ class PromoteOfferTestCase(MembersTabTestCase):
                 self.assertEqual(self._status(user), "active")
 
     def _people_member(self):
+        """Holding alliance.health.executor, which leave and restore use."""
         people = self._pilot("people", 3050, "People", OTHER_CORP_ID)
         people.groups.add(Group.objects.get_or_create(name="People Team")[0])
+        SyncFeatures().handle()
+        clear_feature_cache()
         return people
 
     def _executor(self):
@@ -201,6 +208,14 @@ class PromoteOfferTestCase(MembersTabTestCase):
             "skipped",
         )
         self.assertEqual(self._status(user), "trial")
+
+    def test_the_people_team_still_takes_pilots_off_leave(self):
+        people = self._people_member()
+        away = self._pilot("away", 4006, "Away", status="on_leave")
+        self.assertEqual(
+            self._outcomes(self._post(people, "restore", 4006)), ["queued"]
+        )
+        self.assertEqual(self._status(away), "active")
 
     def test_an_executor_promotes_in_any_corporation(self):
         executor = self._executor()

@@ -1,8 +1,9 @@
 """POST /corporations/{corporation_id}/members/{character_id}/promote
 
 Moves a trial member to active from the corp Members tab. The CEO, directors,
-alliance executors and superusers can do it; the status history records who. Nobody but a
-superuser can promote their own account: trial review is someone else's.
+alliance executors and superusers can do it; the status history records who.
+Nobody but a superuser can promote their own account: trial review is someone
+else's.
 """
 
 from ninja import Router, Schema

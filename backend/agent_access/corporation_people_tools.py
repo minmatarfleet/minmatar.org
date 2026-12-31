@@ -7,6 +7,7 @@ kicks anyone: people do that.
 
 from __future__ import annotations
 
+from alliance.helpers.access import can_promote_pilot
 from alliance.helpers.status_change import (
     ALUMNI_REASON_MAX,
     can_change_status,
@@ -348,6 +349,11 @@ def _plan_promote(user, args: dict) -> Plan:
     )
     if current_status(member.user) != UserCommunityStatus.STATUS_TRIAL:
         raise misfit(f"{member.character_name} isn't on trial.")
+    if not can_promote_pilot(user, member.user):
+        raise misfit(
+            f"The pilot can't end {member.character_name}'s trial: that's for "
+            "the leaders of the corporation their main is in, or an executor."
+        )
     return _member_plan(
         corporation,
         member,

@@ -52,7 +52,7 @@ export async function promote_corporation_member(access_token: string, id: numbe
 }
 
 /** Put a member on leave or make them alumni (CEO), or take them off leave
- * (CEO, directors, executors) or off alumni (CEO), by the rules in
+ * (CEO, directors, People team) or off alumni (CEO), by the rules in
  * `alliance/helpers/status_change.py`. `reason` is required for `alumni`: the CEO's
  * write-up, sent to the pilot on Discord. */
 export async function set_corporation_member_status(access_token: string, id: number, character_id: number, action: CorporationMemberStatusAction, reason = '') {

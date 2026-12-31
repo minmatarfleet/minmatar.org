@@ -14,7 +14,7 @@ from applications.models import (
     CorporationRequirement,
     EveCorporationApplication,
 )
-from eveonline.models import EveCorporation
+from eveonline.models import EveCorporation, EvePlayer
 from exits.models import Departure, RejoinFlag
 from groups.helpers.feature_access import clear_feature_cache
 from groups.models import UserCommunityStatus
@@ -197,6 +197,27 @@ class MemberTest(CorporationCase):
             people,
             "change_pilot_leave",
             **self.args("on_leave", member="Pilot 9400"),
+        )
+
+    def test_an_executor_ends_a_trial_in_any_corporation(self):
+        wing = self.member_of(status="trial")
+        executor = self.member("executor")
+        self.make_executor(self.corporation(98000177, ceo=executor))
+        self.as_user(executor)
+        self.change(
+            "promote_trial_member",
+            **self.args("end_trial", member="Pilot 9400"),
+        )
+        self.assertEqual("active", self.status_of(wing))
+
+    def test_a_pilot_with_no_main_is_refused_before_the_preview(self):
+        wing = self.member_of(status="trial")
+        EvePlayer.objects.filter(user=wing).update(primary_character=None)
+        self.as_user(self.director)
+        self.refused(
+            FITTING_VALUE,
+            "promote_trial_member",
+            **self.args("end_trial", member="Pilot 9400"),
         )
 
     def test_nobody_ends_their_own_trial(self):
