@@ -28,7 +28,7 @@ const views_of = (card: StructureLocationCard) => STRUCTURE_VIEWS.filter((name) 
 const rigs_of = (card: StructureLocationCard) => RIG_GROUPS.filter((group) => rig_groups_of(card).has(group))
 
 const views: FilterSet = {
-    label: t('structures.locations'),
+    label: t('structures.all_locations'),
     menu_label: t('structures.all_locations'),
     model: 'view',
     none: 'all',

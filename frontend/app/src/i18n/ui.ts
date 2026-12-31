@@ -430,7 +430,6 @@ export const ui = {
         'structures.view_reactions': "Reactions",
         'structures.view_reprocessing': "Reprocessing",
         'structures.rigs.button': "Rigs",
-        'structures.all_locations': "All locations",
         'structures.show': "Show {count} locations",
         'structures.show_one': "Show 1 location",
         'structures.show_none': "No locations match",
