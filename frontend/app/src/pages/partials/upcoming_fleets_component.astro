@@ -72,15 +72,10 @@ import FleetSchedule from '@components/blocks/FleetSchedule.astro';
         }
     }`}
 >
-    {(fleets?.length ?? 0) > 0 &&
-        <small class="[ absolute left-0 mt-[-30px] animate-fade-in-up ]" x-text="updated_time_ago" x-ref="timeago_span" />
-    }
-
     <FleetSchedule
         schedule={schedule}
     />
 
-    {(fleets?.length ?? 0) === 0 &&
-        <small class="[ block text-center animate-fade-in-up ]" x-text="updated_time_ago" x-ref="timeago_span" />
-    }
+    {/* Under the list: above it, the note lands on the page's tabs. */}
+    <small class="[ block pt-(--space-m) text-center animate-fade-in-up ]" x-text="updated_time_ago" x-ref="timeago_span" />
 </div>
