@@ -10,6 +10,7 @@ import type {
     LoyaltyPurchaseAction,
     LoyaltyPurchaseCreate,
     LoyaltySell,
+    LoyaltySellOptions,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import { api_request } from '@helpers/api.minmatar.org/client'
@@ -155,6 +156,11 @@ export async function get_my_loyalty_orders(access_token: string) {
 /** LP on each of the pilot's characters, main first. Asks EVE, so it can take seconds. */
 export async function get_my_loyalty_points(access_token: string, loyalty_point_id: number) {
     return await api_request<LoyaltyCharacterLp[]>(`${API_ENDPOINT}/my-lp?loyalty_point_id=${loyalty_point_id}`, { token: access_token })
+}
+
+/** The corporations whose LP the pilot can sell. */
+export async function get_loyalty_sell_options(access_token: string) {
+    return await api_request<LoyaltySellOptions>(`${API_ENDPOINT}/sell-options`, { token: access_token })
 }
 
 export async function get_loyalty_buy_options(access_token: string, loyalty_point_id: number) {

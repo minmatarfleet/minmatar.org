@@ -176,6 +176,8 @@ def market_order_response(
         created_by_character_id=context.character_id(created_by),
         seller_character_id=order.seller_character_id,
         seller_character_name=order.seller_character_name,
+        seller_corporation_id=order.seller_corporation_id,
+        seller_corporation_name=order.seller_corporation_name,
         claimed_by_user_id=claimed_by.pk if claimed_by else None,
         claimed_by_name=context.name(claimed_by),
         claimed_by_character_id=context.character_id(claimed_by),
