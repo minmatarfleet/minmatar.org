@@ -604,6 +604,22 @@ class FleetComingDiscordReply(BaseModel):
     link_url: Optional[str] = None
 
 
+class ScoutDiscordClaimRequest(BaseModel):
+    discord_user_id: int
+    # False hands it back.
+    take: bool
+
+
+class ScoutDiscordClaimReply(BaseModel):
+    """What the bot answers, privately, to a press on the scouting post."""
+
+    message: str
+    link_label: Optional[str] = None
+    link_url: Optional[str] = None
+    # The presser holds the request: the answer gets a Hand back button.
+    held: bool = False
+
+
 class SetMyShipVolunteersRequest(BaseModel):
     selections: List[ShipSelection]
 

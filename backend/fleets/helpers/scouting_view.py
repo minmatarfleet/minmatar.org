@@ -124,7 +124,7 @@ def view(user, fleet: EveFleet) -> dict:
             "characters"
         )
     )
-    holders = {row.pk: scouting.holder_id(row) for row in requests}
+    holders = {row.pk: row.taken_by_id for row in requests}
     refs = primary_refs_for_users(
         ({*holders.values()} | {report.user_id for report in reports}) - {None}
     )

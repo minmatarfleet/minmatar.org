@@ -20,6 +20,7 @@ from .npsi.views import register_npsi_buttons
 from .tribe_chiefs.views import register_tribe_chief_buttons
 from .tribe_invites.views import register_tribe_invite_buttons
 from .fleet_coming.views import register_fleet_coming_button
+from .fleet_scouting.views import register_fleet_scouting_buttons
 from .fleet_invites.views import register_fleet_invite_buttons
 from .fleet_invites.feedback import register_fleet_invite_feedback
 from .fleet_invites.feedback_form import register_fleet_invite_feedback_form
@@ -99,6 +100,7 @@ class MyClient(discord.Client):
         register_tribe_invite_buttons(self)
         register_tribe_chief_buttons(self)
         register_fleet_coming_button(self)
+        register_fleet_scouting_buttons(self)
         register_fleet_invite_buttons(self)
         register_fleet_invite_feedback_form(self)
         register_mentor_buttons(self)

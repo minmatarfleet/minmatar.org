@@ -16,7 +16,7 @@ An FC asks Recon to watch locations and groups for a fleet, a scout pastes the L
 | Who scouts | Recon (`intel.tasks`, by default the members of `intel.scouts`) who can see the fleet. A private fleet: only the ones invited |
 | Who reads | Both. Nobody else has the tab |
 | Until when | The fleet is complete, cancelled, or started more than 24 hours ago |
-| A claim | One scout holds a request. It lapses 24 hours after they took it or last reported |
+| A claim | One scout holds a request until the fleet. It opens again when they hand it back, or when a reminder finds they left Recon |
 | Hostile | Amarr militia, any alliance this fleet asked Recon to watch, and any group in a bloc that intel tracks ([affiliations](../intel/affiliations.md), also a group that is only likely in it), except our own bloc, blocs led from the Minmatar militia and pilots enlisted in it |
 | Friendly | Our alliance and Minmatar militia. Everyone else is neutral |
 | A timer or target | Named only to pilots who may see it. Others see the system |
@@ -26,8 +26,18 @@ When ESI doesn't answer, or knows less than half of the pilots, the report is sa
 
 ## Discord
 
-- **Recon's channel** (the group's, else its tribe's) gets one post for each time the FC asks, with the names of what to watch, never a structure or a timer, and a **Take one** button. It pings Recon's role when the FC ticked "Ping them now". It is never edited: the tab shows what is taken.
+- **Recon's channel** (the group's, else its tribe's) has one post for each fleet, with everything the FC asked for: names only, never a structure or a timer. It is edited as things change, and says who is on what and what they found. The scout's note stays in the FC's direct message. The tribe's channel has more readers, so there it says that a scout reported, not what they saw.
+- **Take** sits beside each request without a scout (one menu when there are more than ten). The scout gets a private answer with **Send Local**, which opens the tab, and **Hand back**.
+- **"Ping them now"** deletes the post and posts it again at the bottom with Recon's role, because an edit notifies nobody. Without it the ask is a quiet edit.
+- **When the fleet is over** the buttons go and the results stay. With no results the post is deleted. A deleted fleet takes its post along.
 - Nothing is posted for private and members-only fleets, or when Recon has no channel. The FC's tab says so.
+- **Reminders.** They follow the fleet's time when it moves, and one that had already passed when the FC first asked isn't sent. The times are constants at the top of `backend/fleets/helpers/scouting_post.py`.
+
+  | Before form-up | To whom | Only when |
+  | --- | --- | --- |
+  | 24 hours, 2 hours | Recon's channel, with a ping: the post moves to the bottom and says how many still need a scout | A request has no scout, and Recon wasn't pinged for this fleet in the last hour |
+  | 30 minutes | A direct message (`fleets.scout_reminder`) to each scout, with what they hold; also for a private fleet | They haven't sent that one in the last 30 minutes |
+
 - **The FC** gets `fleets.scout_report` for each report: hostiles, the three biggest groups, the scout's line and **Open scouting**. Not for their own reports.
 
 ## Setup
@@ -38,6 +48,9 @@ Give the Recon group its Discord channel and role in the group's settings. Pilot
 
 - `backend/fleets/helpers/scouting.py` has the rules, `scouting_options.py` what is offered and how a typed name is found, `scouting_view.py` what the tab shows. The endpoints are `/api/fleets/{id}/scouting` and below, and answer with the whole tab.
 - `EveFleetScoutRequest` holds what was asked and who has it; `EveFleetScoutReport` one Local list, counted when it was sent. Reports are not `IntelReport`s, so scouting for a private fleet can't be found from the intel pages.
-- Nothing runs on a schedule: a lapsed claim and an ended fleet are worked out when someone looks.
+- `EveFleetScoutPost` holds the fleet's message in Discord. `scouting_post.py` keeps it right (the "Stored Discord message" pattern) and `scouting_message.py` lays it out in Discord's Components V2: at most 40 components and 4,000 characters, no `content` or `embeds`.
+- Asking, taking, handing back and reporting queue `fleets.tasks.sync_scout_post`. `fleets.tasks.look_after_scouting` runs each minute: it sends the reminders that are due and queues a post that no longer matches (the fleet moved, ended or changed name, or an edit failed). It calls Discord only when the post would change.
+- When Discord refuses the post, or may have posted it without answering, it is left alone until the next ask or reminder. So is a post someone deleted.
+- The buttons are answered by `bot/app/fleet_scouting/` through `POST /api/fleets/scouting/{request_id}/discord-claim`, with the same rules as the tab.
 - ESI: sending Local costs the same calls as sharing Local on `/dscan/` (names, then affiliations, up to 1,000 a call). Typing a name we don't know costs one lookup.
 - The website has it in `frontend/app/src/pages/partials/fleet_scouting_component.astro` and the `FleetScout*` components.

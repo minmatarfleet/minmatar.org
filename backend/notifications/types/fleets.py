@@ -11,7 +11,9 @@ from fleets.helpers.invite_feedback_discord import (
     answer_button,
     website_button,
 )
+from fleets.notifications import scout_result
 from notifications.discord_buttons import link_button_components
+from notifications.discord_format import escape_markdown
 from notifications.models import NotificationChannel
 from notifications.registry import NotificationType, register
 
@@ -480,17 +482,15 @@ SRP_FLEET_DENIED = register(
 
 
 def _scout_report_title(ctx: dict) -> str:
-    target, system = ctx["target"], ctx["system"]
-    if ctx["watched"] is not None:
-        if not ctx["watched"]:
-            return f"{target}: no sign of them"
-        return f"{target}: {ctx['watched']} in {system}"
-    if not ctx["pilots"]:
-        return f"{target}: nobody there"
-    if not ctx["resolved"]:
-        where = "Local" if system == target else f"{system}'s Local"
-        return f"{target}: {ctx['pilots']} in {where}, sides unknown"
-    return f"{target}: {ctx['hostile']} hostile"
+    result = scout_result(
+        watched=ctx["watched"],
+        system=ctx["system"],
+        pilots=ctx["pilots"],
+        resolved=ctx["resolved"],
+        hostile=ctx["hostile"],
+        here=ctx["system"] == ctx["target"],
+    )
+    return f"{ctx['target']}: {result}"
 
 
 def render_scout_report(ctx: dict) -> dict:
@@ -524,6 +524,50 @@ FLEET_SCOUT_REPORT = register(
         channels=(NotificationChannel.DISCORD,),
         defaults={NotificationChannel.DISCORD: True},
         render=render_scout_report,
+        supports_topic_subscription=False,
+    )
+)
+
+
+def render_scout_reminder(ctx: dict) -> dict:
+    minutes = _count(ctx["minutes"], "minute")
+    title = f"{ctx['fleet'][:200]} forms up in {minutes}"
+    rows, plain = [], []
+    for row in ctx["requests"]:
+        name = escape_markdown(row["name"])
+        sent = f"sent <t:{row['sent_at']}:R>" if row["sent_at"] else ""
+        rows.append(f"**{name}**\n-# {sent or 'not sent yet'}")
+        plain.append(row["name"])
+    ask = "Send the FC a fresh Local."
+    url = fleet_scouting_url(ctx["fleet_id"])
+    return {
+        "title": title,
+        "body": f"{ask}\n\n" + "\n".join(plain),
+        "url": url,
+        "discord_embed": {
+            "title": title,
+            "url": url,
+            # Discord's limit, for a scout who holds dozens.
+            "description": "\n\n".join([ask, "\n".join(rows)])[:4096],
+            "color": 0xB7321E,
+        },
+        "discord_components": link_button_components("Send Local", url),
+    }
+
+
+# To each scout half an hour before form-up (docs/fleets/scouting.md).
+FLEET_SCOUT_REMINDER = register(
+    NotificationType(
+        key="fleets.scout_reminder",
+        feature="fleets",
+        label="Scouting reminders",
+        description=(
+            "A Discord DM half an hour before a fleet you scout for, when "
+            "the FC could use a fresh Local."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_scout_reminder,
         supports_topic_subscription=False,
     )
 )

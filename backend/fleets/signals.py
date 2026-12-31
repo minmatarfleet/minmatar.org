@@ -9,6 +9,7 @@ from eveonline.models import EveCharacter
 from fleets.helpers.ally_fleets import on_schedule_without_audience
 from fleets.models import (
     EveFleet,
+    EveFleetScoutPost,
     EveFleetShipVolunteer,
 )
 from fleets.tasks import queue_fleet_schedule_refresh
@@ -234,3 +235,23 @@ def fleet_mining_ledger_read(sender, character, read_at, **kwargs):
             "Could not stamp mining read for character %s",
             character.character_id,
         )
+
+
+@receiver(
+    signals.post_delete,
+    sender=EveFleetScoutPost,
+    dispatch_uid="scout_post_on_delete",
+)
+def scout_post_on_delete(sender, instance, **kwargs):
+    """A deleted fleet takes its scouting post in Discord along."""
+    if not instance.message_id:
+        return
+    # pylint: disable=import-outside-toplevel
+    from discord.outbox import on_commit_enqueue
+    from fleets.tasks import delete_scout_post
+
+    on_commit_enqueue(
+        delete_scout_post,
+        (instance.channel_id, instance.message_id),
+        context=f"scouting post of deleted fleet {instance.eve_fleet_id}",
+    )

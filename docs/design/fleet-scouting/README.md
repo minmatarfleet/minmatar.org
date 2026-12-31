@@ -59,7 +59,7 @@ the pilots seen in each system.
 
 ## Discord
 
-- **To Recon:** one post for each time an FC asks. It has the fleet, what to watch, the FC and the form-up time, and one button. It
+- **To Recon** (since replaced by [one post for each fleet](../scouting-posts/README.md)): one post for each time an FC asks. It has the fleet, what to watch, the FC and the form-up time, and one button. It
   never names a structure. "Ping them now" mentions Recon's role.
 - **To the FC:** a direct message for each report, with the hostile count, the largest alliances and the note.
 

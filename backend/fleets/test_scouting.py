@@ -116,9 +116,6 @@ class ScoutingTestCase(TestCase):
         self.patch(
             "fleets.helpers.scouting_options.esi_available", lambda: True
         )
-        self.post_message = self.patch(
-            "fleets.helpers.scouting.queue_channel_message"
-        )
         self.group = TribeGroup.objects.get(code=INTEL_SCOUTS_CODE)
         TribeGroup.objects.filter(pk=self.group.pk).update(
             discord_channel_id=555, is_active=True
@@ -388,33 +385,8 @@ class AskTests(ScoutingTestCase):
         )
 
 
-class ReconPostTests(ScoutingTestCase):
-    def test_the_post_names_systems_and_never_the_structure(self):
-        self.ask(f"timer:{self.timer().pk}", other="Auga")
-        (channel,), kwargs = self.post_message.call_args
-        payload = kwargs["payload"]
-        self.assertEqual(555, channel)
-        embed = payload["embeds"][0]
-        self.assertEqual("Scouting for Hold the line", embed["title"])
-        self.assertIn("**Siseide**\n**Auga**", embed["description"])
-        self.assertIn("Pilot fc, ", embed["description"])
-        for secret in ("Fortizar", "Hidden name", "armor"):
-            self.assertNotIn(secret, str(payload))
-        self.assertTrue(embed["url"].endswith("/#scouting"))
-
-    def test_only_ping_them_now_mentions_the_role(self):
-        self.patch(
-            "fleets.helpers.scouting.group_role_mention",
-            lambda group: "<@&42>",
-        )
-        self.ask(other="Auga")
-        self.assertEqual(
-            "", self.post_message.call_args[1]["payload"]["content"]
-        )
-        self.ask(other="Siseide", ping=True)
-        payload = self.post_message.call_args[1]["payload"]
-        self.assertEqual("<@&42>", payload["content"])
-        self.assertEqual(["42"], payload["allowed_mentions"]["roles"])
+class SilenceTests(ScoutingTestCase):
+    """What Recon's channel gets is in test_scouting_post.py."""
 
     def test_without_a_channel_the_fc_is_told(self):
         self.assertEqual("", self.call("fc").json()["silence"])
@@ -427,12 +399,10 @@ class ReconPostTests(ScoutingTestCase):
         self.assertEqual(
             "no_channel", self.ask(other="Auga").json()["silence"]
         )
-        self.post_message.assert_not_called()
 
-    def test_a_private_fleet_is_never_posted(self):
+    def test_a_private_fleet_says_it_is_not_posted(self):
         EveFleet.objects.filter(pk=self.fleet.pk).update(invite_only=True)
         self.assertEqual("hidden", self.ask(other="Auga").json()["silence"])
-        self.post_message.assert_not_called()
 
 
 class ScoutTests(ScoutingTestCase):
@@ -449,19 +419,15 @@ class ScoutTests(ScoutingTestCase):
         self.call("scout", "delete", f"/{pk}/claim")
         self.assertEqual(200, self.take(pk, "other_scout").status_code)
 
-    def test_a_claim_lapses_a_day_after_the_last_report(self):
+    def test_a_claim_lasts_until_the_fleet(self):
         pk = self.asked()
         self.take(pk)
-        rows = EveFleetScoutRequest.objects.filter(pk=pk)
-        rows.update(active_at=timezone.now() - timedelta(hours=23))
-        self.send(pk, nobody=True)
-        self.assertGreater(
-            rows.get().active_at, timezone.now() - timedelta(minutes=5)
+        EveFleetScoutRequest.objects.filter(pk=pk).update(
+            active_at=timezone.now() - timedelta(days=3)
         )
-        rows.update(active_at=timezone.now() - timedelta(hours=25))
-        self.assertFalse(self.call("fc").json()["requests"][0]["taken"])
-        self.assertEqual(409, self.send(pk, nobody=True).status_code)
-        self.assertEqual(200, self.take(pk, "other_scout").status_code)
+        self.assertTrue(self.call("fc").json()["requests"][0]["taken"])
+        self.assertEqual(409, self.take(pk, "other_scout").status_code)
+        self.assertEqual(200, self.send(pk, nobody=True).status_code)
 
     def test_a_report_needs_the_claim_and_a_local(self):
         pk = self.asked()

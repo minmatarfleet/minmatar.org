@@ -1,5 +1,4 @@
 from app.links import (
-    fleet_scouting_url,
     fleet_share_url,
     fleet_url,
     new_player_fleet_guide_url,
@@ -202,38 +201,23 @@ def get_share_fight_notification(
     }
 
 
-def get_scouting_notification(
-    fleet, names: list[str], fc_name: str, mention: str
-) -> dict:
-    """Tells Recon what an FC wants watched. Only names: never a structure,
-    which some of the channel may not see."""
-    title = " ".join(fleet.objective.split()) or f"fleet {fleet.pk}"
-    when = f"{fleet.start_time:%a %H:%M} EVE"
-    allowed: dict = {"parse": []}
-    if mention:
-        allowed["roles"] = [mention[3:-1]]
-    url = fleet_scouting_url(fleet.pk)
-    listed = "\n".join(f"**{name}**" for name in names)
-    return {
-        "content": mention,
-        "allowed_mentions": allowed,
-        "embeds": [
-            {
-                "type": "rich",
-                "title": f"Scouting for {title}"[:256],
-                "url": url,
-                "description": (
-                    f"{listed}\n\n{', '.join(filter(None, (fc_name, when)))}"
-                ),
-                "color": 0xB7321E,
-            }
-        ],
-        "components": [
-            {
-                "type": 1,
-                "components": [
-                    {"type": 2, "style": 5, "label": "Take one", "url": url}
-                ],
-            }
-        ],
-    }
+def scout_result(
+    *,
+    watched: int | None,
+    system: str,
+    pilots: int,
+    resolved: bool,
+    hostile: int,
+    here: bool,
+) -> str:
+    """What a scout's report found, in a few words. ``watched`` is how many
+    of the alliance the FC asked for, None for a location; ``here`` whether
+    ``system`` is that location."""
+    if watched is not None:
+        return f"{watched} in {system}" if watched else "no sign of them"
+    if not pilots:
+        return "nobody there"
+    if not resolved:
+        where = "Local" if here else f"{system}'s Local"
+        return f"{pilots} in {where}, sides unknown"
+    return f"{hostile} hostile"

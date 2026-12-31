@@ -706,6 +706,39 @@ def sync_fleet_aar_post(self, aar_id: int) -> None:
         raise self.retry(exc=error, countdown=60 * 2**self.request.retries)
 
 
+# Not deduped, for the same reason. A failed send is picked up by
+# look_after_scouting within a minute.
+@app.task(dedupe=False, ignore_result=True)
+def sync_scout_post(fleet_id: int) -> None:
+    """Make the fleet's post in Recon's channel match its scouting requests."""
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.helpers import scouting_post
+
+    scouting_post.sync(fleet_id)
+
+
+@app.task(ignore_result=True, max_retries=5, bind=True)
+def delete_scout_post(self, channel_id: int, message_id: int) -> None:
+    """Take down the scouting post of a fleet that was deleted."""
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.helpers import scouting_post
+
+    try:
+        scouting_post.delete_message(discord_client, channel_id, message_id)
+    except Exception as error:
+        raise self.retry(exc=error, countdown=60 * 2**self.request.retries)
+
+
+@app.task(expires=60, exclusive=5 * 60, ignore_result=True)
+def look_after_scouting() -> None:
+    """Send the scouting reminders that are due, and queue the posts that
+    changed (docs/fleets/scouting.md)."""
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.helpers import scouting_post
+
+    scouting_post.run_due()
+
+
 # Queued when the fleet ends, to run ten minutes later, and once more if no
 # killmail had arrived by then (media_ask.WAIT, LAST_LOOK).
 @app.task(expires=2 * 60 * 60, ignore_result=True)

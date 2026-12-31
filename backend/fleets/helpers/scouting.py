@@ -13,9 +13,8 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from discord.outbox import queue_channel_message
+from discord.outbox import on_commit_enqueue
 from eveonline.constants import MINMATAR_FACTION_ID, MINMATAR_FLEET_ALLIANCE_ID
-from eveonline.helpers.characters.identity import primary_refs_for_users
 from fleets.helpers.fc_rights import is_fleet_fc
 from fleets.helpers.scouting_options import (
     NoAnswer,
@@ -24,8 +23,12 @@ from fleets.helpers.scouting_options import (
     option_for_key,
 )
 from fleets.helpers.visibility import alliance_fleets_q
-from fleets.models import EveFleet, EveFleetScoutReport, EveFleetScoutRequest
-from fleets.notifications import get_scouting_notification
+from fleets.models import (
+    EveFleet,
+    EveFleetScoutPost,
+    EveFleetScoutReport,
+    EveFleetScoutRequest,
+)
 from groups.helpers.feature_access import can_use_feature
 from intel.affiliations.resolve import bloc_for, bloc_map
 from intel.constants import INTEL_SCOUTS_CODE
@@ -33,7 +36,6 @@ from intel.models import IntelBloc, IntelEntity
 from intel.services.local import FRIENDLY, HOSTILE, NEUTRAL, summarize_local
 from intel.services.paste import DSCAN, PasteError, detect_kind, parse_local
 from intel.services.systems import resolve_system
-from tribes.helpers.publishing import group_role_mention
 from tribes.models import TribeGroup
 
 logger = logging.getLogger(__name__)
@@ -41,13 +43,14 @@ logger = logging.getLogger(__name__)
 SCOUT_FEATURE = "intel.tasks"
 STRATEGIC_FEATURE = "fleets.manage_any"
 
-CLAIM = timedelta(hours=24)
 # A fleet nobody closed stops asking a day after it formed up.
 FORGOTTEN = timedelta(hours=24)
 MAX_REQUESTS = 50
 MAX_NOTE = 500
 # Rows a card has room for; everyone is on the pilot list.
 MAX_GROUPS = 12
+
+GONE = "The FC took this request back."
 
 
 class ScoutError(ValueError):
@@ -99,22 +102,26 @@ def silence(fleet: EveFleet) -> str:
     return ""
 
 
-def _tell_recon(fleet: EveFleet, names: list[str], ping: bool) -> None:
-    group = recon_group()
-    if group is None or silence(fleet):
-        return
-    refs = primary_refs_for_users([fleet.created_by_id or 0])
-    fc = refs.get(fleet.created_by_id)
-    queue_channel_message(
-        group.effective_discord_channel_id,
-        payload=get_scouting_notification(
-            fleet,
-            names,
-            fc[1] if fc else "",
-            group_role_mention(group) if ping else "",
-        ),
-        context=f"fleet {fleet.pk} scouting",
+def _tell_recon(fleet: EveFleet, ping: bool) -> None:
+    """Something was asked: the fleet's post goes up, or is edited. A ping
+    moves it to the bottom of the channel, since an edit notifies nobody."""
+    # A post that couldn't be sent, or was of a fleet that ended, starts
+    # again with the next ask.
+    fields = {"failed": False, "closed": False}
+    if ping:
+        fields |= {"ping_due_at": timezone.now(), "ping_reminds": False}
+    EveFleetScoutPost.objects.update_or_create(
+        eve_fleet=fleet, defaults=fields
     )
+    _update_post(fleet)
+
+
+def _update_post(fleet: EveFleet) -> None:
+    # Imported here: the tasks import fleet helpers.
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.tasks import sync_scout_post
+
+    on_commit_enqueue(sync_scout_post, (fleet.pk,), "scouting post")
 
 
 # The FC
@@ -165,7 +172,7 @@ def ask(
         raise ScoutError(409, "You already asked for that.")
     if len(existing) > MAX_REQUESTS:
         raise ScoutError(400, f"A fleet can ask for {MAX_REQUESTS} at most.")
-    _tell_recon(fleet, [request.name for request in created], ping)
+    _tell_recon(fleet, ping)
     return created
 
 
@@ -210,6 +217,7 @@ def take_back(user, fleet: EveFleet, request_id: int) -> None:
     if request.reports.exists():
         raise ScoutError(409, "Recon already reported on this.")
     request.delete()
+    _update_post(fleet)
 
 
 # The scout
@@ -220,19 +228,8 @@ def _locked(fleet: EveFleet, request_id: int) -> EveFleetScoutRequest:
         fleet.scout_requests.select_for_update().filter(pk=request_id).first()
     )
     if request is None:
-        raise ScoutError(404, "The FC took this request back.")
+        raise ScoutError(404, GONE)
     return request
-
-
-def holder_id(request: EveFleetScoutRequest) -> int | None:
-    """Who is scouting it now: nobody once the claim has lapsed."""
-    if (
-        request.taken_by_id is None
-        or request.active_at is None
-        or request.active_at <= timezone.now() - CLAIM
-    ):
-        return None
-    return request.taken_by_id
 
 
 @transaction.atomic
@@ -241,9 +238,10 @@ def take(user, fleet: EveFleet, request_id: int) -> None:
         raise ScoutError(403, "Only Recon can take this.")
     _check_running(fleet)
     request = _locked(fleet, request_id)
-    if holder_id(request) not in (None, user.pk):
+    if request.taken_by_id not in (None, user.pk):
         raise ScoutError(409, "Someone already took this.")
     _hold(request, user)
+    _update_post(fleet)
 
 
 def _hold(request: EveFleetScoutRequest, user) -> None:
@@ -254,7 +252,7 @@ def _hold(request: EveFleetScoutRequest, user) -> None:
 
 def _own(user, fleet: EveFleet, request_id: int) -> EveFleetScoutRequest:
     request = _locked(fleet, request_id)
-    if holder_id(request) != user.pk:
+    if request.taken_by_id != user.pk:
         raise ScoutError(409, "You aren't scouting this any more.")
     return request
 
@@ -262,6 +260,7 @@ def _own(user, fleet: EveFleet, request_id: int) -> EveFleetScoutRequest:
 @transaction.atomic
 def hand_back(user, fleet: EveFleet, request_id: int) -> None:
     _hold(_own(user, fleet, request_id), None)
+    _update_post(fleet)
 
 
 def report(
@@ -280,7 +279,7 @@ def report(
     _check_running(fleet)
     request = fleet.scout_requests.filter(pk=request_id).first()
     if request is None:
-        raise ScoutError(404, "The FC took this request back.")
+        raise ScoutError(404, GONE)
     note = note.strip()
     if len(note) > MAX_NOTE:
         raise ScoutError(400, f"Keep the note to {MAX_NOTE} characters.")
@@ -299,6 +298,7 @@ def report(
         )
         _hold(request, user)
         _tell_fc(fleet, request, saved)
+        _update_post(fleet)
     return saved
 
 

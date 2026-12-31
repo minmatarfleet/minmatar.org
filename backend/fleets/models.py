@@ -1156,7 +1156,7 @@ class EveFleetScoutRequest(models.Model):
         blank=True,
         related_name="scout_requests_taken",
     )
-    # When it was taken or last reported on: the claim lapses a day later.
+    # When it was taken or last reported on.
     active_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -1212,6 +1212,40 @@ class EveFleetScoutReport(models.Model):
 
     def __str__(self):
         return f"Report {self.pk} on request {self.request_id}"
+
+
+class EveFleetScoutPost(models.Model):
+    """The one post in Recon's channel for a fleet's scouting requests, and
+    which reminders were dealt with (``fleets.helpers.scouting_post``)."""
+
+    eve_fleet = models.OneToOneField(
+        EveFleet, on_delete=models.CASCADE, related_name="scout_post"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    # Both empty while nothing is posted.
+    channel_id = models.BigIntegerField(null=True, blank=True)
+    message_id = models.BigIntegerField(null=True, blank=True)
+    # What the message shows, so it is only edited when that changes.
+    content_hash = models.CharField(max_length=64, blank=True, default="")
+    # A worker is sending since then.
+    sending_at = models.DateTimeField(null=True, blank=True)
+    # Discord refused it, or a send may or may not have arrived: left alone
+    # until the next ask or reminder.
+    failed = models.BooleanField(default=False)
+    # The fleet is over and the post says so.
+    closed = models.BooleanField(default=False, db_index=True)
+    # A ping waits to be sent: the FC's, or a reminder's.
+    ping_due_at = models.DateTimeField(null=True, blank=True)
+    ping_reminds = models.BooleanField(default=False)
+    pinged_at = models.DateTimeField(null=True, blank=True)
+    # The form-up time each reminder was dealt with for. A fleet that moves
+    # gets them again.
+    day_reminded_for = models.DateTimeField(null=True, blank=True)
+    hours_reminded_for = models.DateTimeField(null=True, blank=True)
+    scouts_reminded_for = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Scouting post of fleet {self.eve_fleet_id}"
 
 
 class EveFleetInstanceMemberRole(models.Model):

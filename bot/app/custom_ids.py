@@ -53,6 +53,12 @@ FLEET_INVITE_STOP_PREFIX = "fleet_invite:stop:"
 # I'm coming on a fleet's ping (backend: fleets/notifications.py)
 FLEET_COMING_PREFIX = "fleet_coming:"
 
+# A fleet's scouting post (backend: fleets/helpers/scouting_message.py)
+FLEET_SCOUT_TAKE_PREFIX = "fleet_scout_take:"
+FLEET_SCOUT_MENU_PREFIX = "fleet_scout_menu:"
+# On the bot's own private answer to a scout who took one.
+FLEET_SCOUT_BACK_PREFIX = "fleet_scout_back:"
+
 # Fleet invite feedback DM's Answer button, which opens the Discord form
 # (backend: fleets/helpers/invite_feedback_discord.py)
 INVITE_FEEDBACK_ANSWER_PREFIX = "invite_feedback:answer:"
@@ -135,6 +141,9 @@ FLEET_INVITE_IN_TEMPLATE = template(FLEET_INVITE_IN_PREFIX, "invite_id")
 FLEET_INVITE_OUT_TEMPLATE = template(FLEET_INVITE_OUT_PREFIX, "invite_id")
 FLEET_INVITE_STOP_TEMPLATE = template(FLEET_INVITE_STOP_PREFIX, "invite_id")
 FLEET_COMING_TEMPLATE = template(FLEET_COMING_PREFIX, "fleet_id")
+FLEET_SCOUT_TAKE_TEMPLATE = template(FLEET_SCOUT_TAKE_PREFIX, "request_id")
+FLEET_SCOUT_MENU_TEMPLATE = template(FLEET_SCOUT_MENU_PREFIX, "fleet_id")
+FLEET_SCOUT_BACK_TEMPLATE = template(FLEET_SCOUT_BACK_PREFIX, "request_id")
 INVITE_FEEDBACK_ANSWER_TEMPLATE = template(
     INVITE_FEEDBACK_ANSWER_PREFIX, "round_id"
 )
