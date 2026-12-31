@@ -27,7 +27,7 @@ export const KilledByUs = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('G-5EN2')).toBeVisible()
-        await expect(canvas.getByText('13.4B')).toBeVisible()
+        await expect(canvas.getByText('13.4B ISK')).toBeVisible()
         await expect(canvas.getByText('Fortizar · CVA')).toBeVisible()
         await expect(canvas.getByText('Us')).toHaveAttribute('data-by', 'us')
         await expect(canvas.getByRole('link', { name: 'zKillboard' })).toHaveAttribute('href', structure_loss_ours.zkillboard_url)

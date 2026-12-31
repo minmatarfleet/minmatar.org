@@ -52,7 +52,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                     {log.changes.map((change) =>
                         <li class="[ tribe-config-log__row ]">
                             <b>{change.summary}</b>
-                            <small>{change.user_name} · <time datetime={change.created_at}>{when(change.created_at)} EVE time</time></small>
+                            <small>{change.user_name} · <time datetime={change.created_at}>{when(change.created_at)}</time></small>
                             {(Object.keys(change.before).length > 0 || Object.keys(change.after).length > 0) &&
                                 <details>
                                     <summary>{t('tribes.log.show_changes')}</summary>

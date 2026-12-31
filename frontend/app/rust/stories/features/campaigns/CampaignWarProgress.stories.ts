@@ -26,7 +26,7 @@ export default {
 export const UnderWay = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getAllByText('6.1B').length).toBeGreaterThan(0)
+        await expect(canvas.getAllByText('6.06B ISK').length).toBeGreaterThan(0)
         await expect(canvas.getByText('57%')).toBeVisible()
         await expect(canvas.getByText('Battles')).toBeVisible()
     },

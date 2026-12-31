@@ -497,7 +497,8 @@ Do not merge frontend changes that fail `npm run check`.
 ## Dates, times and ISK
 
 One way each, from `@helpers/date`, `@helpers/numbers` and, in an Alpine `x-data`, the browser sources in
-`@helpers/local_time` and `SHORT_ISK_TEXT`. Never a `toLocaleDateString` or `toFixed` of your own.
+`@helpers/local_time` and `SHORT_ISK_TEXT`. Never a `toLocaleDateString` or `toFixed` of your own
+(the `inline_date` conventions rule fails on a day or a clock).
 
 | Where | Looks like | Helper |
 | --- | --- | --- |

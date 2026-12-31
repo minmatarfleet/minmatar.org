@@ -40,7 +40,7 @@ export const LosesIsk = {
     args: { profit: moon_profit_r4_loss, net: moon_net_r4_loss },
     play: async ({ canvasElement }: Ctx) => {
         const net = canvasElement.querySelector('tfoot td:last-child') as HTMLElement
-        await expect(net.textContent).toMatch(/^-/)
+        await expect(net.textContent).toMatch(/^−/)
         await expect(net.classList.contains('moon-profit__loss')).toBe(true)
     },
 }

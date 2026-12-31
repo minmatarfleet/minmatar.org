@@ -27,7 +27,7 @@ export const FleetFit = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Fleet\'s fit')).toBeVisible()
         await expect(canvas.getByRole('textbox', { name: 'What happened?' })).toBeRequired()
-        await expect(canvas.getByRole('button', { name: 'Submit for 300M ISK' })).toBeEnabled()
+        await expect(canvas.getByRole('button', { name: /^Submit for 300M\sISK$/ })).toBeEnabled()
     },
 }
 

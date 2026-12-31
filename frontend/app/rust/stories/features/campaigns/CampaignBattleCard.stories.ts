@@ -28,7 +28,7 @@ export const FoundInFeed = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('link', { name: 'KBP7-G' })).toHaveAttribute('href', '/campaigns/second-providence-war/battles/1/report/')
-        await expect(canvas.getByText('11.5B')).toBeVisible()
+        await expect(canvas.getByText('11.5B ISK')).toBeVisible()
         await expect(canvas.getByAltText('C A M E L O T')).toBeVisible()
         await expect(canvas.getByRole('link', { name: 'View the battle report for KBP7-G' })).toBeVisible()
         await expect(canvas.queryByRole('link', { name: /br\.evetools/ })).toBeNull()

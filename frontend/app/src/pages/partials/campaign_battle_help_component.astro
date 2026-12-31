@@ -37,7 +37,7 @@ const where = areas.length > 0
         .replace('~STRUCTURES', structure_systems.length > 0 ? t('campaigns.battles.help.where_such_as').replace('~SYSTEMS', structure_systems.slice(0, 3).join(', ')) : '')
     : t('campaigns.battles.help.where')
 const when = campaign && !hidden
-    ? t('campaigns.battles.help.when_dated').replace('~START', `${format_date_time(lang, campaign.start_at)} EVE`)
+    ? t('campaigns.battles.help.when_dated').replace('~START', format_date_time(lang, campaign.start_at))
     : t('campaigns.battles.help.when')
 
 const COUNTING = [

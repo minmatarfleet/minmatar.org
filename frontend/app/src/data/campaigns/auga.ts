@@ -21,9 +21,8 @@ export function toYcYear(gregorianYear: number): number {
 
 export function formatYcDate(isoDate: string): string {
     const date = new Date(`${isoDate}T00:00:00Z`)
-    const day = date.toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'UTC' })
     const month = date.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })
-    return `${day} ${month} YC${toYcYear(date.getUTCFullYear())}`
+    return `${date.getUTCDate()} ${month} YC${toYcYear(date.getUTCFullYear())}`
 }
 
 /** Ship kills only (capsules excluded). */

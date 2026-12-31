@@ -215,7 +215,7 @@ const HIDDEN = 'display: none'
             </ul>
             <div class="[ order-picker__dock ]">
                 <div class="[ order-picker__total ]">
-                    <p x-show="count > 0" style={HIDDEN}><span class="[ order-picker__wide ]">{t('ship_orders.total')}</span><strong x-text="short(total)"></strong></p>
+                    <p x-show="count > 0" style={HIDDEN}><span class="[ order-picker__wide ]">{t('ship_orders.total')}</span><strong x-text="total.toLocaleString('en-US') + ' ISK'"></strong></p>
                     <p class="[ ship-orders__muted ]" x-show="!hint"><span>{fill(t('ship_orders.ready_in'), { place })}</span><span>{ready}</span></p>
                 </div>
                 <PageBarButton title={t('ship_orders.title')} fact="hint || (count ? short(total) : '')" class="[ order-picker__order ]">

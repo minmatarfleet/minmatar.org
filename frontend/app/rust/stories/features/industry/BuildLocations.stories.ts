@@ -27,7 +27,7 @@ export const Locations = {
         await expect(canvas.getByRole('radio', { name: /Amamake/ })).toBeChecked()
         await userEvent.click(canvas.getByRole('button', { name: 'Costs in Resbroko' }))
         await waitFor(() => expect(canvas.getByRole('columnheader', { name: 'vs Amamake' })).toBeVisible())
-        await expect(canvas.getByText('−44M')).toBeVisible()
+        await expect(canvas.getByText('−44M ISK')).toBeVisible()
     },
 }
 

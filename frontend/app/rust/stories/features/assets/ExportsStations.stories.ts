@@ -26,9 +26,9 @@ export const Default = {
         await expect(canvas.getByText('3 of 40 pilots are selling')).toBeInTheDocument()
         await userEvent.click(canvas.getByRole('button', { name: /^Make an offer, Hek/ }))
         const form = await offer_form(page, 'Hek')
-        await expect(await form.findByText('2.35B')).toBeInTheDocument()
-        await expect(form.getByText('79.3M')).toBeInTheDocument()
-        await expect(form.getByText('274M')).toBeInTheDocument()
+        await expect(await form.findByText('2.35B ISK')).toBeInTheDocument()
+        await expect(form.getByText('79.3M ISK')).toBeInTheDocument()
+        await expect(form.getByText('274M ISK')).toBeInTheDocument()
         await expect(form.getByText('471,000 m³')).toBeInTheDocument()
         await expect(form.getByRole('button', { name: 'Offer it to 40 pilots' })).toBeInTheDocument()
     },
@@ -43,7 +43,7 @@ export const SmallStation = {
         await expect(canvas.queryByText('Your offers')).toBeNull()
         await userEvent.click(canvas.getByRole('button', { name: /^Make an offer, Amarr/ }))
         const form = await offer_form(page, 'Amarr')
-        await expect(await form.findByText('765M')).toBeInTheDocument()
+        await expect(await form.findByText('765M ISK')).toBeInTheDocument()
         await expect(form.getByText('1,200,000 m³')).toBeInTheDocument()
     },
 }

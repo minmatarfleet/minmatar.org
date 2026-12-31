@@ -1,6 +1,6 @@
 ---
 import { i18n, t_key } from '@helpers/i18n'
-import { eve_clock, eve_day_short } from '@helpers/date'
+import { format_date_time } from '@helpers/date'
 const { t, translatePath, lang } = i18n(Astro.url)
 
 import type { LandingWeek } from '@dtypes/api.minmatar.org'
@@ -62,7 +62,7 @@ import LandingLine from '@components/blocks/landing/LandingLine.astro'
                 {rows.map((event) =>
                     <div class="[ data-grid-row landing-week__row ]" role="row">
                         <span role="cell" class="[ landing-week__time ]">
-                            <time datetime={event.occurred_at}>{eve_day_short(lang, event.occurred_at)} · {eve_clock(event.occurred_at)}</time>
+                            <time datetime={event.occurred_at}>{format_date_time(lang, event.occurred_at)}</time>
                         </span>
                         <span role="cell" class="[ landing-week__what ]"><LandingLine event={event} wrap /></span>
                         {last_column === 'region'

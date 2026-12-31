@@ -33,10 +33,10 @@ export default {
 export const OneItem = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('heading', { name: 'Make 76M ISK' })).toBeVisible()
+        await expect(canvas.getByRole('heading', { name: /^Make 76\.1M\sISK$/ })).toBeVisible()
         await expect(canvas.getByRole('heading', { name: '2. Trade in Hek' })).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Copy shopping list' })).toBeVisible()
-        await expect(canvas.getByRole('link', { name: 'Sell 100,000 LP to us for 70M' })).toBeVisible()
+        await expect(canvas.getByRole('link', { name: /^Sell 100,000 LP to us for 70M\sISK$/ })).toBeVisible()
     },
 }
 
@@ -44,7 +44,7 @@ export const Blend = {
     args: args_for(5_000_000),
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('heading', { name: 'Make 3.7B ISK' })).toBeVisible()
+        await expect(canvas.getByRole('heading', { name: /^Make 3\.68B\sISK$/ })).toBeVisible()
         await expect(canvas.getByText('7,660 Cap Booster 3200')).toBeVisible()
         await expect(canvas.getByText('3,064,000 LP')).toBeVisible()
     },

@@ -50,7 +50,7 @@ export const Freeform = {
         await expect(canvas.queryByRole('button', { name: 'Gate cost' })).toBeNull()
         await expect(canvas.getByText('141,400,000')).toBeVisible()
         await expect(canvas.getByText('Cheaper than PushX')).toBeVisible()
-        await expect(canvas.getByText(/^\s*258\.6M/)).toBeVisible()
+        await expect(canvas.getByText(/^\s*259M\sISK/)).toBeVisible()
         await expect(canvas.getByText('(65%)')).toBeVisible()
         await expect(canvas.getByText('Cheaper than Black Frog')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Get contract instructions' })).toBeEnabled()

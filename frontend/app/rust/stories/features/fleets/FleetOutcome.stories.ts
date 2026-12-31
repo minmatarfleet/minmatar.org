@@ -22,7 +22,7 @@ type Play = { canvasElement: HTMLElement }
 
 export const Won = {
     play: async ({ canvasElement }: Play) => {
-        await expect(within(canvasElement).getByText('24.1B')).toBeVisible()
+        await expect(within(canvasElement).getByText('24.1B ISK')).toBeVisible()
         await expect(within(canvasElement).getByText('61 ships · 12 pods')).toBeVisible()
     },
 }

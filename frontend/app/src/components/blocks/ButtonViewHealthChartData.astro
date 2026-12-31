@@ -1,5 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
+import { format_date_time } from '@helpers/date'
 const { lang, t } = i18n(Astro.url)
 
 import type { MarketHealthChartPoint } from '@dtypes/api.minmatar.org'
@@ -28,14 +29,7 @@ const TONE_TRANSLATION: Record<string, ButtonColors | "fleet-yellow"> = {
 
 const points = [...history].reverse()
 
-const labels = points.map((point) =>
-    new Date(point.captured_at).toLocaleString(lang, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    }),
-)
+const labels = points.map((point) => format_date_time(lang, point.captured_at))
 
 const coverage = points.map((point) => type === 'contracts' ? point.contracts_health_pct : point.sell_orders_health_pct)
 const viability = points.map((point) => type === 'contracts' ? point.contracts_viability_pct : point.sell_orders_viability_pct)

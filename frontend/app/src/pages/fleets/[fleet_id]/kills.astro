@@ -63,7 +63,7 @@ const biggest = report.killmails
     .filter(killmail => killmail.outcome === 'kill' && !killmail.is_capsule)
     .reduce<FleetPublicKills['killmails'][number] | null>((best, killmail) => !best || killmail.isk_value > best.isk_value ? killmail : best, null)
 
-// The day and EVE time read as on the other fleet pages ("Thu, Nov 19 · 20:43
+// The day and EVE time read as on the other fleet pages ("Thu 19 Nov, 20:43
 // EVE"), with the viewer's local time after it in the header.
 const when = report.start ? format_date_time(lang, report.start) : ''
 const score = t('fleets.public.score')
