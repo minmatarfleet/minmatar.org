@@ -59,7 +59,9 @@ for (const width of ['desktop', 'phone']) {
         } else {
             await page.getByText('Contracts', { exact: true }).first().click()
             await page.getByRole('button', { name: 'Type' }).click()
-            await page.getByRole('checkbox', { name: /^Battleship/ }).check({ force: true })
+            // The label, as a pilot presses it: the box itself is a hidden pixel that moves while the menu opens.
+            const battleship = page.getByRole('checkbox', { name: /^Battleship/ })
+            await page.locator('label').filter({ has: battleship }).click()
         }
         await page.waitForFunction(() => document.querySelectorAll('.products-table__row:not([hidden])').length === 7)
         assert.equal((await names(page))[0], 'Typhoon')

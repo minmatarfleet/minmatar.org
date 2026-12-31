@@ -1,7 +1,7 @@
 # Art, backgrounds and motion on the main pages
 
-Status: approved (#4177). The covers and the menu pages are built; Fittings, the fit page and the solid grey button in `PageHeading`
-are not yet. Pilots, fleets and numbers on the screens are made up.
+Status: approved (#4177). The covers, the menu pages and the Fittings list are built; the fit page and the solid grey button in
+`PageHeading` are not yet. Pilots, fleets and numbers on the screens are made up.
 
 The shared layouts made pages easier to use and took most of their art away. This brings the art, the backgrounds and some motion back,
 and leaves the layouts, tabs, search, buttons and words where they are.

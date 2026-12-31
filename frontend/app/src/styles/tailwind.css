@@ -98,14 +98,6 @@
         border: solid 1px rgb(255, 255, 255, 0.18);
     }
 
-    thead th {
-        background-color: var(--component-background);
-    }
-
-    th {
-        color: var(--highlight);
-    }
-
     th,
     td {
         border: solid 1px var(--border-color-hover);

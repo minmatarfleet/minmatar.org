@@ -5,6 +5,8 @@ folder: `desktop.webp`, `phones.webp`, `cases.webp` (many slots, drones, capital
 `today.webp`. Sizes are measured on the boards, in pixels: use the nearest token, not the number. Pilots, prices, stock, SRP and
 skill points are made up, and so is the Azariel fit.
 
+Since then the line with the price, the stock and SRP was removed from the page and the viewer, at BearThatCares' request.
+
 It replaces the detail page designed in [fittings-page](../fittings-page/README.md) and the separate 3D page for very wide screens.
 The list and the way in stay as they are, and so does the History tab from [fitting-history](../fitting-history/README.md).
 

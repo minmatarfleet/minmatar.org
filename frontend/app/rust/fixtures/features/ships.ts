@@ -1,6 +1,6 @@
 // Fixtures for the Features/Ships stories: fittings, doctrines, skillsets, the Training tab and SRP killmail analysis.
 // Ship and module ids and names come from rust/fixtures/sde.json; pilots and corps from rust/stories/_controls.ts.
-import type { FittingChange, FittingChanges, FittingCheck, FittingSkillPlan, FittingSupplyPlace, HullPilot } from '@dtypes/api.minmatar.org'
+import type { FittingChange, FittingChanges, FittingCheck, FittingSkillPlan, HullPilot } from '@dtypes/api.minmatar.org'
 import type {
     CargoItem,
     Damage,
@@ -870,10 +870,6 @@ export const fit_check_fits: FittingCheck = {
 }
 export const fit_check_signed_out: FittingCheck = { ...fit_check_fits, character_id: null, characters: [] }
 
-export const fit_supply: FittingSupplyPlace[] = [
-    { location_id: 1, name: 'Amamake', kind: 'home', for_sale: 22, lowest_price: 33_000_000, market: { for_sale: 14, lowest_price: 29_400_000, items_listed: 14, items_total: 14 } },
-    { location_id: 2, name: 'Forward base', kind: 'deployed', for_sale: 0, lowest_price: null, market: { for_sale: 0, lowest_price: null, items_listed: 2, items_total: 14 } },
-]
 const history_item = (type_id: number, name: string, count = 1) => ({ type_id, name, count })
 const no_change: FittingChange = { date: '2026-12-14', pilot: null, notes: [], new_name: null, description: null, groups: [], modules: [], cargo: [], refits: [] }
 export const fit_history: FittingChanges = {

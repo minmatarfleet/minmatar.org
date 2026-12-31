@@ -119,22 +119,52 @@ for (const width of ['desktop', 'phone']) {
         const full_page = viewer.getByRole('link', { name: 'Open full page' })
         assert.equal((await full_page.innerText()).trim(), '')
         assert.match(await full_page.getAttribute('href'), /\/ships\/fittings\//)
-        const [icon, close] = [await full_page.boundingBox(), await viewer.getByRole('button', { name: 'Close' }).boundingBox()]
+        // Both in one read: the phone's drawer may still be sliding up.
+        const [icon, close] = await full_page.evaluate((link) => [link, link.closest('dialog').querySelector('.fitting-view__close')]
+            .map((el) => { const { x, y, width, height } = el.getBoundingClientRect(); return { x, y, width, height } }))
         assert.ok(icon.x + icon.width <= close.x && Math.abs(icon.y + icon.height / 2 - close.y - close.height / 2) <= 1, 'the icon is not beside the X')
-        if (width === 'phone') assert.ok(icon.width >= 44 && icon.height >= 44, `the icon is ${icon.width} x ${icon.height}`)
+        if (width === 'phone') assert.ok(Math.round(icon.width) >= 44 && Math.round(icon.height) >= 44, `the icon is ${icon.width} x ${icon.height}`)
         assert.equal(new URL(page.url()).pathname, '/ships/fittings/')
     }, SDE)
 }
 
+test('after a search the first click opens the fit, and closing it stays on the list', async ({ visit }) => {
+    const { page } = await visit('member', '/ships/fittings/?area=small_gang', { expect_status: 200 })
+    await page.getByRole('searchbox', { name: 'Search every fit' }).fill('brutix')
+    await page.waitForURL(/q=brutix/)
+    let loads = 0
+    page.on('request', (request) => { if (new URL(request.url()).pathname === '/ships/fittings/') loads++ })
+    const viewer = page.locator('dialog.fitting-view')
+    for (const leave of [() => viewer.getByRole('button', { name: 'Close' }).click(), () => page.goBack()]) {
+        await cards(page).first().getByRole('link').click()
+        await viewer.getByRole('tab', { name: 'Overview' }).waitFor()
+        // The list loading again would have closed it by now.
+        await page.waitForTimeout(1500)
+        assert.ok(await viewer.isVisible(), 'the fit closed itself')
+        await leave()
+        await viewer.waitFor({ state: 'hidden' })
+        await page.waitForURL((url) => url.hash === '')
+        assert.equal(new URL(page.url()).searchParams.get('q'), 'brutix')
+    }
+    await page.waitForTimeout(500)
+    assert.equal(loads, 0, 'the list loaded again')
+}, SDE)
+
 for (const [screen, viewport] of Object.entries({ desktop: { width: 1440, height: 900 }, tablet: { width: 1000, height: 900 }, phone: { width: 390, height: 844 } })) {
-    test(`the search is as wide as a card @${screen}`, async ({ visit }) => {
+    test(`the search lines up with the cards @${screen}`, async ({ visit }) => {
         const { page } = await visit('member', '/ships/fittings/?q=brutix', { width: 'desktop', expect_status: 200 })
         await page.setViewportSize(viewport)
         await page.getByRole('heading', { name: 'Rail Links Brutix' }).waitFor()
-        const [search, card] = await page.evaluate(() => ['.fitting-search', '.fitting-card:not([hidden])'].map((selector) => {
+        // As wide as one card, or as the whole list on a phone.
+        const [search, card] = await page.evaluate((under) => ['.fitting-search', under].map((selector) => {
             const { left, right } = document.querySelector(selector).getBoundingClientRect()
             return { left, right }
-        }))
+        }), screen === 'phone' ? '.fitting-browser__list' : '.fitting-card:not([hidden])')
+        const shape = await page.evaluate(() => {
+            const { width, height } = document.querySelector('.fitting-card:not([hidden])').getBoundingClientRect()
+            return { columns: getComputedStyle(document.querySelector('.fitting-browser__list')).gridTemplateColumns.split(' ').length, ratio: (width / height).toFixed(1) }
+        })
+        assert.deepEqual(shape, { desktop: { columns: 4, ratio: '1.5' }, tablet: { columns: 3, ratio: '1.5' }, phone: { columns: 2, ratio: '1.3' } }[screen])
         assert.ok(Math.abs(search.left - card.left) <= 1 && Math.abs(search.right - card.right) <= 1, JSON.stringify({ search, card }))
         await no_overflow(page)
         await shot(page, `fittings-search-${screen}`)

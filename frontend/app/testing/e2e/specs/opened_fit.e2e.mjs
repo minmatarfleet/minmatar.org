@@ -59,9 +59,8 @@ for (const width of ['desktop', 'phone']) {
         }
     }, SDE)
 
-    test(`the price and Copy are in reach, and EFT swaps with the ring @${width}`, async ({ visit }) => {
+    test(`Copy is in reach, and EFT swaps with the ring @${width}`, async ({ visit }) => {
         const { page } = await open_page(visit, 'fitter', { width })
-        await page.getByText('295M ISK').first().waitFor()
         await page.getByRole('button', { name: 'EFT', exact: true }).click()
         const eft = page.locator('.fitting-details__eft')
         await eft.waitFor()
@@ -146,7 +145,6 @@ test('the viewer shows the same, with Copy and Share in its header', async ({ vi
     const { dialog } = await open_viewer(visit, 'fitter', 'desktop')
     await dialog.locator('header').getByRole('button', { name: 'Copy fit' }).waitFor()
     await dialog.locator('header').getByRole('button', { name: 'Copy a link to this fit' }).waitFor()
-    await dialog.getByText('295M ISK').first().waitFor()
     await dialog.getByRole('heading', { name: 'Who flies it' }).waitFor()
     assert.deepEqual((await dialog.getByRole('tab').allInnerTexts()).map((name) => name.trim().toLowerCase()), ['overview', 'skill plan', 'history'])
 }, SDE)

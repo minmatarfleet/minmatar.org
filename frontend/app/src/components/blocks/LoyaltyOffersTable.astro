@@ -68,7 +68,7 @@ const sortable = [
                     <StylessButton
                         type="button"
                         id={`loyalty-sort-${column.id}`}
-                        class:list={['[ loyalty-offers-table__sort ]', { 'is-sorted': column.arrow }]}
+                        class="[ loyalty-offers-table__sort ]"
                         hx-get={column.url}
                         hx-target="#loyalty-offers-slot"
                         hx-swap="innerHTML"
@@ -96,10 +96,6 @@ const sortable = [
         :global(.data-grid-head) {
             gap: var(--space-s);
             padding-inline: var(--space-xs);
-            font-family: inherit;
-            font-size: var(--step--1);
-            text-transform: none;
-            letter-spacing: normal;
 
             @media (max-width: 48rem) {
                 padding-inline: 0;
@@ -126,13 +122,8 @@ const sortable = [
     }
 
     .loyalty-offers-table__sort {
-        color: var(--foreground);
+        color: inherit;
         white-space: nowrap;
-
-        &.is-sorted {
-            font-weight: 600;
-            color: var(--highlight);
-        }
 
         &:focus-visible {
             outline: solid 1px var(--highlight);

@@ -117,16 +117,6 @@
     vertical-align: top;
 }
 
-.cap-guide .cap-table thead th {
-    font-family: var(--cap-display-font);
-    font-size: var(--step--1);
-    font-weight: 400;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    background: color-mix(in srgb, var(--component-background) var(--tint-dense), transparent);
-    color: var(--highlight);
-}
-
 .cap-guide .cap-table tbody th {
     font-weight: 600;
     white-space: nowrap;
@@ -180,10 +170,8 @@
     .cap-guide .cap-table td[data-label]::before {
         content: attr(data-label);
         display: block;
-        font-family: var(--cap-display-font);
-        font-size: var(--step--1);
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
+        font-size: var(--step--2);
+        font-weight: 600;
         color: var(--faded);
     }
 }
