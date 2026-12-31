@@ -154,3 +154,25 @@ test('on a phone applying to a tribe group has full width buttons', async ({ vis
     await settled(page)
     await assert_drawer_buttons(page, 'Apply', 'Cancel')
 })
+
+for (const width of ['desktop', 'phone']) {
+    test(`the open Rigs menu holds its options and stays on the page @${width}`, async ({ visit }) => {
+        const { page } = await visit('member', '/universe/', { width, expect_status: 200 })
+        await page.getByRole('button', { name: 'Rigs', exact: true }).click()
+        const panel = page.locator('.button-dropdown-panel.structures-rigs').filter({ visible: true })
+        await panel.getByText('Hybrid reactions').waitFor()
+        const { left, right, spill, page_width, window_width } = await panel.evaluate((menu) => {
+            const box = menu.getBoundingClientRect()
+            return {
+                left: box.left,
+                right: box.right,
+                spill: menu.scrollWidth - menu.clientWidth,
+                page_width: document.documentElement.scrollWidth,
+                window_width: window.innerWidth,
+            }
+        })
+        assert.equal(spill, 0, 'the options are wider than the menu')
+        assert.ok(left >= 0 && right <= window_width, `the menu runs from ${left} to ${right} in ${window_width}px`)
+        assert.ok(page_width <= window_width, 'the page scrolls sideways')
+    })
+}

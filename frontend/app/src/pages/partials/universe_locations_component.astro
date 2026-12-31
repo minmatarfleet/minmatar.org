@@ -200,6 +200,11 @@ import StructureCard from '@components/blocks/structures/StructureCard.astro'
         flex: none;
     }
 
+    /* The panel stops at 24rem by default, narrower than the two columns of rigs in it. */
+    :global(.structures-rigs.button-dropdown-panel) {
+        max-width: calc(100vw - var(--space-s));
+    }
+
     .structures-rigs__icon {
         width: 1.2em;
         height: 1.2em;
