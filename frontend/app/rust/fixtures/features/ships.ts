@@ -692,6 +692,25 @@ export const training_bring_multi_seat: TrainingBring = {
     ],
 }
 
+const every_role = ['DPS', 'Logistics', 'Links', 'Support', 'Capacitor Warfare', 'Electronic Warfare', 'Tackle', 'Recon', 'Capitals']
+const every_role_row = (doctrine_id: number, name: string, strategic: boolean, days: (number | null)[]): TrainingBring['doctrines'][number] => ({
+    doctrine_id, name, strategic, ship_type_id: 24702, seats: 5,
+    cells: every_role.map((column, index) => days[index] === 0
+        ? { column, ships: 2, ready: 5, state: 'ready' as const, seats: 5, days: 0 }
+        : { column, ships: 1, ready: 0, state: 'training' as const, seats: 0, days: days[index] }),
+})
+
+/** All nine roles the API can send, with the longest waits. */
+export const training_bring_every_role: TrainingBring = {
+    academy: false,
+    seats: 5,
+    columns: every_role,
+    doctrines: [
+        every_role_row(31, 'Hurricane Autocannon Fleet', true, [0, 0, 0.01, null, 0, 0, 0, 3.4, 41]),
+        every_role_row(14, 'Stabber Kite', false, [0, 0, 0, 0, 0.4, 12, 0, 0, null]),
+    ],
+}
+
 export const training_bring_empty: TrainingBring = { academy: false, seats: 1, columns: [], doctrines: [] }
 
 export const training_overview_typical: TrainingOverview = {

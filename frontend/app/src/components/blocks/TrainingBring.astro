@@ -82,9 +82,9 @@ const cell_label = (doctrine:TrainingBringDoctrine, cell:Cell) => {
                     bodies={true}
                     density="dense"
                     borders="none"
-                    style={`min-width: calc(16rem + ${bring.columns.length} * 7.5rem); table-layout: fixed`}
+                    style={`min-width: calc(12rem + ${bring.columns.length} * 6rem); table-layout: fixed`}
                     columns={[
-                        { key: 'doctrine', label: t('training.col_doctrine'), width: '16rem' },
+                        { key: 'doctrine', label: t('training.col_doctrine'), width: '12rem' },
                         ...bring.columns.map((column, index) => ({ key: `column_${index}`, label: column, align: 'center' as const })),
                     ]}
                 >
@@ -184,6 +184,19 @@ const cell_label = (doctrine:TrainingBringDoctrine, cell:Cell) => {
     tbody th[scope="row"],
     td {
         padding: var(--space-2xs) var(--space-s);
+    }
+
+    /* A role needs the room of its longest word, so all nine fit the page's column. */
+    :global(.training-bring .data-table thead .data-table__center),
+    td {
+        padding-inline: var(--space-3xs);
+    }
+
+    td .training-bring__cell.wait {
+        padding-inline: var(--space-3xs);
+        line-height: 1.2;
+        text-align: center;
+        white-space: normal;
     }
 
     .training-bring__doctrine {
