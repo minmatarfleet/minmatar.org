@@ -19,7 +19,8 @@ if (isNaN(tribe_id) || isNaN(group_id))
 
 import type { TribeInvitationCandidate } from '@dtypes/api.minmatar.org'
 import { get_invitation_candidates } from '@helpers/api.minmatar.org/tribes'
-import { candidate_reason } from '@helpers/tribe_invitations'
+import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
+import { candidate_pick, candidate_reason, sort_candidates } from '@helpers/tribe_invitations'
 import { query_string } from '@helpers/string'
 
 let candidates: TribeInvitationCandidate[] = []
@@ -27,24 +28,25 @@ let fetch_error: Error | false = false
 
 if (q.length >= 2) {
     try {
-        candidates = await get_invitation_candidates(auth_token, tribe_id, group_id, q)
+        candidates = sort_candidates(await get_invitation_candidates(auth_token, tribe_id, group_id, q))
     } catch (error) {
         fetch_error = error
     }
 }
 
-// Approving a pending applicant goes through the membership review, which
-// sends the welcome DM and reloads the members page.
+// Approving someone who applied goes through the membership review, which
+// sends the welcome DM; `from=invite` answers with a toast instead of the next pilot.
 const REVIEW_PARTIAL_URL = translatePath('/partials/tribe_group_membership_review_component/')
-const CANDIDATES_PARTIAL_URL = translatePath(`/partials/tribe_invitation_candidates_component?${query_string({ tribe_id, group_id, group_name, q })}`)
+const CANDIDATES_PARTIAL_URL = translatePath(`/partials/tribe_invitation_candidates_component/?${query_string({ tribe_id, group_id, group_name, q })}`)
 
+import AddIcon from '@components/icons/buttons/AddIcon.astro'
 import Button from '@components/blocks/Button.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
-import CharacterPicture from '@components/blocks/CharacterPicture.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 ---
 
+{/* The rows' look is ButtonInvitePilots', whose picks use the same rows. */}
 {fetch_error ?
     <ErrorRefetch
         args={{
@@ -53,68 +55,63 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
             delay: 0,
         }}
     />
-    : q.length < 2 ?
-        <small class="[ text-muted ]">{t('tribes.invite.search_hint')}</small>
+    : q.length < 2 ? null
     : candidates.length === 0 ?
-        <EmptyState title={t('tribes.invite.no_matches')} />
+        <EmptyState title={t('tribes.invite.no_matches').replace('{query}', () => q)} />
     :
-    <ul class="[ invite-candidates ]" role="list">
+    <ul class="[ invite-list__rows ]" role="list">
         {candidates.map((candidate) => {
-            const reason = candidate_reason(candidate, group_name, t, lang)
-            const alt = candidate.matched_character_name
-                ? t('tribes.invite.matched_alt').replace('{name}', candidate.matched_character_name)
-                : ''
-
+            const can_invite = candidate.blocker === null
+            const Row = can_invite ? StylessButton : 'div'
             return (
                 <li>
-                    {candidate.blocker === null ?
-                        <StylessButton
-                            type="button"
-                            class="[ invite-candidate invite-candidate--pick ]"
-                            x-on:click={`toggle_pick(${candidate.user_id}, ${JSON.stringify(candidate.character_name)}, ${candidate.character_id})`}
-                            x-bind:aria-pressed={`is_picked(${candidate.user_id})`}
-                            aria-pressed="false"
-                            aria-label={t('tribes.invite.pick').replace('{name}', candidate.character_name)}
-                        >
-                            <span class="[ invite-candidate__box ]" aria-hidden="true"></span>
-                            <CharacterPicture
-                                character_id={candidate.character_id}
-                                character_name={candidate.character_name}
-                                size={64}
-                                inert
-                            />
-                            <span class="[ invite-candidate__text ]">
-                                <b>{candidate.character_name}</b>
-                                <small>{alt ? `${alt} · ${reason}` : reason}</small>
-                            </span>
-                        </StylessButton>
-                        :
-                        <div class:list={['[ invite-candidate ]', { 'invite-candidate--blocked': candidate.blocker !== 'applied' }]}>
-                            <span class="[ invite-candidate__box invite-candidate__box--off ]" aria-hidden="true"></span>
-                            <CharacterPicture
-                                character_id={candidate.character_id}
-                                character_name={candidate.character_name}
-                                size={64}
-                            />
-                            <span class="[ invite-candidate__text ]">
-                                <b>{candidate.character_name}</b>
-                                <small class:list={[{ 'text-fleet-yellow': candidate.blocker === 'applied' }]}>{alt ? `${alt} · ${reason}` : reason}</small>
-                            </span>
-                            {candidate.blocker === 'applied' && candidate.membership_id &&
-                                <Button
-                                    size='sm'
-                                    type="button"
-                                    hx-post={`${REVIEW_PARTIAL_URL}?${query_string({ tribe_id, group_id, membership_id: candidate.membership_id, action: 'approve' })}`}
-                                    hx-target="this"
-                                    hx-indicator=".loader"
-                                    hx-swap="none"
-                                    x-on:click="$el.setAttribute('disabled','')"
-                                >
-                                    {t('tribes.invite.approve_instead')}
-                                </Button>
+                    <Row
+                        class:list={['[ invite-row ]', { 'is-blocked': !can_invite && candidate.blocker !== 'applied' }]}
+                        {...(can_invite ? {
+                            type: 'button',
+                            'x-on:click.stop': `pick(${JSON.stringify(candidate_pick(candidate))})`,
+                            'x-bind:disabled': `is_picked(${candidate.user_id})`,
+                            'aria-label': t('tribes.invite.pick').replace('{name}', () => candidate.character_name),
+                        } : {})}
+                    >
+                        <img class="[ invite-row__portrait ]" src={get_player_icon(candidate.character_id, 64)} alt="" width="32" height="32" />
+                        <span class="[ invite-row__who ]">
+                            <span class="[ invite-row__name ]">{candidate.character_name}</span>
+                            {candidate.corporation_id &&
+                                <img
+                                    class="[ invite-row__logo ]"
+                                    src={get_corporation_logo(candidate.corporation_id, 32)}
+                                    alt={candidate.corporation_name ?? ''}
+                                    title={candidate.corporation_name ?? undefined}
+                                    width="20"
+                                    height="20"
+                                />
                             }
-                        </div>
-                    }
+                        </span>
+                        {can_invite ?
+                            <>
+                                <span class="[ invite-row__reason ]" x-show={`is_picked(${candidate.user_id})`} style="display: none">{t('tribes.invite.is_picked')}</span>
+                                <span class="[ invite-row__button invite-row__add ]" aria-hidden="true" x-show={`!is_picked(${candidate.user_id})`}><AddIcon /></span>
+                            </>
+                            :
+                            <span class="[ invite-row__reason ]">{candidate_reason(candidate, group_name, t, lang)}</span>
+                        }
+                        {candidate.blocker === 'applied' && candidate.membership_id &&
+                            <Button
+                                size='sm'
+                                type="button"
+                                variant="secondary"
+                                aria-label={t('tribes.invite.approve_name').replace('{name}', () => candidate.character_name)}
+                                hx-post={`${REVIEW_PARTIAL_URL}?${query_string({ tribe_id, group_id, membership_id: candidate.membership_id, action: 'approve', from: 'invite' })}`}
+                                hx-params="none"
+                                hx-target="this"
+                                hx-indicator=".loader"
+                                hx-swap="none"
+                            >
+                                {t('tribes.invite.approve')}
+                            </Button>
+                        }
+                    </Row>
                 </li>
             )
         })}
@@ -122,77 +119,9 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 }
 
 <style lang="scss">
-    .invite-candidates {
-        display: flex;
-        flex-direction: column;
+    .invite-list__rows {
         margin: 0;
         padding: 0;
         list-style: none;
-        border: solid 1px var(--border-color);
-    }
-
-    .invite-candidates > li + li {
-        border-top: solid 1px var(--border-color);
-    }
-
-    .invite-candidate {
-        display: grid;
-        grid-template-columns: auto auto minmax(0, 1fr) auto;
-        align-items: center;
-        gap: var(--space-s);
-        width: 100%;
-        padding: var(--space-2xs) var(--space-s);
-        text-align: start;
-        color: inherit;
-        background: transparent;
-        border: none;
-    }
-
-    .invite-candidate--pick {
-        cursor: pointer;
-        transition: background-color var(--fast-transition);
-
-        @media (hover: hover) {
-            &:hover {
-                background-color: var(--surface-sunken);
-            }
-        }
-    }
-
-    .invite-candidate--blocked {
-        opacity: 0.6;
-    }
-
-    .invite-candidate__text {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-
-        small {
-            color: var(--faded);
-        }
-
-        .text-fleet-yellow {
-            color: var(--fleet-yellow);
-        }
-    }
-
-    .invite-candidate :global(img) {
-        width: var(--space-xl);
-        height: var(--space-xl);
-    }
-
-    .invite-candidate__box {
-        width: var(--space-s);
-        height: var(--space-s);
-        border: solid 1px var(--highlight);
-    }
-
-    .invite-candidate__box--off {
-        border-color: var(--border-color);
-    }
-
-    .invite-candidate--pick[aria-pressed="true"] .invite-candidate__box {
-        background-color: var(--highlight);
     }
 </style>

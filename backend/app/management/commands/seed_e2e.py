@@ -130,6 +130,7 @@ from ._recruits import seed_recruits
 from ._site_posts import seed_site_posts
 from ._scouting import seed_scouting
 from ._srp_losses import seed_srp_losses
+from ._tribe_invites import seed_tribe_invites
 from structures.models import EveStructureTimer
 from users.jwt_auth import encode_jwt
 
@@ -479,6 +480,7 @@ class Command(BaseCommand):
         seed_standings(admin, fc)
         seed_jump_planner(member, cyno_pilots=[fc, admin])
         hoarder = seed_idle_assets(fc)
+        seed_tribe_invites(admin)
         seed_mentors(
             admin,
             mentor=fc,

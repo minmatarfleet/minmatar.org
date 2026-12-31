@@ -19625,6 +19625,19 @@ export interface components {
              */
             note?: string;
         };
+        /** BlockedPilotSchema */
+        BlockedPilotSchema: {
+            /** Blocker */
+            blocker: string;
+            /** Blocker Date */
+            blocker_date?: string | null;
+            /** Character Name */
+            character_name: string;
+            /** Membership Id */
+            membership_id?: number | null;
+            /** User Id */
+            user_id: number;
+        };
         /** BlockedStationType */
         BlockedStationType: {
             /** Active */
@@ -35136,6 +35149,10 @@ export interface components {
             character_id: number;
             /** Character Name */
             character_name: string;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /** Corporation Name */
+            corporation_name?: string | null;
             /**
              * Matched Character Name
              * @default
@@ -35155,6 +35172,10 @@ export interface components {
              * @default
              */
             character_name?: string;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /** Corporation Name */
+            corporation_name?: string | null;
             /** Created At */
             created_at: string;
             /**
@@ -47595,6 +47616,16 @@ export interface components {
             location_name: string;
             /** Short Name */
             short_name: string;
+        };
+        /** SendInvitationsErrorSchema */
+        SendInvitationsErrorSchema: {
+            /**
+             * Blocked
+             * @default []
+             */
+            blocked?: components["schemas"]["BlockedPilotSchema"][];
+            /** Detail */
+            detail: string;
         };
         /** SendInvitationsRequest */
         SendInvitationsRequest: {
@@ -95346,9 +95377,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SendInvitationsErrorSchema"];
                 };
             };
             /** @description Forbidden */

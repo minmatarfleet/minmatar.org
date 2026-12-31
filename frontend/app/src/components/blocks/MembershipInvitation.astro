@@ -1,0 +1,205 @@
+---
+/**
+ * An invite opened from the Invited filter of the chief's membership page: how
+ * long the pilot has left, whether the Discord DM arrived, who invited them,
+ * and Withdraw. When the DM didn't arrive it offers the link to send instead.
+ * Beside the list on desktop; on phones MembershipQueue puts it under its row.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { TribeInvitation } from '@dtypes/api.minmatar.org'
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { eve_day_short } from '@helpers/date'
+import { query_string } from '@helpers/string'
+import { TOAST_EVENT } from '@helpers/toast'
+import {
+    invitation_again_from,
+    invitation_answer,
+    invitation_days_left,
+    invitation_dm_text,
+    invitation_dm_undelivered,
+    invitation_no_discord,
+} from '@helpers/tribe_invitations'
+
+interface Props {
+    invitation:         TribeInvitation;
+    tribe_id:           number;
+    group_id:           number;
+    [propName: string]: any;
+}
+
+const {
+    invitation,
+    tribe_id,
+    group_id,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const waiting = invitation.status === 'pending'
+const undelivered = invitation_dm_undelivered(invitation)
+const again_from = invitation_again_from(invitation, lang)
+const invited_by = t('tribes.invite.invited_by')
+    .replace('{date}', eve_day_short(lang, invitation.created_at))
+    .replace('{name}', () => invitation.invited_by_name)
+const meta = waiting
+    ? t('tribes.invite.to_join').replace('{time}', invitation_days_left(invitation, t))
+    : invitation_answer(invitation, t, lang)
+
+const invite_link = new URL(translatePath(`/alliance/tribes/${tribe_id}/${group_id}/`), Astro.url).toString()
+const toast = (text: string, tone: 'done' | 'failed' = 'done') => `$dispatch('${TOAST_EVENT}', ${JSON.stringify({ text, tone })})`
+const not_withdrawn = toast(t('tribes.invite.not_withdrawn'), 'failed')
+
+const withdraw = {
+    type: 'button',
+    size: 'sm' as const,
+    'hx-delete': translatePath(`/partials/tribe_group_invitations_component/?${query_string({ tribe_id, group_id, invitation_id: invitation.id })}`),
+    'hx-target': 'this',
+    'hx-swap': 'none',
+    'hx-indicator': '.loader',
+    ...destructive_confirm_attributes({
+        action_label: t('tribes.invite.withdraw_title'),
+        target: invitation.character_name,
+        consequence: t(undelivered || invitation.dm_status === null ? 'tribes.invite.withdraw_no_dm' : 'tribes.invite.withdraw_consequence'),
+    }),
+    'x-on:htmx:response-error': not_withdrawn,
+    'x-on:htmx:send-error': not_withdrawn,
+}
+
+import Button from '@components/blocks/Button.astro'
+import MembershipHead from '@components/blocks/MembershipHead.astro'
+---
+
+<section
+    class:list={['[ membership-invitation ]', Astro.props.class]}
+    aria-label={invitation.character_name}
+    data-invitation-id={invitation.id}
+    {...attributes}
+>
+    <MembershipHead
+        character_id={invitation.character_id}
+        character_name={invitation.character_name}
+        corporation_id={invitation.corporation_id}
+        corporation_name={invitation.corporation_name}
+        meta={{ text: meta }}
+    />
+
+    {undelivered &&
+        <div class="[ membership-invitation__undelivered ]">
+            <p>{t(invitation_no_discord(invitation) ? 'tribes.invite.no_discord' : 'tribes.invite.dms_closed')}</p>
+            <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                x-on:click={`navigator.clipboard.writeText(${JSON.stringify(invite_link)}).then(() => ${toast(t('tribes.invite.link_copied'))}, () => ${toast(t('tribes.invite.link_not_copied'), 'failed')})`}
+            >
+                {t('tribes.invite.copy_link')}
+            </Button>
+            <Button variant="tertiary" {...withdraw}>{t('tribes.invite.withdraw')}</Button>
+        </div>
+    }
+
+    {again_from && <p class="[ membership-invitation__again ]">{t('tribes.invite.again_from').replace('{date}', again_from)}</p>}
+
+    <dl class="[ membership-invitation__facts ]">
+        <div><dt>{t('tribes.invite.invited')}</dt><dd>{invited_by}</dd></div>
+        {waiting && <div><dt>{t('tribes.invite.dm')}</dt><dd>{invitation_dm_text(invitation, t)}</dd></div>}
+        {waiting && <div><dt>{t('tribes.invite.expires')}</dt><dd>{eve_day_short(lang, invitation.expires_at)}</dd></div>}
+        {invitation.note && <div><dt>{t('tribes.invite.note')}</dt><dd>{invitation.note}</dd></div>}
+    </dl>
+
+    {waiting && !undelivered &&
+        <Button class="[ membership-invitation__withdraw ]" variant="secondary" {...withdraw}>{t('tribes.invite.withdraw')}</Button>
+    }
+</section>
+
+<style lang="scss" is:global>
+    .membership-invitation {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-l) var(--space-s);
+
+        > * {
+            grid-column: 1 / -1;
+        }
+
+        > .membership-review__head:not(:last-child):has(~ .membership-invitation__withdraw) {
+            grid-column: 1;
+        }
+
+        > .membership-invitation__withdraw {
+            grid-row: 1;
+            grid-column: 2;
+        }
+
+        p {
+            margin: 0;
+        }
+    }
+
+    .membership-invitation__undelivered {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding: var(--space-s);
+        border: 1px solid var(--border-color-hover);
+        background-color: color-mix(in srgb, color-mix(in srgb, var(--fleet-yellow) var(--tint-medium), var(--fleet-red)) var(--tint-soft), transparent);
+
+        > p {
+            flex: 1 1 14rem;
+            color: var(--highlight);
+        }
+    }
+
+    .membership-invitation__facts {
+        margin: 0;
+        border-block-end: 1px solid var(--border-color-hover);
+
+        > div {
+            display: grid;
+            grid-template-columns: 8rem minmax(0, 1fr);
+            gap: var(--space-s);
+            padding-block: var(--space-xs);
+            border-block-start: 1px solid var(--border-color-hover);
+        }
+
+        dt {
+            color: var(--faded);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            overflow-wrap: anywhere;
+        }
+    }
+
+    /* Under its row: the row already names the pilot, and the button comes last, as wide as the row. */
+    .membership-queue .membership-invitation {
+        gap: var(--space-s);
+        padding: var(--space-s);
+
+        > .membership-review__head {
+            display: none;
+        }
+
+        > .membership-invitation__withdraw {
+            grid-row: auto;
+            grid-column: 1 / -1;
+            inline-size: 100%;
+        }
+
+        .membership-invitation__undelivered {
+            flex-direction: column;
+            align-items: stretch;
+
+            > p {
+                flex-basis: auto;
+            }
+        }
+    }
+</style>

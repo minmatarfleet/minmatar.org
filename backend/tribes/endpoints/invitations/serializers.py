@@ -1,6 +1,7 @@
 from django.db.models import Count
 
 from eveonline.helpers.characters.characters import user_primary_character
+from eveonline.models import EveCorporation
 from notifications.models import NotificationChannel, NotificationDelivery
 from notifications.types.tribes import TRIBE_INVITED_KEY
 from tribes.helpers.invitations import effective_status, invited_delivery_key
@@ -25,6 +26,16 @@ def _dm_deliveries(invitations) -> dict[str, NotificationDelivery]:
     }
 
 
+def corporation_names(characters) -> dict[int, str]:
+    """Names of the characters' corporations, by corporation id."""
+    ids = {c.corporation_id for c in characters if c and c.corporation_id}
+    return dict(
+        EveCorporation.objects.filter(corporation_id__in=ids).values_list(
+            "corporation_id", "name"
+        )
+    )
+
+
 def serialize_invitations(invitations) -> list[dict]:
     """Serialize invites with their pilots, inviters and DM state."""
     invitations = list(invitations)
@@ -39,11 +50,13 @@ def serialize_invitations(invitations) -> list[dict]:
         .values_list("membership_id", "n")
     )
     primaries = {}
-    rows = []
     for invitation in invitations:
         for user in (invitation.user, invitation.invited_by):
             if user is not None and user.pk not in primaries:
                 primaries[user.pk] = user_primary_character(user)
+    corp_names = corporation_names(primaries.values())
+    rows = []
+    for invitation in invitations:
         pilot = primaries.get(invitation.user_id)
         inviter = (
             primaries.get(invitation.invited_by_id)
@@ -65,6 +78,10 @@ def serialize_invitations(invitations) -> list[dict]:
                 "character_id": pilot.character_id if pilot else None,
                 "character_name": (
                     pilot.character_name if pilot else invitation.user.username
+                ),
+                "corporation_id": pilot.corporation_id if pilot else None,
+                "corporation_name": (
+                    corp_names.get(pilot.corporation_id) if pilot else None
                 ),
                 "invited_by_id": invitation.invited_by_id,
                 "invited_by_character_id": (

@@ -4,6 +4,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { seated_chiefs } from '@helpers/tribe_chiefs'
 import { query_string } from '@helpers/string'
+import { INVITED } from '@helpers/membership_page'
 import type { MembershipWorkspaceData } from '@helpers/fetching/membership_workspace'
 
 /**
@@ -41,17 +42,16 @@ const review_url = (membership_id: number) => `${REVIEW_PARTIAL_URL}?${query_str
     group_id: String(group_id),
     membership_id: String(membership_id),
 })}`
-const INVITATIONS_PARTIAL_URL = translatePath(`/partials/tribe_group_invitations_component?tribe_id=${tribe_id}&group_id=${group_id}`)
+const INVITATION_PARTIAL_URL = translatePath('/partials/tribe_group_invitations_component/')
 const AUDIT_PARTIAL_URL = translatePath(`/partials/tribe_group_membership_audit_component/?${query_string({
     tribe_id: String(tribe_id),
     group_id: String(group_id),
 })}`)
 
-const member_count = data.members.filter((row) => row.state !== 'inactive').length
+const member_count = data.members.filter((row) => row.state !== 'inactive' && row.state !== INVITED).length
 const page_tabs = [
     { id: 'requests', label: t('tribes.membership.tab.requests'), meta: String(data.requests.length) },
     { id: 'members', label: t('tribes.membership.tab.members'), meta: String(member_count) },
-    { id: 'invitations', label: t('tribes.membership.tab.invitations'), ...(data.invitation_count !== null && { meta: String(data.invitation_count) }) },
     { id: 'audit', label: t('tribes.membership.tab.audit') },
 ]
 
@@ -99,10 +99,9 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
-import ButtonInvitePilots from '@components/blocks/ButtonInvitePilots.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
 import { sneak_picture } from '@helpers/sneak'
 import MembershipQueue from '@components/blocks/MembershipQueue.astro'
+import MembershipInvitation from '@components/blocks/MembershipInvitation.astro'
 import MembershipReview from '@components/blocks/MembershipReview.astro'
 ---
 
@@ -152,6 +151,7 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
                             group_id={group_id}
                             page_url={PAGE_URL}
                             review_url={REVIEW_PARTIAL_URL}
+                            invitation_url={INVITATION_PARTIAL_URL}
                             target={target}
                         />
                         <div id={target} class="[ membership-page__review ]">
@@ -159,6 +159,8 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
                             {open && done_text && <p class="[ membership-workspace__done ]" role="status">{done_text}</p>}
                             {selected === null ?
                                 <EmptyState title={t('tribes.membership.empty.review')} />
+                                : open && data.first_invitation ?
+                                    <MembershipInvitation invitation={data.first_invitation} tribe_id={tribe_id} group_id={group_id} />
                                 : open && data.first_review ?
                                     <MembershipReview
                                         review={data.first_review}
@@ -178,19 +180,6 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
                 </SectionTabPanel>
             )
         })}
-
-        <SectionTabPanel id="invitations" id_prefix="membership" is_default={data.tab === 'invitations'}>
-            <Flexblock gap="var(--space-m)" class="[ membership-page__invitations ]">
-                {data.tab === 'invitations' && done_text && <p class="[ membership-workspace__done ]" role="status">{done_text}</p>}
-                <ButtonInvitePilots
-                    variant="primary"
-                    tribe_id={tribe_id}
-                    group_id={data.tribe_group.id}
-                    group_name={data.tribe_group.name}
-                />
-                <LazyPartial url={INVITATIONS_PARTIAL_URL} swap="outerHTML" trigger="reveal" />
-            </Flexblock>
-        </SectionTabPanel>
 
         <SectionTabPanel id="audit" id_prefix="membership" is_default={data.tab === 'audit'}>
             <div class="[ membership-page__audit ]">

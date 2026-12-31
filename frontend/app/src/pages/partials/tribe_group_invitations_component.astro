@@ -3,81 +3,136 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
-import { HTTP_400_Bad_Request, login_redirect } from '@helpers/http_responses'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden, is_htmx_request } from '@helpers/http_responses'
 
-const { auth_token, user } = get_request_user(Astro)
+/**
+ * A tribe group's invites, for the people who manage it (docs/tribes/tribe-invitations.md).
+ *
+ * GET with `invitation_id` is the opened invite, else the Invited list of the
+ * group's Members tab. POST sends invites and DELETE withdraws one. Both answer
+ * with a toast and refresh what shows invites on the page they came from: the
+ * membership page as it is open, or the group page's Invited list. When pilots
+ * can't be invited nothing is swapped: the pop-up hears which and why.
+ */
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (Astro.request.method !== 'GET' && !is_htmx_request(Astro.request)) return HTTP_403_Forbidden()
 
-if (!auth_token || !user) return login_redirect(Astro)
-
-const tribe_id = parseInt(Astro.url.searchParams.get('tribe_id') ?? '')
-const group_id = parseInt(Astro.url.searchParams.get('group_id') ?? '')
+const params = Astro.url.searchParams
+const tribe_id = parseInt(params.get('tribe_id') ?? '')
+const group_id = parseInt(params.get('group_id') ?? '')
+const invitation_id = parseInt(params.get('invitation_id') ?? '')
 
 if (isNaN(tribe_id) || isNaN(group_id))
     return HTTP_400_Bad_Request()
 
 import type { TribeInvitation } from '@dtypes/api.minmatar.org'
-import type { Alert } from '@dtypes/layout_components'
 import {
     get_group_invitations,
+    get_tribe_group,
     send_group_invitations,
     withdraw_group_invitation,
 } from '@helpers/api.minmatar.org/tribes'
+import { get_player_icon } from '@helpers/eve_image'
+import { load_membership_workspace, type MembershipWorkspaceData } from '@helpers/fetching/membership_workspace'
+import { INVITED, membership_page_href, read_membership_state } from '@helpers/membership_page'
+import { query_string } from '@helpers/string'
+import { hx_trigger, only_trigger, toast_trigger } from '@helpers/toast'
+import { candidate_reason, INVITES_BLOCKED, INVITES_FAILED, INVITES_SENT } from '@helpers/tribe_invitations'
 
-// Sent from the group page, which has no invitations list to refresh.
-const sent_ui = Astro.url.searchParams.get('ui') === 'sent'
-const members_url = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/members?tab=invitations`)
+const { lang } = i18n(Astro.url)
+const PAGE_URL = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/members/`)
+const INVITATIONS_PARTIAL_URL = translatePath(`/partials/tribe_group_invitations_component/?${query_string({
+    tribe_id,
+    group_id,
+    ...(isNaN(invitation_id) ? {} : { invitation_id }),
+})}`)
 
-let alert: Alert | false = false
+// The page it came from (htmx sends its URL), to show it again as it was.
+const same_path = (a: string, b: string) => a.replace(/\/?$/, '/') === b.replace(/\/?$/, '/')
+const current_url = new URL(Astro.request.headers.get('HX-Current-URL') ?? PAGE_URL, Astro.url)
+const on_membership_page = same_path(current_url.pathname, new URL(PAGE_URL, Astro.url).pathname)
+
+let invitations: TribeInvitation[] = []
+let fetch_error: Error | false = false
+let workspace: MembershipWorkspaceData | null = null
 
 if (Astro.request.method === 'POST') {
+    const data = await Astro.request.formData()
+    const user_ids = data.getAll('user_ids').map((value) => parseInt(String(value))).filter((value) => !isNaN(value))
     try {
-        const data = await Astro.request.formData()
-        const user_ids = data.getAll('user_ids')
-            .map((value) => parseInt(value as string))
-            .filter((value) => !isNaN(value))
-        const note = (data.get('note') as string | null) ?? ''
-        await send_group_invitations(auth_token, tribe_id, group_id, user_ids, note)
+        const sent = await send_group_invitations(auth_token, tribe_id, group_id, user_ids, String(data.get('note') ?? ''))
+        if (sent.blocked.length > 0) {
+            const group = await get_tribe_group(tribe_id, group_id, auth_token)
+            return only_trigger(hx_trigger({
+                [INVITES_BLOCKED]: Object.fromEntries(sent.blocked.map((pilot) => [pilot.user_id, candidate_reason(pilot, group.name, t, lang)])),
+            }))
+        }
+        const already_open = on_membership_page && read_membership_state(current_url.searchParams).filter === INVITED
+        Astro.response.headers.set('HX-Trigger', toast_trigger({
+            text: t('tribes.invite.sent').replace('{count}', String(sent.invitations.length)),
+            portraits: sent.invitations.slice(0, 3).map((invitation) => get_player_icon(invitation.character_id ?? 1, 64)),
+            ...(already_open ? {} : { link: { label: t('tribes.invite.view'), href: membership_page_href(PAGE_URL, { tab: 'members', filter: INVITED }) } }),
+        }, { [INVITES_SENT]: true }))
     } catch (error) {
-        alert = { title: t('tribes.invite.sending'), content: error.message }
+        // The pop-up says the invites weren't sent and keeps the picks.
+        console.error(error)
+        return only_trigger(hx_trigger({ [INVITES_FAILED]: {} }))
     }
 }
 
 if (Astro.request.method === 'DELETE') {
+    if (isNaN(invitation_id)) return HTTP_400_Bad_Request()
     try {
-        const invitation_id = parseInt(Astro.url.searchParams.get('invitation_id') ?? '')
-        if (isNaN(invitation_id)) throw new Error(t('invalid_membership_id'))
-        await withdraw_group_invitation(auth_token, tribe_id, group_id, invitation_id)
+        const withdrawn = await withdraw_group_invitation(auth_token, tribe_id, group_id, invitation_id)
+        Astro.response.headers.set('HX-Trigger', toast_trigger({
+            text: t('tribes.invite.withdrawn').replace('{name}', () => withdrawn.character_name),
+        }))
     } catch (error) {
-        alert = { title: t('tribes.invite.withdrawing'), content: error.message }
+        console.error(error)
+        return only_trigger(toast_trigger({ text: t('tribes.invite.not_withdrawn'), tone: 'failed' }))
     }
 }
 
-let invitations: TribeInvitation[] = []
-let fetch_error: Error | false = false
-
-if (!sent_ui) try {
-    invitations = await get_group_invitations(auth_token, tribe_id, group_id)
-} catch (error) {
-    fetch_error = error
+if (Astro.request.method !== 'GET' && on_membership_page) {
+    try {
+        const state = read_membership_state(current_url.searchParams)
+        // A withdrawn invite closes: the first one still waiting opens.
+        const shown = Astro.request.method === 'DELETE' ? { ...state, m: null } : state
+        workspace = await load_membership_workspace(auth_token, tribe_id, group_id, shown)
+        Astro.response.headers.set('HX-Retarget', '#membership-workspace')
+        Astro.response.headers.set('HX-Reswap', 'outerHTML')
+        if (Astro.request.method === 'DELETE')
+            Astro.response.headers.set('HX-Replace-Url', membership_page_href(PAGE_URL, shown))
+    } catch {
+        // It is done all the same; the page shows it once it is loaded again.
+        Astro.response.headers.set('HX-Reswap', 'none')
+    }
+} else {
+    try {
+        invitations = await get_group_invitations(auth_token, tribe_id, group_id)
+        if (Astro.request.method !== 'GET') {
+            Astro.response.headers.set('HX-Retarget', '#tribe-group-invited')
+            Astro.response.headers.set('HX-Reswap', 'outerHTML')
+        }
+    } catch (error) {
+        if (Astro.request.method !== 'GET') Astro.response.headers.set('HX-Reswap', 'none')
+        fetch_error = error as Error
+    }
 }
 
-const INVITATIONS_PARTIAL_URL = translatePath(`/partials/tribe_group_invitations_component?tribe_id=${tribe_id}&group_id=${group_id}`)
+const opened = isNaN(invitation_id) ? null : invitations.find((invitation) => invitation.id === invitation_id) ?? null
 
+import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import ShowAlert from '@components/blocks/ShowAlert.astro'
-import TribeInvitationList from '@components/blocks/TribeInvitationList.astro'
+import MembershipInvitation from '@components/blocks/MembershipInvitation.astro'
+import MembershipWorkspace from '@components/blocks/MembershipWorkspace.astro'
+import TribeGroupInvited from '@components/blocks/TribeGroupInvited.astro'
 ---
 
-{alert && <ShowAlert alert={alert} />}
-
-<div id="tribe-invitations">
-    {sent_ui ?
-        (!alert && Astro.request.method === 'POST' &&
-            <p class="[ mb-[var(--space-m)]! ]" role="status">
-                {t('tribes.invite.sent')} <a href={members_url}>{t('tribes.invite.see_invitations')}</a>
-            </p>
-        )
-        : fetch_error ?
+{workspace ?
+    <MembershipWorkspace data={workspace} tribe_id={tribe_id} group_id={group_id} />
+    : fetch_error ?
         <ErrorRefetch
             args={{
                 partial: INVITATIONS_PARTIAL_URL,
@@ -85,11 +140,10 @@ import TribeInvitationList from '@components/blocks/TribeInvitationList.astro'
                 delay: 0,
             }}
         />
+    : opened ?
+        <MembershipInvitation invitation={opened} tribe_id={tribe_id} group_id={group_id} />
+    : !isNaN(invitation_id) ?
+        <EmptyState title={t('tribes.invite.gone')} />
         :
-        <TribeInvitationList
-            invitations={invitations}
-            tribe_id={tribe_id}
-            group_id={group_id}
-        />
-    }
-</div>
+        <TribeGroupInvited invitations={invitations} tribe_id={tribe_id} group_id={group_id} />
+}

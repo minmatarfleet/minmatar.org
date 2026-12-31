@@ -59,6 +59,9 @@ export function sync_dialog_title(dialog:Element) {
 
 const watched = new WeakSet<Element>()
 
+/** Sent as a dialog opens, for what would otherwise stand over its buttons (Toast). */
+export const DIALOG_OPENED_EVENT = 'dialog:opened'
+
 /** Keeps the bar's title right while the dialog is open. Called once per dialog, from its bar. */
 export function watch_dialog(bar:Element) {
     const dialog = bar.closest('.dialog')
@@ -72,6 +75,7 @@ export function watch_dialog(bar:Element) {
         if (active === watching) return
         watching = active
         if (!active) return content.disconnect()
+        window.dispatchEvent(new CustomEvent(DIALOG_OPENED_EVENT))
         sync_dialog_title(dialog)
         content.observe(dialog, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style', 'hidden'] })
     }

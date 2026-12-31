@@ -131,6 +131,7 @@ import '../styles/tailwind.css';
 import RifterIcon from '@components/icons/RifterIcon.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro';
 import PageBar from '@components/page/PageBar.astro';
+import Toast from '@components/blocks/Toast.astro';
 
 // `bar_switcher`: moves between pages like this one, in the bottom bar (PageBar's `switcher`).
 const bar_switcher = Astro.slots.has('bar_switcher') ? await Astro.slots.render('bar_switcher') : '';
@@ -269,6 +270,8 @@ const bar_switcher = Astro.slots.has('bar_switcher') ? await Astro.slots.render(
 				</div>
 			}
 		</PageBar>
+
+		<Toast />
 
 		<AnalyticsConsentBar />
 

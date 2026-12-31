@@ -27,7 +27,18 @@ describe('membership_page_href', () => {
     })
 })
 
+describe('old links to the Invitations tab', () => {
+    it('open the Invited filter of Members', () => {
+        expect(state('tab=invitations')).toMatchObject({ tab: 'members', filter: 'invited' })
+    })
+})
+
 describe('resolve_membership_view', () => {
+    it('stays on Requests when there are only invited pilots', () => {
+        expect(resolve_membership_view(state(''), [], [row(-5, 'invited')]).tab).toBe('requests')
+        expect(resolve_membership_view(state('filter=invited&tab=members'), [], [row(-5, 'invited')])).toMatchObject({ tab: 'members', selected_member: -5 })
+    })
+
     it('opens Requests and its first pilot by default', () => {
         const view = resolve_membership_view(state(''), requests, members)
         expect(view).toMatchObject({ tab: 'requests', selected_request: 1, selected_member: 10, request_filter: 'all', member_filter: 'active', section: null })

@@ -62,9 +62,17 @@ ANSWERED_STATUSES = (
 
 
 class InvitationError(Exception):
-    def __init__(self, message: str, *, status_code: int = 400):
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int = 400,
+        blocked: list[dict] | None = None,
+    ):
         super().__init__(message)
         self.status_code = status_code
+        # The pilots who can't be invited, as BlockedPilotSchema.
+        self.blocked = blocked or []
 
 
 def short_date(value) -> str:
@@ -159,6 +167,17 @@ def invite_blocker(user, tribe_group: TribeGroup, now=None):
     return None
 
 
+def blocker_fields(blocker) -> dict:
+    """An ``invite_blocker`` answer as the API sends it."""
+    code, detail = blocker if blocker else (None, {})
+    when = detail.get("since") or detail.get("until")
+    return {
+        "blocker": code,
+        "membership_id": detail.get("membership_id"),
+        "blocker_date": when.isoformat() if when else None,
+    }
+
+
 def requirements_summary(tribe_group: TribeGroup) -> str:
     """One line for the DM: "Revelation, Revelation Navy Issue or
     Zirnitra · off trial"."""
@@ -202,7 +221,11 @@ def _display_name(user) -> str:
 def send_invitations(
     tribe_group: TribeGroup, users: list, invited_by, note: str = ""
 ) -> list[TribeGroupInvitation]:
-    """Invite each pilot, or raise InvitationError naming who can't be."""
+    """Invite each pilot, or raise InvitationError naming who can't be.
+
+    Nobody is invited then: the chief sees who and why, and sends again
+    without them (the DMs can't be taken back).
+    """
     note = (note or "").strip()
     if len(note) > TribeGroupInvitation.NOTE_MAX_LENGTH:
         raise InvitationError(
@@ -215,10 +238,18 @@ def send_invitations(
         raise InvitationError(
             f"Invite at most {MAX_INVITES_PER_SEND} pilots at a time."
         )
-    blocked = [u for u in users if invite_blocker(u, tribe_group)]
+    blocked = [
+        {
+            "user_id": user.pk,
+            "character_name": _display_name(user),
+            **blocker_fields(blocker),
+        }
+        for user in users
+        if (blocker := invite_blocker(user, tribe_group))
+    ]
     if blocked:
-        names = ", ".join(_display_name(u) for u in blocked)
-        raise InvitationError(f"Can't invite: {names}.")
+        names = ", ".join(pilot["character_name"] for pilot in blocked)
+        raise InvitationError(f"Can't invite: {names}.", blocked=blocked)
 
     now = timezone.now()
     created = []

@@ -13,6 +13,8 @@ class InvitationSchema(BaseModel):
     # The invited pilot's main.
     character_id: Optional[int] = None
     character_name: str = ""
+    corporation_id: Optional[int] = None
+    corporation_name: Optional[str] = None
     invited_by_id: Optional[int] = None
     invited_by_character_id: Optional[int] = None
     invited_by_name: str = ""
@@ -37,6 +39,22 @@ class SendInvitationsRequest(BaseModel):
     note: str = ""
 
 
+class BlockedPilotSchema(BaseModel):
+    user_id: int
+    character_name: str
+    # Why, as on InvitationCandidateSchema.
+    blocker: str
+    membership_id: Optional[int] = None
+    blocker_date: Optional[str] = None
+
+
+class SendInvitationsErrorSchema(BaseModel):
+    detail: str
+    # The picked pilots who can't be invited. Nobody was: send again
+    # without them.
+    blocked: List[BlockedPilotSchema] = []
+
+
 class AcceptInvitationRequest(BaseModel):
     character_ids: List[int]
 
@@ -49,6 +67,8 @@ class InvitationCandidateSchema(BaseModel):
     user_id: int
     character_id: int
     character_name: str
+    corporation_id: Optional[int] = None
+    corporation_name: Optional[str] = None
     # The character the search matched, when it isn't the pilot's main.
     matched_character_name: str = ""
     # None when the pilot can be invited; otherwise member, applied,

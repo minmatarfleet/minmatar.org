@@ -1,0 +1,107 @@
+---
+/**
+ * Who is open on the chief's membership page: portrait, name, corporation and
+ * one line about them. The default slot is what can be done, on the right.
+ */
+import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
+
+interface Props {
+    character_id?:      number | null;
+    character_name:     string;
+    corporation_id?:    number | null;
+    corporation_name?:  string | null;
+    /** The line under the corporation, with a tooltip. */
+    meta?:              { text: string; title?: string };
+    [propName: string]: any;
+}
+
+const {
+    character_id,
+    character_name,
+    corporation_id,
+    corporation_name,
+    meta,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+---
+
+<header class:list={['[ membership-review__head ]', Astro.props.class]} {...attributes}>
+    <img
+        class="[ membership-review__portrait ]"
+        src={get_player_icon(character_id ?? 1, 128)}
+        alt=""
+        width="112"
+        height="112"
+    />
+    <div class="[ membership-review__who ]">
+        <h2>{character_name}</h2>
+        {corporation_name &&
+            <div class="[ membership-review__corp ]">
+                {corporation_id &&
+                    <img src={get_corporation_logo(corporation_id, 32)} alt="" width="24" height="24" />
+                }
+                <span class="[ membership-review__corp-name ]">{corporation_name}</span>
+                <slot name="corporation" />
+            </div>
+        }
+        {meta?.text && <span title={meta.title}>{meta.text}</span>}
+    </div>
+    <slot />
+</header>
+
+<style lang="scss" is:global>
+    /* Portrait, who, then the decision on the right; the decision drops
+       under the name on narrow screens. */
+    .membership-review__head {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-m);
+
+        @media (max-width: 48rem) {
+            grid-template-columns: auto minmax(0, 1fr);
+
+            > .membership-decision {
+                grid-column: 1 / -1;
+            }
+        }
+    }
+
+    .membership-review__portrait {
+        flex: none;
+        width: 7rem;
+        height: 7rem;
+    }
+
+    .membership-review__who {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+
+        h2 {
+            margin: 0;
+            font-size: var(--step-3);
+            overflow-wrap: anywhere;
+            line-height: 1;
+            color: var(--highlight);
+        }
+    }
+
+    .membership-review__corp {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        img {
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+    }
+
+    .membership-review__corp-name {
+        color: var(--highlight);
+    }
+</style>

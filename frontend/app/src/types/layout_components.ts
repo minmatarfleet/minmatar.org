@@ -32,7 +32,7 @@ export interface PageHeadingTab {
 }
 
 export type EvEImageServiceSize = 32 | 64 | 128 | 256 | 512 | 1024
-export type ImageSize = 16 | 24 | 32 | 64 | 128 | 256 | 512 | 1024
+export type ImageSize = 16 | 24 | 32 | 40 | 64 | 128 | 256 | 512 | 1024
 export type StructureSlots = 'High Power Slots' | 'Medium Power Slots' | 'Low Power Slots' | 'Rig Slots' | 'Service Slots' | 'Charges'
 export type CharacterRaces = 'caldari' | 'minmatar' | 'amarr' | 'gallente' | 'unknown'
 export type spaces = '0' | '1px' | '2px' | 'var(--component-block-gap)' | 'var(--space-3xs)' | 'var(--space-2xs)' | 'var(--space-xs)' 

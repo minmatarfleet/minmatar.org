@@ -5129,6 +5129,51 @@
         "title": "BlockStationTypeRequest",
         "type": "object"
       },
+      "BlockedPilotSchema": {
+        "properties": {
+          "blocker": {
+            "title": "Blocker",
+            "type": "string"
+          },
+          "blocker_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocker Date"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "membership_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Membership Id"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "character_name",
+          "blocker"
+        ],
+        "title": "BlockedPilotSchema",
+        "type": "object"
+      },
       "BlockedStationType": {
         "properties": {
           "active": {
@@ -43490,6 +43535,28 @@
             "title": "Character Name",
             "type": "string"
           },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
+          },
           "matched_character_name": {
             "default": "",
             "title": "Matched Character Name",
@@ -43536,6 +43603,28 @@
             "default": "",
             "title": "Character Name",
             "type": "string"
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
           },
           "created_at": {
             "title": "Created At",
@@ -75685,6 +75774,27 @@
           "items"
         ],
         "title": "SellOrderLocationResponse",
+        "type": "object"
+      },
+      "SendInvitationsErrorSchema": {
+        "properties": {
+          "blocked": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BlockedPilotSchema"
+            },
+            "title": "Blocked",
+            "type": "array"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "SendInvitationsErrorSchema",
         "type": "object"
       },
       "SendInvitationsRequest": {
@@ -153179,9 +153289,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
+                  "$ref": "#/components/schemas/SendInvitationsErrorSchema"
                 }
               }
             },
