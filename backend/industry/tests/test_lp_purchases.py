@@ -36,10 +36,12 @@ from help_tickets.models import (
     HelpTicketPanel,
 )
 from industry.helpers import lp_purchase_discord
+from industry.helpers.corporation_names import eve_corporation_names
 from industry.helpers.lp_ledger import account_balance, post_ledger_entry
 from industry.models import (
     IndustryLoyaltyPoint,
     IndustryLoyaltyPointAccount,
+    IndustryLoyaltyPointMarketOrder,
     IndustryLoyaltyPointPriceHistory,
     IndustryLoyaltyPointPurchase,
     IndustryLpStoreOffer,
@@ -54,6 +56,7 @@ TLF = 1000182
 TEMPEST, SCYTHE = 17732, 29336
 MAIN, ALT = 999601, 999602
 CORPORATION = 98700001
+ALT_CORPORATION = 98700777
 
 
 class LpPurchaseTestCase(TestCase):
@@ -877,6 +880,104 @@ class MyLpTestCase(LpPurchaseTestCase):
                     **changes,
                 },
             )
+
+    def alt_corporation(self, corporation_id=ALT_CORPORATION):
+        """An alt whose corporation isn't in our own table, as most aren't."""
+        EveCharacter.objects.create(
+            character_id=ALT,
+            character_name="Alt A",
+            corporation_id=corporation_id,
+            user=self.user,
+        )
+        return patch(
+            "industry.helpers.lp_purchases.eve_corporation_names",
+            side_effect=lambda ids: {
+                pk: "Alt Holdings" for pk in ids if pk == ALT_CORPORATION
+            },
+        )
+
+    def test_the_corporations_to_sell_from_are_the_pilots_own(self):
+        with self.alt_corporation():
+            mine = self.get("/sell-options").json()["corporations"]
+            theirs = self.get("/sell-options", self.manager_token).json()
+        self.assertEqual(
+            [
+                {"id": CORPORATION, "name": "Test Foundry"},
+                {"id": ALT_CORPORATION, "name": "Alt Holdings"},
+            ],
+            mine,
+        )
+        self.assertNotIn(
+            ALT_CORPORATION, [c["id"] for c in theirs["corporations"]]
+        )
+
+    def test_an_npc_corporation_has_no_lp_to_sell(self):
+        with self.alt_corporation(1_000_168) as names:
+            mine = self.get("/sell-options").json()["corporations"]
+            refused = self.sell(
+                seller_character_id=None, seller_corporation_id=1_000_168
+            )
+        self.assertEqual([CORPORATION], [c["id"] for c in mine])
+        self.assertEqual(400, refused.status_code)
+        self.assertNotIn(1_000_168, set().union(*names.call_args.args))
+
+    def test_a_corporation_eve_cant_name_is_left_out(self):
+        with self.alt_corporation() as names:
+            names.side_effect = lambda ids: {}
+            mine = self.get("/sell-options").json()["corporations"]
+        self.assertEqual([CORPORATION], [c["id"] for c in mine])
+
+    @patch("industry.helpers.corporation_names.EsiClient")
+    def test_eves_corporation_names_are_kept_when_eve_is_down(self, client):
+        ask = client.return_value.resolve_universe_names
+        ask.return_value = EsiResponse(
+            200, data=[{"id": 981, "name": "Kept", "category": "corporation"}]
+        )
+        self.assertEqual({981: "Kept"}, eve_corporation_names({981}))
+        ask.return_value = EsiResponse(ERROR_CALLING_ESI)
+        for _ in range(2):
+            self.assertEqual({981: "Kept"}, eve_corporation_names({981, 982}))
+        # Asked for the new one only, and not again right away.
+        self.assertEqual([[981], [982]], [c.args[0] for c in ask.mock_calls])
+
+    def test_eve_is_asked_before_the_purchase_takes_its_lock(self):
+        depth = len(connection.savepoint_ids)
+        seen = []
+
+        def names(*_):
+            seen.append(len(connection.savepoint_ids) - depth)
+            return {}
+
+        with patch(
+            "industry.helpers.lp_purchases.eve_corporation_names", names
+        ):
+            self.order()
+        self.assertEqual(0, seen[0])
+
+    def test_selling_from_a_corporation_names_it_on_the_order(self):
+        with self.alt_corporation():
+            made = self.sell(
+                seller_character_id=None,
+                seller_corporation_id=ALT_CORPORATION,
+            )
+        self.assertEqual(201, made.status_code, made.json())
+        (mine,) = self.get("/orders/mine").json()
+        for order in (made.json(), mine):
+            self.assertEqual(ALT_CORPORATION, order["seller_corporation_id"])
+            self.assertEqual("Alt Holdings", order["seller_corporation_name"])
+            self.assertIsNone(order["seller_character_id"])
+
+    def test_selling_from_a_corporation_must_be_yours_and_the_only_one(self):
+        with self.alt_corporation():
+            for changes in (
+                {"seller_character_id": None, "seller_corporation_id": 98_999},
+                {"seller_corporation_id": ALT_CORPORATION},
+            ):
+                with self.subTest(changes):
+                    self.assertEqual(400, self.sell(**changes).status_code)
+        self.assertFalse(
+            IndustryLoyaltyPointMarketOrder.objects.exists(),
+        )
 
     def test_selling_at_another_price_than_the_page_said_is_refused(self):
         refused = self.sell(expected_isk_per_lp=701)

@@ -1,7 +1,7 @@
 import { expect, within } from 'storybook/test'
 import TrainingBring from '@components/blocks/TrainingBring.astro'
 import { register_edge_fade, type PlayArgs } from './_helpers'
-import { training_bring_one_seat, training_bring_multi_seat, training_bring_empty } from '../../../fixtures/features/ships'
+import { training_bring_one_seat, training_bring_multi_seat, training_bring_every_role, training_bring_empty } from '../../../fixtures/features/ships'
 
 export default {
     title: 'Features/Ships/TrainingBring',
@@ -10,7 +10,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: '"What you can bring" on the Training tab (`/account/`): one row per doctrine, one cell per role (frontline, tackle, logistics...). A pilot with two or more seats (accounts, or characters on none) sees how many ships they can bring at once as ×N; a pilot with one sees a tick. A role nobody flies yet shows how long until someone will. Cells open the role by account. On phones the table becomes collapsible lists. The scenarios show one seat, several seats with a long wait, and no doctrines.',
+                component: '"What you can bring" on the Training tab (`/account/`): one row per doctrine, one cell per role (frontline, tackle, logistics...). A pilot with two or more seats (accounts, or characters on none) sees how many ships they can bring at once as ×N; a pilot with one sees a tick. A role nobody flies yet shows how long until someone will. Cells open the role by account. On phones the table becomes collapsible lists. The scenarios show one seat, several seats with a long wait, all nine roles, and no doctrines.',
             },
         },
     },
@@ -46,6 +46,21 @@ export const MultipleSeats = {
         await expect(canvas.getAllByText('10 h').length).toBeGreaterThan(0)
         await expect(canvas.getAllByText('Nobody close').length).toBeGreaterThan(0)
         await expect(canvas.getAllByText('41 days').length).toBeGreaterThan(0)
+    },
+}
+
+/** All nine roles fit the page's column without scrolling sideways, from a 1366px screen up. */
+export const EveryRole = {
+    args: { bring: training_bring_every_role },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const table = within(canvasElement).getByRole('table')
+        await expect(table.querySelectorAll('thead th')).toHaveLength(10)
+        // The page's column on a 1366px screen: 1366 less the menu (48) and both gutters (120 each).
+        const block = canvasElement.querySelector<HTMLElement>('.training-bring')!
+        block.style.inlineSize = '1078px'
+        const scroller = table.parentElement!
+        await expect(scroller.scrollWidth).toBeLessThanOrEqual(scroller.clientWidth)
+        block.style.inlineSize = ''
     },
 }
 

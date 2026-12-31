@@ -11,7 +11,7 @@ import { patch_loyalty_order, post_loyalty_sell_order } from '@helpers/api.minma
 import { fetch_sell_page } from '@helpers/fetching/loyalty_trade'
 import { HTTP_404_Not_Found, login_url } from '@helpers/http_responses'
 import { get_app_url } from '@helpers/env'
-import { SELL_ID, SELL_PATH, sell_url, type SellPage } from '@helpers/loyalty_trade'
+import { SELL_ID, SELL_PATH, sell_from, sell_url, type SellPage, type SellPicked } from '@helpers/loyalty_trade'
 import { get_request_user } from '@helpers/request_user'
 
 const { auth_token } = get_request_user(Astro)
@@ -20,17 +20,17 @@ const action = Astro.request.method === 'POST' ? params.get('action') : null
 const order_id = parseInt(params.get('order') ?? '') || 0
 
 let error = ''
-let picked: { character_id: number, quantity: number } | null = null
+let picked: SellPicked | null = null
 if (action && auth_token) {
     try {
         if (action === 'sell') {
             const form = await Astro.request.formData()
             const number = (name: string) => parseInt(String(form.get(name) ?? '')) || 0
-            picked = { character_id: number('character'), quantity: number('quantity') }
+            picked = { seller: String(form.get('seller') ?? ''), quantity: number('quantity') }
             await post_loyalty_sell_order(auth_token, {
                 loyalty_point_id: number('loyalty_point_id'),
                 quantity: picked.quantity,
-                seller_character_id: picked.character_id,
+                ...sell_from(picked.seller),
                 expected_isk_per_lp: number('isk_per_lp'),
             })
         } else if (action === 'lp_sent') {

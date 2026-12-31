@@ -12,6 +12,8 @@ import {
     sale_destinations,
     sale_rows,
     sale_tracker,
+    sell_from,
+    corporation_seller,
     was_turned_down,
 } from '@helpers/loyalty_trade'
 import { loyalty_purchase as purchase, loyalty_sale as sale, loyalty_sale_with_buyer as sold } from '../../rust/fixtures/features/industry'
@@ -81,6 +83,21 @@ describe('sale_tracker', () => {
         expect(sale_destinations(corrected)).toEqual([{ name: 'Boreal Foundry', corporation_id: 98700002, amount: 1_800_000 }])
         const only_claim = { ...sold, destination_character_name: '' }
         expect(sale_destinations(only_claim)[0].name).toBe('Quiet Harbour Holdings')
+    })
+})
+
+describe('selling from a corporation', () => {
+    it('sends a character or a corporation, never both', () => {
+        expect(sell_from('634915984')).toEqual({ seller_character_id: 634915984 })
+        expect(sell_from(corporation_seller(98700001))).toEqual({ seller_corporation_id: 98700001 })
+        // Nothing picked: the API refuses character 0.
+        expect(sell_from('')).toEqual({ seller_character_id: 0 })
+    })
+
+    it('starts the sale at the corporation and pays the pilot', () => {
+        const { steps } = sale_tracker(t, 'en', { ...sale, seller_character_id: null, seller_corporation_id: 98700001 })
+        expect(steps[0].image).toContain('/corporations/98700001/')
+        expect(steps[3].image).toContain('/characters/634915984/')
     })
 })
 
