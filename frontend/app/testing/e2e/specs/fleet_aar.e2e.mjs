@@ -20,6 +20,25 @@ const assert_no_sideways_scroll = async (page) => {
     assert.ok(content <= screen, `the page is ${content}px wide on a ${screen}px screen`)
 }
 
+for (const width of ['desktop', 'phone']) {
+    test(`AAR editor: the ISK destroyed and lost stand apart (${width})`, async ({ visit }) => {
+        const { page } = await visit('admin', `${NO_REPORT}aar/`, { width })
+        const totals = page.locator('.aar-editor__side dl')
+        await totals.waitFor()
+        assert.match(await totals.textContent(), /ISK[^]*ISK/)
+        const gap = await totals.evaluate((list) => {
+            // The widest amounts the page writes.
+            const [destroyed, lost] = list.querySelectorAll('dt + dd')
+            destroyed.textContent = '88.8B\u00a0ISK'
+            lost.textContent = '88.8B\u00a0ISK'
+            const box = (cell) => { const range = document.createRange(); range.selectNodeContents(cell); return range.getBoundingClientRect() }
+            return { between: box(lost).left - box(destroyed).right, end: list.getBoundingClientRect().right - box(lost).right }
+        })
+        assert.ok(gap.between >= 4, `the amounts are ${gap.between}px apart`)
+        assert.ok(gap.end >= 0, `the last amount sticks out ${-gap.end}px`)
+    })
+}
+
 test('AAR: the FC writes it from the fleet, the draft saves itself, and it shows once posted', async ({ visit }) => {
     const { page } = await visit('admin', NO_REPORT, { width: 'desktop' })
     await page.getByRole('tab', { name: 'Overview' }).waitFor()
