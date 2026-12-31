@@ -62,7 +62,7 @@ test('a pilot with no CEO on the account is asked to sign in as one', async ({ v
 test('staff send a corporation back, its CEO fixes it, and staff accept it', async ({ visit }) => {
     const { page: staff } = await visit('admin', '/tasks/', { expect_status: 200 })
     const task = staff.locator('.task-row').filter({ hasText: 'Accept Boreal Foundry in EVE' })
-    const dialog = staff.locator('#modal-description')
+    const dialog = staff.locator('.modal .dialog')
     await task.getByRole('button', { name: 'Accept', exact: true }).click()
     await dialog.getByText('Right-click Boreal Foundry, then View and Accept.').waitFor()
     await shot(staff, 'accept')
@@ -91,7 +91,7 @@ test('staff send a corporation back, its CEO fixes it, and staff accept it', asy
 
     // The link in the ticket opens the same dialog.
     const { page: again } = await visit('admin', '/tasks/?accept=1', { expect_status: 200 })
-    await again.locator('#modal-description').getByRole('button', { name: 'Accepted in EVE' }).click()
+    await again.locator('.modal .dialog').getByRole('button', { name: 'Accepted in EVE' }).click()
     await again.locator('.task-row').filter({ hasText: 'Accept Boreal Foundry in EVE' }).waitFor({ state: 'hidden' })
 
     // A new page: the first one is still looking for its Discord thread.
@@ -107,7 +107,7 @@ test('a CEO opens the ticket, and Withdraw asks first', async ({ visit }) => {
     await page.getByRole('heading', { name: 'Your help ticket is open' }).waitFor()
     assert.match(await page.getByRole('link', { name: /Open the ticket/ }).getAttribute('href'), /^https:\/\/discord\.com\/channels\//)
     await page.getByRole('button', { name: 'Withdraw' }).click()
-    await page.getByText('Withdraw Quiet Harbour Holdings?').waitFor()
+    await page.getByRole('heading', { name: 'Withdraw Quiet Harbour Holdings?' }).waitFor()
     await page.getByRole('button', { name: 'Keep it' }).click()
     await page.getByRole('heading', { name: 'Your help ticket is open' }).waitFor()
     await shot(page, 'ticket')

@@ -48,7 +48,7 @@ test('AAR: the FC writes it from the fleet, the draft saves itself, and it shows
 
     // The FC picks which fights go in the battle report.
     await page.getByRole('button', { name: 'Make a battle report' }).click()
-    const dialog = page.locator('#modal-description')
+    const dialog = page.locator('.modal .dialog')
     await dialog.getByRole('checkbox').first().waitFor()
     assert.equal(await dialog.getByRole('checkbox').count(), 2)
     await shot(page, 'pick-fights')

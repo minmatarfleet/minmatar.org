@@ -29,6 +29,7 @@ const can_ask = route.can_ask && !route.ask && route.stops.length > 0
 const anyone = route.stops.some(stop => stop.cyno_pilots > 0)
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import JumpCyno from '@components/blocks/jump_planner/JumpCyno.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
@@ -60,7 +61,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     <p class="[ jump-ask__nobody ]">{t('jump_planner.ask.nobody')}</p>
     :
     <div class="[ jump-ask ]">
-        <DialogButton color="fleet-red" size="sm" max_width="32rem" non_centered={false}>
+        <DialogButton color="fleet-red" size="sm" width="small">
             {t('jump_planner.ask.title')}
             <form slot="dialog" class="[ jump-ask__dialog ]" x-data={`{ picked: ${route.stops.filter(stop => stop.cyno_pilots > 0).length} }`} x-on:change="picked = $el.querySelectorAll(':checked').length" x-on:htmx:before-on-load="close_dialog()" {...action}>
                 <h2>{t('jump_planner.ask.title')}</h2>
@@ -82,7 +83,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 </ul>
                 <p>{t('jump_planner.ask.hint')}</p>
                 {other && <p>{t('jump_planner.ask.replaces')}</p>}
-                <Button type="submit" color="fleet-red" size="sm" x-bind:disabled="picked === 0">{t('jump_planner.ask.send')}</Button>
+                <DialogActions phone_cancel={false}>
+                    <Button type="submit" color="fleet-red" size="sm" x-bind:disabled="picked === 0">{t('jump_planner.ask.send')}</Button>
+                </DialogActions>
             </form>
         </DialogButton>
     </div>

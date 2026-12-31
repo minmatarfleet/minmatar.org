@@ -6,7 +6,7 @@ type Ctx = { canvasElement: HTMLElement }
 
 /** Every station has a dialog, so look inside the one that opened. */
 const offer_form = async (page: ReturnType<typeof within>, place: string) =>
-    within((await page.findByRole('heading', { name: `Buy hangars in ${place}` })).closest('form') as HTMLElement)
+    within((await page.findByRole('heading', { name: `Buy hangars in ${place}` })).closest('[role="dialog"]') as HTMLElement)
 
 export default {
     title: 'Features/Assets/ExportsStations',
@@ -30,7 +30,7 @@ export const Default = {
         await expect(form.getByText('79.3M ISK')).toBeInTheDocument()
         await expect(form.getByText('274M ISK')).toBeInTheDocument()
         await expect(form.getByText('471,000 m³')).toBeInTheDocument()
-        await expect(form.getByRole('button', { name: 'Offer it to 40 pilots' })).toBeInTheDocument()
+        await expect(await form.findByRole('button', { name: 'Offer it to 40 pilots' })).toBeInTheDocument()
     },
 }
 

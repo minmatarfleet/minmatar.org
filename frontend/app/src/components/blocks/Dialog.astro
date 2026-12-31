@@ -1,39 +1,30 @@
 ---
 /**
- * The box every modal is drawn in (DialogButton, DialogBase and the finders). On a phone it is a drawer from the
- * bottom edge, with its title and the X in a bar that stays put (`styles/components/_drawer.scss`,
- * `helpers/drawer.ts`); the page behind is dimmed, and a tap on it is a click outside. The `bar` slot puts an action
- * beside the X on phones only, and content with the class `dialog-foot` stays at the drawer's bottom edge.
+ * The box every modal is drawn in (DialogButton, DialogBase and the finders): one title row with the X, one of three
+ * widths, solid, with the page behind it dimmed. The title is the content's first heading, which `helpers/drawer.ts`
+ * repeats in the title row. On a phone it is a drawer from the bottom edge. End a form with `DialogActions`; a dialog
+ * that only informs needs no button, it has the X. The look is in `styles/components/_dialog.scss` (all screens and
+ * desktop) and `_drawer.scss` (phones). The `bar` slot puts an action beside the X on phones only, and content with the
+ * class `dialog-foot` stays at the drawer's bottom edge.
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
+
+import type { DialogWidths } from '@dtypes/layout_components';
 
 import Wrapper from '@components/compositions/Wrapper.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';
 
 interface Props {
-    breakout?:          boolean;
-    fixed?:             boolean;
-    thin?:              boolean;
-    non_centered?:      boolean;
-    body_full_h?:       boolean;
-    full_screen?:       boolean;
-    close_button?:      boolean;
-    transparent?:       boolean;
-    /** Phones: the words beside the X, for a dialog without a heading. With one, the drawer shows its first heading. */
+    /** Desktop: `small` (512px) for a question or a few fields, `medium` (704px) for a form, `large` (960px) for a table or two columns. */
+    width?:             DialogWidths;
+    /** The words beside the X, for a dialog without a heading. With one, the title row shows its first heading. */
     dialog_title?:      string;
     [propName: string]: any;
 }
 
 const {
-    breakout = false,
-    fixed = true,
-    thin = false,
-    non_centered = true,
-    full_screen = false,
-    body_full_h = false,
-    close_button = true,
-    transparent = false,
+    width = 'medium',
     dialog_title,
     ...attributes
 } = Astro.props;
@@ -48,172 +39,35 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     <div
         role="dialog"
         aria-modal="true"
-        class:list={[
-            'dialog',
-            { breakout: breakout },
-            { 'non-centered': non_centered },
-            { fixed: fixed },
-            { transparent: transparent },
-            { 'min-h-full': full_screen },
-            Astro.props.class
-        ]}
+        class:list={[ 'dialog', Astro.props.class ]}
+        data-width={width}
         {...attributes}
     >
         <div class="[ dialog-bar ]" x-data x-init="window.watch_dialog?.($el)">
             <h2 class="[ dialog-bar__title ]" data-title={dialog_title}>{dialog_title}</h2>
             <div class="[ dialog-bar__action ]"><slot name="bar" /></div>
             <StylessButton
-                class={close_button ? '[ dialog-close ]' : '[ dialog-bar__close--phone ]'}
+                class="[ dialog-close ]"
                 x-on:click="close_dialog()"
                 aria-label={t('close')}
             ><TrashIcon /></StylessButton>
         </div>
-        {thin ?
-            <Wrapper
-                padding_block='var(--space-3xs)'
-                padding_inline='var(--space-3xs)'
-                max_width='100%'
-                class:list={[
-                    'w-full',
-                    { 'min-h-full': full_screen },
-                ]}
-                centered={true}
-            >
+        <Wrapper
+            padding_block='var(--space-m)'
+            padding_inline='var(--space-m)'
+            max_width='100%'
+            class="[ w-full ]"
+            centered={true}
+        >
+            <Flexblock gap='var(--space-l)'>
                 <slot name="header" />
-                <slot />
+                <div class="[ cover-body ]">
+                    <slot />
+                </div>
                 <slot name="footer" />
-            </Wrapper>
-            :
-            <Wrapper
-                padding_block='var(--space-m)'
-                padding_inline='var(--space-m)'
-                max_width='100%'
-                class:list={[
-                    'w-full',
-                    { 'min-h-full': full_screen },
-                ]}
-                centered={true}
-            >
-                <Flexblock
-                    gap='var(--space-l)'
-                    class:list={[
-                        { 'h-full': full_screen },
-                        { 'justify-between!': full_screen },
-                    ]}
-                >
-                    <slot name="header" />
-                    <div class:list={[
-                            'cover-body',
-                            { 'min-h-full': body_full_h }
-                        ]}
-                    >
-                        <slot />
-                    </div>
-                    <slot name="footer" />
-                </Flexblock>
-            </Wrapper>
-        }
+            </Flexblock>
+        </Wrapper>
     </div>
 
-    <div class:list={[ 'dialog-dim', { 'transparent-dialog dark-transparency': transparent } ]} />
+    <div class="[ dialog-dim ]" />
 </div>
-
-<style lang="scss" is:global>
-    .transparent-dialog {
-        position: fixed !important;
-        inset: 0;
-        z-index: var(--backdrop-z-index);
-        opacity: 0;
-        pointer-events: none;
-        transition: all cubic-bezier(0.680, -0.550, 0.265, 1.550) 0.25s;
-
-        &:before {
-            backdrop-filter: blur(0px);
-        }
-    }
-
-    .open + .transparent-dialog {
-        opacity: 1;
-        pointer-events: all;
-        backdrop-filter: blur(var(--transparency-backdrop-blur));
-    }
-
-    .dialog {
-        --pop-up--margin: 0;
-        --dialog-max-width: 700px;
-        
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%) scale(0.97);
-        border: solid 1px var(--border-color);
-        pointer-events: none;
-        box-shadow: 0 0 5px 0px rgba(0, 0, 0, 0.75);
-        z-index: var(--dialog-z-index);
-        background-color: var(--light-transparency-background-mobile);
-        max-width: var(--dialog-max-width);
-        opacity: 0;
-        transition: all cubic-bezier(0.680, -0.550, 0.265, 1.550) 0.25s;
-
-        &:focus-visible {
-            outline: none;
-        }
-
-        &.transparent {
-            box-shadow: none;
-            border: none;
-            background-color: transparent;
-        }
-
-        &.non-centered {
-            transform: translateX(-50%) scale(0.97);
-            top: 75px;
-        }
-
-        &:not(.breakout) {
-            max-width: calc(100% - ( var(--pop-up--margin) * 2 ));
-            max-height: calc(100% - ( var(--pop-up--margin) * 2 ));
-            overflow: auto;
-        }
-
-        &.open {
-            transform: translate(-50%, -50%) scale(1);
-            opacity: 1;
-            pointer-events: all;
-
-            &.non-centered {
-                transform: translateX(-50%) scale(1);
-            }
-        }
-
-        &.fixed {
-            position: fixed;
-        }
-
-        .dialog-close {
-            border: none;
-            position: absolute;
-            right: 10px;
-            top: 3px;
-            display: flex;
-            background-color: transparent;
-            color: var(--highlight);
-            z-index: var(--dialog-close-z-index);
-            cursor: pointer;
-            padding: 6px 4px 20px 27px;
-
-            &:focus-visible {
-                outline: none;
-
-                svg {
-                    transform: scale(1.5);
-                }
-            }
-
-            svg {
-                transition: var(--fast-transition);
-                width: 12px;
-            }
-        }
-    }
-</style>

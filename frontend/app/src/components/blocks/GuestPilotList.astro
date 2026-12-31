@@ -88,6 +88,8 @@ delete attributes.class
                                 return root_data.show_alert_dialog({
                                     title: ${JSON.stringify(t('add_friend_pilot_dialog_title'))},
                                     content: ${JSON.stringify(t('add_guest_pilot_dialog_text'))},
+                                    accept_label: ${JSON.stringify(t('scope_groups.continue'))},
+                                    show_cancel: true,
                                 }).then((accepted) => add_pilot(accepted))
                             }
                         }`}

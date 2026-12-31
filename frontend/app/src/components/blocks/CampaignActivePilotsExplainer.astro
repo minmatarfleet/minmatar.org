@@ -27,7 +27,7 @@ import DialogButton from '@components/blocks/DialogButton.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
-<DialogButton styless={true} class:list={['[ campaign-pilots-how ]', Astro.props.class]} aria-haspopup="dialog" max_width="40rem" {...attributes}>
+<DialogButton styless={true} class:list={['[ campaign-pilots-how ]', Astro.props.class]} aria-haspopup="dialog" {...attributes}>
     <span class="[ campaign-pilots-how__mark ]" aria-hidden="true">?</span>
     {t('campaigns.war.how')}
     <h2 slot="header">{t('campaigns.war.how')}</h2>

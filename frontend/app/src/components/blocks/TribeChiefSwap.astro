@@ -58,9 +58,9 @@ const seat_key = group_id !== null
 const results_id = `chief-swap-results-${seat_key}`
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Input from '@components/blocks/Input.astro'
 
@@ -74,7 +74,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
         styless={!empty && !button}
         size="sm"
         color="transparent"
-        max_width="560px"
+        width="small"
         class:list={['[ tribe-chief-swap ]', { 'tribe-chief-swap--portrait': !empty && !button }, Astro.props.class]}
         aria-label={t('tribes.chief.swap')}
         {...attributes}
@@ -110,9 +110,11 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
                     </div>
                 </Flexblock>
 
-                <FlexInline justification="space-between">
+                <DialogActions>
                     {!empty &&
                         <Button
+                            slot="start"
+                            class="[ dialog-actions__start ]"
                             type="button"
                             size="sm"
                             color="transparent"
@@ -125,10 +127,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
                             {t('tribes.chief.swap_clear')}
                         </Button>
                     }
-                    <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">
-                        {t('close')}
-                    </Button>
-                </FlexInline>
+                </DialogActions>
             </Flexblock>
         </div>
     </DialogButton>

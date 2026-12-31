@@ -22,6 +22,7 @@ const { request, view = 'accept' } = Astro.props
 const named = (text:string) => text.replaceAll('{corporation}', () => request.corporation_name)
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import SrpDialog from '@components/blocks/SrpDialog.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import AssociateSendBack from '@components/blocks/associates/AssociateSendBack.astro'
@@ -38,16 +39,16 @@ view === 'accept' ?
             <p class="[ associate-accept__line ]">{named(t('associates.accept.line'))}</p>
         </div>
         <div id="associate-accept-error" class="[ associate-accept__error ]" role="alert"></div>
-        <div class="[ associate-accept__actions ]">
-            <Button type="button" variant="primary" hx-disabled-elt="this" {...saves_decision(translatePath, request.id, 'accept')}>{t('associates.accept.accepted')}</Button>
+        <DialogActions phone_cancel={false}>
+            <Button type="button" data-main size="sm" variant="primary" hx-disabled-elt="this" {...saves_decision(translatePath, request.id, 'accept')}>{t('associates.accept.accepted')}</Button>
             <StylessButton
                 type="button"
-                class="[ srp-dialog__other ]"
+                class="[ dialog-actions__start srp-dialog__other ]"
                 {...turns_modal(accept_url(translatePath, { request: request.id, view: 'fix' }))}
             >
                 {t('associates.accept.not_ready')}
             </StylessButton>
-        </div>
+        </DialogActions>
     </SrpDialog> :
     <AssociateSendBack request={request} />
 }
@@ -68,23 +69,6 @@ view === 'accept' ?
 
         &:empty {
             display: none;
-        }
-    }
-
-    .associate-accept__actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-s);
-    }
-
-    @media (max-width: 48rem) {
-        .associate-accept__actions {
-            flex-direction: column;
-
-            :global(.button) {
-                width: 100%;
-            }
         }
     }
 </style>

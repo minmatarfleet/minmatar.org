@@ -16,7 +16,7 @@ export default {
     },
     argTypes: {
         label: { control: 'text', description: 'Accessible name and tooltip.' },
-        max_width: { control: 'text', description: 'Dialog width.' },
+        width: { control: 'radio', options: ['small', 'medium', 'large'], description: 'Desktop width: 512, 704 or 960px.' },
     },
     args: {
         slots: { dialog: 'Orders are what fleet commanders and contract seeders need built.' },

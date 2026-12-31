@@ -5,6 +5,7 @@ const { t } = i18n(Astro.url)
 import type { BattleReport } from '@dtypes/api.minmatar.org'
 import { side_letter } from '@helpers/brs'
 import DialogButton from '@components/blocks/DialogButton.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
 import Textarea from '@components/blocks/Textarea.astro'
@@ -39,7 +40,7 @@ const placeholders = Array.from({ length: MAX_SIDES }, (_, index) =>
     report.sides[index]?.name || t('brs.sides.side').replace('{letter}', side_letter(index)))
 ---
 
-<DialogButton size="sm" color="transparent" narrow={true} max_width="640px">
+<DialogButton size="sm" color="transparent" narrow={true}>
     {t('brs.edit')}
     <form
         slot="dialog"
@@ -106,13 +107,11 @@ const placeholders = Array.from({ length: MAX_SIDES }, (_, index) =>
                 ))}
             </ul>
 
-            <FlexInline justification="space-between">
-                {report.custom_sides ?
-                    <Button type="submit" size="sm" color="transparent" name="reset_sides" value="1">{t('brs.sides.reset')}</Button> :
-                    <span />
-                }
+            <DialogActions phone_cancel={false}>
                 <Button type="submit" size="sm" variant="primary">{t('brs.form.save')}</Button>
-            </FlexInline>
+                {/* After Save: Enter presses the form's first submit button. */}
+                {report.custom_sides && <Button class="[ dialog-actions__start ]" type="submit" size="sm" color="transparent" name="reset_sides" value="1">{t('brs.sides.reset')}</Button>}
+            </DialogActions>
         </Flexblock>
     </form>
 </DialogButton>

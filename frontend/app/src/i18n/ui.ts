@@ -5464,7 +5464,6 @@ export const ui = {
         'tribes.membership.apply_again_from': '{name} can apply again from {date}.',
         'tribes.membership.apply_again_now': '{name} can apply again right away.',
         'tribes.membership.sent_on_discord': 'Goes to {name} on Discord',
-        'tribes.membership.cancel': 'Cancel',
         'tribes.membership.welcome_note': 'Note to new members',
         'tribes.membership.edit_default': 'Edit default',
         'tribes.membership.reason.missing_asset': 'Missing a required ship or asset',

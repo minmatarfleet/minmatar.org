@@ -89,7 +89,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             aria-label={t('industry.loyalty.offers.search')}
             placeholder={t('industry.loyalty.offers.search')}
         />
-        <DialogButton variant="secondary" narrow max_width="48rem" non_centered={false}>
+        <DialogButton variant="secondary" narrow>
             {t('industry.loyalty.offers.filters')}
             <StylessButton slot="bar" type="reset" form="loyalty-filters">{t('industry.loyalty.offers.filters.reset_short')}</StylessButton>
             <LoyaltyOffersFilters slot="dialog" />

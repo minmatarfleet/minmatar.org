@@ -46,7 +46,7 @@ const page_title = t('buyback.page_title')
         }}
     >
         {settings &&
-            <PageHelp slot="help" label={t('buyback.help.title')} max_width="35rem" transparent={false}>
+            <PageHelp slot="help" label={t('buyback.help.title')} width="small">
                 <BuybackHelp slot="dialog" rates={settings.rate_rules} />
             </PageHelp>
         }

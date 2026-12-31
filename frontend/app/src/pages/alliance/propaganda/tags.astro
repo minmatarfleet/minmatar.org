@@ -30,9 +30,9 @@ const PARTIAL_URL = translatePath('/partials/post_tags_component')
 
 import AdminPage from '@components/blocks/admin/AdminPage.astro'
 
-import FlexInline from '@components/compositions/FlexInline.astro'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Input from '@components/blocks/Input.astro'
@@ -47,7 +47,7 @@ import PostTagsManager from '@components/blocks/PostTagsManager.astro'
 >
     <Fragment slot="actions">
         <Button size="sm" color="transparent" href={translatePath('/alliance/propaganda/my_posts/')}>{t('my_posts')}</Button>
-        <DialogButton color="fleet-red" size="sm" max_width="28rem">
+        <DialogButton color="fleet-red" size="sm" width="small">
             {t('post_tags.manage.add')}
             <form
                 slot="dialog"
@@ -68,10 +68,9 @@ import PostTagsManager from '@components/blocks/PostTagsManager.astro'
                     <Input id="post-tag-new" type="text" name="tag" required maxlength="100" autocomplete="off" />
                 </ManageField>
                 <p class="[ manage-field__error ]" role="alert" x-ref="error"></p>
-                <FlexInline justification="flex-end">
-                    <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
+                <DialogActions>
                     <Button type="submit" size="sm" x-bind:disabled="submitting">{t('post_tags.manage.add')}</Button>
-                </FlexInline>
+                </DialogActions>
             </form>
         </DialogButton>
     </Fragment>

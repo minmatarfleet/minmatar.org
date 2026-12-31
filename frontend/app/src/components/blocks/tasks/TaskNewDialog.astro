@@ -25,6 +25,7 @@ const PEOPLE_URL = translatePath('/partials/tasks_assignees_component/')
 const id = 'task-new'
 
 import DialogButton from '@components/blocks/DialogButton.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Button from '@components/blocks/Button.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
@@ -36,7 +37,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import FlatPicker from '@components/blocks/FlatPicker.astro'
 ---
 
-<DialogButton size="sm" variant="primary" max_width="44rem">
+<DialogButton size="sm" variant="primary">
     {t('tasks.new_task')}
 
     <form
@@ -111,10 +112,9 @@ import FlatPicker from '@components/blocks/FlatPicker.astro'
 
             <div id={`${id}-result`} aria-live="polite"></div>
 
-            <div class="[ manage-actions ]">
+            <DialogActions>
                 <Button type="submit" size="sm" color="fleet-red" hx-disabled-elt="this">{t('tasks.new.create')}</Button>
-                <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
-            </div>
+            </DialogActions>
         </Flexblock>
     </form>
 </DialogButton>

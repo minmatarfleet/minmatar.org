@@ -168,6 +168,7 @@ const carried = (Object.entries(state) as [string, string | number | boolean | n
     .filter(([key]) => !shown.has(key))
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import Input from '@components/blocks/Input.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
@@ -212,10 +213,9 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                     </ManageField>
                 </div>
             </template>
-            <div class="[ manage-actions ]">
+            <DialogActions>
                 <Button type="button" size="sm" color="fleet-red" {...move('match')} hx-disabled-elt="this">{t('universe.report.next')}</Button>
-                <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
-            </div>
+            </DialogActions>
         </div>
     }
 
@@ -279,13 +279,13 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                     </template>
                 </ManageField>
             }
-            <div class="[ manage-actions ]">
-                <Button type="button" size="sm" color="fleet-red" {...move('owner', { prefill: '1' })}>{t('universe.report.next')}</Button>
+            <DialogActions cancel={false}>
                 {state.moon_locked
                     ? <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
                     : <Button type="button" size="sm" color="transparent" {...move('find')}>{t('universe.report.back')}</Button>
                 }
-            </div>
+                <Button type="button" size="sm" color="fleet-red" {...move('owner', { prefill: '1' })}>{t('universe.report.next')}</Button>
+            </DialogActions>
         </div>
     }
 
@@ -296,13 +296,13 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                 <Input id="universe-report-corp" name="corporation_name" value={state.corporation_name} />
             </ManageField>
             {state.moon_locked && <p class="[ universe-report__moon-note ]">{t('universe.report.moon_locked').replace('~MOON', state.moon_label)}</p>}
-            <div class="[ manage-actions ]">
-                <Button type="button" size="sm" color="fleet-red" {...move('fitting')}>{t('universe.report.next')}</Button>
+            <DialogActions cancel={false}>
                 {skip_match
                     ? <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
                     : <Button type="button" size="sm" color="transparent" {...move('match')}>{t('universe.report.back')}</Button>
                 }
-            </div>
+                <Button type="button" size="sm" color="fleet-red" {...move('fitting')}>{t('universe.report.next')}</Button>
+            </DialogActions>
         </div>
     }
 
@@ -312,10 +312,10 @@ import Flexblock from '@components/compositions/Flexblock.astro'
             <ManageField label={t('universe.report.fitting')} for="universe-report-fit">
                 <Textarea id="universe-report-fit" name="fitting" rows="6">{state.fitting}</Textarea>
             </ManageField>
-            <div class="[ manage-actions ]">
-                <Button type="button" size="sm" color="fleet-red" {...move('reinforce')}>{t('universe.report.next')}</Button>
+            <DialogActions cancel={false}>
                 <Button type="button" size="sm" color="transparent" {...move('owner')}>{t('universe.report.back')}</Button>
-            </div>
+                <Button type="button" size="sm" color="fleet-red" {...move('reinforce')}>{t('universe.report.next')}</Button>
+            </DialogActions>
         </div>
     }
 
@@ -347,16 +347,16 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                     <b>{owner_warning}</b>
                     <small>{t('universe.report.owner_consequence')}</small>
                 </Flexblock>
-                <div class="[ manage-actions ]">
-                    <Button type="button" size="sm" color="fleet-red" {...move('send', { campaign: 'skip' })} hx-disabled-elt="this">{t('universe.report.send_without_campaign')}</Button>
+                <DialogActions cancel={false}>
+                    <Button type="button" size="sm" color="transparent" {...move('fitting')}>{t('universe.report.back')}</Button>
                     <Button type="button" size="sm" color="transparent" {...move('send', { campaign: 'confirm' })} hx-disabled-elt="this">{t('universe.report.add_anyway')}</Button>
-                    <Button type="button" size="sm" color="transparent" {...move('fitting')}>{t('universe.report.back')}</Button>
-                </div>
+                    <Button type="button" size="sm" color="fleet-red" {...move('send', { campaign: 'skip' })} hx-disabled-elt="this">{t('universe.report.send_without_campaign')}</Button>
+                </DialogActions>
             :
-                <div class="[ manage-actions ]">
-                    <Button type="button" size="sm" color="fleet-red" {...move('send')} hx-disabled-elt="this">{t('universe.report.send')}</Button>
+                <DialogActions cancel={false}>
                     <Button type="button" size="sm" color="transparent" {...move('fitting')}>{t('universe.report.back')}</Button>
-                </div>
+                    <Button type="button" size="sm" color="fleet-red" {...move('send')} hx-disabled-elt="this">{t('universe.report.send')}</Button>
+                </DialogActions>
             }
         </div>
     }
@@ -368,12 +368,12 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                 <h3>{t('universe.report.sent_title')}</h3>
                 <p>{sent_to_campaign ? t('universe.report.sent_body_campaign') : t('universe.report.sent_body')}</p>
             </div>
-            <div class="[ manage-actions ]">
-                <Button type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('universe.report.done')}</Button>
+            <DialogActions cancel={false}>
                 {!skip_match &&
                     <Button type="button" size="sm" color="transparent" {...move(state.moon_locked ? 'match' : 'find')}>{t('universe.report.another')}</Button>
                 }
-            </div>
+                <Button data-main type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('universe.report.done')}</Button>
+            </DialogActions>
         </div>
     }
 
@@ -383,10 +383,10 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                 <h3>{t('universe.moons.clear_drill_title')}</h3>
                 <p>{t('universe.moons.clear_drill_body').replace('~NAME', state.moon_label || '')}</p>
             </div>
-            <div class="[ manage-actions ]">
-                <Button type="button" size="sm" color="fleet-red" {...move('clear')} hx-disabled-elt="this">{t('universe.moons.clear_drill')}</Button>
+            <DialogActions cancel={false}>
                 <Button type="button" size="sm" color="transparent" {...move('match')}>{t('universe.report.back')}</Button>
-            </div>
+                <Button type="button" size="sm" color="fleet-red" {...move('clear')} hx-disabled-elt="this">{t('universe.moons.clear_drill')}</Button>
+            </DialogActions>
         </div>
     }
 
@@ -405,9 +405,9 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                 <h3>{t('universe.moons.clear_drill_title')}</h3>
                 <p>{t('universe.moons.drill_cleared')}</p>
             </div>
-            <div class="[ manage-actions ]">
+            <DialogActions cancel={false}>
                 <Button type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('universe.report.done')}</Button>
-            </div>
+            </DialogActions>
         </div>
     }
 </StructureSteps>

@@ -33,6 +33,7 @@ const ships = role_cards(view, t).flatMap(({ title: role, ships }) => ships.map(
 const OTHER_URL = `${translatePath('/partials/fleet_pick_ships_modal_component/')}?${query_string({ fleet_id: view.fleet.id, ...(view.can_manage && { can_manage: true }) })}`
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import FleetShipTile from '@components/blocks/FleetShipTile.astro'
 import OptionCard from '@components/blocks/OptionCard.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -64,13 +65,15 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             </OptionCard>
         )}
     </div>
-    <div class="[ fleet-flying__actions ]">
-        <StylessButton type="button" {...turns_modal(OTHER_URL)}>{t('fleets.flying.something_else')}</StylessButton>
-        {characters.length > 1 &&
-            <StylessButton type="button" {...turns_modal(ships_modal_url(translatePath, view, { view: 'grid' }))}>{t('fleets.flying.another_character')}</StylessButton>
-        }
-        <Button type="submit" variant="primary">{t('save')}</Button>
-    </div>
+    <DialogActions phone_cancel={false}>
+        <div slot="start" class="[ dialog-actions__start fleet-flying__actions ]">
+            <StylessButton type="button" {...turns_modal(OTHER_URL)}>{t('fleets.flying.something_else')}</StylessButton>
+            {characters.length > 1 &&
+                <StylessButton type="button" {...turns_modal(ships_modal_url(translatePath, view, { view: 'grid' }))}>{t('fleets.flying.another_character')}</StylessButton>
+            }
+        </div>
+        <Button type="submit" size="sm" variant="primary">{t('save')}</Button>
+    </DialogActions>
 </form>
 
 <style lang="scss">
@@ -123,20 +126,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             text-decoration: underline;
             text-underline-offset: 0.2em;
         }
-
-        :global(button[type="submit"]) {
-            margin-inline-start: auto;
-        }
     }
 
     @media (max-width: 48rem) {
         .fleet-flying__ships {
             grid-template-columns: minmax(0, 1fr);
-        }
-
-        .fleet-flying__actions :global(button[type="submit"]) {
-            width: 100%;
-            text-align: center;
         }
     }
 </style>

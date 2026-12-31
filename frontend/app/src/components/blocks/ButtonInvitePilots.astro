@@ -36,6 +36,7 @@ import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 
 import Button from '@components/blocks/Button.astro';
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro';
 import Input from '@components/blocks/Input.astro';
 import Textarea from '@components/blocks/Textarea.astro';
@@ -47,7 +48,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 <DialogButton
     size='sm'
     color='fleet-red'
-    max_width='760px'
     class:list={['[ button-invite-pilots ]', Astro.props.class]}
     {...attributes}
 >
@@ -146,29 +146,19 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 <small class="[ text-muted ]">{t('tribes.invite.note_hint')}</small>
             </Flexblock>
 
-            <FlexInline justification="space-between">
-                <small class="[ text-muted ]">{t('tribes.invite.send_footer')}</small>
-                <FlexInline>
-                    <Button
-                        type="button"
-                        size='sm'
-                        color='transparent'
-                        x-on:click="close_dialog()"
-                    >
-                        {t('close')}
-                    </Button>
-                    <Button
-                        type="submit"
-                        size='sm'
-                        color='fleet-red'
-                        x-bind:disabled="picked.length === 0"
-                        off_disable={true}
-                        disabled
-                    >
-                        {t('tribes.invite.send')}
-                    </Button>
-                </FlexInline>
-            </FlexInline>
+            <DialogActions>
+                <small slot="start" class="[ dialog-actions__start text-muted ]">{t('tribes.invite.send_footer')}</small>
+                <Button
+                    type="submit"
+                    size='sm'
+                    color='fleet-red'
+                    x-bind:disabled="picked.length === 0"
+                    off_disable={true}
+                    disabled
+                >
+                    {t('tribes.invite.send')}
+                </Button>
+            </DialogActions>
         </Flexblock>
     </form>
 </DialogButton>

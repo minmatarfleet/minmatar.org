@@ -84,6 +84,7 @@ const state = `{
 const OTHER_URL = `${translatePath('/partials/fleet_pick_ships_modal_component/')}?${query_string({ fleet_id: view.fleet.id, ...(view.can_manage && { can_manage: true }) })}`
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Dropdown from '@components/blocks/Dropdown.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 ---
@@ -175,12 +176,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         )}
     </div>
 
-    <div class="[ fleet-grid__actions ]">
+    <DialogActions phone_cancel={false}>
         {folded &&
-            <StylessButton type="button" x-show="!all" x-on:click="all = true">{t('fleets.flying.show_all').replace('{count}', String(characters.length))}</StylessButton>
+            <div slot="start" class="[ dialog-actions__start fleet-grid__actions ]">
+                <StylessButton type="button" x-show="!all" x-on:click="all = true">{t('fleets.flying.show_all').replace('{count}', String(characters.length))}</StylessButton>
+            </div>
         }
-        <Button type="submit" variant="primary" off_disable={true} x-bind:disabled="!changed"><span x-text="save_text">{t('save')}</span></Button>
-    </div>
+        <Button type="submit" size="sm" variant="primary" off_disable={true} x-bind:disabled="!changed"><span x-text="save_text">{t('save')}</span></Button>
+    </DialogActions>
 </form>
 
 <style lang="scss">
@@ -331,10 +334,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             text-decoration: underline;
             text-underline-offset: 0.2em;
         }
-
-        :global(button[type="submit"]) {
-            margin-inline-start: auto;
-        }
     }
 
     // Phones: the name and ship on their own line, the roles across under it.
@@ -381,11 +380,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         // Tall enough for a thumb.
         .fleet-grid__row :global(.fleet-grid__cell img) {
             aspect-ratio: 4 / 5;
-        }
-
-        .fleet-grid__actions :global(button[type="submit"]) {
-            width: 100%;
-            text-align: center;
         }
     }
 </style>

@@ -18,6 +18,7 @@ import { OFFER_BUDGET, OFFER_PERCENT } from '@helpers/exports'
 import { fill } from '@helpers/text'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Input from '@components/blocks/Input.astro'
 
 const id = `exports-offer-${station.location_id}`
@@ -64,7 +65,9 @@ const rows = [
         <div class="[ exports-offer__makes ]"><dt>{t('exports.makes')}</dt><dd x-text="isk(makes())"></dd></div>
     </dl>
     <div data-error></div>
-    <Button type="submit" color="fleet-red" size="sm">{fill(t('exports.send'), { count: station.pilots })}</Button>
+    <DialogActions phone_cancel={false}>
+        <Button type="submit" color="fleet-red" size="sm">{fill(t('exports.send'), { count: station.pilots })}</Button>
+    </DialogActions>
 </form>
 
 <style lang="scss">

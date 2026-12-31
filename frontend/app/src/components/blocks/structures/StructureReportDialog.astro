@@ -82,7 +82,7 @@ import DialogButton from '@components/blocks/DialogButton.astro'
 import UniverseReportSteps from '@components/blocks/universe/UniverseReportSteps.astro'
 ---
 
-<DialogButton size={size} color={color} max_width="52rem" id={`${form_id}-button`} class={Astro.props.class} {...attributes}>
+<DialogButton size={size} color={color} width="large" id={`${form_id}-button`} class={Astro.props.class} {...attributes}>
     <slot name="icon" slot="icon" />
     {label ?? t('universe.structures.report')}
     <form

@@ -98,9 +98,6 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 >
     <Dialog
         dialog_title={t('quick_navigation')}
-        breakout={true}
-        non_centered={true}
-        class="[ w-full max-w-[750px] ]"
         x-data={`{
             close_dialog() {
                 if (!pages_finder_open)
@@ -120,10 +117,8 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
         @keyup.escape.window="close_dialog()"
         x-bind:class="(pages_finder_open ? 'open' : '')"
         x-bind:aria-hidden="pages_finder_open == false"
-        thin={true}
         x-trap="pages_finder_open"
         x-bind:inert="!pages_finder_open"
-        close_button={false}
         style="--dialog-z-index: var(--page-finder-z-index);"
     >
         <Flexblock gap="0">
@@ -237,10 +232,6 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
         margin-block-start: var(--space-2xs) !important;
     }
 
-    .dialog {
-        top: 12%;
-    }
-    
     .page-finder-list {
         overflow-y: auto;
         max-height: 320px;

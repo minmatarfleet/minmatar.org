@@ -50,7 +50,7 @@ import StandingVerdict from '@components/blocks/affiliations/StandingVerdict.ast
 <div class="[ standing-recs ]" x-data={`{ all: ${rows.length <= SHOWN} }`}>
     <header>
         {rows.length > 0 && <span>{t('intel.standings.recommendations.surest')}</span>}
-        <DialogButton styless max_width="40rem" class="[ standing-link ]">
+        <DialogButton styless class="[ standing-link ]">
             {t('intel.standings.recommendations.how')}
             <div slot="dialog">
                 <h2>{t('intel.standings.recommendations.how')}</h2>

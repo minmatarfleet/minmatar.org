@@ -51,7 +51,7 @@ const page_title = t('freight.routes.page_title')
     active_tab={section}
 >
     {section === 'routes' &&
-        <DialogButton slot="actions" variant="primary" size="sm" max_width="44rem">
+        <DialogButton slot="actions" variant="primary" size="sm">
             {t('freight.routes.add_button')}
             <div slot="dialog">
                 <LazyPartial url={ADD_ROUTE_URL} trigger="reveal" indicator={false}>

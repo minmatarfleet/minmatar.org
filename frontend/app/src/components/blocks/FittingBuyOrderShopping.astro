@@ -16,6 +16,7 @@ import type { FittingBuyOrderDetail } from '@helpers/api.minmatar.org/fitting_bu
 import { format_number, number_thousand_separator } from '@helpers/numbers'
 
 import DataTable from '@components/blocks/DataTable.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
@@ -353,7 +354,6 @@ import Textarea from '@components/blocks/Textarea.astro'
                                                         <DialogButton
                                                             styless={true}
                                                             size="sm"
-                                                            max_width="40rem"
                                                             title={t('fitting_buy.allocate_open')}
                                                             aria-label={t('fitting_buy.allocate_open')}
                                                         >
@@ -529,7 +529,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                                                                                 ))}
                                                                             </ul>
 
-                                                                            <div class="[ fitting-buy-alloc-footer ]">
+                                                                            <DialogActions class="[ fitting-buy-alloc-footer ]" phone_cancel={false}>
                                                                                 <Button
                                                                                     variant="primary"
                                                                                     type="submit"
@@ -539,7 +539,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                                                                                 >
                                                                                     {t('fitting_buy.allocate_submit')}
                                                                                 </Button>
-                                                                            </div>
+                                                                            </DialogActions>
                                                                         </Flexblock>
                                                                     </div>
                                                                 </form>

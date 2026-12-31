@@ -31,11 +31,11 @@ const form_id = `order-coordinator-${role}`
 const swap = { 'hx-target': '#order-coordinators', 'hx-swap': 'outerHTML', 'hx-indicator': '.loader' }
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
 import CoordinatorVolunteerChecks from '@components/blocks/CoordinatorVolunteerChecks.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 ---
 
 <section class="[ order-card ]" aria-labelledby={`${form_id}-title`}>
@@ -63,7 +63,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
         <div class="[ order-card__actions ]">
             <slot name="actions" />
             {character_id > 0 && options.length > 0 &&
-                <DialogButton size="sm" color="fleet-red" max_width="520px" disable_when_open={true}>
+                <DialogButton size="sm" color="fleet-red" width="small" disable_when_open={true}>
                     {label}
                     <Flexblock slot="header" gap="var(--space-3xs)">
                         <h3>{offer}</h3>
@@ -76,10 +76,11 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                             character_id={character_id}
                         />
                     </form>
-                    <FlexInline slot="footer" justification="space-between" gap="var(--space-xs)" class="[ w-full ]">
-                        <Button variant="primary" type="submit" form={form_id} size="sm">{label}</Button>
+                    <DialogActions slot="footer" class="[ w-full ]" phone_cancel={false}>
                         {mine &&
                             <Button
+                                slot="start"
+                                class="[ dialog-actions__start ]"
                                 type="button"
                                 size="sm"
                                 hx-delete={`${url}&coordinator_id=${mine.id}`}
@@ -89,7 +90,8 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                                 {t('industry.orders.coordinators.stop')}
                             </Button>
                         }
-                    </FlexInline>
+                        <Button variant="primary" type="submit" form={form_id} size="sm">{label}</Button>
+                    </DialogActions>
                 </DialogButton>
             }
         </div>

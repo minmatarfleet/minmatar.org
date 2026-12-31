@@ -9,6 +9,7 @@ const { lang, t, translatePath } = i18n(Astro.url)
 import { LINK_NAME_LENGTH, LINK_PLACES, suggested_name } from '@helpers/quiz_links'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Input from '@components/blocks/Input.astro'
 import OptionCard from '@components/blocks/OptionCard.astro'
 import LinkPlaceIcon from '@components/blocks/quiz_links/LinkPlaceIcon.astro'
@@ -66,7 +67,9 @@ const suggestions = Object.fromEntries(
             <Input id="quiz-link-name" name="name" type="text" maxlength={LINK_NAME_LENGTH} required autocomplete="off" x-model="name" aria-describedby="quiz-link-error" />
         </label>
         <p id="quiz-link-error" class="[ quiz-link__error ]" role="alert" x-ref="error"></p>
-        <Button type="submit" variant="primary">{t('quiz_links.make_submit')}</Button>
+        <DialogActions phone_cancel={false}>
+            <Button type="submit" variant="primary">{t('quiz_links.make_submit')}</Button>
+        </DialogActions>
     </form>
     <div id="quiz-link-made" x-show="made" style="display: none"></div>
 </div>

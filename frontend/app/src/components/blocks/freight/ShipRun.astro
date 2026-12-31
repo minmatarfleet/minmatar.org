@@ -25,6 +25,7 @@ import { number_thousand_separator } from '@helpers/numbers'
 import { contract_problem, first_name, haul_day, offer_days, offer_steps, run_row_state, short_isk } from '@helpers/ship_hauls'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Select from '@components/blocks/Select.astro'
@@ -165,7 +166,7 @@ const TICKED = ['on_board', 'delivered']
 
             {!arrived &&
                 <div class="[ ship-run__actions ]">
-                    <DialogButton styless max_width="24rem" class="[ ship-hauls__link ]">
+                    <DialogButton styless width="small" class="[ ship-hauls__link ]">
                         {t('ships_tab.run.change_date')}
                         <form slot="dialog" class="[ ship-run__date ]" {...swap} hx-disabled-elt="find button[type='submit']">
                             <h2>{t('ships_tab.run.change_date')}</h2>
@@ -173,7 +174,9 @@ const TICKED = ['on_board', 'delivered']
                             <Select name="leaves_on" size="sm" aria-label={t('ships_tab.offer_leaves')}>
                                 {offer_days(today).map((day) => <option value={day} selected={day === run.leaves_on}>{haul_day(day, lang)}</option>)}
                             </Select>
-                            <Button type="submit" color="fleet-red">{t('ships_tab.run.change_date')}</Button>
+                            <DialogActions phone_cancel={false}>
+                                <Button type="submit" color="fleet-red">{t('ships_tab.run.change_date')}</Button>
+                            </DialogActions>
                         </form>
                     </DialogButton>
                     <StylessButton type="button" class="[ ship-hauls__link ]" {...post(run.status === 'open' ? 'stop' : 'open')}>

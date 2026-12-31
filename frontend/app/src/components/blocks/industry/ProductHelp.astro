@@ -8,7 +8,7 @@ import PageHelp from '@components/page/PageHelp.astro'
 const ways = ['market', 'contracts', 'orders', 'builds', 'buyback'] as const
 ---
 
-<PageHelp label={t('industry.products.help.title')} max_width="30rem">
+<PageHelp label={t('industry.products.help.title')} width="small">
     <div slot="dialog" class="[ product-help ]">
         <h2>{t('industry.products.help.title')}</h2>
         <p>{t('industry.products.help.average')}</p>

@@ -30,6 +30,7 @@ const bars = chart ? chart_bars(chart) : []
 const bands = chart ? chart_bands(chart, rounds, { round: String, skirmish: '' }, false) : []
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import FleetFightRow from '@components/blocks/FleetFightRow.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import SrpDialog from '@components/blocks/SrpDialog.astro'
@@ -76,7 +77,9 @@ import SrpDialog from '@components/blocks/SrpDialog.astro'
             )}
         </fieldset>
         <p id="battle-report-error" role="alert"></p>
-        <Button type="submit" variant="primary" x-bind:disabled="picked.length === 0">{t('fleets.aar.make_report')}</Button>
+        <DialogActions phone_cancel={false}>
+            <Button type="submit" size="sm" variant="primary" x-bind:disabled="picked.length === 0">{t('fleets.aar.make_report')}</Button>
+        </DialogActions>
     </form>
 </SrpDialog>
 

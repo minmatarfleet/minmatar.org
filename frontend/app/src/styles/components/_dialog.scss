@@ -1,0 +1,226 @@
+/* Every pop-up the site draws with Dialog: one title row, three widths, one box with the page behind it dimmed, and one
+   row of buttons. Callers pick a width and nothing else. Phones: _drawer.scss. */
+@use '../mixins/drawer';
+
+/* The heading is in the title row instead (helpers/drawer.ts). */
+.dialog [data-in-dialog-bar] {
+    display: none !important;
+
+    + * {
+        margin-block-start: 0 !important;
+    }
+}
+
+.dialog {
+    z-index: var(--dialog-z-index);
+
+    &:focus-visible {
+        outline: none;
+    }
+}
+
+.dialog .dialog-close {
+    color: var(--highlight);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+
+    svg {
+        width: 12px;
+        transition: var(--fast-transition);
+    }
+
+    &:focus-visible {
+        outline: solid 2px var(--fleet-yellow);
+        outline-offset: -4px;
+    }
+}
+
+.dialog-dim {
+    @include drawer.dim;
+
+    position: fixed;
+    inset: 0;
+    z-index: var(--backdrop-z-index);
+    opacity: 0;
+    visibility: hidden;
+    /* It catches the press that closes the dialog until it has faded, so the press never reaches the page. */
+    pointer-events: all;
+    transition: opacity 250ms ease-out, visibility 0s 250ms;
+}
+
+.dialog.open + .dialog-dim {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 250ms ease-out;
+}
+
+/* The site's modals open from inside another dialog and cover it; alerts and confirmations cover both.
+   Each dims what is under it, so each takes two layers. */
+.dialog-base {
+    .dialog {
+        z-index: var(--alert-z-index);
+    }
+
+    .dialog-dim,
+    .dialog-base-backdrop {
+        z-index: var(--page-finder-z-index);
+    }
+
+    &:is(.alert-dialog, .confirm-dialog) {
+        .dialog {
+            z-index: var(--tooltips-z-index);
+        }
+
+        .dialog-dim,
+        .dialog-base-backdrop {
+            z-index: var(--dialog-close-z-index);
+        }
+    }
+}
+
+/* What only closes the pop-up, also in the partials of the site's modal. */
+$closes: ":is(#{drawer.$closes}, [modal-action='cancel']:not([type='submit']))";
+
+@include drawer.desktop {
+    .dialog {
+        --dialog-width: 44rem;
+        --dialog-top: 4.5rem;
+
+        position: fixed;
+        top: var(--dialog-top);
+        left: 50%;
+        width: min(var(--dialog-width), 100vw - 2 * var(--space-s));
+        max-height: calc(100dvh - var(--dialog-top) - var(--space-s));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border: solid 1px var(--border-color-hover);
+        background-color: var(--component-background);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateX(-50%) scale(0.97);
+        transition: opacity 200ms ease-out, transform 200ms ease-out, visibility 0s 200ms;
+
+        &[data-width='small'] {
+            --dialog-width: 32rem;
+        }
+
+        &[data-width='large'] {
+            --dialog-width: 60rem;
+        }
+
+        /* A partial in the site's modal says its own width. */
+        &:has([data-dialog-width='small']) {
+            --dialog-width: 32rem;
+        }
+
+        &:has([data-dialog-width='large']) {
+            --dialog-width: 60rem;
+        }
+
+        &.open {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%);
+            transition: opacity 200ms ease-out, transform 200ms ease-out;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none !important;
+        }
+
+        > .wrapper {
+            padding-block-start: var(--space-2xs) !important;
+        }
+    }
+
+    .dialog-bar {
+        position: sticky;
+        top: 0;
+        z-index: var(--dialog-close-z-index);
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-s);
+        padding: var(--space-s) var(--space-s) var(--space-2xs) var(--space-m);
+        background: var(--component-background);
+    }
+
+    .dialog .dialog-bar__title {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        padding-block: var(--space-3xs);
+        font-size: var(--step-1);
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    .dialog-bar__action {
+        display: none;
+    }
+
+    .dialog .dialog-close {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: drawer.$target;
+        height: drawer.$target;
+        padding: 0;
+    }
+
+    /* A partial in the site's modal brings its own padding: the box has it. */
+    .dialog .dialog-base-content > * {
+        padding: 0 !important;
+    }
+
+    /* The "Show 12 items" row of Filters, which holds its place on phones only. */
+    .dialog .dialog-foot {
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .dialog :is(#{drawer.$actions}, .dialog-foot) {
+        gap: var(--space-2xs);
+
+        > .button,
+        > span > .button,
+        > .apply-tooltip > .button {
+            min-height: drawer.$button_height;
+            padding: var(--space-2xs) var(--space-s);
+            font-size: 1rem;
+        }
+
+        /* The way out is plain text, left of the action. */
+        > .button#{$closes}:not([data-variant='primary'], [data-main]),
+        > .button[data-cancel],
+        > span > .button[alert-dialog-action='close'] {
+            --background-color: transparent;
+            --inner-button-color: var(--highlight);
+
+            border-color: transparent;
+        }
+
+        /* The action is red, whatever its caller asked for. */
+        > .button:is([type='submit'], [data-accept], [data-main]):not([data-variant='tertiary'], [data-variant='danger']),
+        > span > .button[alert-dialog-action='accept'],
+        > .apply-tooltip > .button[type='submit']:not([data-variant='tertiary'], [data-variant='danger']) {
+            --background-color: var(--fleet-red) !important;
+            --inner-button-color: var(--button-color) !important;
+
+            border-color: transparent;
+        }
+
+        /* A dialog that only informs has the X. */
+        &:has(> [data-informs='true']),
+        &:has(> .button#{$closes}:only-child:not([data-variant='primary'], [data-main])) {
+            display: none;
+        }
+    }
+
+    /* What sits at the left edge of the row, such as Reset, wherever it is in the markup. */
+    .dialog .dialog-actions__start {
+        order: -1;
+        margin-inline-end: auto;
+    }
+}

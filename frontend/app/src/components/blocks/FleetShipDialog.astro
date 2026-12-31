@@ -60,6 +60,7 @@ const refit_text = (refit:FleetRefit) => {
 const eft_id = `fleet-ship-eft-${entry.key.replace(':', '-')}`
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Select from '@components/blocks/Select.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import Textarea from '@components/blocks/Textarea.astro'
@@ -115,38 +116,40 @@ import Textarea from '@components/blocks/Textarea.astro'
             </label>
         }
 
-        <div class="[ fleet-ship__actions ]">
+        <DialogActions cancel={flyable ? undefined : false} phone_cancel={false}>
             {flyable &&
                 <>
                     <input type="hidden" name={`ship_${first}`} x-bind:name="'ship_' + character" value={entry.key} />
-                    <Button type="submit" variant="primary" off_disable={true} x-bind:disabled={`flying[character] === ${JSON.stringify(entry.key)}`}>
+                    <Button type="submit" size="sm" variant="primary" off_disable={true} x-bind:disabled={`flying[character] === ${JSON.stringify(entry.key)}`}>
                         <span x-text={`flying[character] === ${JSON.stringify(entry.key)} ? ${JSON.stringify(t('fleets.ship.flying_this'))} : ${JSON.stringify(t('fleets.ship.fly_this'))}`}>{t('fleets.ship.fly_this')}</span>
                     </Button>
                 </>
             }
-            {entry.eft_format &&
-                <StylessButton
-                    type="button"
-                    x-data="{ copied: false }"
-                    x-on:click={`copyFitToClipboard('${eft_id}', null, 'fitting'); copied = true; setTimeout(() => copied = false, 2000)`}
-                >
-                    <span x-text={`copied ? ${JSON.stringify(t('copied'))} : ${JSON.stringify(t('fleets.ship.copy_fit'))}`}>{t('fleets.ship.copy_fit')}</span>
-                </StylessButton>
-            }
-            {entry.fitting_id && <a href={translatePath(fitting_path(entry.fitting_id, entry.name))}>{t('fleets.ship.view_fit')}</a>}
-            {Boolean(entry.srp_amount) && <StylessButton type="button" {...turns_modal(translatePath('/partials/srp_rules_component/'))}>{t('fleets.ship.how_srp_works')}</StylessButton>}
-            {can_refit && <StylessButton type="button" {...turns_modal(REFIT_URL)}>{t('refit_label')}</StylessButton>}
-            {editable && entry.fleet_fitting_id !== null &&
-                <StylessButton
-                    type="button"
-                    class="[ fleet-ship__remove ]"
-                    {...ships_action(translatePath, view, { action: 'remove_ship', fleet_fitting_id: entry.fleet_fitting_id })}
-                    {...destructive_confirm_attributes({ action_label: t('remove_ship'), target: title, consequence: t('remove_fitting_confirm') })}
-                >
-                    {t('remove_ship')}
-                </StylessButton>
-            }
-        </div>
+            <div class="[ dialog-actions__start fleet-ship__actions ]">
+                {entry.eft_format &&
+                    <StylessButton
+                        type="button"
+                        x-data="{ copied: false }"
+                        x-on:click={`copyFitToClipboard('${eft_id}', null, 'fitting'); copied = true; setTimeout(() => copied = false, 2000)`}
+                    >
+                        <span x-text={`copied ? ${JSON.stringify(t('copied'))} : ${JSON.stringify(t('fleets.ship.copy_fit'))}`}>{t('fleets.ship.copy_fit')}</span>
+                    </StylessButton>
+                }
+                {entry.fitting_id && <a href={translatePath(fitting_path(entry.fitting_id, entry.name))}>{t('fleets.ship.view_fit')}</a>}
+                {Boolean(entry.srp_amount) && <StylessButton type="button" {...turns_modal(translatePath('/partials/srp_rules_component/'))}>{t('fleets.ship.how_srp_works')}</StylessButton>}
+                {can_refit && <StylessButton type="button" {...turns_modal(REFIT_URL)}>{t('refit_label')}</StylessButton>}
+                {editable && entry.fleet_fitting_id !== null &&
+                    <StylessButton
+                        type="button"
+                        class="[ fleet-ship__remove ]"
+                        {...ships_action(translatePath, view, { action: 'remove_ship', fleet_fitting_id: entry.fleet_fitting_id })}
+                        {...destructive_confirm_attributes({ action_label: t('remove_ship'), target: title, consequence: t('remove_fitting_confirm') })}
+                    >
+                        {t('remove_ship')}
+                    </StylessButton>
+                }
+            </div>
+        </DialogActions>
         <Textarea class="[ hidden ]" id={eft_id} readonly>{entry.eft_format}</Textarea>
     </div>
 </form>
@@ -234,12 +237,6 @@ import Textarea from '@components/blocks/Textarea.astro'
             color: var(--fleet-yellow);
             text-decoration: underline;
             text-underline-offset: 0.2em;
-        }
-
-        // Its own row: the links go under it.
-        :global(button[type="submit"]) {
-            width: 100%;
-            text-align: center;
         }
 
         :global(.fleet-ship__remove) {

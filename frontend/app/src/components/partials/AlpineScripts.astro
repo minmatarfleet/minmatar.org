@@ -12,6 +12,7 @@ export const AlertDialogXData = `
     alert_dialog_accept_label: '',
     alert_dialog_cancel_label: '',
     alert_dialog_show_cancel: false,
+    alert_dialog_informs: false,
     alert_dialog_hx: {},
     alert_dialog_partial: false,
     show_alert_dialog(args) {
@@ -48,6 +49,8 @@ export const AlertDialogXData = `
         this.alert_dialog_accept_label = properties.accept_label || ''
         this.alert_dialog_cancel_label = properties.cancel_label || ''
         this.alert_dialog_show_cancel = !!(properties.show_cancel || properties.accept_href)
+        // Nothing to accept: on desktop the X is enough (styles/components/_dialog.scss).
+        this.alert_dialog_informs = !(properties.accept_label || properties.show_cancel || properties.accept_href || properties.partial || properties.hx?.url)
         this.alert_dialog_partial = properties.partial
         this.alert_dialog_hx = properties.hx
 

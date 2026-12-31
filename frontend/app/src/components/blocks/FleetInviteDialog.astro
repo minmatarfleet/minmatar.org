@@ -72,6 +72,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 import FluidFixed from '@components/compositions/FluidFixed.astro'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Dropdown from '@components/blocks/Dropdown.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Input from '@components/blocks/Input.astro'
@@ -86,7 +87,7 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 <DialogButton
     variant="secondary"
     size="sm"
-    max_width="60rem"
+    width="large"
 >
     {title}
 
@@ -346,16 +347,8 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
                 </aside>
             </FluidFixed>
 
-            <FlexInline justification="flex-end" gap="var(--space-2xs)" class="[ items-center ]">
-                <small class="[ text-muted ]" x-show="reach === 0" x-cloak>{t('fleets.invites.nobody_to_invite')}</small>
-                <Button
-                    type="button"
-                    size="sm"
-                    color="transparent"
-                    x-on:click="close_dialog()"
-                >
-                    {t('cancel')}
-                </Button>
+            <DialogActions class="[ items-center ]">
+                <small slot="start" class="[ dialog-actions__start text-muted ]" x-show="reach === 0" x-cloak>{t('fleets.invites.nobody_to_invite')}</small>
                 <Button
                     variant="primary"
                     type="submit"
@@ -367,7 +360,7 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
                 >
                     <span x-text={send_label}>{t('fleets.invites.send')}</span>
                 </Button>
-            </FlexInline>
+            </DialogActions>
         </Flexblock>
     </form>
 </DialogButton>

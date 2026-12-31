@@ -85,6 +85,7 @@ import FluidFixed from '@components/compositions/FluidFixed.astro';
 
 import DialogButton from "@components/blocks/DialogButton.astro";
 import Button from '@components/blocks/Button.astro';
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Input from '@components/blocks/Input.astro';
 import ItemBadge from '@components/blocks/ItemBadge.astro';
 import OrderFitting from '@components/blocks/OrderFitting.astro';
@@ -103,7 +104,7 @@ import AddIcon from '@components/icons/buttons/AddIcon.astro';
     size={size}
     hidden={hidden}
     styless={styless}
-    max_width='520px'
+    width="small"
     disable_when_open={true}
 >
     <AddIcon slot="icon" />
@@ -256,7 +257,7 @@ import AddIcon from '@components/icons/buttons/AddIcon.astro';
                 </TextGroup>
             }
 
-            <FlexInline justification='flex-end'>
+            <DialogActions>
                 <Button
                     variant="primary"
                     type="submit"
@@ -267,15 +268,7 @@ import AddIcon from '@components/icons/buttons/AddIcon.astro';
                 >
                     {t('claim')}
                 </Button>
-
-                <Button
-                    type="button"
-                    size='sm'
-                    x-on:click="close_dialog()"
-                >
-                    {t('close')}
-                </Button>
-            </FlexInline>
+            </DialogActions>
         </Flexblock>
     </form>
 </DialogButton>

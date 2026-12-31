@@ -66,6 +66,7 @@ const again_from = t('tribes.membership.apply_again_from').replace('{name}', nam
 const again_now = t('tribes.membership.apply_again_now').replace('{name}', name)
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
@@ -76,7 +77,7 @@ import Textarea from '@components/blocks/Textarea.astro'
 <div class:list={['[ membership-decision ]', Astro.props.class]} {...attributes}>
     {is_request &&
         <>
-            <DialogButton size="sm" variant="secondary" max_width="680px" class="[ membership-decision__approve ]">
+            <DialogButton size="sm" variant="secondary" class="[ membership-decision__approve ]">
                 {t('tribes.membership.approve')}
                 <div slot="header" class="[ membership-decision__title ]">
                     <img src={get_player_icon(review.character_id ?? 1, 64)} alt="" width="56" height="56" />
@@ -101,15 +102,14 @@ import Textarea from '@components/blocks/Textarea.astro'
                         maxlength="1000"
                     >{review.welcome_note}</Textarea>
                     <p class="[ membership-decision__status ]" role="status"></p>
-                    <div class="[ membership-decision__foot ]">
-                        <span>{sent_line}</span>
+                    <DialogActions class="[ membership-decision__foot ]">
+                        <span slot="start">{sent_line}</span>
                         <Button type="submit" size="sm" variant="primary">{t('tribes.membership.approve')}</Button>
-                        <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('tribes.membership.cancel')}</Button>
-                    </div>
+                    </DialogActions>
                 </form>
             </DialogButton>
 
-            <DialogButton size="sm" variant="tertiary" max_width="680px" class="[ membership-decision__deny ]">
+            <DialogButton size="sm" variant="tertiary" class="[ membership-decision__deny ]">
                 {t('tribes.membership.deny')}
                 <div slot="header" class="[ membership-decision__title ]">
                     <img src={get_player_icon(review.character_id ?? 1, 64)} alt="" width="56" height="56" />
@@ -176,11 +176,10 @@ import Textarea from '@components/blocks/Textarea.astro'
                     </fieldset>
 
                     <p class="[ membership-decision__status ]" role="status"></p>
-                    <div class="[ membership-decision__foot ]">
-                        <span>{sent_line}</span>
+                    <DialogActions class="[ membership-decision__foot ]">
+                        <span slot="start">{sent_line}</span>
                         <Button type="submit" size="sm" color="fleet-red">{t('tribes.membership.deny')}</Button>
-                        <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('tribes.membership.cancel')}</Button>
-                    </div>
+                    </DialogActions>
                 </form>
             </DialogButton>
         </>

@@ -86,11 +86,8 @@ describe('keyboard_height', () => {
 
 /** Lets a MutationObserver report. */
 const observed = () => new Promise((resolve) => setTimeout(resolve, 5))
-const screen_is = (phone:boolean) => vi.stubGlobal('matchMedia', () => ({ matches: phone }))
 
 describe('watch_dialog', () => {
-    beforeEach(() => screen_is(true))
-
     test('follows content that arrives while the dialog is open, and stops when it closes', async () => {
         const box = dialog('<p>Loading</p>')
         const content = box.querySelector('.wrapper') as HTMLElement
@@ -110,19 +107,10 @@ describe('watch_dialog', () => {
         await observed()
         expect(bar_title()).toBe('What to bring')
     })
-
-    test('leaves the heading alone on desktop', async () => {
-        screen_is(false)
-        watch_dialog(dialog('<h3>Copy this fleet</h3>').querySelector('.dialog-bar') as Element)
-        await observed()
-        expect(bar_title()).toBe('')
-        expect(hidden()).toEqual([])
-    })
 })
 
 describe('start_drawers', () => {
     test('picks up dialogs already on the page, and moves drawers above the keyboard', () => {
-        screen_is(true)
         const visible = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 })
         vi.stubGlobal('visualViewport', visible)
         dialog('<h3>Add a timer</h3><p>Paste</p>')

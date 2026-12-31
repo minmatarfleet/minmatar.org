@@ -1,0 +1,46 @@
+---
+/**
+ * The row that ends a pop-up: the action on the right in red, with a plain Cancel to its left. On phones the action is
+ * full width with Cancel under it. The default slot is the action: a submit Button (or one marked `data-main`) that
+ * repeats the words that opened the pop-up. A second, quieter action such as Reset goes in the `start` slot, at the left
+ * edge. A pop-up that only informs has no row: it has the X.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+interface Props {
+    /** The way out's words, when Cancel would be read as the action itself ("Keep it"). `false` for none. */
+    cancel?:            string | false;
+    /** `false` leaves Cancel off phones, where the X above does the same. */
+    phone_cancel?:      boolean;
+    [propName: string]: any;
+}
+
+const {
+    cancel = t('cancel'),
+    phone_cancel = true,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Button from '@components/blocks/Button.astro'
+---
+
+<FlexInline justification="flex-end" gap="var(--space-2xs)" class:list={[ '[ dialog-actions ]', Astro.props.class ]} {...attributes}>
+    <slot name="start" />
+    {cancel !== false &&
+        <Button
+            type="button"
+            size="sm"
+            variant="tertiary"
+            data-cancel
+            data-desktop-only={phone_cancel ? undefined : ''}
+            x-on:click="close_dialog()"
+        >
+            {cancel}
+        </Button>
+    }
+    <slot />
+</FlexInline>

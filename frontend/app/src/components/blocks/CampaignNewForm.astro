@@ -67,6 +67,7 @@ const DURATION = {
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Input from '@components/blocks/Input.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
@@ -207,17 +208,16 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         }
     </div>
 
-    <div class="[ manage-actions ]">
-        {in_dialog
-            ? <>
-                <Button type="submit" variant="primary" size="sm">{t('campaigns.manage.new')}</Button>
-                <Button type="button" color="transparent" size="sm" x-on:click="close_dialog()">{t('campaigns.manage.cancel')}</Button>
-            </>
-            : <PageFormButton label={t('campaigns.manage.new')} title={t('campaigns.manage.new')}>
+    {in_dialog
+        ? <DialogActions cancel={t('campaigns.manage.cancel')}>
+            <Button type="submit" variant="primary" size="sm">{t('campaigns.manage.new')}</Button>
+        </DialogActions>
+        : <div class="[ manage-actions ]">
+            <PageFormButton label={t('campaigns.manage.new')} title={t('campaigns.manage.new')}>
                 <Button color="transparent" size="sm" href={translatePath('/campaigns/')}>{t('campaigns.manage.cancel')}</Button>
             </PageFormButton>
-        }
-    </div>
+        </div>
+    }
 </form>
 
 <style lang="scss">

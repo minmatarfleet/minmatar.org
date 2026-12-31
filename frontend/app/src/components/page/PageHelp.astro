@@ -7,18 +7,21 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
+import type { DialogWidths } from '@dtypes/layout_components'
+
 import DialogButton from '@components/blocks/DialogButton.astro'
 
 interface Props {
     /** The trigger's accessible name and tooltip. */
     label?:             string;
-    max_width?:         string;
+    /** How wide the help is on desktop. See Dialog. */
+    width?:             DialogWidths;
     [propName: string]: any;
 }
 
 const {
     label = t('learn_more'),
-    max_width = '800px',
+    width = 'medium',
     ...attributes
 } = Astro.props
 
@@ -27,9 +30,7 @@ delete attributes.class
 
 <DialogButton
     styless={true}
-    max_width={max_width}
-    non_centered={false}
-    transparent={true}
+    width={width}
     class:list={['[ page-help ]', Astro.props.class]}
     aria-label={label}
     title={label}
