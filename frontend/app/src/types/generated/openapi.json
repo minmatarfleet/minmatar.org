@@ -20463,6 +20463,17 @@
             ],
             "title": "Seller Character Id"
           },
+          "seller_corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Corporation Id"
+          },
           "side": {
             "title": "Side",
             "type": "string"
@@ -49059,6 +49070,22 @@
             "title": "Seller Character Name",
             "type": "string"
           },
+          "seller_corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Corporation Id"
+          },
+          "seller_corporation_name": {
+            "default": "",
+            "title": "Seller Corporation Name",
+            "type": "string"
+          },
           "side": {
             "title": "Side",
             "type": "string"
@@ -49960,6 +49987,23 @@
           "status_changed_at"
         ],
         "title": "LoyaltyPurchaseResponse",
+        "type": "object"
+      },
+      "LoyaltySellOptionsResponse": {
+        "description": "Whose LP the signed-in pilot can sell, besides their characters'.",
+        "properties": {
+          "corporations": {
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyPurchaseDestination"
+            },
+            "title": "Corporations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "corporations"
+        ],
+        "title": "LoyaltySellOptionsResponse",
         "type": "object"
       },
       "LoyaltyShipOffer": {
@@ -121848,6 +121892,34 @@
           }
         ],
         "summary": "An LP team button on a buyer's help ticket (bot)",
+        "tags": [
+          "Industry",
+          "Industry - Loyalty"
+        ]
+      }
+    },
+    "/api/industry/loyalty/sell-options": {
+      "get": {
+        "operationId": "industry_endpoints_loyalty_get_sell_options_get_sell_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltySellOptionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Corporations the signed-in pilot can sell LP from",
         "tags": [
           "Industry",
           "Industry - Loyalty"

@@ -27,7 +27,7 @@ Every price change is recorded in `IndustryLoyaltyPointPriceHistory` with its ti
 
 Sell orders are posted in multiples of `SELL_LP_INCREMENT` (100,000 LP) up to `MAX_SELL_LP` (2,500,000 LP). A pilot can have one sell order in progress at a time, across all currencies (`MAX_ACTIVE_SELL_ORDERS_PER_PILOT`, any status in `ACTIVE_STATUSES`): the next one can be posted once it completes or is cancelled. Buy orders have no cap or limit.
 
-A seller can name the character the LP comes from (`seller_character_id`, one of their own). `GET /api/industry/loyalty/my-lp` reads each character's LP from ESI for the form (`backend/industry/helpers/character_lp.py`, cached 10 minutes); a character whose token lacks `esi-characters.read_loyalty.v1` shows **Show LP** instead, and the pilot can type the amount.
+A seller can name the character the LP comes from (`seller_character_id`, one of their own), or instead the corporation whose LP wallet it comes from (`seller_corporation_id`). `GET /api/industry/loyalty/sell-options` lists the corporations they can name: the player corporations their characters are in. EVE has no endpoint for a corporation's LP, so the amount is always typed. The order's thread says which corporation the LP comes from. `GET /api/industry/loyalty/my-lp` reads each character's LP from ESI for the form (`backend/industry/helpers/character_lp.py`, cached 10 minutes); a character whose token lacks `esi-characters.read_loyalty.v1` shows **Show LP** instead, and the pilot can type the amount.
 
 ## Order states
 

@@ -65,6 +65,9 @@ class LoyaltyMarketOrderResponse(Schema):
     # The character a sell order's LP comes from, when the seller said.
     seller_character_id: Optional[int] = None
     seller_character_name: str = ""
+    # Or the corporation whose LP wallet it comes from.
+    seller_corporation_id: Optional[int] = None
+    seller_corporation_name: str = ""
     claimed_by_user_id: Optional[int] = None
     claimed_by_name: Optional[str] = None
     claimed_by_character_id: Optional[int] = None
@@ -96,6 +99,8 @@ class CreateLoyaltyMarketOrderRequest(Schema):
     destination_character_name: str = ""
     notes: str = ""
     seller_character_id: Optional[int] = None
+    # Instead of a character: one their characters are in (GET /sell-options).
+    seller_corporation_id: Optional[int] = None
     # The price the seller saw; refused when it changed since.
     expected_isk_per_lp: Optional[int] = None
 
@@ -241,6 +246,13 @@ class LoyaltyShipOffer(Schema):
 class LoyaltyPurchaseDestination(Schema):
     id: int
     name: str
+
+
+class LoyaltySellOptionsResponse(Schema):
+    """Whose LP the signed-in pilot can sell, besides their characters'."""
+
+    # Corporations their characters are in, the main character's first.
+    corporations: list[LoyaltyPurchaseDestination]
 
 
 class LoyaltyBuyOptionsResponse(Schema):

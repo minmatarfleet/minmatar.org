@@ -36,6 +36,7 @@ from industry.models import (
     IndustryLoyaltyPointPurchaseItem,
     IndustryLpStoreOffer,
 )
+from intel.affiliations.names import esi_names
 
 logger = logging.getLogger(__name__)
 
@@ -202,18 +203,20 @@ def _characters(user) -> list[EveCharacter]:
 
 
 def _corporation_names(characters) -> dict[int, str]:
-    return dict(
-        EveCorporation.objects.filter(
-            corporation_id__in={
-                c.corporation_id
-                for c in characters
-                if c.corporation_id
-                and c.corporation_id not in NPC_CORPORATION_IDS
-            }
-        )
+    """The player corporations these characters are in. Most alt corporations
+    aren't in our own table, so EVE names those (kept for a day)."""
+    ids = {
+        c.corporation_id
+        for c in characters
+        if c.corporation_id and c.corporation_id not in NPC_CORPORATION_IDS
+    }
+    names = dict(
+        EveCorporation.objects.filter(corporation_id__in=ids)
         .exclude(name="")
         .values_list("corporation_id", "name")
     )
+    names.update(esi_names(ids - names.keys()))
+    return names
 
 
 def destinations(user) -> tuple[list[tuple[int, str]], list[tuple[int, str]]]:

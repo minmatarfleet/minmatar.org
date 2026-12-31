@@ -18,6 +18,7 @@ from industry.helpers.lp_market_orders import (
     pilot_sell_price,
     tier_isk_per_lp,
 )
+from industry.helpers.lp_purchases import destinations
 from industry.models import (
     IndustryLoyaltyPoint,
     IndustryLoyaltyPointMarketOrder,
@@ -57,6 +58,31 @@ def _price(
     return isk_per_lp
 
 
+def _seller(user, payload: CreateLoyaltyMarketOrderRequest, side: str):
+    """(character, corporation) the LP comes from: one of them, or neither."""
+    character_id = payload.seller_character_id
+    corporation_id = payload.seller_corporation_id
+    if corporation_id is not None:
+        if side != IndustryLoyaltyPointMarketOrder.Side.SELL or character_id:
+            raise LpMarketOrderError(
+                "Sell from one character or one corporation."
+            )
+        name = dict(destinations(user)[0]).get(corporation_id)
+        if name is None:
+            raise LpMarketOrderError(
+                "Pick a corporation one of your characters is in."
+            )
+        return None, (corporation_id, name)
+    if character_id is None:
+        return None, None
+    character = EveCharacter.objects.filter(
+        owned_by_q(user.pk), character_id=character_id
+    ).first()
+    if character is None:
+        raise LpMarketOrderError("Pick one of your characters.")
+    return character, None
+
+
 def post_orders(request, payload: CreateLoyaltyMarketOrderRequest):
     side = (payload.side or "").strip().lower()
     if side not in (
@@ -83,17 +109,9 @@ def post_orders(request, payload: CreateLoyaltyMarketOrderRequest):
     if not currency:
         return 404, ErrorResponse(detail="Loyalty point currency not found.")
 
-    seller = None
-    if payload.seller_character_id is not None:
-        seller = EveCharacter.objects.filter(
-            owned_by_q(request.user.pk),
-            character_id=payload.seller_character_id,
-        ).first()
-        if seller is None:
-            return 400, ErrorResponse(detail="Pick one of your characters.")
-
     tier = (payload.tier or "").strip().lower() or "standard"
     try:
+        seller, seller_corporation = _seller(request.user, payload, side)
         isk_per_lp = _price(payload, currency, side, tier)
         order = create_order(
             currency=currency,
@@ -107,6 +125,7 @@ def post_orders(request, payload: CreateLoyaltyMarketOrderRequest):
             ).strip(),
             tier=tier,
             seller=seller,
+            seller_corporation=seller_corporation,
         )
     except LpMarketOrderError as exc:
         return 400, ErrorResponse(detail=str(exc))
