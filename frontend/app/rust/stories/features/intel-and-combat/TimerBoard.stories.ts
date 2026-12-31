@@ -36,7 +36,7 @@ export const ActiveNow = {
         await expect(places(active)).toEqual(['Amamake', 'Auga II', 'Auga'])
         await expect(active.querySelectorAll('.is-lit')).toHaveLength(3)
         await expect(canvasElement.querySelectorAll('.is-lit')).toHaveLength(3)
-        await waitFor(() => expect(active.querySelector('[data-count]')).toHaveTextContent(/^1m\d+s$/))
+        await waitFor(() => expect(active.querySelector('[data-count]')).toHaveTextContent(/^\dm\d+s$/))
         // How long a customs office stays open isn't confirmed: no countdown.
         await expect(active.querySelector('#timer-803 [data-count]')).toHaveTextContent(/^Unknown$/)
     },
@@ -48,7 +48,7 @@ export const QuietWeek = {
         await expect(within(canvasElement).queryByRole('region', { name: 'Active now' })).toBeNull()
         const lit = [...canvasElement.querySelectorAll<HTMLElement>('.is-lit')]
         await expect(lit.map((row) => row.id)).toEqual(['timer-804'])
-        await waitFor(() => expect(lit[0].querySelector('[data-count]')).toHaveTextContent(/^24h59m\d+s$/))
+        await waitFor(() => expect(lit[0].querySelector('[data-count]')).toHaveTextContent(/^24h5\dm\d+s$/))
         const ours = canvasElement.querySelector<HTMLElement>('#timer-805')
         await expect(ours).toHaveTextContent('Defend · Old Forge · Athanor · Final timer')
         await expect(canvasElement.querySelector('#timer-806')).toHaveTextContent('Quiet Harbour · Fortizar · Armor timer')

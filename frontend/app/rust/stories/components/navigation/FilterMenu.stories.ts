@@ -41,7 +41,7 @@ export const Ticks = {
         await waitFor(() => expect(picked(canvasElement).rigs).toEqual(['subcap', 'research']))
         await expect(button).toHaveClass('is-active')
         await expect(button).toHaveTextContent(/Rigs\s*2/)
-        await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+        await userEvent.click(await screen.findByRole('button', { name: 'Clear' }))
         await waitFor(() => expect(picked(canvasElement).rigs).toEqual([]))
         await expect(button).not.toHaveClass('is-active')
     },
