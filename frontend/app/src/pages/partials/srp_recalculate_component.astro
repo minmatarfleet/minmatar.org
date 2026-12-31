@@ -8,6 +8,7 @@
  * GET ?ship_type_id=
  */
 import { i18n } from '@helpers/i18n'
+import { eve_day_short } from '@helpers/date'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
@@ -55,7 +56,7 @@ const difference = (preview?.new_total ?? 0) - (preview?.current_total ?? 0)
 const format_full = (value: number) => number_thousand_separator(value, lang)
 // Amounts show whole ISK, or the shorthand at phone width (srp-recalc__short).
 const filed_on = (iso: string | null | undefined) => iso
-    ? new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+    ? eve_day_short(lang, iso)
     : '—'
 const action = (part: 'pay' | 'keep') => ({
     'hx-post': `${PROGRAMS_PARTIAL_URL}?${query_string({ part, ship_type_id: String(ship_type_id) })}`,

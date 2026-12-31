@@ -1,5 +1,6 @@
 ---
 import { fleets_label } from '@/data/campaigns/format'
+import { eve_day_short } from '@helpers/date'
 import { i18n } from '@helpers/i18n'
 const { lang } = i18n(Astro.url)
 
@@ -40,12 +41,7 @@ const disclosureRows = [
 ]
 
 function formatHeadlineDate(isoDate: string): string {
-    return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-GB', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-    })
+    return eve_day_short('en', isoDate)
 }
 
 function formatHeadlineViews(views: string | number): string {

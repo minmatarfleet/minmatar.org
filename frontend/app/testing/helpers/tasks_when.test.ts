@@ -13,7 +13,7 @@ const t = (key: string) => ({
 const task = (due_date: string) => ({ status: 'open', waiting_on: null, due_date, when: 'date' }) as unknown as TaskItem
 
 test('a date in another year shows the year', () => {
-    expect(task_date('2020-01-01', 'en', NOW)).toBe('Wed 1 Jan 2020')
+    expect(task_date('2020-01-01', 'en', NOW)).toBe('1 Jan 2020')
 })
 
 test('a date this year leaves the year out', () => {

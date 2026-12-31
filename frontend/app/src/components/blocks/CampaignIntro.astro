@@ -5,6 +5,7 @@
  * also see that it is a draft or not disclosed.
  */
 import { i18n } from '@helpers/i18n'
+import { format_date_time } from '@helpers/date'
 const { t, lang } = i18n(Astro.url)
 
 import type { CampaignDetail } from '@dtypes/api.minmatar.org'
@@ -36,7 +37,7 @@ import TimeAlternator from '@components/blocks/TimeAlternator.astro'
     </div>
     <FlexInline gap="var(--space-m)" class="[ campaign-intro__time items-start ]">
         <TextGroup title={before_start ? t('campaigns.starts') : t('campaigns.ends')} class="[ sentence-cap ]">
-            {new Date(time).toLocaleDateString(lang, JSON.parse(import.meta.env.DATETIME_FORMAT))}
+            {format_date_time(lang, time)}
         </TextGroup>
         <TimeAlternator>
             <div slot="time">

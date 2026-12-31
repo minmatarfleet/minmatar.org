@@ -3,7 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { lang, t } = i18n(Astro.url)
 
 import type { CampaignRosterCorporation } from '@dtypes/api.minmatar.org'
-import { format_date_short } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 import { format_isk } from '@helpers/numbers'
 import { get_corporation_logo } from '@helpers/eve_image'
 
@@ -69,7 +69,7 @@ import DataGrid from '@components/blocks/DataGrid.astro'
                 <span data-label={columns[6]} role="cell" class="[ data-grid-numeric ]">{corporation.complexes}</span>
                 <span data-label={columns[7]} role="cell" class="[ data-grid-numeric ]">{corporation.fleets_attended}</span>
                 <small data-label={columns[8]} role="cell" class="[ data-grid-muted ]">
-                    {corporation.last_active_day ? format_date_short(lang, corporation.last_active_day) : '—'}
+                    {corporation.last_active_day ? eve_day_short(lang, corporation.last_active_day) : '—'}
                 </small>
             </div>
         )}

@@ -39,7 +39,7 @@ delete attributes.class
 const today = eve_day(new Date())
 const tomorrow = eve_day(new Date(Date.now() + 24 * 60 * 60 * 1000))
 const day_label = (day: string) => {
-    const pretty = eve_day_short(lang, new Date(`${day}T12:00:00Z`), { weekday: true })
+    const pretty = eve_day_short(lang, new Date(`${day}T12:00:00Z`))
     if (day === today) return `${t('fleets.schedule.today')} · ${pretty}`
     if (day === tomorrow) return `${t('fleets.schedule.tomorrow')} · ${pretty}`
     return pretty

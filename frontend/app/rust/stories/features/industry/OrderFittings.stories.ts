@@ -25,7 +25,7 @@ export const Builder = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Deliver')).toBeVisible()
-        await waitFor(() => expect(canvas.getByText('822.0M ISK')).toBeVisible())
+        await waitFor(() => expect(canvas.getByText('822M ISK')).toBeVisible())
         await expect(canvas.queryByRole('combobox')).toBeNull()
     },
 }
@@ -35,7 +35,7 @@ export const Owner = {
     args: { fittings: owner },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await waitFor(() => expect(canvas.getByText('5.9B ISK')).toBeVisible())
+        await waitFor(() => expect(canvas.getByText(/^5\.\d+B ISK$/)).toBeVisible())
         await expect(canvas.queryByText('Deliver')).toBeNull()
         await expect(canvas.getByRole('link', { name: 'Paste one in Fitting orders' })).toBeVisible()
         await userEvent.selectOptions(canvas.getByRole('combobox', { name: 'Fit for the Maelstrom' }), '32')

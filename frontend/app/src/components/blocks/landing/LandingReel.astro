@@ -1,8 +1,8 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+import { eve_day_short } from '@helpers/date'
+const { t, lang } = i18n(Astro.url)
 
-import { eve_day } from '@helpers/landing'
 
 import Button from '@components/blocks/Button.astro'
 import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
@@ -84,7 +84,7 @@ delete attributes.class
                     <span class="landing-reel__copy">
                         <span class="landing-reel__meta">
                             <span class="landing-reel__kicker">{item.kicker}</span>
-                            <span>{eve_day(item.occurred_at)}</span>
+                            <span>{eve_day_short(lang, item.occurred_at)}</span>
                         </span>
                         <span class="landing-reel__title">{item.title}</span>
                         {item.value
@@ -111,7 +111,7 @@ delete attributes.class
                         x-bind:class={`{ 'is-current': index === ${index} }`}
                     >
                         <img src={item.image} alt="" loading="lazy" />
-                        <span class="landing-reel__strip-date">{eve_day(item.occurred_at)}</span>
+                        <span class="landing-reel__strip-date">{eve_day_short(lang, item.occurred_at)}</span>
                         <span class="landing-reel__strip-title">{item.title}</span>
                     </StylessButton>
                 </li>

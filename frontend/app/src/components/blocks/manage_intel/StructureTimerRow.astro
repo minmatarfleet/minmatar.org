@@ -63,7 +63,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 <span class="[ manage-who__name ]">{timer.name}</span>
                 <span class="[ manage-who__sub timer-row__sub-wide ]">{type_label} · {timer.system_name}</span>
                 <span class="[ manage-who__sub timer-row__sub-phone ]">
-                    {deleted ? t('manage.timers.deleted') : `${state_label} · ${when.replace(/ \d\d \S+ /, ' ')}`}
+                    {deleted ? t('manage.timers.deleted') : `${state_label} · ${when}`}
                 </span>
             </span>
         </StylessButton>

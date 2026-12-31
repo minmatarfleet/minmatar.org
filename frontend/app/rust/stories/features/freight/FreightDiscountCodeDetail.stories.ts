@@ -1,6 +1,7 @@
 import { expect, within } from 'storybook/test'
 import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscountCodeDetail.astro'
 import { expired_code, winter_code_detail } from '../../../fixtures/features/freight-discounts'
+import { eve_day_short } from '@helpers/date'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -32,7 +33,7 @@ export const Used = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'WINTER20' })).toBeVisible()
         await expect(canvas.getByText('Pilot E')).toBeVisible()
-        await expect(canvas.getByText('Chief A changed the last day from Dec 15 to Dec 31')).toBeVisible()
+        await expect(canvas.getByText(`Chief A changed the last day from ${eve_day_short('en', '2026-12-15')} to ${eve_day_short('en', '2026-12-31')}`)).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Switch off' })).toBeVisible()
     },
 }

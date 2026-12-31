@@ -48,7 +48,7 @@ import type { CampaignCoordination, CampaignDiscordLink, CampaignPhaseInput, Cam
 import { get_alliance_logo, get_corporation_logo, get_item_icon, get_player_icon } from '@helpers/eve_image'
 import { campaign_sides } from '@helpers/campaign_sides'
 import { form_text } from '@helpers/manage_forms'
-import { eve_clock, eve_day_short } from '@helpers/date'
+import { eve_day_short, format_date_time } from '@helpers/date'
 import { query_string } from '@helpers/string'
 import {
     choice_label,
@@ -632,7 +632,7 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                             <li class="[ settings-phase settings-phase--campaign ]">
                                 <p class="[ settings-phase__fixed ]">
                                     <span>{t('campaigns.manage.dates_label')}</span>
-                                    <b>{eve_day_short(lang, settings.start_at)} · {eve_clock(settings.start_at)} EVE – {eve_day_short(lang, settings.end_at)} · {eve_clock(settings.end_at)} EVE</b>
+                                    <b>{format_date_time(lang, settings.start_at)} – {format_date_time(lang, settings.end_at)}</b>
                                     <Tag text={t('campaigns.manage.campaign_dates')} variant="outline" narrow={true} />
                                 </p>
                                 <ManageField label={t('campaigns.manage.phase_title')} for="campaign-phase-title">

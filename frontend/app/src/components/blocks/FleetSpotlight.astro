@@ -75,7 +75,7 @@ import FleetHostTags from '@components/blocks/FleetHostTags.astro'
             {live ?
                 t('fleets.spotlight.started_at').replace('{time}', eve_clock(counted_from)) :
                 t('fleets.eve_clock').replace('{time}', eve_clock(counted_from))
-            } · <LocalTime eve_time={counted_from} format="time" show_label={true} />
+            } · <LocalTime eve_time={counted_from} format="time" />
         </small>
     </div>
 

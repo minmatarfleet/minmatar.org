@@ -5,11 +5,11 @@
  * friendly alliances there, and "View ›", its battle report.
  */
 import { i18n } from '@helpers/i18n'
+import { format_date_time } from '@helpers/date'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { CampaignBattle } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
-import { eve_date_time } from '@helpers/campaign_manage'
 import { battle_report_path, battle_report_status_text, more_systems_text } from '@helpers/campaign_battles'
 
 interface Props {
@@ -44,7 +44,7 @@ import CampaignBattleTags from '@components/blocks/CampaignBattleTags.astro'
                 <span class="[ campaign-battle-card__more ]" tabindex="0" data-tippy-content={battle.other_system_names.join(', ')}>{more_systems}</span>
             }
         </h4>
-        {battle.started_at && <time datetime={battle.started_at}>{eve_date_time(lang, battle.started_at)}</time>}
+        {battle.started_at && <time datetime={battle.started_at}>{format_date_time(lang, battle.started_at)}</time>}
     </header>
 
     {status_text

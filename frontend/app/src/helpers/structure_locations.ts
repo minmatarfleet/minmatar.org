@@ -1,3 +1,4 @@
+import { format_isk } from '@helpers/numbers'
 import { security_token } from '@helpers/sde/display'
 import type { StructureLocationCard, StructureLocationModule } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
@@ -85,12 +86,7 @@ export function percent(fraction: number | null | undefined, digits = 2) {
 }
 
 /** 50_000_000 → "50m". */
-export function short_isk(isk: number) {
-    if (isk >= 1_000_000_000) return `${+(isk / 1_000_000_000).toFixed(1)}b`
-    if (isk >= 1_000_000) return `${+(isk / 1_000_000).toFixed(1)}m`
-    if (isk >= 1_000) return `${+(isk / 1_000).toFixed(1)}k`
-    return String(isk)
-}
+export const short_isk = (isk: number): string => format_isk(isk)
 
 /** "Standup XL-Set Ship Manufacturing Efficiency I" → "Ship Manufacturing Efficiency I". */
 export function rig_title(name: string) {

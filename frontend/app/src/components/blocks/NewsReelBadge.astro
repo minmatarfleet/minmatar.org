@@ -37,7 +37,7 @@ const tag = post.tags?.[0]
 const series = (tag && SERIES_LABEL[tag]) ? SERIES_LABEL[tag] : (tag || 'Post')
 const short_title = `${series} #${post.post_id}`
 
-import { format_date } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 
 import Badge from '@components/blocks/Badge.astro'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
@@ -81,7 +81,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     />
             }
         </picture>
-        <small class="[ text-foreground ]">{format_date(lang, post.date_posted)}</small>
+        <small class="[ text-foreground ]">{eve_day_short(lang, post.date_posted)}</small>
     </Badge>
 </StylessButton>
 

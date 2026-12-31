@@ -4,12 +4,6 @@ import { fill } from '@helpers/text'
 
 type Translate = (key: any) => string
 
-/** "Dec 22" in EVE time, with the year when it isn't this one. */
-function day(iso: string, lang: string, now: Date): string {
-    const year = new Date(iso).getUTCFullYear() !== now.getUTCFullYear()
-    return eve_day_short(lang, iso, { year })
-}
-
 /** What became of an accepted pilot, in words. */
 export function recruit_status(recruit: Recruit, t: Translate, lang: string, now: Date = new Date()): string {
     switch (recruit.status) {
@@ -24,7 +18,7 @@ export function recruit_status(recruit: Recruit, t: Translate, lang: string, now
         case 'member':
             return recruit.member_since === null
                 ? t('member')
-                : fill(t('recruits.member_since'), { date: day(recruit.member_since, lang, now) })
+                : fill(t('recruits.member_since'), { date: eve_day_short(lang, recruit.member_since, now) })
         case 'moved':
             return fill(t('recruits.moved'), { corporation: recruit.moved_to ?? t('unknown_corporation') })
         case 'left':

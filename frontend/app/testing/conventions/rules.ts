@@ -53,7 +53,9 @@ const TINT_LITERAL = /color-mix\(\s*in srgb\s*,(?:[^()]|\([^()]*\))*?\s[\d.]+%\s
 /** Text in a brand colour that is too dark for it: `color: var(--green)`, not `background-color` or `--x_color`. */
 const FAINT_TEXT = /(?<![\w-])color\s*:\s*var\(--(?:fleet-red|green|alliance-blue)\)/g
 /** `type="datetime-local"` or `type="time"` on an input. */
-const BROWSER_TIME_BOX = /<(?:Input|input)\b[^>]*?\stype=["'](?:datetime-local|time)["']/g
+const BROWSER_TIME_BOX = /<(?:Input|input)\b[^>]*?\stype=["'](?:datetime-local|date|time)["']/g
+/** A day or a clock formatted on the spot; a month or a weekday alone is fine. */
+const INLINE_DATE = /\.toLocale(?:Date|Time)?String\([^)]*\b(?:day|hour|dateStyle|timeStyle)\s*:/g
 /** The retired colour tokens as custom properties; `--attention` inside a class name (`meta--attention`) is not one. */
 const RETIRED_TOKEN = /(?<![\w-])--(?:attention|text-muted|hairline(?:-medium|-strong)?|glow)(?![\w-])/g
 
@@ -331,8 +333,15 @@ const RULE_DEFINITIONS: ConventionRule[] = [
     {
         id: 'browser_time_box',
         kind: 'absolute',
-        why: 'The browser draws datetime-local and time boxes in the pilot\'s locale, month first with AM and PM. An EVE time is entered with <EveTimeInput>, or <FlatPicker> with time_24hr.',
+        why: 'The browser draws date, datetime-local and time boxes in the pilot\'s locale, month first with AM and PM. An EVE time is entered with <EveTimeInput>, or <FlatPicker> with time_24hr; a day with <FlatPicker options={date_box(min)}>.',
         find: (file) => is_astro(file) ? hits_in(file, [astro_template(file.text)], BROWSER_TIME_BOX) : [],
+    },
+    {
+        id: 'inline_date',
+        kind: 'absolute',
+        why: 'A day, a time or both is written one way (docs/frontend-design.md, "Dates, times and ISK"): eve_day_short, eve_day_long, eve_time_text or format_date_time from @helpers/date, and <LocalTime> or @helpers/local_time for the pilot\'s own time.',
+        exempt: { 'src/components/blocks/CorporationQuiz.astro': 'Newcomers read their own clock in the style their computer uses (corporation quiz, PR 3866).' },
+        find: (file) => hits_in(file, [{ text: file.text, offset: 0 }], INLINE_DATE),
     },
     {
         id: 'retired_token',

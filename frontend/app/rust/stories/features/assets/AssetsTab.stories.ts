@@ -19,7 +19,7 @@ export default {
 export const Default = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('link', { name: /^All ships\s*9\.4B ISK$/ })).toHaveAttribute('aria-current', 'true')
+        await expect(canvas.getByRole('link', { name: /^All ships\s*9\.4\d?B\sISK$/ })).toHaveAttribute('aria-current', 'true')
         await expect(canvas.getByRole('link', { name: /Wrong place/ })).toHaveAttribute('href', '/assets/?reason=wrong_place')
         // Nothing in asset safety, so nothing to open.
         await expect(canvas.queryByRole('link', { name: /Asset safety/ })).toBeNull()

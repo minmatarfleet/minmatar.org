@@ -509,7 +509,7 @@ import Tag from '@components/blocks/Tag.astro'
         }
 
         .campaign-battle__head > .campaign-battle__time { grid-area: time; font-size: var(--step--1); }
-        .campaign-battle__head .campaign-battle__system { grid-area: name; font-size: var(--step-0); }
+        .campaign-battle__head .campaign-battle__system { grid-area: name; grid-template-columns: auto auto; justify-content: start; font-size: var(--step-0); }
         .campaign-battle__head > :global(.campaign-battle__odds) { grid-area: odds; justify-self: end; text-align: right; }
         .campaign-battle__head > .campaign-battle__groups { grid-area: groups; }
         .campaign-battle__head .campaign-battle__isk-value { grid-area: isk; justify-self: end; }

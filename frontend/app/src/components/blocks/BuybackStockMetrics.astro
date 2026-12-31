@@ -16,7 +16,7 @@ const { stats } = Astro.props
 
 function isk_display(value: number | null | undefined): string {
     if (value == null) return '—'
-    return `${format_isk(value)} ISK`
+    return format_isk(value)
 }
 
 function isk_tip(value: number | null | undefined): string | undefined {

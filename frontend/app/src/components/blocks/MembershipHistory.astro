@@ -36,7 +36,7 @@ const CHIP: Record<string, { color: string, text_color?: string }> = {
     inactive: { color: 'border-color-hover', text_color: 'var(--faded)' },
 }
 
-const day = (iso: string) => eve_day_short(lang, iso, { year: new Date(iso).getUTCFullYear() !== new Date().getUTCFullYear() })
+const day = (iso: string) => eve_day_short(lang, iso)
 
 const what = (event: MembershipEvent) => {
     const when = event.by_self || !event.by_name

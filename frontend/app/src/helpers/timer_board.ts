@@ -3,6 +3,7 @@
  * what is active now, then one section for each EVE day. TimerBoard draws
  * them, and `timer_board_members` keeps them right in the browser.
  */
+import { LOCAL_TIME } from '@helpers/local_time'
 import type { CampaignTimer, UniverseTimer } from '@dtypes/api.minmatar.org'
 
 export type BoardTimer = Pick<UniverseTimer, 'id' | 'name' | 'structure_type' | 'type_name' | 'system' | 'state' | 'at' | 'repair_ends' | 'repair_known'>
@@ -110,9 +111,9 @@ export const timer_board_members = `
     eve_day() {
         return new Date().toISOString().slice(0, 10)
     },
-    /* The pilot's own clock, in its own 12 or 24 hours; only the browser knows it. */
+    /* The pilot's own clock; only the browser knows it. */
     local_time(at) {
-        return this.your_time.replace('~TIME', new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
+        return this.your_time.replace('~TIME', (${LOCAL_TIME})(new Date(at), 'en'))
     },
     /* A link to one timer (#timer-12) opens its row. */
     show_linked() {

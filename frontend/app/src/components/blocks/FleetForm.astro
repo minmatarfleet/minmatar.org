@@ -1,5 +1,8 @@
 ---
 import { i18n, dynamic_key } from '@helpers/i18n'
+import { eve_today } from '@helpers/tasks'
+import { date_box } from '@helpers/date_box'
+import { LOCAL_CLOCK, LOCAL_DAY } from '@helpers/local_time'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { Audience, Location, CampaignListItem, PublishableGroup, FleetVoiceOption, FleetCampaignHost } from '@dtypes/api.minmatar.org'
@@ -388,14 +391,11 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
             local_datetime: '',
             audiences: ${JSON.stringify(AUDIENCES)},
             fleet_types: ${JSON.stringify(FLEET_TYPES_LABELS)},
-            fleet_datetime(utc) {
-                const date_time = this.eve_date+' '+this.eve_time
-                const date_string = new Date(date_time+(utc ? ' UTC' : '')).toLocaleDateString(
-                    ${JSON.stringify(lang)},
-                    ${import.meta.env.DATETIME_FORMAT || '{}'}
-                )
-
-                return (date_string != 'Invalid Date' ? date_string : ${JSON.stringify(t('waiting_fleet_time'))})
+            fleet_datetime(local) {
+                const start = new Date(this.eve_date + 'T' + this.eve_time + ':00Z')
+                if (isNaN(start.getTime())) return ${JSON.stringify(t('waiting_fleet_time'))}
+                const day = local ? start : new Date(this.eve_date + 'T12:00:00')
+                return (${LOCAL_DAY})(day, ${JSON.stringify(lang)}) + ', ' + (local ? (${LOCAL_CLOCK})(start) : this.eve_time + ' EVE')
             },
         }`}
         x-on:submit="submitted = true;"
@@ -664,14 +664,12 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                             <Grid>
                                 <FlatPicker
                                     id="fleet_date"
-                                    type="date"
                                     x-model="eve_date"
                                     name="eve_date"
+                                    autocomplete="off"
                                     required
                                     value={eve_date}
-                                    options={{
-                                        minDate: "today",
-                                    } as any}
+                                    options={date_box(eve_today())}
                                 />
                                 <FlatPicker
                                     id="fleet_time"

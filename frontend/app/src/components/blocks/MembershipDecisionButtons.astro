@@ -1,5 +1,6 @@
 ---
 import { i18n, t_key } from '@helpers/i18n'
+import { LOCAL_DAY } from '@helpers/local_time'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { MembershipReview } from '@dtypes/api.minmatar.org'
@@ -129,8 +130,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                         messages: ${JSON.stringify(messages)},
                         pick(reason) { if (!this.edited || !this.message.trim()) { this.message = this.messages[reason] ?? ''; this.edited = false } },
                         until() {
-                            const date = new Date(Date.now() + this.days * 86400000)
-                            return date.toLocaleDateString(document.documentElement.lang || 'en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+                            return (${LOCAL_DAY})(new Date(Date.now() + this.days * 86400000), document.documentElement.lang || 'en')
                         },
                     }`}
                 >

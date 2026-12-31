@@ -15,9 +15,9 @@
  * Change the text when those change.
  */
 import { i18n } from '@helpers/i18n'
+import { format_date_time } from '@helpers/date'
 const { t, lang } = i18n(Astro.url)
 
-import { eve_date_time } from '@helpers/campaign_manage'
 
 interface Props {
     start_at:   string;
@@ -33,7 +33,7 @@ const {
 
 delete attributes.class
 
-const eve_moment = (iso: string) => `${eve_date_time(lang, iso, true)} EVE`
+const eve_moment = (iso: string) => format_date_time(lang, iso)
 
 const SECTIONS = [
     { title: t('campaigns.counting.sources_title'), text: t('campaigns.counting.sources') },

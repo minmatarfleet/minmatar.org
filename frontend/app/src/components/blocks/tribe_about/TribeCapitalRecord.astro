@@ -4,7 +4,7 @@ const { t, lang } = i18n(Astro.url)
 
 import type { TribeAboutCapitals } from '@dtypes/api.minmatar.org'
 import { number_thousand_separator } from '@helpers/numbers'
-import { format_date_short } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 import { fill_template } from '@helpers/tribe_activity'
 import { month_bar_year, month_short, trim_leading_zeros } from '@helpers/tribe_about'
 
@@ -105,7 +105,7 @@ import TribeRankedBars from '@components/blocks/tribe_about/TribeRankedBars.astr
                     killmail_id: kill.killmail_id,
                     ship_type_id: kill.ship_type_id,
                     ship_name: kill.ship_name,
-                    meta: `${kill.system} · ${format_date_short(lang, kill.killed_at)}`,
+                    meta: `${kill.system} · ${eve_day_short(lang, kill.killed_at)}`,
                 }))}
             />
         </article>

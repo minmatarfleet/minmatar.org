@@ -3,7 +3,7 @@
  * A date and time entered in EVE time: the date and 24-hour time boxes of
  * Schedule fleet, never the browser's own box, which follows the pilot's locale
  * (month first, AM and PM). Under them, the pilot's local time and a countdown
- * ("Your time Mon 17:26 · in 2 d 3 h"), Alpine display only.
+ * ("17:26 your time · in 2 d 3 h"), Alpine display only.
  *
  * Posts `name` as an ISO UTC string ("2026-11-09T22:26:00Z") from a hidden
  * input; the visible boxes are unnamed. `value` is the stored ISO time.
@@ -37,16 +37,16 @@ const {
 delete attributes.class
 
 import { i18n } from '@helpers/i18n'
+import { date_box } from '@helpers/date_box'
 const { t, lang } = i18n(Astro.url)
 
-import { local_hour_bands } from '@helpers/local_hour'
+import { LOCAL_TIME } from '@helpers/local_time'
 import { eve_input_value } from '@helpers/media'
 import FlatPicker from '@components/blocks/FlatPicker.astro'
 
 const eve_value = eve_input_value(value)
 const [eve_date = '', eve_clock = ''] = eve_value.split('T')
 const iso_value = eve_value ? `${eve_value}:00Z` : ''
-const HOUR_BANDS = local_hour_bands(t)
 ---
 
 <div
@@ -55,7 +55,6 @@ const HOUR_BANDS = local_hour_bands(t)
         eve_date: ${JSON.stringify(eve_date)},
         eve_clock: ${JSON.stringify(eve_clock)},
         now: Date.now(),
-        bands: ${JSON.stringify(HOUR_BANDS)},
         timer: null,
         init() { this.timer = setInterval(() => this.now = Date.now(), 30000) },
         destroy() { clearInterval(this.timer) },
@@ -66,12 +65,8 @@ const HOUR_BANDS = local_hour_bands(t)
         },
         get iso() { return this.start ? this.eve_date + 'T' + this.eve_clock + ':00Z' : '' },
         get local() {
-            if (!this.start) return ''
-            const day = this.start.toLocaleDateString(${JSON.stringify(lang)}, { weekday: 'short' })
-            const time = this.start.toLocaleTimeString(${JSON.stringify(lang)}, { hour: '2-digit', minute: '2-digit', hour12: false })
-            return day + ' ' + time
+            return this.start ? (${LOCAL_TIME})(this.start, ${JSON.stringify(lang)}) : ''
         },
-        get band() { return this.start ? this.bands[this.start.getHours()][0] : '' },
         get countdown() {
             if (!this.start) return ''
             const minutes = Math.round((this.start.getTime() - this.now) / 60000)
@@ -99,7 +94,7 @@ const HOUR_BANDS = local_hour_bands(t)
             x-bind:required={required ? undefined : 'Boolean(eve_clock)'}
             autocomplete="off"
             placeholder={t('date_placeholder')}
-            options={{ dateFormat: 'Y-m-d', minDate: eve_input_value(min).slice(0, 10) || undefined, allowInvalidPreload: true, allowInput: true, disableMobile: true } as any}
+            options={date_box(eve_input_value(min).slice(0, 10))}
         />
         <FlatPicker
             id={`${id}-clock`}
@@ -116,7 +111,7 @@ const HOUR_BANDS = local_hour_bands(t)
     </div>
     <input type="hidden" name={name} value={iso_value} x-bind:value="iso" />
     <span class="[ manage-field__hint ]" aria-live="polite" x-show="start" style={eve_value ? undefined : 'display: none'}>
-        {t('manage.kit.your_time')} <b x-bind:class="band" x-text="local"></b> · <span x-text="countdown"></span>
+        <b class="[ manage-time__local ]"><span x-text="local"></span> {t('your_time')}</b> · <span x-text="countdown"></span>
     </span>
     {hint && <span class="[ manage-field__hint ]">{hint}</span>}
 </div>

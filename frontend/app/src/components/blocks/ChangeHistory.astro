@@ -1,10 +1,10 @@
 ---
 import { i18n } from '@helpers/i18n'
+import { format_date_time } from '@helpers/date'
 const { lang, t } = i18n(Astro.url)
 
 import type { HistoryVersion } from '@dtypes/api.minmatar.org'
 import type { ui } from '@i18n/ui'
-import { eve_date_time } from '@helpers/campaign_manage'
 
 /**
  * A fitting's or doctrine's change history, newest first: who changed what,
@@ -57,7 +57,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                 <Flexblock gap="var(--space-2xs)" data-version={version.number}>
                     <Flexblock gap="var(--space-3xs)">
                         <strong>
-                            <time datetime={version.created_at}>{eve_date_time(lang, version.created_at, true)}</time>
+                            <time datetime={version.created_at}>{format_date_time(lang, version.created_at)}</time>
                             {version.actor && ` · ${version.actor}`}
                         </strong>
                         <small>

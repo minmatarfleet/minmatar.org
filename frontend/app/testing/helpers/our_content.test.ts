@@ -1,8 +1,12 @@
-import { describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import type { PostListUI } from '@dtypes/layout_components'
 import { WALL, by_eve_year, card_title, cards_on, content_cards, find_series, post_day, reading_order, sentence_case, wall_rows } from '@helpers/our_content'
 import type { ContentCard } from '@helpers/our_content'
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 let next_id = 1
 const post = (title: string, tag: string, fields: Partial<PostListUI> = {}): PostListUI => {
@@ -87,8 +91,8 @@ describe('dates', () => {
     const now = new Date('2026-12-27T00:00:00Z')
 
     test('another EVE year is written out', () => {
-        expect(post_day('en', '2026-11-29T18:00:00Z', now)).toBe('Nov 29')
-        expect(post_day('en', '2025-01-20T18:00:00Z', now)).toBe('Jan 20, YC127')
+        expect(post_day('en', '2026-11-29T18:00:00Z', now)).toBe('Sun 29 Nov')
+        expect(post_day('en', '2025-01-20T18:00:00Z', now)).toBe('20 Jan 2025, YC127')
     })
 
     test('years are groups, newest first', () => {

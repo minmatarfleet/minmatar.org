@@ -32,7 +32,7 @@ for (const width of ['desktop', 'phone']) {
         await page.getByRole('heading', { name: 'Selling in Amamake' }).waitFor()
         const cards = page.locator('.build-cards a')
         assert.equal(await cards.count(), 3)
-        assert.match(await cards.first().textContent(), /M each/)
+        assert.match(await cards.first().textContent(), /M\sISK each/)
         assert.match(await cards.filter({ hasText: 'Hurricane' }).textContent(), /39 sold in 4 weeks/)
 
         await cards.filter({ hasText: 'Hurricane' }).click()

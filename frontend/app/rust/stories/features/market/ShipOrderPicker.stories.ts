@@ -29,7 +29,7 @@ export const Pick = {
         await userEvent.click(await canvas.findByRole('button', { name: 'Add Torpedo Typhoon' }))
         await userEvent.click(await canvas.findByRole('button', { name: 'One Torpedo Typhoon more' }))
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Order 3 ships' })).toBeEnabled())
-        await expect(canvas.getByText('695M ISK')).toBeVisible()
+        await expect(canvas.getByText('695,000,000 ISK')).toBeVisible()
         await userEvent.click(await canvas.findByRole('button', { name: 'One 10mn Exequror less' }))
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Order 2 ships' })).toBeEnabled())
     },

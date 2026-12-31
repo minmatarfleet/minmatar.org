@@ -6,7 +6,7 @@ const { translatePath } = i18n(Astro.url)
 import type { WarzoneHolderId, WarzoneIssue, WarzoneMilitiaId } from '@/data/warzone/types'
 import MilitiaEmblem from '@components/blocks/warzone/MilitiaEmblem.astro'
 import { get_adjacent_issues } from '@/data/warzone'
-import { ISK_REPORT_MILLIONS, format_compact } from '@helpers/numbers'
+import { format_isk } from '@helpers/numbers'
 
 import WarzoneReportPhone from '@components/blocks/warzone/WarzoneReportPhone.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
@@ -66,7 +66,6 @@ function militia_label(id: WarzoneHolderId): string {
     return MILITIA_LABELS[id]
 }
 
-const format_isk = (value: number) => format_compact(value, ISK_REPORT_MILLIONS)
 
 function percent(part: number, total: number): number {
     return total === 0 ? 0 : Math.round((part / total) * 1000) / 10
@@ -106,18 +105,10 @@ function system_isk_delta(system: string, current: number | undefined): number |
     return current - (prior_system_isk.get(system) ?? 0)
 }
 
-/** Same rounding the system table already uses for its ISK column. */
-function isk_table_label(value: number): string {
-    if (value >= 1e12) return `${(value / 1e12).toFixed(2)}T`
-    if (value >= 100e9) return `${Math.round(value / 1e9)}B`
-    if (value >= 1e9) return `${(value / 1e9).toFixed(1)}B`
-    return `${Math.round(value / 1e6)}M`
-}
-
 function isk_delta_trend(delta: number | null): { up: boolean, label: string, title: string } | null {
     if (delta == null || delta === 0) return null
     const up = delta > 0
-    const label = isk_table_label(Math.abs(delta))
+    const label = format_isk(Math.abs(delta), { unit: false })
     if (label.startsWith('0')) return null
     const direction = up ? 'Up' : 'Down'
     return { up, label, title: `${direction} ${label} ${vs_label}` }
@@ -895,7 +886,7 @@ const featured_guides = issue.get_involved.featured_guides
                                     )}
                                 </td>
                                 <td class="[ wz-table__num ]" data-label="ISK destroyed">
-                                    {format_isk(group.isk_destroyed)}
+                                    {format_isk(group.isk_destroyed, { unit: false })}
                                     {isk_trend && (
                                         <span class:list={['wz-compare__trend', isk_trend.up ? 'wz-delta--up' : 'wz-delta--down']} title={isk_trend.title} aria-label={isk_trend.title}>{isk_trend.text}</span>
                                     )}
