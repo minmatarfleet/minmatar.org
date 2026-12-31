@@ -12,22 +12,38 @@ if (!user)
 
 const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
 const action = Astro.url.searchParams.get('action') ?? ''
+const can_manage = Astro.url.searchParams.get('can_manage') === 'true'
+const can_invite = Astro.url.searchParams.get('can_invite') === 'true'
+let seat_id = parseInt(Astro.url.searchParams.get('seat_id') ?? '') || 0
 
 if (!fleet_id)
     return HTTP_404_Not_Found()
 
 import {
     get_fleet_invites,
+    get_fleet_targets,
+    get_target_suggestions,
+    get_unmatched_hulls,
     preview_fleet_wave,
+    put_fleet_targets,
     reping_fleet_invites,
     send_fleet_wave,
     type FleetInvites as FleetInvitesData,
     type FleetWavePreview as FleetWavePreviewData,
     type FleetWaveRequest,
+    type ShipTargetLine,
+    type ShipTargetProgress,
 } from '@helpers/api.minmatar.org/fleets'
+import { parse_seat_pick, start_lines, with_seat } from '@helpers/fleet_seats'
+import { get_ship_hull_group_ids, get_ship_hulls } from '@helpers/sde/ships'
+import { get_player_icon } from '@helpers/eve_image'
+import { counted } from '@helpers/text'
+import { MAX_TOAST_PORTRAITS, toast_trigger } from '@helpers/toast'
 
 const ids = (form:FormData, name:string) =>
     form.getAll(name).map(value => parseInt(value as string)).filter(id => !isNaN(id))
+
+const as_line = ({ name, target, ship_type_ids, group_ids }:ShipTargetProgress):ShipTargetLine => ({ name, target, ship_type_ids, group_ids })
 
 const wave_request = (form:FormData):FleetWaveRequest => ({
     tribe_group_ids: ids(form, 'tribe_group_ids'),
@@ -40,35 +56,80 @@ const wave_request = (form:FormData):FleetWaveRequest => ({
 })
 
 let preview:FleetWavePreviewData | null = null
-let notice:string | false = false
 let error:string | false = false
+let sent = false
+const toast = (text:string, portraits:string[] = []) =>
+    Astro.response.headers.set('HX-Trigger', toast_trigger({ text, portraits }))
+
+const save_seats = async (lines:ShipTargetLine[]) => {
+    const saved = await put_fleet_targets(auth_token as string, fleet_id, lines)
+    if (!saved) throw new Error(t('fleets.targets.save_failed'))
+    toast(t('fleets.seats.saved'))
+    return saved
+}
+
+const send = async (wave:FleetWaveRequest) => {
+    const result = await send_fleet_wave(auth_token as string, fleet_id, wave)
+    if (!result) throw new Error(t('fleets.targets.invite_failed'))
+    const invited = new Set(wave.seats?.map(({ user_id }) => user_id))
+    data = await get_fleet_invites(auth_token as string, fleet_id)
+    const portraits = (data?.invites ?? [])
+        .filter(({ user_id, character_id }) => character_id && invited.has(user_id))
+        .slice(0, MAX_TOAST_PORTRAITS)
+        .map(({ character_id }) => get_player_icon(character_id!, 64))
+    toast(counted(t, 'fleets.seats.sent', result.invited), portraits)
+    sent = true
+}
+
+let data:FleetInvitesData | null = null
 
 if (Astro.request.method === 'POST') {
     try {
-        // The re-ping button posts no body.
-        const form = action === 'reping' ? new FormData() : await Astro.request.formData()
+        // Re-ping and Delete seats post no body.
+        const form = ['reping', 'delete_seat'].includes(action) ? new FormData() : await Astro.request.formData()
         if (action === 'preview') {
             preview = await preview_fleet_wave(auth_token as string, fleet_id, wave_request(form))
         } else if (action === 'wave') {
-            await send_fleet_wave(auth_token as string, fleet_id, wave_request(form))
-        } else if (action === 'invite_one') {
-            // The tab's one-pilot search: one DM, right away.
-            const user_id = parseInt((form.get('user_id') as string) ?? '0')
-            if (user_id) {
-                await send_fleet_wave(auth_token as string, fleet_id, { user_ids: [user_id] })
-                notice = t('fleets.invites.invited_one').replace('{name}', (form.get('name') as string) ?? '')
-            }
+            await send(wave_request(form))
+        } else if (action === 'seats') {
+            seat_id = ids(form, 'seat_id')[0] ?? 0
+            const seats = form.getAll('seats').flatMap(value => parse_seat_pick(value as string) ?? [])
+            await send({ ...wave_request(form), seats })
         } else if (action === 'reping') {
             const queued = await reping_fleet_invites(auth_token as string, fleet_id)
-            notice = t('fleets.private.reping_queued').replace('{count}', (queued?.pilots ?? 0).toString())
+            toast(t('fleets.private.reping_queued').replace('{count}', (queued?.pilots ?? 0).toString()))
+        } else if (action === 'start') {
+            const lines = start_lines(form)
+            if (lines.length === 0) throw new Error(t('fleets.targets.no_counts'))
+            await save_seats(lines)
+        } else if (action === 'copy') {
+            const from_fleet_id = ids(form, 'from_fleet_id')[0]
+            const { past_fleets } = await get_target_suggestions(auth_token as string, fleet_id)
+            const source = past_fleets.find(fleet => fleet.fleet_id === from_fleet_id)
+            if (source) await save_seats(source.lines)
+        } else if (action === 'delete_seat') {
+            const targets = await get_fleet_targets(auth_token as string, fleet_id)
+            await save_seats(with_seat(targets, seat_id, null))
+        } else if (action === 'save_seat') {
+            const targets = await get_fleet_targets(auth_token as string, fleet_id)
+            const line:ShipTargetLine = {
+                name: ((form.get('name') as string) ?? '').trim(),
+                target: ids(form, 'target')[0] ?? 0,
+                ship_type_ids: ids(form, 'type_ids'),
+                group_ids: ids(form, 'group_ids'),
+            }
+            // The first seat of a fleet also keeps the counts set beside it.
+            const kept:ShipTargetLine[] = targets.length > 0 ? targets.map(as_line) : start_lines(form)
+            const saved = await save_seats(seat_id ? with_seat(targets, seat_id, line) : with_seat(kept, 0, line))
+            // Saving gives every seat a new id.
+            seat_id = saved.find(({ name }) => name === line.name)?.id ?? 0
         }
     } catch (e) {
         error = e.message
     }
 }
 
-let data:FleetInvitesData | null = null
-if (action !== 'preview') {
+if (action !== 'preview' && !data) {
     try {
         data = await get_fleet_invites(auth_token as string, fleet_id)
     } catch (e) {
@@ -78,6 +139,16 @@ if (action !== 'preview') {
     }
 }
 
+// What each state of the tab needs besides the invites.
+const needs_hulls = data?.targets.some(({ ship_type_ids }) => ship_type_ids.length === 0)
+const starting = data && can_manage && can_invite && data.targets.length === 0
+const [hull_groups, unmatched, suggestions, hulls] = action === 'preview' ? [] : await Promise.all([
+    needs_hulls ? get_ship_hull_group_ids() : undefined,
+    data?.targets.length ? get_unmatched_hulls(auth_token as string, fleet_id).catch(() => []) : undefined,
+    starting ? get_target_suggestions(auth_token as string, fleet_id).catch(() => null) : undefined,
+    starting ? get_ship_hulls() : undefined,
+])
+
 import FleetInvites from '@components/blocks/FleetInvites.astro'
 import FleetWavePreview from '@components/blocks/FleetWavePreview.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -86,6 +157,18 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 {action === 'preview' ?
     <FleetWavePreview preview={preview} error={error} /> :
     data ?
-        <FleetInvites fleet_id={fleet_id} data={data} notice={notice} error={error} /> :
+        <FleetInvites
+            fleet_id={fleet_id}
+            data={data}
+            can_manage={can_manage}
+            can_invite={can_invite}
+            hull_groups={hull_groups}
+            hull_names={hulls && new Map(hulls.map(hull => [hull.type_id, hull.name]))}
+            unmatched={unmatched}
+            suggestions={suggestions}
+            seat_id={seat_id}
+            sent={sent}
+            error={error}
+        /> :
         <ErrorRefetch args={{ partial: Astro.url.toString(), error: new Error(error || 'Error fetching fleet invites'), delay: 0 }} />
 }

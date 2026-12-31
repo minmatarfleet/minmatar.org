@@ -14,7 +14,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Iterable
 
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from app.cache import CachedRollup
@@ -61,11 +61,13 @@ def _tracked_fleets(query: Q) -> dict[int, datetime]:
     """Fleet -> start, of those where we saw who joined."""
     return dict(
         EveFleet.objects.filter(
-            query, evefleetinstance__evefleetinstancemember__isnull=False
-        )
-        .order_by()
-        .distinct()
-        .values_list("id", "start_time")
+            query,
+            Exists(
+                EveFleetInstanceMember.objects.filter(
+                    eve_fleet_instance__eve_fleet_id=OuterRef("id")
+                )
+            ),
+        ).values_list("id", "start_time")
     )
 
 

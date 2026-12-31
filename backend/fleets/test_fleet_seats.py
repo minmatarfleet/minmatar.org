@@ -6,6 +6,8 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.core.cache import cache
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from eveonline.models import EveCharacter, EveCharacterAsset, EvePlayer
@@ -19,6 +21,7 @@ from fleets.helpers.invite_chance import (
 )
 from fleets.helpers.private_fleet_discord import invite_embed
 from fleets.helpers.private_fleets import send_wave, stop_fleet_invites
+from fleets.helpers.ship_targets import line_owners
 from fleets.models import (
     EveFleetComing,
     EveFleetInstance,
@@ -205,6 +208,25 @@ class OwnersOrderTests(SeatsTestBase):
         self.assertEqual(rows[0]["in_ten"], 6)
         self.assertEqual(rows[0]["fleets_flown"], 1)
         self.assertEqual(rows[1]["in_ten"], 1)
+
+    def test_more_pilots_take_no_more_queries(self):
+        CHANCES.store({15: 0.9, 0: 0.1})
+        self.own(self.pilot, GUARDIAN)
+        self.flew(self.pilot)
+        with CaptureQueriesContext(connection) as one:
+            line_owners(self.fleet, self.logi)
+        for index in range(3):
+            extra = make_user(f"extra{index}", perms=("view_evefleet",))
+            EveCharacter.objects.filter(user=extra).update(
+                alliance_id=EveCharacter.objects.get(
+                    user=self.pilot
+                ).alliance_id
+            )
+            self.own(extra, GUARDIAN)
+            self.flew(extra)
+        with self.assertNumQueries(len(one)):
+            rows = line_owners(self.fleet, self.logi)["pilots"]
+        self.assertEqual(len(rows), 4)
 
     def test_explains_the_groups(self):
         CHANCES.store({15: 0.9, 10: 0.7, 6: 0.5, 3: 0.4, 1: 0.2, 0: 0.1})
@@ -397,3 +419,12 @@ class SeatInviteTests(SeatsTestBase):
             "get", f"/{self.fleet.id}/invites", self.strat
         ).json()["invites"]
         self.assertEqual(row["ship_type_ids"], [GUARDIAN])
+
+    def test_the_tab_carries_what_the_message_says(self):
+        self.send(self.fleet, user_ids=[self.pilot.id])
+        body = self.call("get", f"/{self.fleet.id}/invites", self.strat).json()
+        embed = invite_embed(self.fleet.invites.get())
+        self.assertEqual(embed["title"], f"You're invited: {body['title']}")
+        self.assertIn(f"**{body['fc_name']}**", embed["description"])
+        formup = next(f for f in embed["fields"] if f["name"] == "Form-up")
+        self.assertEqual(formup["value"], body["formup"] or "Ask FC")

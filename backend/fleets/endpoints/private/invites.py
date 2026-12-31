@@ -35,7 +35,11 @@ from fleets.endpoints.private.schemas import (
     WaveSentResponse,
 )
 from fleets.helpers.fc_rights import is_fleet_fc
-from fleets.helpers.private_fleet_discord import thread_url
+from fleets.helpers.private_fleet_discord import (
+    fc_name,
+    fleet_title,
+    thread_url,
+)
 from fleets.helpers.private_fleets import (
     REPING_COOLDOWN,
     PrivateFleetError,
@@ -303,6 +307,14 @@ def get_fleet_invites(request, fleet_id: int):
         can_see_leak_trace=leak_trace,
         can_see_owners=can_see_owners(request.user, fleet),
         can_reping=can_reping(request.user, fleet),
+        title=fleet_title(fleet),
+        fc_name=fc_name(fleet),
+        start_time=fleet.start_time,
+        formup=(
+            fleet.formup_location.location_name
+            if fleet.formup_location
+            else ""
+        ),
         thread_url=thread_url(fleet),
         invite_only=fleet.invite_only,
         onboarding_first_week=new_pilots.get("first_week", empty)["total"],

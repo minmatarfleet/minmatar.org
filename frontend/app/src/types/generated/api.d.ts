@@ -31739,6 +31739,8 @@ export interface components {
              * @default false
              */
             can_see_owners?: boolean;
+            /** Fc Name */
+            fc_name: string;
             /** Fleet Id */
             fleet_id: number;
             /**
@@ -31746,6 +31748,8 @@ export interface components {
              * @default []
              */
             fleet_timezones?: string[];
+            /** Formup */
+            formup: string;
             /**
              * Invite Only
              * @default false
@@ -31777,6 +31781,11 @@ export interface components {
             reping_available_at?: string | null;
             /** Sending */
             sending: boolean;
+            /**
+             * Start Time
+             * Format: date-time
+             */
+            start_time: string;
             /** Targets */
             targets: components["schemas"]["ShipTargetProgress"][];
             /** Thread Url */
@@ -31786,6 +31795,8 @@ export interface components {
              * @default false
              */
             timezones_nearest?: boolean;
+            /** Title */
+            title: string;
             totals: components["schemas"]["InviteTotals"];
             /** Waves */
             waves: components["schemas"]["InviteWave"][];

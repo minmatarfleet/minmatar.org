@@ -34795,6 +34795,10 @@
             "title": "Can See Owners",
             "type": "boolean"
           },
+          "fc_name": {
+            "title": "Fc Name",
+            "type": "string"
+          },
           "fleet_id": {
             "title": "Fleet Id",
             "type": "integer"
@@ -34806,6 +34810,10 @@
             },
             "title": "Fleet Timezones",
             "type": "array"
+          },
+          "formup": {
+            "title": "Formup",
+            "type": "string"
           },
           "invite_only": {
             "default": false,
@@ -34855,6 +34863,11 @@
             "title": "Sending",
             "type": "boolean"
           },
+          "start_time": {
+            "format": "date-time",
+            "title": "Start Time",
+            "type": "string"
+          },
           "targets": {
             "items": {
               "$ref": "#/components/schemas/ShipTargetProgress"
@@ -34878,6 +34891,10 @@
             "title": "Timezones Nearest",
             "type": "boolean"
           },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
           "totals": {
             "$ref": "#/components/schemas/InviteTotals"
           },
@@ -34891,6 +34908,10 @@
         },
         "required": [
           "fleet_id",
+          "title",
+          "fc_name",
+          "start_time",
+          "formup",
           "totals",
           "waves",
           "invites",

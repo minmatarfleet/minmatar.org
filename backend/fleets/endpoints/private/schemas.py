@@ -148,6 +148,11 @@ class InviteTotals(BaseModel):
 
 class FleetInvitesResponse(BaseModel):
     fleet_id: int
+    # What the invite says in Discord, for the preview.
+    title: str
+    fc_name: str
+    start_time: datetime
+    formup: str
     totals: InviteTotals
     waves: List[InviteWave]
     invites: List[InvitePilot]

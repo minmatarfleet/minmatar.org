@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest'
 import FleetForm from '@components/blocks/FleetForm.astro'
 import FleetMasthead from '@components/blocks/FleetMasthead.astro'
 import FleetInviteDialog from '@components/blocks/FleetInviteDialog.astro'
+import { open_invites } from '../../../rust/fixtures/features/fleet_seats'
 
 async function render(component: any, props: Record<string, unknown>) {
     const container = await AstroContainer.create()
@@ -89,15 +90,10 @@ describe('fleet header', () => {
 describe('invite dialog', () => {
     test('the DM preview uses the buttons pilots get', async () => {
         const html = await render(FleetInviteDialog, {
+            id: 'invite-others',
             fleet_id: 1,
-            invite_only: false,
-            first_week: 0,
-            more_fleets: 0,
-            first_week_in_timezone: 0,
-            more_fleets_in_timezone: 0,
-            fleet_timezones: [],
-            timezones_nearest: false,
-            can_choose_timezones: false,
+            partial_url: '/partials/fleet_invites_component?fleet_id=1',
+            data: open_invites,
         })
         expect(html).toContain('I&#39;m available')
         expect(html).toContain('I&#39;m not available')

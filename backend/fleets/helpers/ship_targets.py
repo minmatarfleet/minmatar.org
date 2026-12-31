@@ -158,7 +158,7 @@ def line_owners(fleet: EveFleet, target: EveFleetShipTarget) -> dict:
     uses = {
         (user_id, type_id): (last_used, can_fly)
         for user_id, type_id, last_used, can_fly in HullUse.objects.filter(
-            type_id__in=type_ids
+            user_id__in={asset[0] for asset in assets}, type_id__in=type_ids
         ).values_list("user_id", "type_id", "last_used", "can_fly")
     }
     systems = _system_names(asset[5] for asset in assets)

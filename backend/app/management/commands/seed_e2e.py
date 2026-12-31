@@ -125,6 +125,7 @@ from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
 from ._fleet_media import seed_fleet_media
 from ._fleet_schedule import seed_fleet_schedule
+from ._fleet_seats import seed_fleet_seats
 from ._quiz_links import seed_quiz_links
 from ._recruits import seed_recruits
 from ._site_posts import seed_site_posts
@@ -454,6 +455,7 @@ class Command(BaseCommand):
         seed_fleet_media([admin, member, fc])
         scout = seed_scouting(fc, corp)
         seed_fleet_schedule(admin, TRIBE_GROUP_ID, FLEET_COMMANDERS_GROUP_ID)
+        seed_fleet_seats(admin, corp)
         seed_associates(admin, [member, coordinator])
         seed_lp_purchases(admin, member, fc)
         joiner = seed_corporation_applying(

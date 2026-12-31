@@ -4,7 +4,7 @@ const { lang, t } = i18n(Astro.url)
 
 import type { FleetWavePreview } from '@helpers/api.minmatar.org/fleets'
 
-/** Who the Invite pilots dialog's picks would reach, who is skipped, and where they help the targets. */
+/** Who among Invite others' picks will be skipped, and why; nothing when everyone gets an invite. Tells the pop-up how many invites the picks make. */
 interface Props {
     preview:    FleetWavePreview | null;
     error?:     string | false;
@@ -15,7 +15,6 @@ const {
     error = false,
 } = Astro.props
 
-const helps = (preview?.helps ?? []).filter(help => help.short > 0)
 const capped_pilots = preview?.capped_pilots ?? []
 const capped_more = (preview?.capped ?? 0) - capped_pilots.length
 // Tells the dialog how many new invites the picks make, for its Send button
@@ -26,106 +25,89 @@ const pick_counts = Object.fromEntries((preview?.picks ?? []).map(pick => [`${pi
 const onboarding_counts = (preview?.onboarding ?? []).length > 0 ?
     Object.fromEntries((preview?.onboarding ?? []).map(row => [row.bucket, [row.in_timezone, row.total]])) :
     null
+const skipped = preview ? preview.other_timezones + preview.already_invited + preview.opted_out + preview.capped + preview.no_discord : 0
 const other_timezones = preview?.other_timezones_by_bracket ?? []
 
 import { invite_day } from '@helpers/fleet_invites'
 
-import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
 <div class="[ visually-hidden ]" x-data x-init={`$dispatch('invite-reach', { new: ${JSON.stringify(reach)}, picks: ${JSON.stringify(pick_counts)}, onboarding: ${JSON.stringify(onboarding_counts)} })`}></div>
 
 {error && <small class="[ wave-preview__error ]" role="alert">{error}</small>}
 
-{!preview || preview.picked === 0 ?
-    <small class="[ text-muted ]">{t('fleets.private.wave_pick_first')}</small> :
-    <Flexblock gap="var(--space-m)" class="[ wave-preview ]">
-        <Flexblock gap="var(--space-2xs)">
-            <h3 class="[ wave-preview__label ]">{t('fleets.private.preview_reach')}</h3>
-            <p class="[ wave-preview__headline ]">
-                <b>{preview.will_dm}</b>{` ${t('fleets.private.preview_dm')}`}
-            </p>
-            <dl class="[ wave-preview__rows ]">
-                <dt>{t('fleets.private.preview_picked')}</dt><dd>{preview.picked}</dd>
-                {preview.other_timezones > 0 &&
-                    <Fragment>
-                        <dt>
-                            <details class="[ wave-preview__capped wave-preview__zones ]">
-                                <summary>{t('fleets.invites.preview_other_timezones')}</summary>
-                                <ul>
-                                    {other_timezones.map(row =>
-                                        <li>
-                                            <span>{row.code}</span>
-                                            <span>{row.count}</span>
-                                        </li>
-                                    )}
-                                </ul>
-                            </details>
-                        </dt>
-                        <dd>−{preview.other_timezones}</dd>
-                    </Fragment>
-                }
-                {preview.already_invited > 0 &&
-                    <Fragment>
-                        <dt>{t('fleets.private.preview_already')}</dt>
-                        <dd>−{preview.already_invited}</dd>
-                    </Fragment>
-                }
-                {preview.opted_out > 0 &&
-                    <Fragment>
-                        <dt>{t('fleets.invites.preview_opted_out')}</dt>
-                        <dd>−{preview.opted_out}</dd>
-                    </Fragment>
-                }
-                {preview.capped > 0 &&
-                    <Fragment>
-                        <dt>
-                            <details class="[ wave-preview__capped ]">
-                                <summary>{t('fleets.invites.preview_capped')}</summary>
-                                <ul>
-                                    {capped_pilots.map(pilot =>
-                                        <li title={pilot.fleet}>
-                                            <span>{pilot.name}</span>
-                                            <span class="[ text-muted ]">{invite_day(lang, pilot.free_at)}</span>
-                                        </li>
-                                    )}
-                                    {capped_more > 0 &&
-                                        <li class="[ text-muted ]">{t('fleets.invites.preview_capped_more').replace('{count}', capped_more.toString())}</li>
-                                    }
-                                </ul>
-                            </details>
-                        </dt>
-                        <dd>−{preview.capped}</dd>
-                    </Fragment>
-                }
-                {preview.no_discord > 0 &&
-                    <Fragment>
-                        <dt>{t('fleets.private.preview_no_discord_short')}</dt>
-                        <dd>−{preview.no_discord}</dd>
-                    </Fragment>
-                }
-            </dl>
-        </Flexblock>
-        {helps.length > 0 &&
-            <Flexblock gap="var(--space-2xs)">
-                <h3 class="[ wave-preview__label ]">{t('fleets.private.preview_helps_title')}</h3>
-                <small class="[ text-muted ]">{t('fleets.private.preview_helps_hint')}</small>
-                <dl class="[ wave-preview__rows ]">
-                    {helps.map(help =>
-                        <Fragment>
-                            <dt>{help.name}</dt><dd>{help.own}</dd>
-                        </Fragment>
-                    )}
-                </dl>
-            </Flexblock>
-        }
-        {preview.will_dm > 0 &&
-            <small class="[ text-muted ]">{t('fleets.private.preview_eta').replace('{seconds}', preview.will_dm.toString())}</small>
-        }
-    </Flexblock>
+{preview && skipped > 0 &&
+    <div class="[ wave-preview ]">
+        <h3 class="[ wave-preview__label ]">{t('fleets.seats.skipped')}</h3>
+        <dl class="[ wave-preview__rows ]">
+            {preview.other_timezones > 0 &&
+                <Fragment>
+                    <dt>
+                        <details class="[ wave-preview__capped wave-preview__zones ]">
+                            <summary>{t('fleets.invites.preview_other_timezones')}</summary>
+                            <ul>
+                                {other_timezones.map(row =>
+                                    <li>
+                                        <span>{row.code}</span>
+                                        <span>{row.count}</span>
+                                    </li>
+                                )}
+                            </ul>
+                        </details>
+                    </dt>
+                    <dd>{preview.other_timezones}</dd>
+                </Fragment>
+            }
+            {preview.already_invited > 0 &&
+                <Fragment>
+                    <dt>{t('fleets.private.preview_already')}</dt>
+                    <dd>{preview.already_invited}</dd>
+                </Fragment>
+            }
+            {preview.opted_out > 0 &&
+                <Fragment>
+                    <dt>{t('fleets.invites.preview_opted_out')}</dt>
+                    <dd>{preview.opted_out}</dd>
+                </Fragment>
+            }
+            {preview.capped > 0 &&
+                <Fragment>
+                    <dt>
+                        <details class="[ wave-preview__capped ]">
+                            <summary>{t('fleets.invites.preview_capped')}</summary>
+                            <ul>
+                                {capped_pilots.map(pilot =>
+                                    <li title={pilot.fleet}>
+                                        <span>{pilot.name}</span>
+                                        <span class="[ text-muted ]">{invite_day(lang, pilot.free_at)}</span>
+                                    </li>
+                                )}
+                                {capped_more > 0 &&
+                                    <li class="[ text-muted ]">{t('fleets.invites.preview_capped_more').replace('{count}', capped_more.toString())}</li>
+                                }
+                            </ul>
+                        </details>
+                    </dt>
+                    <dd>{preview.capped}</dd>
+                </Fragment>
+            }
+            {preview.no_discord > 0 &&
+                <Fragment>
+                    <dt>{t('fleets.private.preview_no_discord_short')}</dt>
+                    <dd>{preview.no_discord}</dd>
+                </Fragment>
+            }
+        </dl>
+    </div>
 }
 
 <style lang="scss">
+    .wave-preview {
+        padding: var(--space-xs) var(--space-s);
+        background-color: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+    }
+
     .wave-preview__label {
         font-family: var(--default-font);
         font-size: var(--step--1);
@@ -133,18 +115,6 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         color: var(--faded);
         text-transform: uppercase;
         letter-spacing: 0.06em;
-    }
-
-    .wave-preview__headline {
-        margin-inline: 0;
-        margin-bottom: 0;
-
-        b {
-            font-family: var(--heading-font);
-            font-size: var(--step-4);
-            line-height: 1;
-            color: var(--highlight);
-        }
     }
 
     .wave-preview__rows {

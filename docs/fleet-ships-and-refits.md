@@ -31,8 +31,8 @@ get the ping without the button.
 
 Both pings also say what to capture, and that fleet comms may be recorded: [fleets/share-the-fight.md](fleets/share-the-fight.md).
 
-"3 of 5" comes from the ship targets (`EveFleetShipTarget`): the FC sets a count per ship in **What to bring**, or a
-line over several hulls on the Invites tab. A role counts only the ships asked for; with none asked it counts everyone.
+"3 of 5" comes from the fleet's seats (`EveFleetShipTarget`): the FC sets a count per ship in **What to bring**, or a
+seat over several hulls on the Invites tab. A role counts only the ships asked for; with none asked it counts everyone.
 
 ## In-game fittings (ESI)
 

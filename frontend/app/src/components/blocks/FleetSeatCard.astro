@@ -1,0 +1,200 @@
+---
+/**
+ * One ship a fleet needs, as a card of its art: how many signed up, how many
+ * are picked or were asked and haven't answered, and a pencil for the FC. With
+ * `can_open` the card opens its list of pilots (Alpine `open`, FleetInvites).
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { ShipTargetProgress } from '@helpers/api.minmatar.org/fleets'
+import { get_type_render } from '@helpers/eve_image'
+import { query_string } from '@helpers/string'
+import { fill } from '@helpers/text'
+
+import FleetSeatEditButton from '@components/blocks/FleetSeatEditButton.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+interface Props {
+    fleet_id:   number;
+    seat:       ShipTargetProgress;
+    /** The hull whose art fills the card. */
+    hull:       number | null;
+    waiting:    number;
+    can_open:   boolean;
+    can_manage: boolean;
+}
+
+const { fleet_id, seat, hull, waiting, can_open, can_manage } = Astro.props
+
+const edit_url = `${translatePath('/partials/fleet_seat_edit_component')}?${query_string({ fleet_id, target_id: seat.id })}`
+const share = Math.min(100, Math.round(100 * seat.have / Math.max(seat.target, 1)))
+const waiting_text = waiting > 0 ? fill(t('fleets.seats.waiting'), { count: waiting }) : ''
+---
+
+<li class="[ seat-card ]" data-seat-card={seat.id} x-bind:class={can_open ? `{ 'is-open': view === 'to_invite' && open === ${seat.id} }` : undefined}>
+    <div class="[ seat-card__art ]">
+        {hull && <img src={get_type_render(hull, 512)} alt="" width="512" height="512" loading="lazy" />}
+    </div>
+    <h3 class="[ seat-card__name ]">
+        {can_open ?
+            <StylessButton
+                type="button"
+                class="[ seat-card__open ]"
+                x-on:click={`open_seat(${seat.id})`}
+                x-bind:aria-pressed={`view === 'to_invite' && open === ${seat.id}`}
+            >{seat.name}</StylessButton> :
+            seat.name
+        }
+    </h3>
+    <p class="[ seat-card__counts ]">
+        <span>{fill(t('fleets.targets.of'), { have: seat.have, target: seat.target })}</span>
+        <span
+            class="[ seat-card__waiting ]"
+            x-text={`picked_for(${seat.id}).length ? ${JSON.stringify(t('fleets.seats.picked'))}.replace('{count}', picked_for(${seat.id}).length) : ${JSON.stringify(waiting_text)}`}
+        >{waiting_text}</span>
+    </p>
+    <span class="[ seat-card__bar ]" aria-hidden="true"><span style={`width: ${share}%`}></span></span>
+    {can_manage &&
+        <FleetSeatEditButton url={edit_url} title={fill(t('fleets.seats.edit'), { name: seat.name })} class="[ seat-card__edit ]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>
+        </FleetSeatEditButton>
+    }
+</li>
+
+<style lang="scss">
+    .seat-card {
+        position: relative;
+        // Keeps the art, at -1, over the page and under the words.
+        isolation: isolate;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: var(--space-3xs);
+        min-width: 0;
+        min-block-size: 11rem;
+        padding: var(--space-xs);
+        background: var(--neutral-800);
+
+        &.is-open {
+            outline: 2px solid var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+    }
+
+    .seat-card__art {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+
+        > img {
+            inline-size: 100%;
+            block-size: 100%;
+            object-fit: cover;
+        }
+
+        // What the words are read against, whatever the ship's sky.
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, color-mix(in srgb, var(--black) var(--tint-dense), transparent), color-mix(in srgb, var(--black) var(--tint-heavy), transparent) 45%, transparent 85%);
+        }
+    }
+
+    .seat-card__name {
+        margin: 0;
+        color: var(--highlight);
+        font-size: var(--step-0);
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+    }
+
+    .seat-card :global(.seat-card__open) {
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        text-align: start;
+        text-transform: inherit;
+
+        // The button is the whole card.
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+        }
+
+        &:focus-visible {
+            outline: none;
+
+            &::after {
+                outline: 2px solid var(--fleet-yellow);
+                outline-offset: -2px;
+            }
+        }
+    }
+
+    .seat-card__counts {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 var(--space-2xs);
+        margin: 0;
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .seat-card__waiting {
+        color: var(--fleet-yellow);
+        font-weight: 400;
+    }
+
+    .seat-card__bar {
+        display: block;
+        block-size: var(--space-3xs);
+        background-color: color-mix(in srgb, var(--highlight) var(--tint-medium), transparent);
+
+        > span {
+            display: block;
+            block-size: 100%;
+            background-color: var(--alliance-blue-text);
+        }
+    }
+
+    .seat-card :global(.seat-card__edit) {
+        position: absolute;
+        top: 0;
+        right: 0;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+        color: var(--highlight);
+
+        &:focus-visible {
+            outline: 2px solid var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .seat-card {
+            min-block-size: 7rem;
+            padding: var(--space-2xs) var(--space-xs);
+        }
+    }
+
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        .seat-card__art > img {
+            transition: transform 600ms ease;
+        }
+
+        .seat-card:hover .seat-card__art > img {
+            transform: scale(1.08);
+        }
+    }
+</style>
