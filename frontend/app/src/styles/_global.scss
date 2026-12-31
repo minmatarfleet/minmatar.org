@@ -1,3 +1,5 @@
+@use './mixins/table_heading';
+
 :root {
     color-scheme: dark;
 }
@@ -391,19 +393,18 @@ label {
 
 table {
     width: 100%;
-    border-spacing: var(--space-3xs);
+    border-spacing: 0;
     font-size: var(--step--1);
 
     th,
     td {
         padding: var(--space-s);
-        border: 1px solid color-mix(in srgb, var(--border-color) var(--tint-heavy), transparent);
+        border-bottom: 1px solid var(--border-color-hover);
         text-align: left;
         vertical-align: middle;
     }
 
     th {
-        background: color-mix(in srgb, var(--component-background) var(--tint-dense), transparent);
         font-weight: 600;
         color: var(--highlight);
         background-color: var(--light-transparency-background-mobile);
@@ -422,6 +423,11 @@ table {
             background-color: var(--light-transparency-background);
             backdrop-filter: blur(var(--transparency-backdrop-blur));
         }
+    }
+
+    thead th {
+        @include table_heading.heading;
+        vertical-align: bottom;
     }
 }
 

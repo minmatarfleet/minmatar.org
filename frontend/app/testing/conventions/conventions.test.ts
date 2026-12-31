@@ -339,6 +339,15 @@ describe('convention rule matchers', () => {
         expect(count('faint_text_colour', astro(`<style>.x { background-color: var(--green); border-color: var(--fleet-red); --chip_color: var(--green); color: var(--green-text) }</style>`))).toBe(0)
     })
 
+    it('own_table_heading: a caller that restyles column headings, not one that spaces them', () => {
+        expect(count('own_table_heading', astro(`<style>.x thead th { color: white }</style>`))).toBe(1)
+        expect(count('own_table_heading', astro(`<style lang="scss">.x { :global(.data-table thead th) { padding: 0; text-transform: uppercase; } }</style>`))).toBe(1)
+        expect(count('own_table_heading', astro(`<style>.x .data-grid-head { color: white }</style>`))).toBe(1)
+        expect(count('own_table_heading', astro(`<style>.x .data-grid-row:not(.data-grid-head) { color: white }</style>`))).toBe(0)
+        expect(count('own_table_heading', astro(`<style>.x thead th { padding: 0; background-color: black; white-space: nowrap }</style>`))).toBe(0)
+        expect(count('own_table_heading', astro(`<style lang="scss">thead th { @include table_heading.heading; } tbody th { color: white }</style>`))).toBe(0)
+    })
+
     it('browser_time_box: date-time and time boxes the browser draws', () => {
         expect(count('browser_time_box', astro(`<Input type="datetime-local" /><Input type='time' />`))).toBe(2)
         expect(count('browser_time_box', astro(`<Input type="date" /><EveTimeInput id="a" /><CopyOption type="time" />`))).toBe(0)

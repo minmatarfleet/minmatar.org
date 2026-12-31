@@ -1,3 +1,5 @@
+@use '../../styles/mixins/table_heading';
+
 /**
  * Cruiser/frigate-guide panel chrome for markdown guides.
  * Pair with {@link wrapMarkdownSectionsInPanels}.
@@ -140,11 +142,8 @@
 }
 
 .guide-md-section :is(th) {
-    font-family: var(--guide-md-display-font);
-    font-size: var(--step--2);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    background: color-mix(in srgb, var(--component-background) var(--tint-dense), transparent);
+    @include table_heading.heading;
+    vertical-align: bottom;
 }
 
 .guide-md-section :is(blockquote) {

@@ -92,8 +92,6 @@ const more = rows.length - PLACES_SHOWN
 
     .assets-rows :global(.data-grid-head) {
         padding-inline: var(--space-xs);
-        border-block-end: 0;
-        color: var(--faded);
 
         > :first-child {
             min-width: 0;
@@ -105,10 +103,6 @@ const more = rows.length - PLACES_SHOWN
         border: 1px solid var(--border-color-hover);
         border-block-start-width: 0;
         background-color: var(--component-background);
-
-        &:nth-child(2) {
-            border-block-start-width: 1px;
-        }
     }
 
     .assets-row__line {

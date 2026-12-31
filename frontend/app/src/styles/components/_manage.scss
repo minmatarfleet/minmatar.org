@@ -6,6 +6,8 @@
 // The look copies the corp detail page: Members (chips, table, open rows),
 // Settings (sections), About (stat cards) and the product page's tiles.
 
+@use '../mixins/table_heading';
+
 :root {
     // Members table: good reads green toward white, attention red toward yellow.
 }
@@ -355,19 +357,15 @@
     }
 
     th {
+        @include table_heading.heading;
         padding-block: var(--space-s);
-        font-family: var(--heading-font);
-        font-size: var(--step--2);
-        font-weight: normal;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--faded);
         white-space: nowrap;
-        border-bottom: 1px solid var(--border-color-hover);
     }
 
-    th[aria-sort] {
-        color: var(--highlight);
+    .manage-table__arrow {
+        @include table_heading.arrow;
+        // The markup already has a space before it.
+        margin-inline-start: 0;
     }
 
     .num {

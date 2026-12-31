@@ -512,6 +512,8 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
 </div>
 
 <style lang="scss">
+    @use '../../styles/mixins/table_heading';
+
     p,
     h4,
     h5 {
@@ -660,13 +662,7 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
         min-height: var(--space-l);
         padding: 0 var(--space-s);
         gap: var(--space-2xs) var(--space-s);
-        border-bottom: none;
         background-color: var(--surface-sunken);
-        font-family: inherit;
-        font-size: var(--step--2);
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        color: var(--faded);
     }
 
     .server-access__thead,
@@ -678,13 +674,9 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
     }
 
     .server-access__thead {
+        @include table_heading.heading;
         min-height: var(--space-l);
         background-color: var(--surface-sunken);
-        font-size: var(--step--2);
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--faded);
     }
 
     .server-access__row {

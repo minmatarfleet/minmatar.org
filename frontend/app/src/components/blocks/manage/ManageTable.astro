@@ -1,7 +1,7 @@
 ---
 /**
  * A manage list's table, as the corp Members table draws it: a
- * ComponentBlock, Norwester small-caps headers, rows in the default slot.
+ * ComponentBlock, the shared column headings, rows in the default slot.
  * Rows are ExpandRow components (one <tbody> each) that open in place.
  * It scrolls sideways inside XFadeScroll; at phone width it drops to the
  * columns marked `phone: true` (default) and fits the screen.
@@ -73,7 +73,7 @@ function header_class(column: ManageColumn) {
                             {column.hidden
                                 ? <span class="[ visually-hidden ]">{column.label}</span>
                                 : column.label}
-                            {column.sort && <span aria-hidden="true">{column.sort === 'ascending' ? ' ▴' : ' ▾'}</span>}
+                            {column.sort && <span class="[ manage-table__arrow ]" aria-hidden="true">{column.sort === 'ascending' ? '▲' : '▼'}</span>}
                         </th>
                     ))}
                     {expandable && <th scope="col" class="[ manage-row__chevron ]"><span class="[ visually-hidden ]">{t('manage.kit.open_column')}</span></th>}

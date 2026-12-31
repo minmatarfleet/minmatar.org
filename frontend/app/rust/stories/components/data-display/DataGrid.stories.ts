@@ -1,6 +1,7 @@
 import { expect, within } from 'storybook/test'
 import DataGrid from '@components/blocks/DataGrid.astro'
 import { EVE, radio_control } from '../../_controls'
+import { expect_table_heading_look, HEADING_MUTED } from '../../_table_heading'
 
 const portrait = (id: number, name: string) =>
     `<span class="data-grid-media"><img src="https://images.evetech.net/characters/${id}/portrait?size=32" alt="" width="32" height="32" /><span>${name}</span></span>`
@@ -58,7 +59,7 @@ export default {
         template: { control: 'text', description: 'The shared `grid-template-columns` value, e.g. `1fr 2fr repeat(2, 8rem)`.' },
         numeric: { control: 'object', description: 'Indexes of columns whose header is right-aligned (cells use `data-grid-numeric`).' },
         min_width: { control: 'text', description: 'Below this width the grid scrolls sideways with an edge fade.' },
-        variant: radio_control(['compact', 'ledger'], '`compact`: heading-font header and tight gaps. `ledger`: bold body-font header and roomier gaps.'),
+        variant: radio_control(['compact', 'ledger'], '`compact`: tight gaps. `ledger`: roomier gaps. The headings look the same in both.'),
         stack: { control: 'boolean', description: 'On phones, hide the header and show each cell\'s `data-label` as a caption.' },
     },
     args: {
@@ -77,6 +78,7 @@ export const Default = {
         const canvas = within(canvasElement)
         const table = canvas.getByRole('table')
         await expect(table).toHaveClass('data-grid', 'data-grid--compact')
+        await expect_table_heading_look(canvas.getAllByRole('columnheader')[0], HEADING_MUTED)
         await expect(table.getAttribute('style')).toContain('--data_grid_template')
         await expect(canvas.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Fleet', 'FC', 'Hull', 'Pilots', 'SRP paid'])
         // header row + 4 data rows
@@ -93,6 +95,7 @@ export const Ledger = {
         const table = within(canvasElement).getByRole('table')
         await expect(table).toHaveClass('data-grid--ledger')
         await expect(table).not.toHaveClass('data-grid--compact')
+        await expect_table_heading_look(within(table).getAllByRole('columnheader')[0], HEADING_MUTED)
     },
 }
 
