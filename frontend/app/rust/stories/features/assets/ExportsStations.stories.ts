@@ -30,7 +30,7 @@ export const Default = {
         await expect(form.getByText('79.3M')).toBeInTheDocument()
         await expect(form.getByText('274M')).toBeInTheDocument()
         await expect(form.getByText('471,000 m³')).toBeInTheDocument()
-        await expect(form.getByRole('button', { name: 'Offer it to 40 pilots' })).toBeInTheDocument()
+        await expect(await form.findByRole('button', { name: 'Offer it to 40 pilots' })).toBeInTheDocument()
     },
 }
 
