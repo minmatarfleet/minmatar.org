@@ -1,4 +1,5 @@
 ---
+import type { FilterSet } from '@dtypes/layout_components'
 import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
@@ -49,14 +50,22 @@ import { applications_tabs } from '@helpers/page_tabs';
 import Flexblock from '@components/compositions/Flexblock.astro';
 
 import CorporationApplicationsList from '@components/blocks/CorporationApplicationsList.astro';
-import Input from '@components/blocks/Input.astro';
-import Select from '@components/blocks/Select.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
+import FilterLine from '@components/blocks/FilterLine.astro'
 
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 
 // A failed load retries in place, so it keeps the search.
 const searchable = Boolean(data_fetching_error) || total_applications > 0
+const corporation_menu: FilterSet = {
+    label: t('filters.corporation'),
+    model: 'corporation_filter',
+    none: '-1',
+    options: [
+        { value: '-1', label: t('filters.all_corporations') },
+        ...corporations_options.map(({ value, label }) => ({ value: String(value), label })),
+    ],
+    change: 'filter()',
+}
 
 const page_title = t('corporations.applications.page_title')
 ---
@@ -123,31 +132,14 @@ const page_title = t('corporations.applications.page_title')
         }`}
     >
         {searchable &&
-            <Input type="text"
+            <FilterLine
                 slot="toolbar"
-                placeholder={t('search')}
-                x-model="character_name"
-                x-on:keyup="filter()"
-                size="sm"
-                width='250px'
-            >
-                <MagnifierIcon slot="icon" />
-            </Input>
-        }
-
-        {searchable &&
-            <Select
-                slot="toolbar"
-                x-model="corporation_filter"
-                size="sm"
-                width='280px'
-                x-on:change="filter()"
-            >
-                <option selected value="-1">{t('corporations')}</option>
-                <template x-for="corporation in corporations_options">
-                    <option x-bind:value="corporation.value" x-text="corporation.label" />
-                </template>
-            </Select>
+                id="corporations-line"
+                search={{ label: t('search'), 'x-model': 'character_name', 'x-on:input': 'filter()' }}
+                menus={corporations_options.length > 0 ? [corporation_menu] : []}
+                show_text={`${JSON.stringify(t('filters.show'))}.replace('{count}', total_applications_filtered)`}
+                matching="total_applications_filtered"
+            />
         }
 
         <Flexblock gap="var(--space-xl)">

@@ -1147,12 +1147,6 @@ export interface ManageViewChip {
     count?:     number;
 }
 
-/** A chip in ViewChips' "Needs attention" group. */
-export interface ManageAttentionChip extends ManageViewChip {
-    /** warn: a problem (orange); good: ready to act on (green). */
-    tone?:      'warn' | 'good';
-}
-
 /** A ManageTable column header. */
 export interface ManageColumn {
     label:      string;

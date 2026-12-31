@@ -21,12 +21,13 @@ export function picked_on_load(set: FilterSet): string[] {
     return set.picked === undefined || set.picked === set.none ? [] : [set.picked]
 }
 
-/** Alpine: undo every set. */
+/** Alpine: undo every set, then tell the list once. */
 export function clear_sets(sets: FilterSet[]): string {
-    return sets
-        .filter((set) => set.multiple || set.none !== undefined)
-        .map((set) => `${set.model} = ${set.multiple ? '[]' : JSON.stringify(set.none)}`)
-        .join('; ')
+    const undone = sets.filter((set) => set.multiple || set.none !== undefined)
+    return [
+        ...undone.map((set) => `${set.model} = ${set.multiple ? '[]' : JSON.stringify(set.none)}`),
+        ...new Set(undone.flatMap(({ change }) => change ?? [])),
+    ].join('; ')
 }
 
 /** Alpine: the words on a menu's button. A menu of ticks keeps its name; a single choice says what is picked. */

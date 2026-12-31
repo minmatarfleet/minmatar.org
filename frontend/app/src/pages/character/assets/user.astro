@@ -57,15 +57,14 @@ import PageLayout from '@components/page/PageLayout.astro';
 
 import UserAssets from '@components/blocks/UserAssets.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-import Input from '@components/blocks/Input.astro';
 import SelectFinder from '@components/blocks/SelectFinder.astro';
 import Button from '@components/blocks/Button.astro';
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 import ListIcon from '@components/icons/buttons/ListIcon.astro';
 import IconList from '@components/icons/buttons/IconList.astro';
+import FilterLine from '@components/blocks/FilterLine.astro'
 
 const page_title = t('assets.user.page_title')
 ---
@@ -98,53 +97,46 @@ const page_title = t('assets.user.page_title')
             locations_options: ${JSON.stringify(location_options)},
         }`}
     >
-        <Input
+        <FilterLine
             slot="toolbar"
-            type="text"
-            placeholder={t('search')}
-            x-model="asset_name"
-            size="sm"
-            width='250px'
+            id="assets-line"
+            search={{ label: t('search'), 'x-model': 'asset_name' }}
         >
-            <MagnifierIcon slot="icon" />
-        </Input>
-
-        <div slot="toolbar">
-            <SelectFinder
-                placeholder={t('accessible_stations')}
-                options="locations_options"
-                model="asset_station"
-                width='280px'
-            />
-        </div>
-
-        <ChipGroup slot="toolbar" variant="views" aria_label={t('page_tabs.view_mode')}>
-            <FilterChip
-                aria-label={t('list_view_mode')}
-                data-tippy-content={t('list_view_mode')}
-                x-bind:class="{ 'is-active': assets_style === 'list' }"
-                x-bind:aria-pressed="assets_style === 'list' ? 'true' : 'false'"
-                x-on:click="assets_style = 'list'; filter()"
-            >
-                <ListIcon />
-            </FilterChip>
-            <FilterChip
-                aria-label={t('icons_view_mode')}
-                data-tippy-content={t('icons_view_mode')}
-                x-bind:class="{ 'is-active': assets_style === 'icons' }"
-                x-bind:aria-pressed="assets_style === 'icons' ? 'true' : 'false'"
-                x-on:click="assets_style = 'icons'; filter()"
-            >
-                <IconList />
-            </FilterChip>
-        </ChipGroup>
-
-        <Button slot="toolbar" size='sm' x-on:click='global_players_collapse = true'>
-            {t('collapse_characters')}
-        </Button>
-        <Button slot="toolbar" size='sm' x-on:click='global_collapse = true'>
-            {t('collapse_stations')}
-        </Button>
+            <Fragment slot="end">
+                <SelectFinder
+                    placeholder={t('accessible_stations')}
+                    options="locations_options"
+                    model="asset_station"
+                    width='280px'
+                />
+                <ChipGroup variant="views" aria_label={t('page_tabs.view_mode')}>
+                    <FilterChip
+                        aria-label={t('list_view_mode')}
+                        data-tippy-content={t('list_view_mode')}
+                        x-bind:class="{ 'is-active': assets_style === 'list' }"
+                        x-bind:aria-pressed="assets_style === 'list' ? 'true' : 'false'"
+                        x-on:click="assets_style = 'list'; filter()"
+                    >
+                        <ListIcon />
+                    </FilterChip>
+                    <FilterChip
+                        aria-label={t('icons_view_mode')}
+                        data-tippy-content={t('icons_view_mode')}
+                        x-bind:class="{ 'is-active': assets_style === 'icons' }"
+                        x-bind:aria-pressed="assets_style === 'icons' ? 'true' : 'false'"
+                        x-on:click="assets_style = 'icons'; filter()"
+                    >
+                        <IconList />
+                    </FilterChip>
+                </ChipGroup>
+                <Button size='sm' x-on:click='global_players_collapse = true'>
+                    {t('collapse_characters')}
+                </Button>
+                <Button size='sm' x-on:click='global_collapse = true'>
+                    {t('collapse_stations')}
+                </Button>
+            </Fragment>
+        </FilterLine>
         {get_character_assets_error ?
             <ErrorRefetch
                 args={{

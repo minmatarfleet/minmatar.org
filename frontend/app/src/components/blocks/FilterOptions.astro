@@ -43,6 +43,7 @@ const group_shown = (values: string[]) => set.counts ? values.map((value) => is_
                         <input
                             type={set.multiple ? 'checkbox' : 'radio'}
                             name={set.multiple ? undefined : `${id}-${place}-${set.model}`}
+                            form=""
                             value={value}
                             checked={picked.includes(value) || (picked.length === 0 && value === set.none)}
                             x-model={set.model}

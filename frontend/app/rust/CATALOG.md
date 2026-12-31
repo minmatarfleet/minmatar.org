@@ -639,9 +639,9 @@ A labelled row of `FilterChip`s (`role="group"`).
 The one line above a list: search, the filters, menus at the right end, then sort.
 
 - Import: `import FilterLine from '@components/blocks/FilterLine.astro'`
-- Props: `id: string`, `search?: { label: string, [attribute: string]: any }`, `filters?: FilterSet`, `menus?: FilterSet[] = []`, `sort?: FilterSet`, `sort_in?: 'line' | 'drawer' = "drawer"`.`, `filters_show?: string`, `show_text?: string = "''"`, `matching?: string = 'matching'`
+- Props: `id: string`, `search?: { label: string, [attribute: string]: any }`, `filters?: FilterSet`, `menus?: FilterSet[] = []`, `sort?: FilterSet`, `sort_in?: 'line' | 'drawer' = "drawer"`.`, `filters_show?: string`, `show_text?: string = JSON.stringify(t('filters.show_list'))`, `matching?: string = Astro.props.show_text ? 'matching' : '1'`
 - Slots: `search`, `end`
-- Stories (3): `frontend/app/rust/stories/components/navigation/FilterLine.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-filterline--docs: Default, One filter, Search only
+- Stories (4): `frontend/app/rust/stories/components/navigation/FilterLine.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-filterline--docs: Default, One filter, Search only, With a button
 
 ### FilterMenu
 

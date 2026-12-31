@@ -43,7 +43,7 @@ import ManageTable from '@components/blocks/manage/ManageTable.astro'
         selected={view}
         legend={t('manage.timers.pings_views')}
         views={[{ value: 'all', label: t('manage.timers.pings_all'), count: pings.length }]}
-        attention={[{ value: 'failed', label: t('manage.timers.pings_failed'), count: failed.length, tone: 'warn' }]}
+        attention={[{ value: 'failed', label: t('manage.timers.pings_failed'), count: failed.length }]}
     >
         <p class="[ manage-muted ]">{t('manage.timers.pings_hint')}</p>
     </ViewChips>

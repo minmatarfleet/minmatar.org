@@ -53,10 +53,6 @@ test('on a phone the event preview goes under the form @phone', async ({ visit }
 })
 
 for (const [persona, path] of [
-    ['leader', '/alliance/corporations/applications/'],
-    ['leader', '/alliance/corporations/applications/records/'],
-    ['admin', '/alliance/corporations/members/'],
-    ['admin', '/alliance/corporations/members/unregistered/'],
     ['admin', '/character/assets/user/'],
 ])
     test(`${path} keeps the arrow inside its filter on a phone @phone`, async ({ visit }) => {

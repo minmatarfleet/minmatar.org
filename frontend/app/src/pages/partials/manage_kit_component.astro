@@ -26,7 +26,6 @@ import { query_string } from '@helpers/string'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import HtmxPager from '@components/blocks/HtmxPager.astro'
 import ViewChips from '@components/blocks/manage/ViewChips.astro'
-import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import RowSwapFrame from '@components/blocks/manage/RowSwapFrame.astro'
 import ExpandRow from '@components/blocks/manage/ExpandRow.astro'
@@ -100,18 +99,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             url={kit_url({ part: 'list' })}
             target="kit-list"
             selected={view}
-            search_id="kit-search"
+            search={{ id: 'kit-search', value: params.get('q') ?? '', label: t('manage.kit.demo_search') }}
             legend={t('manage.kit.demo_views')}
             views={[
                 { value: 'all', label: t('manage.kit.demo_all'), count: searched.length },
                 ...groups.map((group) => ({ value: group, label: t(t_key('admin.area_', group)), count: searched.filter((s) => s.group === group).length })),
             ]}
-            attention={[{ value: 'waiting', label: t('manage.waiting'), count: searched.filter((s) => waiting.has(s.key)).length, tone: 'warn' }]}
-        >
-            <div class="[ manage-toolbar ]">
-                <ManageSearch id="kit-search" value={params.get('q') ?? ''} label={t('manage.kit.demo_search')} />
-            </div>
-        </ViewChips>
+            attention={[{ value: 'waiting', label: t('manage.waiting'), count: searched.filter((s) => waiting.has(s.key)).length }]}
+        />
         <div id="kit-list" class="[ manage-list ]" aria-live="polite">
             {page_rows.length === 0
                 ? <EmptyState title={t('manage.kit.demo_no_screens')} />

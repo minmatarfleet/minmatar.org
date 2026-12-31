@@ -69,7 +69,8 @@ import CollapsableButton from "@components/blocks/CollapsableButton.astro";
             this.close()
             this.escape_handled = true
             this.$refs.trigger?.setAttribute('data-combobox-escape', '')
-            this.$refs.trigger?.focus()
+            // Once the panel's focus trap has let go: before that it takes the focus back.
+            this.$nextTick(() => this.$refs.trigger?.focus())
         },
         escape_released(event) {
             if (!this.escape_handled) return

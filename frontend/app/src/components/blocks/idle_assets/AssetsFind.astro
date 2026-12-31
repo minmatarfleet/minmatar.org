@@ -14,7 +14,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { assets_path } from '@helpers/assets_overview'
 
-import Input from '@components/blocks/Input.astro'
+import SearchField from '@components/blocks/SearchField.astro'
 
 const label = t(tab === 'mine' ? 'assets_page.find' : 'assets_page.find_others')
 ---
@@ -32,5 +32,5 @@ const label = t(tab === 'mine' ? 'assets_page.find' : 'assets_page.find_others')
     <input type="hidden" name="tab" value={tab} />
     {reason && <input type="hidden" name="reason" value={reason} />}
     {corporation && <input type="hidden" name="corporation" value={corporation} />}
-    <Input type="search" name="find" size="sm" value={find} maxlength="100" autocomplete="off" placeholder={label} aria-label={label} x-model="find" />
+    <SearchField name="find" value={find} maxlength="100" label={label} x-model="find" />
 </form>

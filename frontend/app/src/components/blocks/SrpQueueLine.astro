@@ -1,0 +1,31 @@
+---
+/** The search and the ship menu of the SRP queue. The list's partial swaps it in again (`oob`), because processing a claim changes which ships wait. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { FilterSet } from '@dtypes/layout_components'
+
+import FilterLine from '@components/blocks/FilterLine.astro'
+
+interface Props {
+    ship_types: string[]
+    searchable: boolean
+    oob?:       boolean
+}
+
+const { ship_types, searchable, oob = false } = Astro.props
+
+const ships: FilterSet = {
+    label: t('ships.srp.queue.ship'),
+    model: 'srp_ship_type_filter',
+    multiple: true,
+    options: ship_types.map((type) => ({ value: type, label: type })),
+}
+---
+
+<FilterLine
+    id="srp-queue-line"
+    search={searchable ? { label: t('search'), 'x-model': 'name_filter' } : undefined}
+    menus={ship_types.length > 0 ? [ships] : []}
+    hx-swap-oob={oob ? 'true' : undefined}
+/>

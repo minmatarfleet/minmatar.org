@@ -15,6 +15,8 @@ const { structures, records, saves_for, standing, url } = Astro.props
 import { i18n } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
+import type { FilterSet } from '@dtypes/layout_components'
+
 import { eve_day_short } from '@helpers/date'
 import { get_type_render } from '@helpers/eve_image'
 import { structure_place, structure_state } from '@helpers/intel_standings'
@@ -31,13 +33,21 @@ const rows = structures.map((row) => ({
 }))
 const search = (row: IntelKnownStructure) => `${row.type_name} ${row.system_name} ${row.place}`.toLowerCase()
 
+const one_of = (model: string, label: string, all: string, values: string[]): FilterSet => ({
+    label,
+    model,
+    none: '',
+    options: [{ value: '', label: all }, ...values.map((value) => ({ value, label: value }))],
+})
+const type_filter = one_of('type', t('intel.standings.type'), t('intel.standings.all_types'), types)
+const system_menu: FilterSet = { ...one_of('system', t('intel.standings.system'), t('intel.standings.all_systems'), systems), drawer_select: true }
+
 import Button from '@components/blocks/Button.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
-import Input from '@components/blocks/Input.astro'
-import Select from '@components/blocks/Select.astro'
 import LockIcon from '@components/icons/LockIcon.astro'
 import StandingRecordForm from '@components/blocks/affiliations/StandingRecordForm.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
 ---
 
 {structures.length === 0
@@ -56,21 +66,13 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                 }
             }`}
         >
-            <div class="[ standing-structures__filters ]">
-                <div class="[ standing-structures__selects ]">
-                    <Select size="sm" x-model="type" aria-label={t('intel.standings.all_types')}>
-                        <option value="">{t('intel.standings.all_types')}</option>
-                        {types.map((type) => <option value={type}>{type}</option>)}
-                    </Select>
-                    <Select size="sm" x-model="system" aria-label={t('intel.standings.all_systems')}>
-                        <option value="">{t('intel.standings.all_systems')}</option>
-                        {systems.map((system) => <option value={system}>{system}</option>)}
-                    </Select>
-                </div>
-                <div class="[ standing-structures__search ]">
-                    <Input type="search" size="sm" x-model="q" aria-label={t('intel.standings.find_structure')} placeholder={t('intel.standings.find_structure')} />
-                </div>
-            </div>
+            <FilterLine
+                id="standing-structures-line"
+                role="search"
+                search={{ label: t('intel.standings.find_structure'), 'x-model': 'q' }}
+                filters={type_filter}
+                menus={[system_menu]}
+            />
             <div class="[ standing-structures__head ]" aria-hidden="true">
                 <span>{t('intel.standings.column.structure')}</span>
                 <span>{t('intel.standings.column.where')}</span>
@@ -148,13 +150,6 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
         span:last-child { text-align: right; }
     }
 
-    .standing-structures__selects {
-        display: flex;
-        gap: var(--space-2xs);
-    }
-
-    .standing-structures__search { display: none; }
-
     .standing-structures__type {
         display: flex;
         align-items: center;
@@ -172,10 +167,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
     .standing-structures__seen { text-align: right; }
 
     @media (max-width: 48rem) {
-        .standing-structures__selects,
         .standing-structures .standing-structures__head { display: none; }
-
-        .standing-structures__search { display: block; }
 
         .standing-structures li {
             grid-template-columns: 1fr auto;

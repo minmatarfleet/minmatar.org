@@ -171,3 +171,77 @@ for (const width of ['desktop', 'phone']) {
         await no_sideways_scroll(page)
     }, { needs_sde: true })
 }
+
+const OTHER_LISTS = {
+    'Alliance members': ['admin', '/alliance/corporations/members/'],
+    Records: ['recruiter', '/alliance/corporations/applications/records/'],
+    'Corporation members': ['admin', '/alliance/corporations/megacorp/#members'],
+    Tribes: ['member', '/alliance/tribes/'],
+    Doctrines: ['member', '/ships/doctrines/'],
+    'Fitting orders': ['member', '/market/fitting_orders/'],
+    'Freight history': ['member', '/market/freight/contracts/history/'],
+    'Freight routes': ['admin', '/market/freight/routes/'],
+    'Buyback items': ['admin', '/market/buyback/settings/', (page) => page.locator('#bb-items summary, #bb-items button').first().click()],
+    'Ship reimbursement amounts': ['admin', '/ships/srp/programs/'],
+    'Loyalty Points': ['member', '/industry/loyalty/offers/#advanced'],
+    'ESI health': ['admin', '/manage/esi-health/'],
+    Posts: ['admin', '/posts/'],
+    Blueprints: ['member', '/industry/blueprints/'],
+    Assets: ['member', '/character/assets/user/'],
+    'Universe structures': ['member', '/universe/#structures'],
+    'Universe moons': ['member', '/universe/#moons'],
+}
+/** The line of the open tab. */
+const open_line = (page) => page.locator('.filter-line, .doctrine-search').filter({ visible: true }).first()
+
+for (const [list, [persona, path, open]] of Object.entries(OTHER_LISTS)) {
+    for (const width of ['desktop', 'phone']) {
+        test(`${list}: every part of the line is 44px high and starts with the search @${width}`, async ({ visit, allow }) => {
+            // Leaving Basic for Advanced cancels the prices Basic was loading.
+            if (list === 'Loyalty Points') allow(/htmx:(sendAbort|afterRequest)/)
+            const { page } = await visit(persona, path, { width, expect_status: 200 })
+            await open?.(page)
+            await open_line(page).waitFor()
+            const line = await open_line(page).evaluate((el) =>
+                [...el.querySelectorAll('.search-field input, .filter-chip, .filter-line__button, .filter-line__menus button')]
+                    .filter((part) => part.checkVisibility() && !part.closest('.filter-line__end'))
+                    .map((part) => ({ name: part.textContent.trim().replace(/\s+/g, ' ') || 'Search', ...part.getBoundingClientRect().toJSON() })))
+            await shot(page, `list-${list.toLowerCase().replaceAll(' ', '-')}-${width}`)
+            assert.equal(line[0]?.name, 'Search')
+            assert.deepEqual([...new Set(line.map(({ height }) => Math.round(height)))], [44], JSON.stringify(line))
+            assert.equal(new Set(line.map(({ top }) => Math.round(top))).size, 1, `more than one line: ${JSON.stringify(line)}`)
+            await no_sideways_scroll(page)
+        })
+    }
+}
+
+test('Corporation members: a filter and a menu reload the list, the numbers follow, and Clear undoes the menu', async ({ visit }) => {
+    const { page } = await visit('admin', '/alliance/corporations/megacorp/#members', { expect_status: 200 })
+    const body = page.locator('#corporation-members-body')
+    await body.locator('table').waitFor()
+    const reloaded = async (act) => {
+        const [response] = await Promise.all([page.waitForResponse((answer) => answer.url().includes('corporation_members_table_component')), act()])
+        return new URL(response.url()).searchParams
+    }
+    await menu(page, 'Status').click()
+    const query = await reloaded(() => panel(page).getByText('Trial', { exact: true }).click())
+    assert.equal(query.get('status'), 'trial')
+    assert.equal(query.get('view'), 'all')
+    await menu(page, 'Trial').waitFor()
+    await menu(page, 'Trial').click()
+    const cleared = await reloaded(() => panel(page).getByText('All statuses').click())
+    assert.equal(cleared.get('status'), '')
+    await menu(page, 'Status').waitFor()
+})
+
+test('ESI health: a filter picked in the phone drawer reloads the list @phone', async ({ visit }) => {
+    const { page } = await visit('admin', '/manage/esi-health/', { width: 'phone', expect_status: 200 })
+    await page.locator('#esi-corp-list').waitFor()
+    await page.locator('.filter-line__button:visible').first().click()
+    const [response] = await Promise.all([
+        page.waitForResponse((answer) => answer.url().includes('esi_health_component') && answer.url().includes('view=readd')),
+        page.locator('.dialog.open .filter-option', { hasText: 'Log in with EVE again' }).click(),
+    ])
+    assert.equal(response.status(), 200)
+    assert.equal(new URL(response.url()).searchParams.getAll('view').length, 1)
+})

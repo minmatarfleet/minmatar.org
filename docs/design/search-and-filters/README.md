@@ -1,7 +1,7 @@
 # Search and filters: one standard for every list
 
-Status: approved. The shared line, Universe, Supply Chain, Market seeding and Fittings are built; the other lists follow
-([#4196](https://github.com/minmatarfleet/minmatar.org/issues/4196)). The screens are
+Status: built on every list ([#4196](https://github.com/minmatarfleet/minmatar.org/issues/4196)); "Left as they are" names
+the exceptions. The screens are
 the images in this folder: the site's own code with saved production data. Supply Chain's ISK figures are test numbers,
 and the signed-in pilot is made up.
 
@@ -63,7 +63,21 @@ Measured on the live site at 1440px:
 - When the table's headings sort, `sort_in="drawer"` leaves sorting out of the desktop line.
 - A doctrine is one pick from a long list, so on a phone it stays a native menu (`drawer_select`).
 
-## Not drawn
+- The `end` slot takes what isn't a filter: a switch or a button. On a phone it goes under the line.
+- A list that the server filters gives each set a `change`: Alpine that asks for the list again. The chips and ticks belong
+  to no form, so the pick is sent once, from the page's own state. The admin lists do this through `ViewChips`.
 
-Loyalty Points, Doctrines, Tribes, applications, members, ship reimbursement, orders and the admin lists follow the same rules.
-Loyalty Points' Filters also holds price settings, which need a place.
+## Lists that weren't drawn
+
+- Corporation members: the views are the filters, Timezone and Status are menus, and a column's heading turns its order.
+- Loyalty Points: the price settings stay in the "Filters" drawer with the filters, because both decide which offers show.
+- Doctrines, Tribes, Freight history and Posts have only the search.
+- Blueprints keeps a Search button: a search asks every pilot's blueprints, so it doesn't run while typing.
+
+## Left as they are
+
+- Moon tracking: a form of settings that a button runs, not a filter over a list.
+- Recruits: its menu picks which corporation's recruits to load.
+- Searches that add something or are the page itself: a ship to order, the build planner, the Learning Center.
+- The battles of a campaign: a box of filters beside the list.
+- A row of filters with no search, sort or menu: it is one `ChipGroup`.

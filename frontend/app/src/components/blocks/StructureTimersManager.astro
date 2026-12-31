@@ -51,7 +51,6 @@ const empty_title = query ? t('manage.timers.empty_search') :
 import EmptyState from '@components/blocks/EmptyState.astro'
 import HtmxPager from '@components/blocks/HtmxPager.astro'
 import ViewChips from '@components/blocks/manage/ViewChips.astro'
-import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import StructureTimerRow from '@components/blocks/manage_intel/StructureTimerRow.astro'
 ---
@@ -62,23 +61,14 @@ import StructureTimerRow from '@components/blocks/manage_intel/StructureTimerRow
         url={list_url()}
         target="timers-list"
         selected={view}
-        search_id="timers-search"
+        search={{ id: 'timers-search', value: query, label: t('manage.timers.search') }}
         legend={t('manage.timers.views')}
         views={[
             { value: 'upcoming', label: t('manage.timers.upcoming'), count: upcoming.length },
             { value: 'past', label: t('manage.timers.past_week'), count: past.length },
             ...(duplicates.length > 0 || view === 'duplicates' ? [{ value: 'duplicates', label: t('manage.timers.duplicates'), count: duplicates.length }] : []),
         ]}
-    >
-        <div class="[ manage-toolbar ]">
-            <ManageSearch
-                id="timers-search"
-                value={query}
-                label={t('manage.timers.search')}
-                placeholder={t('manage.timers.search_placeholder')}
-            />
-        </div>
-    </ViewChips>
+    />
     <div id="timers-list" class="[ manage-list ]" aria-live="polite">
         {page_rows.length === 0 ?
             <EmptyState title={empty_title} />

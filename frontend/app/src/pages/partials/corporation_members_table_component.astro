@@ -3,11 +3,14 @@ import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
 const { t, translatePath } = i18n(Astro.url)
 
+import type { FilterSet } from '@dtypes/layout_components'
 import { HTTP_403_Forbidden, HTTP_500_Server_Error } from '@helpers/http_responses'
 import { get_corporation_member_access, get_corporation_members } from '@helpers/api.minmatar.org/corporations'
 import {
     MEMBER_PAGE_SIZE,
     MEMBER_SORT_DEFAULT_DIRECTION,
+    MEMBER_STATUS_FILTERS,
+    MEMBER_TIMEZONE_FILTERS,
     MEMBER_VIEWS,
     build_member_roster,
     corporation_member_primary,
@@ -25,19 +28,13 @@ import type { MemberActivityFocus, MemberView } from '@helpers/corporations/deta
 import { member_labels } from '@helpers/corporations/member_labels'
 import { query_string } from '@helpers/string'
 
-import Input from '@components/blocks/Input.astro'
 import Button from '@components/blocks/Button.astro'
-import ChipGroup from '@components/blocks/ChipGroup.astro'
-import DialogButton from '@components/blocks/DialogButton.astro'
-import Dropdown from '@components/blocks/Dropdown.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import FilterChip from '@components/blocks/FilterChip.astro'
 import HtmxPager from '@components/blocks/HtmxPager.astro'
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import CorporationMemberBulkActions from '@components/blocks/CorporationMemberBulkActions.astro'
-import MemberFilterMenus from '@components/blocks/corporation_members/MemberFilterMenus.astro'
 import MemberRow from '@components/blocks/corporation_members/MemberRow.astro'
 import MemberTable from '@components/blocks/corporation_members/MemberTable.astro'
 
@@ -128,23 +125,66 @@ function view_label(view: MemberView): string {
     }
 }
 
-// Every request swaps the body and the chips, whose counts change. The search
-// box is never replaced, so it keeps focus while typing. Its blur `change` is
-// skipped: keyup already searched, and a second reload would close the row the
+// Every request swaps the body and the chips' numbers. The search is never
+// replaced, so it keeps focus while typing. Its blur `change` isn't listened
+// to: typing already searched, and a second reload would close the row the
 // click that blurred it just opened.
 const hx_swap = {
     'hx-target': `#${BODY_ID}`,
     'hx-select': `#${BODY_ID}`,
-    'hx-select-oob': '#cm-views',
+    'hx-select-oob': '#cm-counts',
     'hx-swap': 'outerHTML',
 }
 
-const default_sort = member_default_sort(focus)
+const view_counts = JSON.stringify(Object.fromEntries(MEMBER_VIEWS.map((view) => [view, count_of(view)])))
+const views: FilterSet = {
+    label: t('corporations.members.views'),
+    model: 'view',
+    none: 'all',
+    picked: params.view,
+    counts: 'view_counts',
+    options: MEMBER_VIEWS.map((view) => ({ value: view, label: view_label(view), count: count_of(view) })),
+    change: 'reload()',
+}
+const menus: FilterSet[] = [
+    {
+        label: t('corporations.detail.timezone'),
+        model: 'tz',
+        none: '',
+        picked: params.timezone ?? '',
+        options: [
+            { value: '', label: t('corporations.detail.all_timezones') },
+            ...MEMBER_TIMEZONE_FILTERS.map((code) => ({ value: code, label: code === 'none' ? t('timezones.no_tz_yet') : code })),
+        ],
+        change: 'reload()',
+    },
+    {
+        label: t('corporations.members.status_menu'),
+        model: 'status',
+        none: '',
+        picked: params.status ?? '',
+        options: [
+            { value: '', label: t('corporations.detail.all_statuses') },
+            ...MEMBER_STATUS_FILTERS.map((code) => ({ value: code, label: labels.status(code === 'none' ? null : code) })),
+        ],
+        change: 'reload()',
+    },
+]
+// Every sort has its column, and the column's heading turns it around.
+const sort: FilterSet = {
+    label: t('filters.sort'),
+    model: 'sort',
+    picked: params.sort,
+    options: member_sorts(focus).map((value) => ({ value, label: labels.sort(value) })),
+    change: 'sort_by(sort)',
+}
 
 // The list's state: filters, who is ticked and the open confirm. It sits
 // outside the body, so a reload keeps the filters; each new body hands over
 // its pilots with `load`, which clears the ticks.
 const state = `{
+    view: ${JSON.stringify(params.view)},
+    view_counts: ${view_counts},
     tz: ${JSON.stringify(params.timezone ?? '')},
     status: ${JSON.stringify(params.status ?? '')},
     sort: ${JSON.stringify(params.sort)},
@@ -162,8 +202,6 @@ const state = `{
         this.shown = shown
         this.picked = []
     },
-    get filters() { return (this.tz ? 1 : 0) + (this.status ? 1 : 0) },
-    get filtered() { return this.filters > 0 || this.sort !== '${default_sort}' || this.dir !== this.first_directions[this.sort] },
     /* A tick later the form's hidden fields hold the new values. */
     reload() { this.$nextTick(() => document.getElementById('${FORM_ID}')?.dispatchEvent(new CustomEvent('members-filter'))) },
     sort_by(sort, dir = this.first_directions[sort]) {
@@ -171,21 +209,11 @@ const state = `{
         this.dir = dir
         this.reload()
     },
-    clear_filters() {
-        this.tz = this.status = ''
-        this.sort_by('${default_sort}')
-    },
     clear_search() {
         const search = document.getElementById('${SEARCH_ID}')
         search.value = ''
         search.focus()
         this.reload()
-    },
-    /* Phones: the chips scroll sideways, and new ones start at the left. */
-    show_chip(chips) {
-        const chip = chips.querySelector(':checked')?.closest('label')
-        const row = chip?.closest('.xfade-scroll')
-        if (row) row.scrollLeft += chip.getBoundingClientRect().right - row.getBoundingClientRect().right + 16
     },
     all_ticked(ids) { return ids.length > 0 && ids.every((id) => this.picked.includes(id)) },
     tick(ids, on) {
@@ -235,10 +263,9 @@ const range_end = Math.min(pagination.total, pagination.page * pagination.page_s
 <div class="cm" x-data={state}>
     <form
         id={FORM_ID}
-        class="cm-controls"
         role="search"
         hx-get={partial_url()}
-        hx-trigger={`keyup changed delay:300ms from:#${SEARCH_ID}, search from:#${SEARCH_ID}, change[target.id!='${SEARCH_ID}'], members-filter, submit`}
+        hx-trigger={`input changed delay:300ms from:#${SEARCH_ID}, search from:#${SEARCH_ID}, members-filter, submit`}
         hx-sync="this:replace"
         {...hx_swap}
     >
@@ -246,56 +273,17 @@ const range_end = Math.min(pagination.total, pagination.page * pagination.page_s
         <input type="hidden" name="status" x-bind:value="status" />
         <input type="hidden" name="sort" value={params.sort} x-bind:value="sort" />
         <input type="hidden" name="dir" value={params.direction} x-bind:value="dir" />
-        <label class="cm-search">
-            <span class="visually-hidden">{t('corporations.detail.search_members')}</span>
-            <Input
-                type="search"
-                name="q"
-                id={SEARCH_ID}
-                value={params.query}
-                placeholder={t('corporations.detail.search_members_placeholder')}
-                size="sm"
-                width="100%"
-                autocomplete="off"
-            >
-                <MagnifierIcon slot="icon" />
-            </Input>
-        </label>
-        <fieldset id="cm-views" class="cm-views" x-init={params.view === 'all' ? undefined : 'show_chip($el)'}>
-            <legend class="visually-hidden">{t('corporations.members.views')}</legend>
-            <ChipGroup role="none">
-                {MEMBER_VIEWS.map((view) => (
-                    <FilterChip type="radio" name="view" value={view} checked={params.view === view} count={count_of(view)}>{view_label(view)}</FilterChip>
-                ))}
-            </ChipGroup>
-        </fieldset>
-        <div class="cm-filters cm-filters--menu">
-            <Dropdown variant="button" color="transparent" size="sm">
-                <span slot="button">{t('corporations.members.filters')} <b x-show="filters" x-text="filters" style="display: none"></b></span>
-                <div class="cm-menu" role="group" aria-label={t('corporations.members.filters')}>
-                    <MemberFilterMenus focus={focus} />
-                </div>
-            </Dropdown>
-        </div>
-        <div class="cm-filters cm-filters--drawer">
-            <DialogButton size="sm" variant="secondary" narrow={true} width="small">
-                {t('corporations.members.filters')} <b x-show="filters" x-text="filters" style="display: none"></b>
-                <StylessButton
-                    slot="bar"
-                    type="button"
-                    x-show="filtered"
-                    style="display: none"
-                    x-on:click="clear_filters(); $el.closest('.dialog').focus()"
-                >{t('corporations.members.clear')}</StylessButton>
-                <div slot="dialog" class="[ filter-sheet ]">
-                    <h2>{t('corporations.members.filters')}</h2>
-                    <MemberFilterMenus focus={focus} />
-                    <div class="[ dialog-foot ]">
-                        <Button type="button" variant="primary" x-on:click="close_dialog()"><span x-text={show_label}></span></Button>
-                    </div>
-                </div>
-            </DialogButton>
-        </div>
+        <input type="hidden" name="view" value={params.view} x-bind:value="view" />
+        <span id="cm-counts" hidden x-init={`view_counts = ${view_counts}`}></span>
+        <FilterLine
+            id="cm-line"
+            search={{ id: SEARCH_ID, name: 'q', value: params.query, label: t('corporations.detail.search_members') }}
+            filters={views}
+            menus={menus}
+            sort={sort}
+            show_text={show_label}
+            matching="total"
+        />
     </form>
 
 {/* Outside the body, so a reload of the list keeps the answer. */}
@@ -397,45 +385,6 @@ const range_end = Math.min(pagination.total, pagination.page * pagination.page_s
         margin-block-start: calc(var(--space-s) * -1);
     }
 
-    .cm-controls {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2xs);
-    }
-
-    .cm-search {
-        flex: 1;
-        min-width: 10rem;
-    }
-
-    .cm-views {
-        min-width: 0;
-        margin: 0;
-        padding: 0;
-        border: 0;
-    }
-
-    .cm-filters b {
-        margin-inline-start: var(--space-3xs);
-    }
-
-    .cm-filters--menu :global(button[aria-haspopup]) {
-        background: var(--component-background);
-        border: 1px solid var(--border-color-hover);
-    }
-
-    .cm-filters--drawer {
-        display: none;
-    }
-
-    .cm-menu {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-        width: 16rem;
-        padding: var(--space-2xs);
-    }
-
     .cm-body {
         display: flex;
         flex-direction: column;
@@ -494,27 +443,7 @@ const range_end = Math.min(pagination.total, pagination.page * pagination.page_s
         color: var(--faded);
     }
 
-    // Chips on their own line, before they would squeeze the search.
-    @media (max-width: 80rem) {
-        .cm-controls {
-            flex-wrap: wrap;
-        }
-
-        .cm-views {
-            order: 1;
-            flex: 1 0 100%;
-        }
-    }
-
     @media (max-width: 48rem) {
-        .cm-filters--menu {
-            display: none;
-        }
-
-        .cm-filters--drawer {
-            display: block;
-        }
-
         .cm-problem__head {
             padding-inline-start: 0;
 

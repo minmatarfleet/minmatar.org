@@ -54,10 +54,9 @@ import Flexblock from '@components/compositions/Flexblock.astro';
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import SRPTable from '@components/blocks/SRPTable.astro';
-import FilterChip from '@components/blocks/FilterChip.astro'
 import UpdateAlpineVariables from '@components/blocks/UpdateAlpineVariables.astro'
 import NumberNameTooltip from '@components/blocks/NumberNameTooltip.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
+import SrpQueueLine from '@components/blocks/SrpQueueLine.astro'
 ---
         
 {fetch_srp_error ?
@@ -81,11 +80,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
     </span>
 
     {can_view_all_srp &&
-        <FlexInline id="srp-filters-oob" hx-swap-oob="true" gap="var(--space-3xs)" class="[ srp-filters ]">
-            {ship_types.map(type =>
-                <FilterChip type="checkbox" name="srp_ship_type_filter" value={type} input_attributes={{ 'x-model': 'srp_ship_type_filter' }}>{type}</FilterChip>
-            )}
-        </FlexInline>
+        <SrpQueueLine ship_types={ship_types} searchable={true} oob />
     }
 
     <Flexblock class="[ w-full ]" gap='var(--space-xl)'>

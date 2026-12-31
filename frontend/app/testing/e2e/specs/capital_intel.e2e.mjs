@@ -71,7 +71,13 @@ for (const width of ['desktop', 'phone']) {
         assert.match(lines[0], /Pilot.*Corporation.*Hulls/)
         assert.equal(lines.length, 2, 'the CSV has the header and the one active pilot')
 
-        await main.getByRole('button', { name: /Moved on/ }).click()
+        const phone = width === 'phone'
+        const options = page.locator(phone ? '.filter-sheet .filter-option:visible' : '.filter-panel:visible .filter-option')
+        const show_list = async () => phone && page.getByRole('button', { name: 'Show the list' }).click()
+        // Beside the menus the row of views may not fit; then it is a menu too.
+        await main.locator('.filter-line__phone, .filter-line__tight').locator('button:visible').first().click()
+        await options.filter({ hasText: 'Moved on' }).click()
+        await show_list()
         await main.getByText('Carrier Gone').waitFor()
         assert.match(await main.textContent(), /E2E Elsewhere/)
         assert.ok(!(await main.getByText('Dread Active').isVisible()))
@@ -79,7 +85,9 @@ for (const width of ['desktop', 'phone']) {
         // Filters that match nobody say so instead of showing a bare header.
         const none = main.getByText('No pilot matches these filters')
         assert.ok(!(await none.isVisible()))
-        await main.getByRole('button', { name: 'Super', exact: true }).click()
+        await (phone ? main.locator('.filter-line__button:visible') : main.locator('.filter-menu__button:visible', { hasText: 'Hulls' })).click()
+        await options.filter({ hasText: /^\s*Super\s*$/ }).click()
+        await show_list()
         await none.waitFor()
     })
 }

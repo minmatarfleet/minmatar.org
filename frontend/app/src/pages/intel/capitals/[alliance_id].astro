@@ -2,6 +2,8 @@
 import { i18n, t_key } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
+import type { FilterSet } from '@dtypes/layout_components'
+
 import { HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
@@ -55,13 +57,13 @@ const breadcrumbs = [
 
 // Filtering and the CSV work on the rows already on the page.
 const filters = `{
-    view: 'active', hull: 'all', zone: 'all', recent: false, q: '',
+    view: 'active', hull: 'all', zone: 'all', recent: 'any', q: '',
     shows(el) {
         const row = el.dataset
         return row.view === this.view
             && (this.hull === 'all' || row.hulls.split(' ').includes(this.hull))
             && (this.zone === 'all' || row.zone === this.zone)
-            && (!this.recent || row.recent === 'true')
+            && (this.recent === 'any' || row.recent === 'true')
             && row.search.includes(this.q.trim().toLowerCase())
     },
     none_shown() {
@@ -85,31 +87,41 @@ import Viewport from '@layouts/Viewport.astro'
 import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Button from '@components/blocks/Button.astro'
-import ChipGroup from '@components/blocks/ChipGroup.astro'
 import DataTable from '@components/blocks/DataTable.astro'
-import FilterChip from '@components/blocks/FilterChip.astro'
-import Input from '@components/blocks/Input.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
 
-const chip_groups = [
+const status_filter: FilterSet = {
+    label: t('capital_intel.col.status'),
+    model: 'view',
+    picked: 'active',
+    options: views.map(view => ({ value: view, label: t(t_key('capital_intel.status.', view)), count: count(view) })),
+}
+const menus: FilterSet[] = [
     {
-        model: 'view',
-        label: t('capital_intel.col.status'),
-        options: views.map(view => ({ value: view, label: t(t_key('capital_intel.status.', view)), count: count(view) })),
-    },
-    {
-        model: 'hull',
         label: t('capital_intel.col.hulls'),
+        model: 'hull',
+        none: 'all',
         options: [
-            { value: 'all', label: t('capital_intel.filter.all_hulls'), count: undefined },
-            ...CAPITAL_HULLS.map(hull => ({ value: String(hull.id), label: t(`capital_intel.hull.${hull.key}`), count: undefined })),
+            { value: 'all', label: t('capital_intel.filter.all_hulls') },
+            ...CAPITAL_HULLS.map(hull => ({ value: String(hull.id), label: t(`capital_intel.hull.${hull.key}`) })),
         ],
     },
     {
-        model: 'zone',
         label: t('capital_intel.col.time_zone'),
+        model: 'zone',
+        none: 'all',
         options: [
-            { value: 'all', label: t('capital_intel.filter.any_zone'), count: undefined },
-            ...['EU', 'US', 'AU'].map(zone => ({ value: zone, label: zone, count: undefined })),
+            { value: 'all', label: t('capital_intel.filter.any_zone') },
+            ...['EU', 'US', 'AU'].map(zone => ({ value: zone, label: zone })),
+        ],
+    },
+    {
+        label: t('capital_intel.col.last_capital'),
+        model: 'recent',
+        none: 'any',
+        options: [
+            { value: 'any', label: t('capital_intel.filter.any_time') },
+            { value: 'year', label: t('capital_intel.filter.recent') },
         ],
     },
 ]
@@ -139,22 +151,13 @@ const chip_groups = [
                     {data?.partial && <p class="[ capital-pilots__partial ]">{t('capital_intel.partial')}</p>}
                     {data?.synced_on && <small class="[ capital-pilots__sub ]">{t('capital_intel.targets.updated')} {day_label(lang, data.synced_on)}</small>}
 
-                    <Input type="search" size="sm" x-model="q" aria-label={t('capital_intel.filter.search')} placeholder={t('capital_intel.filter.search')} />
-
-                    {chip_groups.map(group =>
-                        <ChipGroup aria_label={group.label}>
-                            {group.options.map(option =>
-                                <FilterChip
-                                    count={option.count}
-                                    x-on:click={`${group.model} = '${option.value}'`}
-                                    x-bind:aria-pressed={`${group.model} === '${option.value}' ? 'true' : 'false'`}
-                                >{option.label}</FilterChip>
-                            )}
-                        </ChipGroup>
-                    )}
-                    <ChipGroup aria_label={t('capital_intel.col.last_capital')}>
-                        <FilterChip x-on:click="recent = !recent" x-bind:aria-pressed="recent ? 'true' : 'false'">{t('capital_intel.filter.recent')}</FilterChip>
-                    </ChipGroup>
+                    <FilterLine
+                        id="capital-pilots-line"
+                        role="search"
+                        search={{ label: t('capital_intel.filter.search'), 'x-model': 'q' }}
+                        filters={status_filter}
+                        menus={menus}
+                    />
 
                     <DataTable
                         caption={page_title}

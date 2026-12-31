@@ -76,9 +76,8 @@ import Viewport from '@layouts/Viewport.astro'
 import ExternalGuildResultAlert from '@components/blocks/ExternalGuildResultAlert.astro'
 import PageLayout from '@components/page/PageLayout.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import Input from '@components/blocks/Input.astro'
 import TribesGroupsCatalog from '@components/blocks/TribesGroupsCatalog.astro'
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
 
 const page_title = t('tribes.page_title')
 const picked_tribe = tribes.find((tribe) => tribe.slug === tribe_slug) ?? null
@@ -108,23 +107,18 @@ const picked_tribe = tribes.find((tribe) => tribe.slug === tribe_slug) ?? null
         }}
         x-data="{ name_filter: '' }"
     >
-        {directory_groups.length > 0 &&
-            <Input
+        {(directory_groups.length > 0 || picked_tribe) &&
+            <FilterLine
                 slot="toolbar"
-                type="search"
-                size="sm"
-                placeholder={t('search')}
-                x-model="name_filter"
-                width="250px"
-                aria-label={t('search')}
+                id="tribes-line"
+                search={directory_groups.length > 0 ? { label: t('search'), 'x-model': 'name_filter' } : undefined}
             >
-                <MagnifierIcon slot="icon" />
-            </Input>
-        }
-        {picked_tribe &&
-            <a slot="toolbar" href={translatePath(`/alliance/tribes/${picked_tribe.id}/`)}>
-                {t('tribes.about.catalog_link').replace('{tribe}', picked_tribe.name)}
-            </a>
+                {picked_tribe &&
+                    <a slot="end" href={translatePath(`/alliance/tribes/${picked_tribe.id}/`)}>
+                        {t('tribes.about.catalog_link').replace('{tribe}', picked_tribe.name)}
+                    </a>
+                }
+            </FilterLine>
         }
 
         {get_tribes_error ?

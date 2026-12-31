@@ -10,8 +10,15 @@
  * (`FilterDrawer`). A sort that the table's headings already offer on a
  * desktop is `sort_in="drawer"`.
  *
+ * The chips and ticks belong to no form around the line: the page's state holds
+ * the pick, and a list that reloads sends it from there (`FilterSet.change`).
+ * The `end` slot is for what isn't a filter: a switch, a button.
+ *
  * Rules and sizes: docs/design/search-and-filters/README.md.
  */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
 import type { FilterSet } from '@dtypes/layout_components'
 import { filter_options, picked_on_load } from '@helpers/filter_line'
 
@@ -32,9 +39,9 @@ interface Props {
     sort_in?:       'line' | 'drawer'
     /** Alpine: false while the filters don't apply, such as during a search of everything. */
     filters_show?:  string
-    /** Alpine: the words of the drawer's button ("Show 15 items"). */
+    /** Alpine: the words of the drawer's button ("Show 15 items"). Without a number to show it says "Show the list". */
     show_text?:     string
-    /** Alpine: how many rows match. The drawer's button is off at 0. */
+    /** Alpine: how many rows match, `matching` with a `show_text`. The drawer's button is off at 0. */
     matching?:      string
     [propName: string]: any
 }
@@ -47,8 +54,8 @@ const {
     sort,
     sort_in = 'line',
     filters_show,
-    show_text = "''",
-    matching = 'matching',
+    show_text = JSON.stringify(t('filters.show_list')),
+    matching = Astro.props.show_text ? 'matching' : '1',
     ...attributes
 } = Astro.props
 delete attributes.class
@@ -87,7 +94,7 @@ const fit = `{
                         name={`${id}-${filters.model}`}
                         value={value}
                         checked={value === picked}
-                        input_attributes={{ 'x-model': filters.model, 'x-on:change': filters.change }}
+                        input_attributes={{ form: '', 'x-model': filters.model, 'x-on:change': filters.change }}
                     >
                         {colour && <span class="[ filter-key ]" style={`--key: ${colour}`} aria-hidden="true"></span>}
                         {icon && <img src={icon} alt="" width="16" height="16" />}
@@ -109,7 +116,9 @@ const fit = `{
             {sort && sort_in === 'line' && <FilterMenu id={`${id}-sort`} set={sort} neutral />}
         </div>
     }
-    <slot name="end" />
+    {Astro.slots.has('end') &&
+        <div class="[ filter-line__end ]"><slot name="end" /></div>
+    }
     {has_drawer &&
         <div class="[ filter-line__phone ]" x-show={filters_show}>
             <FilterDrawer id={id} sets={sets} sort={sort} show_text={show_text} matching={matching} />

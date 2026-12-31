@@ -131,7 +131,6 @@ const any_own_contents = !contents && moons.some(
 )
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Button from '@components/blocks/Button.astro'
@@ -139,7 +138,6 @@ import { sneak_picture } from '@helpers/sneak'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import LocalTime from '@components/blocks/LocalTime.astro'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
-import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import ViewChips from '@components/blocks/manage/ViewChips.astro'
 import HtmxPager from '@components/blocks/HtmxPager.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
@@ -168,27 +166,24 @@ import UniverseMoonViewerMetenox from '@components/blocks/universe/UniverseMoonV
                 target="universe-moons-list"
                 name="rarity"
                 selected={rarity_param}
-                search_id="universe-moons-search"
+                search={{ id: 'universe-moons-search', value: query, label: t('universe.moons.search') }}
                 legend={t('universe.moons.col.rarity')}
                 views={views}
             >
-                <FlexInline gap="var(--space-s)" class="[ universe-toolbar ]">
-                    <ManageSearch id="universe-moons-search" value={query} label={t('universe.moons.search')} placeholder={t('universe.moons.search')} />
-                    {contents &&
-                        <span class="[ universe-hide ]">
-                            <input type="hidden" name="filtered" value="1" />
-                            <Switch id="universe-moons-unprofitable" name="hide_unprofitable" value="1" checked={hide_unprofitable}>
-                                {t('universe.moons.hide_unprofitable')}
-                            </Switch>
-                        </span>
-                    }
-                    <DialogButton size="sm" color="fleet-red">
-                        {t('universe.moons.report')}
-                        <form slot="dialog" id="universe-moon-report" hx-post={REPORT_URL} hx-target="this" hx-swap="innerHTML">
-                            <UniverseMoonReport />
-                        </form>
-                    </DialogButton>
-                </FlexInline>
+                {contents &&
+                    <span class="[ universe-hide ]">
+                        <input type="hidden" name="filtered" value="1" />
+                        <Switch id="universe-moons-unprofitable" name="hide_unprofitable" value="1" checked={hide_unprofitable}>
+                            {t('universe.moons.hide_unprofitable')}
+                        </Switch>
+                    </span>
+                }
+                <DialogButton size="sm" color="fleet-red">
+                    {t('universe.moons.report')}
+                    <form slot="dialog" id="universe-moon-report" hx-post={REPORT_URL} hx-target="this" hx-swap="innerHTML">
+                        <UniverseMoonReport />
+                    </form>
+                </DialogButton>
             </ViewChips>
 
             <div id="universe-moons-list" class="[ manage-list ]" aria-live="polite">
@@ -398,22 +393,6 @@ import UniverseMoonViewerMetenox from '@components/blocks/universe/UniverseMoonV
 </div>
 
 <style lang="scss">
-    .universe-toolbar {
-        flex-wrap: nowrap;
-
-        > :global(:first-child) {
-            flex: 1 1 auto;
-        }
-    }
-
-    /* The search, the hide switch and Report a moon share one line until
-       the table drops to its phone columns. */
-    @media (max-width: 48rem) {
-        .universe-toolbar {
-            flex-wrap: wrap;
-        }
-    }
-
     .universe-page {
         color: var(--foreground);
     }
