@@ -243,3 +243,10 @@ test('a phone never asks for the 3D ship', async ({ visit }) => {
     assert.deepEqual(asked, [])
     assert.equal(await page.locator('.fitting-ship__picture').isVisible(), true)
 }, SDE)
+
+test('the pop-up has the nebula behind the fit, on a guide too', async ({ visit }) => {
+    // A guide needs no ship data for its pop-up, so this also runs where that is missing.
+    const { page } = await visit('member', '/learning/guides/faction-warfare-isk-guide/', { width: 'desktop', expect_status: 200 })
+    const background = await page.locator('.fitting-view__panel').first().evaluate((panel) => getComputedStyle(panel).backgroundImage)
+    assert.match(background, /linear-gradient.*fitting-cover\.jpg/)
+})

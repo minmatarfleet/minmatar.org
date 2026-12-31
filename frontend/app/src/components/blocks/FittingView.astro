@@ -167,6 +167,10 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
         display: flex;
         flex-direction: column;
         max-height: calc(100dvh - var(--space-xl) * 2);
+        // The same nebula as the fit's own page, dark on the left, where the words are.
+        background:
+            linear-gradient(to right, color-mix(in srgb, var(--black) var(--tint-heavy), transparent), color-mix(in srgb, var(--black) var(--tint-strong), transparent)),
+            url('/images/fitting-cover.jpg') center / cover;
     }
 
     .fitting-view__header {
