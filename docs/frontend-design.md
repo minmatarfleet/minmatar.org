@@ -119,7 +119,7 @@ Never hardcode colors, spacing, type sizes, or fonts. Use the tokens below, whic
 
 | Token | Font | Use |
 | --- | --- | --- |
-| `--heading-font` | Norwester | Headings (uppercase) |
+| `--heading-font` | Norwester | Headings (uppercase), guide headings too (`--guide-display-font` points here) |
 | `--button-font` | Montserrat | Buttons |
 | `--badge-font` / `--tag-font` | Norwester | Badges, tags |
 | `--countdown-font` | Qahiri | Countdowns |
@@ -239,7 +239,7 @@ Every page uses one of five layouts (#4006; design in `docs/design/page-layouts/
 | `guide` | Read | The contents |
 | `menu` | Pick where to go: Market, Tools | |
 
-They share one column, one header at one height and one space under the tabs, so a page sets no widths, margins or
+They share one column (centred on wide screens; the path at the top starts on its edge), one header at one height and one space under the tabs, so a page sets no widths, margins or
 padding of its own around its content. Settings pages have `SettingsLayout`; home, the corporation slideshow, the quiz and
 the monthly reports keep their own, on `PageLanding`. Admin has its own frame (`AdminPage`), with the same title, column and edges.
 Every other page uses `PageLayout`.

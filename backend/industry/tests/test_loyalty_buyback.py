@@ -1763,6 +1763,28 @@ class LpBuybackSideAwareMessagingTestCase(AppTestCase):
             msg,
         )
 
+    def test_thread_says_which_corporation_the_lp_comes_from(self):
+        order = IndustryLoyaltyPointMarketOrder.objects.create(
+            loyalty_point=self.currency,
+            side=IndustryLoyaltyPointMarketOrder.Side.SELL,
+            quantity=100_000,
+            isk_per_lp=800,
+            status=IndustryLoyaltyPointMarketOrder.Status.AWAITING_LP,
+            created_by=self.seller,
+            claimed_by=self.claimer,
+            destination_character_name="CT Alt",
+        )
+        for message in (order_starter_message, _awaiting_lp_message):
+            self.assertNotIn("LP wallet", message(order))
+        order.seller_corporation_name = "Alt Holdings"
+        self.assertIn(
+            "LP comes from: **Alt Holdings**", order_starter_message(order)
+        )
+        self.assertIn(
+            "Send LP to: **CT Alt**, from **Alt Holdings**'s LP wallet",
+            _awaiting_lp_message(order),
+        )
+
     def test_wtb_starter_includes_lp_destination(self):
         order = IndustryLoyaltyPointMarketOrder.objects.create(
             loyalty_point=self.currency,

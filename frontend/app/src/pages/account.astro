@@ -43,8 +43,8 @@ try {
     readonly = true
 }
 
-// The Trial tab shows only while the account is on trial. The stamps are in the
-// header as well as their tab, so they load with the page.
+// The Trial tab shows only while the account is on trial. The stamps
+// choose the cover as well as fill their tab, so they load with the page.
 let on_trial = false
 let achievements: PilotAchievements | null = null
 let achievements_error: Error | false = false
@@ -133,7 +133,6 @@ import SettingsLayout from '@components/blocks/SettingsLayout.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro';
 import AchievementSheets from '@components/blocks/achievements/AchievementSheets.astro';
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
-import PilotMasthead from '@components/blocks/achievements/PilotMasthead.astro';
 import PilotsList from '@components/blocks/PilotsList.astro';
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
@@ -183,11 +182,6 @@ const cover = pilot_cover(achievements)
             >
                 <SectionTabPanel id="characters" id_prefix="account" is_default={true}>
                     <Context gap='var(--space-l)'>
-                        <PilotMasthead
-                            profile={achievements}
-                            on_trial={on_trial}
-                            stamps_href="#achievements"
-                        />
                         <EsiReaddBlock pilots={pilots} readd={Astro.url.searchParams.get('readd')} />
                         {other_character_errors.length > 0 &&
                             <CharacterErrors character_errors={other_character_errors} />
@@ -294,9 +288,5 @@ const cover = pilot_cover(achievements)
 <style lang="scss">
     .account-page {
         max-inline-size: var(--max-col-width);
-    }
-
-    :global(body:has(.section-tab.is-active[data-tab="achievements"]) .pilot-masthead__stamps) {
-        display: none;
     }
 </style>

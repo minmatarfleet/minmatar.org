@@ -95,6 +95,7 @@ const chip_for = (order: LoyaltyMarketOrder, lane: LoyaltyLaneKey): Chip => {
                 const chip = chip_for(order, lane.key)
                 const destination = order_destination(order)
                 const converter = order_converter(order)
+                const from = order.seller_corporation_name
                 const seller_id = order.side === 'buy' ? null : order.created_by_character_id
                 return (
                     <article
@@ -112,7 +113,9 @@ const chip_for = (order: LoyaltyMarketOrder, lane: LoyaltyLaneKey): Chip => {
                             <span class="[ loyalty-lanes__isk ]">{format_isk(order_payout(order))}</span>
                         </div>
                         <div class="[ loyalty-lanes__people ]">
-                            {seller_id ? (
+                            {order.seller_corporation_id ? (
+                                <img src={get_corporation_logo(order.seller_corporation_id, 64)} alt="" width="40" height="40" loading="lazy" />
+                            ) : seller_id ? (
                                 <img src={get_player_icon(seller_id, 64)} alt="" width="40" height="40" loading="lazy" />
                             ) : (
                                 <img src={get_corporation_logo(order.corporation_id, 64)} alt="" width="40" height="40" loading="lazy" />
@@ -125,7 +128,8 @@ const chip_for = (order: LoyaltyMarketOrder, lane: LoyaltyLaneKey): Chip => {
                             )}
                             <span class="[ loyalty-lanes__names ]">
                                 <strong>{order.created_by_name ?? ''}</strong>
-                                {destination && <small>{destination.name}</small>}
+                                {from && <small>{t('industry.loyalty.desk.card.from').replace('{name}', () => from)}</small>}
+                                {destination && <small>{from ? t('industry.loyalty.desk.card.to').replace('{name}', () => destination.name) : destination.name}</small>}
                             </span>
                         </div>
                         {converter && lane.key !== 'claim' && (

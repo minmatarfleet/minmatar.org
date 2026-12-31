@@ -30,8 +30,8 @@
 .guide-contents__label {
     margin: 0;
     font-family: var(--guide-contents-display-font);
-    font-size: var(--step--2);
-    letter-spacing: 0.12em;
+    font-size: var(--step--1);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--fleet-red-text);
 }
@@ -89,8 +89,8 @@
 .guide-contents__count {
     flex: none;
     font-family: var(--guide-contents-display-font);
-    font-size: var(--step--2);
-    letter-spacing: 0.08em;
+    font-size: var(--step--1);
+    letter-spacing: 0.06em;
     color: var(--faded);
     font-variant-numeric: tabular-nums;
 }
@@ -151,8 +151,8 @@
     margin: 0 0 var(--space-3xs);
     padding: var(--space-3xs) var(--space-xs);
     font-family: var(--guide-contents-display-font);
-    font-size: var(--step--2);
-    letter-spacing: 0.08em;
+    font-size: var(--step--1);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--faded);
 }
@@ -195,7 +195,7 @@
 .guide-contents__index {
     flex: none;
     font-family: var(--guide-contents-display-font);
-    font-size: var(--step--2);
+    font-size: var(--step--1);
     color: var(--faded);
     font-variant-numeric: tabular-nums;
 }
@@ -242,8 +242,8 @@
         margin: 0 0 var(--space-2xs);
         padding-left: var(--space-xs);
         font-family: var(--guide-contents-display-font);
-        font-size: var(--step--2);
-        letter-spacing: 0.12em;
+        font-size: var(--step--1);
+        letter-spacing: 0.06em;
         text-transform: uppercase;
         color: var(--fleet-red-text);
     }

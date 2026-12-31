@@ -1,22 +1,24 @@
 ---
-/** Sell LP: pick a character, how much, and see what we pay. */
+/** Sell LP: pick a character or a corporation, how much, and see what we pay. */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { get_corporation_logo } from '@helpers/eve_image'
 import { MAX_SELL_LP, SELL_LP_STEP } from '@helpers/loyalty_desk'
-import { SELL_ID, sell_url, turns_page, type SellPage } from '@helpers/loyalty_trade'
+import { corporation_seller, corporation_seller_id, SELL_ID, sell_url, turns_page, type SellPage, type SellPicked } from '@helpers/loyalty_trade'
 import { number_thousand_separator } from '@helpers/numbers'
 
 interface Props {
     page:       SellPage;
     /** Why the last press didn't work, and what they had picked. */
     error?:     string;
-    picked?:    { character_id: number, quantity: number } | null;
+    picked?:    SellPicked | null;
 }
 
 const { page, error, picked = null } = Astro.props
 const rate = page.currency.default_isk_per_lp
-const first = String(picked?.character_id || page.characters[0]?.character_id || '')
+const first = picked?.seller || String(page.characters[0]?.character_id ?? '')
+const from_corporation = Boolean(corporation_seller_id(first))
 const ADDS = [
     { amount: 100_000, label: '+100K' },
     { amount: 500_000, label: '+500K' },
@@ -27,7 +29,10 @@ import FluidFixed from '@components/compositions/FluidFixed.astro'
 import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
 import SellCharacters from '@components/blocks/loyalty/SellCharacters.astro'
+import SellerRows from '@components/blocks/loyalty/SellerRows.astro'
 import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
 ---
 
@@ -35,16 +40,17 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
     {...turns_page(SELL_ID, sell_url(translatePath, { action: 'sell' }), 'post')}
     hx-disabled-elt="find button[type='submit']"
     x-data={`{
-        character: ${JSON.stringify(first)},
+        seller: ${JSON.stringify(first)},
+        corporations: ${from_corporation},
         typed: ${picked?.quantity ?? 0},
         by_hand: ${Boolean(picked)},
         lp: {},
         fmt(n) { return Number(n).toLocaleString('en-US') },
         get amount() { return Math.min(${MAX_SELL_LP}, Math.floor(this.typed / ${SELL_LP_STEP}) * ${SELL_LP_STEP}) },
-        get too_much() { return this.character in this.lp && this.amount > this.lp[this.character] },
+        get too_much() { return this.seller in this.lp && this.amount > this.lp[this.seller] },
         knows(lp) { this.lp = lp; if (!this.by_hand) this.pick() },
         pick() {
-            if (this.character in this.lp) { this.typed = this.lp[this.character]; this.typed = this.amount; this.by_hand = false }
+            if (this.seller in this.lp) { this.typed = this.lp[this.seller]; this.typed = this.amount; this.by_hand = false }
             else if (!this.by_hand) this.typed = 0
         },
         type(value) { this.typed = Number(value.replace(/\\D/g, '')) || 0; this.by_hand = true },
@@ -55,9 +61,30 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
     <input type="hidden" name="quantity" x-bind:value="amount" />
     <input type="hidden" name="isk_per_lp" value={rate} />
     <FluidFixed width="min(100%, 20rem)" breakpoint="55%" gap="var(--space-2xs)">
-        <LazyPartial url={translatePath(`/partials/loyalty_characters_component/?currency=${page.currency.id}`)} indicator={false}>
-            <SellCharacters characters={page.characters} />
-        </LazyPartial>
+        <Flexblock gap="var(--space-2xs)">
+            <LazyPartial url={translatePath(`/partials/loyalty_characters_component/?currency=${page.currency.id}`)} indicator={false}>
+                <SellCharacters characters={page.characters} />
+            </LazyPartial>
+            {page.corporations.length > 0 && <>
+                <StylessButton
+                    type="button"
+                    class="[ sell-form__corporations ]"
+                    x-show="!corporations"
+                    x-cloak={from_corporation ? '' : undefined}
+                    x-on:click="corporations = true; $nextTick(() => $refs.corporations.querySelector('input').focus())"
+                >
+                    {t('industry.loyalty.sell.from_corporation')}
+                </StylessButton>
+                <div class="[ sell-form__from-corporation ]" x-ref="corporations" x-show.immediate="corporations" x-cloak={from_corporation ? undefined : ''}>
+                    <SellerRows rows={page.corporations.map(({ id, name }) => ({
+                        value: corporation_seller(id),
+                        name,
+                        image: get_corporation_logo(id, 64),
+                        kind: t('corporation'),
+                    }))} />
+                </div>
+            </>}
+        </Flexblock>
 
         <TradePanel>
             {error && <p class="[ sell-form__error ]" role="alert">{error}</p>}
@@ -81,7 +108,7 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
                 <b x-text={`fmt(amount ? amount * ${rate} : ${rate})`}>{number_thousand_separator(rate)}</b>{' '}
                 <span x-text={`amount ? 'ISK' : ${JSON.stringify(t('industry.loyalty.isk_per_lp'))}`}>{t('industry.loyalty.isk_per_lp')}</span>
             </Fragment>
-            <Button slot="action" type="submit" variant="primary" size="sm" class="[ page-button ]" disabled x-bind:disabled="!amount || !character">
+            <Button slot="action" type="submit" variant="primary" size="sm" class="[ page-button ]" disabled x-bind:disabled="!amount || !seller">
                 <span x-text={`amount ? ${JSON.stringify(t('industry.loyalty.sell.button_amount'))}.replace('{lp}', fmt(amount)) : ${JSON.stringify(t('industry.loyalty.sell.button'))}`}>{t('industry.loyalty.sell.button')}</span>
             </Button>
         </TradePanel>
@@ -89,6 +116,17 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
 </form>
 
 <style lang="scss">
+    form :global(.sell-form__corporations) {
+        display: inline-flex;
+        align-items: center;
+        align-self: flex-start;
+        min-height: 2.75rem;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
     .sell-form__label {
         color: var(--highlight);
         font-size: var(--step--1);
