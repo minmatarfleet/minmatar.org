@@ -93,7 +93,7 @@ describe('the download', () => {
 })
 
 describe('where the page opens', () => {
-    it('asks on a first visit, then opens on the last pick', () => {
+    it('is Solo on a first visit, then the last pick', () => {
         expect(start('')).toEqual({ area: 'solo', query: '' })
         expect(start('', 'pve')).toEqual({ area: 'pve', query: '' })
         expect(start('area=solo', 'pve')).toEqual({ area: 'solo', query: '' })
