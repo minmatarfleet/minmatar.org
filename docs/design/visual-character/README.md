@@ -1,6 +1,6 @@
 # Art, backgrounds and motion on the main pages
 
-Status: approved, not built yet (#4177). Pilots, fleets and numbers on the screens are made up.
+Status: approved. The Fittings list is built; the rest isn't yet (#4177). Pilots, fleets and numbers on the screens are made up.
 
 The shared layouts made pages easier to use and took most of their art away. This brings the art, the backgrounds and some motion back,
 and leaves the layouts, tabs, search, buttons and words where they are.

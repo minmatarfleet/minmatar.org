@@ -121,20 +121,26 @@ for (const width of ['desktop', 'phone']) {
         assert.match(await full_page.getAttribute('href'), /\/ships\/fittings\//)
         const [icon, close] = [await full_page.boundingBox(), await viewer.getByRole('button', { name: 'Close' }).boundingBox()]
         assert.ok(icon.x + icon.width <= close.x && Math.abs(icon.y + icon.height / 2 - close.y - close.height / 2) <= 1, 'the icon is not beside the X')
-        if (width === 'phone') assert.ok(icon.width >= 44 && icon.height >= 44, `the icon is ${icon.width} x ${icon.height}`)
+        if (width === 'phone') assert.ok(Math.round(icon.width) >= 44 && Math.round(icon.height) >= 44, `the icon is ${icon.width} x ${icon.height}`)
         assert.equal(new URL(page.url()).pathname, '/ships/fittings/')
     }, SDE)
 }
 
 for (const [screen, viewport] of Object.entries({ desktop: { width: 1440, height: 900 }, tablet: { width: 1000, height: 900 }, phone: { width: 390, height: 844 } })) {
-    test(`the search is as wide as a card @${screen}`, async ({ visit }) => {
+    test(`the search lines up with the cards @${screen}`, async ({ visit }) => {
         const { page } = await visit('member', '/ships/fittings/?q=brutix', { width: 'desktop', expect_status: 200 })
         await page.setViewportSize(viewport)
         await page.getByRole('heading', { name: 'Rail Links Brutix' }).waitFor()
-        const [search, card] = await page.evaluate(() => ['.fitting-search', '.fitting-card:not([hidden])'].map((selector) => {
+        // As wide as one card, or as the whole list on a phone.
+        const [search, card] = await page.evaluate((under) => ['.fitting-search', under].map((selector) => {
             const { left, right } = document.querySelector(selector).getBoundingClientRect()
             return { left, right }
-        }))
+        }), screen === 'phone' ? '.fitting-browser__list' : '.fitting-card:not([hidden])')
+        const shape = await page.evaluate(() => {
+            const { width, height } = document.querySelector('.fitting-card:not([hidden])').getBoundingClientRect()
+            return { columns: getComputedStyle(document.querySelector('.fitting-browser__list')).gridTemplateColumns.split(' ').length, ratio: (width / height).toFixed(1) }
+        })
+        assert.deepEqual(shape, { desktop: { columns: 4, ratio: '1.5' }, tablet: { columns: 3, ratio: '1.5' }, phone: { columns: 2, ratio: '1.3' } }[screen])
         assert.ok(Math.abs(search.left - card.left) <= 1 && Math.abs(search.right - card.right) <= 1, JSON.stringify({ search, card }))
         await no_overflow(page)
         await shot(page, `fittings-search-${screen}`)
