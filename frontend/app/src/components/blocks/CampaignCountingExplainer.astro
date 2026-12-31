@@ -50,7 +50,7 @@ import Markdown from '@components/blocks/Markdown.astro'
 ---
 
 <div class:list={['[ campaign-counting ]', Astro.props.class]} {...attributes}>
-    <DialogButton styless={true} class="[ highlight ]" max_width="36rem">
+    <DialogButton styless={true} class="[ highlight ]" width="small">
         {t('campaigns.counting.open')}
         <h3 slot="header">{t('campaigns.counting.title')}</h3>
         <Flexblock slot="dialog" gap="var(--space-m)" class="[ campaign-counting__body ]">

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from django.contrib.auth.models import User
 
-from alliance.helpers.access import status_rights
+from alliance.helpers.access import status_rights, trial_promotion_rights
 from alliance.helpers.status_change import (
     needs_ceo,
     offer_error,
@@ -86,6 +86,7 @@ def bulk_change_status(
     )
     primaries = primary_characters_for_users(user_ids)
     allowed = status_rights(actor)
+    may_promote = trial_promotion_rights(actor)
 
     seen: set[int] = set()
     rows = []
@@ -102,7 +103,12 @@ def bulk_change_status(
             continue
         status = statuses.get(user.pk)
         # Rights first, so a refused member's row says nothing about them.
-        if not allowed(primaries.get(user.pk), needs_ceo(action, status)):
+        primary = primaries.get(user.pk)
+        if not (
+            may_promote(primary)
+            if action == "promote"
+            else allowed(primary, needs_ceo(action, status))
+        ):
             rows.append(BulkRow(character_id, "denied", _NOT_ALLOWED))
             continue
         if action == "promote" and is_self_promotion(actor, user):

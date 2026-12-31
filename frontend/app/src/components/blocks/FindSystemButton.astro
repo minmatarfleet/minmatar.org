@@ -67,17 +67,13 @@ import BlockList from '@components/compositions/BlockList.astro';
         <div class="[ system-finder-dialog ]">
             <Dialog
                 dialog_title={t('find_system')}
-                breakout={true}
-                non_centered={true}
-                thin={true}
-                class="[ w-full max-w-[500px] ]"
                 x-bind:class="(system_finder_open ? 'open' : '')"
                 x-bind:aria-hidden="system_finder_open == false"
                 x-trap="system_finder_open"
                 x-bind:inert="!system_finder_open"
                 @keyup.escape.window="close_dialog()"
                 @mousedown.outside="open && close_dialog()"
-                style="--dialog-max-width: 500px"
+                width="small"
             >
                 <Flexblock gap="0">
                     <Input
@@ -137,10 +133,6 @@ import BlockList from '@components/compositions/BlockList.astro';
     picture {
         aspect-ratio: 1/1;
         width: 48px;
-    }
-
-    .dialog {
-        top: 12%;
     }
 
     .system-finder-list {

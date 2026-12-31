@@ -65,7 +65,7 @@ import ExportsOffer from '@components/blocks/idle_assets/ExportsOffer.astro'
                         <span role="cell" class="[ data-grid-numeric exports__wide ]">{fill(t('exports.m3'), { m3: number_thousand_separator(station.m3) })}</span>
                         <strong role="cell" class="[ data-grid-numeric ]">{assets_isk(station.worth)}</strong>
                         <div role="cell" class="[ exports__make ]">
-                            <DialogButton size="sm" variant="secondary" max_width="28rem" aria-label={`${t('exports.make')}, ${station.system_name}, ${station.station}`}>
+                            <DialogButton size="sm" variant="secondary" width="small" aria-label={`${t('exports.make')}, ${station.system_name}, ${station.station}`}>
                                 {t('exports.make')}
                                 <ExportsOffer slot="dialog" station={station} sales_tax={sales_tax} />
                             </DialogButton>

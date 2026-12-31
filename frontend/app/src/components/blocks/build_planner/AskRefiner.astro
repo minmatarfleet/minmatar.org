@@ -25,12 +25,13 @@ const text = t('industry.planner.ask_text')
     .replace('{ore}', ore_text(helper))
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 ---
 
-<DialogButton size="sm" variant="secondary" narrow={true} non_centered={false} transparent={true} max_width="32rem" aria-label={t('industry.planner.ask_name').replace('{name}', name)}>
+<DialogButton size="sm" variant="secondary" narrow={true} width="small" aria-label={t('industry.planner.ask_name').replace('{name}', name)}>
     {t('industry.planner.ask')}
     <form
         slot="dialog"
@@ -53,7 +54,9 @@ import Textarea from '@components/blocks/Textarea.astro'
             </span>
         </div>
         <Textarea name="message" rows="5" maxlength="1000" required aria-label={t('industry.planner.ask_message')}>{text.slice(0, 1000)}</Textarea>
-        <Button type="submit" variant="primary" size="sm">{t('industry.planner.ask_send')}</Button>
+        <DialogActions phone_cancel={false}>
+            <Button type="submit" variant="primary" size="sm">{t('industry.planner.ask_send')}</Button>
+        </DialogActions>
     </form>
 </DialogButton>
 

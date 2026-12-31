@@ -5,7 +5,7 @@ from collections import defaultdict
 from django.db.models import Count
 from ninja import Router
 
-from alliance.helpers.access import status_rights
+from alliance.helpers.access import status_rights, trial_promotion_rights
 from alliance.models import AllianceHealthSnapshot
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -131,11 +131,11 @@ def promotable_user_ids(actor, corporation, user_ids) -> set[int]:
     ).select_related("user")
     users = [row.user for row in trials]
     primaries = primary_characters_for_users({user.pk for user in users})
-    allowed = status_rights(actor)
+    allowed = trial_promotion_rights(actor)
     return {
         user.pk
         for user in users
-        if allowed(primaries.get(user.pk), False)
+        if allowed(primaries.get(user.pk))
         and not is_self_promotion(actor, user)
     }
 

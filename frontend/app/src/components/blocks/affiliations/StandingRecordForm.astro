@@ -32,6 +32,7 @@ const placed = kind === 'structure' || kind === 'staging' || kind === 'ship_cach
 const system = record?.system_id ? { system_id: record.system_id, system_name: record.system_name } : null
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import FlatPicker from '@components/blocks/FlatPicker.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
@@ -169,13 +170,12 @@ import StandingGroupPicker from '@components/blocks/affiliations/StandingGroupPi
 
     <p id={`${id}-error`} class="[ standing-form__error ]" role="alert"></p>
 
-    <div class="[ standing-form__buttons ]">
-        <Button type="submit" variant="primary" name="action" value="save">{t('intel.standings.save')}</Button>
-        {kind === 'staging' && !record &&
-            <Button type="submit" name="action" value="save_another">{t('intel.standings.save_another')}</Button>
-        }
+    <DialogActions phone_cancel={false}>
         {record && kind === 'agreement' &&
             <Button
+                slot="start"
+                class="[ dialog-actions__start ]"
+                size="sm"
                 type="button"
                 variant="tertiary"
                 hx-post={url}
@@ -195,6 +195,9 @@ import StandingGroupPicker from '@components/blocks/affiliations/StandingGroupPi
         }
         {record && kind !== 'agreement' &&
             <Button
+                slot="start"
+                class="[ dialog-actions__start ]"
+                size="sm"
                 type="button"
                 variant="tertiary"
                 hx-post={url}
@@ -212,7 +215,12 @@ import StandingGroupPicker from '@components/blocks/affiliations/StandingGroupPi
                 {t('intel.standings.remove')}
             </Button>
         }
-    </div>
+        <Button size="sm" type="submit" variant="primary" name="action" value="save">{t('intel.standings.save')}</Button>
+        {/* After Save: Enter presses the form's first submit button. */}
+        {kind === 'staging' && !record &&
+            <Button class="[ dialog-actions__start ]" size="sm" type="submit" variant="tertiary" name="action" value="save_another">{t('intel.standings.save_another')}</Button>
+        }
+    </DialogActions>
 </form>
 
 <style lang="scss">
@@ -246,10 +254,4 @@ import StandingGroupPicker from '@components/blocks/affiliations/StandingGroupPi
         &:empty { display: none; }
     }
 
-    .standing-form__buttons {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-s);
-    }
 </style>

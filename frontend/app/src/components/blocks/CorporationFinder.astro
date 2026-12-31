@@ -55,8 +55,6 @@ try {
         dialog_title={t('find_corporation')}
         x-bind:class="(corporations_finder_open ? 'open' : '')"
         x-bind:aria-hidden="corporations_finder_open == false"
-        breakout={true}
-        class="[ w-full max-w-[500px] ]"
         x-trap="corporations_finder_open"
         x-bind:inert="!corporations_finder_open"
     >
@@ -100,12 +98,7 @@ try {
         pointer-events: none !important;
     }
 
-    .dialog {
-        top: 22%;
-    }
-    
     .corporation-list {
-        position: absolute;
         overflow-y: auto;
         max-height: 320px;
         background-color: var(--neutral-900);

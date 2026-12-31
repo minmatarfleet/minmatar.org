@@ -108,7 +108,6 @@ const count_label = (count: number) => t(count === 1 ? 'campaigns.overview.allia
 const number = (value: number) => value.toLocaleString(lang)
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import CampaignActivePilotsExplainer from '@components/blocks/CampaignActivePilotsExplainer.astro'
 import ContentFeature from '@components/blocks/ContentFeature.astro'
@@ -247,7 +246,7 @@ import CampaignNotice from '@components/blocks/CampaignNotice.astro'
                     <EmptyState title={t('campaigns.overview.no_posts')} hint={t('campaigns.overview.no_posts_hint')} />
                 }
                 {can_curate &&
-                    <DialogButton size="sm" color="transparent" max_width="44rem">
+                    <DialogButton size="sm" color="transparent">
                         {t('campaigns.overview.manage_news')}
                         <div slot="dialog" hx-get={CONTENT_URL} hx-trigger="intersect once" hx-swap="innerHTML" hx-target="this">
                             <p class="[ campaign-overview__muted ]">{t('loading')}</p>

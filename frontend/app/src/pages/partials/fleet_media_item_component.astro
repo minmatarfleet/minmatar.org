@@ -56,6 +56,7 @@ const video = Boolean(item?.video_id)
 const remove = t(video ? 'fleets.media.remove_video' : 'fleets.media.remove_screenshot')
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import SrpDialog from '@components/blocks/SrpDialog.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -100,7 +101,9 @@ posted || !item ?
                     <p>{t('fleets.media.ask_who').replace('{name}', item.pilot.character_name)}</p>
                     <label for="fleet-media-note">{t('fleets.media.ask_note')}</label>
                     <Textarea id="fleet-media-note" name="note" rows="2" maxlength="500" />
-                    <Button type="submit" variant="primary">{t('fleets.media.ask_submit')}</Button>
+                    <DialogActions phone_cancel={false}>
+                        <Button type="submit" size="sm" variant="primary">{t('fleets.media.ask_submit')}</Button>
+                    </DialogActions>
                 </form>
             }
         </div>

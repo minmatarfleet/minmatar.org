@@ -74,12 +74,12 @@ for (const width of ['desktop', 'phone']) {
         for (const [side, pixels] of Object.entries(space))
             assert.ok(pixels >= EDGE && pixels <= 48, `${pixels}px of space on the ${side}`)
         if (width === 'desktop') {
-            const title = await editor.locator('h2').evaluate((heading) => {
+            const title = await open_dialog(page).locator('.dialog-bar__title').evaluate((heading) => {
                 const range = document.createRange()
                 range.selectNodeContents(heading)
                 return range.getBoundingClientRect().toJSON()
             })
-            const close = await open_dialog(page).locator('button[modal-action="cancel"] svg').first().boundingBox()
+            const close = await open_dialog(page).locator('.dialog-close svg').boundingBox()
             assert.ok(title.x + title.width <= close.x || title.y >= close.y + close.height, 'the X covers the title')
         }
     })
@@ -152,5 +152,5 @@ test('on a phone applying to a tribe group has full width buttons', async ({ vis
     const { page } = await visit('member', '/alliance/tribes/901/902/', { width: 'phone', expect_status: 200 })
     await page.getByRole('button', { name: 'Apply to join' }).filter({ visible: true }).first().click()
     await settled(page)
-    await assert_drawer_buttons(page, 'Apply', 'Close')
+    await assert_drawer_buttons(page, 'Apply', 'Cancel')
 })

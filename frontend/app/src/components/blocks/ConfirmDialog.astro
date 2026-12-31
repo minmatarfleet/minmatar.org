@@ -27,8 +27,7 @@ const type_template = JSON.stringify(t('confirm.type_to_confirm'))
 <DialogBase
     name="confirm_dialog"
     titled={true}
-    class="[ confirm-dialog-panel w-full max-h-[80vh] overflow-y-auto ]"
-    max_width="min(500px, calc(100vw - 2 * var(--space-s)))"
+    width="small"
 >
     <div
         slot="body"
@@ -138,12 +137,6 @@ const type_template = JSON.stringify(t('confirm.type_to_confirm'))
         flex-direction: column;
         gap: var(--space-3xs);
         margin-block-start: var(--space-2xs);
-    }
-
-    /* The title clears the corner close button. */
-    :global(.confirm-dialog-panel h3) {
-        padding-inline-end: var(--space-l);
-        overflow-wrap: anywhere;
     }
 
     /* Phones: no red bar, the drawer's title says it. */

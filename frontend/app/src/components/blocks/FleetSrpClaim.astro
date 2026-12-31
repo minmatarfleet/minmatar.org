@@ -49,6 +49,7 @@ const history = [
 ].filter((line) => line !== null)
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import SrpChecks from '@components/blocks/SrpChecks.astro'
 import SrpDialog from '@components/blocks/SrpDialog.astro'
@@ -95,19 +96,21 @@ import Textarea from '@components/blocks/Textarea.astro'
 
         {(approvable || request.can_deny) &&
             <>
-                <div class="[ srp-review__actions ]" x-show="!rejecting">
+                <DialogActions cancel={approvable ? undefined : false} phone_cancel={false} x-show="!rejecting">
                     {approvable &&
-                        <Button type="button" variant="primary" size="sm" {...decides('approved')} hx-disabled-elt="this">{t('srp.fleet_review.approve').replace('{amount}', amount)}</Button>
+                        <Button type="button" data-main variant="primary" size="sm" {...decides('approved')} hx-disabled-elt="this">{t('srp.fleet_review.approve').replace('{amount}', amount)}</Button>
                     }
                     {request.can_deny &&
-                        <StylessButton type="button" x-on:click="rejecting = true; $nextTick(() => document.getElementById('srp-review-reason')?.focus())">{t('srp.fleet_review.reject')}</StylessButton>
+                        <StylessButton type="button" class="[ dialog-actions__start srp-review__no ]" x-on:click="rejecting = true; $nextTick(() => document.getElementById('srp-review-reason')?.focus())">{t('srp.fleet_review.reject')}</StylessButton>
                     }
-                </div>
+                </DialogActions>
                 {request.can_deny &&
                     <form class="[ srp-review__reject ]" x-show="rejecting" style="display: none" {...decides('rejected')} hx-disabled-elt="find button[type='submit']">
                         <label for="srp-review-reason">{t('srp.fleet_review.reason_label')}</label>
                         <Textarea id="srp-review-reason" name="reason" rows="3" minlength="10" maxlength="500" required x-model="reason" />
-                        <Button type="submit" variant="danger" size="sm" x-bind:disabled="reason.trim().length < 10">{t('srp.fleet_review.reject')}</Button>
+                        <DialogActions phone_cancel={false}>
+                            <Button type="submit" variant="danger" size="sm" x-bind:disabled="reason.trim().length < 10">{t('srp.fleet_review.reject')}</Button>
+                        </DialogActions>
                     </form>
                 }
             </>
@@ -131,7 +134,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         }
 
         a,
-        .srp-review__actions :global(.styless-button) {
+        :global(.srp-review__no) {
             display: inline-flex;
             align-items: center;
             min-height: 2.75rem;
@@ -142,8 +145,7 @@ import Textarea from '@components/blocks/Textarea.astro'
     }
 
     .srp-review__links,
-    .srp-review__pay,
-    .srp-review__actions {
+    .srp-review__pay {
         display: flex;
         flex-wrap: wrap;
         align-items: center;

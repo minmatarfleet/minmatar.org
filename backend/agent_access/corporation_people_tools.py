@@ -7,6 +7,7 @@ kicks anyone: people do that.
 
 from __future__ import annotations
 
+from alliance.helpers.access import can_promote_pilot
 from alliance.helpers.status_change import (
     ALUMNI_REASON_MAX,
     can_change_status,
@@ -48,6 +49,7 @@ from eveonline.helpers.corporations.permissions import (
     can_manage_corporation,
     can_promote_corporation_trials,
     led_member_corporations,
+    promotes_alliance_wide,
     user_is_tracked_ceo,
 )
 from eveonline.models import EveCharacter, EveCorporation
@@ -60,7 +62,6 @@ from exits.models import (
     REASON_KICKED_OTHER,
     REASON_LEFT,
 )
-from groups.helpers import PEOPLE_TEAM, user_in_team
 from groups.models import UserCommunityStatus
 from manage_hub.assistant_requests import THE_PILOT, corporation_leaders
 from recruitment.models import ScoutOutreach
@@ -103,9 +104,7 @@ def reviews_applicants(user) -> bool:
 
 def ends_trials(user) -> bool:
     return (
-        user.is_superuser
-        or user_in_team(user, PEOPLE_TEAM)
-        or led_member_corporations(user).exists()
+        promotes_alliance_wide(user) or led_member_corporations(user).exists()
     )
 
 
@@ -350,6 +349,11 @@ def _plan_promote(user, args: dict) -> Plan:
     )
     if current_status(member.user) != UserCommunityStatus.STATUS_TRIAL:
         raise misfit(f"{member.character_name} isn't on trial.")
+    if not can_promote_pilot(user, member.user):
+        raise misfit(
+            f"The pilot can't end {member.character_name}'s trial: that's for "
+            "the leaders of the corporation their main is in, or an executor."
+        )
     return _member_plan(
         corporation,
         member,
@@ -609,7 +613,7 @@ PEOPLE_TOOLS = (
     ChangeTool(
         "promote_trial_member",
         AgentArea.CORPORATIONS,
-        "For CEOs, directors and the People Team: end one member's trial.",
+        "For CEOs, directors and alliance executors: end one member's trial.",
         {
             "corporation_id": CORPORATION_ID,
             "member": _MEMBER,

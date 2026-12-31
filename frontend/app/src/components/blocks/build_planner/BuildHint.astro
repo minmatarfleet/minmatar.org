@@ -25,6 +25,7 @@ const more_each = size_gain(improvements, quantity)
 const fixed = [...new URLSearchParams(choice_query(choice))].filter(([name]) => name !== 'quantity')
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DataTable from '@components/blocks/DataTable.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
@@ -33,7 +34,7 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
 ---
 
 {hint === 'size' &&
-    <DialogButton styless={true} non_centered={false} transparent={true} max_width="36rem" class="[ build-hint ]">
+    <DialogButton styless={true} width="small" class="[ build-hint ]">
         <span>{t('industry.planner.wastes_less').replace('{count}', number_thousand_separator(suggested!))}</span>
         <strong>{t('industry.planner.more_each').replace('{isk}', short_isk(more_each))}</strong>
         <CaretIcon />
@@ -69,9 +70,11 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
                     </tr>
                 )}
             </DataTable>
-            <Button type="submit" variant="primary" size="sm">
-                <span x-text={`${JSON.stringify(t('industry.planner.make_count'))}.replace('{count}', Number(units).toLocaleString('en-US'))`}>{t('industry.planner.make_count').replace('{count}', number_thousand_separator(suggested!))}</span>
-            </Button>
+            <DialogActions phone_cancel={false}>
+                <Button type="submit" variant="primary" size="sm">
+                    <span x-text={`${JSON.stringify(t('industry.planner.make_count'))}.replace('{count}', Number(units).toLocaleString('en-US'))`}>{t('industry.planner.make_count').replace('{count}', number_thousand_separator(suggested!))}</span>
+                </Button>
+            </DialogActions>
         </form>
     </DialogButton>
 }

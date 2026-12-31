@@ -1,10 +1,10 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import FittingDetails from '@components/blocks/FittingDetails.astro'
 import type { PlayArgs } from './_helpers'
-import { fit_check_over, fit_check_signed_out, fit_history, fit_plan_pilot, fit_plan_signed_out, fit_supply, hull_pilots, rifter_contents } from '../../../fixtures/features/ships'
+import { fit_check_over, fit_check_signed_out, fit_history, fit_plan_pilot, fit_plan_signed_out, hull_pilots, rifter_contents } from '../../../fixtures/features/ships'
 
 const eft_format = '[Rifter, Brawler]\nGyrostabilizer II\nGyrostabilizer II\nDamage Control II'
-const details = { check: fit_check_over, check_error: null, supply: fit_supply, srp_amount: 0, pilots: hull_pilots, plan: fit_plan_pilot, history: fit_history }
+const details = { check: fit_check_over, check_error: null, pilots: hull_pilots, plan: fit_plan_pilot, history: fit_history }
 
 export default {
     title: 'Features/Ships/FittingDetails',
@@ -43,15 +43,15 @@ export const Opened = {
 
 export const SignedOut = {
     name: 'Signed out, nothing for sale known, never changed',
-    args: { signed_in: false, details: { ...details, check: fit_check_signed_out, supply: [], pilots: null, plan: fit_plan_signed_out, history: null } },
+    args: { signed_in: false, details: { ...details, check: fit_check_signed_out, pilots: null, plan: fit_plan_signed_out, history: null } },
     play: async ({ canvasElement }: PlayArgs) => {
         await expect(tabs(canvasElement)).toEqual(['Overview', 'Skill plan'])
-        await expect(canvasElement.querySelector('.fitting-price, .fitting-over, .fitting-pilots')).toBeNull()
+        await expect(canvasElement.querySelector('.fitting-over, .fitting-pilots')).toBeNull()
     },
 }
 
 export const Structure = {
-    args: { is_structure: true, signed_in: false, details: { ...details, check: null, supply: [], pilots: null, plan: null, history: null } },
+    args: { is_structure: true, signed_in: false, details: { ...details, check: null, pilots: null, plan: null, history: null } },
     play: async ({ canvasElement }: PlayArgs) => {
         await expect(canvasElement.querySelector('.fitting-ring__numbers')).toBeNull()
         await userEvent.click(within(canvasElement).getByRole('tab', { name: 'Skill plan' }))

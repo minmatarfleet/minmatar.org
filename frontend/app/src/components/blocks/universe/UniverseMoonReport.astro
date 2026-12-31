@@ -14,6 +14,7 @@ interface Props {
 const { result = null, error = null, paste = '' } = Astro.props
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 ---
@@ -29,9 +30,9 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
                     <p>{t('universe.moons.report_done').replace('~ADDED', String(result.moons_added)).replace('~IGNORED', String(result.moons_ignored))}</p>
                     {result.errors.map((message) => <p class="[ manage-field__error ]">{message}</p>)}
                 </div>
-                <div class="[ manage-actions ]">
+                <DialogActions cancel={false}>
                     <Button type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('universe.report.done')}</Button>
-                </div>
+                </DialogActions>
             </div>
         )
         : (
@@ -39,10 +40,9 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
                 <ManageField label={t('universe.moons.report_label')} for="universe-moon-paste">
                     <Textarea id="universe-moon-paste" name="paste" rows="8" required>{paste}</Textarea>
                 </ManageField>
-                <div class="[ manage-actions ]">
+                <DialogActions>
                     <Button type="submit" size="sm" color="fleet-red">{t('universe.moons.report_send')}</Button>
-                    <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
-                </div>
+                </DialogActions>
             </div>
         )
     }

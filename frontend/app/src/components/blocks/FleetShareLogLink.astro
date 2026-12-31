@@ -15,6 +15,7 @@ interface Props {
 const { fleet_id } = Astro.props
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 ---
 
 <form
@@ -26,7 +27,9 @@ import Button from '@components/blocks/Button.astro'
     hx-disabled-elt="find button[type='submit']"
 >
     <p>{t('fleets.media.log_form.on_pc')}</p>
-    <Button type="submit" variant="primary">{t('fleets.media.log_form.send')}</Button>
+    <DialogActions phone_cancel={false}>
+        <Button type="submit" size="sm" variant="primary">{t('fleets.media.log_form.send')}</Button>
+    </DialogActions>
 </form>
 
 <style lang="scss">

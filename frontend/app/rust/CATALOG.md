@@ -632,19 +632,28 @@ A link to another website.
 
 ### Dialog
 
-The dialog surface: panel, padding, close button and header/body/footer slots.
+The box every pop-up is drawn in: a title row with the X, one of three widths, solid, with the page behind it dimmed.
 
 - Import: `import Dialog from '@components/blocks/Dialog.astro'`
-- Props: `breakout?: boolean = false`, `fixed?: boolean = true`, `thin?: boolean = false`, `non_centered?: boolean = true`, `body_full_h?: boolean = false`, `full_screen?: boolean = false`, `close_button?: boolean = true`, `transparent?: boolean = false`, `dialog_title?: string`
+- Props: `width?: DialogWidths = 'medium'`, `dialog_title?: string`
 - Slots: `bar`, `header`, `default`, `footer`
-- Stories (11): `frontend/app/rust/stories/components/overlays/Dialog.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-dialog--docs: Default, Close button has an accessible name, Without Close Button, Thin, Fixed, Transparent, Full Screen, Centered, Announced as a modal, Thin keeps header and footer, dialog_title names a dialog without a heading on a phone
+- Stories (6): `frontend/app/rust/stories/components/overlays/Dialog.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-dialog--docs: Default, The X has an accessible name, Small, Large, Only informs: the X and no button, dialog_title names a dialog without a heading
+
+### DialogActions
+
+The row that ends a pop-up: the action on the right, in red on desktop, with a plain Cancel to its left.
+
+- Import: `import DialogActions from '@components/blocks/DialogActions.astro'`
+- Props: `cancel?: string | false = t('cancel')`, `phone_cancel?: boolean = true`
+- Slots: `start`, `default`
+- Stories (5): `frontend/app/rust/stories/components/overlays/DialogActions.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-dialogactions--docs: Default, The action is itself a cancel, Without Cancel, Cancel on desktop only, A second action at the left edge
 
 ### DialogBase
 
 The base under `AlertDialog`, `ConfirmDialog` and `Modal`: the backdrop, Escape, the focus trap (focus returns to the trigger), `role="dialog"` with `aria-modal`, the label and description wiring, the region a partial is swapped into and closing.
 
 - Import: `import DialogBase from '@components/blocks/DialogBase.astro'`
-- Props: `name: 'alert_dialog' | 'confirm_dialog' | 'modal' | 'persistent_modal'`, `titled?: boolean = false`, `persistent?: boolean = false`, `backdrop_action?: 'close' | 'cancel' = 'cancel'`, `partial_once?: boolean = false`, `partial_params?: boolean = false`, `close_button?: boolean = true`, `thin?: boolean = false`, `max_width?: string`
+- Props: `name: 'alert_dialog' | 'confirm_dialog' | 'modal' | 'persistent_modal'`, `titled?: boolean = false`, `persistent?: boolean = false`, `backdrop_action?: 'close' | 'cancel' = 'cancel'`, `partial_once?: boolean = false`, `partial_params?: boolean = false`, `width?: DialogWidths = 'medium'`
 - Slots: `body`, `default`
 - Stories (3): `frontend/app/rust/stories/components/overlays/DialogBase.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-dialogbase--docs: Untitled, Titled, Persistent
 
@@ -653,9 +662,9 @@ The base under `AlertDialog`, `ConfirmDialog` and `Modal`: the backdrop, Escape,
 A button that opens its own dialog.
 
 - Import: `import DialogButton from '@components/blocks/DialogButton.astro'`
-- Props: `size?: ButtonSizes = 'lg'`, `color?: ButtonColors = 'green'`, `hidden?: boolean = false`, `narrow?: boolean = false`, `id?: string`, `max_width?: string = '700px'`, `inside_swiper?: boolean = false`, `thin_dialog?: boolean = false`, `disable_when_open?: boolean = false`, `non_centered?: boolean = true`, `close_button?: boolean = true`, `full_screen?: boolean = false`, `body_full_h?: boolean = false`, `styless?: boolean = false`, `transparent?: boolean = false`, `dialog_title?: string`
+- Props: `size?: ButtonSizes = 'lg'`, `color?: ButtonColors = 'green'`, `hidden?: boolean = false`, `narrow?: boolean = false`, `id?: string`, `width?: DialogWidths = 'medium'`, `inside_swiper?: boolean = false`, `disable_when_open?: boolean = false`, `styless?: boolean = false`, `dialog_title?: string`
 - Slots: `default`, `icon`, `bar`, `header`, `dialog`, `footer`
-- Stories (13): `frontend/app/rust/stories/components/overlays/DialogButton.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-dialogbutton--docs: Default, Corner button closes, Escape closes, Without Close Button, Header And Footer, Thin Dialog, Disable When Open, Styless, Small Narrow Trigger, Phone: an action in the bar and a fixed foot, Missing dialog slot shows a debug message, Content loaded with htmx on open, non_centered is passed once and follows the prop
+- Stories (11): `frontend/app/rust/stories/components/overlays/DialogButton.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-dialogbutton--docs: Default, Corner button closes, Escape closes, Header And Footer, Small Dialog, Disable When Open, Styless, Small Narrow Trigger, Phone: an action in the bar and a fixed foot, Missing dialog slot shows a debug message, Content loaded with htmx on open
 
 ### AlertDialog
 
@@ -944,7 +953,7 @@ The button that sends a form (#4006).
 The `?` beside a page title (#3619): a round button that opens the page's help in a dialog, in place of a "Learn more" button in the header.
 
 - Import: `import PageHelp from '@components/page/PageHelp.astro'`
-- Props: `label?: string = t('learn_more')`, `max_width?: string = '800px'`
+- Props: `label?: string = t('learn_more')`, `width?: DialogWidths = 'medium'`
 - Slots: `dialog`, `footer`
 - Stories (3): `frontend/app/rust/stories/page/PageHelp.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagehelp--docs: Default, Custom Label, Labelled Trigger
 
@@ -1253,7 +1262,6 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/FittingOver**: `frontend/app/rust/stories/features/ships/FittingOver.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Over, Over on both, signed out, no swaps
 - **Ships/FittingOverview**: `frontend/app/rust/stories/features/ships/FittingOverview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Overview, No description, no tags, signed out
 - **Ships/FittingPilots**: `frontend/app/rust/stories/features/ships/FittingPilots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Pilots, Nobody
-- **Ships/FittingPrice**: `frontend/app/rust/stories/features/ships/FittingPrice.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: For Sale, None For Sale
 - **Ships/FittingRing**: `frontend/app/rust/stories/features/ships/FittingRing.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Fits, Over on CPU, two swaps away, 25 slots, Not checked
 - **Ships/FittingSkillPlan**: `frontend/app/rust/stories/features/ships/FittingSkillPlan.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: What a pilot has left, and the swaps, Signed Out, A pilot with every skill, No plan yet
 - **Ships/FittingTagInputs**: `frontend/app/rust/stories/features/ships/FittingTagInputs.stories.ts`. Scenarios: New Fit, Tagged Fit

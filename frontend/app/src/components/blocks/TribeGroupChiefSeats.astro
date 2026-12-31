@@ -50,6 +50,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 import Grid from '@components/compositions/Grid.astro'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Textarea from '@components/blocks/Textarea.astro'
@@ -151,7 +152,7 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
                                 }
 
                                 {card.action === 'volunteer' &&
-                                    <DialogButton size="sm" variant="secondary" max_width="520px" disable_when_open={true}>
+                                    <DialogButton size="sm" variant="secondary" width="small" disable_when_open={true}>
                                         {t('tribes.chief.volunteer')}
 
                                         <form
@@ -178,11 +179,11 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
                                                         placeholder={t('tribes.chief.note_placeholder')}
                                                     />
                                                 </Flexblock>
-                                                <FlexInline justification="flex-end">
+                                                <DialogActions phone_cancel={false}>
                                                     <Button variant="primary" size="sm" type="submit">
                                                         {t('tribes.chief.seat_send')}
                                                     </Button>
-                                                </FlexInline>
+                                                </DialogActions>
                                             </Flexblock>
                                         </form>
                                     </DialogButton>

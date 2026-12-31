@@ -147,6 +147,8 @@ test('a pilot picks items and a fit, makes one order, and marks it as listed', a
 
     const own = page.locator('.seeding-orders__detail--own')
     await own.getByText('Gyrostabilizer II').waitFor()
+    // The dark layer behind the form takes the presses until it has faded.
+    await page.waitForFunction(() => ![...document.querySelectorAll('.dialog-dim')].some((layer) => getComputedStyle(layer).visibility === 'visible'))
     await own.getByRole('radio', { name: /Haul it yourself/ }).check({ force: true })
     await catch_copies(page)
     await own.getByRole('button', { name: 'Copy Jita list' }).click()

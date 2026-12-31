@@ -36,7 +36,7 @@ import DialogButton from '@components/blocks/DialogButton.astro'
 import TimerAddSteps from '@components/blocks/structures/TimerAddSteps.astro'
 ---
 
-<DialogButton size={size} color={color} max_width="52rem" class={Astro.props.class} {...attributes}>
+<DialogButton size={size} color={color} width="large" class={Astro.props.class} {...attributes}>
     <slot name="icon" slot="icon" />
     {label ?? t('timers.add.title')}
     <form slot="dialog" class="[ timer-add ]" hx-post={URL} hx-target="this" hx-swap="innerHTML" x-on:submit.prevent="">

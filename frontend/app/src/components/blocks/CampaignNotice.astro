@@ -60,9 +60,7 @@ const title_id = `campaign-notice-title-${slug}`
     <template x-teleport="body">
         <div>
             <Dialog
-                breakout={true}
-                non_centered={true}
-                class="[ campaign-notice__dialog ][ w-full component ]"
+                class="[ campaign-notice__dialog ][ component ]"
                 x-bind:class="(notice_open ? 'open' : '')"
                 x-bind:aria-hidden="notice_open == false"
                 x-bind:inert="!notice_open"
@@ -96,8 +94,6 @@ const title_id = `campaign-notice-title-${slug}`
 
 <style lang="scss" is:global>
     .campaign-notice__dialog {
-        --dialog-max-width: min(48rem, 90%);
-        position: fixed !important;
         border-top: 3px solid var(--fleet-red);
     }
 
@@ -125,10 +121,6 @@ const title_id = `campaign-notice-title-${slug}`
             grid-template-columns: 12.5rem 1fr;
         }
 
-        h3 {
-            font-size: var(--step-2);
-            color: var(--highlight);
-        }
     }
 
     .campaign-notice__art {

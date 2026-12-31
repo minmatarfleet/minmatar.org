@@ -1,18 +1,14 @@
-import type { FittingChanges, FittingCheck, FittingSkillPlan, FittingSupplyPlace, HullPilot, SkillPlanTier } from '@dtypes/api.minmatar.org'
+import type { FittingChanges, FittingCheck, FittingSkillPlan, HullPilot, SkillPlanTier } from '@dtypes/api.minmatar.org'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
 import type { useTranslations } from '@i18n/utils'
 import { marked } from 'marked'
-import { get_my_fitting_skill_plan } from '@helpers/api.minmatar.org/skill_plans'
 import { sanitize_html } from '@helpers/safe_html'
-import { get_fitting_changes, get_fitting_check, get_fitting_pilots, get_fitting_skill_plan, get_fitting_supply } from '@helpers/api.minmatar.org/ships'
+import { get_fitting_changes, get_fitting_check, get_fitting_pilots, get_fitting_skill_plan } from '@helpers/api.minmatar.org/ships'
 
 /** Everything an opened fit answers besides its modules. A part that failed is null and the fit still opens. */
 export interface FittingDetails {
     check:          FittingCheck | null
     check_error:    Error | null
-    supply:         FittingSupplyPlace[]
-    /** What SRP pays this pilot for it, or 0. */
-    srp_amount:     number
     /** Null when the viewer may not see them (signed out, or not in the alliance). */
     pilots:         HullPilot[] | null
     plan:           FittingSkillPlan | null
@@ -24,20 +20,16 @@ const TIMEOUT_MS = 4000
 
 export async function load_fitting_details(fitting_id:number, token:ApiToken):Promise<FittingDetails> {
     const signal = () => AbortSignal.timeout(TIMEOUT_MS)
-    const [check, supply, pilots, plan, history, mine] = await Promise.allSettled([
+    const [check, pilots, plan, history] = await Promise.allSettled([
         get_fitting_check(fitting_id, token, undefined, signal()),
-        get_fitting_supply(fitting_id, token, signal()),
         token ? get_fitting_pilots(fitting_id, token, signal()) : null,
         get_fitting_skill_plan(fitting_id, token, undefined, signal()),
         load_fitting_history(fitting_id),
-        token ? get_my_fitting_skill_plan(token, fitting_id, signal()) : null,
     ])
     const value = <T>(result:PromiseSettledResult<T>) => result.status === 'fulfilled' ? result.value : null
     return {
         check: value(check),
         check_error: check.status === 'rejected' ? check.reason as Error : null,
-        supply: value(supply) ?? [],
-        srp_amount: value(mine)?.srp_amount ?? 0,
         pilots: value(pilots),
         plan: value(plan),
         history: value(history),
@@ -74,21 +66,6 @@ export function whole_plan({ minimum, optimal }:{ minimum:SkillPlanTier, optimal
         days: minimum.days + optimal.days,
         eve_text: [minimum.eve_text, optimal.eve_text].map((text) => text.trim()).filter(Boolean).join('\n'),
     }
-}
-
-export interface FittingPrice {
-    price:  number
-    count:  number
-    place:  string
-}
-
-/** The cheapest whole fit at each place that has one, contracts and market orders together. */
-export function fitting_prices(supply:FittingSupplyPlace[]):FittingPrice[] {
-    return supply.flatMap(({ name, for_sale, lowest_price, market }) => {
-        const count = for_sale + (market?.for_sale ?? 0)
-        const prices = [for_sale > 0 && lowest_price, market && market.for_sale > 0 && market.lowest_price].filter((price):price is number => Boolean(price))
-        return count > 0 && prices.length > 0 ? [{ price: Math.min(...prices), count, place: name }] : []
-    })
 }
 
 /** Training time in whole days, rounded up. */

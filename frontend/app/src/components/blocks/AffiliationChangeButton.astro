@@ -10,6 +10,7 @@ const { t, translatePath } = i18n(Astro.url)
 import { query_string } from '@helpers/string'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 
 interface Props {
@@ -34,12 +35,12 @@ const fill = (text: string) => text.replaceAll('~CORP', corporation_name).replac
     size="sm"
     narrow={true}
     color={action === 'add' ? 'alliance-blue' : 'transparent'}
-    max_width="480px"
+    width="small"
 >
     {fill(t(action === 'add' ? 'affiliation_types.add' : 'affiliation_types.remove'))}
     <h3 slot="header">{fill(t(action === 'add' ? 'affiliation_types.add_title' : 'affiliation_types.remove_title'))}</h3>
     <div slot="dialog" hx-get={impact_url} hx-trigger="intersect once" hx-swap="innerHTML">
         <p>{t('affiliation_types.counting')}</p>
-        <Button size="sm" narrow={true} type="button" color="transparent" x-on:click="close_dialog()">{t('cancel')}</Button>
+        <DialogActions />
     </div>
 </DialogButton>

@@ -30,7 +30,7 @@ const group_name = (kind: string, name: string) =>
 const names_of = (members: FreightSystem[]) => JSON.stringify(members.map((system) => system.name.toLowerCase()))
 ---
 
-<DialogButton styless={true} class="[ freight-systems-link ]" max_width="56rem">
+<DialogButton styless={true} class="[ freight-systems-link ]" width="large">
     {t('freight.calculator.systems_link')}
     <h2 slot="header">{t('freight.calculator.systems_title')}</h2>
     <div slot="dialog" class="[ freight-systems ]" x-data="{ query: '' }">

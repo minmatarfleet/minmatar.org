@@ -3,9 +3,9 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 /**
- * One fit, opened: its price, then Overview, Skill plan and History, with the
- * ring beside them whichever is open. Drones, cargo, pods, refits and the EFT
- * text are closed rows under it. On a phone the ring comes first, then the tabs. The viewer and the fit's own
+ * One fit, opened: Overview, Skill plan and History, with the ring beside them
+ * whichever is open. Drones, cargo, pods, refits and the EFT text are closed
+ * rows under it. On a phone the ring comes first, then the tabs. The viewer and the fit's own
  * page both use it.
  */
 import type { Fitting } from '@dtypes/api.minmatar.org'
@@ -19,8 +19,6 @@ import FittingExtras from '@components/blocks/FittingExtras.astro'
 import FittingHistory from '@components/blocks/FittingHistory.astro'
 import FittingOver from '@components/blocks/FittingOver.astro'
 import FittingOverview from '@components/blocks/FittingOverview.astro'
-import FittingPrice from '@components/blocks/FittingPrice.astro'
-import StylessButton from '@components/blocks/StylessButton.astro'
 import FittingRing from '@components/blocks/FittingRing.astro'
 import FittingSkillPlan from '@components/blocks/FittingSkillPlan.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
@@ -39,7 +37,7 @@ interface Props {
 }
 
 const { fitting, contents, details, signed_in, is_structure = false, view = 'overview', page_url } = Astro.props
-const { check, check_error, supply, srp_amount, plan, history } = details
+const { check, check_error, plan, history } = details
 
 const id_prefix = `fitting-view-${fitting.id}`
 const tabs = [
@@ -64,10 +62,6 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
         },
     }`}
 >
-    <div class="[ fitting-details__price ]">
-        {!is_structure && <FittingPrice supply={supply} srp_amount={srp_amount} />}
-    </div>
-
     <div class="[ fitting-details__side ]">
         <FittingRing ship_id={fitting.ship_id} ship_name={contents.ship_name} ring={contents.slots} check={check} />
         <div id="fitting-over">
@@ -104,16 +98,9 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
     .fitting-details {
         display: grid;
         grid-template:
-            'price side' auto
-            'main side' 1fr
+            'main side' auto
             / minmax(0, 1fr) var(--fitting-side, 26rem);
         column-gap: var(--space-l);
-    }
-
-    .fitting-details__price {
-        grid-area: price;
-        align-self: center;
-        min-width: 0;
     }
 
     .fitting-details__side {
@@ -127,7 +114,6 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
         flex-direction: column;
         gap: var(--space-s);
         min-width: 0;
-        margin-top: var(--space-s);
     }
 
     .fitting-heading {
@@ -154,14 +140,10 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
     @media (max-width: 60rem) {
         .fitting-details {
             grid-template:
-                'price' auto
                 'side' auto
                 'main' auto
                 / minmax(0, 1fr);
-        }
-
-        .fitting-details__side {
-            margin-top: var(--space-xs);
+            row-gap: var(--space-s);
         }
 
         // A tablet has room for a ring that would push everything else off the screen.

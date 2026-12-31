@@ -27,6 +27,7 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 
 import Input from '@components/blocks/Input.astro';
 import Button from '@components/blocks/Button.astro';
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from "@components/blocks/DialogButton.astro";
 import ExternalLink from "@components/blocks/ExternalLink.astro";
 import TextGroup from '@components/blocks/TextGroup.astro';
@@ -76,21 +77,14 @@ import TextGroup from '@components/blocks/TextGroup.astro';
                             </Flexblock>
                         </Flexblock>
 
-                        <FlexInline justification='flex-end'>
+                        <DialogActions>
                             <Button
                                 size='sm'
                                 type="submit"
                             >
                                 {label}
                             </Button>
-                            <Button
-                                type="button"
-                                size='sm'
-                                x-on:click="close_dialog()"
-                            >
-                                {t('close')}
-                            </Button>
-                        </FlexInline>
+                        </DialogActions>
                     </Flexblock>
                 </form>
             </DialogButton>

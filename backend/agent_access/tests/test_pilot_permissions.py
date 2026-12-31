@@ -267,7 +267,7 @@ CAMPAIGN_TOOLS = frozenset(
 AREA_PERMISSIONS = {
     "member": AREA_TOOLS,
     "recruiter": AREA_TOOLS | RECRUITER_TOOLS,
-    "people_team": AREA_TOOLS | STRUCTURE_TOOLS | TRIAL_TOOLS,
+    "people_team": AREA_TOOLS | STRUCTURE_TOOLS,
     "outside_ceo": AREA_TOOLS,
     "director": AREA_TOOLS | TEAM_LEADER_TOOLS | CORP_CHANGE_TOOLS,
     "ceo": AREA_TOOLS | TEAM_LEADER_TOOLS | CEO_TOOLS,

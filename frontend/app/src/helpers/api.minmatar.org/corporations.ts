@@ -42,7 +42,7 @@ export async function get_corporation_member_insights(access_token: string, id: 
     })
 }
 
-/** Move a trial member to active (CEO, directors, People team). */
+/** Move a trial member to active (CEO, directors, executors). */
 export async function promote_corporation_member(access_token: string, id: number, character_id: number) {
     return await api_request<CorporationMemberPromote>(`${API_ENDPOINT}/corporations/${id}/members/${character_id}/promote`, {
         method: 'POST',

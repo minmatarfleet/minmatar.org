@@ -6,6 +6,8 @@ export type ButtonColors = 'fleet-red' | 'alliance-blue' | 'militia-purple' | 'g
 export type ButtonSizes = 'sm' | 'lg'
 /** Button emphasis: one `primary` per view, `danger` for destructive actions, `tertiary` for text-like actions. */
 export type ButtonVariants = 'primary' | 'secondary' | 'tertiary' | 'danger'
+/** Desktop widths of a pop-up: 512, 704 and 960px. The only three. */
+export type DialogWidths = 'small' | 'medium' | 'large'
 export type BadgeColors = 'fleet-red' | 'alliance-blue' | 'militia-purple' | 'green' | 'fleet-yellow'
 export type TagColors = 'fleet-red' | 'alliance-blue' | 'militia-purple' | 'green' | 'fleet-yellow' | 'security-status-1' | 'security-status-point-9' | 'security-status-point-8' | 'security-status-point-7' | 'security-status-point-6' | 'security-status-point-5' | 'security-status-point-4' | 'security-status-point-3' | 'security-status-point-2' | 'security-status-point-1' | 'security-status-null'
 export type FlexInlineJustify = 'center' | 'flex-start' | 'flex-end' | 'space-around' | 'space-between'

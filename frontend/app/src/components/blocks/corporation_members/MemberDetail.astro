@@ -19,6 +19,7 @@ import { format_standing, standing_tone } from '@helpers/standings'
 import { query_string } from '@helpers/string'
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -26,7 +27,6 @@ import Textarea from '@components/blocks/Textarea.astro'
 import TierScale from '@components/blocks/TierScale.astro'
 import TimezoneTags from '@components/blocks/TimezoneTags.astro'
 import TrialProgressBar from '@components/blocks/TrialProgressBar.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import MemberSection from '@components/blocks/corporation_members/MemberSection.astro'
 
@@ -291,7 +291,7 @@ const character_lines: CharacterLine[] = [
         </div>
         <div class="member-detail__buttons">
             {can_make_alumni &&
-                <DialogButton size="sm" variant="secondary" max_width="36rem">
+                <DialogButton size="sm" variant="secondary" width="small">
                     {t('trial.status_alumni')}
                     <form slot="dialog" class="member-detail__alumni" {...post('alumni')}>
                         <Flexblock gap="var(--space-s)">
@@ -302,9 +302,9 @@ const character_lines: CharacterLine[] = [
                                 <Textarea name="reason" rows="5" maxlength="1000" required />
                                 <small class="is-faded">{t('trial.alumni_reason_hint')}</small>
                             </label>
-                            <FlexInline justification="flex-end">
+                            <DialogActions phone_cancel={false}>
                                 <Button type="submit" size="sm">{t('trial.alumni_submit')}</Button>
-                            </FlexInline>
+                            </DialogActions>
                         </Flexblock>
                     </form>
                 </DialogButton>

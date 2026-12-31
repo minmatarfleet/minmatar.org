@@ -13,12 +13,13 @@
  * element carrying `<css-name>-action`.
  */
 import { i18n } from '@helpers/i18n'
+import type { DialogWidths } from '@dtypes/layout_components'
 const { t } = i18n(Astro.url)
 
 import Dialog from '@components/blocks/Dialog.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
-import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
 
 interface Props {
     /** State prefix on the body scope: `alert_dialog`, `confirm_dialog`, `modal` or `persistent_modal`. */
@@ -33,11 +34,8 @@ interface Props {
     partial_once?:      boolean;
     /** The partial may be POSTed with `<name>_partial_params` (the modal). */
     partial_params?:    boolean;
-    /** Corner close button of the Dialog. */
-    close_button?:      boolean;
-    thin?:              boolean;
-    /** `--dialog-max-width` of the dialog. */
-    max_width?:         string;
+    /** How wide it is on desktop. See Dialog. */
+    width?:             DialogWidths;
     [propName: string]: any;
 }
 
@@ -48,9 +46,7 @@ const {
     backdrop_action = 'cancel',
     partial_once = false,
     partial_params = false,
-    close_button = true,
-    thin = false,
-    max_width,
+    width = 'medium',
     ...attributes
 } = Astro.props
 
@@ -104,7 +100,6 @@ if (partial_once) {
     // The partial has arrived: drop it, so reopening with the same one loads it again.
     content_attributes['x-on:htmx:after-swap'] = `if ($event.target === $el) { ${name}_partial = ''; ${name}_partial_params = '' }`
 }
-import StylessButton from '@components/blocks/StylessButton.astro'
 ---
 
 <div class:list={[ `[ ${css} dialog-base ]` ]} data-dialog-base>
@@ -119,11 +114,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         aria-modal="true"
         aria-labelledby={titled ? title_id : undefined}
         aria-describedby={content_id}
-        close_button={close_button}
-        thin={thin}
-        breakout={true}
+        width={width}
         class={Astro.props.class}
-        style={max_width ? `--dialog-max-width: ${max_width}` : undefined}
         {...attributes}
     >
         {titled ?
@@ -141,7 +133,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             :
             <>
                 <div id={content_id} class:list={[ `[ ${css}-content dialog-base-content ]` ]} {...content_attributes} />
-                <StylessButton {...{ [action]: 'cancel' }} aria-label={t('close')}><TrashIcon /></StylessButton>
+                {/* What close_dialog() clicks to settle the promise. The X people press is in the title row. */}
+                <StylessButton type="button" hidden {...{ [action]: 'cancel' }} aria-label={t('close')} />
                 <slot />
             </>
         }
@@ -159,12 +152,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         pointer-events: none !important;
     }
 
-    /* Alerts and confirmations open from inside other dialogs (a
-       DialogButton teleported later in the page): they sit above them. */
-    :global(.alert-dialog .dialog, .confirm-dialog .dialog) {
-        z-index: var(--alert-z-index);
-    }
-
     :global(.dialog-base .dialog-base-content p) {
         font-size: var(--step--1);
     }
@@ -172,38 +159,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     .dialog-base-backdrop {
         position: fixed;
         inset: 0;
-        z-index: var(--backdrop-z-index);
         display: none;
 
         &.open {
             display: block;
         }
-    }
-
-    button {
-        border: none;
-        position: absolute;
-        right: 10px;
-        top: 3px;
-        display: flex;
-        background-color: transparent;
-        color: var(--highlight);
-        z-index: var(--dialog-close-z-index);
-        cursor: pointer;
-        padding: 6px 4px 20px 27px;
-
-        &:focus-visible {
-            outline: none;
-        }
-    }
-
-    :global([modal-action="cancel"] svg, [persistent-modal-action="cancel"] svg) {
-        transition: var(--fast-transition);
-        width: 12px;
-    }
-
-    :global([modal-action="cancel"]:focus-visible svg, [persistent-modal-action="cancel"]:focus-visible svg) {
-        transform: scale(1.5);
     }
 </style>
 

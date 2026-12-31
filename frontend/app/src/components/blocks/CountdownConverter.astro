@@ -21,6 +21,7 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 
 import Dialog from '@components/blocks/Dialog.astro'
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import Input from '@components/blocks/Input.astro'
 
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -100,10 +101,8 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
 
     <Dialog
         dialog_title={t('convert_countdown')}
-        breakout={true}
-        non_centered={true}
-        thin={true}
-        class="[ supplier-contract-dialog ][ w-full max-w-[600px] component overflow-y-auto ]"
+        width="small"
+        class="[ component ]"
         x-bind:class="(countdown_converter_open ? 'open' : '')"
         x-bind:aria-hidden="countdown_converter_open == false"
         x-trap="countdown_converter_open"
@@ -115,30 +114,22 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
             x-ref="countdown_form"
             x-on:submit.prevent="convert()"
         >
-            <Flexblock gap="var(--space-xs)">
+            <Flexblock gap="var(--space-s)">
                 <FlexInline class="[ countdown-converter__parts ][ w-full ]">
                     <Input type="number" placeholder={t('days')} x-model="days" min="0" />
                     <Input type="number" placeholder={t('hours')} x-model="hours" min="0" />
                     <Input type="number" placeholder={t('min')} x-model="min" min="0" />
                     <Input type="number" placeholder={t('secs')} x-model="secs" min="0" />
                 </FlexInline>
-                <FlexInline justification='flex-end'>
+                <DialogActions>
                     <Button
-                        class="[ grow !text-center ]"
                         size='sm'
                         x-on:click="close_dialog()"
                         type="submit"
                     >
                         {t('set')}
                     </Button>
-                    <Button
-                        type="button"
-                        size='sm'
-                        x-on:click="close_dialog()"
-                    >
-                        {t('close')}
-                    </Button>
-                </FlexInline>
+                </DialogActions>
             </Flexblock>
         </form>
     </Dialog>

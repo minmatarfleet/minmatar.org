@@ -605,7 +605,7 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         scope=FeatureScope.AUTH_GROUP,
         description=(
             "See every corporation on the alliance health board and change "
-            "any member's community status."
+            "any member's community status, except promoting from trial."
         ),
         default_auth_group_names=_aff("People Team"),
     ),

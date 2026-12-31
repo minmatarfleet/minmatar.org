@@ -29,6 +29,7 @@ const has_doctrine = Boolean(view.fleet.doctrine)
 const by_name = [...doctrines].sort((a, b) => a.name.localeCompare(b.name))
 
 import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
@@ -84,8 +85,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         )}
     </ul>
 
+    <DialogActions phone_cancel={false}>
+        <Button type="submit" size="sm" variant="primary">{t('save')}</Button>
+    </DialogActions>
     {/* Save comes first: Enter in a number field presses the form's first submit button. */}
-    <Button type="submit" variant="primary">{t('save')}</Button>
     <StylessButton type="submit" name="then" value="add" class="[ fleet-wanted__add ]">{t('fleets.bring.setup_add')}</StylessButton>
 </form>
 
@@ -94,12 +97,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         display: flex;
         flex-direction: column;
         gap: var(--space-s);
-        padding: var(--space-m);
-
-        h3 {
-            padding-inline-end: var(--space-l);
-            font-size: var(--step-2);
-        }
 
         ul {
             margin: 0;
