@@ -1,7 +1,6 @@
 # Art, backgrounds and motion on the main pages
 
-Status: approved (#4177). The covers, the menu pages, the Fittings list and the solid grey button in
-`PageHeading` are built; the fit page has its nebula, and its 3D ship is not built yet. Pilots, fleets and numbers on the screens are made up.
+Status: approved and built (#4177). Pilots, fleets and numbers on the screens are made up.
 
 The shared layouts made pages easier to use and took most of their art away. This brings the art, the backgrounds and some motion back,
 and leaves the layouts, tabs, search, buttons and words where they are.
