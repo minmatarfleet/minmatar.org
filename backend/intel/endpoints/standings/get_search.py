@@ -9,7 +9,11 @@ from authentication import AuthBearer
 from intel.endpoints.standings.common import endpoint
 from intel.endpoints.standings.schemas import StandingSearchResponse
 from intel.models import IntelEntity, IntelStanding
-from intel.standings.access import VIEW_FORBIDDEN, viewer_for
+from intel.standings.access import (
+    VIEW_FORBIDDEN,
+    has_records,
+    viewer_for,
+)
 from intel.standings.groups import (
     GROUP_KINDS,
     EsiUnavailable,
@@ -43,9 +47,13 @@ def get_standing_search(request, q: str = ""):
         kind__in=GROUP_KINDS, name__icontains=query
     )
     if not viewer.can_edit:
-        # A group nobody saw fight is only known because an editor looked at
-        # it. The full name still finds it, as it finds any group.
-        known = known.filter(Q(sightings__gt=0) | Q(standing__isnull=False))
+        # A group nobody saw fight may be known only from a record this viewer
+        # can't see. The full name still finds it, as it finds any group.
+        known = known.filter(
+            Q(sightings__gt=0)
+            | Q(standing__isnull=False)
+            | has_records(viewer)
+        )
     results = [
         {"kind": kind, "id": eve_id, "name": name}
         for kind, eve_id, name in known.order_by(

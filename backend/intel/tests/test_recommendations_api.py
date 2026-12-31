@@ -5,6 +5,10 @@ from unittest.mock import patch
 
 from django.utils import timezone
 
+from groups.helpers.feature_access import clear_feature_cache
+from groups.management.commands.sync_pilot_features import (
+    Command as SyncCommand,
+)
 from intel.models import (
     IntelGroupRead,
     IntelRecommendationDecision,
@@ -272,3 +276,58 @@ class RecommendationsTestCase(StandingsTestCase):
         ):
             self.assertEqual(self.keys(self.fc), [])
             self.assertEqual(self.decide("timer:1").status_code, 409)
+
+    def join_recon(self):
+        recon = self.member("recon", "intel.scouts")
+        SyncCommand().handle()
+        clear_feature_cache()
+        return recon
+
+    def test_recon_answers_and_takes_their_own_answer_back(self):
+        recon = self.join_recon()
+        self.assertIn("staging:1", self.keys(recon))
+        answer = self.decide("staging:1", user=recon)
+        self.assertEqual(answer.status_code, 200)
+        saved = IntelRecord.objects.get()
+        self.assertEqual(saved.audience, "fleet_commanders")
+        self.assertEqual(self.undo(recon), 200)
+        self.assertFalse(IntelRecord.objects.exists())
+
+    def test_recon_leaves_an_fcs_answer_alone(self):
+        recon = self.join_recon()
+        self.decide("staging:1")
+        page = self.page(recon)["recommendations"]
+        self.assertEqual(page["decided"], [])
+        self.assertEqual(self.undo(recon), 404)
+        self.assertTrue(IntelRecord.objects.exists())
+
+    def test_undoing_an_answer_on_new_kills_keeps_the_earlier_one(self):
+        recon = self.join_recon()
+        self.decide("drill:1", "rejected")
+        IntelRecommendationDecision.objects.update(
+            decided_at=timezone.now() - timedelta(days=3)
+        )
+        before = IntelRecommendationDecision.objects.values(
+            "verdict", "finding", "decided_by", "decided_at"
+        ).get()
+        again = proof(timedelta(days=1), "VII, moon 4")
+        self.drill["proof"].insert(0, again)
+        self.read.findings = [self.drill]
+        self.read.save()
+        self.decide("drill:1", "rejected", user=recon)
+        self.assertEqual(self.keys(), [])
+        self.assertEqual(self.undo(recon), 200)
+        after = IntelRecommendationDecision.objects.values(*before).get()
+        self.assertEqual(after, before)
+        (item,) = self.page(self.fc)["recommendations"]["items"]
+        self.assertEqual(len(item["proof"]), 1, "Only the new loss")
+
+    def test_an_fc_takes_back_what_recon_answered(self):
+        self.decide("drill:1", "rejected", user=self.join_recon())
+        self.assertEqual(self.undo(self.fc), 200)
+
+    def test_a_group_recon_opens_is_read(self):
+        IntelStanding.objects.all().delete()
+        self.read.delete()
+        self.page(self.join_recon())
+        self.assertIsNotNone(IntelGroupRead.objects.get().wanted_at)

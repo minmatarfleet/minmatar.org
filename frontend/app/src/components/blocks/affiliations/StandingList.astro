@@ -17,13 +17,14 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
 import { intel_entity_image } from '@helpers/intel_affiliations'
-import { STANDINGS, group_lines, standing_group_path } from '@helpers/intel_standings'
+import { LIST_SECTIONS, group_lines, is_spaced_out, standing_group_path } from '@helpers/intel_standings'
 import { sneak_picture } from '@helpers/sneak'
 
-const SHOWN = 6
+// More than this in one section and the rest waits behind Show all.
+const SHOWN = 20
 const { campaign, can_edit } = standings
-const sections = STANDINGS
-    .map((standing) => ({ standing, groups: standings.groups.filter((group) => group.standing === standing) }))
+const sections = LIST_SECTIONS
+    .map((standing) => ({ standing, id: `standing-${standing ?? 'none'}`, groups: standings.groups.filter((group) => group.standing === standing) }))
     .filter((section) => section.groups.length > 0)
 const sides = (['friend', 'enemy'] as const)
     .map((standing) => ({ standing, groups: campaign?.groups.filter((group) => group.standing === standing) ?? [] }))
@@ -37,10 +38,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 <div id="standing-list" class="[ standing-list ]">
     {error && <p class="[ standing-list__error ]" role="alert">{error}</p>}
 
-    {sections.map(({ standing, groups }) => (
-        <section class="[ standing-list__section ]" x-data="{ all: false }" aria-labelledby={`standing-${standing}`}>
+    {sections.map(({ standing, id, groups }) => (
+        <section class="[ standing-list__section ]" x-data="{ all: false }" aria-labelledby={id}>
             <header class="[ standing-list__header ]">
-                <h2 id={`standing-${standing}`} data-standing={standing}>{t(t_key('intel.standings.heading.', standing))}</h2>
+                <h2 id={id} data-standing={standing}>{standing ? t(t_key('intel.standings.heading.', standing)) : t('intel.standings.no_standing')}</h2>
                 {groups.length > SHOWN &&
                     <StylessButton type="button" class="[ standing-list__link ]" x-show="!all" x-on:click="all = true">
                         {t('intel.standings.show_all').replace('~N', String(groups.length))}
@@ -51,10 +52,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 {groups.map((group, index) => (
                     <li {...(index >= SHOWN ? { 'x-show': 'all', 'x-cloak': true } : {})}>
                         <a class="[ standing-card ]" href={translatePath(standing_group_path(group.kind, group.id))}>
-                            <img src={intel_entity_image(group.kind, group.id, 128)} alt="" width="96" height="96" loading="lazy" />
+                            <img class="[ standing-card__glow ]" src={intel_entity_image(group.kind, group.id, 64)} alt="" width="64" height="64" loading="lazy" />
+                            <img class="[ standing-card__logo ]" src={intel_entity_image(group.kind, group.id, 256)} alt="" width="112" height="112" loading="lazy" />
                             <span class="[ standing-card__text ]">
-                                <strong>{group.name}</strong>
-                                {group_lines(group, can_edit, t, lang).map((line) => <small>{line}</small>)}
+                                <strong data-spaced={is_spaced_out(group.name) ? '' : undefined}>{group.name}</strong>
+                                {group_lines(group, t, lang).map((line) => <small>{line}</small>)}
                             </span>
                         </a>
                     </li>
@@ -81,7 +83,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             ))}
             <form hx-post={url} hx-target="#standing-list" hx-swap="outerHTML" hx-disabled-elt="find button">
                 <input type="hidden" name="campaign_id" value={campaign.id} />
-                <Button type="submit" variant="primary" size="sm" class="[ page-button ]">{t('intel.standings.start_add').replace('~N', String(campaign.groups.length))}</Button>
+                <Button type="submit" size="sm">{t('intel.standings.start_add').replace('~N', String(campaign.groups.length))}</Button>
             </form>
         </section>
     }
@@ -138,42 +140,84 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
     .standing-list__groups {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: var(--space-m);
         margin: 0;
         padding: 0;
         list-style: none;
+
+        @media (max-width: 75rem) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        @media (max-width: 64rem) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
 
     .standing-card {
+        position: relative;
         display: flex;
+        flex-direction: column;
         align-items: center;
         gap: var(--space-s);
         height: 100%;
-        padding: var(--space-s);
+        padding: var(--space-m) var(--space-s);
+        overflow: hidden;
         background: var(--component-background);
         color: var(--highlight);
+        text-align: center;
         text-decoration: none;
-        transition: background var(--fast-transition);
-
-        &:hover { background: var(--neutral-800); }
-
-        img {
-            flex: none;
-            width: 6rem;
-            height: 6rem;
-        }
     }
 
+    .standing-card__logo {
+        position: relative;
+        flex: none;
+        width: 7rem;
+        height: 7rem;
+        transition: transform var(--fast-transition);
+    }
+
+    // The logo's own colors, behind it.
+    .standing-card__glow {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: blur(2rem);
+        opacity: .3;
+        transition: opacity var(--fast-transition);
+    }
+
+    @mixin lifted {
+        .standing-card__glow { opacity: .45; }
+        .standing-card__logo { transform: scale(1.06); }
+    }
+
+    .standing-card:focus-visible { @include lifted; }
+    @media (hover: hover) { .standing-card:hover { @include lifted; } }
+
     .standing-card__text {
+        position: relative;
         display: flex;
         flex-direction: column;
         gap: var(--space-3xs);
         min-width: 0;
-        overflow-wrap: anywhere;
+        max-width: 100%;
+        overflow-wrap: break-word;
+        text-wrap: balance;
 
+        strong {
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            line-height: 1.15;
+            text-transform: uppercase;
+        }
+
+        strong[data-spaced] { white-space: nowrap; }
         small { font-size: var(--step--1); }
-        small:last-of-type:not(:first-of-type) { color: var(--neutral-400); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .standing-card__logo,
+        .standing-card__glow { transition: none; }
+        .standing-card:is(:hover, :focus-visible) .standing-card__logo { transform: none; }
     }
 
     .standing-list__start {
@@ -194,23 +238,30 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     }
 
     @media (max-width: 48rem) {
-        .standing-list__groups { gap: 0; }
+        .standing-list__groups {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+        }
 
         .standing-card {
+            flex-direction: row;
             padding: var(--space-2xs) 0;
             border-bottom: 1px solid var(--border-color);
             background: none;
+            text-align: start;
 
             &::after {
                 margin-left: auto;
                 content: '›';
                 font-size: var(--step-1);
             }
+        }
 
-            img {
-                width: 3.25rem;
-                height: 3.25rem;
-            }
+        .standing-card__glow { display: none; }
+
+        .standing-card__logo {
+            width: 3.25rem;
+            height: 3.25rem;
         }
 
         .standing-list__start {

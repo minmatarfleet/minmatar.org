@@ -8,7 +8,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'Every group we have a standing with, on `/intel/affiliations/`, by standing. Six groups show in each part until "Show all" is pressed. On the first day a Fleet Commander can start from the sides of the running campaign.',
+                component: 'Every group we have a standing with, on `/intel/affiliations/`, by standing, then the ones we only saved something about. Twenty groups show in each part until "Show all" is pressed. On the first day a Fleet Commander can start from the sides of the running campaign.',
             },
         },
     },
@@ -26,9 +26,10 @@ export const EveryStanding = {
     play: async ({ canvasElement }: Play) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('link', { name: /Harbor Lights Stages in Amamake/ })).toHaveAttribute('href', '/intel/affiliations/alliance/101/')
+        await expect(canvas.getByRole('region', { name: 'No standing yet' })).toHaveTextContent('Paper Kite')
         await expect(canvas.getByText('Stages in Huola and Lamaa')).toBeVisible()
         await waitFor(() => expect(canvas.getByText('Grey Mile')).not.toBeVisible())
-        await userEvent.click(canvas.getByRole('button', { name: 'Show all 8' }))
+        await userEvent.click(canvas.getByRole('button', { name: 'Show all 21' }))
         await waitFor(() => expect(canvas.getByText('Grey Mile')).toBeVisible())
     },
 }

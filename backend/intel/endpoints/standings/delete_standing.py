@@ -15,8 +15,8 @@ from intel.standings.access import EDIT_FORBIDDEN, viewer_for
     "/{kind}/{int:eve_id}",
     summary="Take a group off Affiliations",
     description=(
-        "Only its standing goes. What was saved about it stays on its page "
-        "and is back on the list when it gets a standing again."
+        "Only its standing goes. What was saved about it stays, and "
+        "keeps it on the list, under no standing."
     ),
     auth=AuthBearer(),
     response={200: DoneResponse, 403: ErrorResponse},

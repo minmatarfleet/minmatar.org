@@ -1,0 +1,150 @@
+---
+/**
+ * The form in the Affiliations list's "Add group" window: find a group, pick
+ * the standing, and its page opens. One that has a standing opens at once.
+ */
+interface Props {
+    /** The list's partial, which saves the group. */
+    url: string;
+}
+
+const { url } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { STANDINGS } from '@helpers/intel_standings'
+
+import Button from '@components/blocks/Button.astro'
+import Combobox from '@components/blocks/Combobox.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro'
+---
+
+<form
+    class="[ standing-new ]"
+    hx-post={url}
+    hx-target="#standing-new-error"
+    hx-swap="innerHTML"
+    hx-disabled-elt="find button[type='submit']"
+    x-data={`{
+        group: null,
+        typed: '',
+        picked({ value, label, data }) {
+            if (data.path) return window.location.assign(data.path)
+            this.group = { value, label, icon: data.icon }
+            $nextTick(() => $root.querySelector('[name=standing]').focus())
+        },
+        again() {
+            this.group = null
+            $root.querySelectorAll('[name=standing]').forEach((option) => { option.checked = false })
+            document.getElementById('standing-new-error').textContent = ''
+            // Back to what was typed, with its results: asking for the same words again sends nothing.
+            const search = $root.querySelector('[role=combobox]')
+            search.value = this.typed
+            $nextTick(() => {
+                search.focus()
+                search.select()
+                if (this.typed) search.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+            })
+        },
+    }`}
+    x-on:input="if ($event.target.getAttribute('role') === 'combobox') typed = $event.target.value"
+    x-on:combobox:select="picked($event.detail)"
+    x-init="$watch('button_dialog_open', (open) => { if (open) again() })"
+>
+    <h2>{t('intel.standings.add_group')}</h2>
+    <div x-show="!group">
+        <Combobox
+            id="standing-new-group"
+            name="group_search"
+            label={t('intel.standings.field.group')}
+            placeholder={t('intel.standings.field.groups_placeholder')}
+            search_url={translatePath('/partials/affiliation_group_options_component/')}
+            min_chars={3}
+            size="sm"
+            pick_first
+        />
+    </div>
+    <template x-if="group">
+        <div class="[ standing-new__group ]">
+            <img x-bind:src="group.icon" alt="" width="56" height="56" />
+            <strong x-text="group.label"></strong>
+            <input type="hidden" name="group" x-bind:value="group.value" />
+            <StylessButton type="button" class="[ standing-new__change ]" x-on:click="again()">{t('intel.standings.change')}</StylessButton>
+        </div>
+    </template>
+    <div class="[ standing-new__standing ]" x-show="group" x-cloak>
+        <StandingChoice
+            name="standing"
+            label={t('intel.standings.field.standing')}
+            value={null}
+            options={STANDINGS.map((standing) => ({ value: standing, label: t(t_key('intel.standings.standing.', standing)) }))}
+        />
+        <p id="standing-new-error" class="[ standing-new__error ]" role="alert"></p>
+        <DialogActions phone_cancel={false}>
+            <Button size="sm" type="submit" variant="primary">{t('intel.standings.add_group')}</Button>
+        </DialogActions>
+    </div>
+</form>
+
+<style lang="scss">
+    .standing-new {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        h2 { margin: 0; }
+    }
+
+    .standing-new__standing {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        &[x-cloak] { display: none; }
+    }
+
+    .standing-new__group {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+
+        strong {
+            flex: 1;
+            min-width: 0;
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            overflow-wrap: anywhere;
+            text-transform: uppercase;
+        }
+    }
+
+    :global(.standing-new__change) {
+        color: var(--foreground);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .standing-new__error {
+        margin: 0;
+        color: var(--fleet-red-300);
+
+        &:empty { display: none; }
+    }
+
+    .standing-new :global(.standing-groups__option) {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+    }
+
+    .standing-new :global(.standing-groups__option small) {
+        flex: none;
+        margin-left: auto;
+        color: var(--neutral-400);
+    }
+</style>

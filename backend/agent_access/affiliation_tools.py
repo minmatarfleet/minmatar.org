@@ -1,7 +1,8 @@
 """Tools that change Affiliations (#3850): where we stand with a group, and
 what we know about it.
 
-They are for whoever may change them on the site (`viewer_for`). Every one
+They are for whoever may change them on the site (`viewer_for`): Recon only
+fills in what they find, so each action checks who asks. Every one
 saves with the website's own endpoint function, and what is saved now is
 read through `visible_records`, so a record the pilot can't see answers
 like one that doesn't exist.
@@ -48,7 +49,10 @@ from intel.models import (
 from intel.services.fixtures import system_ids_by_name
 from intel.standings.access import (
     EDIT_FORBIDDEN,
+    FILL_FORBIDDEN,
     about,
+    add_refusal,
+    change_refusal,
     viewer_for,
     visible_records,
 )
@@ -92,6 +96,14 @@ def _editor(user):
     return viewer
 
 
+def _filler(user):
+    """Whoever adds what they find: the editors, and Recon."""
+    viewer = viewer_for(user)
+    if not viewer.can_fill:
+        raise SiteRefused(FILL_FORBIDDEN)
+    return viewer
+
+
 # Where we stand ----------------------------------------------------------
 
 
@@ -104,6 +116,7 @@ def _standing_words(standing: str | None, talking_about: str) -> str:
 
 
 def _plan_standing(user, args: dict, verb: str) -> Plan:
+    _editor(user)
     page = _page(user, args)
     standing = need(args, "standing", verb)
     developing = standing == IntelStanding.Standing.DEVELOPING
@@ -142,6 +155,7 @@ def _plan_standing(user, args: dict, verb: str) -> Plan:
 
 def _plan_reject_link(user, args: dict, verb: str) -> Plan:
     """A likely link is a guess: rejecting it stops the site guessing it."""
+    _editor(user)
     if "affiliation_id" not in args:
         raise misfit(f"{verb} needs affiliation_id.")
 
@@ -204,7 +218,7 @@ def _decided(viewer, decision: dict) -> str:
 
 
 def _plan_recommendation(user, args: dict, verb: str) -> Plan:
-    viewer = _editor(user)
+    viewer = _filler(user)
     key = need(args, "recommendation", verb)
 
     def state(page: dict) -> str:
@@ -433,9 +447,11 @@ def _written(args: dict) -> str:
 
 
 def _plan_add(user, args: dict, verb: str) -> Plan:
-    viewer = _editor(user)
+    viewer = _filler(user)
     kind = need(args, "record", verb)
     audience = need(args, "audience", verb)
+    if refusal := add_refusal(viewer, kind, audience):
+        raise SiteRefused(refusal)
     entity = entity_for(args["kind"], args["eve_id"], save=False)
     if entity is None:
         raise SiteRefused(NO_GROUP)
@@ -488,11 +504,13 @@ def _record(viewer, args: dict, verb: str) -> IntelRecord:
 
 
 def _plan_change(user, args: dict, verb: str) -> Plan:
-    viewer = _editor(user)
+    viewer = _filler(user)
     record = _record(viewer, args, verb)
     if args.get("record", record.kind) != record.kind:
         raise misfit(f"That record is a {record.kind}, which can't change.")
     audience = args.get("audience", record.audience)
+    if refusal := change_refusal(viewer, record, audience):
+        raise SiteRefused(refusal)
     if AUDIENCES.index(audience) < AUDIENCES.index(record.audience):
         raise misfit(
             "An assistant can't show a saved record to more pilots than now. "
@@ -649,6 +667,7 @@ GUESSES_GO = (
 def _plan_set_main(user, args: dict) -> Plan:
     """Not a trial: working it out would fill the site's cache of who flies
     with whom."""
+    _editor(user)
     page = _page(user, args)
     wanted = one_line(need(args, "main_alliance", "set"))
     if not page["standing"]:
@@ -697,6 +716,7 @@ def _plan_set_main(user, args: dict) -> Plan:
 
 
 def _plan_confirm_link(user, args: dict) -> Plan:
+    _editor(user)
     if "affiliation_id" not in args:
         raise misfit("confirm_link needs affiliation_id.")
     number = args["affiliation_id"]
@@ -775,7 +795,7 @@ AFFILIATION_TOOLS = (
         "reject_flies_with says a likely link is wrong; confirm_ and "
         "reject_recommendation decide on something it probably owns. "
         "set_main_alliance is for its main alliance and for confirming a "
-        "link.",
+        "link. Recon only decides on recommendations.",
         {
             **GROUP,
             "action": choice_of("What to do.", STANDING_ACTIONS),
@@ -809,7 +829,8 @@ AFFILIATION_TOOLS = (
         AgentArea.STRUCTURES,
         "Save what the alliance knows about another group: a structure, "
         "staging, ship cache, agreement, contact or note. change keeps what "
-        "you leave out. Removing one is done on the site.",
+        "you leave out. Removing one is done on the site. Recon saves "
+        "structures, stagings, ship caches and notes, and changes their own.",
         {
             **GROUP,
             "action": choice_of("What to do.", RECORD_ACTIONS),

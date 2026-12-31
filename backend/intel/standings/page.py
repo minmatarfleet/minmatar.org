@@ -17,7 +17,12 @@ from intel.models import (
     IntelStanding,
 )
 from intel.standings import flies_with as flying
-from intel.standings.access import Viewer, about, visible_records
+from intel.standings.access import (
+    Viewer,
+    about,
+    has_records,
+    visible_records,
+)
 from intel.standings.agreements import blue_warning, ended_on, groups_in
 from intel.standings.campaign import starting_campaign
 from intel.standings.evidence import FIGHTS_DAYS
@@ -32,8 +37,13 @@ Status = IntelAffiliation.Status
 
 
 def standings_list(user, viewer: Viewer) -> dict:
-    standings = list(IntelStanding.objects.select_related("entity"))
-    entities = [s.entity for s in standings]
+    standings = {
+        s.entity_id: s for s in IntelStanding.objects.select_related("entity")
+    }
+    entities = [
+        *(s.entity for s in standings.values()),
+        *_without_standing(viewer),
+    ]
     records = list(
         visible_records(viewer).filter(
             entity__in=entities, kind__in=[Kind.STAGING, Kind.STRUCTURE]
@@ -62,24 +72,33 @@ def standings_list(user, viewer: Viewer) -> dict:
     counts = structure_counts(user, records, entities)
     groups = [
         {
-            "kind": s.entity.kind,
-            "id": s.entity.eve_id,
-            "name": s.entity.name,
-            "standing": s.standing,
-            "talking_about": s.talking_about,
-            "agreements": agreements.get(s.entity_id, []),
-            "stagings": stagings.get(s.entity_id, []),
-            "structures": counts.get(s.entity_id, 0),
+            "kind": entity.kind,
+            "id": entity.eve_id,
+            "name": entity.name,
+            "standing": s.standing if s else None,
+            "talking_about": s.talking_about if s else "",
+            "agreements": agreements.get(entity.pk, []),
+            "stagings": stagings.get(entity.pk, []),
+            "structures": counts.get(entity.pk, 0),
         }
-        for s in standings
+        for entity in entities
+        for s in [standings.get(entity.pk)]
     ]
     groups.sort(key=lambda g: (-g["structures"], g["name"].lower()))
-    first_day = viewer.can_edit and not groups
+    first_day = viewer.can_edit and not standings
     return {
         "groups": groups,
         "can_edit": viewer.can_edit,
         "campaign": starting_campaign() if first_day else None,
     }
+
+
+def _without_standing(viewer: Viewer) -> list[IntelEntity]:
+    """Groups we saved something about that the viewer can see, and nobody
+    set a standing for."""
+    return list(
+        IntelEntity.objects.filter(has_records(viewer), standing__isnull=True)
+    )
 
 
 def group_page(
@@ -92,7 +111,7 @@ def group_page(
         else None
     )
     reading = False
-    if viewer.can_edit and entity.pk:
+    if viewer.can_fill and entity.pk:
         waiting = read_history(entity) if queue else is_waiting(entity)
         reading = waiting and entity.investigated_at is None
         if queue and standing is None:
@@ -116,6 +135,8 @@ def group_page(
         "standing": standing.standing if standing else None,
         "talking_about": standing.talking_about if standing else "",
         "can_edit": viewer.can_edit,
+        "adds": viewer.adds,
+        "saves_for": viewer.saves_for,
         "reading": reading,
         "main_alliance": main.bloc.anchor.name if main else "",
         "blue_warning": (
@@ -125,12 +146,12 @@ def group_page(
             if viewer.can_edit
             else None
         ),
-        "records": records_out(records),
+        "records": records_out(records, viewer),
         "structures": structures,
         "flies_with": flying.flies_with(entity, with_why=viewer.can_edit),
-        # That we read a group without a standing is for its editors only.
+        # That we read a group without a standing is for who fills it in only.
         "fights_in": (
-            _fights_in(entity) if standing or viewer.can_edit else None
+            _fights_in(entity) if standing or viewer.can_fill else None
         ),
         "recommendations": recommendations(user, viewer, entity, structures),
     }

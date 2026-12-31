@@ -5,19 +5,22 @@
  * typed; anything saved redraws the group's page. Only a save or
  * a removal closes the dialog: the system search inside sends requests too.
  */
-import type { IntelRecord, IntelRecordKind, IntelStandingValue } from '@dtypes/api.minmatar.org'
+import type { IntelRecord, IntelRecordAudience, IntelRecordKind, IntelStandingValue } from '@dtypes/api.minmatar.org'
 import { date_box } from '@helpers/date_box'
 
 interface Props {
     kind:       IntelRecordKind;
     url:        string;
     standing:   IntelStandingValue | null;
+    saves_for:  IntelRecordAudience[];
+    /** Told apart from the same form elsewhere on the page. */
+    from?:      string;
     record?:    IntelRecord;
     /** The group whose page this is, for an agreement's other groups. */
     group?:     { kind: string, id: number };
 }
 
-const { kind, url, standing, record, group } = Astro.props
+const { kind, url, standing, saves_for, from = 'new', record, group } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
@@ -27,7 +30,7 @@ import { AGREEMENTS, PURPOSES, STRUCTURE_TYPES, default_audience, other_groups, 
 
 // EVE's day, not the browser's: a last day of today must stay in the field.
 const eve_today = new Date().toISOString().slice(0, 10)
-const id = `record-${record?.id ?? 'new'}-${kind}`
+const id = `record-${record?.id ?? from}-${kind}`
 const placed = kind === 'structure' || kind === 'staging' || kind === 'ship_cache'
 const system = record?.system_id ? { system_id: record.system_id, system_name: record.system_name } : null
 
@@ -166,7 +169,7 @@ import StandingGroupPicker from '@components/blocks/affiliations/StandingGroupPi
         </label>
     }
 
-    <StandingAudience value={record?.audience ?? default_audience(kind, standing)} />
+    <StandingAudience audiences={saves_for} value={record?.audience ?? default_audience(kind, standing)} />
 
     <p id={`${id}-error`} class="[ standing-form__error ]" role="alert"></p>
 

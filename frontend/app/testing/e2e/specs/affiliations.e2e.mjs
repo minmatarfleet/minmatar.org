@@ -253,8 +253,101 @@ test('an FC sets a standing, writes a note and takes the group off the list', as
     await group.getByText('Sings at midnight.').waitFor()
 
     await group.getByRole('button', { name: 'Edit group' }).click()
-    await dialog.getByRole('button', { name: 'Remove from Affiliations' }).click()
-    await confirm(page, /Lantern Choir/, 'Remove from Affiliations')
+    await dialog.getByRole('button', { name: 'Remove standing' }).click()
+    await confirm(page, /Lantern Choir/, 'Remove standing')
     await page.waitForURL('**/intel/affiliations/')
-    assert.doesNotMatch(await page.locator('#standing-list').textContent(), /Lantern Choir/)
+    // The note is kept, so the group is still there, without a standing.
+    const left = page.locator('#standing-list section').filter({ has: page.getByRole('heading', { name: 'No standing yet' }) })
+    await left.getByRole('link', { name: /Lantern Choir/ }).waitFor()
+})
+
+// The second round (#4191). "scout" is in Recon and no Fleet Commander. A group for each
+// width, so that neither run finds what the other saved.
+const NO_STANDING = '/intel/affiliations/alliance/99000929/'
+const BARE = { desktop: '/intel/affiliations/alliance/99000927/', phone: '/intel/affiliations/alliance/99000928/' }
+const TO_ADD = {
+    desktop: { name: 'Tin Weather Alliance', path: '/intel/affiliations/alliance/99000931/' },
+    phone: { name: 'Salt Weather Alliance', path: '/intel/affiliations/alliance/99000932/' },
+}
+
+for (const width of ['desktop', 'phone']) {
+    test(`an FC adds a group from the list @${width}`, async ({ visit }) => {
+        const { page } = await visit('fc', '/intel/affiliations/', { width, expect_status: 200 })
+        const main = page.locator('main')
+        await main.getByRole('heading', { name: 'No standing yet' }).waitFor()
+        await main.getByRole('link', { name: /Order of the Paper Kite/ }).waitFor()
+        assert.doesNotMatch(await main.textContent(), /Staging not known/)
+        await fits(page)
+        await page.screenshot({ path: shot(`tiles-${width}`), fullPage: true })
+
+        const open = page.getByRole('button', { name: 'Add group' }).filter({ visible: true })
+        await open.click()
+        const dialog = page.getByRole('dialog').filter({ visible: true })
+        const search = dialog.getByRole('combobox', { name: 'Alliance or corporation' })
+        await search.fill('weather')
+        await dialog.getByRole('option', { name: TO_ADD[width].name }).waitFor()
+        await page.waitForTimeout(400)
+        await page.screenshot({ path: shot(`add-find-${width}`) })
+        await dialog.getByRole('option', { name: TO_ADD[width].name }).click()
+        await dialog.locator('strong').getByText(TO_ADD[width].name).waitFor()
+        // Changing one's mind goes back to what the search found.
+        await dialog.getByRole('button', { name: 'Change' }).click()
+        assert.equal(await search.inputValue(), 'weather')
+        await dialog.getByRole('option', { name: TO_ADD[width].name }).click()
+        await dialog.getByRole('radio', { name: 'Neutral' }).check()
+        await page.waitForTimeout(400)
+        await page.screenshot({ path: shot(`add-standing-${width}`) })
+        await dialog.getByRole('button', { name: 'Add group' }).click()
+        await page.waitForURL(`**${TO_ADD[width].path}`)
+        await page.locator('#standing-group').getByText('Neutral').first().waitFor()
+    })
+
+    test(`Recon fills in an enemy, and is offered nothing else @${width}`, async ({ visit }) => {
+        const { page } = await visit('scout', BARE[width], { width, expect_status: 200 })
+        const group = page.locator('#standing-group')
+        await group.getByRole('button', { name: 'Add staging' }).waitFor()
+        await group.getByRole('button', { name: 'Add ship cache' }).waitFor()
+        assert.equal(await group.getByRole('button', { name: 'Edit group' }).count(), 0)
+        await fits(page)
+        await page.screenshot({ path: shot(`recon-${width}`), fullPage: true })
+
+        await page.locator('#standing-action').getByRole('button', { name: 'Add', exact: true }).click()
+        const dialog = page.getByRole('dialog').filter({ visible: true })
+        await dialog.getByRole('button', { name: 'Note' }).waitFor()
+        assert.equal(await dialog.getByRole('button', { name: /Agreement|Contact/ }).count(), 0)
+        await page.waitForTimeout(400)
+        await page.screenshot({ path: shot(`recon-add-${width}`) })
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'hidden' })
+
+        await group.getByRole('button', { name: 'Add staging' }).click()
+        await dialog.getByRole('radio', { name: 'Fleet Commanders and Recon' }).waitFor()
+        assert.equal(await dialog.getByRole('radio', { name: 'Diplomats' }).count(), 0)
+        await pick_system(dialog, 'Huola')
+        await dialog.getByRole('textbox', { name: 'Where' }).fill('Their Fortizar')
+        await page.waitForTimeout(400)
+        await page.screenshot({ path: shot(`recon-staging-${width}`) })
+        await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+        await group.getByText('Their Fortizar').waitFor()
+        await group.getByRole('button', { name: 'Add ship cache' }).waitFor()
+        await fits(page)
+        await page.screenshot({ path: shot(`recon-saved-${width}`), fullPage: true })
+
+        const { page: list } = await visit('scout', '/intel/affiliations/', { width, expect_status: 200 })
+        await list.locator('main').getByText('Harbor Lights').waitFor()
+        assert.equal(await list.getByRole('button', { name: 'Add group' }).count(), 0)
+    }, SDE)
+}
+
+test('Recon can fill in a group without a standing, and a pilot sees no gap', async ({ visit }) => {
+    const { page } = await visit('scout', NO_STANDING, { expect_status: 200 })
+    await page.locator('#standing-group').getByRole('button', { name: 'Add ship cache' }).waitFor()
+    await page.locator('#standing-action').getByRole('button', { name: 'Add', exact: true }).waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Set standing' }).count(), 0)
+    const { page: member } = await visit('member', BARE.desktop, { expect_status: 200 })
+    await member.locator('#standing-group').waitFor()
+    assert.equal(await member.getByRole('button', { name: /^Add/ }).count(), 0)
+    const { page: list } = await visit('member', '/intel/affiliations/', { expect_status: 200 })
+    await list.locator('main').getByText('Harbor Lights').waitFor()
+    assert.doesNotMatch(await list.locator('main').textContent(), /No standing yet|Paper Kite/)
 })

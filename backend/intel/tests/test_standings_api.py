@@ -272,7 +272,8 @@ class StandingTests(StandingsTestCase):
             self.assertEqual(self.page(self.pilot)["standing"], standing)
         self.record("alliance", text="Kept")
         self.call("delete", path, self.diplomat)
-        self.assertEqual(self.listed(self.pilot)["groups"], [])
+        (left,) = self.listed(self.pilot)["groups"]
+        self.assertIsNone(left["standing"])
         page = self.page(self.pilot)
         self.assertIsNone(page["standing"])
         self.assertEqual(len(page["records"]), 1)

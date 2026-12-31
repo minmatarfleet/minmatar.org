@@ -126,7 +126,7 @@ import StandingGroup from '@components/blocks/affiliations/StandingGroup.astro'
         ? (
             <Fragment>
                 <StandingGroup group={group} url={url} />
-                {group.can_edit && <StandingAction group={group} url={url} open_at={open_at} oob={true} />}
+                {group.adds.length > 0 && <StandingAction group={group} url={url} open_at={open_at} oob={true} />}
             </Fragment>
         )
         : <p id="standing-group" role="alert">{t('intel.standings.saved_not_shown')}</p>

@@ -4,6 +4,7 @@ and no hint of a record the pilot can't see."""
 import json
 from unittest import mock
 
+from django.utils import timezone
 from eveuniverse.models import (
     EveConstellation,
     EveRegion,
@@ -180,6 +181,99 @@ class ReadingTest(AffiliationCase):
 
 
 class WhoChangesTest(AffiliationCase):
+    def as_recon(self):
+        """The calls after this are a Recon pilot's."""
+        self.pilot = self.member("recon")
+        self.join(self.pilot, "intel.scouts")
+        SyncCommand().handle()
+        clear_feature_cache()
+        self.key = self.token(self.pilot)
+
+    def refused(self, tool, **args):
+        result = self.result(tool, **GROUP, **args)[1]
+        self.assertTrue(result["isError"], (tool, args))
+        return json.dumps(result)
+
+    def test_recon_saves_what_they_find(self):
+        self.as_recon()
+        self.change(
+            "save_group_record",
+            action="add",
+            record="note",
+            audience="fleet_commanders",
+            text="They form at 19:00",
+            **GROUP,
+        )
+        saved = IntelRecord.objects.get()
+        self.assertEqual(saved.created_by, self.pilot)
+        self.change(
+            "save_group_record",
+            action="change",
+            record_id=saved.pk,
+            text="They form at 20:00",
+            **GROUP,
+        )
+        IntelGroupRead.objects.create(
+            entity=self.foe,
+            tried_at=timezone.now(),
+            read_at=timezone.now(),
+            findings=[],
+        )
+        self.assertEqual(
+            self.group(self.pilot)["recommendations"]["items"], []
+        )
+
+    def test_recon_is_refused_the_rest_at_the_preview(self):
+        """As on the site: a preview would already say what is saved."""
+        self.standing()
+        pact = self.record(kind="agreement", agreement="other")
+        note = self.record("fleet_commanders", text="Theirs")
+        self.as_recon()
+        names = self.tool_names(self.key)
+        self.assertIn("change_standing", names)
+        self.assertIn("save_group_record", names)
+        self.assertNotIn("set_main_alliance", names)
+        add = {"action": "add", "audience": "alliance"}
+        for tool, args in (
+            (
+                "change_standing",
+                {"action": "set_standing", "standing": "friend"},
+            ),
+            (
+                "change_standing",
+                {"action": "reject_flies_with", "affiliation_id": 1},
+            ),
+            (
+                "save_group_record",
+                {**add, "record": "contact", "pilot": "Them"},
+            ),
+            (
+                "save_group_record",
+                {**add, "record": "agreement", "agreement": "other"},
+            ),
+            (
+                "save_group_record",
+                {"action": "end_agreement", "record_id": pact.pk},
+            ),
+            (
+                "save_group_record",
+                {"action": "change", "record_id": note.pk, "text": "x"},
+            ),
+        ):
+            self.assertIn(
+                "Only Fleet Commanders and Diplomats",
+                self.refused(tool, **args),
+            )
+        self.refused(
+            "save_group_record",
+            action="add",
+            audience="diplomats",
+            record="note",
+            text="x",
+        )
+        note.refresh_from_db()
+        self.assertEqual(note.text, "Theirs")
+
     def test_only_editors_are_offered_the_changes(self):
         tools = {"change_standing", "save_group_record"}
         for editor in (self.pilot, self.diplomat):
@@ -287,7 +381,8 @@ class StandingTest(AffiliationCase):
             **GROUP,
         )
         self.assertEqual(
-            preview["after"], "theirs: 1 saved, seen by Fleet Commanders"
+            preview["after"],
+            "theirs: 1 saved, seen by " "Fleet Commanders and Recon",
         )
         self.stand("confirm_recommendation", recommendation="deaths:1")
         saved = IntelRecord.objects.get()

@@ -1,16 +1,16 @@
 ---
 /** Every structure we know, filtered on the page. */
-import type { IntelKnownStructure, IntelRecord, IntelStandingValue } from '@dtypes/api.minmatar.org'
+import type { IntelKnownStructure, IntelRecord, IntelRecordAudience, IntelStandingValue } from '@dtypes/api.minmatar.org'
 
 interface Props {
     structures: IntelKnownStructure[];
     records:    IntelRecord[];
-    can_edit:   boolean;
+    saves_for:  IntelRecordAudience[];
     standing:   IntelStandingValue | null;
     url:        string;
 }
 
-const { structures, records, can_edit, standing, url } = Astro.props
+const { structures, records, saves_for, standing, url } = Astro.props
 
 import { i18n } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
@@ -41,7 +41,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
 ---
 
 {structures.length === 0
-    ? <EmptyState prominent title={t('intel.standings.no_structures')} hint={can_edit ? t('intel.standings.no_structures_hint') : undefined} />
+    ? <EmptyState prominent title={t('intel.standings.no_structures')} hint={saves_for.length > 0 ? t('intel.standings.no_structures_hint') : undefined} />
     : (
         <div
             class="[ standing-structures ]"
@@ -83,11 +83,11 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                         <span class="[ standing-structures__type ]">
                             <img src={get_type_render(row.type_id, 128)} alt="" width="48" height="48" loading="lazy" />
                             <strong>
-                                {can_edit && row.record
+                                {row.record?.can_change
                                     ? (
                                         <DialogButton styless width="small" class="[ standing-link ]">
                                             {row.type_name}
-                                            <StandingRecordForm slot="dialog" kind="structure" url={url} standing={standing} record={row.record} />
+                                            <StandingRecordForm slot="dialog" saves_for={saves_for} kind="structure" url={url} standing={standing} record={row.record} />
                                         </DialogButton>
                                     )
                                     : row.type_name

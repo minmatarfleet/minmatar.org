@@ -1,23 +1,27 @@
 ---
-/** Stagings or ship caches as picture cards. An FC opens one to change it. */
-import type { IntelRecord, IntelStandingValue } from '@dtypes/api.minmatar.org'
+/**
+ * Stagings or ship caches as picture cards; who may change one opens it.
+ * With none saved, one dim card opens the form (`kind`): the gap is the request.
+ */
+import type { IntelRecord, IntelRecordAudience, IntelStandingValue } from '@dtypes/api.minmatar.org'
 
 interface Props {
     title:      string;
+    kind:       'staging' | 'ship_cache';
     records:    IntelRecord[];
-    can_edit:   boolean;
+    saves_for:  IntelRecordAudience[];
     standing:   IntelStandingValue | null;
     url:        string;
 }
 
-const { title, records, can_edit, standing, url } = Astro.props
+const { title, kind, records, saves_for, standing, url } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
 import { eve_day_short } from '@helpers/date'
 import { get_type_render } from '@helpers/eve_image'
-import { FORTIZAR, KEEPSTAR, ships_line } from '@helpers/intel_standings'
+import { ABADDON, FORTIZAR, KEEPSTAR, ships_line } from '@helpers/intel_standings'
 
 const cards = records.map((record) => {
     const staging = record.kind === 'staging'
@@ -43,16 +47,29 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
         }
     </h2>
     <ul class="[ standing-places ]" role="list">
+        {cards.length === 0 &&
+            <li class="[ standing-place standing-place--empty ]">
+                <img src={get_type_render(kind === 'staging' ? KEEPSTAR : ABADDON, 512)} alt="" width="512" height="288" loading="lazy" />
+                <div>
+                    <strong>
+                        <DialogButton styless width="small" class="[ standing-place__open ]">
+                            {t(t_key('intel.standings.add_kind.', kind))}
+                            <StandingRecordForm slot="dialog" kind={kind} url={url} standing={standing} saves_for={saves_for} from="empty" />
+                        </DialogButton>
+                    </strong>
+                </div>
+            </li>
+        }
         {cards.map(({ record, picture, what, where }) => (
             <li class="[ standing-place ]">
                 <img src={get_type_render(picture, 512)} alt="" width="512" height="288" loading="lazy" />
                 <div>
                     <strong>
-                        {can_edit
+                        {record.can_change
                             ? (
                                 <DialogButton styless width="small" class="[ standing-place__open ]">
                                     {record.system_name}
-                                    <StandingRecordForm slot="dialog" kind={record.kind} url={url} standing={standing} record={record} />
+                                    <StandingRecordForm slot="dialog" saves_for={saves_for} kind={record.kind} url={url} standing={standing} record={record} />
                                 </DialogButton>
                             )
                             : record.system_name
@@ -121,6 +138,27 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
         &:has(:global(.standing-place__open:is(:hover, :focus-visible))) { background: var(--neutral-800); }
     }
 
+    // Nothing saved: the picture without its colors, across the column, with the words on it.
+    .standing-place--empty {
+        grid-column: 1 / -1;
+
+        img {
+            height: 12rem;
+            aspect-ratio: auto;
+            filter: grayscale(1);
+            opacity: .45;
+            transition: opacity var(--fast-transition);
+        }
+
+        > div {
+            position: absolute;
+            inset: auto 0 0;
+        }
+
+        &:has(:global(.standing-place__open:focus-visible)) img { opacity: .7; }
+        @media (hover: hover) { &:has(:global(.standing-place__open:hover)) img { opacity: .7; } }
+    }
+
     @media (max-width: 48rem) {
         .standing-places { gap: 0; }
 
@@ -140,6 +178,11 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
             }
 
             > div { padding: 0; }
+        }
+
+        .standing-place--empty {
+            img { height: auto; aspect-ratio: 1; }
+            > div { position: static; }
         }
     }
 </style>

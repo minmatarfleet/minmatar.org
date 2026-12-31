@@ -116,7 +116,7 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 
 Every tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md): each action is done right away or waits
 for the area's chief, and no tool approves what an assistant filed. The pilot's own actions, Affiliations for whoever may
-change them on the site (`affiliations_editor`), what market hubs keep in stock for the Market group (`market_manager`, the
+change them or fill them in on the site (`affiliations_filler`; Recon only adds, see the affiliations page), what market hubs keep in stock for the Market group (`market_manager`, the
 `market.manage` feature), a tribe group's Discord channel for superusers, where industry orders deliver for whoever runs them, and the structure,
 intel and campaign tools below are **right away** unless the table says who approves. Prices (freight, SRP, buyback and LP), what buyback takes and how a product is sourced start as **needs approval**:
 
@@ -138,8 +138,8 @@ intel and campaign tools below are **right away** unless the table says who appr
 | `srp` | `claim_srp` | needs the pilot's approval: files an SRP request for their own loss. What the site wouldn't take (too old, not covered, claimed already) is refused before it is filed. A combat log is added on the site |
 | `tasks` | `act_on_task` | done, later, not now, bring back, take, hand back, comment |
 | `tasks` | `change_my_preferences` | notifications, topics, Discord nickname, task switches, quiet hours, and desktop app settings that exist |
-| `structures` | `change_standing` | where we stand with a group; rejects a likely link; decides on recommendations |
-| `structures` | `save_group_record` | what we know about a group: adds or changes a record, ends an agreement |
+| `structures` | `change_standing` | where we stand with a group; rejects a likely link; decides on recommendations, which is all Recon may do |
+| `structures` | `save_group_record` | what we know about a group: adds or changes a record, ends an agreement. Recon: structures, stagings, ship caches and notes, and only their own to change |
 | `structures` | `set_main_alliance` | needs approval by a Diplomacy chief: puts a group under its main alliance, or confirms a likely link |
 | `structures` | `add_timer` | adds a structure timer. For `structures.timers.manage` |
 | `structures` | `change_timer` | needs approval by a Fleet Commanders chief: corrects a timer, or confirms it. For Fleet Commanders (`structures.timers.correct`) |
@@ -295,7 +295,8 @@ pilot can't see answers like one that isn't there, in previews too: read what is
 the site: removing a group or a record, undoing a decision, starting from a campaign's sides, and showing a saved record to more
 pilots than now, since a leak can't be taken back. Setting a main alliance and confirming a likely link delete the site's other guesses
 about the group, so `set_main_alliance` waits for a Diplomacy chief. For an assistant, opening a group saves nothing and doesn't queue its kill history
-(`request.from_assistant`).
+(`request.from_assistant`). Recon has both tools too, so every plan checks what the pilot may do (`_editor`, `_filler`, `add_refusal`)
+before the preview says anything.
 
 **Structures** (`structure_tools.py`, `location_tools.py`). A structure the pilot can't see answers like one that isn't there, and a
 report that lands on one gives the same preview and answer as any other. A timer under an undisclosed campaign is refused as if the

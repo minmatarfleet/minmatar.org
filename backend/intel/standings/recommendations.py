@@ -1,6 +1,6 @@
 """What a viewer gets of a group's recommendations, and deciding on them.
 
-Only pilots who can change a group get any; for the rest there isn't even a
+Only pilots who fill in a group get any; for the rest there isn't even a
 sign that they exist. Confirming saves what was recommended as ordinary
 records, and both answers can be undone.
 """
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 
@@ -38,6 +39,8 @@ KILL_REASONS = {
 }
 TIMER_REASONS = {"timer_owner", "timer_defended"}
 UNDO_FOR = timedelta(hours=24)
+# In a decision's finding: the answer on older kills that it replaced.
+REPLACED = "replaced"
 
 
 class NotRecommended(ValueError):
@@ -162,7 +165,10 @@ def _out(finding: dict) -> dict:
 
 
 def _undoable(viewer: Viewer, decision) -> bool:
-    """Not when someone hid what it saved: the line would give it away."""
+    """Not when someone hid what it saved: the line would give it away.
+    Recon takes back only their own answers."""
+    if not viewer.can_edit and decision.decided_by_id != viewer.user_id:
+        return False
     kept = IntelRecord.objects.filter(pk__in=decision.record_ids)
     seen = visible_records(viewer).filter(pk__in=decision.record_ids)
     return kept.count() == seen.count()
@@ -172,7 +178,7 @@ def recommendations(
     user, viewer: Viewer, entity: IntelEntity, structures: list[dict]
 ) -> dict | None:
     """For the group's page; None for who can't decide on them."""
-    if not viewer.can_edit or not entity.pk:
+    if not viewer.can_fill or not entity.pk:
         return None
     read = IntelGroupRead.objects.filter(entity=entity).first()
     findings = _current(user, entity, viewer, structures)
@@ -231,6 +237,33 @@ def _save_records(entity: IntelEntity, finding: dict, user) -> list[int]:
     return ids
 
 
+def _kept(decision) -> dict:
+    """An earlier answer, for undoing the one that replaces it."""
+    finding = decision.finding
+    if decision.decided_at < timezone.now() - UNDO_FOR:
+        finding = {k: v for k, v in finding.items() if k != REPLACED}
+    return {
+        "verdict": decision.verdict,
+        "finding": finding,
+        "record_ids": decision.record_ids,
+        "decided_by_id": decision.decided_by_id,
+        "decided_at": decision.decided_at.isoformat(),
+    }
+
+
+def _put_back(entity_id: int, key: str, kept: dict) -> None:
+    by = User.objects.filter(pk=kept["decided_by_id"]).first()
+    IntelRecommendationDecision.objects.create(
+        entity_id=entity_id,
+        key=key,
+        verdict=kept["verdict"],
+        finding=kept["finding"],
+        record_ids=kept["record_ids"],
+        decided_by=by,
+        decided_at=datetime.fromisoformat(kept["decided_at"]),
+    )
+
+
 @transaction.atomic
 def decide(
     user, viewer: Viewer, entity: IntelEntity, key: str, verdict: str
@@ -253,8 +286,11 @@ def decide(
         if verdict == Verdict.CONFIRMED
         else []
     )
+    before = IntelRecommendationDecision.objects.filter(entity=entity, key=key)
+    if replaced := before.first():
+        finding = {**finding, REPLACED: _kept(replaced)}
     # A new row, so that undoing from an old page can't reach this one.
-    IntelRecommendationDecision.objects.filter(entity=entity, key=key).delete()
+    before.delete()
     IntelRecommendationDecision.objects.create(
         entity=entity,
         key=key,
@@ -270,7 +306,8 @@ def decide(
 def undo(viewer: Viewer, decision_id: int) -> bool:
     """Take a decision of the last day back; False when there is none.
 
-    What confirming it saved goes too, unless someone changed it since.
+    What confirming it saved goes too, unless someone changed it since. An
+    earlier answer that it replaced, on older kills, counts again.
     """
     decision = (
         IntelRecommendationDecision.objects.select_for_update()
@@ -283,4 +320,6 @@ def undo(viewer: Viewer, decision_id: int) -> bool:
         pk__in=decision.record_ids, updated_at__lte=decision.decided_at
     ).delete()
     decision.delete()
+    if kept := decision.finding.get(REPLACED):
+        _put_back(decision.entity_id, decision.key, kept)
     return True

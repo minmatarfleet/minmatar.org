@@ -317,6 +317,12 @@ def affiliations_editor(principal: Principal) -> bool:
     return viewer_for(principal.user).can_edit
 
 
+def affiliations_filler(principal: Principal) -> bool:
+    """Adds what they find to Affiliations on the site: Recon too. Each
+    action checks what this pilot may do (`affiliation_tools`)."""
+    return viewer_for(principal.user).can_fill
+
+
 def market_manager(principal: Principal) -> bool:
     """Runs the market hubs on the site (`market.manage`): the Market group
     by default."""
@@ -696,8 +702,8 @@ READ_GATES: dict[str, Gate] = {
 }
 # Change tools that aren't for every pilot.
 CHANGE_GATES: dict[str, Gate] = {
-    "change_standing": affiliations_editor,
-    "save_group_record": affiliations_editor,
+    "change_standing": affiliations_filler,
+    "save_group_record": affiliations_filler,
     "change_freight": freight_manager,
     "change_srp_amount": srp_amounts_manager,
     "change_skillset": skillset_manager,

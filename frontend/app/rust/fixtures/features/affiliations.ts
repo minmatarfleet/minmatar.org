@@ -6,7 +6,11 @@ const group = (id: number, name: string, standing: IntelStandingGroup['standing'
     kind: 'alliance', id, name, standing, talking_about: '', agreements: [], stagings, structures,
 })
 
-const enemies = ['Glass Lantern', 'Copper Wake', 'Salt Wardens', 'Hollow Bell', 'Gravel Pact', 'Night Ferry', 'Tin Harvest', 'Grey Mile']
+const side = (id: number, name: string, standing: 'friend' | 'enemy') => ({ kind: 'alliance' as const, id, name, standing })
+
+const enemies = ['Glass Lantern', 'Copper Wake', 'Salt Wardens', 'Hollow Bell', 'Gravel Pact', 'Night Ferry', 'Tin Harvest', 'Broad Arrow',
+    'Wet Slate', 'Low Lantern', 'Amber Drift', 'Cold Harbour', 'Long Furrow', 'Pale Anvil', 'Rust Choir', 'Stone Ledger',
+    'Blunt Harrow', 'Ember Toll', 'Second Tide', 'Far Kiln', 'Grey Mile']
 
 export const standings: IntelStandings = {
     can_edit: true,
@@ -16,13 +20,14 @@ export const standings: IntelStandings = {
         { ...group(102, 'Paper Wolves', 'frenemy'), agreements: [{ agreement: 'non_interference', until: null }, { agreement: 'non_aggression', until: '2026-12-27' }] },
         { ...group(103, 'Quiet Orbit', 'developing', ['Tama']), talking_about: 'docking in Huola' },
         ...enemies.map((name, index) => group(110 + index, name, 'enemy', index === 0 ? ['Huola', 'Lamaa'] : [], index === 0 ? 72 : 0)),
+        group(140, 'Paper Kite', null, ['Kamela']),
     ],
 }
 
 export const first_day: IntelStandings = {
     can_edit: true,
     groups: [],
-    campaign: { id: 4, name: 'Example Campaign', groups: [group(101, 'Harbor Lights', 'friend'), group(110, 'Glass Lantern', 'enemy')] },
+    campaign: { id: 4, name: 'Example Campaign', groups: [side(101, 'Harbor Lights', 'friend'), side(110, 'Glass Lantern', 'enemy')] },
 }
 
 export const nobody_yet: IntelStandings = { can_edit: false, campaign: null, groups: [] }
@@ -53,6 +58,7 @@ const record = (id: number, kind: IntelRecord['kind'], fields: Partial<IntelReco
     our_character_name: '',
     writer_id: 201,
     writer_name: 'Wick Tender',
+    can_change: true,
     created_at: '2026-12-20T18:00:00Z',
     updated_at: '2026-12-21T18:00:00Z',
     ...fields,
@@ -97,6 +103,8 @@ export const enemy: IntelStandingGroupPage = {
     standing: 'enemy',
     talking_about: '',
     can_edit: true,
+    adds: ['structure', 'staging', 'ship_cache', 'agreement', 'contact', 'note'],
+    saves_for: ['alliance', 'fleet_commanders', 'diplomats'],
     reading: false,
     main_alliance: '',
     blue_warning: null,
@@ -125,8 +133,19 @@ export const enemy: IntelStandingGroupPage = {
 export const enemy_for_a_pilot: IntelStandingGroupPage = {
     ...enemy,
     can_edit: false,
+    adds: [],
+    saves_for: [],
     recommendations: null,
-    records: enemy.records.filter((row) => row.audience === 'alliance'),
+    records: enemy.records.filter((row) => row.audience === 'alliance').map((row) => ({ ...row, can_change: false })),
+}
+
+/** Nobody saved where they stage: Recon is asked to. */
+export const enemy_for_recon: IntelStandingGroupPage = {
+    ...enemy,
+    can_edit: false,
+    adds: ['structure', 'staging', 'ship_cache', 'note'],
+    saves_for: ['alliance', 'fleet_commanders'],
+    records: enemy.records.filter((row) => row.kind === 'note').map((row) => ({ ...row, can_change: row.id === 5 })),
 }
 
 const harbor = { kind: 'alliance' as const, id: 101, name: 'Harbor Lights' }

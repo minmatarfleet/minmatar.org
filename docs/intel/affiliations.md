@@ -53,21 +53,25 @@ All code is in `backend/intel/affiliations/`. Thresholds and their reasons are i
 - **Structures** on a group's page also include what pilots reported to the structure list (`EveStructure`), matched on the owner's name.
 - **Flies with** reads the group's bloc. A suggestion shows as "likely" until someone confirms it.
 - **The first day**, when no group has a standing, an editor can start from the sides of the running campaign.
-- An editor who opens a group that was never investigated queues it. Ordinary pilots, and assistants, create nothing by looking.
+- An editor or Recon who opens a group that was never investigated queues it. Ordinary pilots, and assistants, create nothing by looking.
 - A pilot's AI assistant reads and changes it with `get_affiliations`, `change_standing` and `save_group_record`
   ([agent pilot sign-in](../auth/agent-pilot-sign-in.md#tools-that-change-something)).
 - A **main alliance** can't fly under another one, and a group others are confirmed under can't get one: every reader takes blocs as one level.
-- Removing a group from the list deletes its standing and keeps its records. Removed records are soft-deleted.
+- **Add group** beside the list's title finds a group, sets its standing and opens its page. It is for editors, as setting a standing is.
+- The list ends with **No standing yet**: groups without a standing that have a record the viewer can see. Removing a group deletes its standing and keeps its records, so it moves there when it has any. Removed records are soft-deleted.
 
 Who sees and does what (`access.py`, features in the [feature catalog](../auth/feature-catalog.md)):
 
 | Pilot | Reads records for | Adds and changes |
 | --- | --- | --- |
 | In the alliance (`intel.standings`) | everyone | no |
-| Fleet Commanders (`intel.standings.fleet_commanders`) and the intel team (`intel.affiliations`) | everyone, Fleet Commanders | yes, also confirms who flies with whom |
-| Diplomats (`intel.standings.diplomats`: the Diplomacy tribe group) | everyone, Fleet Commanders, Diplomats | yes, same |
+| Recon (`intel.standings.recon`: the `intel.scouts` tribe group) | everyone, Fleet Commanders and Recon | adds structures, stagings, ship caches and notes, changes and removes their own, answers recommendations and takes back their own answer |
+| Fleet Commanders (`intel.standings.fleet_commanders`) and the intel team (`intel.affiliations`) | everyone, Fleet Commanders and Recon | everything, also confirms who flies with whom |
+| Diplomats (`intel.standings.diplomats`: the Diplomacy tribe group) | everyone, Fleet Commanders and Recon, Diplomats | everything, same |
 
-A writer always sees their own records. A pilot who can't see a record gets **no hint that it exists**: read records only through `visible_records()`, and build counts, lines and search from its answer. The page says "Staging not known" only to pilots who would see a staging.
+In code an editor is `Viewer.can_edit`; `Viewer.adds` and `Viewer.saves_for` say what a pilot can add and who for, and `can_change` and `change_refusal` decide on one record. The assistant tools ask the same functions. The audience `fleet_commanders` reads "Fleet Commanders and Recon": Recon reads everything saved for it, older notes included. Recon can't save for Diplomats, and can't change their own record once a Diplomat kept it for Diplomats.
+
+A writer always sees their own records. A pilot who can't see a record gets **no hint that it exists**: read records only through `visible_records()`, and build counts, lines and search from its answer. On an enemy, a neutral group or one with no standing, pilots who can add them get an empty card for missing stagings and ship caches, which opens the form.
 
 The review queue, a group's evidence and the members check moved to `/intel/affiliations/review/`, still for `intel.affiliations` only.
 
@@ -82,14 +86,14 @@ An agreement is a record with one or more groups (`IntelRecord.entity` and `part
 - `intel.tasks.read_alliance_contacts` stores our alliance's contacts (`IntelContactList`) every 15 minutes, but only while an
   agreement says a group should be blue. It uses a pilot of ours who granted `esi-alliances.read_contacts.v1` (Executor), the executor
   corporation's first.
-- Editors get a warning on a group's page: **Not blue in EVE** when an agreement they see says so and our contacts don't, **Still blue in
+- Editors, not Recon, get a warning on a group's page: **Not blue in EVE** when an agreement they see says so and our contacts don't, **Still blue in
   EVE** when that agreement ended. A corporation without a contact of its own is blue with its alliance, which the task asks EVE for. No warning for a friend who
   stays blue, when an agreement the viewer can't see keeps them blue, or when the contacts are older than six hours.
 
 ### What they probably own, and where they fight
 
 `intel.tasks.read_standing_groups` reads the kills and losses of every group with a standing once a day
-(`backend/intel/standings/kills.py`), and of a group an editor opened without giving it one, for a week. It keeps a small
+(`backend/intel/standings/kills.py`), and of a group an editor or Recon opened without giving it one, for a week. It keeps a small
 row per killmail (`IntelGroupKillmail`: ships for 35 days, moon drills, customs offices and skyhooks for 180) and stores
 the result on `IntelGroupRead`: the systems they got their kills in, and the findings of the rules in
 `backend/intel/standings/evidence.py`.
@@ -104,9 +108,9 @@ the result on `IntelGroupRead`: the systems they got their kills in, and the fin
 | A shared D-scan | The structure | Its name has two words of the group's name side by side |
 | They hold the system | The jump bridge | In the 5 held systems where they are most active |
 
-- Only editors get recommendations; others get no sign of them. Those from the timer board also need the timer board.
+- Only editors and Recon get recommendations; others get no sign of them. Those from the timer board also need the timer board.
 - **Confirm** saves it as an ordinary record with the audience the Add form starts with. **Not theirs** hides it. Both are kept in
-  `IntelRecommendationDecision` and can be undone from the tab for a day.
+  `IntelRecommendationDecision` and can be undone from the tab for a day. Undoing one brings back an earlier answer it replaced.
 - After either answer, a structure destroyed later is new evidence and is recommended again. The other rules see the same
   events every day, so one answer to those stands.
 - What the viewer already finds on the page isn't recommended. A record they may not see changes nothing for them.

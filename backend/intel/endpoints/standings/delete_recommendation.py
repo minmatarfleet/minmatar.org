@@ -6,7 +6,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from intel.endpoints.standings.common import NO_RECORD, endpoint
 from intel.endpoints.standings.schemas import DoneResponse
-from intel.standings.access import EDIT_FORBIDDEN, viewer_for
+from intel.standings.access import FILL_FORBIDDEN, viewer_for
 from intel.standings.recommendations import undo
 
 
@@ -19,8 +19,8 @@ from intel.standings.recommendations import undo
 )
 def delete_recommendation(request, decision_id: int):
     viewer = viewer_for(request.user)
-    if not viewer.can_edit:
-        return 403, ErrorResponse(detail=EDIT_FORBIDDEN)
+    if not viewer.can_fill:
+        return 403, ErrorResponse(detail=FILL_FORBIDDEN)
     if not undo(viewer, decision_id):
         return 404, ErrorResponse(detail=NO_RECORD)
     return {"ok": True}

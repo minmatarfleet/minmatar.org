@@ -1,0 +1,20 @@
+---
+/** "Add group" on the Affiliations list, with its window. */
+interface Props {
+    /** The list's partial, which saves the group. */
+    url: string;
+}
+
+const { url } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import StandingAddGroupForm from '@components/blocks/affiliations/StandingAddGroupForm.astro'
+---
+
+<DialogButton variant="primary" size="sm" width="small" class="[ page-button ]">
+    {t('intel.standings.add_group')}
+    <StandingAddGroupForm slot="dialog" url={url} />
+</DialogButton>

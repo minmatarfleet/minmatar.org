@@ -40401,6 +40401,22 @@
       },
       "GroupPageResponse": {
         "properties": {
+          "adds": {
+            "description": "What this pilot can add here; empty for who only reads.",
+            "items": {
+              "enum": [
+                "structure",
+                "staging",
+                "ship_cache",
+                "agreement",
+                "contact",
+                "note"
+              ],
+              "type": "string"
+            },
+            "title": "Adds",
+            "type": "array"
+          },
           "blue_warning": {
             "anyOf": [
               {
@@ -40476,6 +40492,19 @@
             "title": "Records",
             "type": "array"
           },
+          "saves_for": {
+            "description": "Who this pilot can save it for.",
+            "items": {
+              "enum": [
+                "alliance",
+                "fleet_commanders",
+                "diplomats"
+              ],
+              "type": "string"
+            },
+            "title": "Saves For",
+            "type": "array"
+          },
           "standing": {
             "anyOf": [
               {
@@ -40514,6 +40543,8 @@
           "standing",
           "talking_about",
           "can_edit",
+          "adds",
+          "saves_for",
           "reading",
           "main_alliance",
           "blue_warning",
@@ -68148,6 +68179,11 @@
             "title": "Blue",
             "type": "boolean"
           },
+          "can_change": {
+            "description": "This pilot can change and remove it.",
+            "title": "Can Change",
+            "type": "boolean"
+          },
           "character_id": {
             "anyOf": [
               {
@@ -68345,7 +68381,8 @@
           "writer_id",
           "writer_name",
           "created_at",
-          "updated_at"
+          "updated_at",
+          "can_change"
         ],
         "title": "RecordOut",
         "type": "object"
@@ -78952,15 +78989,23 @@
             "type": "array"
           },
           "standing": {
-            "enum": [
-              "friend",
-              "frenemy",
-              "developing",
-              "enemy",
-              "neutral"
+            "anyOf": [
+              {
+                "enum": [
+                  "friend",
+                  "frenemy",
+                  "developing",
+                  "enemy",
+                  "neutral"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Standing",
-            "type": "string"
+            "description": "None when only something is saved about it.",
+            "title": "Standing"
           },
           "structures": {
             "title": "Structures",
@@ -127621,7 +127666,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Every group we have a standing with",
+        "summary": "Every group with a standing, or with something saved",
         "tags": [
           "Intel",
           "Intel"
@@ -127990,7 +128035,7 @@
     },
     "/api/intel/standings/{kind}/{eve_id}": {
       "delete": {
-        "description": "Only its standing goes. What was saved about it stays on its page and is back on the list when it gets a standing again.",
+        "description": "Only its standing goes. What was saved about it stays, and keeps it on the list, under no standing.",
         "operationId": "intel_endpoints_standings_delete_standing_delete_standing",
         "parameters": [
           {
@@ -128046,7 +128091,7 @@
         ]
       },
       "get": {
-        "description": "Only what this pilot may see. The first time a Fleet Commander or Diplomat opens a group, its kill history is queued to be read.",
+        "description": "Only what this pilot may see. The first time a Fleet Commander, Diplomat or Recon opens a group, its kill history is queued to be read.",
         "operationId": "intel_endpoints_standings_get_group_get_standing_group",
         "parameters": [
           {

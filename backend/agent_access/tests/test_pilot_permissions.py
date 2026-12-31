@@ -218,7 +218,8 @@ CONTENT_STAFF_TOOLS = frozenset(
     }
 )
 SURVEY_TOOLS = frozenset({"get_survey_results"})
-# Fleet Commanders, Diplomats and the intel team (test_affiliation_tools).
+# Fleet Commanders, Diplomats and the intel team; Recon has all but
+# set_main_alliance (test_affiliation_tools).
 AFFILIATION_TOOLS = frozenset(
     {"change_standing", "save_group_record", "set_main_alliance"}
 )
