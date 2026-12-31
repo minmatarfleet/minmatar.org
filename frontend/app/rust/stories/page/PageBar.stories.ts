@@ -26,7 +26,7 @@ export default {
                     'The one bar at the foot of every page (#4006). `Viewport` renders it once, so a page never does. On phones it is there whenever the page has an action; on desktop it appears once the button beside the title has scrolled away. A page with no action has no bar.',
                     'It shows what the page sends: `PageHeading` moves its buttons in, `PageFormButton` a form\'s button. Unfinished work (`SaveBar`, picked items) takes it over until it is dealt with. To put something new in it, use `page_bar_members` from `src/helpers/page_bar.ts`.',
                     '`switcher` moves between pages like this one, such as a corporation\'s logos. It takes the place of the page\'s name and keeps the bar there. A page fills it with `Viewport`\'s `bar_switcher` slot.',
-                    'The default slot sits on its top edge: the Deployment Update. Anything else pinned to the foot of the screen keeps `--bottom-bar-height`, which the bar keeps up to date, free at its end.',
+                    'The default slot floats above it and takes no room: the Deployment Update. Anything else pinned to the foot of the screen keeps `--bottom-bar-height`, which the bar keeps up to date, free at its end.',
                 ].join('\n\n'),
             },
         },

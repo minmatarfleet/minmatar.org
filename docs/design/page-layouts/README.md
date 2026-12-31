@@ -63,10 +63,8 @@ Save changes something. `wording.webp` lists each button that changes.
 - A page with no action has no bar.
 - Pages pilots browse one after another have their switcher in the bar, in place of the page's name: the corporations' logos,
   for a pilot who came through Our corporations. It stays at every width, and the buttons join it as usual.
-- **Deployment Update** sits on the bar's top edge, or at the foot of the screen when there is no bar. It opens the campaign. The
-  campaign's name shows on hover. Once opened it goes plain, and it lights up again when the deployment changes. It isn't shown
-  on the campaign's own page.
-  A card that pops in will replace it (#4168, [design](../deployment-update/README.md)).
+- **Deployment Update** was a tab on the bar's top edge. A card that comes in above the bar replaced it (#4168,
+  [design](../deployment-update/README.md)).
 
 ## Style
 
@@ -82,7 +80,6 @@ Save changes something. `wording.webp` lists each button that changes.
 | Tabs to content | 24 | 24 |
 | Title to content, no tabs | 33 | 33 |
 | Bar | 72 high, on the content column | Buttons 48 high, one line above when needed |
-| Deployment Update | 34 high, Norwester 16 | 34 high, 44 tap area |
 
 ## What the site has to build on, and what it lacks
 

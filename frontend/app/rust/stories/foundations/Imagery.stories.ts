@@ -57,6 +57,7 @@ export const AchievementStamps = { name: 'Achievement stamps', args: { collectio
 export const StructureGuide = { name: 'Structure dialog clips', args: { collection: 'structure-guide' }, play: shows('structure-guide') }
 export const ShipCutouts = { name: 'Ship cut-outs', args: { collection: 'ship-cutouts' }, play: shows('ship-cutouts') }
 export const Newsletter = { name: 'Newsletter', args: { collection: 'newsletter' }, play: shows('newsletter') }
+export const Deployments = { name: 'Deployment Update pictures', args: { collection: 'deployments' }, play: shows('deployments') }
 export const Campaigns = { name: 'Campaigns', args: { collection: 'campaigns' }, play: shows('campaigns') }
 export const ContentSeries = { name: 'Series logos', args: { collection: 'content-series' }, play: shows('content-series') }
 export const Warzone = { name: 'Warzone report', args: { collection: 'warzone' }, play: shows('warzone') }

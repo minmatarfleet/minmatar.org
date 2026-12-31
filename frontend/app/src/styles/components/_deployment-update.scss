@@ -1,109 +1,118 @@
 /*
- * The Deployment Update tab (components/blocks/DeploymentUpdate.astro).
+ * The Deployment Update card (components/blocks/DeploymentUpdate.astro).
  *
  * Global, loaded by base.scss on every page, not scoped to the component:
- * the tab is lazy-loaded as an htmx partial into a transition:persist slot.
+ * the card is lazy-loaded as an htmx partial into a transition:persist slot.
  * The partial's own stylesheet is injected into <head> on swap
  * (helpers/htmx_partial_styles), and ClientRouter drops it on the next
- * navigation while the persisted tab stays, which left it unstyled on the
- * page navigated to.
+ * navigation while the persisted card stays, which would leave it unstyled on
+ * the page navigated to.
  */
-.deployment-update[x-cloak] {
+.deployment-update__card[x-cloak] {
     display: none;
 }
 
-.deployment-update {
-    --update-height: 2.125rem;
-    --update-slant: 1rem;
+/* Over the page, above the bar and any strip of the page's own: the dock stays as tall as its bar. */
+.deployment-update__card {
+    --update-edge: var(--space-m);
+    /* The plain sky of a deployment without a picture. */
+    --update-art: radial-gradient(circle at 75% 15%, color-mix(in srgb, var(--fleet-yellow) var(--tint-medium), var(--fleet-red)), transparent 60%);
 
+    position: absolute;
+    inset-inline-end: var(--update-edge);
+    inset-block-end: calc(100% + var(--update-lift, 0px) + max(var(--update-edge), env(safe-area-inset-bottom)));
     display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    inline-size: 22.5rem;
+    block-size: 15rem;
+    padding: var(--space-s);
+    overflow: hidden;
+    border: 1px solid var(--neutral-700);
+    background:
+        linear-gradient(to top, var(--black) 15%, color-mix(in srgb, var(--black) var(--tint-dense), transparent) 35%, transparent 75%),
+        var(--update-art) top center / cover,
+        color-mix(in srgb, var(--fleet-red) var(--tint-bold), var(--black));
+    pointer-events: auto;
+
+    &.is-moving {
+        transition: transform 300ms ease-out, opacity 300ms ease-out;
+    }
+
+    &.is-away {
+        transform: translateX(calc(100% + var(--update-edge)));
+        opacity: 0;
+    }
 }
 
-/* The link is taller than the tab it draws: 44px to tap. */
-.deployment-update__tab {
-    display: flex;
-    align-items: flex-end;
+.deployment-update__card :is(.deployment-update__title, .deployment-update__name) {
+    margin: 0;
+    font-family: var(--heading-font);
+    line-height: 1.3;
+    text-transform: uppercase;
+}
+
+.deployment-update__card .deployment-update__title {
+    color: var(--fleet-yellow);
+    font-size: var(--step--1);
+}
+
+.deployment-update__card .deployment-update__name {
+    overflow: hidden;
+    color: var(--highlight);
+    font-size: var(--step-1);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.deployment-update__card .deployment-update__open {
     min-block-size: 2.75rem;
-    max-inline-size: 100%;
-    color: var(--foreground);
-    text-decoration: none;
-    pointer-events: auto;
+    margin-block-start: var(--space-xs);
+}
+
+.deployment-update__close {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    background: radial-gradient(circle, color-mix(in srgb, var(--black) var(--tint-heavy), transparent) 30%, transparent 70%);
+    color: var(--highlight);
+
+    svg {
+        inline-size: 1rem;
+        block-size: 1rem;
+    }
 
     &:focus-visible {
         outline: solid 2px var(--fleet-yellow);
-        outline-offset: -2px;
+        outline-offset: -4px;
     }
 }
 
-/* The slanted edge is cut from an outer shape in the border's colour, with the face inside it. */
-.deployment-update__face {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    align-items: center;
-    gap: var(--space-2xs);
-    min-inline-size: 0;
-    block-size: var(--update-height);
-    padding-inline: var(--space-2xs) calc(var(--update-slant) + var(--space-2xs));
-    background-color: var(--neutral-700);
-    clip-path: polygon(0 0, calc(100% - var(--update-slant)) 0, 100% 100%, 0 100%);
-    font-family: var(--heading-font);
-    font-size: 1rem;
-    text-transform: uppercase;
-    white-space: nowrap;
+@media (max-width: 890px) {
+    .deployment-update__card {
+        --update-edge: var(--page-gutter);
 
-    &::before {
-        content: '';
-        position: absolute;
-        inset: 1px 1px 0;
-        z-index: -1;
-        background-color: var(--component-background);
-        clip-path: polygon(0 0, calc(100% - var(--update-slant)) 0, 100% 100%, 0 100%);
+        inset-inline: var(--update-edge);
+        inline-size: auto;
+        block-size: 13rem;
+        padding: var(--page-gutter);
+
+        &.is-away {
+            transform: translateY(calc(100% + var(--update-edge)));
+        }
+    }
+
+    .deployment-update__card .deployment-update__open {
+        margin-block-start: var(--space-2xs);
     }
 }
 
-.deployment-update__dot {
-    display: none;
-    flex: 0 0 auto;
-    inline-size: var(--space-2xs);
-    block-size: var(--space-2xs);
-    border-radius: 50%;
-    background-color: var(--fleet-red);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--fleet-red) var(--tint-medium), transparent);
-}
-
-.deployment-update__name {
-    display: none;
-    overflow: hidden;
-    color: var(--foreground);
-    font-family: var(--default-font);
-    font-size: var(--step--1);
-    text-overflow: ellipsis;
-    text-transform: none;
-}
-
-.deployment-update__tab.is-lit {
-    color: var(--highlight);
-
-    .deployment-update__dot {
-        display: block;
-    }
-
-    .deployment-update__face::before {
-        background-image:
-            linear-gradient(to right, var(--component-background) 15%, color-mix(in srgb, var(--component-background) var(--tint-strong), transparent)),
-            url('/images/deployment-update.webp');
-        background-position: center;
-        background-size: cover;
-    }
-}
-
-.deployment-update__tab:focus-visible .deployment-update__name {
-    display: block;
-}
-
-@media (hover: hover) {
-    .deployment-update__tab:hover .deployment-update__name {
-        display: block;
+@media (prefers-reduced-motion: reduce) {
+    .deployment-update__card.is-moving {
+        transition: none;
     }
 }

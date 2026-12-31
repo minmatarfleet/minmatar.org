@@ -295,12 +295,13 @@ too long), at most one live fact (`fact` slot), then the buttons. A page with no
   `own: true` and teleports its content into `PAGE_BAR_WORK`, as the Members tab does for ticked pilots.
 - A page's own strip that has to sit at the foot of a phone screen is pinned at 0 and adds `--bottom-bar-height`, which the bar
   keeps up to date, to its end padding (a sticky one takes it off its end margin too). Pinned above that height instead, the page
-  shows in the gap beside the Deployment Update tab. `testing/e2e/specs/pinned_strips.e2e.mjs` lists these strips.
+  shows in a gap under it. `testing/e2e/specs/pinned_strips.e2e.mjs` lists these strips.
 - `Viewport`'s `bar_switcher` slot moves between pages like this one. It takes the place of the page's name and keeps the bar
   there at every width. A corporation's page has the corporations' logos in it, only when opened from Our corporations
   (`browsing_corporations_path`). The Ship Reimbursement tabs have `SrpSupportBar` there.
-- The Deployment Update tab (`DeploymentUpdate`) sits on its top edge. It is lit until opened, and again when the deployment
-  changes.
+- The Deployment Update card (`DeploymentUpdate`, `docs/design/deployment-update/`) comes in above it, or above a strip the page
+  pins there itself. It takes no room. It leaves after 10 seconds, and shows once a day, three times at most, until it is closed or
+  opened. A new campaign needs its picture in `src/data/campaigns/deployment_art.ts`; without one the card has a plain sky.
 
 ### Settings pages
 

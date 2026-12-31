@@ -1,27 +1,36 @@
 ---
 /**
- * News of the alliance's deployment (#4006): a small tab on top of the bottom
- * bar, or at the foot of the screen when there is none (it goes in PageBar's
- * slot). It opens the campaign, or the station when the deployment serves no
- * campaign, and shows that name when pointed at.
+ * News of the alliance's deployment (#4168): a card that comes in above the
+ * bottom bar about a second after the page, with the campaign's art, its name
+ * and one button. It leaves by itself after 10 seconds, but waits while it is
+ * pointed at or has the focus. A deployment that serves no campaign shows its
+ * station on a plain sky. The design is docs/design/deployment-update/.
  *
- * It is lit, with a red dot, until the pilot opens it. Then it goes plain, and
- * lights up again when a deployment changes: arriving on its page opens it, not
- * the click, which would change the link under it. What was opened is kept
- * in this browser as campaign and station. With several deployments it opens
- * the first one not seen yet. A deployment is not shown on its own page.
+ * One card a day at most. Closed or opened, a deployment stays away until it
+ * changes; when its card left by itself it comes back another day, three times
+ * in all. Arriving on its page opens it too, and it is never shown there. With
+ * several deployments, the one shown least comes first. All of it is kept in
+ * this browser.
+ *
+ * It waits for the analytics question, which is asked in the same corner, and
+ * stands above a strip the page has pinned to the foot of the screen itself.
  *
  * A campaign's stations come only to alliance members and the campaign's own
  * members (the API leaves `locations` empty for everyone else). Renders
  * nothing when there is nothing to show.
  *
  * Its styles are global (styles/components/_deployment-update.scss): the
- * persisted tab outlives the stylesheet its partial injects.
+ * persisted card outlives the stylesheet its partial injects.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { Stagings } from '@dtypes/api.minmatar.org'
+import { deployment_art } from '@/data/campaigns/deployment_art'
+
+import Button from '@components/blocks/Button.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
 
 interface Props {
     stagings:   Stagings;
@@ -38,71 +47,144 @@ const deployments = [
         key: `${campaign.slug}:${campaign.locations[0]?.location_id ?? ''}`,
         name: campaign.name,
         href: translatePath(`/campaigns/${campaign.slug}/`),
+        action: t('deployment_update.see_campaign'),
+        art: deployment_art(campaign.slug),
     })),
     ...stagings.deployments
         .filter((location) => !in_campaign.has(location.location_id))
         .map((location) => ({
             key: `:${location.location_id}`,
-            name: location.name,
+            name: location.short_name || location.name,
             href: translatePath(`/structures/${location.location_id}/`),
+            action: t('deployment_update.see_station'),
+            art: undefined,
         })),
 ]
+const places = deployments.map(({ key, href }) => ({ key, href }))
 ---
 
 {deployments.length > 0 &&
-    <aside
+    <div
         {...attributes}
         class:list={['[ deployment-update ]', Astro.props.class]}
-        aria-label={t('deployment_update.title')}
         x-data={`{
-            deployments: ${JSON.stringify(deployments)},
-            opened: [],
-            path: window.location.pathname,
+            deployments: ${JSON.stringify(places)},
+            shown: null,
+            pointed: false,
+            focused: false,
+            lift: 0,
+            arriving: null,
+            leaving: null,
             moved: null,
             init() {
-                try { this.opened = JSON.parse(localStorage.getItem('deployment_update_opened')) || [] } catch (e) {}
-                this.moved = () => this.arrive()
+                this.moved = () => this.on_page()
                 document.addEventListener('astro:after-swap', this.moved)
-                this.arrive()
+                this.on_page()
             },
             destroy() {
                 document.removeEventListener('astro:after-swap', this.moved)
+                clearTimeout(this.arriving)
+                clearTimeout(this.leaving)
             },
-            get shown() {
-                const others = this.deployments.filter((item) => !this.is_here(item))
-                return others.find((item) => !this.opened.includes(item.key)) ?? others[0] ?? null
+            read(name, fallback) {
+                try { return JSON.parse(localStorage.getItem(name)) ?? fallback } catch (e) { return fallback }
             },
-            get lit() {
-                return Boolean(this.shown) && !this.opened.includes(this.shown.key)
+            write(name, value) {
+                try { localStorage.setItem(name, JSON.stringify(value)) } catch (e) {}
             },
             is_here(item) {
-                return this.path.startsWith(item.href) || this.path + '/' === item.href
+                const path = window.location.pathname
+                return path.startsWith(item.href) || path + '/' === item.href
+            },
+            on_page() {
+                this.deployments.filter((item) => this.is_here(item)).forEach((item) => this.settle(item.key))
+                this.arrive_soon()
+            },
+            arrive_soon() {
+                clearTimeout(this.arriving)
+                this.arriving = setTimeout(() => this.arrive(), 1000)
             },
             arrive() {
-                this.path = window.location.pathname
-                this.deployments.filter((item) => this.is_here(item)).forEach((item) => this.open(item))
-            },
-            open(item) {
-                if (this.opened.includes(item.key)) return
+                /* Both send an event when they are over, which asks again. */
+                if (this.shown || document.hidden || window.minmatar_consent?.should_ask()) return
+                const today = new Date().toDateString()
+                const seen = this.read('deployment_update_seen', {})
+                if (seen.day === today) return
+                const opened = this.read('deployment_update_opened', [])
+                const times = (item) => seen.times?.[item.key] ?? 0
+                const next = this.deployments
+                    .filter((item) => !this.is_here(item) && !opened.includes(item.key) && times(item) < 3)
+                    .sort((a, b) => times(a) - times(b))[0]
+                if (!next) return
                 /* Only what is still deployed: the list does not grow for ever. */
-                this.opened = [...this.opened, item.key].filter((key) => this.deployments.some((other) => other.key === key))
-                try { localStorage.setItem('deployment_update_opened', JSON.stringify(this.opened)) } catch (e) {}
+                const kept = Object.fromEntries(this.deployments.map((item) => [item.key, times(item) + (item === next ? 1 : 0)]))
+                this.write('deployment_update_seen', { day: today, times: kept })
+                this.lift = this.strip_height()
+                this.pointed = this.focused = false
+                this.shown = next.key
+                this.leave_in(10)
+            },
+            /* A strip the page itself keeps at the foot of the screen, such as a phone's one button. */
+            strip_height() {
+                const foot = this.$root.closest('.page-dock__dock')?.getBoundingClientRect().top ?? window.innerHeight
+                let node = document.elementFromPoint?.(Math.max(window.innerWidth / 2, window.innerWidth - 200), foot - 4)
+                for (; node; node = node.parentElement) {
+                    const { top, bottom, height } = node.getBoundingClientRect()
+                    const pinned = ['fixed', 'sticky'].includes(getComputedStyle(node).position)
+                    if (pinned && bottom >= foot - 1 && height < window.innerHeight / 3) return Math.max(0, Math.round(foot - top))
+                }
+                return 0
+            },
+            leave_in(seconds) {
+                clearTimeout(this.leaving)
+                if (this.pointed || this.focused) return
+                this.leaving = setTimeout(() => { this.shown = null }, seconds * 1000)
+            },
+            /* Closed or opened: it stays away until the deployment changes. */
+            settle(key) {
+                const opened = this.read('deployment_update_opened', [])
+                if (!opened.includes(key)) {
+                    this.write('deployment_update_opened', [...opened, key].filter((other) => this.deployments.some((item) => item.key === other)))
+                }
+                if (this.shown === key) this.shown = null
             },
         }`}
-        x-show="shown"
-        x-cloak
+        x-bind:style="{ '--update-lift': lift + 'px' }"
+        x-on:visibilitychange.document="if (!document.hidden) arrive_soon()"
+        x-on:minmatar-analytics-consent.window="arrive_soon()"
     >
-        <a
-            class="[ deployment-update__tab ]"
-            href={deployments[0].href}
-            x-bind:href="shown?.href"
-            x-bind:class="{ 'is-lit': lit }"
-        >
-            <span class="[ deployment-update__face ]">
-                <span class="[ deployment-update__dot ]" aria-hidden="true"></span>
-                <span>{t('deployment_update.title')}</span>
-                <span class="[ deployment-update__name ]" x-text="shown?.name">{deployments[0].name}</span>
-            </span>
-        </a>
-    </aside>
+        {deployments.map(({ key, name, href, action, art }) =>
+            <aside
+                class="[ deployment-update__card ]"
+                style={art ? `--update-art: url('${art}')` : undefined}
+                aria-label={t('deployment_update.title')}
+                data-deployment={key}
+                x-show="shown === $el.dataset.deployment"
+                x-cloak
+                x-transition:enter="is-moving"
+                x-transition:enter-start="is-away"
+                x-transition:leave="is-moving"
+                x-transition:leave-end="is-away"
+                x-on:pointerenter="pointed = true; leave_in(3)"
+                x-on:pointerleave="pointed = false; leave_in(3)"
+                x-on:focusin="focused = true; leave_in(3)"
+                x-on:focusout="focused = false; leave_in(3)"
+            >
+                <p class="[ deployment-update__title ]">{t('deployment_update.title')}</p>
+                <p class="[ deployment-update__name ]">{name}</p>
+                <Button class="[ deployment-update__open ]" size="sm" href={href} data-deployment={key} x-on:click="settle($el.dataset.deployment)">
+                    {action}
+                </Button>
+                <StylessButton
+                    type="button"
+                    class="[ deployment-update__close ]"
+                    aria-label={t('close')}
+                    data-deployment={key}
+                    x-on:click="settle($el.dataset.deployment)"
+                >
+                    <TrashIcon />
+                </StylessButton>
+            </aside>
+        )}
+    </div>
 }

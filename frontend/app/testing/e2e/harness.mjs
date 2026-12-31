@@ -54,9 +54,9 @@ function page_probe() {
 }
 
 /**
- * The seeded deployment (Assah) lights a tab at the foot of every member's
- * page. Start as a pilot who has opened it; the value is
- * DeploymentUpdate.astro's `key` for that one location.
+ * The seeded deployment (Assah) brings a card to every member's page. Start as
+ * a pilot who has closed it; the value is DeploymentUpdate.astro's `key` for
+ * that one location.
  */
 function open_deployment_update() {
     try { localStorage.getItem('deployment_update_opened') ?? localStorage.setItem('deployment_update_opened', '[":60015176"]') } catch {}
