@@ -1,0 +1,203 @@
+---
+/**
+ * The one message that says an action is done: "3 invited", "Invite link copied".
+ * `Viewport` renders it once and pages never do; they send it a `ToastMessage`
+ * (helpers/toast.ts), from a partial with `HX-Trigger: toast_trigger(...)` or
+ * from Alpine with `$dispatch('toast:show', ...)`.
+ *
+ * It stands at the bottom centre, above the bottom bar, and leaves by itself
+ * after five seconds, but waits while it is pointed at or has the focus. One
+ * that says something failed is red and stays until it is closed. Two show at
+ * most, the newest at the bottom. A dialog that opens closes the ones that are
+ * done, so they don't stand over its buttons on a phone.
+ *
+ * Use it when something is done. What failed in a form is said in the form, and
+ * a decision is a dialog.
+ */
+import { i18n } from '@helpers/i18n'
+import { MAX_TOAST_PORTRAITS, TOAST_SECONDS } from '@helpers/toast'
+const { t } = i18n(Astro.url)
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
+
+interface Props {
+    [propName: string]: any;
+}
+
+const { ...attributes } = Astro.props
+delete attributes.class
+---
+
+{/* `data-dialog-base`: a press on a toast isn't a press outside the open pop-up, which would close it. */}
+<div
+    {...attributes}
+    class:list={['[ toasts ]', Astro.props.class]}
+    data-dialog-base
+    x-data={`{
+        toasts: [],
+        next_id: 1,
+        timers: {},
+        show(message) {
+            const toast = { tone: 'done', portraits: [], link: null, ...message, id: this.next_id++ }
+            this.toasts = window.add_toast(this.toasts, toast)
+            this.leave_soon(toast)
+        },
+        leave_soon(toast) {
+            clearTimeout(this.timers[toast.id])
+            if (toast.tone === 'failed') return
+            this.timers[toast.id] = setTimeout(() => this.close(toast.id), ${TOAST_SECONDS * 1000})
+        },
+        stay(toast) {
+            clearTimeout(this.timers[toast.id])
+        },
+        close(id) {
+            clearTimeout(this.timers[id])
+            delete this.timers[id]
+            this.toasts = this.toasts.filter((toast) => toast.id !== id)
+            if (!this.toasts.length) this.$dispatch('toast:gone')
+        },
+        close_done() {
+            this.toasts.filter((toast) => toast.tone !== 'failed').forEach((toast) => this.close(toast.id))
+        },
+        destroy() {
+            Object.values(this.timers).forEach(clearTimeout)
+        },
+    }`}
+    x-bind:data-showing="toasts.length > 0"
+    x-on:toast:show.window="show($event.detail)"
+    x-on:dialog:opened.window="close_done()"
+>
+    <template x-for="toast in toasts" x-bind:key="toast.id">
+        <div
+            class="[ toasts__toast ]"
+            x-bind:class="{ 'is-failed': toast.tone === 'failed' }"
+            x-bind:role="toast.tone === 'failed' ? 'alert' : 'status'"
+            x-on:pointerenter="stay(toast)"
+            x-on:pointerleave="leave_soon(toast)"
+            x-on:focusin="stay(toast)"
+            x-on:focusout="leave_soon(toast)"
+        >
+            <span class="[ toasts__portraits ]" x-show="toast.portraits.length > 0">
+                <template x-for={`portrait in toast.portraits.slice(0, ${MAX_TOAST_PORTRAITS})`} x-bind:key="portrait">
+                    <img x-bind:src="portrait" alt="" width="32" height="32" />
+                </template>
+            </span>
+            <span class="[ toasts__text ]" x-text="toast.text"></span>
+            <template x-if="toast.link">
+                <a class="[ toasts__link ]" x-bind:href="toast.link.href" x-text="toast.link.label"></a>
+            </template>
+            <StylessButton type="button" class="[ toasts__close ]" aria-label={t('close')} x-on:click="close(toast.id)">
+                <TrashIcon />
+            </StylessButton>
+        </div>
+    </template>
+</div>
+
+<script>
+    import { add_toast } from '@helpers/toast'
+
+    declare global {
+        interface Window {
+            add_toast?: typeof add_toast
+        }
+    }
+
+    window.add_toast = add_toast
+</script>
+
+<style lang="scss" is:global>
+    .toasts {
+        position: fixed;
+        z-index: var(--tooltips-z-index);
+        inset-inline: 0;
+        inset-block-end: calc(var(--bottom-bar-height, 0px) + max(var(--space-m), env(safe-area-inset-bottom)));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-2xs);
+        pointer-events: none;
+    }
+
+    .toasts__toast {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        min-block-size: 4rem;
+        max-inline-size: min(35rem, 100% - 2 * var(--space-s));
+        padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-s);
+        border: 1px solid var(--neutral-700);
+        background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), var(--component-background));
+        color: var(--highlight);
+        font-size: var(--step-0);
+        line-height: 1.4;
+        box-shadow: 0 var(--space-3xs) var(--space-m) var(--black);
+        pointer-events: auto;
+        animation: toast-in 200ms ease-out;
+
+        &.is-failed {
+            border-color: var(--fleet-red);
+            background-color: color-mix(in srgb, var(--fleet-red) var(--tint-strong), var(--black));
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            animation: none;
+        }
+
+        @media (max-width: 890px) {
+            inline-size: calc(100% - 2 * var(--space-s));
+        }
+    }
+
+    .toasts__portraits {
+        display: flex;
+        flex: none;
+
+        img {
+            inline-size: 2rem;
+            block-size: 2rem;
+            border-radius: 50%;
+
+            + img {
+                margin-inline-start: calc(-1 * var(--space-2xs));
+            }
+        }
+    }
+
+    .toasts__text {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .toasts__link {
+        display: grid;
+        place-items: center;
+        min-block-size: 2.75rem;
+        padding-inline: var(--space-2xs);
+        color: var(--fleet-yellow);
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .toasts__close {
+        flex: none;
+        display: grid;
+        place-items: center;
+        inline-size: 2.75rem;
+        block-size: 2.75rem;
+        color: var(--highlight);
+
+        svg {
+            inline-size: 0.875rem;
+            block-size: 0.875rem;
+        }
+    }
+
+    @keyframes toast-in {
+        from {
+            transform: translateY(var(--space-s));
+            opacity: 0;
+        }
+    }
+</style>

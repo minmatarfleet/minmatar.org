@@ -7,7 +7,7 @@ import { get_request_user } from '@helpers/request_user'
 
 /**
  * The chief's membership page (docs/tribes/membership-review.md): Requests,
- * Members, Invitations and the Audit log. Requests and Members are a queue on
+ * Members (with the invites) and the Audit log. Requests and Members are a queue on
  * the left and one pilot's review on the right. What is open lives in the
  * query string (?tab=, m=, filter=, section=), so the server renders it as is.
  */
@@ -66,6 +66,7 @@ import Viewport from '@layouts/Viewport.astro'
 import PageLayout from '@components/page/PageLayout.astro'
 import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import ButtonInvitePilots from '@components/blocks/ButtonInvitePilots.astro'
 import DebugTag from '@components/blocks/DebugTag.astro'
 import MembershipWorkspace from '@components/blocks/MembershipWorkspace.astro'
 ---
@@ -94,6 +95,15 @@ import MembershipWorkspace from '@components/blocks/MembershipWorkspace.astro'
         {tribe_group &&
             <Button slot="primary" size="sm" variant="tertiary" href={SETTINGS_URL}>{t('tribes.membership.group_settings')}</Button>
         }
+        {tribe_group && workspace &&
+            <ButtonInvitePilots
+                slot="primary"
+                variant="primary"
+                tribe_id={tribe_id}
+                group_id={group_id}
+                group_name={tribe_group.name}
+            />
+        }
 
         {fetch_error ?
             <EmptyState title={fetch_error.message} hint={t('tribes.membership.reload_hint')} role="alert" />
@@ -105,6 +115,7 @@ import MembershipWorkspace from '@components/blocks/MembershipWorkspace.astro'
             {/* Older links named the tab in the hash (#members): open that tab, which moves it into ?tab=. */}
             <script is:inline define:vars={{ tabs: [...MEMBERSHIP_TABS], open: workspace.tab }}>
                 const hash = window.location.hash.slice(1)
+                if (hash === 'invitations') window.location.replace(`${window.location.pathname}?tab=invitations`)
                 if (tabs.includes(hash) && hash !== open && !new URLSearchParams(window.location.search).has('tab')) {
                     const pick = () => document.getElementById(`membership-tab-${hash}`)?.click()
                     if (window.Alpine) pick()

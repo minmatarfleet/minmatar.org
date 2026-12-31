@@ -250,6 +250,13 @@ Opens the site's alert dialog when the page loads.
 - Props: `alert: Alert = false`
 - Stories (4): `frontend/app/rust/stories/components/feedback/ShowAlert.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-showalert--docs: Default, Error Message, With a partial, With htmx options
 
+### Toast
+
+The one message that says an action is done.
+
+- Import: `import Toast from '@components/blocks/Toast.astro'`
+- Stories (3): `frontend/app/rust/stories/components/feedback/Toast.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-toast--docs: Done, With portraits and a link, Failed
+
 ### Progress
 
 A thin glowing `<progress>` bar.
@@ -1099,7 +1106,8 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Corporations and tribes/ExitSurveyGone**: `frontend/app/rust/stories/features/corporations-and-tribes/ExitSurveyGone.stories.ts`. Scenarios: Expired, Load Error, Sits in a bordered panel
 - **Corporations and tribes/JoinPictures**: `frontend/app/rust/stories/features/corporations-and-tribes/JoinPictures.stories.ts`, fixtures `frontend/app/rust/fixtures/features/associates`. Scenarios: On Its Way, Accepted
 - **Corporations and tribes/MemberDetail**: `frontend/app/rust/stories/features/corporations-and-tribes/MemberDetail.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporation-members`. Scenarios: Active, On Leave, Mining, A viewer who can only look
-- **Corporations and tribes/MembershipQueue**: `frontend/app/rust/stories/features/corporations-and-tribes/MembershipQueue.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Requests, Members, Open On AFilter
+- **Corporations and tribes/MembershipInvitation**: `frontend/app/rust/stories/features/corporations-and-tribes/MembershipInvitation.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Delivered, Not delivered, Declined
+- **Corporations and tribes/MembershipQueue**: `frontend/app/rust/stories/features/corporations-and-tribes/MembershipQueue.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Requests, Members, Open On AFilter, Invited
 - **Corporations and tribes/MembershipReview**: `frontend/app/rust/stories/features/corporations-and-tribes/MembershipReview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Request, Request Background, Member, No Requirements No History
 - **Corporations and tribes/QuizLinkMade**: `frontend/app/rust/stories/features/corporations-and-tribes/QuizLinkMade.stories.ts`, fixtures `frontend/app/rust/fixtures/features/quiz_links`. Scenarios: Default, One Pilot
 - **Corporations and tribes/QuizLinkMake**: `frontend/app/rust/stories/features/corporations-and-tribes/QuizLinkMake.stories.ts`. Scenarios: Default, One Pilot
@@ -1113,6 +1121,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Corporations and tribes/TribeGroupDiscordSettings**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupDiscordSettings.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A chief (channel read-only), Superuser, Channels Did Not Load
 - **Corporations and tribes/TribeGroupExternalGuildPickers**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupExternalGuildPickers.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A server just picked, Selected, Roles could not be read
 - **Corporations and tribes/TribeGroupExternalGuildSettings**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupExternalGuildSettings.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A chief (read-only), Not Bound, The People Team, The bot has left the bound server, The People Team, no server to bind
+- **Corporations and tribes/TribeGroupInvited**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupInvited.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Waiting, One pilot, Nobody
 - **Corporations and tribes/TribeGroupMembersGallery**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupMembersGallery.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A member, A chief changing ranks, Fleet Commanders: Done reloads the tiers, The People Team, A change the API refused
 - **Corporations and tribes/TribeGroupRanksEditor**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupRanksEditor.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: A chief, The People Team, Empty, A change the API refused
 - **Corporations and tribes/TribeGroupRequirementsEditor**: `frontend/app/rust/stories/features/corporations-and-tribes/TribeGroupRequirementsEditor.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: List, Last Requirement, Empty, Editing, A ship that names an inactive staging, The list names an inactive staging, A save the API refused

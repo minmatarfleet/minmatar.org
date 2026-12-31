@@ -9,7 +9,7 @@ import type {
     TribeGroupRefUI,
     DiscordChannelUI,
 } from '@dtypes/layout_components'
-import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, MembershipQueueRow, MembershipReview, MembershipAuditEvent, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry, TribeGroupExternalGuild, TribeGroupExternalGuildOptions, TribeGroup, TribeGroupPublishing } from '@dtypes/api.minmatar.org'
+import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, MembershipQueueRow, MembershipReview, MembershipAuditEvent, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry, TribeGroupExternalGuild, TribeGroupExternalGuildOptions, TribeGroup, TribeGroupPublishing, TribeInvitation } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -243,6 +243,19 @@ export const membership_queue_members: MembershipQueueRow[] = [
     { membership_id: 9202, user_id: 502, character_id: 2119004419, character_name: 'Tavi Krusual', corporation_ticker: 'SLTAR', since: '2026-10-15T10:00:00Z', days: 66, state: 'unqualified' },
     { membership_id: 9203, user_id: 503, character_id: 2119001147, character_name: 'Vaska Tennen', corporation_ticker: 'A-RAT', since: '2026-09-02T10:00:00Z', days: 109, state: 'inactive' },
 ]
+
+// Expiry dates far ahead, so the invites stay open; "days left" isn't asserted.
+const invitation = (id: number, character_name: string, extra: Partial<TribeInvitation> = {}): TribeInvitation => ({
+    id, character_name, tribe_id: 1, tribe_name: 'Capitals', tribe_group_id: 3, tribe_group_name: 'Dreads',
+    user_id: 600 + id, character_id: 2119003310, corporation_id: 98713904, corporation_name: 'Soltech Armada',
+    invited_by_id: 402, invited_by_character_id: EVE.character_id, invited_by_name: EVE.character_name, note: '', status: 'pending',
+    created_at: '2026-12-18T10:00:00Z', expires_at: '2027-01-01T10:00:00Z', responded_at: null, joined_character_count: null, dm_status: 'sent', dm_error: '',
+    ...extra,
+})
+export const tribe_invitation_delivered = invitation(1, 'Doran Kett', { note: 'You were great last time. Come back.' })
+export const tribe_invitation_undelivered = invitation(2, 'Lafey Tennen', { dm_status: 'skipped', dm_error: 'Discord DM forbidden (403)' })
+export const tribe_invitation_declined = invitation(3, 'Keva Brutori', { status: 'declined', responded_at: '2026-12-19T10:00:00Z' })
+export const tribe_invitations: TribeInvitation[] = [tribe_invitation_delivered, tribe_invitation_undelivered, tribe_invitation_declined]
 
 const review_requirements: MembershipReview['requirements'] = [
     {

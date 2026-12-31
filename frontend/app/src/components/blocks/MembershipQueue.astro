@@ -1,8 +1,8 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { lang, t } = i18n(Astro.url)
 
-import type { MembershipQueueRow } from '@dtypes/api.minmatar.org'
+import type { QueueRow } from '@helpers/membership_page'
 import { get_player_icon } from '@helpers/eve_image'
 import { query_string } from '@helpers/string'
 
@@ -12,11 +12,14 @@ import { query_string } from '@helpers/string'
  * members longest-serving first, then former members. A row loads that
  * pilot's review into `target` (htmx) and is a plain link without script.
  * J and K move through the rows the filter shows.
+ *
+ * Under Invited a row is an invite. On a phone nothing is open there until a
+ * row is pressed, and the invite then opens under it (`place`).
  */
 interface Props {
     /** `requests`, or `members` (active and former members together). */
     view:               'requests' | 'members';
-    rows:               MembershipQueueRow[];
+    rows:               QueueRow[];
     selected_id:        number | null;
     /** The open filter chip; the first chip when unset or unknown. */
     filter?:            string;
@@ -26,6 +29,8 @@ interface Props {
     page_url:           string;
     /** The review partial, without a query. */
     review_url:         string;
+    /** The partial that opens an invite, without a query. */
+    invitation_url?:    string;
     /** The review pane's id. */
     target:             string;
     [propName: string]: any;
@@ -40,6 +45,7 @@ const {
     group_id,
     page_url,
     review_url,
+    invitation_url = '',
     target,
     ...attributes
 } = Astro.props
@@ -56,11 +62,17 @@ const chips = view === 'requests'
     ]
     : [
         { value: 'active', label: t('tribes.membership.state.active'), count: count('active') },
+        { value: INVITED, label: t('tribes.membership.state.invited'), count: rows.filter((row) => row.invitation?.status === 'pending').length },
         { value: 'inactive', label: t('tribes.membership.state.inactive'), count: count('inactive') },
         { value: 'unqualified', label: t('tribes.membership.state.unqualified'), count: count('unqualified') },
     ]
 
 const default_filter = chips.find((chip) => chip.value === filter)?.value ?? chips[0].value
+// A members filter with nobody in it is left out, unless a link opened it.
+const row_counts = Object.fromEntries(chips.map((chip) => [chip.value, chip.value === 'all' ? rows.length : count(chip.value)]))
+const shown_chips = view === 'requests' ? chips
+    : chips.filter((chip, index) => index === 0 || chip.value === default_filter || row_counts[chip.value] > 0)
+const first_answered = rows.find((row) => row.invitation && row.invitation.status !== 'pending')?.membership_id
 
 const days_text = (days: number | null | undefined) =>
     days === null || days === undefined ? '' :
@@ -68,18 +80,23 @@ const days_text = (days: number | null | undefined) =>
     days === 1 ? t('tribes.membership.day') :
     t('tribes.membership.days').replace('{count}', String(days))
 
-const sub = (row: MembershipQueueRow) => [row.corporation_ticker, days_text(row.days)].filter(Boolean).join(' · ')
+const sub = (row: QueueRow) =>
+    !row.invitation ? [row.corporation_ticker, days_text(row.days)].filter(Boolean).join(' · ') :
+    invitation_dm_undelivered(row.invitation) ? t('tribes.invite.dm_undelivered') :
+    row.invitation.status === 'pending' ? invitation_days_left(row.invitation, t) :
+    invitation_answer(row.invitation, t, lang)
 
 // A plain link for a new tab or no JS; a click swaps the pilot in and the
 // workspace puts them in the URL (membership-queue:change).
-const link = (row: MembershipQueueRow) => membership_page_href(page_url, { tab: view, m: row.membership_id })
-const partial = (row: MembershipQueueRow) => `${review_url}?${query_string({
+const link = (row: QueueRow) => membership_page_href(page_url, { tab: view, m: row.membership_id, filter: row.invitation ? INVITED : null })
+const partial = (row: QueueRow) => `${row.invitation ? invitation_url : review_url}?${query_string({
     tribe_id: String(tribe_id),
     group_id: String(group_id),
-    membership_id: String(row.membership_id),
+    ...(row.invitation ? { invitation_id: String(row.invitation.id) } : { membership_id: String(row.membership_id) }),
 })}`
 
-import { membership_page_href } from '@helpers/membership_page'
+import { INVITED, membership_page_href } from '@helpers/membership_page'
+import { invitation_answer, invitation_days_left, invitation_dm_undelivered } from '@helpers/tribe_invitations'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -91,18 +108,40 @@ import MembershipStateTag from '@components/blocks/MembershipStateTag.astro'
     aria-label={t('tribes.membership.queue_label')}
     x-data={`{
         filter: ${JSON.stringify(default_filter)},
-        counts: ${JSON.stringify(Object.fromEntries(chips.map((chip) => [chip.value, chip.count])))},
+        counts: ${JSON.stringify(row_counts)},
         selected: ${JSON.stringify(selected_id)},
+        pane: null,
+        pane_home: null,
+        phone: null,
         init() {
-            const changed = () => this.$dispatch('membership-queue:change', { view: this.$root.dataset.view, selected: this.selected, filter: this.filter })
+            this.phone = window.matchMedia('(max-width: 63.99rem)')
+            this.pane = document.getElementById(${JSON.stringify(target)})
+            this.pane_home = this.pane?.parentElement
+            this.place()
+            const changed = () => {
+                this.place()
+                this.$dispatch('membership-queue:change', { view: this.$root.dataset.view, selected: this.selected, filter: this.filter })
+            }
             this.$watch('selected', changed)
             this.$watch('filter', () => this.$nextTick(() => {
                 // A chip that hides the open pilot opens the first one it shows.
                 const rows = [...this.$root.querySelectorAll('[data-queue-row]')].filter((row) => row.offsetParent !== null)
                 const open = rows.some((row) => Number(row.dataset.queueRow) === this.selected)
-                if (!open && rows.length) rows[0].click()
+                if (!open && this.opens_under_row()) {
+                    this.selected = null
+                    changed()
+                } else if (!open && rows.length) rows[0].click()
                 else changed()
             }))
+        },
+        opens_under_row() { return this.filter === 'invited' && this.phone.matches },
+        /* An open invite stands under its row on a phone, and beside the list otherwise. */
+        place() {
+            if (!this.pane) return
+            const row = this.opens_under_row() && this.$root.querySelector('[data-queue-row="' + this.selected + '"]')
+            if (row) row.after(this.pane)
+            else if (this.pane.parentElement !== this.pane_home) this.pane_home.append(this.pane)
+            this.pane.hidden = this.opens_under_row() && !row
         },
         shows(state) { return this.filter === 'all' || this.filter === state },
         move(step) {
@@ -122,13 +161,14 @@ import MembershipStateTag from '@components/blocks/MembershipStateTag.astro'
         },
     }`}
     x-on:keydown.window="keys($event)"
+    x-on:resize.window.debounce.100ms="place()"
     data-view={view}
     x-bind:data-selected="selected"
     x-bind:data-filter="filter"
     {...attributes}
 >
     <ChipGroup aria_label={t('tribes.membership.filter_label')} variant="default">
-        {chips.map((chip) =>
+        {shown_chips.map((chip) =>
             <FilterChip
                 type="radio"
                 name={`membership-filter-${view}`}
@@ -147,7 +187,12 @@ import MembershipStateTag from '@components/blocks/MembershipStateTag.astro'
         />
         :
         <ul class="[ membership-queue__list membership-panel ]" role="list">
-            {rows.map((row) =>
+            {rows.map((row) => <>
+                {row.membership_id === first_answered &&
+                    <li class="[ membership-queue__group ]" x-show={`shows('${INVITED}')`} style={default_filter === INVITED ? undefined : 'display: none'}>
+                        {t('tribes.invite.no_longer_waiting')}
+                    </li>
+                }
                 <li
                     x-show={`shows(${JSON.stringify(row.state)})`}
                     style={row.state === default_filter || default_filter === 'all' ? undefined : 'display: none'}
@@ -174,19 +219,19 @@ import MembershipStateTag from '@components/blocks/MembershipStateTag.astro'
                         />
                         <span class="[ membership-queue__who ]">
                             <span class="[ membership-queue__name ]">{row.character_name}</span>
-                            <span class="[ membership-queue__sub ]">{sub(row)}</span>
+                            <span class:list={['[ membership-queue__sub ]', { 'is-undelivered': row.invitation && invitation_dm_undelivered(row.invitation) }]}>{sub(row)}</span>
                         </span>
-                        <MembershipStateTag state={row.state as any} />
+                        {!row.invitation && <MembershipStateTag state={row.state as any} />}
                     </a>
                 </li>
-            )}
+            </>)}
             <li class="[ membership-queue__none ]" x-show="counts[filter] === 0" style="display: none">
                 <EmptyState title={t('tribes.membership.empty.filter')} />
             </li>
         </ul>
     }
 
-    <p class="[ membership-queue__hint ]">
+    <p class="[ membership-queue__hint ]" x-show="filter !== 'invited'" style={default_filter === INVITED ? 'display: none' : undefined}>
         {t(view === 'requests' ? 'tribes.membership.hint.requests' : 'tribes.membership.hint.members')}
     </p>
 </section>
@@ -262,6 +307,17 @@ import MembershipStateTag from '@components/blocks/MembershipStateTag.astro'
     .membership-queue__sub {
         font-size: var(--step--1);
         color: var(--foreground);
+
+        &.is-undelivered {
+            color: color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), var(--fleet-red));
+        }
+    }
+
+    .membership-queue__group {
+        padding: var(--space-s) var(--space-s) var(--space-2xs);
+        border-block-start: 1px solid var(--border-color);
+        color: var(--faded);
+        font-size: var(--step--1);
     }
 
     /* Two classes, to beat the layout's paragraph size. */

@@ -5,6 +5,7 @@ from typing import List
 from authentication import AuthBearer
 from tribes.endpoints.invitations.schemas import (
     InvitationSchema,
+    SendInvitationsErrorSchema,
     SendInvitationsRequest,
 )
 from tribes.endpoints.invitations.serializers import serialize_invitations
@@ -20,7 +21,12 @@ PATH = "/{tribe_id}/groups/{group_id}/invitations"
 METHOD = "post"
 ROUTE_SPEC = {
     "summary": "Invite pilots to a tribe group (people who manage it).",
-    "response": {200: List[InvitationSchema], 400: dict, 403: dict, 404: dict},
+    "response": {
+        200: List[InvitationSchema],
+        400: SendInvitationsErrorSchema,
+        403: dict,
+        404: dict,
+    },
     "auth": AuthBearer(),
 }
 
@@ -46,5 +52,8 @@ def post_group_invitations(
             tg, users, request.user, note=payload.note
         )
     except InvitationError as exc:
-        return exc.status_code, {"detail": str(exc)}
+        return exc.status_code, {
+            "detail": str(exc),
+            "blocked": exc.blocked,
+        }
     return 200, serialize_invitations(invitations)

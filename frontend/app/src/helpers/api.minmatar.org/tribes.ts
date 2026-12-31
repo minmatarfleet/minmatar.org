@@ -39,7 +39,9 @@ import type {
     TribeEventPatch,
     TribeEventAnnouncementPreview,
     TribeInvitation,
+    TribeInvitationBlocked,
     TribeInvitationCandidate,
+    TribeInvitationsError,
     TribeChiefCandidate,
     TribeChiefSeat,
     TribeChiefVolunteer,
@@ -656,13 +658,21 @@ export async function get_group_invitations(access_token:string, tribe_id:number
     })
 }
 
-export async function send_group_invitations(access_token:string, tribe_id:number, group_id:number, user_ids:number[], note:string = '') {
-    return await api_request<TribeInvitation[]>(`${API_ENDPOINT}/${tribe_id}/groups/${group_id}/invitations`, {
+/** Invites every pilot, or nobody: `blocked` then names the ones who can't be invited. */
+export async function send_group_invitations(access_token:string, tribe_id:number, group_id:number, user_ids:number[], note:string = ''): Promise<{ invitations: TribeInvitation[], blocked: TribeInvitationBlocked[] }> {
+    const response = await api_response(`${API_ENDPOINT}/${tribe_id}/groups/${group_id}/invitations`, {
         method: 'POST',
         token: access_token,
         body: { user_ids, note },
+        allow: [400],
         error: 'Error sending invitations',
     })
+    if (response.ok)
+        return { invitations: await read_json<TribeInvitation[]>(response), blocked: [] }
+    const refused = await read_json<TribeInvitationsError>(response)
+    if (!refused?.blocked?.length)
+        throw new Error(refused?.detail ?? '', { cause: response.status })
+    return { invitations: [], blocked: refused.blocked }
 }
 
 export async function withdraw_group_invitation(access_token:string, tribe_id:number, group_id:number, invitation_id:number) {

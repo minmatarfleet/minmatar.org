@@ -11,8 +11,9 @@ from eveonline.helpers.characters.characters import (
 )
 from eveonline.models import EveCharacter
 from tribes.endpoints.invitations.schemas import InvitationCandidateSchema
+from tribes.endpoints.invitations.serializers import corporation_names
 from tribes.helpers import user_can_manage_group
-from tribes.helpers.invitations import invite_blocker
+from tribes.helpers.invitations import blocker_fields, invite_blocker
 from tribes.models import TribeGroup
 
 MIN_QUERY = 2
@@ -55,30 +56,27 @@ def get_invitation_candidates(
         .select_related("user")
         .order_by("character_name")[: MAX_RESULTS * 4]
     )
-    seen = set()
-    results = []
+    pilots = {}
     for character in matches:
         user = character.user
-        if user.pk in seen:
-            continue
-        seen.add(user.pk)
-        primary = user_primary_character(user) or character
-        blocker = invite_blocker(user, tg)
-        code, detail = blocker if blocker else (None, {})
-        when = detail.get("since") or detail.get("until")
-        results.append(
-            {
-                "user_id": user.pk,
-                "character_id": primary.character_id,
-                "character_name": primary.character_name,
-                "matched_character_name": "",
-                "blocker": code,
-                "membership_id": detail.get("membership_id"),
-                "blocker_date": when.isoformat() if when else None,
-            }
-        )
-        if len(results) >= MAX_RESULTS:
+        if user.pk not in pilots:
+            pilots[user.pk] = user_primary_character(user) or character
+        if len(pilots) >= MAX_RESULTS:
             break
+    corp_names = corporation_names(pilots.values())
+    users = {character.user_id: character.user for character in matches}
+    results = [
+        {
+            "user_id": user_id,
+            "character_id": primary.character_id,
+            "character_name": primary.character_name,
+            "corporation_id": primary.corporation_id,
+            "corporation_name": corp_names.get(primary.corporation_id),
+            "matched_character_name": "",
+            **blocker_fields(invite_blocker(users[user_id], tg)),
+        }
+        for user_id, primary in pilots.items()
+    ]
     return 200, results
 
 

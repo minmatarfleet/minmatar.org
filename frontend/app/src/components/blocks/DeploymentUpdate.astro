@@ -13,6 +13,7 @@
  * this browser.
  *
  * It waits for the analytics question, which is asked in the same corner, and
+ * for a toast (Toast), which stands at the foot of the screen too, and
  * stands above a strip the page has pinned to the foot of the screen itself.
  *
  * A campaign's stations come only to alliance members and the campaign's own
@@ -105,8 +106,9 @@ const places = deployments.map(({ key, href }) => ({ key, href }))
                 this.arriving = setTimeout(() => this.arrive(), 1000)
             },
             arrive() {
-                /* Both send an event when they are over, which asks again. */
+                /* All of these send an event when they are over, which asks again. */
                 if (this.shown || document.hidden || window.minmatar_consent?.should_ask()) return
+                if (document.querySelector('.toasts[data-showing=true]')) return
                 const today = new Date().toDateString()
                 const seen = this.read('deployment_update_seen', {})
                 if (seen.day === today) return
@@ -152,6 +154,7 @@ const places = deployments.map(({ key, href }) => ({ key, href }))
         x-bind:style="{ '--update-lift': lift + 'px' }"
         x-on:visibilitychange.document="if (!document.hidden) arrive_soon()"
         x-on:minmatar-analytics-consent.window="arrive_soon()"
+        x-on:toast:gone.window="arrive_soon()"
     >
         {deployments.map(({ key, name, href, action, art }) =>
             <aside

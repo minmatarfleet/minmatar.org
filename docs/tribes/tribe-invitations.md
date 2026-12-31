@@ -46,6 +46,11 @@ marks it.
 | POST | `/invitations/{id}/decline` | the pilot |
 | POST | `/invitations/{id}/discord-decline` | the bot, for the DM's Decline button |
 
+A send invites everyone or nobody. When a pilot can't be invited, the POST
+answers 400 with `blocked`: each such pilot's `user_id`, `character_name`,
+`blocker` and `blocker_date`. Invites and candidates carry the main
+character's `corporation_id` and `corporation_name`.
+
 ## Discord
 
 - `tribes.invited` (Discord and web on): the invite DM. Its embed names the
@@ -58,19 +63,36 @@ marks it.
   `tribes.tasks.update_tribe_invitation_dm` edits the DM to say what happened
   and removes its buttons.
 - A muted or undeliverable DM doesn't block anything: the invite still shows
-  on the group page, and the chief's list says "DM not delivered" with Copy
-  invite link.
+  on the group page, and the chief's list says "DM not delivered", first in the
+  list, with Copy invite link when it is opened.
 
 ## Website
 
-- Manage membership (`/alliance/tribes/<t>/<g>/members`): **Invite members**
-  opens the picker (`ButtonInvitePilots`, search results from
-  `tribe_invitation_candidates_component`); the Invitations list
-  (`tribe_group_invitations_component`) sits between requests and members.
-- Group page: **Invite members** is at the top right for the group's chiefs, and
-  a line above the tabs says the invites were sent. Someone else who manages the
-  group sees it too, unless they could still apply: they see **Submit
-  application** there and invite from Manage membership.
+Design: #4198.
+
+- **Invite members** (`ButtonInvitePilots`; results from
+  `tribe_invitation_candidates_component`) opens empty every time: search, pick
+  up to ten, send. The button counts the picks. Closing drops them without
+  asking.
+- Sending closes the pop-up and a toast says how many were invited
+  ([Toasts](../frontend-design.md#toasts)). When a pilot can't be invited after
+  all, the pop-up stays open with the picks, the row says why, and the button
+  invites the others. When the send fails it says so there.
+- Someone who applied shows **Approve** in the search, which goes through the
+  membership review.
+- Group page: **Invite members** is at the top right for the group's chiefs.
+  Someone else who manages the group sees it too, unless they could still apply:
+  they see **Submit application** there and invite from Manage membership.
+- Group page, Members tab: people who manage the group see who is **Invited**
+  above Group members (`TribeGroupInvited`), undelivered first, then who
+  expires soonest.
+- Manage membership (`/alliance/tribes/<t>/<g>/members`): the **Invited** filter
+  of Members lists the invites, with the declined, withdrawn and expired ones
+  under "No longer waiting". Opening one shows `MembershipInvitation`: what
+  became of the DM, the note, Copy invite link when the DM didn't arrive, and
+  Withdraw. Old links to the Invitations tab open this filter.
+- `tribe_group_invitations_component` sends and withdraws, and refreshes
+  whichever of the two pages it was called from.
 - Group page: a waiting invite shows above the tabs
   (`TribeGroupInvitationBanner`). Join opens the apply dialog in invite mode;
   accepting reloads the page.
