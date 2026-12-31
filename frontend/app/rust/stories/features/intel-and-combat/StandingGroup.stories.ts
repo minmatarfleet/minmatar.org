@@ -9,7 +9,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'One group\'s page under `/intel/affiliations/`, below its title: where we stand, where they stage, their structures, notes and who they fly with. The API only sends what the pilot may see. Fleet Commanders and Diplomats change things in dialogs; every save redraws the block, and the button beside the title (`StandingAction`).',
+                component: 'One group\'s page under `/intel/affiliations/`, below its title: where we stand, where they stage, their structures, notes and who they fly with. The API only sends what the pilot may see. Fleet Commanders and Diplomats change everything in dialogs, and Recon what they find; every save redraws the block, and the button beside the title (`StandingAction`).',
             },
         },
     },
@@ -67,6 +67,21 @@ export const EnemyForAPilot = {
         await expect(canvas.queryByRole('button', { name: /Add|Change|Edit group/ })).toBeNull()
         // Nothing tells them that there is more.
         await expect(canvas.queryByText('Not everyone can see this')).toBeNull()
+    },
+}
+
+export const EnemyForRecon = {
+    args: { group: fixtures.enemy_for_recon },
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        await overview(canvas)
+        await waitFor(() => expect(canvas.getByRole('button', { name: 'Add ship cache' })).toBeVisible())
+        await expect(canvas.queryByRole('button', { name: 'Edit group' })).toBeNull()
+        await userEvent.click(canvas.getByRole('button', { name: 'Add staging' }))
+        const page = within(document.body)
+        await waitFor(() => expect(page.getByRole('dialog')).toBeVisible())
+        await expect(page.getByRole('dialog')).toHaveTextContent('Fleet Commanders and Recon')
+        await userEvent.keyboard('{Escape}')
     },
 }
 
