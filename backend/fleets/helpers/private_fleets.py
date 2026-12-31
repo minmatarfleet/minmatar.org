@@ -30,7 +30,7 @@ from django.db.models import Max, Q
 from django.utils import timezone
 
 from discord.models import DiscordUser
-from eveonline.models import EveCharacter, EveCharacterAsset
+from eveonline.models import EveCharacter
 from fleets.models import (
     EveFleet,
     EveFleetComing,
@@ -377,7 +377,6 @@ def wave_preview(
         "new_user_ids": sorted(new),
         "no_discord_user_ids": no_discord,
         "will_dm": len(with_discord),
-        "helps": target_owner_counts(fleet, new),
         "onboarding_by_user": {
             u: b for u, b in new_pilots.items() if u in new
         },
@@ -1043,41 +1042,6 @@ def target_progress(fleet: EveFleet) -> list[dict]:
             }
         )
     return rows
-
-
-def target_owner_counts(fleet: EveFleet, user_ids) -> list[dict]:
-    """For each target line: how many of these players own a hull for it,
-    from their characters' ESI assets. Who keeps their assets to themselves
-    isn't counted."""
-    targets = list(EveFleetShipTarget.objects.filter(eve_fleet=fleet))
-    if not targets or not user_ids:
-        return []
-    owned: dict[int, set[int]] = defaultdict(set)
-    rows = (
-        EveCharacterAsset.objects.filter(character__user_id__in=list(user_ids))
-        .exclude(character__user__private_assets__isnull=False)
-        .values_list("character__user_id", "type_id")
-    )
-    for user_id, type_id in rows:
-        owned[type_id].add(user_id)
-    groups = _group_ids_by_type(owned.keys())
-    progress = {row["id"]: row for row in target_progress(fleet)}
-    out = []
-    for target in targets:
-        owners = set()
-        for type_id, users in owned.items():
-            if _line_matches(target, type_id, groups.get(type_id)):
-                owners |= users
-        out.append(
-            {
-                "name": target.name,
-                "short": progress.get(target.id, {}).get(
-                    "short", target.target
-                ),
-                "own": len(owners),
-            }
-        )
-    return out
 
 
 def replace_targets(fleet: EveFleet, lines: list[dict]) -> None:

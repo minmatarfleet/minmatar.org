@@ -40,7 +40,8 @@ export const SEAT_ROWS = 20
  * rendered. A row (`[data-seat-pilot]`) carries its pilot in data attributes;
  * `paint` shows, orders and ticks the rows of one seat.
  *
- * The scope needs `root` (its element), `words` ({ picked_for }), `seats` ({ id: { name, needed, have, target } }), `open` (a
+ * The scope needs `root` (its element), `words` ({ picked_for }), `seats` ({ id: { name, needed, have, target, hulls } }),
+ * `invited` (pilots' ids), `open` (a
  * seat's id) and `store_key` (where the picks survive a reload of the tab).
  */
 export const seat_picks_members = `
@@ -53,12 +54,15 @@ export const seat_picks_members = `
     expanded: {},
     q: '',
     formup_only: false,
-    /* Saving the seats gives them new ids, so a kept pick finds its seat by name. */
+    /* Saving the seats gives them new ids, so a kept pick finds the seat its ship is for. It goes when no seat wants the ship or the pilot was invited. */
+    kept(picks) {
+        return picks.filter((pick) => !this.invited.includes(pick.user)).flatMap((pick) => {
+            const seat = Object.keys(this.seats).find((id) => this.seats[id].hulls.includes(pick.ship))
+            return seat ? [{ ...pick, seat: Number(seat) }] : []
+        })
+    },
     load_picks() {
-        const ids = Object.fromEntries(Object.entries(this.seats).map(([id, { name }]) => [name, Number(id)]))
-        try {
-            this.picks = JSON.parse(sessionStorage.getItem(this.store_key) || '[]').flatMap((pick) => ids[pick.seat_name] ? [{ ...pick, seat: ids[pick.seat_name] }] : [])
-        } catch { this.picks = [] }
+        try { this.picks = this.kept(JSON.parse(sessionStorage.getItem(this.store_key) || '[]')) } catch { this.picks = [] }
         this.$watch('picks', () => this.keep_picks())
     },
     keep_picks() {
@@ -68,7 +72,7 @@ export const seat_picks_members = `
     picked_seats() { return Object.keys(this.seats).map(Number).filter((seat) => this.picks.some((pick) => pick.seat === seat)) },
     pick_of(row) {
         const { user, seat, ship, shipName, name, face, chance } = row.dataset
-        return { user: Number(user), seat: Number(seat), seat_name: this.seats[seat].name, ship: Number(ship), ship_name: shipName, name, face, chance: chance ? Number(chance) : null }
+        return { user: Number(user), seat: Number(seat), ship: Number(ship), ship_name: shipName, name, face, chance: chance ? Number(chance) : null }
     },
     is_free(row) {
         return !('blocked' in row.dataset) && !this.picks.some((pick) => pick.user === Number(row.dataset.user) && pick.seat !== Number(row.dataset.seat))

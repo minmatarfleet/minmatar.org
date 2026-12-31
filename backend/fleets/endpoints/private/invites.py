@@ -350,7 +350,6 @@ def _preview_response(
         new=len(preview["new_user_ids"]),
         will_dm=preview["will_dm"],
         no_discord=len(preview["no_discord_user_ids"]),
-        helps=preview["helps"],
         opted_out=preview["opted_out"],
         capped=preview["capped"],
         capped_pilots=[CappedPilot(**row) for row in preview["capped_pilots"]],

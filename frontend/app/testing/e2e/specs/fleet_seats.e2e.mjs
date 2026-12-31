@@ -51,7 +51,8 @@ for (const width of ['phone', 'desktop']) {
         const taken = await open_seat('Interdictor')
         assert.match(await taken.innerText(), /Picked for Battleship/)
         assert.equal(await taken.locator('input').isDisabled(), true)
-        await (await open_seat('Battleship')).click()
+        // The tick box itself, once: not the row under it too.
+        await (await open_seat('Battleship')).locator('.seat-pilots__box').click()
         await (await open_seat('Interdictor')).click()
         await bar(page).getByText('9 Battleship, 1 Interdictor').waitFor()
         await page.screenshot({ path: `${shots}/fleet-seats-picked-${width}.png` })
@@ -81,7 +82,7 @@ for (const width of ['phone', 'desktop']) {
         await phone.screenshot({ path: `${shots}/fleet-seats-invited-phone.png` })
         const wide = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
         assert.ok(wide <= 0, `the page is ${wide}px too wide`)
-    })
+    }, { needs_sde: true })
 }
 
 test('picks stay when a seat is edited, and a search and Ship in narrow the list', async ({ visit }) => {
@@ -121,5 +122,5 @@ for (const width of ['desktop', 'phone']) {
         await dialog.getByText("You're invited: Sunday roam").waitFor()
         await page.waitForTimeout(400)
         await page.screenshot({ path: `${shots}/fleet-seats-others-${width}.png` })
-    })
+    }, { needs_sde: true })
 }

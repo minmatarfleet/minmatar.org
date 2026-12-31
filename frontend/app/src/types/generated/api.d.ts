@@ -50015,15 +50015,6 @@ export interface components {
             /** System Name */
             system_name: string;
         };
-        /** TargetHelp */
-        TargetHelp: {
-            /** Name */
-            name: string;
-            /** Own */
-            own: number;
-            /** Short */
-            short: number;
-        };
         /** TargetLineOwner */
         TargetLineOwner: {
             /** At Formup */
@@ -52706,8 +52697,6 @@ export interface components {
              * @default []
              */
             capped_pilots?: components["schemas"]["CappedPilot"][];
-            /** Helps */
-            helps: components["schemas"]["TargetHelp"][];
             /** New */
             new: number;
             /** No Discord */

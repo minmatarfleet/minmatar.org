@@ -10855,6 +10855,7 @@ export const ui = {
         'fleets.seats.start_title': 'What ships do you need?',
         'fleets.seats.save': 'Save seats',
         'fleets.seats.saved': 'Seats saved',
+        'fleets.seats.changed': 'Someone changed the seats. Look again, then save.',
         'fleets.seats.add': 'Add seats',
         'fleets.seats.edit': 'Edit {name}',
         'fleets.seats.title': 'Ships this fleet needs',

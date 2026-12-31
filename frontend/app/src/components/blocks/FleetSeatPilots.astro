@@ -120,7 +120,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         data-blocked={reason}
                         class:list={['[ seat-pilots__row ]', { 'is-off': reason }]}
                         hidden={index >= SEAT_ROWS}
-                        x-on:click="toggle($el)"
+                        x-on:click="$event.target.closest('label') || toggle($el)"
                     >
                         <td class="[ seat-pilots__tick ]">
                             <RadioCheckInput

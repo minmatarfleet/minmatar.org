@@ -5,7 +5,7 @@ import {
 } from '@helpers/fleet_seats'
 import type { FleetInvitePilot, ShipTargetProgress } from '@helpers/api.minmatar.org/fleets'
 
-const members = () => new Function(`return { seats: { 7: { name: 'Battleship', needed: 4 } }, ${seat_picks_members} }`)()
+const members = () => new Function(`return { seats: { 7: { name: 'Battleship', needed: 4, hulls: [644] } }, invited: [3], ${seat_picks_members} }`)()
 const invite = (fields:Partial<FleetInvitePilot>) => ({ answer: 'pending', dm_delivered: true, seat_id: 7, ...fields }) as FleetInvitePilot
 const seat = (id:number, short:number) => ({ id, short }) as ShipTargetProgress
 
@@ -35,6 +35,13 @@ describe('quick picks', () => {
         expect(tab.coming(7)).toBe(2)
         tab.picks = [{ seat: 7, chance: 0.9 }, { seat: 7, chance: null }]
         expect(tab.coming(7)).toBeNull()
+    })
+})
+
+describe('kept picks', () => {
+    test('a pick follows its ship to the saved seat, and goes when nobody wants the ship or the pilot was invited', () => {
+        const picks = [{ user: 1, seat: 2, ship: 644 }, { user: 2, seat: 2, ship: 587 }, { user: 3, seat: 2, ship: 644 }]
+        expect(members().kept(picks)).toEqual([{ user: 1, seat: 7, ship: 644 }])
     })
 })
 

@@ -10,7 +10,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { FleetInvites, TargetSuggestions, UnmatchedHull } from '@helpers/api.minmatar.org/fleets'
+import type { FleetInvites, ShipTargetProgress, TargetSuggestions, UnmatchedHull } from '@helpers/api.minmatar.org/fleets'
 import { eve_clock } from '@helpers/date'
 import { first_seat, seat_hull, seat_picks_members, waiting_for } from '@helpers/fleet_seats'
 import { query_string } from '@helpers/string'
@@ -29,8 +29,10 @@ interface Props {
     suggestions?:   TargetSuggestions | null;
     /** The seat to open; the one that misses the most without. */
     seat_id?:       number;
-    /** The picks were sent: forget them and show who is invited. */
+    /** Invites just went out: show who is invited. */
     sent?:          boolean;
+    /** The picks were what was sent: forget them. */
+    picks_sent?:    boolean;
     error?:         string | false;
 }
 
@@ -45,6 +47,7 @@ const {
     suggestions = null,
     seat_id = 0,
     sent = false,
+    picks_sent = false,
     error = false,
 } = Astro.props
 
@@ -59,24 +62,28 @@ const has_seats = targets.length > 0
 const can_pick = can_invite && has_seats && data.can_see_owners
 const starting = can_manage && can_invite && !has_seats
 const others_id = `fleet-invite-others-${fleet_id}`
-const seats = Object.fromEntries(targets.map(({ id, name, short, have, target }) => [id, { name, needed: short, have, target }]))
+const hulls_of = ({ ship_type_ids, group_ids }:ShipTargetProgress) =>
+    [...ship_type_ids, ...[...hull_groups].filter(([, group_id]) => group_ids.includes(group_id)).map(([hull]) => hull)]
+const seats = Object.fromEntries(targets.map(seat => [seat.id, { name: seat.name, needed: seat.short, have: seat.have, target: seat.target, hulls: hulls_of(seat) }]))
 const also = unmatched.map(hull => `${hull.characters} ${hull.ship_name}`).join(', ')
 
 const x_data = `{
     root: null,
     seats: ${JSON.stringify(seats)},
     words: ${JSON.stringify({ picked_for: t('fleets.seats.picked_for') })},
+    invited: ${JSON.stringify(data.invites.map(({ user_id }) => user_id))},
     store_key: 'fleet-seat-picks-${fleet_id}',
     open: ${first_seat(targets, seat_id)},
     view: '${can_pick && !sent ? 'to_invite' : 'invited'}',
+    search: '',
     status: '',
     ${seat_picks_members}
     init() {
         this.root = this.$el
-        ${sent ? 'sessionStorage.removeItem(this.store_key)' : ''}
+        ${picks_sent ? 'sessionStorage.removeItem(this.store_key)' : ''}
         ${can_pick ? 'this.load_picks()' : ''}
     },
-    open_seat(seat) { this.open = seat; this.view = 'to_invite' },
+    open_seat(seat) { this.open = seat; this.view = 'to_invite'; this.formup_only = false },
 }`
 
 import ChipGroup from '@components/blocks/ChipGroup.astro'

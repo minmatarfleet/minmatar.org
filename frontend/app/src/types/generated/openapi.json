@@ -81649,29 +81649,6 @@
         "title": "SystemIndustrySchema",
         "type": "object"
       },
-      "TargetHelp": {
-        "properties": {
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "own": {
-            "title": "Own",
-            "type": "integer"
-          },
-          "short": {
-            "title": "Short",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "name",
-          "short",
-          "own"
-        ],
-        "title": "TargetHelp",
-        "type": "object"
-      },
       "TargetLineOwner": {
         "properties": {
           "at_formup": {
@@ -88613,13 +88590,6 @@
             "title": "Capped Pilots",
             "type": "array"
           },
-          "helps": {
-            "items": {
-              "$ref": "#/components/schemas/TargetHelp"
-            },
-            "title": "Helps",
-            "type": "array"
-          },
           "new": {
             "title": "New",
             "type": "integer"
@@ -88676,8 +88646,7 @@
           "already_invited",
           "new",
           "will_dm",
-          "no_discord",
-          "helps"
+          "no_discord"
         ],
         "title": "WavePreviewResponse",
         "type": "object"

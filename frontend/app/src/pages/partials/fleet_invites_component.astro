@@ -58,8 +58,14 @@ const wave_request = (form:FormData):FleetWaveRequest => ({
 let preview:FleetWavePreviewData | null = null
 let error:string | false = false
 let sent = false
+let picks_sent = false
 const toast = (text:string, portraits:string[] = []) =>
     Astro.response.headers.set('HX-Trigger', toast_trigger({ text, portraits }))
+
+// Every save gives the seats new ids, so an old id means someone saved since.
+const check_seat = (targets:ShipTargetProgress[]) => {
+    if (seat_id && !targets.some(({ id }) => id === seat_id)) throw new Error(t('fleets.seats.changed'))
+}
 
 const save_seats = async (lines:ShipTargetLine[]) => {
     const saved = await put_fleet_targets(auth_token as string, fleet_id, lines)
@@ -95,6 +101,7 @@ if (Astro.request.method === 'POST') {
             seat_id = ids(form, 'seat_id')[0] ?? 0
             const seats = form.getAll('seats').flatMap(value => parse_seat_pick(value as string) ?? [])
             await send({ ...wave_request(form), seats })
+            picks_sent = true
         } else if (action === 'reping') {
             const queued = await reping_fleet_invites(auth_token as string, fleet_id)
             toast(t('fleets.private.reping_queued').replace('{count}', (queued?.pilots ?? 0).toString()))
@@ -109,9 +116,11 @@ if (Astro.request.method === 'POST') {
             if (source) await save_seats(source.lines)
         } else if (action === 'delete_seat') {
             const targets = await get_fleet_targets(auth_token as string, fleet_id)
+            check_seat(targets)
             await save_seats(with_seat(targets, seat_id, null))
         } else if (action === 'save_seat') {
             const targets = await get_fleet_targets(auth_token as string, fleet_id)
+            check_seat(targets)
             const line:ShipTargetLine = {
                 name: ((form.get('name') as string) ?? '').trim(),
                 target: ids(form, 'target')[0] ?? 0,
@@ -140,7 +149,7 @@ if (action !== 'preview' && !data) {
 }
 
 // What each state of the tab needs besides the invites.
-const needs_hulls = data?.targets.some(({ ship_type_ids }) => ship_type_ids.length === 0)
+const needs_hulls = data?.targets.some(({ group_ids }) => group_ids.length > 0)
 const starting = data && can_manage && can_invite && data.targets.length === 0
 const [hull_groups, unmatched, suggestions, hulls] = action === 'preview' ? [] : await Promise.all([
     needs_hulls ? get_ship_hull_group_ids() : undefined,
@@ -168,6 +177,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
             suggestions={suggestions}
             seat_id={seat_id}
             sent={sent}
+            picks_sent={picks_sent}
             error={error}
         /> :
         <ErrorRefetch args={{ partial: Astro.url.toString(), error: new Error(error || 'Error fetching fleet invites'), delay: 0 }} />

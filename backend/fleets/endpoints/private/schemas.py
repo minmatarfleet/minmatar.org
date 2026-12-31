@@ -29,12 +29,6 @@ class WaveRequest(BaseModel):
     note: str = Field(default="", max_length=300)
 
 
-class TargetHelp(BaseModel):
-    name: str
-    short: int
-    own: int
-
-
 class CappedPilot(BaseModel):
     """A pilot skipped because they had their fleet invite this week."""
 
@@ -81,7 +75,6 @@ class WavePreviewResponse(BaseModel):
     new: int
     will_dm: int
     no_discord: int
-    helps: List[TargetHelp]
     # Standard fleets only: skipped for Stop fleet invites / the weekly cap.
     opted_out: int = 0
     capped: int = 0
