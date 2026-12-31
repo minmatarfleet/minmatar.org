@@ -67,6 +67,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   or written about it (a post, a meeting, a ticket), and check it with them first.
   *Why:* the LP store was drawn around selling LP to us. Its purpose was helping pilots of any militia convert their
   own, so the whole flow was drawn again.
+- **When a page is called ugly, find the job it doesn't do.** Ask, or look at what the person was trying to finish on it, and draw that
+  first. The new look comes with it.
+  *Why:* a fleet's Invites tab was "lacking some design quality". The next message said why it was open: there was no way to fill the ships
+  the fleet needed. A tidier copy of the same tab would have missed it. Built around the job, it was approved in the first round.
 - **Settle who gets a new feature first, and whether it replaces anything.** Ask both before drawing. Expect "a few people we add, and
   nothing is replaced", and use the site's one setting for that, not a list for each feature.
   *Why:* ordering fitted ships was drawn for every pilot. It was a new feature for a few people, and two designs on the same day
@@ -90,9 +94,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   have no tag for the most asked-for area. Other groups were sorted into allies, enemies and neutral, when most relations are
   somewhere in between.
 - **Check for work already on the page.** Search the open issues, the approved designs in `docs/design/` and what merged this
-  month before you draw it, and look for a list someone has just cleaned up that you can reuse.
+  month before you draw it, and look for a list someone has just cleaned up that you can reuse. Look at what merged again before you
+  write the issue, and name each part of the boards that is out of date.
   *Why:* four pages went on a canvas, and two were already shipped or approved elsewhere. A stock list was drawn from
-  the old table when the page beside it had a newer, better one.
+  the old table when the page beside it had a newer, better one. A menu on another set of boards was
+  removed from the live page an hour after they were shared.
 - **When the ask covers "all" of something, draw one of each kind.** Count where it is used, find the shared part behind it, and
   draw the kinds that differ most (a yes or no, a form, a long form, a list, long text). List what the rule leaves alone.
   *Why:* a hundred files open a modal, and twelve screens were enough for approval in the first round.
@@ -169,6 +175,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   private canvas. Swap every name, logo, system and pilot for an invented one with a script, then search the visible text, the
   search fields and the quotes for the old ones, and look at each sheet.
   Do this for anything only members can see, such as timers: change the times and the number of rows too.
+  For a fleet that hasn't flown yet, change the kinds of ship, how many, the day and the place. A new name alone still shows the plan.
   *Why:* the swapped screens still had a real group's name typed in a search box, and another's in the name of a structure.
 - **Find each control on the live site before you draw it.** Copy where it sits and how it behaves, not just its look: the
   arrow that opens a row is where that page's other tables have it (the right edge on the market pages), settings are the
@@ -236,12 +243,16 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   Cover every line, the small print too, or a "remove this" on the bare spot says nothing about what to remove.
   *Why:* three "cut this" comments on one flat picture had to be guessed, and the first guess took out the wrong text.
 - **Render and measure each board before sharing it.** Size every board to its content. Check that nothing wraps,
-  truncates or leaves an empty column.
+  truncates or leaves an empty column. Measure tables at 1280 as well: columns that fit at 1440 can cut the names there.
   *Why:* empty space and clipped text cost a comment each and hide the real feedback.
 - **Measure new wording before you share it.** Put it in the narrowest place it appears, with the longest number it can hold,
   and shorten it until it stays on one line. Do the same with wording from a comment, and say what you shortened. The
   narrowest place can be a desktop column, not the phone.
   *Why:* a one-line note fitted at 390px and wrapped at 1440, where the field is half a card wide.
+- **Answer "how do we standardize this?" with one board: today's rows stacked, then the same rows redrawn.** Measure the part on every
+  page that has it (height, width, side, icon) before choosing sizes, then prove the rules on the pages that differ most.
+  *Why:* one misaligned menu turned out to be three search heights across the site. The rows side by side made the case, and
+  the standard was approved in the first round.
 - **Measure a shared part in every place that shows it.** Find each page that uses it, and any second page the site sends some
   screens to.
   *Why:* a fifth tab fitted on a fit's page and fell into "More" in the narrower viewer over the list. Very wide screens open a
@@ -366,6 +377,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Ask whether a number leads to what people will do.** Before you rank a page by it, say in one sentence why a high number means a pilot
   should act, and look for a case where it doesn't.
   *Why:* ships were ranked by how many we lose, and a lost ship isn't always one that someone would buy or fly.
+- **When a page ranks people, test the ranking on what already happened.** Compare two or three signals against past results, keep the
+  one that separates people best, and show it as a plain chance ("7 in 10") with the rule one click away. Say who may see it.
+  *Why:* pilots to invite were sorted by where their ship was, then by name. Fleets flown at the same time of day told best who comes, and
+  turned "invite some people" into "25 to fill it".
 - **When pilots weigh it differently, show the facts and leave out the verdict.** A verdict fits a check with one right answer, such as
   whether a ship fits. What to build or sell depends on the pilot, so show the amount and where it comes from.
   *Why:* two rounds sorted ships into groups such as "Running out". What was wanted was how much ISK moves, and how.
@@ -658,6 +673,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   part of a choice in the other, and can join it as a kind of its own. Let several be picked, so no combination is lost.
   *Why:* fleets had a row for who runs them and a row for their type, each with an All. Every recent tribe fleet had the same type, so
   one row could say both.
+- **Draw every menu open, over its real list, with something picked.** Look for edges past the button or the page, rows hidden by the
+  table's headings, and numbers on the other filters that no longer match the list.
+  *Why:* the live menu ran off the page. On the first drawings, the table's headings covered another menu's first rows, and "All 17" sat over 7 results.
 - **Show a filter only when it would change the list.** Leave out choices with nothing behind them, and the whole row when there is one
   kind. Count how often that is before you draw, and make the usual week the first board.
   *Why:* a page with one fleet on it had nine filter buttons, three of them faded at 0.
@@ -970,6 +988,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw the state after an action.** For every button that changes something, draw what the page shows next:
   the confirmation, where the selection moves, what the other party sees.
   *Why:* the boards stopped at the dialog. The build found that nothing confirmed a decision and had to invent it.
+- **Draw a pop-up the second time it opens.** Show it closed halfway and opened again, opened after a send, and after a send that
+  failed. It opens empty, and keeps what was picked only when the send failed.
+  *Why:* the invite pop-up kept old picks after it was closed, and lost them all when a send failed.
+- **Confirm every action in the same way.** Done is a toast, a failure in a form stays in the form, and a decision is a dialog. Name which
+  one each button gets before the build (`docs/design/inviting-members/README.md`).
+  *Why:* about 125 files wrote their own line of feedback, and a small one above the tabs was missed after a send.
+- **Show what is on its way in the list it will join.** Someone invited, ordered or booked goes in the list people open to look for them,
+  with how long is left.
+  *Why:* waiting invites had a tab of their own, and the members page seemed to say that nothing had been sent.
 - **Draw each page while it loads.** Show the same boxes and headings, with bars only where fetched numbers will be. Check that
   nothing moves when they arrive.
   *Why:* the Market Report's boards had no loading state. The build filled in three plain blocks, and the page jumped.
