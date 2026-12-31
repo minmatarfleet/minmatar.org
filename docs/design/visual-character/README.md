@@ -1,6 +1,6 @@
 # Art, backgrounds and motion on the main pages
 
-Status: approved, not built yet (#ISSUE). Pilots, fleets and numbers on the screens are made up.
+Status: approved, not built yet (#4177). Pilots, fleets and numbers on the screens are made up.
 
 The shared layouts made pages easier to use and took most of their art away. This brings the art, the backgrounds and some motion back,
 and leaves the layouts, tabs, search, buttons and words where they are.
@@ -73,7 +73,7 @@ All of them are already in `frontend/app/public/`.
   With four columns, `--fitting-columns` becomes 4.
 - `FittingRing` and `FittingView`. The old 3D page is `FittingCustom.astro` before #4085: it loads models from
   `estamelgg.github.io/EVE_Model_Gallery`.
-- `PageCover`, `PageHeading` and `FittingView` are listed in `rust/library.ts`, so the build needs a person's justification.
+- `PageHeading` and `FittingView` are listed in `rust/library.ts`, so the build needs a person's justification.
 
 ## Not settled
 
