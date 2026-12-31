@@ -1,6 +1,6 @@
 # Fleet scouting: what changed, and how it is built up
 
-Status: approved design, not built yet ([#3871](https://github.com/minmatarfleet/minmatar.org/issues/3871)). The screens are the images in this folder. Sizes are measured on the boards,
+Status: built ([#3871](https://github.com/minmatarfleet/minmatar.org/issues/3871)). The posts in Discord have a newer design: [scouting posts](../scouting-posts/README.md). The screens are the images in this folder. Sizes are measured on the boards,
 in pixels: use the nearest token, not the number. The alliances are real. Every pilot, fleet, timer and count is made up.
 
 Scouting is something a fleet asks for. It moves from **Intel > Tasks** to a **Scouting** tab on the fleet page: the FC asks, a
