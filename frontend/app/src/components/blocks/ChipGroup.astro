@@ -15,7 +15,7 @@
  */
 interface Props {
     aria_label?:        string;
-    role?:              string;
+    role?:              astroHTML.JSX.HTMLAttributes['role'];
     wrap?:              boolean;
     scroll_below?:      string;
     variant?:           'default' | 'views' | 'segmented' | 'grid';
