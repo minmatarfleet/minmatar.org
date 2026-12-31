@@ -16,6 +16,7 @@ from fleets.helpers.scouting_message import (
 )
 from fleets.models import (
     EveFleet,
+    EveFleetInvite,
     EveFleetScoutPost,
     EveFleetScoutReport,
     EveFleetScoutRequest,
@@ -136,6 +137,12 @@ class PostTestCase(ScoutingTestCase):
     def asked_days_ago(self):
         EveFleetScoutPost.objects.update(
             created_at=timezone.now() - timedelta(days=3)
+        )
+
+    def ask_quietly(self, name):
+        """An ask the post wasn't told about."""
+        EveFleetScoutRequest.objects.create(
+            eve_fleet=self.fleet, solar_system_id=1, name=name
         )
 
     def frat(self):
@@ -287,6 +294,14 @@ class FleetOverTests(PostTestCase):
         self.assertEqual(["delete"], self.tick())
         self.assertTrue(self.post.closed)
 
+    def test_a_fleet_moved_after_its_day_has_its_post_again(self):
+        self.ask(other="Auga")
+        self.sync()
+        self.starts_in(hours=-25)
+        self.assertEqual(["delete"], self.tick())
+        self.starts_in(days=1, hours=1)
+        self.assertEqual(["create"], self.tick())
+
 
 class SizeTests(PostTestCase):
     def add(self, count, name="System {}", **fields):
@@ -366,17 +381,62 @@ class DiscordTroubleTests(PostTestCase):
         self.assertEqual(["create"], self.tick())
         self.assertIn(PING, self.text())
 
-    def test_a_deleted_post_comes_back_with_the_next_ask(self):
+    def test_a_deleted_post_comes_back_with_the_next_change(self):
         self.ask(other="Auga")
         self.sync()
-        pk = EveFleetScoutRequest.objects.get().pk
-        self.take(pk)
-        self.discord.fail = {"edit": refused(404)}
-        self.sync()
-        self.discord.fail = {}
+        self.discord.messages.clear()
         self.assertEqual([], self.tick())
         self.ask(other="Siseide")
-        self.assertEqual(["create"], self.sync())
+        self.discord.fail = {"edit": refused(404)}
+        self.assertEqual(["edit", "create"], self.sync())
+        self.assertIn("Siseide", self.text())
+
+    def test_a_refused_post_still_goes_and_still_ends(self):
+        self.ask(other="Auga")
+        self.sync()
+        EveFleetScoutPost.objects.update(failed=True)
+        self.ask_quietly("Siseide")
+        self.assertEqual([], self.tick())
+        EveFleet.objects.filter(pk=self.fleet.pk).update(invite_only=True)
+        self.assertEqual(["delete"], self.tick())
+        EveFleet.objects.filter(pk=self.fleet.pk).update(status="complete")
+        self.assertEqual([], self.tick())
+        self.assertTrue(self.post.closed)
+
+    def test_a_channel_the_bot_lost_does_not_stop_the_new_one(self):
+        self.ask(other="Auga")
+        self.sync()
+        TribeGroup.objects.filter(pk=self.group.pk).update(
+            discord_channel_id=OTHER
+        )
+        self.ask(other="Siseide", ping=True)
+        self.discord.fail = {"delete": refused(403)}
+        self.sync()
+        self.assertEqual(
+            [("delete", RECON), ("create", OTHER)], self.discord.calls
+        )
+        self.assertEqual(OTHER, self.post.channel_id)
+
+    def test_a_fleet_deleted_while_posting_leaves_nothing(self):
+        self.ask(other="Auga")
+        create = self.discord.create_message
+
+        def slow(channel_id, payload):
+            EveFleetScoutPost.objects.all().delete()
+            return create(channel_id, payload)
+
+        self.discord.create_message = slow
+        self.assertEqual(["create", "delete"], self.sync())
+        self.assertEqual({}, self.discord.messages)
+
+    def test_a_reminder_is_not_sent_hours_late(self):
+        self.ask(other="Auga")
+        self.sync()
+        EveFleetScoutPost.objects.update(
+            ping_due_at=timezone.now() - timedelta(hours=1), ping_reminds=True
+        )
+        self.assertEqual([], self.sync())
+        self.assertIsNone(self.post.ping_due_at)
 
     def test_one_sender_at_a_time(self):
         self.ask(other="Auga")
@@ -501,10 +561,20 @@ class ScoutReminderTests(PostTestCase):
         self.assertFalse(self.reminders().exists())
 
     def test_scouts_of_a_private_fleet_get_theirs(self):
+        EveFleetInvite.objects.create(
+            eve_fleet=self.fleet,
+            user=self.users["scout"],
+            wave=self.fleet.invite_waves.create(number=1),
+        )
         EveFleet.objects.filter(pk=self.fleet.pk).update(invite_only=True)
         self.starts_in(minutes=30)
         self.assertEqual(1, self.reminders().count())
         self.assertEqual({}, self.discord.messages)
+
+    def test_not_for_a_scout_taken_off_a_private_fleet(self):
+        EveFleet.objects.filter(pk=self.fleet.pk).update(invite_only=True)
+        self.starts_in(minutes=30)
+        self.assertFalse(self.reminders().exists())
 
     def test_none_for_a_cancelled_fleet(self):
         EveFleet.objects.filter(pk=self.fleet.pk).update(status="cancelled")

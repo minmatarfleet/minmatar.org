@@ -75,6 +75,13 @@ def is_over(fleet: EveFleet) -> bool:
     )
 
 
+def running_fleets():
+    """The fleets ``is_over`` says no to."""
+    return EveFleet.objects.exclude(
+        status__in=("complete", "cancelled")
+    ).filter(start_time__gte=timezone.now() - FORGOTTEN)
+
+
 def _check_running(fleet: EveFleet) -> None:
     if is_over(fleet):
         raise ScoutError(409, "This fleet is over.")
@@ -108,7 +115,7 @@ def _tell_recon(fleet: EveFleet, ping: bool) -> None:
     # A post that couldn't be sent, or was of a fleet that ended, starts
     # again with the next ask.
     fields = {"failed": False, "closed": False}
-    if ping:
+    if ping and not silence(fleet):
         fields |= {"ping_due_at": timezone.now(), "ping_reminds": False}
     EveFleetScoutPost.objects.update_or_create(
         eve_fleet=fleet, defaults=fields

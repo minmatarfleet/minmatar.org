@@ -15,6 +15,7 @@ import json
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 
 from requests import HTTPError
 from django.db import transaction
@@ -78,6 +79,9 @@ def _wanted(post: EveFleetScoutPost) -> Send | None:
     current = group.effective_discord_channel_id if group else None
     over = scouting.is_over(fleet)
     due = post.ping_due_at is not None and not over and not silence
+    if due and post.ping_reminds:
+        # Discord was down: a reminder hours late is worse than none.
+        due = post.ping_due_at > timezone.now() - GRACE
     posted = post.message_id is not None
     if not posted and (silence or over):
         return None
@@ -118,16 +122,25 @@ def _wanted(post: EveFleetScoutPost) -> Send | None:
     )
 
 
+def _left_alone(post: EveFleetScoutPost) -> bool:
+    """A failed post waits for the next ask or reminder, but it still goes
+    when the fleet turns private, and is finished when it ends."""
+    return (
+        post.failed
+        and not scouting.is_over(post.eve_fleet)
+        and scouting.silence(post.eve_fleet) != "hidden"
+    )
+
+
 def _claimed(fleet_id: int, claim) -> tuple[EveFleetScoutPost, Send] | None:
     """The post and what to send, or None when there is nothing for this run
     to do. Under the row's lock."""
     post = (
-        EveFleetScoutPost.objects.select_for_update(of=("self",))
-        .select_related("eve_fleet")
-        .filter(eve_fleet_id=fleet_id, closed=False, failed=False)
+        EveFleetScoutPost.objects.select_for_update()
+        .filter(eve_fleet_id=fleet_id, closed=False)
         .first()
     )
-    if post is None:
+    if post is None or _left_alone(post):
         return None
     if post.sending_at not in (None, claim):
         if post.sending_at > timezone.now() - SEND_CLAIM:
@@ -179,9 +192,15 @@ def _let_go(fleet_id: int, claim: datetime | None) -> None:
 
 
 def _give_up(post: EveFleetScoutPost) -> None:
-    EveFleetScoutPost.objects.filter(pk=post.pk).update(
-        failed=True, sending_at=None, ping_due_at=None
+    row = EveFleetScoutPost.objects.filter(pk=post.pk)
+    # Of a fleet that is over, nothing would ever try again.
+    row.update(
+        failed=True,
+        closed=scouting.is_over(post.eve_fleet),
+        sending_at=None,
     )
+    # A ping asked for meanwhile is still due.
+    row.filter(ping_due_at=post.ping_due_at).update(ping_due_at=None)
 
 
 def _status(error: Exception) -> int | None:
@@ -198,23 +217,33 @@ def _send(post: EveFleetScoutPost, send: Send) -> bool:
             delete_message(client, post.channel_id, post.message_id)
             row.update(message_id=None, content_hash="")
         elif post.message_id:
-            client.update_message(
-                post.channel_id, post.message_id, payload=send.payload
-            )
-            row.update(content_hash=send.digest)
+            try:
+                client.update_message(
+                    post.channel_id, post.message_id, payload=send.payload
+                )
+                row.update(content_hash=send.digest)
+            except HTTPError as error:
+                if _status(error) != 404:
+                    raise
+                # Someone deleted it: the next round posts a new one.
+                row.update(message_id=None, content_hash="")
         if send.payload is None or (post.message_id and not send.move):
             return True
         creating = True
         made = client.create_message(
             send.channel_id, payload=send.payload
         ).json()
-        row.update(
+        stored = row.update(
             channel_id=send.channel_id,
             message_id=int(made["id"]),
             content_hash=send.digest,
             **({"pinged_at": timezone.now()} if send.pings else {}),
         )
         creating = False
+        if not stored:
+            # The fleet was deleted meanwhile.
+            delete_message(client, send.channel_id, int(made["id"]))
+            return False
         # A ping asked for meanwhile is still due.
         row.filter(ping_due_at=post.ping_due_at).update(ping_due_at=None)
     except Exception as error:  # pylint: disable=broad-exception-caught
@@ -228,13 +257,6 @@ def _failed(
     post: EveFleetScoutPost, error: Exception, *, creating: bool
 ) -> None:
     status = _status(error)
-    if status == 404 and not creating:
-        # Someone deleted it: the next ask or reminder posts a new one.
-        EveFleetScoutPost.objects.filter(pk=post.pk).update(
-            message_id=None, content_hash=""
-        )
-        _give_up(post)
-        return
     refused = status is not None and 400 <= status < 500 and status != 429
     if refused or (creating and not nothing_was_posted(error)):
         logger.error(
@@ -255,7 +277,8 @@ def delete_message(client, channel_id: int, message_id: int) -> None:
     try:
         client.delete_message(channel_id, message_id)
     except HTTPError as error:
-        if _status(error) != 404:
+        # Gone, or in a channel the bot lost: not ours to remove any more.
+        if _status(error) not in (403, 404):
             raise
 
 
@@ -268,6 +291,10 @@ def run_due() -> None:
     # pylint: disable-next=import-outside-toplevel
     from fleets.tasks import sync_scout_post
 
+    # The FC moved a fleet that had ended by its time.
+    EveFleetScoutPost.objects.filter(
+        closed=True, eve_fleet__in=scouting.running_fleets()
+    ).update(closed=False, failed=False)
     posts = EveFleetScoutPost.objects.filter(closed=False).select_related(
         "eve_fleet__created_by"
     )
@@ -275,7 +302,7 @@ def run_due() -> None:
         try:
             _remind(post)
             post.refresh_from_db()
-            if not post.failed and (
+            if not _left_alone(post) and (
                 scouting.is_over(post.eve_fleet) or _wanted(post)
             ):
                 sync_scout_post.delay(post.eve_fleet_id)
@@ -312,19 +339,27 @@ def _remind(post: EveFleetScoutPost) -> None:
     if not channel and not scouts:
         return
     asked = list(fleet.scout_requests.select_related("taken_by"))
-    _free_from_leavers(asked)
+    _free_from_leavers(fleet, asked)
     if channel:
         _remind_channel(post, asked)
     if scouts:
         _remind_scouts(fleet, asked)
 
 
-def _free_from_leavers(rows: list[EveFleetScoutRequest]) -> None:
-    """A request held by someone who left Recon opens again."""
+def _free_from_leavers(
+    fleet: EveFleet, rows: list[EveFleetScoutRequest]
+) -> None:
+    """A request held by someone who left Recon, or can't see the fleet any
+    more, opens again."""
+    # Imported here: the endpoints import fleet helpers.
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.endpoints.helpers import _fleet_authorized
+
     left = {
         user
         for user in {row.taken_by for row in rows if row.taken_by}
         if not scouting.can_scout(user)
+        or not _fleet_authorized(SimpleNamespace(user=user), fleet)
     }
     for row in rows:
         if row.taken_by in left:
@@ -338,6 +373,8 @@ def _remind_channel(
     post: EveFleetScoutPost, rows: list[EveFleetScoutRequest]
 ) -> None:
     now = timezone.now()
+    if scouting.silence(post.eve_fleet):
+        return
     if post.pinged_at and post.pinged_at > now - QUIET:
         return
     if count_open(rows):

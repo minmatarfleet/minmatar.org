@@ -16,7 +16,7 @@ An FC asks Recon to watch locations and groups for a fleet, a scout pastes the L
 | Who scouts | Recon (`intel.tasks`, by default the members of `intel.scouts`) who can see the fleet. A private fleet: only the ones invited |
 | Who reads | Both. Nobody else has the tab |
 | Until when | The fleet is complete, cancelled, or started more than 24 hours ago |
-| A claim | One scout holds a request until the fleet. It opens again when they hand it back, or when a reminder finds they left Recon |
+| A claim | One scout holds a request until the fleet. It opens again when they hand it back, or when a reminder finds they left Recon or can't see the fleet any more. The FC can't free it once there is a report |
 | Hostile | Amarr militia, any alliance this fleet asked Recon to watch, and any group in a bloc that intel tracks ([affiliations](../intel/affiliations.md), also a group that is only likely in it), except our own bloc, blocs led from the Minmatar militia and pilots enlisted in it |
 | Friendly | Our alliance and Minmatar militia. Everyone else is neutral |
 | A timer or target | Named only to pilots who may see it. Others see the system |
@@ -50,7 +50,7 @@ Give the Recon group its Discord channel and role in the group's settings. Pilot
 - `EveFleetScoutRequest` holds what was asked and who has it; `EveFleetScoutReport` one Local list, counted when it was sent. Reports are not `IntelReport`s, so scouting for a private fleet can't be found from the intel pages.
 - `EveFleetScoutPost` holds the fleet's message in Discord. `scouting_post.py` keeps it right (the "Stored Discord message" pattern) and `scouting_message.py` lays it out in Discord's Components V2: at most 40 components and 4,000 characters, no `content` or `embeds`.
 - Asking, taking, handing back and reporting queue `fleets.tasks.sync_scout_post`. `fleets.tasks.look_after_scouting` runs each minute: it sends the reminders that are due and queues a post that no longer matches (the fleet moved, ended or changed name, or an edit failed). It calls Discord only when the post would change.
-- When Discord refuses the post, or may have posted it without answering, it is left alone until the next ask or reminder. So is a post someone deleted.
+- When Discord refuses the post, or may have posted it without answering, it is left alone until the next ask or reminder. A post someone deleted comes back with the next change.
 - The buttons are answered by `bot/app/fleet_scouting/` through `POST /api/fleets/scouting/{request_id}/discord-claim`, with the same rules as the tab.
 - ESI: sending Local costs the same calls as sharing Local on `/dscan/` (names, then affiliations, up to 1,000 a call). Typing a name we don't know costs one lookup.
 - The website has it in `frontend/app/src/pages/partials/fleet_scouting_component.astro` and the `FleetScout*` components.
