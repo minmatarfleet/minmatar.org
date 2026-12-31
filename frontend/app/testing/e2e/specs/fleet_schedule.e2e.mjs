@@ -73,3 +73,21 @@ test('Fleet Schedule: an old link opens filtered, and the refresh keeps it', asy
     await shows(page, 2)
     assert.deepEqual(await picked(page), ['tribe fleets 2'])
 })
+
+for (const width of ['desktop', 'phone']) {
+    test(`Fleet Schedule: the refresh notes its time under the list, clear of the tabs (${width})`, async ({ visit }) => {
+        const { page } = await visit('member', SCHEDULE, { width })
+        await shows(page, 4)
+        await page.evaluate(() => window.htmx.ajax('GET', '/partials/upcoming_fleets_component/', { target: '#upcoming-fleets', swap: 'innerHTML' }))
+        const note = page.getByText('Updated just now')
+        await note.waitFor()
+        await shows(page, 4)
+        await note.scrollIntoViewIfNeeded()
+        const { top, list_bottom } = await note.evaluate((element) => ({
+            top: element.getBoundingClientRect().top,
+            list_bottom: Math.max(...[...document.querySelectorAll('.fleet-schedule-day')].map((day) => day.getBoundingClientRect().bottom)),
+        }))
+        assert.ok(top >= list_bottom, `the note starts at ${top}, over the list that ends at ${list_bottom}`)
+        assert.equal(await note.count(), 1)
+    })
+}
