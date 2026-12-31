@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { find_dialog_title, keyboard_height, start_drawers, sync_dialog_title, watch_dialog } from '@helpers/drawer'
+import { find_dialog_title, keyboard_height, start_drawers, sync_dialog_title, watch_dialog, focus_in_dialog } from '@helpers/drawer'
 
 /** A Dialog as Dialog.astro draws it, around `content`. */
 const dialog = (content:string, dialog_title = '') => {
@@ -121,5 +121,26 @@ describe('start_drawers', () => {
         visible.height -= 300
         visible.dispatchEvent(new Event('resize'))
         expect(document.documentElement.style.getPropertyValue('--keyboard-height')).toBe('300px')
+    })
+})
+
+describe('focus_in_dialog', () => {
+    test('tries again until a field that is still hidden takes the focus, and gives up in the end', async () => {
+        document.body.innerHTML = '<input>'
+        const field = document.querySelector('input') as HTMLInputElement
+        const real_focus = field.focus.bind(field)
+        let calls = 0
+        field.focus = () => { if (++calls === 3) real_focus() }
+
+        focus_in_dialog(field)
+        await vi.waitFor(() => expect(document.activeElement).toBe(field))
+        expect(calls).toBe(3)
+
+        field.blur()
+        calls = 10
+        focus_in_dialog(field, 2)
+        await vi.waitFor(() => expect(calls).toBe(13))
+        focus_in_dialog(null)
+        expect(document.activeElement).not.toBe(field)
     })
 })
