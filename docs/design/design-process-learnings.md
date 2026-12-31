@@ -37,7 +37,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 9. **Colours:** blue is friendly and red is hostile, never green for our side. No decorative bars or gradient headers.
 10. **Extremes drawn:** nothing, a normal amount, a very large amount, and the limit reached. Also what we don't know (no
     ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles. For anything with a time,
-    also what is happening right now, on the main board. For anything that fills the screen, the shortest window too: 1280 by
+    also what is happening right now, on the main board, and what reminds people as the time gets closer. For anything that fills the screen, the shortest window too: 1280 by
     700. The longest looks as calm as the shortest.
 11. **What it replaces:** name the live pages, and where each of their actions, filters, columns and facts goes. Simpler means
     moved, not dropped. Its background, its largest picture and anything that moves count too: say what happens to each. For a form, list every question it asks today, text fields included, and tick each one off on the board.
@@ -858,6 +858,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 
 - **Every decision tells the pilot.** Approving or declining sends a Discord DM. It is on by default because a pilot
   who applied is waiting for the answer, and pilots can turn it off in their notification settings.
+- **A Discord post is about one thing, and keeps itself up to date.** Give each fleet, order or ticket one post, and edit it as things
+  change. Draw what the second and third press of the button do to it, and how people hear about a change, because an edit notifies nobody.
+  *Why:* the board for scouting showed one post with three asks. Pilots ask one at a time, so one fleet filled the channel with four posts.
+- **When someone has to do something before a set time, plan the reminders in the first round.** Say when each goes out, to whom,
+  and what makes it unnecessary. One to the group while nobody has the job, one to the person who has it.
+  *Why:* the post was approved with "we probably need some reminders up to the fleet time".
 - **A decline names a reason and a date.** The pilot sees why, the chief's message, and the date they can apply
   again. The Apply button shows the same date until it passes.
 
