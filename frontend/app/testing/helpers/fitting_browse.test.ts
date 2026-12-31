@@ -71,7 +71,6 @@ describe('what is shown', () => {
         expect(browse_shows(kite, { area: 'solo', size: null, query: '' })).toBe(true)
         expect(browse_shows(kite, { area: 'solo', size: 'cruiser', query: ' ' })).toBe(false)
         expect(browse_shows(kite, { area: 'pve', size: null, query: '' })).toBe(false)
-        expect(browse_shows(kite, { area: null, size: null, query: '' })).toBe(false)
     })
 
     it('searches every area, for every word in any order', () => {
@@ -94,17 +93,17 @@ describe('the download', () => {
 })
 
 describe('where the page opens', () => {
-    it('asks on a first visit, then opens on the last pick', () => {
-        expect(start('')).toEqual({ area: null, query: '' })
+    it('is Solo on a first visit, then the last pick', () => {
+        expect(start('')).toEqual({ area: 'solo', query: '' })
         expect(start('', 'pve')).toEqual({ area: 'pve', query: '' })
         expect(start('area=solo', 'pve')).toEqual({ area: 'solo', query: '' })
-        expect(start('area=nonsense', 'nonsense')).toEqual({ area: null, query: '' })
+        expect(start('area=nonsense', 'nonsense')).toEqual({ area: 'solo', query: '' })
     })
 
     it('still understands the links from before', () => {
         expect(start('tag=faction_warfare')).toEqual({ area: 'faction_warfare', query: '' })
         expect(start('ship_type=structures')).toEqual({ area: 'structures', query: '' })
-        expect(start('tag=nullsec')).toEqual({ area: null, query: 'Nullsec' })
+        expect(start('tag=nullsec')).toEqual({ area: 'solo', query: 'Nullsec' })
         expect(start('ship_type=Assault+Frigate', 'solo')).toEqual({ area: 'solo', query: 'Assault Frigate' })
         expect(start('tag=-1&ship_type=-1', 'solo')).toEqual({ area: 'solo', query: '' })
         expect(start('q=+rifter+&tag=solo')).toEqual({ area: 'solo', query: 'rifter' })

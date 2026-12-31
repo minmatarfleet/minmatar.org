@@ -126,7 +126,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                                         <h2 class="[ text-[var(--highlight)] ]">{character?.name}</h2>
                                         <small>
                                             Born: 
-                                            <span data-tippy-content={humanize_date_diff(lang, character?.birthday as Date, new Date())}>{format_date_time(lang, character?.birthday)}</span> 
+                                            <span data-tippy-content={humanize_date_diff(lang, character?.birthday as Date, new Date())}>{format_date_time(lang, character?.birthday ?? '')}</span> 
                                             {birthday &&
                                                 <span>- </span><span class="[ blink-animation ]">{t('happy_bd')}</span>
                                             }

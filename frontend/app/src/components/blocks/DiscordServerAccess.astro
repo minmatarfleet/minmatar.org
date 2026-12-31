@@ -1,6 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+import { format_date_time } from '@helpers/date'
+const { t, lang } = i18n(Astro.url)
 
 import type { CorporationDiscordSettings, DiscordMemberAccess } from '@dtypes/api.minmatar.org'
 import type { UiKey } from '@helpers/corporations/discord_settings'
@@ -61,9 +62,7 @@ const REASON_KEYS: Record<string, UiKey> = {
     not_alliance: 'corporations.discord.members_reason_not_alliance',
 }
 const grace_key = (hours: number) => `corporations.discord.members_grace_${hours}` as UiKey
-const eve_time = (when: string) => new Date(when).toLocaleString('en-GB', {
-    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC',
-}) + ' EVE'
+const eve_time = (when: string) => format_date_time(lang, when)
 
 const policy = access.policy ?? ''
 const action = discord_initial_action(access.policy, access.action)

@@ -1,5 +1,5 @@
 import { query_string } from '@helpers/string'
-import { eve_clock, eve_day_short } from '@helpers/date'
+import { format_date_time } from '@helpers/date'
 import type { MentorRequest, MentoringView, MentorsMe } from '@dtypes/api.minmatar.org'
 import { t_key } from '@helpers/i18n'
 import type { PageHeadingTab } from '@dtypes/layout_components'
@@ -134,7 +134,7 @@ export function form_strings(values: FormDataEntryValue[]): string[] {
 
 /** "Thu, Nov 13 · 21:00 EVE" for a class time. */
 export function class_time(locale: string, iso: string): string {
-    return `${eve_day_short(locale, iso, { weekday: true })} · ${eve_clock(iso)} EVE`
+    return format_date_time(locale, iso)
 }
 
 /** "USTZ", or both halves of the week when they differ. */

@@ -8,7 +8,7 @@ import { get_bpc_icon, get_item_icon } from '@helpers/eve_image'
 import type { LoyaltyConversionCostOptions } from '@helpers/loyalty_conversion_breakdown'
 import type { LoyaltyOffersSide } from '@helpers/loyalty_offers_metrics'
 import { offer_row_figures, offer_trade_breakdown, offer_usual_week_units } from '@helpers/loyalty_offers_rows'
-import { LP_STORE_AMOUNT, format_compact, number_thousand_separator } from '@helpers/numbers'
+import { format_compact, number_thousand_separator, format_isk } from '@helpers/numbers'
 import { escape_html } from '@helpers/string'
 
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -25,8 +25,8 @@ interface Props {
 const { offer, side, costs, lp } = Astro.props
 
 const UNKNOWN = '—'
-const amount = (value: number) => format_compact(value, LP_STORE_AMOUNT)
-const isk = (value: number) => t('industry.loyalty.offers.isk').replace('{isk}', amount(value))
+const amount = (value: number) => format_compact(value)
+const isk = (value: number) => format_isk(value)
 const units = (value: number | null) => value == null ? UNKNOWN : number_thousand_separator(Math.round(value))
 
 const is_blueprint = offer.kind === 'blueprint'
@@ -58,7 +58,7 @@ const paid = [
 const each_trade = offer.isk_cost > 0
     ? t('industry.loyalty.offers.breakdown.each_trade_value')
         .replace('{lp}', number_thousand_separator(offer.lp_cost))
-        .replace('{isk}', amount(offer.isk_cost))
+        .replace('{isk}', isk(offer.isk_cost))
     : t('industry.loyalty.offers.lp_amount').replace('{lp}', number_thousand_separator(offer.lp_cost))
 
 const facts = [

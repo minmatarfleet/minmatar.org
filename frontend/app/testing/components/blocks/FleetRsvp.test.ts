@@ -1,10 +1,14 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
-import { describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import FleetRsvpForm from '@components/blocks/fleet_rsvp/FleetRsvpForm.astro'
 import FleetRsvpResult from '@components/blocks/fleet_rsvp/FleetRsvpResult.astro'
 import FleetRsvpExpired from '@components/blocks/fleet_rsvp/FleetRsvpExpired.astro'
 import type { RsvpCharacter, RsvpFleet, RsvpForm } from '@dtypes/api.minmatar.org'
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 const fleet: RsvpFleet = {
     id: 1,
@@ -65,7 +69,7 @@ describe('FleetRsvpForm', () => {
         expect(html).toContain('value="submit-token-abcdefghijklmnop"')
         expect(html).toMatch(/<option value="f:2"[^>]*selected/)
         expect(html).toContain('Vex Drake invited you')
-        expect(html).toContain('19:00 EVE · Fri 13 Nov')
+        expect(html).toContain('Fri 13 Nov, 19:00 EVE')
         expect(html).toContain('Your usual · flown 5 times')
         expect(html).toContain('Can fly 2 fits')
         expect(html).toContain("Your other 12 characters can&#39;t fly a PHOONS fit yet.")

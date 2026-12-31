@@ -2,7 +2,7 @@
 import { i18n, dynamic_key } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
-import { format_date } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 import { semantic_list } from '@helpers/array'
 import { query_string } from '@helpers/string';
 import { post_page_path } from '@helpers/content_viewer'
@@ -107,7 +107,7 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
                     <FlexInline gap='var(--space-l)' justification='space-between'>
                         <FlexInline gap='var(--space-l)'>
                             <TextGroup title={t('state')}><small>{t(dynamic_key(post.state)) ?? post.state}</small></TextGroup>
-                            <TextGroup title={t('publish_date')}><small>{format_date(lang, post.date_posted)}</small></TextGroup>
+                            <TextGroup title={t('publish_date')}><small>{eve_day_short(lang, post.date_posted)}</small></TextGroup>
                             {post.tags.length > 0 &&
                                 <TextGroup title={t('post_tags')}>
                                     <small>{semantic_list(lang, post.tags)}</small>

@@ -15,7 +15,7 @@ export default {
     },
     argTypes: {
         fits: { control: 'object', description: 'Every fit on the site, as FittingBrowser gets them.' },
-        area: { control: 'text', description: 'The area the list opens on; null shows no fits.' },
+        area: { control: 'text', description: 'The area the list opens on.' },
         query: { control: 'text', description: 'The search the list opens with.' },
     },
     args: { fits: browse_fits_few, area: 'solo' },
@@ -37,8 +37,8 @@ export const Area = {
     },
 }
 
-export const FirstVisit = {
-    args: { area: null },
+export const NothingShown = {
+    args: { query: 'avatar' },
     play: async ({ canvasElement }: PlayArgs) => {
         const page = await open(canvasElement)
         await expect(await page.findByRole('link', { name: 'Every fit (3)' })).toBeVisible()

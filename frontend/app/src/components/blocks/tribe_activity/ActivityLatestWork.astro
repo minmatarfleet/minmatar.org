@@ -4,7 +4,7 @@ import { i18n } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
 
 import type { TribeShowcaseWork } from '@dtypes/api.minmatar.org'
-import { format_date_short } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 
 interface Props {
     work: TribeShowcaseWork[]
@@ -61,7 +61,7 @@ import Grid from '@components/compositions/Grid.astro'
                         <span class="[ work-card__kind ]">{piece.kind_label}</span>
                         <span class="[ work-card__title ]">{piece.title}</span>
                         <span class="[ work-card__meta ]">
-                            {piece.author} · {format_date_short(lang, piece.published_at)}
+                            {piece.author} · {eve_day_short(lang, piece.published_at)}
                         </span>
                     </span>
                 </a>

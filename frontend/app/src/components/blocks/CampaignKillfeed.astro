@@ -57,8 +57,8 @@ const militia = (faction_id:number | null):Militia =>
 const militia_name = (side:Militia) => t(`campaigns.killfeed.faction_${side}`)
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
-import Button from '@components/blocks/Button.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
 import DataGrid from '@components/blocks/DataGrid.astro'
 import HtmxPager from '@components/blocks/HtmxPager.astro'
 import MinmatarLogo from '@components/logos/MinmatarLogo.astro'
@@ -71,22 +71,19 @@ import AmarrLogo from '@components/logos/AmarrLogo.astro'
     class:list={['[ campaign-killfeed ]', Astro.props.class]}
     {...attributes}
 >
-    <FlexInline gap='var(--space-3xs)' class="[ campaign-segmented ]" role="group">
+    <ChipGroup wrap={true}>
         {filters.map(item =>
-            <Button
-                size='sm'
-                color='transparent'
-                class={item === outcome ? 'is-active' : undefined}
-                aria-pressed={item === outcome ? 'true' : 'false'}
+            <FilterChip
+                active={item === outcome}
                 hx-get={partial_url(item)}
                 hx-target='#campaign-killfeed'
                 hx-swap='outerHTML'
                 hx-indicator='.loader'
             >
                 {filter_label(item)}
-            </Button>
+            </FilterChip>
         )}
-    </FlexInline>
+    </ChipGroup>
 
     {killmails.length === 0 ?
         <small>{t('campaigns.killfeed.none')}</small>
@@ -149,7 +146,7 @@ import AmarrLogo from '@components/logos/AmarrLogo.astro'
                             }
                             <Flexblock gap='0' class="[ min-w-0 ]">
                                 <span>{killmail.killer_character_name || t('campaigns.killfeed.unknown_pilot')}</span>
-                                <small class="[ data-grid-muted ]">{format_isk(killmail.isk_value)} ISK</small>
+                                <small class="[ data-grid-muted ]">{format_isk(killmail.isk_value)}</small>
                             </Flexblock>
                         </div>
                     </div>
@@ -187,26 +184,5 @@ import AmarrLogo from '@components/logos/AmarrLogo.astro'
         &.campaign-militia-amarr :global(path) {
             fill: var(--fleet-yellow);
         }
-    }
-
-    .campaign-segmented {
-        gap: 0 !important;
-        border: solid 1px var(--border-color-hover);
-        width: fit-content;
-    }
-
-    .campaign-segmented :global(.button) {
-        border: none;
-        border-radius: 0;
-        padding-block: var(--space-3xs);
-    }
-
-    .campaign-segmented :global(.button + .button) {
-        border-inline-start: solid 1px var(--border-color-hover);
-    }
-
-    .campaign-segmented :global(.button.is-active) {
-        background-color: var(--fleet-red);
-        color: var(--highlight);
     }
 </style>

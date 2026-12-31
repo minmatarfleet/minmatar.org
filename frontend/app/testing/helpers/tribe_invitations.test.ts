@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { TribeInvitation, TribeInvitationCandidate } from '@dtypes/api.minmatar.org'
 import { i18n } from '@helpers/i18n'
@@ -11,6 +11,10 @@ import {
     open_invitation_for_group,
 } from '@helpers/tribe_invitations'
 import { ui } from '@i18n/ui'
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 const { t } = i18n(new URL('https://my.minmatar.org/'))
 const has_key = (key: string) => Object.prototype.hasOwnProperty.call(ui.en, key)
@@ -74,7 +78,7 @@ describe('invitation labels', () => {
 
 describe('invitation_detail', () => {
     it('shows the DM state and expiry while waiting', () => {
-        expect(invitation_detail(invitation(), t, 'en').text).toBe('DM delivered · expires Nov 6')
+        expect(invitation_detail(invitation(), t, 'en').text).toBe('DM delivered · expires Fri 6 Nov')
     })
 
     it('flags a DM that never landed', () => {
@@ -90,13 +94,13 @@ describe('invitation_detail', () => {
 
     it('says when a pilot joined and with how many characters', () => {
         const joined = invitation({ status: 'accepted', responded_at: '2026-10-22T10:00:00Z', joined_character_count: 2 })
-        expect(invitation_detail(joined, t, 'en').text).toBe('Joined Oct 22 with 2 characters')
+        expect(invitation_detail(joined, t, 'en').text).toBe('Joined Thu 22 Oct with 2 characters')
         expect(invitation_dm_undelivered({ ...joined, dm_status: 'skipped' })).toBe(false)
     })
 
     it('says when a declined pilot can be invited again', () => {
         const declined = invitation({ status: 'declined', responded_at: '2026-10-20T10:00:00Z' })
-        expect(invitation_detail(declined, t, 'en').text).toBe('Declined Oct 20 · re-invite from Nov 19')
+        expect(invitation_detail(declined, t, 'en').text).toBe('Declined Tue 20 Oct · re-invite from Thu 19 Nov')
     })
 })
 
@@ -104,7 +108,7 @@ describe('candidate_reason', () => {
     it('explains each blocker with the group and date', () => {
         expect(candidate_reason(candidate(), 'Dreads', t, 'en')).toBe('Can be invited')
         expect(candidate_reason(candidate({ blocker: 'applied', blocker_date: '2026-10-21T08:00:00Z' }), 'Dreads', t, 'en'))
-            .toBe('Applied to Dreads Oct 21')
+            .toBe('Applied to Dreads Wed 21 Oct')
         expect(candidate_reason(candidate({ blocker: 'on_trial' }), 'Dreads', t, 'en'))
             .toBe('On trial. Dreads takes pilots who are off trial.')
     })

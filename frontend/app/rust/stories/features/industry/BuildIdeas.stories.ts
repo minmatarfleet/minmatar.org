@@ -25,7 +25,7 @@ export const Ideas = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'Selling in Amamake' })).toBeVisible()
-        await expect(canvas.getByRole('link', { name: /Hurricane.*12M each.*39 sold in 4 weeks/ })).toBeVisible()
+        await expect(canvas.getByRole('link', { name: /Hurricane.*12M\sISK each.*39 sold in 4 weeks/ })).toBeVisible()
     },
 }
 

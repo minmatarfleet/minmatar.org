@@ -45,6 +45,8 @@ export const PingWithoutReportIsNotALink = {
 }
 
 export const FilterByKind = {
+    // Alpine binds over the chip's server-rendered aria-pressed, which only a real browser reads back.
+    tags: ['browser'],
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await userEvent.click(canvas.getByRole('button', { name: 'Local' }))

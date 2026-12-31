@@ -16,6 +16,9 @@ interface Props {
 }
 
 const { fit, hidden = false } = Astro.props
+
+// A Carrier fit in the carrier style says it once.
+const says_type = fit.style.toLowerCase() !== fit.ship_type.toLowerCase()
 ---
 
 <li
@@ -31,7 +34,7 @@ const { fit, hidden = false } = Astro.props
     <div class="[ fitting-card__text ]">
         <h2><a {...fitting_view_attributes({ fitting_id: fit.id, fitting_name: fit.full_name, translatePath })}>{fit.name}</a></h2>
         <p>
-            {fit.style && <span class="[ fitting-card__style ]">{fit.style}</span>}<span class="[ fitting-card__type ]">{fit.style ? fit.ship_type.toLowerCase() : fit.ship_type}</span>
+            {fit.style && <span class="[ fitting-card__style ]">{fit.style}</span>}{says_type && <span class="[ fitting-card__type ]">{fit.style ? fit.ship_type.toLowerCase() : fit.ship_type}</span>}
         </p>
     </div>
     <CaretIcon class="[ fitting-card__caret ]" aria-hidden="true" />

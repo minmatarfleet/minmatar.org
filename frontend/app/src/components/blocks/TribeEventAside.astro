@@ -5,7 +5,7 @@ const { t, lang, translatePath } = i18n(Astro.url)
 import type { DiscordChannelUI, DiscordPreviewEventUI } from '@dtypes/layout_components'
 import type { EventFormValues } from '@helpers/tribe_event_form'
 import { eve_iso, recurrence_labels } from '@helpers/tribe_event_form'
-import { eve_clock, eve_day_short } from '@helpers/date'
+import { format_date_time } from '@helpers/date'
 
 /**
  * Beside TribeEventForm: the event as Discord will show it, and where it is
@@ -33,9 +33,7 @@ const role_label = role_name ?? fill(t('tribes.settings.discord.role_none'))
 const initial_preview: DiscordPreviewEventUI | null = starts_iso && values.title
     ? {
         title: values.title,
-        when_label: t('tribes.event_form.when')
-            .replace('{date}', eve_day_short(lang, starts_iso, { weekday: true }))
-            .replace('{time}', eve_clock(starts_iso)),
+        when_label: format_date_time(lang, starts_iso),
         where_label: values.where_kind === 'place'
             ? values.location
             : voice_channels.find((channel) => channel.id === values.voice_channel_id)?.name ?? '',

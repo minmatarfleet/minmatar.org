@@ -4,7 +4,7 @@ import { i18n } from '@helpers/i18n'
 const { lang, translatePath } = i18n(Astro.url)
 
 import type { TribeShowcaseWork } from '@dtypes/api.minmatar.org'
-import { format_date_short } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 
 interface Props {
     work: TribeShowcaseWork[]
@@ -33,7 +33,7 @@ const work = pieces
                 >
                     <span class="[ work__title ]">{piece.title.trim()}</span>
                     <span class="[ work__meta ]">
-                        {[piece.author, format_date_short(lang, piece.published_at)].filter(Boolean).join(' · ')}
+                        {[piece.author, eve_day_short(lang, piece.published_at)].filter(Boolean).join(' · ')}
                     </span>
                 </a>
             </li>

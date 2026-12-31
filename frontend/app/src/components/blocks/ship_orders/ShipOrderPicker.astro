@@ -5,6 +5,7 @@
  * only another place does (it keeps what is picked), and the order button.
  */
 import type { ShipOrderCatalog } from '@dtypes/api.minmatar.org'
+import { SHORT_ISK_TEXT } from '@helpers/numbers'
 import type { ShipPicks } from '@helpers/ship_orders'
 
 interface Props {
@@ -107,7 +108,7 @@ const HIDDEN = 'display: none'
             if (next < 0 || (by > 0 && this.count >= this.most)) return
             this.picks = { ...this.picks, [id]: next }
         },
-        short(value) { return value >= 1e9 ? Number((value / 1e9).toFixed(2)) + 'B' : Math.round(value / 1e6) + 'M' },
+        short: ${SHORT_ISK_TEXT},
     }`}
 >
     <input type="hidden" name="price" x-bind:value="total" />
@@ -214,10 +215,10 @@ const HIDDEN = 'display: none'
             </ul>
             <div class="[ order-picker__dock ]">
                 <div class="[ order-picker__total ]">
-                    <p x-show="count > 0" style={HIDDEN}><span class="[ order-picker__wide ]">{t('ship_orders.total')}</span><strong x-text="short(total) + ' ISK'"></strong></p>
+                    <p x-show="count > 0" style={HIDDEN}><span class="[ order-picker__wide ]">{t('ship_orders.total')}</span><strong x-text="total.toLocaleString('en-US') + ' ISK'"></strong></p>
                     <p class="[ ship-orders__muted ]" x-show="!hint"><span>{fill(t('ship_orders.ready_in'), { place })}</span><span>{ready}</span></p>
                 </div>
-                <PageBarButton title={t('ship_orders.title')} fact="hint || (count ? short(total) + ' ISK' : '')" class="[ order-picker__order ]">
+                <PageBarButton title={t('ship_orders.title')} fact="hint || (count ? short(total) : '')" class="[ order-picker__order ]">
                     <Button type="submit" size="sm" variant="primary" class="[ page-button ]" x-bind:disabled="!ok" disabled>
                         <span x-text="button">{t('ship_orders.order_ships')}</span>
                     </Button>

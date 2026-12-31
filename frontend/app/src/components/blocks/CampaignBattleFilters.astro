@@ -76,13 +76,13 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
     <div class:list={['[ campaign-battle-filters ]', Astro.props.class]} {...attributes}>
         <div class="[ campaign-battle-filters__row ]">
             <span class="[ campaign-battle-filters__label ]">{t('campaigns.battles.show')}</span>
-            <ChipGroup variant="segmented" aria_label={t('campaigns.battles.show')}>
+            <ChipGroup wrap={true} aria_label={t('campaigns.battles.show')}>
                 {SHOWS.map(([value, label]) =>
                     <FilterChip active={(filters.show ?? 'ours') === value} {...hx({ ...filters, show: value })}>{label}</FilterChip>
                 )}
             </ChipGroup>
             <span class="[ campaign-battle-filters__label ]">{t('campaigns.battles.size')}</span>
-            <ChipGroup variant="segmented" aria_label={t('campaigns.battles.size')}>
+            <ChipGroup wrap={true} aria_label={t('campaigns.battles.size')}>
                 {SIZES.map(([value, label]) =>
                     <FilterChip active={(filters.size ?? 'all') === value} {...hx({ ...filters, size: value })}>{label}</FilterChip>
                 )}
@@ -211,8 +211,7 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
     }
 
     .campaign-battle-filters__check--on {
-        background: var(--fleet-yellow);
-        border-color: var(--fleet-yellow);
+        background: currentColor;
     }
 
     .campaign-battle-filters__clear {

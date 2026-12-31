@@ -23,7 +23,7 @@ import {
     timezone_label,
     timezone_tokens,
 } from '@helpers/corporations/graduation'
-import { format_date, format_date_short } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 import { query_string } from '@helpers/string'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
@@ -202,7 +202,7 @@ const graduated_rows: GraduatedRow[] = [
         character_id: graduate.character_id,
         character_name: graduate.character_name,
         meta: fill(t('corporations.graduation.days_in_academy'), { count: graduate.days_in_academy }),
-        label: fill(t('corporations.graduation.joined_label'), { date: format_date_short(lang, new Date(graduate.graduated_at)) }),
+        label: fill(t('corporations.graduation.joined_label'), { date: eve_day_short(lang, new Date(graduate.graduated_at)) }),
         corporation_id: graduate.corporation_id,
         ticker: graduate.ticker,
         open: false,
@@ -498,7 +498,7 @@ const decision_label = (decision: string) => t(`corporations.graduation.decision
                             {fill(t('corporations.graduation.last_review'), {
                                 decision: decision_label(last_review.decision),
                                 who: last_review.reviewed_by ?? '—',
-                                date: format_date(lang, new Date(last_review.created_at)),
+                                date: eve_day_short(lang, new Date(last_review.created_at)),
                             })}
                         </p>
                     }

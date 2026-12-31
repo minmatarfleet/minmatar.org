@@ -12,7 +12,7 @@ import { days_since, shown_days, takes_longer, waits_for_chat } from '@helpers/c
 import { application_draft_members } from '@helpers/corporations/application_drafts'
 import { corporation_apply_path } from '@helpers/corporations/detail'
 import { people_by_role } from '@helpers/corporations/people'
-import { eve_clock, eve_day_short } from '@helpers/date'
+import { eve_day_short, format_date_time } from '@helpers/date'
 import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
 import { safe_href } from '@helpers/safe_html'
 
@@ -58,7 +58,7 @@ const chat_time = () => {
 const steps = [
     {
         title: t('corporations.application.step_sent'),
-        detail: application.sent_at ? `${eve_day_short(lang, application.sent_at)}, ${eve_clock(application.sent_at)}` : '',
+        detail: application.sent_at ? format_date_time(lang, application.sent_at) : '',
         state: 'done',
     },
     { title: t('corporations.application.step_chat'), detail: chat_time(), state: 'now' },

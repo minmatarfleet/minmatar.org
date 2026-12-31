@@ -11,7 +11,7 @@ import type { FreightContract } from '@dtypes/api.minmatar.org'
 import { freight_contract_expiry, freight_route_label } from '@helpers/fetching/freights'
 import { number_name } from '@helpers/numbers.ts'
 import { get_evewho_character_link } from '@helpers/eve'
-import { format_date_short, format_date_time, humanize_date_diff_single } from '@helpers/date'
+import { eve_day_short, format_date_time, humanize_date_diff_single } from '@helpers/date'
 
 interface Props {
     contract:           FreightContract;
@@ -26,7 +26,7 @@ const {
     show_details = false,
 } = Astro.props
 
-const issued_date = format_date_short(lang, contract.date_issued)
+const issued_date = eve_day_short(lang, contract.date_issued)
 const issued_datetime = format_date_time(lang, contract.date_issued)
 
 // Corporation (at cost), Express and Urgent hauls get a faint tint and their

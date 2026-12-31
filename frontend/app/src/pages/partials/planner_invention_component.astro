@@ -5,7 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 import { get_planner_invention_quote } from '@helpers/api.minmatar.org/industry'
 import { forwarded_for } from '@helpers/forwarded_for'
 import type { PlannerInvention } from '@dtypes/api.minmatar.org'
-import { format_isk, ISK_COMPACT_PRECISE, number_thousand_separator } from '@helpers/numbers'
+import { format_isk, number_thousand_separator } from '@helpers/numbers'
 import { query_string } from '@helpers/string'
 
 const params = Astro.url.searchParams
@@ -37,7 +37,7 @@ const partial_url = translatePath(`/partials/planner_invention_component?${query
 
 const n = (value: number, digits = 0) => number_thousand_separator(Number(value.toFixed(digits)))
 const pct = (value: number) => `${Math.round(value * 100)}%`
-const isk = (value: number) => format_isk(value, { format: ISK_COMPACT_PRECISE })
+const isk = (value: number) => format_isk(value)
 
 const headline = quote
     ? t('industry.orders.planner.invention_headline')

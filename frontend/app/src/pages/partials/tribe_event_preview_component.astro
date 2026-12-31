@@ -8,7 +8,7 @@ import type { DiscordPreviewEventUI } from '@dtypes/layout_components'
 import { preview_event_announcement } from '@helpers/api.minmatar.org/tribes'
 import { event_create_body } from '@helpers/tribe_event_form'
 import { tribe_group_cover } from '@helpers/tribe_covers'
-import { eve_clock, eve_day_short } from '@helpers/date'
+import { format_date_time } from '@helpers/date'
 
 // no-error-refetch: a live form preview; a rejected draft says why in place of the preview.
 // The event form's Discord preview: the announcement and event card the bot
@@ -42,9 +42,7 @@ if (!incomplete) {
         const starts = preview.event_preview.starts_at
         event = {
             title: preview.event_preview.title,
-            when_label: t('tribes.event_form.when')
-                .replace('{date}', eve_day_short(lang, starts, { weekday: true }))
-                .replace('{time}', eve_clock(starts)),
+            when_label: format_date_time(lang, starts),
             where_label: preview.event_preview.where_label,
             recurrence_label: body.recurrence === 'none' ? null : preview.event_preview.recurrence_label,
             cover_url: tribe_group_cover(group_id),

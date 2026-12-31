@@ -1,6 +1,7 @@
 ---
 import { i18n, t_key } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+import { format_date_time } from '@helpers/date'
+const { t, translatePath, lang } = i18n(Astro.url)
 
 import type { StructureLocationDetail, StructureLocationModule } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
@@ -51,7 +52,7 @@ const paid = (index: number | null) => (index === null || !detail.index_discount
 const route_lines = detail.routes_here
     .map((route) => t('structures.tool.freight_route').replace('~ORIGIN', route.origin).replace('~PRICE', route.isk_per_m3.toLocaleString('en-US')))
 
-const day = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+const day = (iso: string) => format_date_time(lang, iso)
 
 import Viewport from '@layouts/Viewport.astro'
 import PageLayout from '@components/page/PageLayout.astro'

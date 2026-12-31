@@ -8,7 +8,7 @@ import { format_isk } from '@helpers/numbers'
 import { eve_clock } from '@helpers/fleet_fights'
 import { get_ships_type } from '@helpers/sde/ships'
 import { is_fighter_group, report_title, side_colors, side_letter } from '@helpers/brs'
-import { eve_day_short } from '@helpers/date'
+import { eve_day_long } from '@helpers/date'
 
 import PageFoot from '@components/page/PageFoot.astro'
 import Button from '@components/blocks/Button.astro'
@@ -71,7 +71,7 @@ const move = may_move ? PARTIAL_URL : null
 const duration = report.minutes >= 60 ?
     t('fleets.report.hours').replace('{hours}', Math.floor(report.minutes / 60).toString()).replace('{minutes}', (report.minutes % 60).toString()) :
     t('fleets.report.minutes').replace('{minutes}', report.minutes.toString())
-const date = report.start ? eve_day_short(lang, report.start, { year: true }) : null
+const date = report.start ? eve_day_long(lang, report.start) : null
 const system_names = report.systems.map(system => system.name).join(', ')
 const facts = has_mails ? [
     { label: report.systems.length === 1 ? t('brs.fact.system') : t('brs.fact.systems'), value: system_names },

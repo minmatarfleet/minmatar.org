@@ -32,7 +32,7 @@ const INVITATION_PARTIAL_URL = translatePath(`/partials/tribe_group_invitation_c
     invitation_id: invitation.id,
 })}`)
 const inviter = invitation.invited_by_name
-const expires = eve_day_short(lang, invitation.expires_at, { weekday: true })
+const expires = eve_day_short(lang, invitation.expires_at)
 
 import FlexInline from '@components/compositions/FlexInline.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';

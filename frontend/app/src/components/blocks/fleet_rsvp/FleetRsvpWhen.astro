@@ -1,15 +1,17 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+import { format_date_time } from '@helpers/date'
+const { t, lang } = i18n(Astro.url)
 
 import type { RsvpFleet } from '@dtypes/api.minmatar.org'
-import { countdown_text, eve_when_text } from '@helpers/fleet_rsvp'
+import { countdown_text } from '@helpers/fleet_rsvp'
+import LocalTime from '@components/blocks/LocalTime.astro'
 import DescriptionList from '@components/blocks/DescriptionList.astro'
 import Tag from '@components/blocks/Tag.astro'
 
 /**
  * When the fleet is: EVE time first and largest, then the viewer's local
- * time ("Fri 2:00 PM your time", worked out in the browser) and a
+ * time ("14:00 your time", worked out in the browser) and a
  * countdown pill. `result` puts the fleet name above and form-up on the
  * local line; the default slot adds rows under it (the ships list).
  */
@@ -35,8 +37,7 @@ const templates = {
 }
 const start_ms = new Date(fleet.start_time).getTime()
 const countdown = countdown_text(templates, start_ms - Date.now())
-const eve_when = eve_when_text(fleet.start_time, t('fleets.rsvp.eve_when'))
-const your_time = t('fleets.rsvp.your_time')
+const eve_when = format_date_time(lang, fleet.start_time)
 const formup_line = fleet.formup ? t('fleets.rsvp.formup_line').replace('{formup}', fleet.formup) : ''
 const has_slot = Astro.slots.has('default')
 ---
@@ -46,8 +47,6 @@ const has_slot = Astro.slots.has('default')
     x-data={`{
         start: ${start_ms},
         templates: ${JSON.stringify(templates)},
-        your_time: ${JSON.stringify(your_time)},
-        local: '',
         countdown: ${JSON.stringify(countdown)},
         timer: null,
         tick() {
@@ -61,8 +60,6 @@ const has_slot = Astro.slots.has('default')
                 : t.minutes.replace('{m}', m)
         },
         init() {
-            const local = new Date(this.start).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }).replace(',', '')
-            this.local = this.your_time.replace('{time}', local)
             this.tick()
             this.timer = setInterval(() => this.tick(), 30000)
         },
@@ -75,7 +72,7 @@ const has_slot = Astro.slots.has('default')
             {variant === 'result' && <span class="[ fleet-rsvp__muted ]">{fleet.title}</span>}
             <span class="[ rsvp-when__eve ]">{eve_when}</span>
             <span class="[ fleet-rsvp__muted ]">
-                <span x-text="local">{t('calculating')}</span>{variant === 'result' && formup_line && <span> · {formup_line}</span>}
+                <LocalTime eve_time={fleet.start_time} format="time" />{variant === 'result' && formup_line && <span> · {formup_line}</span>}
             </span>
         </div>
         <Tag variant="outline" color="fleet-yellow" text={countdown} x-text="countdown" />

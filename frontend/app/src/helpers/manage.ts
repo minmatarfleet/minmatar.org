@@ -1,3 +1,4 @@
+import { eve_day, eve_day_short, eve_time_text } from '@helpers/date'
 import manage_screens from '@json/manage_screens.json'
 import type { ManageQueue, ManageSummary } from '@dtypes/api.minmatar.org'
 import { can, feature_allows, legacy_superuser, type GateContext, type GateKey } from '@helpers/gates'
@@ -98,13 +99,7 @@ export function age_parts(iso: string | null | undefined, now: Date = new Date()
     return { value: Math.floor(hours / 24), unit: 'days' }
 }
 
-/** EVE time (UTC) "HH:MM", or "31 Oct" when not today. */
-export function eve_short_time(iso: string | null | undefined, lang: string, now: Date = new Date()): string {
-    if (!iso) return ''
-    const date = new Date(iso)
-    if (Number.isNaN(date.getTime())) return ''
-    const same_day = date.toISOString().slice(0, 10) === now.toISOString().slice(0, 10)
-    return same_day
-        ? date.toISOString().slice(11, 16)
-        : date.toLocaleDateString(lang, { day: 'numeric', month: 'short', timeZone: 'UTC' })
-}
+/** "19:00 EVE" when today, "Sat 31 Oct" otherwise. */
+export const eve_short_time = (iso: string | null | undefined, lang: string, now: Date = new Date()): string =>
+    !iso || Number.isNaN(new Date(iso).getTime()) ? '' :
+    eve_day(iso) === eve_day(now) ? eve_time_text(iso) : eve_day_short(lang, iso, now)

@@ -11,7 +11,7 @@ export const CAPITAL_HULLS = [
 ] as const
 
 export const day_label = (locale: string, value: string | null | undefined) =>
-    value ? eve_day_short(locale, value, { year: true }) : '—'
+    value ? eve_day_short(locale, value) : '—'
 
 export const month_label = (locale: string, value: string | null | undefined) =>
     month_year(value, locale) || '—'

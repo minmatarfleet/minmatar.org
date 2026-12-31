@@ -70,7 +70,7 @@ const level = (have: number, need: number) =>
 
 const trial = review.trial_requirement
 const trial_line = trial?.met && trial.full_member_since
-    ? t('tribes.membership.full_member_since').replace('{date}', eve_day_short(lang, trial.full_member_since, { year: true }))
+    ? t('tribes.membership.full_member_since').replace('{date}', eve_day_short(lang, trial.full_member_since))
     : t('tribes.membership.still_on_trial')
 
 import DataGrid from '@components/blocks/DataGrid.astro'

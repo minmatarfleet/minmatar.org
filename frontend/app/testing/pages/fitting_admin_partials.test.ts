@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
 
 const api = vi.hoisted(() => ({
@@ -28,6 +28,10 @@ vi.mock('@helpers/doctrine_editor', async (original) => ({
 
 import RetiredPartial from '@/pages/partials/retired_items_component.astro'
 import FittingTools from '@/pages/partials/fitting_tools_component.astro'
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 const AUTH_TOKEN = new jose.UnsecuredJWT({ user_id: 1, username: 'rdy' }).encode()
 
@@ -92,7 +96,7 @@ describe('fitting admin partials', () => {
             { ...version, id: 11, number: 2, source: 'outside', diffs },
         ])
         const { html } = await render(FittingTools, 'fitting_tools_component', 'fitting_id=3')
-        expect(html).toContain('Dec 21, 2026 22:05')
+        expect(html).toContain('Mon 21 Dec, 22:05 EVE')
         expect(html).toContain('Rena')
         expect(html).toContain('Approved change request · Proposed by Hek Roamer')
         expect(html).toMatch(/More \$&\S* tackle/)

@@ -15,7 +15,6 @@ import { sneak_picture } from '@helpers/sneak'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
-import FittingAreaTiles from '@components/blocks/FittingAreaTiles.astro'
 import FittingBrowseCard from '@components/blocks/FittingBrowseCard.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import Select from '@components/blocks/Select.astro'
@@ -23,8 +22,8 @@ import ShipOutlineLabel from '@components/blocks/ShipOutlineLabel.astro'
 
 interface Props {
     fits:   BrowseFit[];
-    /** The area it opens on; without one it asks. */
-    area:   FittingArea | null;
+    /** The area it opens on. */
+    area:   FittingArea;
     query?: string;
 }
 
@@ -75,7 +74,7 @@ const state = `{
             card.querySelectorAll('p > span').forEach((line) => this.mark(line, words))
         }
         this.count = ids.length
-        const tab = this.area && this.$root.querySelector('.section-tab[data-tab=' + this.area + ']')
+        const tab = this.$root.querySelector('.section-tab[data-tab=' + this.area + ']')
         if (tab && words.length > 0) tab.removeAttribute('aria-current')
         else if (tab) tab.setAttribute('aria-current', 'page')
         this.$dispatch('fittings-shown', ids)
@@ -102,7 +101,7 @@ const state = `{
     x-bind:class="{ 'is-searching': query.trim() !== '' }"
     x-on:fitting-search.window="search($event.detail)"
 >
-    {area && <SectionTabs tabs={tabs} aria_label={t('fittings.areas')} id_prefix="fittings" active_tab={area} />}
+    <SectionTabs tabs={tabs} aria_label={t('fittings.areas')} id_prefix="fittings" active_tab={area} />
 
     <div class="[ fitting-browser__first-line ]">
         <slot name="search" />
@@ -131,8 +130,6 @@ const state = `{
         }
     </div>
 
-    {!area && <div class="[ fitting-browser__tiles ]"><FittingAreaTiles areas={areas} /></div>}
-
     <div class="[ fitting-browser__list ]">
         {groups.map((group) =>
             <div class={`[ fitting-browser__group fitting-browser__group--${group.id} ]`}>
@@ -152,7 +149,7 @@ const state = `{
             </EmptyState>
         </div>
     </div>
-    {area && !fits.some(({ areas }) => areas.includes(area)) &&
+    {!fits.some(({ areas }) => areas.includes(area)) &&
         <div x-show="query.trim() === ''" style={query === '' ? undefined : 'display: none'}>
             <EmptyState title={t(area === 'structures' ? 'fittings.structures_empty' : 'fittings.area_empty')} hint={t('fittings.area_empty_hint')}>
                 <img slot="picture" {...sneak_picture('wrench')} />
@@ -163,6 +160,8 @@ const state = `{
 
 <style lang="scss" is:global>
     .fitting-browser {
+        --fitting-columns: 3;
+
         display: flex;
         flex-direction: column;
         gap: var(--space-s);
@@ -171,8 +170,7 @@ const state = `{
 
         // A search looks in every area, so none is the current one and no size applies.
         &.is-searching {
-            .fitting-browser__sizes,
-            .fitting-browser__tiles {
+            .fitting-browser__sizes {
                 display: none;
             }
 
@@ -205,7 +203,7 @@ const state = `{
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: var(--space-2xs) var(--space-s);
+        gap: var(--space-2xs);
 
         &:not(:has(*)) {
             display: none;
@@ -214,7 +212,7 @@ const state = `{
 
     .fitting-browser__list {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(var(--fitting-columns), minmax(0, 1fr));
         gap: var(--space-xs) var(--space-2xs);
 
         &:not(:has(.fitting-card:not([hidden]))) {
@@ -233,6 +231,11 @@ const state = `{
     }
 
     @media (min-width: 48.01rem) {
+        // As wide as one card of the list, so their edges line up.
+        .fitting-browser__first-line > .fitting-search {
+            inline-size: calc((100% - (var(--fitting-columns) - 1) * var(--space-2xs)) / var(--fitting-columns));
+        }
+
         // Both groups fill one grid; each new player fit has its own outline.
         .fitting-browser__group,
         .fitting-browser__group > ul {
@@ -246,8 +249,8 @@ const state = `{
     }
 
     @media (min-width: 48.01rem) and (max-width: 70rem) {
-        .fitting-browser__list {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+        .fitting-browser {
+            --fitting-columns: 2;
         }
     }
 

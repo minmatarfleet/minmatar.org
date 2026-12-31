@@ -7,7 +7,6 @@ import {
     copy_start_iso,
     parse_not_copied,
 } from '@helpers/fleet_copy'
-import { LOCAL_HOUR_BANDS } from '@helpers/local_hour'
 
 const t = (key:string) => `[${key}]`
 
@@ -64,22 +63,5 @@ describe('not copied settings', () => {
             '<p>[fleets.copy.copied_text]</p><p>[fleets.copy.not_copied]</p>' +
             '<ul><li>[fleets.copy.not_copied.campaign]</li><li>[fleets.copy.not_copied.location]</li></ul>',
         )
-    })
-})
-
-describe('LOCAL_HOUR_BANDS', () => {
-    it('matches the hour colours LocalTime always used', () => {
-        const expected = (hour:number) =>
-            hour < 8 ? ['text-red', 'sleeptime'] :
-            hour < 9 ? ['text-status-point-4', 'daytime'] :
-            hour < 19 ? ['text-status-point-5', 'daytime'] :
-            hour < 20 ? ['text-status-point-6', 'nighttime'] :
-            hour < 21 ? ['text-status-point-7', 'nighttime'] :
-            hour < 22 ? ['text-status-point-8', 'nighttime'] :
-            hour < 23 ? ['text-status-point-9', 'nighttime'] :
-            ['text-red', 'sleeptime']
-
-        expect(LOCAL_HOUR_BANDS).toHaveLength(24)
-        LOCAL_HOUR_BANDS.forEach((band, hour) => expect([...band]).toEqual(expected(hour)))
     })
 })

@@ -119,13 +119,15 @@ const chip_class = [
         align-items: center;
         gap: var(--space-3xs);
         flex-shrink: 0;
+        box-sizing: border-box;
+        min-height: 2.75rem;
         margin: 0;
         padding: var(--space-3xs) var(--space-xs);
         border: 1px solid color-mix(in srgb, var(--chip_color) var(--tint-strong), transparent);
         background: transparent;
         color: var(--chip_text);
         font-family: var(--button-font);
-        font-size: var(--step--2);
+        font-size: 0.8125rem;
         font-weight: 600;
         letter-spacing: 0.06em;
         text-decoration: none;
@@ -192,6 +194,8 @@ const chip_class = [
 
     /* An applied tag: label and × button, not a toggle. */
     .filter-chip--removable {
+        min-height: 0;
+        font-size: var(--step--2);
         cursor: default;
 
         @media (hover: hover) {

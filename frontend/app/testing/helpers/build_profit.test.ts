@@ -171,8 +171,8 @@ test.each([
 })
 
 test('amounts are short, with a true minus sign', () => {
-    expect(short_isk(267_400_000)).toBe('267M')
-    expect(short_isk(-18_000_000)).toBe('−18M')
+    expect(short_isk(267_400_000)).toBe('267M\u00a0ISK')
+    expect(short_isk(-18_000_000)).toBe('−18M\u00a0ISK')
     expect(short_isk(null)).toBe('—')
     expect(margin_text(-6.4)).toBe('−6%')
     expect(margin_text(null)).toBe('—')
@@ -225,7 +225,7 @@ describe('who refines', () => {
     })
 
     test('the ore, the most of it first', () => {
-        expect(ore_text(build_refining.locations[0])).toBe('11M Veldspar, 3.7M Plagioclase, 325K Zeolites')
+        expect(ore_text(build_refining.locations[0])).toBe('11.4M Veldspar, 3.7M Plagioclase, 325K Zeolites')
         expect(ore_text({ ...amamake, ore: {} })).toBe('')
         expect(yield_text(0.8574)).toBe('86%')
     })

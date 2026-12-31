@@ -55,7 +55,9 @@ const FAINT_TEXT = /(?<![\w-])color\s*:\s*var\(--(?:fleet-red|green|alliance-blu
 /** A `thead … th` or `.data-grid-head` rule that sets its own type or colour, with no nested rule in between. */
 const OWN_TABLE_HEADING = /(?:\bthead\b[^{};]*\bth\b|(?<!not\()\.data-grid-head\b)[^{};]*\{[^{}]*?(?<![\w-])(?:color|font-family|font-size|font-weight|letter-spacing|text-transform)\s*:/g
 /** `type="datetime-local"` or `type="time"` on an input. */
-const BROWSER_TIME_BOX = /<(?:Input|input)\b[^>]*?\stype=["'](?:datetime-local|time)["']/g
+const BROWSER_TIME_BOX = /<(?:Input|input)\b[^>]*?\stype=["'](?:datetime-local|date|time)["']/g
+/** A day or a clock formatted on the spot; a month or a weekday alone is fine. */
+const INLINE_DATE = /\.toLocale(?:Date|Time)?String\([^)]*\b(?:day|hour|dateStyle|timeStyle)\s*:/g
 /** The retired colour tokens as custom properties; `--attention` inside a class name (`meta--attention`) is not one. */
 const RETIRED_TOKEN = /(?<![\w-])--(?:attention|text-muted|hairline(?:-medium|-strong)?|glow)(?![\w-])/g
 
@@ -339,8 +341,15 @@ const RULE_DEFINITIONS: ConventionRule[] = [
     {
         id: 'browser_time_box',
         kind: 'absolute',
-        why: 'The browser draws datetime-local and time boxes in the pilot\'s locale, month first with AM and PM. An EVE time is entered with <EveTimeInput>, or <FlatPicker> with time_24hr.',
+        why: 'The browser draws date, datetime-local and time boxes in the pilot\'s locale, month first with AM and PM. An EVE time is entered with <EveTimeInput>, or <FlatPicker> with time_24hr; a day with <FlatPicker options={date_box(min)}>.',
         find: (file) => is_astro(file) ? hits_in(file, [astro_template(file.text)], BROWSER_TIME_BOX) : [],
+    },
+    {
+        id: 'inline_date',
+        kind: 'absolute',
+        why: 'A day, a time or both is written one way (docs/frontend-design.md, "Dates, times and ISK"): eve_day_short, eve_day_long, eve_time_text or format_date_time from @helpers/date, and <LocalTime> or @helpers/local_time for the pilot\'s own time.',
+        exempt: { 'src/components/blocks/CorporationQuiz.astro': 'Newcomers read their own clock in the style their computer uses (corporation quiz, PR 3866).' },
+        find: (file) => hits_in(file, [{ text: file.text, offset: 0 }], INLINE_DATE),
     },
     {
         id: 'retired_token',
@@ -547,7 +556,6 @@ const RULE_DEFINITIONS: ConventionRule[] = [
             'src/components/blocks/loyalty/AmountStepper.astro': 'number typed between − and + inside one shared border; Input would add a second shell',
             'src/components/blocks/manage/KitGrid.astro': 'amount cell with dirty-state styling (.manage-amount) inside a composite grid; Input shell breaks the cell',
             'src/pages/partials/srp_programs_component.astro': 'amount cell with dirty-state styling (.manage-amount) inside a table row; Input shell breaks the cell',
-            'src/components/blocks/manage/ManageSwitch.astro': 'the manage-surface role=switch primitive: it is the library control for these forms',
             'src/components/blocks/SelectFinder.astro': 'hidden <select> that Alpine keeps in sync with the searchable list; never shown',
             'src/components/blocks/structures/StructureSettingsForm.astro': 'native multi-select listbox (size=8); Select draws a single-choice caret shell',
             'src/pages/industry/orders/planner.astro': 'checkbox row inside an Alpine x-for template with a column layout owned by the label',
@@ -561,7 +569,7 @@ const RULE_DEFINITIONS: ConventionRule[] = [
             if (!is_astro(file)) return []
             const exempt = COMPONENT_FILES(
                 'blocks/Input', 'blocks/Select', 'blocks/Textarea', 'blocks/RadioCheckInput',
-                'blocks/Switch', 'blocks/FlatPicker', 'blocks/FilterChip', 'blocks/OptionCard', 'blocks/RadioCheckPill', 'blocks/RadioCheck',
+                'blocks/Switch', 'blocks/FlatPicker', 'blocks/FilterChip', 'blocks/OptionCard', 'blocks/RadioCheck',
             )
             if (exempt.includes(file.path)) return []
             return hits_in(file, [astro_template(file.text)], RAW_FORM_CONTROL)

@@ -55,7 +55,7 @@ beforeEach(() => {
 describe('Basic view', () => {
     test('shows the steps for our militia', async () => {
         const { html, text } = await render(ConvertPartial, { lp: '100,000' })
-        expect(text).toContain('Make 76M ISK')
+        expect(text).toContain('Make 76.1M ISK')
         expect(text).toContain('You need 113M ISK to start.')
         expect(text).toContain('1. Buy in Jita 2,000 Cap Booster 400 13M ISK')
         expect(text).toContain('2. Trade in Hek 100,000 LP 100M ISK')
@@ -103,12 +103,12 @@ describe('Basic view', () => {
 describe('Advanced view', () => {
     test('opens to what the LP makes', async () => {
         const { text } = await render(OffersPartial, { lp: '100,000' })
-        expect(text).toMatch(/Navy Cap Booster 400 761 12M LP per week Deep/)
+        expect(text).toMatch(/Navy Cap Booster 400 761 12.4M LP per week Deep/)
         expect(text).toContain('Sold in Jita 202M')
         expect(text).toContain('LP store −100M')
         expect(text).toContain('Items to buy −13M')
-        expect(text).toContain('Sales tax −6.8M')
-        expect(text).toContain('You make 76M ISK')
+        expect(text).toContain('Sales tax −6.79M')
+        expect(text).toContain('You make 76.1M ISK')
         expect(text).toContain('ISK required 113M ISK')
         expect(text).toContain('Each trade 1,000 LP and 1M ISK')
         expect(text).toContain('Sold last week 248,502')

@@ -4,11 +4,12 @@
  * the table's `--tracker-cols`. Reactions in the slot plan get a yellow edge.
  */
 import { i18n } from '@helpers/i18n'
+import { format_isk } from '@helpers/numbers'
 const { t } = i18n(Astro.url)
 
 import type { ReactionRow } from '@dtypes/api.minmatar.org'
 import type { ui } from '@i18n/ui'
-import { format_millions, format_slots } from '@helpers/isk_tracker'
+import { format_slots } from '@helpers/isk_tracker'
 
 import ItemPicture from '@components/blocks/ItemPicture.astro'
 import TrackerRange from '@components/blocks/isk-guide/tracker/TrackerRange.astro'
@@ -39,7 +40,7 @@ const lost_days = swing.days - swing.profit_days
                 : t('isk_tracker.slots_a_day').replace('{n}', String(slots_a_day))}
         </small>
     </div>
-    <span class="[ tracker-row__num isk-num ]">{format_millions(row.today)}</span>
+    <span class="[ tracker-row__num isk-num ]">{format_isk(row.today, { unit: false })}</span>
     <TrackerRange p10={swing.p10} median={swing.median} p90={swing.p90} today={row.today} />
     <div class="[ tracker-row__num ]">
         <span class:list={['[ tracker-row__days ]', { 'is-steady': row.steady }]}>
@@ -51,7 +52,7 @@ const lost_days = swing.days - swing.profit_days
             </small>
         }
     </div>
-    <span class="[ tracker-row__num ]">{format_millions(row.input_capital_per_slot, 0)}</span>
+    <span class="[ tracker-row__num ]">{format_isk(row.input_capital_per_slot, { unit: false })}</span>
     <span class="[ tracker-row__slots ]">{row.plan_slots ? format_slots(row.plan_slots) : '–'}</span>
 </li>
 

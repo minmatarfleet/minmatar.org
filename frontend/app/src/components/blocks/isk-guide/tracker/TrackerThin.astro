@@ -4,11 +4,11 @@
  * one slot a day.
  */
 import { i18n } from '@helpers/i18n'
+import { format_isk } from '@helpers/numbers'
 const { t } = i18n(Astro.url)
 
 import type { ReactionRow } from '@dtypes/api.minmatar.org'
 import type { ui } from '@i18n/ui'
-import { format_millions } from '@helpers/isk_tracker'
 
 import ItemPicture from '@components/blocks/ItemPicture.astro'
 
@@ -34,7 +34,7 @@ const { rows } = Astro.props
                             {t(`isk_tracker.group_${row.group}` as UiKey)} · {row.steady ? t('isk_tracker.thin_steady') : t('isk_tracker.thin_swings')}
                         </small>
                     </div>
-                    <em class="[ isk-num ]">{format_millions(row.today)}</em>
+                    <em class="[ isk-num ]">{format_isk(row.today)}</em>
                 </li>
             ))}
         </ul>

@@ -7,13 +7,13 @@
  * what the pilot entered so far travels along as hidden fields.
  */
 import { i18n, t_key, dynamic_key } from '@helpers/i18n'
+import { format_date_time } from '@helpers/date'
 const { t, translatePath, lang } = i18n(Astro.url)
 
 import type { CampaignListItem } from '@dtypes/api.minmatar.org'
 import { structure_types, structure_states } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
 import { get_structure_id } from '@helpers/eve'
-import { eve_date_time } from '@helpers/campaign_manage'
 
 /** A campaign the timer can go to. */
 export type TimerAddCampaign = Pick<CampaignListItem, 'id' | 'slug' | 'name'>
@@ -64,7 +64,7 @@ const state: TimerAddState = {
 const URL = translatePath('/partials/structure_timer_add_component/')
 const STEPS = ['paste', 'check', 'owner', 'sent'] as const
 const current = STEPS.indexOf(step)
-const when = state.timer ? eve_date_time(lang, state.timer, true) : ''
+const when = state.timer ? format_date_time(lang, state.timer) : ''
 const summary = [
     state.name,
     [state.state ? t(dynamic_key(state.state)) : '', when].filter(Boolean).join(' · '),
@@ -195,7 +195,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 </Select>
             </ManageField>
             {can_verify &&
-                <Switch shape="square" name="verify_timer" label={t('verify_timer')} description={t('verify_timer_description')} />
+                <Switch layout="row" name="verify_timer" label={t('verify_timer')} description={t('verify_timer_description')} />
             }
             <div class="[ manage-actions ]">
                 <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('send')} hx-target="closest form" hx-swap="innerHTML" hx-disabled-elt="this">{t('timers.add.send')}</Button>

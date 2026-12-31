@@ -54,13 +54,14 @@ import Viewport from '@layouts/Viewport.astro';
 
 import PageLayout from '@components/page/PageLayout.astro';
 
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import UserAssets from '@components/blocks/UserAssets.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import Input from '@components/blocks/Input.astro';
 import SelectFinder from '@components/blocks/SelectFinder.astro';
 import Button from '@components/blocks/Button.astro';
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
 
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 import ListIcon from '@components/icons/buttons/ListIcon.astro';
@@ -117,28 +118,26 @@ const page_title = t('assets.user.page_title')
             />
         </div>
 
-        <FlexInline slot="toolbar" gap="var(--space-3xs)" class="[ assets-view ]" role="group" aria-label={t('page_tabs.view_mode')}>
-            <Button
-                size='sm'
-                narrow={true}
+        <ChipGroup slot="toolbar" variant="views" aria_label={t('page_tabs.view_mode')}>
+            <FilterChip
                 aria-label={t('list_view_mode')}
                 data-tippy-content={t('list_view_mode')}
+                x-bind:class="{ 'is-active': assets_style === 'list' }"
                 x-bind:aria-pressed="assets_style === 'list' ? 'true' : 'false'"
                 x-on:click="assets_style = 'list'; filter()"
             >
                 <ListIcon />
-            </Button>
-            <Button
-                size='sm'
-                narrow={true}
+            </FilterChip>
+            <FilterChip
                 aria-label={t('icons_view_mode')}
                 data-tippy-content={t('icons_view_mode')}
+                x-bind:class="{ 'is-active': assets_style === 'icons' }"
                 x-bind:aria-pressed="assets_style === 'icons' ? 'true' : 'false'"
                 x-on:click="assets_style = 'icons'; filter()"
             >
                 <IconList />
-            </Button>
-        </FlexInline>
+            </FilterChip>
+        </ChipGroup>
 
         <Button slot="toolbar" size='sm' x-on:click='global_players_collapse = true'>
             {t('collapse_characters')}
@@ -161,10 +160,3 @@ const page_title = t('assets.user.page_title')
         }
     </PageLayout>
 </Viewport>
-
-<style lang="scss">
-    /* The current view: a lit edge, like a selected tab. */
-    .assets-view :global(button.button[aria-pressed="true"]) {
-        border-color: var(--highlight);
-    }
-</style>

@@ -81,7 +81,7 @@ export const LargeNumber = {
     name: 'Large number (compact)',
     args: { number: 1250 },
     play: async ({ canvasElement }: Play) => {
-        await expect(within(canvasElement).getByText('1.3k')).toBeVisible()
+        await expect(within(canvasElement).getByText('1.3K')).toBeVisible()
     },
 }
 

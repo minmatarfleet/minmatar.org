@@ -9,7 +9,7 @@ import { i18n } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
 import type { CampaignPhase } from '@dtypes/api.minmatar.org'
-import { eve_clock, eve_day_short } from '@helpers/date'
+import { eve_day_short, format_date_time } from '@helpers/date'
 
 import Tag from '@components/blocks/Tag.astro'
 
@@ -28,10 +28,9 @@ const {
 
 delete attributes.class
 
-const show_years = new Set(phases.flatMap((phase) => [phase.start_at, phase.end_at].map((at) => new Date(at).getUTCFullYear()))).size > 2
-const day = (at: string) => eve_day_short(lang, at, { year: show_years })
+const day = (at: string) => eve_day_short(lang, at)
 const when = (phase: CampaignPhase) => phase.campaign_dates
-    ? `${day(phase.start_at)} · ${eve_clock(phase.start_at)} EVE – ${day(phase.end_at)} · ${eve_clock(phase.end_at)} EVE`
+    ? `${format_date_time(lang, phase.start_at)} – ${format_date_time(lang, phase.end_at)}`
     : `${day(phase.start_at)} – ${day(phase.end_at)}`
 const is_now = (phase: CampaignPhase) => new Date(phase.start_at) <= now && now < new Date(phase.end_at)
 ---

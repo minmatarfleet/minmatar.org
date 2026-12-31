@@ -31,18 +31,6 @@ export function duration_parts(start_iso: string, end_iso: string): { value: num
     return { value: days, unit: 'days' }
 }
 
-/** "3 Nov 19:25" in EVE time; "3 Nov 2026 19:25" with `with_year`. */
-export function eve_date_time(lang: string, iso: string, with_year = false): string {
-    const date = new Date(iso)
-    if (Number.isNaN(date.getTime())) return ''
-    const day = date.toLocaleDateString(lang, {
-        day: 'numeric',
-        month: 'short',
-        ...(with_year ? { year: 'numeric' } : {}),
-        timeZone: 'UTC',
-    })
-    return `${day} ${date.toISOString().slice(11, 16)}`
-}
 
 /** How far in the past a structure timer may be: the API refuses older ones. */
 export const TIMER_PAST_GRACE_MS = 3_600_000
