@@ -26,7 +26,7 @@ const CONNECT_HOSTS = [
     'https://*.analytics.google.com',
     'https://www.googletagmanager.com',
     'https://cdn.jsdelivr.net',
-    // Ship models on /ships/fittings/render/ and model-viewer's decoders.
+    // 3D ships in the fitting ring (helpers/ship_model.ts) and model-viewer's decoders.
     'https://estamelgg.github.io',
     'https://www.gstatic.com',
     // Member media uploads PUT straight to the storage bucket (media_upload.ts).

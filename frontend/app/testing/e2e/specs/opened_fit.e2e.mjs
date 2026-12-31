@@ -206,3 +206,40 @@ test('the old address of the 3D page opens the fit', async ({ visit }) => {
     assert.equal(new URL(page.url()).pathname, path)
     await page.locator('.fitting-ring__stage').waitFor()
 }, SDE)
+
+// The 3D ship comes from other sites, so these answer for them.
+async function open_with_model(visit, { width, event }) {
+    const { page } = await visit('member', '/ships/fittings/', { width, expect_status: 200 })
+    const asked = []
+    await page.context().route(/EVE_Model_Gallery|model-viewer/, async (route) => {
+        asked.push(route.request().url())
+        // A viewer that answers at once.
+        await route.fulfill({
+            contentType: 'text/javascript',
+            headers: { 'access-control-allow-origin': '*' },
+            body: `customElements.define('model-viewer', class extends HTMLElement { set src(url) { setTimeout(() => this.dispatchEvent(new Event('${event}'))) } })`,
+        })
+    })
+    await page.goto(new URL(await fit_path(page), page.url()).href, { waitUntil: 'networkidle' })
+    return { page, asked }
+}
+
+test('the ship is in 3D on a large screen, in the place of its picture', async ({ visit }) => {
+    const { page, asked } = await open_with_model(visit, { width: 'desktop', event: 'load' })
+    await page.locator('.fitting-ship.is-3d model-viewer').waitFor()
+    assert.equal(asked.length, 1)
+    assert.equal(await page.locator('.fitting-ship__picture').isVisible(), false)
+}, SDE)
+
+test('a 3D ship that does not load leaves the picture', async ({ visit }) => {
+    const { page, asked } = await open_with_model(visit, { width: 'desktop', event: 'error' })
+    assert.equal(asked.length, 1)
+    await page.locator('model-viewer').waitFor({ state: 'detached' })
+    assert.equal(await page.locator('.fitting-ship__picture').isVisible(), true)
+}, SDE)
+
+test('a phone never asks for the 3D ship', async ({ visit }) => {
+    const { page, asked } = await open_with_model(visit, { width: 'phone', event: 'load' })
+    assert.deepEqual(asked, [])
+    assert.equal(await page.locator('.fitting-ship__picture').isVisible(), true)
+}, SDE)

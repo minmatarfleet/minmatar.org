@@ -13,9 +13,10 @@ const { t } = i18n(Astro.url)
  * what it takes. Picking another character sends the ring again (`oob`).
  */
 import type { FittingCheck } from '@dtypes/api.minmatar.org'
-import { get_item_icon, get_type_render } from '@helpers/eve_image'
-import { module_load, ring_bar, ring_layout, ring_piece, ship_cutout, type RingSlot } from '@helpers/fitting_ring'
+import { get_item_icon } from '@helpers/eve_image'
+import { module_load, ring_bar, ring_layout, ring_piece, type RingSlot } from '@helpers/fitting_ring'
 
+import FittingShipModel from '@components/blocks/FittingShipModel.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import ArrowRight from '@components/icons/buttons/ArrowRight.astro'
 
@@ -31,7 +32,6 @@ interface Props {
 const { ship_id, ship_name, ring, check, oob = false } = Astro.props
 
 const { slots: placed, size, step } = ring_layout(ring)
-const cutout = ship_cutout(ship_id)
 const swapped = new Set(check?.swaps.map(({ type_id }) => type_id))
 
 const number = (value:number) => value.toLocaleString('en', { maximumFractionDigits: 1 })
@@ -108,13 +108,7 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
                 />
             )}
         </svg>
-        <img
-            class:list={['[ fitting-ring__ship ]', { 'fitting-ring__ship--faded': !cutout }]}
-            src={cutout ?? get_type_render(ship_id, 512)}
-            width="512"
-            height="512"
-            alt={ship_name}
-        />
+        <FittingShipModel ship_id={ship_id} ship_name={ship_name} />
         {icons.map((icon, index) =>
             <StylessButton
                 type="button"
@@ -216,19 +210,6 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
 
     .fitting-ring__piece--swap {
         stroke: var(--fleet-yellow);
-    }
-
-    .fitting-ring__ship {
-        position: absolute;
-        inset: 18.5%;
-        width: 63%;
-        height: 63%;
-        pointer-events: none;
-        object-fit: contain;
-    }
-
-    .fitting-ring__ship--faded {
-        mask-image: radial-gradient(closest-side, black 55%, transparent);
     }
 
     .fitting-ring__slot {

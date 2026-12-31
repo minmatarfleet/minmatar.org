@@ -122,6 +122,10 @@ character's skill plan. The old 3D page (`/ships/fittings/render/{id}`) redirect
 - **The ship in the middle** is a cut-out in `frontend/app/public/images/ships/cutouts/`, one per hull, made once from the
   image server's renders. After CCP adds a hull, run `frontend/app/scripts/cutout_ships.py` with its type ID (its header says how) and
   commit the picture and `src/data/ship_cutouts.json`. A hull without one shows its ordinary render, faded.
+  On large screens a 3D model takes its place, turns slowly and can be dragged (`FittingShipModel`). The models come from EstamelGG's
+  EVE Model Gallery and are up to 20 MB, so only those of 5 MB or less are used: `src/data/ship_models.json`, made by
+  `frontend/app/scripts/ship_models.mjs`. Run that too after CCP adds a hull. Phones, slower computers, reduced motion, data saving and
+  every other hull keep the picture. The 3D viewer's script loads only with a model.
 - **No price:** an opened fit doesn't say what is for sale or what SRP pays (removed at BearThatCares' request). `supply` still
   answers it for other callers: the lowest price of one whole fit at each place, from contracts or the market, and how many.
   The market counts whole fits (hull, modules and cargo) the sell orders there cover, priced at the cheapest orders for one.
