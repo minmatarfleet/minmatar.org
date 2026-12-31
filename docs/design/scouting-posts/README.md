@@ -1,6 +1,6 @@
 # Scouting posts in Discord
 
-Status: approved, not built yet (#ISSUE). It replaces the Discord part of [the Scouting tab's design](../fleet-scouting/README.md). The
+Status: approved, not built yet ([#4188](https://github.com/minmatarfleet/minmatar.org/issues/4188)). It replaces the Discord part of [the Scouting tab's design](../fleet-scouting/README.md). The
 rules of scouting itself are in [docs/fleets/scouting.md](../../fleets/scouting.md). Every fleet, pilot, system and count on the screens
 is made up. The alliances are real.
 
