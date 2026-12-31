@@ -10359,7 +10359,7 @@ export interface paths {
         post?: never;
         /**
          * Take a group off Affiliations
-         * @description Only its standing goes. What was saved about it stays on its page and is back on the list when it gets a standing again.
+         * @description Only its standing goes. What was saved about it stays, and keeps it on the list, under no standing.
          */
         delete: operations["intel_endpoints_standings_delete_standing_delete_standing"];
         options?: never;
