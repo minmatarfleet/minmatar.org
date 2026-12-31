@@ -16,16 +16,15 @@ const headings = (page) => page.locator('.stamp-sheet h2').filter({ visible: tru
 const upper = (texts) => texts.map((text) => text.toUpperCase())
 
 for (const width of ['desktop', 'phone']) {
-    test(`the stamps in the header open the Achievements tab @${width}`, async ({ visit }) => {
+    test(`the stamps are on the Achievements tab, not on Characters @${width}`, async ({ visit }) => {
         const { page } = await visit('admin', '/account/', { width, expect_status: 200 })
-        const best = page.locator('.pilot-masthead__stamps')
-        assert.equal(await best.locator('.stamp').count(), 3)
-        await shot(page, 'header', width)
-        await best.click()
+        await page.locator('#pilots-list').waitFor()
+        assert.equal(await page.locator('.stamp').filter({ visible: true }).count(), 0)
+        await no_sideways_scroll(page)
+        await shot(page, 'characters', width)
+        await page.getByRole('tab', { name: 'Achievements' }).click()
         await page.locator('.stamp-sheet').first().waitFor()
         assert.deepEqual(upper(await headings(page)), ['DEPLOYMENTS', 'FLEET ROLES', 'WEEKLY TOPS'])
-        // All of them are on the tab, so the header leaves its three out.
-        assert.equal(await best.isVisible(), false)
         await no_sideways_scroll(page)
         await shot(page, 'account', width)
     })
