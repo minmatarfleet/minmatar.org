@@ -9,7 +9,7 @@ const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { BuybackHistoryRow } from '@dtypes/api.minmatar.org'
 import type { ButtonVariants } from '@dtypes/layout_components'
-import { format_date_short, format_date_time } from '@helpers/date'
+import { eve_day_short, format_date_time } from '@helpers/date'
 import { number_name, number_thousand_separator } from '@helpers/numbers'
 
 interface Props {
@@ -23,7 +23,7 @@ const { order } = row
 
 const kind = t(row.kind === 'sell' ? 'buyback.history.kind_sell' : 'buyback.history.kind_buy')
 const pilot = row.pilot_name || t('unknown_pilot')
-const created = format_date_short(lang, row.created_at)
+const created = eve_day_short(lang, row.created_at)
 const created_tip = t('date_issued').replace('{date}', format_date_time(lang, row.created_at))
 const size = number_thousand_separator(row.volume)
 const price = `${number_thousand_separator(row.price)} ISK`

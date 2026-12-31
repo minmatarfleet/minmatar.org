@@ -17,7 +17,7 @@ test('one row a month, newest first, with every kind of report in its own column
     const november = months.find(({ id }) => id === '128-11')?.reports
     expect(november?.minmatar_amarr).toMatchObject({ path: '/warzone/yc128-11/', headline: 'Minmatar took three systems. Amamake cost 3.9 trillion.' })
     expect(november?.gallente_caldari?.headline).toBeTruthy()
-    expect(november?.amamake_market).toMatchObject({ headline: null, isk_sold: '1.43T' })
+    expect(november?.amamake_market).toMatchObject({ headline: null, isk_sold: '1.43T\u00a0ISK' })
     expect(november?.newsletter?.headline).toBeTruthy()
 })
 

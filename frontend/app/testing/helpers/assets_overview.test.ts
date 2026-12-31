@@ -105,11 +105,11 @@ test('one pilot’s ships under each character, the main first', () => {
 
 test('why a ship is idle, and when it was used', () => {
     const say = (reason: Parameters<typeof ship_reason>[0]['reason'], last_used: string | null) => Object.values(ship_reason({ reason, last_used }, t, 'en'))
-    expect(say('wrong_place', '2026-03-04')).toEqual(['Wrong place', 'Last used Mar 4'])
+    expect(say('wrong_place', '2026-03-04')).toEqual(['Wrong place', 'Last used Wed 4 Mar'])
     expect(say('wrong_place', null)).toEqual(['Wrong place', 'Never used'])
-    expect(say('not_used_lately', '2019-03-04')[1]).toBe('Last used Mar 4, 2019')
+    expect(say('not_used_lately', '2019-03-04')[1]).toBe('Last used 4 Mar 2019')
     expect(say('never_used', null)).toEqual(['Never used', ''])
-    expect(say(null, '2026-12-19')).toEqual(['', 'Used Dec 19'])
+    expect(say(null, '2026-12-19')).toEqual(['', 'Used Sat 19 Dec'])
     expect(say(null, null)).toEqual(['', ''])
 })
 

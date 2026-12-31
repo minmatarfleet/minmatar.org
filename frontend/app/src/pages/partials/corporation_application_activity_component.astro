@@ -6,7 +6,7 @@ const { lang, t, translatePath } = i18n(Astro.url)
 import type { ApplicationActivity } from '@dtypes/api.minmatar.org'
 import { get_application_activity } from '@helpers/api.minmatar.org/applications'
 import { days_since } from '@helpers/corporations/detail'
-import { format_date, month_year } from '@helpers/date'
+import { eve_day_short, month_year } from '@helpers/date'
 import { get_evewho_character_link, get_zkillboard_character_link } from '@helpers/eve'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { format_number, number_thousand_separator } from '@helpers/numbers'
@@ -263,7 +263,7 @@ const sync_warning = activity?.sync_warning ?? null
         }
         {activity.nudges_paused_until &&
             <small class="[ application-activity__muted ]">
-                {t('corporations.application.nudges_paused').replace('{date}', format_date(lang, activity.nudges_paused_until))}
+                {t('corporations.application.nudges_paused').replace('{date}', eve_day_short(lang, activity.nudges_paused_until))}
             </small>
         }
         {discord_href &&

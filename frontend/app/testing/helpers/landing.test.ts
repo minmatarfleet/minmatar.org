@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import type { LandingEvent } from '@dtypes/api.minmatar.org'
-import { amount_grade, bar_heights, dedupe_posts, drop_shown_posts, eve_clock, eve_day, event_who, format_number, pick_premium_posts, subject_icon, week_last_column } from '@helpers/landing'
+import { amount_grade, bar_heights, dedupe_posts, drop_shown_posts, event_who, format_number, pick_premium_posts, subject_icon, week_last_column } from '@helpers/landing'
 
 const event = (others: number): LandingEvent => ({
     occurred_at: '2026-11-21T17:58:00Z',
@@ -50,11 +50,6 @@ describe('landing helpers', () => {
         expect(week_last_column('mining')).toBe('region')
         expect(amount_grade('value', 5_000_000)).toBe(0)
         expect(amount_grade('value', 250_000_000)).toBe(2)
-    })
-
-    test('times are EVE time', () => {
-        expect(eve_clock('2026-11-21T17:58:00Z')).toBe('17:58')
-        expect(eve_day('2026-11-15T23:30:00Z')).toBe('Sun 15 Nov')
     })
 
     test('bar heights scale to the tallest bar and keep a stub for zero', () => {

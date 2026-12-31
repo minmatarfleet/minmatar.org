@@ -1,11 +1,12 @@
 ---
 import { i18n, t_key } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+import { eve_clock, eve_day_short } from '@helpers/date'
+const { t, translatePath, lang } = i18n(Astro.url)
 
 import type { LandingWeek } from '@dtypes/api.minmatar.org'
 import { get_landing_week } from '@helpers/api.minmatar.org/landing'
-import { amount_grade, eve_clock, eve_day, format_number, week_last_column, WEEK_GRID, WEEK_LAST_LABELS } from '@helpers/landing'
-import { format_compact, ISK_COMPACT } from '@helpers/numbers'
+import { amount_grade, format_number, week_last_column, WEEK_GRID, WEEK_LAST_LABELS } from '@helpers/landing'
+import { format_isk } from '@helpers/numbers'
 import { query_string } from '@helpers/string'
 
 // "The week in the alliance": one tab's rows, 12 to a page, padded so every
@@ -61,14 +62,14 @@ import LandingLine from '@components/blocks/landing/LandingLine.astro'
                 {rows.map((event) =>
                     <div class="[ data-grid-row landing-week__row ]" role="row">
                         <span role="cell" class="[ landing-week__time ]">
-                            <time datetime={event.occurred_at}>{eve_day(event.occurred_at)} · {eve_clock(event.occurred_at)}</time>
+                            <time datetime={event.occurred_at}>{eve_day_short(lang, event.occurred_at)} · {eve_clock(event.occurred_at)}</time>
                         </span>
                         <span role="cell" class="[ landing-week__what ]"><LandingLine event={event} wrap /></span>
                         {last_column === 'region'
                             ? <span role="cell" class="[ data-grid-numeric landing-week__region ]">{event.region}</span>
                             : <span role="cell" class:list={['[ data-grid-numeric landing-week__amount ]', `landing-week__amount--${event.amount ? amount_grade(last_column, event.amount) : 0}`]}>
                                 {!event.amount ? '—'
-                                    : last_column === 'isk' || last_column === 'value' ? format_compact(event.amount, ISK_COMPACT)
+                                    : last_column === 'isk' || last_column === 'value' ? format_isk(event.amount)
                                     : `${format_number(event.amount)} LP`}
                             </span>
                         }

@@ -9,7 +9,7 @@ const t = useTranslations('en')
 vi.setSystemTime('2026-12-24T12:00:00Z')
 
 test('what our orders need of an item, and who has it', () => {
-    expect(needed_item_rows(needed_items, t)[0].cells.map((cell) => cell.value)).toEqual(['600', '800', '2.4B'])
+    expect(needed_item_rows(needed_items, t)[0].cells.map((cell) => cell.value)).toEqual(['600', '800', '2.4B\u00a0ISK'])
 })
 
 test('a pile’s key reads back, and anything else is nothing', () => {
@@ -26,7 +26,7 @@ test('the first pilots are ticked until somebody has been asked, items until ord
 test('answers and last uses in words', () => {
     expect(answered_pilots.map((pilot) => answer_text(pilot, t))).toEqual(['Moving them', 'Selling them', 'Keeping them there', 'Asked', ''])
     expect(answer_text({ ...answered_pilots[0], count: 1 }, t)).toBe('Moving it')
-    expect([0, 1].map((index) => used_text(idle_pilots[index].last_used, t, 'en'))).toEqual(['Never used', 'Last used Jul 2'])
+    expect([0, 1].map((index) => used_text(idle_pilots[index].last_used, t, 'en'))).toEqual(['Never used', 'Last used Thu 2 Jul'])
 })
 
 test('a ship isn’t asked to where it already is', () => {

@@ -4,7 +4,7 @@ const { t, lang } = i18n(Astro.url)
 
 import type { TribeShowcaseCatch } from '@dtypes/api.minmatar.org'
 import { get_corporation_logo, get_item_icon } from '@helpers/eve_image'
-import { format_date_short } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 import { plural } from '@helpers/tribe_activity'
 
 interface Props {
@@ -59,7 +59,7 @@ import Grid from '@components/compositions/Grid.astro'
                             {kill.ship_name}
                         </span>
                         <span class="[ catch-card__meta ]">
-                            {format_date_short(lang, kill.killed_at)} · {plural(t, kill.hunters, 'tribes.activity.fishermen.catch_hunters')}
+                            {eve_day_short(lang, kill.killed_at)} · {plural(t, kill.hunters, 'tribes.activity.fishermen.catch_hunters')}
                         </span>
                     </span>
                 </a>

@@ -3,6 +3,7 @@
  * structure timers (/intel/timers/manage/) and NPSI calendar feeds
  * (/fleets/npsi-sources/).
  */
+import { eve_day, eve_time_text, format_date_time } from '@helpers/date'
 import type { StructureTimer } from '@dtypes/api.minmatar.org'
 
 /** A backend date-time, which may arrive without a zone (naive = UTC). */
@@ -13,24 +14,17 @@ export function parse_iso(iso: string | null | undefined): Date | null {
     return Number.isNaN(date.getTime()) ? null : date
 }
 
-/** "Sun 08 Nov 22:26" in EVE time (UTC). */
+/** "Sun 8 Nov, 22:26 EVE". */
 export function eve_day_time(iso: string | null | undefined, lang: string): string {
     const date = parse_iso(iso)
-    if (!date) return ''
-    const weekday = date.toLocaleDateString(lang, { weekday: 'short', timeZone: 'UTC' })
-    const month = date.toLocaleDateString(lang, { month: 'short', timeZone: 'UTC' })
-    const day = String(date.getUTCDate()).padStart(2, '0')
-    return `${weekday} ${day} ${month} ${date.toISOString().slice(11, 16)}`
+    return date ? format_date_time(lang, date) : ''
 }
 
-/** "HH:MM" EVE time when today, "08 Nov HH:MM" otherwise. */
+/** "22:26 EVE" when today, "Sun 8 Nov, 22:26 EVE" otherwise. */
 export function eve_short_day_time(iso: string | null | undefined, lang: string, now: Date = new Date()): string {
     const date = parse_iso(iso)
     if (!date) return ''
-    const time = date.toISOString().slice(11, 16)
-    if (date.toISOString().slice(0, 10) === now.toISOString().slice(0, 10)) return time
-    const month = date.toLocaleDateString(lang, { month: 'short', timeZone: 'UTC' })
-    return `${String(date.getUTCDate()).padStart(2, '0')} ${month} ${time}`
+    return eve_day(date) === eve_day(now) ? eve_time_text(date) : format_date_time(lang, date, now)
 }
 
 export interface CountdownParts {

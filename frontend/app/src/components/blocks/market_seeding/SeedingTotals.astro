@@ -24,7 +24,7 @@ interface Props {
 
 const { quote, haul, haul_attributes = {}, stacked = false } = Astro.props
 
-const isk = (value: number) => fill(t('seeding.isk'), { isk: seeding_isk(value) })
+const isk = (value: number) => seeding_isk(value)
 const ways = [
     { value: 'freight' as const, label: t('seeding.order.freight'), cost: quote.freight, makes: quote.makes_by_freight },
     { value: 'self' as const, label: t('seeding.order.self'), cost: 0, makes: quote.makes_by_self },

@@ -95,7 +95,7 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
                     {schedule.days.map((day) =>
                         <li class:list={['[ media-schedule__day ]', { 'is-today': day.date === today, 'is-empty': day.entries.length === 0 }]}>
                             <h4 class="[ media-schedule__day-title ]">
-                                {eve_day_short(lang, `${day.date}T00:00:00Z`, { weekday: true })}{day.date === today && <> · {t('media.publishing.today')}</>}
+                                {eve_day_short(lang, `${day.date}T00:00:00Z`)}{day.date === today && <> · {t('media.publishing.today')}</>}
                             </h4>
                             <Flexblock gap="var(--space-2xs)">
                                 {day.entries.map((entry) =>

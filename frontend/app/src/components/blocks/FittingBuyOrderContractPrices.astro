@@ -6,7 +6,7 @@ import type {
     FittingBuyContractFeeRates,
     FittingBuyContractPrice,
 } from '@helpers/api.minmatar.org/fitting_buy_orders'
-import { ISK_CONTRACT, format_compact, format_isk_full } from '@helpers/numbers'
+import { SHORT_AMOUNT, SHORT_AMOUNT_SIGNED, format_compact, format_isk_full } from '@helpers/numbers'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -56,9 +56,8 @@ const to_number = (value: string | null | undefined) => {
 
 const fmt_full = (value: string | null | undefined) => format_isk_full(to_number(value), lang)
 
-const ISK_CONTRACT_SIGNED = { ...ISK_CONTRACT, plus: '+' }
 const fmt_compact = (value: string | number | null | undefined, signed = false) =>
-    format_compact(typeof value === 'number' ? value : to_number(value), signed ? ISK_CONTRACT_SIGNED : ISK_CONTRACT)
+    format_compact(typeof value === 'number' ? value : to_number(value), signed ? SHORT_AMOUNT_SIGNED : SHORT_AMOUNT)
 
 const fmt_pct = (rate: string | null | undefined) => {
     const num = to_number(rate)

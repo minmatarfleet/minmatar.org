@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
     countdown_text,
     default_fit_key,
-    eve_when_text,
     is_rsvp_token,
     parse_fit_key,
     rsvp_confidence,
@@ -99,12 +98,6 @@ describe('form values', () => {
 })
 
 describe('times', () => {
-    it('puts the EVE clock before the EVE day', () => {
-        expect(eve_when_text('2026-11-13T19:00:00Z')).toBe('19:00 EVE · Fri 13 Nov')
-        // 23:30 UTC is still Friday in EVE whatever the server's zone.
-        expect(eve_when_text('2026-11-13T23:30:00Z')).toBe('23:30 EVE · Fri 13 Nov')
-    })
-
     const templates = { days: 'in {d}d {h}h', hours: 'in {h}h {m}m', minutes: 'in {m}m', started: 'Starting now' }
 
     it('counts down in days, hours or minutes', () => {

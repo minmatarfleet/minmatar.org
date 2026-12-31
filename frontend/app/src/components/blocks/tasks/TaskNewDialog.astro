@@ -6,6 +6,7 @@
  * is real.
  */
 import { i18n, t_key } from '@helpers/i18n'
+import { date_box } from '@helpers/date_box'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { TaskAssignees } from '@dtypes/api.minmatar.org'
@@ -32,6 +33,7 @@ import Select from '@components/blocks/Select.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
+import FlatPicker from '@components/blocks/FlatPicker.astro'
 ---
 
 <DialogButton size="sm" variant="primary" max_width="44rem">
@@ -99,7 +101,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 
             <div x-show="when === 'date'" x-cloak>
                 <ManageField label={t('tasks.new.date')} for={`${id}-date`}>
-                    <Input id={`${id}-date`} name="due_date" type="date" min={eve_today()} x-bind:required="when === 'date'" />
+                    <FlatPicker id={`${id}-date`} name="due_date" autocomplete="off" placeholder={t('date_placeholder')} x-bind:required="when === 'date'" options={date_box(eve_today())} />
                 </ManageField>
             </div>
 

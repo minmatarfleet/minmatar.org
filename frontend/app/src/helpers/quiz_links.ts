@@ -29,8 +29,6 @@ export const copied_text = (link: Pick<NamedLink, 'place' | 'url'>, t: (key: str
 export const copy_label = (link: Pick<NamedLink, 'place'>, t: (key: string) => string): string =>
     t(link.place === 'pilot' ? 'quiz_links.copy_message' : 'quiz_links.copy_link')
 
-/** "Dec 23", with the year once it isn't this one. */
 export function made_on(iso: string, lang: string, today: Date = new Date()): string {
-    const year = new Date(iso).getUTCFullYear() !== today.getUTCFullYear()
-    return eve_day_short(lang, iso, { year })
+    return eve_day_short(lang, iso, today)
 }

@@ -9,7 +9,7 @@ const { t, translatePath } = i18n(Astro.url)
 import type { LoyaltyCurrency } from '@dtypes/api.minmatar.org'
 import { get_corporation_logo, get_item_icon } from '@helpers/eve_image'
 import { buyback_offer, shopping_list, type ConvertResult, type Militia } from '@helpers/loyalty_convert'
-import { LP_STORE_AMOUNT, format_compact, number_thousand_separator } from '@helpers/numbers'
+import { format_isk, number_thousand_separator } from '@helpers/numbers'
 
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -25,7 +25,7 @@ interface Props {
 
 const { result, militia, lp, currency = null } = Astro.props
 
-const isk = (amount: number) => t('industry.loyalty.offers.isk').replace('{isk}', format_compact(amount, LP_STORE_AMOUNT))
+const isk = (amount: number) => format_isk(amount)
 const lp_text = (amount: number) => t('industry.loyalty.offers.lp_amount').replace('{lp}', number_thousand_separator(amount))
 
 interface StepLine {
@@ -142,7 +142,7 @@ const empty = {
                         <a href={translatePath('/industry/loyalty/')}>
                             {t('industry.loyalty.convert.buyback')
                                 .replace('{lp}', lp_text(buyback.lp))
-                                .replace('{isk}', format_compact(buyback.isk, LP_STORE_AMOUNT))}
+                                .replace('{isk}', format_isk(buyback.isk))}
                         </a>
                     </p>
                 )}

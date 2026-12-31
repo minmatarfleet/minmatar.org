@@ -12,7 +12,7 @@ const {
     post,
 } = Astro.props
 
-import { format_date } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FixedFluid from '@components/compositions/FixedFluid.astro';
@@ -46,7 +46,7 @@ import PostByline from '@components/blocks/PostByline.astro';
             {post.tags.map(tag =>
                 <Tag text={tag} />
             )}
-            <small>{format_date(lang, post.date_posted)}</small>
+            <small>{eve_day_short(lang, post.date_posted)}</small>
         </FlexInline>
     </Flexblock>
 </FixedFluid>

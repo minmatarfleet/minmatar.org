@@ -2,7 +2,7 @@
 import { i18n } from '@helpers/i18n'
 import type { LoyaltyMarketOrder } from '@dtypes/api.minmatar.org'
 import type { TagColors } from '@dtypes/layout_components'
-import { format_date_short } from '@helpers/date'
+import { format_date_time } from '@helpers/date'
 import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
 import { order_destination } from '@helpers/loyalty_desk'
 import { number_thousand_separator } from '@helpers/numbers'
@@ -117,8 +117,7 @@ const side_color: TagColors = is_sell ? 'fleet-yellow' : 'alliance-blue'
 const row_date = variant === 'history'
     ? (order.completed_at || order.updated_at || order.created_at)
     : order.created_at
-const row_time = new Date(row_date).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-const date_text = `${format_date_short(lang, row_date)} · ${row_time}`
+const date_text = format_date_time(lang, row_date)
 const date_label = variant === 'history'
     ? t('industry.loyalty.orders.settled_on')
     : t('industry.loyalty.orders.posted_on')

@@ -1,6 +1,7 @@
 ---
 /** An order's deadline, delivery, recipient, campaign and state, and cancelling it (#3817). */
 import { i18n } from '@helpers/i18n'
+import { date_box } from '@helpers/date_box'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { CampaignListItem, IndustrySingleOrder, Location } from '@dtypes/api.minmatar.org'
@@ -21,6 +22,7 @@ import Input from '@components/blocks/Input.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import Select from '@components/blocks/Select.astro'
 import Textarea from '@components/blocks/Textarea.astro'
+import FlatPicker from '@components/blocks/FlatPicker.astro'
 ---
 
 <div class="[ order-settings ]">
@@ -34,7 +36,7 @@ import Textarea from '@components/blocks/Textarea.astro'
     >
         <div class="[ order-settings__field ]">
             <label for="order-needed-by">{t('needed_by')}</label>
-            <Input id="order-needed-by" type="date" name="needed_by" value={String(order.needed_by).slice(0, 10)} required />
+            <FlatPicker id="order-needed-by" name="needed_by" value={String(order.needed_by).slice(0, 10)} autocomplete="off" required options={date_box()} />
         </div>
         <div class="[ order-settings__field ]">
             <label for="order-location">{t('industry.orders.deliver_to')}</label>

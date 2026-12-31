@@ -63,7 +63,7 @@ import EmptyState from '@components/blocks/EmptyState.astro'
     <Flexblock gap="var(--space-s)">
         <div class="[ stock-header ]">
             <h3>{place ? t('buyback.stock.title_at').replace('{place}', place) : t('buyback.stock.title')}</h3>
-            {value !== null && <span class="[ stock-header__value ]">{format_isk(value)} ISK</span>}
+            {value !== null && <span class="[ stock-header__value ]">{format_isk(value)}</span>}
             {sections.length > 0 && <div class="[ stock-header__key ]"><BuybackKey /></div>}
             <div class="[ stock-header__actions ]">
                 <Button

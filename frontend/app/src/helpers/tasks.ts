@@ -4,7 +4,7 @@
  */
 import type { TaskItem } from '@dtypes/api.minmatar.org'
 import type { i18n } from '@helpers/i18n'
-import { eve_clock, eve_day } from '@helpers/date'
+import { eve_clock, eve_day, eve_day_short } from '@helpers/date'
 
 type Translate = ReturnType<typeof i18n>['t']
 
@@ -15,20 +15,9 @@ function as_date(value:string | Date):Date {
     return typeof value === 'string' ? new Date(value.length === 10 ? `${value}T12:00:00Z` : value) : value
 }
 
-/** "Fri 20 Nov", in EVE time; "Wed 1 Jan 2020" when it isn't this year. */
-export function task_date(value:string | Date, lang:string, now:Date = new Date()):string {
-    const date = as_date(value)
-    const parts = new Intl.DateTimeFormat(lang, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-    }).formatToParts(date)
-    const part = (type:string) => parts.find((item) => item.type === type)?.value ?? ''
-    const label = `${part('weekday')} ${part('day')} ${part('month')}`
-    return date.getUTCFullYear() === now.getUTCFullYear() ? label : `${label} ${part('year')}`
-}
+/** "Fri 20 Nov", in EVE time; "1 Jan 2020" when it isn't this year. */
+export const task_date = (value:string | Date, lang:string, now:Date = new Date()):string =>
+    eve_day_short(lang, as_date(value), now)
 
 /** "at 19:57", or "on Fri 20 Nov at 19:57" when that wasn't today, in EVE time. */
 export function restock_read_at(t:Translate, lang:string, value:string, now:Date = new Date()):string {

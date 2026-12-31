@@ -1,6 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+import { eve_day_short } from '@helpers/date'
+const { t, translatePath, lang } = i18n(Astro.url)
 
 import type { DoctrineChangeRequestDetail, DoctrineChangeRequestRow } from '@dtypes/api.minmatar.org'
 import { change_kind_label, change_review_query } from '@helpers/doctrine_change_review'
@@ -34,7 +35,7 @@ const SHOW_OPEN_ROW = `$nextTick(() => {
 
 const is_open = (row: DoctrineChangeRequestRow) => row.kind === open?.kind && row.id === open?.id
 
-const date = (value: string) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const date = (value: string) => eve_day_short(lang, value)
 
 import ChangeRequestCard from '@components/blocks/ChangeRequestCard.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'

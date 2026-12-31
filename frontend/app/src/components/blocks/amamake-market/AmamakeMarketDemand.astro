@@ -1,7 +1,7 @@
 ---
 import type { AmamakeMarketIssue, MarketMilitiaId } from '@/data/amamake-market/types'
 import { percent } from '@/data/amamake-market/format'
-import { number_thousand_separator } from '@helpers/numbers'
+import { number_thousand_separator, format_isk } from '@helpers/numbers'
 
 import MinmatarLogo from '@components/logos/MinmatarLogo.astro'
 import AmarrLogo from '@components/logos/AmarrLogo.astro'
@@ -133,7 +133,7 @@ const max_catchment = Math.max(...issue.catchment.rows.map((row) => row.ships), 
                                 <span class="[ mk-delta__num ]">{number_thousand_separator(Math.abs(row.ships_vs))}</span>
                             </span>
                         </td>
-                        <td class="[ mk-table__num ]" data-label="ISK">{row.isk_label}</td>
+                        <td class="[ mk-table__num ]" data-label="ISK">{format_isk(row.isk, { unit: false })}</td>
                     </tr>
                 ))}
         </DataTable>

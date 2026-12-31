@@ -1,8 +1,5 @@
-import {
-    format_isk,
-    format_number,
-    number_thousand_separator,
-} from '@helpers/numbers'
+import { format_date_time } from '@helpers/date'
+import { format_isk, format_number, number_thousand_separator } from '@helpers/numbers'
 import type { TribeAboutGroup, TribeGroupAbout } from '@dtypes/api.minmatar.org'
 import { fill_template } from '@helpers/tribe_activity'
 import { ui } from '@i18n/ui'
@@ -291,14 +288,7 @@ export function month_bar_year(month: string, index: number): string | undefined
 export function format_updated(generated_at: string | null | undefined, lang: string): string {
     if (!generated_at)
         return ''
-    return new Date(generated_at).toLocaleString(lang, {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23',
-        timeZone: 'UTC',
-    })
+    return format_date_time(lang, generated_at)
 }
 
 export function month_long(month: string, lang: string): string {

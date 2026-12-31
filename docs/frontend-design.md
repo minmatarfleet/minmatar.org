@@ -273,7 +273,7 @@ Where everything goes, as `PageLayout` props and slots:
   when its address doesn't say where it is. The home page, account, tasks, Admin, `/mcp/` and `/legal/` light no section.
 - **Search, filters, sort and view toggles** are the list's first line (`toolbar`; inputs `size="sm"`), with the count at its
   right (`count`).
-- **An EVE time** is entered with `EveTimeInput` (a date box and a 24-hour clock box), or `FlatPicker` with `time_24hr`. The browser's own box follows the pilot's locale (month first, AM and PM); the `browser_time_box` conventions rule fails on it.
+- **An EVE time** is entered with `EveTimeInput` (a date box and a 24-hour clock box), or `FlatPicker` with `time_24hr`; a day alone with `FlatPicker` and `date_box()` (`@helpers/date_box`). The browser's own box follows the pilot's locale (month first, AM and PM); the `browser_time_box` conventions rule fails on it.
 - **A form's button** goes after the last question: `PageFormButton`.
 - **Everything else**, admin tools too, is a quiet link at the foot of the page (`foot`).
 
@@ -492,6 +492,30 @@ npm run test       # vitest
 ```
 
 Do not merge frontend changes that fail `npm run check`.
+
+
+## Dates, times and ISK
+
+One way each, from `@helpers/date`, `@helpers/numbers` and, in an Alpine `x-data`, the browser sources in
+`@helpers/local_time` and `SHORT_ISK_TEXT`. Never a `toLocaleDateString` or `toFixed` of your own.
+
+| Where | Looks like | Helper |
+| --- | --- | --- |
+| A day in a list, a card or a sentence | Thu 24 Dec | `eve_day_short` |
+| The same in another year | 24 Dec 2025 | `eve_day_short` |
+| A day in a page title or a report | 24 December 2026 | `eve_day_long` |
+| A time | 19:00 EVE | `eve_time_text` |
+| A day and its time | Thu 24 Dec, 19:00 EVE | `format_date_time` |
+| The pilot's own time | 14:00 your time, Thu 20:30 your time | `LocalTime`: `--fleet-yellow` at every hour |
+| ISK in a list, a card or a report | 14B ISK, 95.6B ISK, 700M ISK | `format_isk` |
+| ISK someone pays, and tooltips | 700,000,000 ISK | `format_isk_full` |
+| LP, units, m³ in short | 12.4M | `format_compact` |
+
+- Short amounts have three figures and no trailing zeros. A difference has its sign (`SHORT_AMOUNT_SIGNED`).
+- The amount carries its ISK. Leave it out (`unit: false`) only where a column heading, a chart's label or the second
+  half of a pair right beside it says ISK.
+- A test or story that names a day of this year freezes the clock, or builds the text with the helper: the year appears
+  once the year changes.
 
 ## One word for each thing
 

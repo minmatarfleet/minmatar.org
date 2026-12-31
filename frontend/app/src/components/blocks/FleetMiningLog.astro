@@ -1,6 +1,7 @@
 ---
 /** Mining log: joins, leaves and every ledger delta, newest first. */
 import { i18n } from '@helpers/i18n'
+import { eve_clock } from '@helpers/date'
 const { lang, t } = i18n(Astro.url)
 
 import type { FleetMiningEvent } from '@helpers/api.minmatar.org/fleets'
@@ -19,7 +20,7 @@ const {
 delete attributes.class
 
 const SHOWN = 30
-const time_label = (iso:string) => new Date(iso).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' })
+const time_label = (iso:string) => eve_clock(iso)
 const what = (event:FleetMiningEvent) =>
     event.kind === 'join' ? t('fleets.mining.log.joined') :
     event.kind === 'leave' ? t('fleets.mining.log.left') :

@@ -53,7 +53,7 @@ const TINT_LITERAL = /color-mix\(\s*in srgb\s*,(?:[^()]|\([^()]*\))*?\s[\d.]+%\s
 /** Text in a brand colour that is too dark for it: `color: var(--green)`, not `background-color` or `--x_color`. */
 const FAINT_TEXT = /(?<![\w-])color\s*:\s*var\(--(?:fleet-red|green|alliance-blue)\)/g
 /** `type="datetime-local"` or `type="time"` on an input. */
-const BROWSER_TIME_BOX = /<(?:Input|input)\b[^>]*?\stype=["'](?:datetime-local|time)["']/g
+const BROWSER_TIME_BOX = /<(?:Input|input)\b[^>]*?\stype=["'](?:datetime-local|date|time)["']/g
 /** The retired colour tokens as custom properties; `--attention` inside a class name (`meta--attention`) is not one. */
 const RETIRED_TOKEN = /(?<![\w-])--(?:attention|text-muted|hairline(?:-medium|-strong)?|glow)(?![\w-])/g
 
@@ -331,7 +331,7 @@ const RULE_DEFINITIONS: ConventionRule[] = [
     {
         id: 'browser_time_box',
         kind: 'absolute',
-        why: 'The browser draws datetime-local and time boxes in the pilot\'s locale, month first with AM and PM. An EVE time is entered with <EveTimeInput>, or <FlatPicker> with time_24hr.',
+        why: 'The browser draws date, datetime-local and time boxes in the pilot\'s locale, month first with AM and PM. An EVE time is entered with <EveTimeInput>, or <FlatPicker> with time_24hr; a day with <FlatPicker options={date_box(min)}>.',
         find: (file) => is_astro(file) ? hits_in(file, [astro_template(file.text)], BROWSER_TIME_BOX) : [],
     },
     {

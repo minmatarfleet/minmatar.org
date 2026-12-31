@@ -4,6 +4,7 @@
  * it and who changed it when.
  */
 import type { FreightDiscountCodeDetail } from '@dtypes/api.minmatar.org'
+import { date_box } from '@helpers/date_box'
 
 interface Props {
     detail:     FreightDiscountCodeDetail;
@@ -20,8 +21,8 @@ const code = detail.code
 import { i18n, t_key } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
-import { eve_day_short } from '@helpers/date'
-import { number_thousand_separator } from '@helpers/numbers'
+import { eve_day_short, format_date_time } from '@helpers/date'
+import { number_thousand_separator, format_isk } from '@helpers/numbers'
 import { FREIGHT_DISCOUNT_CONTRACT_STATUSES } from '@helpers/freight_discounts'
 
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -33,6 +34,7 @@ import Input from '@components/blocks/Input.astro'
 import StatCard from '@components/blocks/StatCard.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
+import FlatPicker from '@components/blocks/FlatPicker.astro'
 
 const swap = { 'hx-target': '#freight-discounts', 'hx-select': '#freight-discounts', 'hx-swap': 'outerHTML' }
 const self_url = `${url}${url.includes('?') ? '&' : '?'}code=${code.code_id}`
@@ -44,7 +46,7 @@ const contract_status = (status: string) => (FREIGHT_DISCOUNT_CONTRACT_STATUSES 
     ? t(t_key('freight.discount.contract_', status))
     : status
 const check = (value: string | null | undefined) => value ? t(t_key('freight.contracts.reward_check_', value)) : ''
-const when = (value: string) => `${eve_day_short(lang, value)} ${new Date(value).toISOString().slice(11, 16)} EVE`
+const when = (value: string) => format_date_time(lang, value)
 const event_text = (event: FreightDiscountCodeDetail['history'][number]) => t(t_key('manage.freight.discount_event_', event.action))
     .replace('~USER', event.user ?? t('manage.freight.discount_someone'))
     .replace('~OLD', event.old_last_day ? eve_day_short(lang, event.old_last_day) : '')
@@ -82,7 +84,7 @@ const event_text = (event: FreightDiscountCodeDetail['history'][number]) => t(t_
         <input type="hidden" name="action" value="last_day" />
         <input type="hidden" name="id" value={code.code_id} />
         <ManageField label={t('manage.freight.discount_last_day')} for="freight-code-last-day">
-            <Input id="freight-code-last-day" name="last_day" type="date" size="sm" value={code.last_day} min={today} required />
+            <FlatPicker id="freight-code-last-day" name="last_day" data-size="sm" value={code.last_day} autocomplete="off" required options={date_box(today)} />
         </ManageField>
         <Button type="submit" size="sm" color="transparent">{t('manage.freight.discount_save_day')}</Button>
     </form>
@@ -91,7 +93,7 @@ const event_text = (event: FreightDiscountCodeDetail['history'][number]) => t(t_
     <div class="[ freight-discount-detail__stats ]">
         <StatCard variant="compact" label={t('manage.freight.discount_quotes')} value={code.quotes} />
         <StatCard variant="compact" label={t('manage.freight.discount_contracts')} value={code.contracts} />
-        <StatCard variant="compact" label={t('manage.freight.discount_given')} value={number_thousand_separator(detail.delivered_discount)} />
+        <StatCard variant="compact" label={t('manage.freight.discount_given')} value={format_isk(detail.delivered_discount)} />
     </div>
 
     <h3 class="[ manage-eyebrow ]">{t('manage.freight.discount_contracts')}</h3>

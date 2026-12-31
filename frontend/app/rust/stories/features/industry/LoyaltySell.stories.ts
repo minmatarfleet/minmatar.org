@@ -2,6 +2,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import LoyaltySell from '@components/blocks/loyalty/LoyaltySell.astro'
 import type { SellPage } from '@helpers/loyalty_trade'
 import { loyalty_sale, loyalty_sale_with_buyer, loyalty_trade_currency } from '../../../fixtures/features/industry'
+import { eve_day_short } from '@helpers/date'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -71,7 +72,7 @@ export const SendYourLP = {
     args: { page: { ...page, order: loyalty_sale_with_buyer } },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('heading', { name: 'Send your LP by Dec 24' })).toBeVisible()
+        await expect(canvas.getByRole('heading', { name: `Send your LP by ${eve_day_short('en', '2026-12-24')}` })).toBeVisible()
         await expect(canvas.getByRole('button', { name: "I've sent the LP" })).toBeVisible()
     },
 }

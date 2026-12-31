@@ -35,7 +35,7 @@ delete attributes.class
 
 import { chief_seat_cards, shows_open_chief_seats } from '@helpers/tribe_chiefs'
 import { confirm_attributes } from '@helpers/confirm_dialog'
-import { format_date } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 import { escape_html, query_string } from '@helpers/string'
 
 const CHIEF_SEATS_ID = 'tribe-chief-seats'
@@ -117,7 +117,7 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
                                         <small>{t('tribes.chief.seat_waiting')}</small>
                                     }
                                     {card.action === 'locked' && card.volunteer_from &&
-                                        <small>{t('tribes.chief.seat_locked').replace('{date}', format_date(lang, card.volunteer_from))}</small>
+                                        <small>{t('tribes.chief.seat_locked').replace('{date}', eve_day_short(lang, card.volunteer_from))}</small>
                                     }
                                     {card.offer_count > 0 &&
                                         <small>{card.offer_count === 1

@@ -6,7 +6,7 @@
 const UNITS: { suffix: string, value: number }[] = [
     { suffix: 'B', value: 1_000_000_000 },
     { suffix: 'M', value: 1_000_000 },
-    { suffix: 'k', value: 1_000 },
+    { suffix: 'K', value: 1_000 },
 ]
 
 const MULTIPLIERS: Record<string, number> = { k: 1_000, m: 1_000_000, b: 1_000_000_000 }

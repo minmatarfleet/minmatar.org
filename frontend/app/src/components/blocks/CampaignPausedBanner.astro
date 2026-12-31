@@ -7,7 +7,7 @@ import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { CampaignDetail } from '@dtypes/api.minmatar.org'
-import { format_date_short } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 
 interface Props {
     campaign:       CampaignDetail;
@@ -23,7 +23,7 @@ const {
 
 delete attributes.class
 
-const since = campaign.paused_at ? format_date_short(lang, new Date(campaign.paused_at)) : ''
+const since = campaign.paused_at ? eve_day_short(lang, new Date(campaign.paused_at)) : ''
 const RESUME_URL = translatePath(`/partials/campaign_resume_component?slug=${encodeURIComponent(campaign.slug)}`)
 
 import Button from '@components/blocks/Button.astro'

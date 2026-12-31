@@ -697,6 +697,10 @@ button.manage-who {
     gap: var(--space-3xs);
 }
 
+.manage-time__local {
+    color: var(--fleet-yellow);
+}
+
 .manage-time__unit {
     font-size: var(--step--1);
     color: var(--faded);

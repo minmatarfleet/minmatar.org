@@ -20,7 +20,7 @@ import { get_fleet_public_kills, type FleetPublicKills, type FleetKills } from '
 import { format_isk } from '@helpers/numbers'
 import { get_player_icon } from '@helpers/eve_image'
 import { eve_clock, ships_and_pods, pod_count } from '@helpers/fleet_fights'
-import { eve_day_short } from '@helpers/date'
+import { format_date_time } from '@helpers/date'
 
 let report:FleetPublicKills | null = null
 try {
@@ -65,7 +65,7 @@ const biggest = report.killmails
 
 // The day and EVE time read as on the other fleet pages ("Thu, Nov 19 · 20:43
 // EVE"), with the viewer's local time after it in the header.
-const when = report.start ? `${eve_day_short(lang, report.start, { weekday: true })} · ${eve_clock(report.start)} EVE` : ''
+const when = report.start ? format_date_time(lang, report.start) : ''
 const score = t('fleets.public.score')
     .replace('{kills}', report.ships_destroyed.toString())
     .replace('{destroyed}', format_isk(report.isk_destroyed))
@@ -124,7 +124,7 @@ import LocalTime from '@components/blocks/LocalTime.astro'
                 {report.fc_character_id && <img src={get_player_icon(report.fc_character_id, 64)} alt="" width="32" height="32" />}
                 <span>
                     {[report.fc_name ? t('fleets.public.fc').replace('{name}', report.fc_name) : '', when].filter(Boolean).join(' · ')}
-                    {report.start && <small>(<LocalTime eve_time={new Date(report.start)} format="time" show_label={true} />)</small>}
+                    {report.start && <small>(<LocalTime eve_time={new Date(report.start)} format="time" />)</small>}
                     {report.systems.length > 0 && <span>· {report.systems.join(', ')}</span>}
                 </span>
             </p>

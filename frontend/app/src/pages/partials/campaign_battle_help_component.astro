@@ -11,12 +11,12 @@
  * without it the dialog still explains, in general words.
  */
 import { i18n } from '@helpers/i18n'
+import { format_date_time } from '@helpers/date'
 const { t, lang } = i18n(Astro.url)
 
 import type { CampaignDetail } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
 import { get_campaign } from '@helpers/api.minmatar.org/campaigns'
-import { eve_date_time } from '@helpers/campaign_manage'
 
 const TOPICS = ['counting'] as const
 type Topic = typeof TOPICS[number]
@@ -37,7 +37,7 @@ const where = areas.length > 0
         .replace('~STRUCTURES', structure_systems.length > 0 ? t('campaigns.battles.help.where_such_as').replace('~SYSTEMS', structure_systems.slice(0, 3).join(', ')) : '')
     : t('campaigns.battles.help.where')
 const when = campaign && !hidden
-    ? t('campaigns.battles.help.when_dated').replace('~START', `${eve_date_time(lang, campaign.start_at, true)} EVE`)
+    ? t('campaigns.battles.help.when_dated').replace('~START', `${format_date_time(lang, campaign.start_at)} EVE`)
     : t('campaigns.battles.help.when')
 
 const COUNTING = [

@@ -42,7 +42,7 @@ describe('FleetHistoryList', () => {
             [ result(1, { mining: mining_result }), result(2, { isk_destroyed: 2_000_000_000, isk_lost: 1_000_000_000 }) ],
         )
         expect(html).toContain('4M m³')
-        expect(html).toContain('800M ISK')
+        expect(html).toContain('800M\u00a0ISK')
         expect(html).toContain('alt="Veldspar"')
         expect(html).toContain('types/1230/icon')
         expect(html).toContain('ISK destroyed')

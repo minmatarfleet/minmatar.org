@@ -38,7 +38,7 @@ const is_request = review.status === 'pending'
 
 const days = (count: number | null | undefined) =>
     count === 1 ? t('tribes.membership.day') : t('tribes.membership.days').replace('{count}', String(count ?? 0))
-const day = (iso: string) => eve_day_short(lang, iso, { year: true })
+const day = (iso: string) => eve_day_short(lang, iso)
 
 const meta = review.status === 'pending'
     ? { text: t('tribes.membership.waiting').replace('{days}', days(review.waiting_days)), title: t('tribes.membership.applied_on').replace('{date}', day(review.applied_at)) }

@@ -1,5 +1,5 @@
 // What the SRP claim screens say (#3788).
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { i18n } from "@helpers/i18n";
 import {
@@ -15,6 +15,10 @@ vi.mock("@helpers/api.minmatar.org/srp", async (original) => ({
   ...api,
 }));
 import { fetch_my_losses } from "@helpers/fetching/srp";
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 const { t } = i18n(new URL("http://localhost/"));
 const NOW = Date.parse("2026-12-22T12:00:00Z");
@@ -38,7 +42,7 @@ describe("expires_text", () => {
 it("says what became of each loss", () => {
   expect(every_answer.slice(0, 5).map((loss) => loss_text(t, "en", loss))).toEqual([
     "The SRP team has it.",
-    "Paid Dec 21.",
+    "Paid Mon 21 Dec.",
     "Rejected: Not in the fleet when it died.",
     "Not submitted in time.",
     "SRP doesn't cover it.",

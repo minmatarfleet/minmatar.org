@@ -1,3 +1,4 @@
+import { eve_day_short } from '@helpers/date'
 import type {
     CorporationPrimeWindow,
     CorporationSummarySlice,
@@ -144,7 +145,7 @@ export function short_date(iso: string | null | undefined, lang = 'en'): string 
     const date = new Date(iso)
     if (Number.isNaN(date.getTime()))
         return ''
-    return date.toLocaleDateString(lang, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+    return eve_day_short(lang, date)
 }
 
 export function initials(name: string): string {

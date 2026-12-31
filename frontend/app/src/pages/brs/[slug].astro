@@ -38,7 +38,7 @@ const breadcrumbs = [
 // members-only report says only its title, so a pasted link leaks nothing.
 const meta_description = report && report.visibility === 'public' && report.start && report.end ?
     t('brs.preview')
-        .replace('{date}', eve_day_short(lang, report.start, { year: true }))
+        .replace('{date}', eve_day_short(lang, report.start))
         .replace('{window}', t('fleets.report.window').replace('{start}', eve_clock(report.start)).replace('{end}', eve_clock(report.end)))
         .replace('{isk}', format_isk(report.isk_destroyed))
         .replace('{count}', report.pilots.toString()) :

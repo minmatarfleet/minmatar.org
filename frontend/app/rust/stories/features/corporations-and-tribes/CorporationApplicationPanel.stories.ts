@@ -1,6 +1,7 @@
 import { expect, within } from 'storybook/test'
 import CorporationApplicationPanel from '@components/blocks/CorporationApplicationPanel.astro'
 import { applied, corporation_page } from '../../../fixtures/features/corporation_page'
+import { eve_day_short } from '@helpers/date'
 
 export default {
     title: 'Features/Corporations and tribes/CorporationApplicationPanel',
@@ -36,7 +37,7 @@ export const TakesLonger = {
     play: async ({ canvasElement }: Play) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'No answer yet' })).toBeVisible()
-        await expect(canvas.getByText('We reminded your recruiters on Dec 3.')).toBeVisible()
+        await expect(canvas.getByText(`We reminded your recruiters on ${eve_day_short('en', '2026-12-03')}.`)).toBeVisible()
     },
 }
 

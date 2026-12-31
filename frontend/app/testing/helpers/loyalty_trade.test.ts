@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { LoyaltyPurchase } from '@dtypes/api.minmatar.org'
 import { i18n } from '@helpers/i18n'
@@ -15,6 +15,10 @@ import {
     was_turned_down,
 } from '@helpers/loyalty_trade'
 import { loyalty_purchase as purchase, loyalty_sale as sale, loyalty_sale_with_buyer as sold } from '../../rust/fixtures/features/industry'
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 const { t } = i18n(new URL('https://example.test/'))
 const NOW = new Date('2026-12-23T12:00:00Z')
@@ -56,7 +60,7 @@ describe('sale_tracker', () => {
         expect(states(finding.steps)).toEqual(['done', 'now', 'todo', 'todo'])
 
         const sending = sale_tracker(t, 'en', sold)
-        expect(sending.title).toBe('Send your LP by Dec 24')
+        expect(sending.title).toBe('Send your LP by Thu 24 Dec')
         expect(sending.steps[1]).toMatchObject({ title: 'Buyer found', note: 'Quiet Harbour Holdings' })
         expect(states(sending.steps)).toEqual(['done', 'done', 'now', 'todo'])
 
@@ -119,7 +123,7 @@ describe('what an order was for', () => {
     it('lists only paid sales and filled orders, today by name', () => {
         const paid = { ...sold, status: 'completed', completed_at: '2026-12-14T12:00:00Z' }
         expect(sale_rows(t, 'en', [sale, { ...sale, status: 'cancelled' }, paid], NOW)).toEqual([
-            expect.objectContaining({ date: 'Dec 14', buyer: 'Quiet Harbour Holdings', lp: 1_800_000, isk: 1_260_000_000 }),
+            expect.objectContaining({ date: 'Mon 14 Dec', buyer: 'Quiet Harbour Holdings', lp: 1_800_000, isk: 1_260_000_000 }),
         ])
         expect(purchase_rows(t, 'en', [purchase, bought({ status: 'completed', status_changed_at: '2026-12-23T01:00:00Z' })], NOW)).toEqual([
             expect.objectContaining({ date: 'Today', lp: 810_000, isk: 567_000_000 }),

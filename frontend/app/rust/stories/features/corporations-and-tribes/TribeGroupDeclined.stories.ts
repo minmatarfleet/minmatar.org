@@ -4,6 +4,7 @@ import {
     membership_declined,
     membership_declined_quiet,
 } from '../../../fixtures/features/corporations-and-tribes'
+import { eve_day_short } from '@helpers/date'
 
 export default {
     title: 'Features/Corporations and tribes/TribeGroupDeclined',
@@ -28,7 +29,7 @@ export const WithReasonAndMessage = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Declined')).toBeVisible()
-        await expect(canvas.getByText(/Hela Brutori declined your application on Dec 20 · Missing a required ship or asset/)).toBeVisible()
+        await expect(canvas.getByText(`Hela Brutori declined your application on ${eve_day_short('en', '2026-12-20')} · Missing a required ship or asset`)).toBeVisible()
         await expect(canvas.getByText(/Your Naglfar is in Jita/)).toBeVisible()
     },
 }
@@ -37,6 +38,6 @@ export const WithoutReason = {
     args: { membership: membership_declined_quiet },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByText('Your application was declined on Dec 20')).toBeVisible()
+        await expect(canvas.getByText(`Your application was declined on ${eve_day_short('en', '2026-12-20')}`)).toBeVisible()
     },
 }

@@ -22,14 +22,14 @@ const { log, limit, offset, page_url, target } = Astro.props
 import { i18n } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
-import { eve_day_short } from '@helpers/date'
+import { format_date_time } from '@helpers/date'
 
 import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 
-const when = (value: string) => `${eve_day_short(lang, value)} ${new Date(value).toISOString().slice(11, 16)} EVE`
+const when = (value: string) => format_date_time(lang, value)
 const blank = t('manage.freight.log_blank')
 const shown_value = (value: string) => value === '' ? blank : value
 const field_name = (field: string) => field.replaceAll('_', ' ')

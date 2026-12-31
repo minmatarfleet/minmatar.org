@@ -109,7 +109,7 @@ describe("the form", () => {
     api.resolve_killmail.mockResolvedValue({ ...guardian_killmail, fleet_check: { in_fleet: true, problem: null, fit_check: one_module_different } });
     const { html } = await open("?fleet_id=3788&killmail_id=131000001");
     expect(api.resolve_killmail).toHaveBeenCalledWith("token", LINK, 3788);
-    for (const text of ["In the fleet when it died", "One module is different", "Your fit", "Damage Control II", "Submit for 300M ISK"])
+    for (const text of ["In the fleet when it died", "One module is different", "Your fit", "Damage Control II", "Submit for 300M\u00a0ISK"])
       expect(html).toContain(text);
   });
 

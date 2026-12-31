@@ -5,7 +5,7 @@
  */
 import { i18n } from '@helpers/i18n'
 import type { LoyaltyMarketOrder } from '@dtypes/api.minmatar.org'
-import { format_number, number_thousand_separator } from '@helpers/numbers'
+import { number_thousand_separator, format_isk } from '@helpers/numbers'
 import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
 import { express_hours_left, format_close_time } from '@helpers/loyalty_order_stats'
 import {
@@ -109,7 +109,7 @@ const chip_for = (order: LoyaltyMarketOrder, lane: LoyaltyLaneKey): Chip => {
                         </div>
                         <div class="[ loyalty-lanes__row tabular-nums ]">
                             <strong>{number_thousand_separator(order.quantity)} LP</strong>
-                            <span class="[ loyalty-lanes__isk ]">{format_number(order_payout(order))} ISK</span>
+                            <span class="[ loyalty-lanes__isk ]">{format_isk(order_payout(order))}</span>
                         </div>
                         <div class="[ loyalty-lanes__people ]">
                             {seller_id ? (

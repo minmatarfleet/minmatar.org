@@ -8,6 +8,7 @@ import {
     application_pending,
     application_second,
 } from '../../../fixtures/features/corporations-and-tribes'
+import { eve_day_short } from '@helpers/date'
 
 export default {
     title: 'Features/Corporations and tribes/CorporationApplicationItem',
@@ -71,7 +72,7 @@ export const DecidedShowsOutcomeAndDate = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Accepted')).toBeVisible()
-        await expect(canvas.getByText('Decided Nov 4, 2026')).toBeVisible()
+        await expect(canvas.getByText(`Decided ${eve_day_short('en', '2026-11-04')}`)).toBeVisible()
         await expect(canvas.getByRole('link', { name: 'View application' }).getAttribute('href')).toContain('/4380')
         await expect(canvas.queryByRole('button', { name: 'Deny' })).toBeNull()
     },
@@ -84,7 +85,7 @@ export const RejectedPilotGone = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Rejected')).toBeVisible()
         await expect(canvas.getByText('Application #4371')).toBeVisible()
-        await expect(canvas.getByText('Decided Oct 30, 2026')).toBeVisible()
+        await expect(canvas.getByText(`Decided ${eve_day_short('en', '2026-10-30')}`)).toBeVisible()
         await expect(canvas.queryByRole('button', { name: 'Deny' })).toBeNull()
     },
 }

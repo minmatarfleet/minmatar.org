@@ -5,7 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { SeedingMarketKey } from '@dtypes/api.minmatar.org'
 import { get_player_icon } from '@helpers/eve_image'
-import { number_thousand_separator } from '@helpers/numbers'
+import { number_thousand_separator, format_isk } from '@helpers/numbers'
 import {
     SEEDING_DETAIL_PARTIAL,
     days_text,
@@ -100,7 +100,7 @@ const sort_values = {
             </div>
         </div>
         <div class="[ seeding-row__number ]" role="cell">
-            {row.isk ? seeding_isk(row.isk) : <span class="[ seeding-row__unknown ]">{t('seeding.no_sales')}</span>}
+            {row.isk ? format_isk(row.isk, { unit: false }) : <span class="[ seeding-row__unknown ]">{t('seeding.no_sales')}</span>}
         </div>
         <div class="[ seeding-row__number seeding-row__wide ]" role="cell">
             {markup ?? <span class="[ seeding-row__unknown ]">{t('seeding.not_known')}</span>}

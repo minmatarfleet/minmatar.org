@@ -57,7 +57,7 @@ beforeEach(() => {
 describe('the opened fit', () => {
     test('answers what it is for, what it costs, who flies it and what it is over by', async () => {
         const html = await open(FittingViewPartial, 'fitting_id=21')
-        for (const text of ['16.5 CPU over for Bear', 'See swaps', '29.4M ISK', '36 in Amamake', '35M ISK', 'Senna Vakir', 'Armor brawler.', '/ships/fittings/?area=fleet_composition', '/ships/fittings/?tag=brawl']) expect(html).toContain(text)
+        for (const text of ['16.5 CPU over for Bear', 'See swaps', '29.4M\u00a0ISK', '36 in Amamake', '35M\u00a0ISK', 'Senna Vakir', 'Armor brawler.', '/ships/fittings/?area=fleet_composition', '/ships/fittings/?tag=brawl']) expect(html).toContain(text)
     })
 
     test('opens when every other part fails, and offers the check again', async () => {
