@@ -1,6 +1,7 @@
 # Search and filters: one standard for every list
 
-Status: approved, not built yet ([#4196](https://github.com/minmatarfleet/minmatar.org/issues/4196)). The screens are
+Status: approved. The shared line, Universe, Supply Chain, Market seeding and Fittings are built; the other lists follow
+([#4196](https://github.com/minmatarfleet/minmatar.org/issues/4196)). The screens are
 the images in this folder: the site's own code with saved production data. Supply Chain's ISK figures are test numbers,
 and the signed-in pilot is made up.
 
@@ -49,6 +50,18 @@ Measured on the live site at 1440px:
 - `Dropdown`'s panel is at most 24rem wide, and Universe's menu asks for 40rem.
 - Table headings have z-index 10000 (`--sticky-z-index`). An open menu has to sit above them, or its first rows are hidden.
 - Picked filters fill gold since #4164.
+
+## How it is built
+
+- `FilterLine` draws the whole line from `FilterSet`s (`src/types/layout_components.ts`): what each question is called, its
+  choices, and the Alpine property of the page that holds the pick. The page still does its own filtering.
+- Its parts are `SearchField`, `FilterMenu` (a `Dropdown` `filter`), `FilterOptions` and `FilterDrawer`. Styles are in
+  `styles/components/_filter-line.scss`, on every page, because htmx drops a partial's own `<style>`.
+- `FilterLine` measures whether the chips fit and swaps them for a menu when they don't; there is no width to set.
+- `counts` names an Alpine object of live numbers. A choice with 0 is left out of the menus; the chips stay, with their 0.
+- Universe filters in the browser, over cards that are all on the page, and keeps `?view=` and `?rigs=` in the address.
+- When the table's headings sort, `sort_in="drawer"` leaves sorting out of the desktop line.
+- A doctrine is one pick from a long list, so on a phone it stays a native menu (`drawer_select`).
 
 ## Not drawn
 

@@ -124,7 +124,8 @@ const chip_class = [
         margin: 0;
         padding: var(--space-3xs) var(--space-xs);
         border: 1px solid color-mix(in srgb, var(--chip_color) var(--tint-strong), transparent);
-        background: transparent;
+        /* Reads over a page's cover. */
+        background: color-mix(in srgb, var(--background) var(--tint-heavy), transparent);
         color: var(--chip_text);
         font-family: var(--button-font);
         font-size: 0.8125rem;

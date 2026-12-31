@@ -210,6 +210,8 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | `SectionTabs` + `SectionTabPanel` | Page-level tabs synced with the URL hash; `hash_aliases` maps deep-link prefixes to a tab. The default row is priority+: tabs that don't fit go into a "More" menu, and the active tab always stays in the row. A tab with `more: true` is always in the menu. |
 | `HtmxPager` | Paging a partial: `total_pages` (Previous/Next) or `has_more` (Newer/Older). |
 | `FilterChip` + `ChipGroup` | Filter chips over rendered content (`aria-pressed`) or filtered-view links (`aria-current`). A picked filter fills yellow, whatever it filters. Switching between views of the same thing (Basic and Advanced) is `variant="views"`: a yellow line under the open one. `variant="segmented"` is for a choice in a form. |
+| `FilterLine` | The one line above a list: search, one row of filters, menus at the right end, sort. Describe the questions as `FilterSet`s over the page's Alpine state; it draws the chips, the menus, what happens when they don't fit, and the phone's drawer. Rules: `docs/design/search-and-filters/`. |
+| `SearchField` / `FilterMenu` | The parts of `FilterLine`, for a list with only a search or only a menu. `SearchField` sends `input` when its X empties it. |
 | `Switch` | The one on and off switch: a round track, green when on. `layout="row"` for a setting with a title and a description, `ManageSwitch` for one that saves when flipped in a manage list. |
 | `CorporationBadge` / `AllianceBadge` | Entity logo + name; the default slot renders at every size. |
 | `ContentViewer` + `ContentViewerLink` | Opening a page in a modal without leaving the one you are on. See below. |
@@ -243,8 +245,8 @@ its title and the X in a row that stays put (#3987; `docs/design/phone-drawers/`
 
 Give content that can be taller than the phone a wrapper with the class `dialog-foot` around its button: it stays in view while the
 rest scrolls. `DialogButton`'s `bar` slot puts an action such as Clear beside the X, on phones only. Filters use both, with
-`filter-sheet` on the content for one-line choices and two columns of tick boxes (`styles/components/_filter-sheet.scss`; #3981,
-`docs/design/phone-filters/`).
+`filter-sheet` on the content (`styles/components/_filter-sheet.scss`; #3981, `docs/design/phone-filters/`). `FilterLine` does all of
+it for a list.
 
 ### Toasts
 
@@ -309,8 +311,9 @@ Where everything goes, as `PageLayout` props and slots:
   section's own, such as `/dscan/`, is listed there), uses page names, and ends with the open tab unless that is the first
   one (`src/helpers/page_path.ts`). `PageLayout` does this; a page passes `breadcrumbs` or `breadcrumb_page_title` only
   when its address doesn't say where it is. The home page, account, tasks, Admin, `/mcp/` and `/legal/` light no section.
-- **Search, filters, sort and view toggles** are the list's first line (`toolbar`; inputs `size="sm"`), with the count at its
-  right (`count`).
+- **Search, filters and sort** are one line above the list, drawn by `FilterLine` (`docs/design/search-and-filters/`): in the
+  list's own component, or in the page's `toolbar` with the count at its right (`count`). A second set of filters is a menu,
+  never a second row. View toggles have a line of their own.
 - **An EVE time** is entered with `EveTimeInput` (a date box and a 24-hour clock box), or `FlatPicker` with `time_24hr`; a day alone with `FlatPicker` and `date_box()` (`@helpers/date_box`). The browser's own box follows the pilot's locale (month first, AM and PM); the `browser_time_box` conventions rule fails on it.
 - **A form's button** goes after the last question: `PageFormButton`.
 - **Everything else**, admin tools too, is a quiet link at the foot of the page (`foot`).

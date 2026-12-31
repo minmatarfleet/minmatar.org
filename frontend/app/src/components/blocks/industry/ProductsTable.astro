@@ -168,7 +168,11 @@ const x_data = `{
     .products-table {
         display: flex;
         flex-direction: column;
-        gap: var(--space-s);
+        gap: var(--page-content-gap);
+
+        @media (max-width: 48rem) {
+            gap: 1rem;
+        }
     }
 
     .products-table__box {

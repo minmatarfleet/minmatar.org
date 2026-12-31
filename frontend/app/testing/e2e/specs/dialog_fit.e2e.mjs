@@ -158,9 +158,11 @@ test('on a phone applying to a tribe group has full width buttons', async ({ vis
 for (const width of ['desktop', 'phone']) {
     test(`the open Rigs menu holds its options and stays on the page @${width}`, async ({ visit }) => {
         const { page } = await visit('member', '/universe/', { width, expect_status: 200 })
-        await page.getByRole('button', { name: 'Rigs', exact: true }).click()
-        const panel = page.locator('.button-dropdown-panel.structures-rigs').filter({ visible: true })
-        await panel.getByText('Hybrid reactions').waitFor()
+        // On a phone the rigs are in the Filters drawer.
+        await page.getByRole('button', { name: width === 'phone' ? 'Filters' : 'Rigs', exact: true }).click()
+        const panel = page.locator(width === 'phone' ? '.dialog.open' : '.filter-panel').filter({ visible: true })
+        await panel.locator('.filter-option').first().waitFor()
+        if (width === 'phone') await settled(page)
         const { left, right, spill, page_width, window_width } = await panel.evaluate((menu) => {
             const box = menu.getBoundingClientRect()
             return {

@@ -781,11 +781,11 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
             </ComponentBlock>
 
             <aside class="[ fleet-form__preview ]" aria-label={t('fleets.add.preview')}>
-                <ComponentBlock>
-                    <Flexblock gap='var(--space-m)'>
+                <ComponentBlock padding_inline='var(--preview-padding, var(--space-l-xl))'>
+                    <Flexblock gap='var(--space-s)'>
                         <h2>{t('fleets.add.preview')}</h2>
 
-                        <FlexInline class="[ items-center! ]" gap='var(--space-l)'>
+                        <FlexInline class="[ items-center! ]" gap='var(--space-s) var(--space-l)'>
                             <PilotBadge
                                 character_id={fleet_commander?.character_id ?? 0}
                                 character_name={fleet_commander?.character_name ?? t('unknown_character')}
@@ -818,7 +818,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                             </template>
                         </FlexInline>
                         
-                        <FlexInline gap='var(--space-l)'>
+                        <Flexblock gap='var(--space-s)'>
                             <TextGroup
                                 title={t('eve_time')}
                                 class="[ sentence-cap ]"
@@ -861,12 +861,12 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                             >
                                 {locations.find((location) => String(location.location_id) === default_location_value)?.location_name ?? t('select_location')}
                             </TextGroup>
-                        </FlexInline>
+                        </Flexblock>
                     </Flexblock>
                 </ComponentBlock>
 
                 {show_host_row &&
-                    <ComponentBlock>
+                    <ComponentBlock padding_inline='var(--preview-padding, var(--space-l-xl))'>
                         <div
                             class="[ fleet-ping-preview ]"
                             aria-live="polite"
@@ -983,16 +983,24 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
         max-inline-size: none;
     }
 
+    /*
+     * Pinned by its foot and at least a screen tall: a short preview stays at the top of the screen, and a
+     * tall one scrolls with the page to its end, without a scrollbar of its own.
+     */
     .fleet-form__preview {
+        --preview-padding: var(--space-s);
+        --preview-foot: calc(var(--bottom-bar-height, 0px) + var(--space-s));
+
         position: sticky;
-        inset-block-start: var(--space-s);
+        inset-block-end: var(--preview-foot);
+        align-self: end;
         display: flex;
         flex-direction: column;
         gap: var(--space-m);
         grid-row: 1 / span 2;
         grid-column: 2;
-        max-block-size: calc(100vh - var(--space-s) - var(--bottom-bar-height, 0px));
-        overflow-y: auto;
+        min-inline-size: 0;
+        min-block-size: calc(100vh - var(--space-s) - var(--preview-foot));
     }
 
     @media (max-width: 1100px) {
@@ -1002,9 +1010,12 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
         }
 
         .fleet-form__preview {
+            --preview-padding: initial;
+
             position: static;
             grid-area: auto;
-            max-block-size: none;
+            align-self: auto;
+            min-block-size: 0;
         }
     }
 

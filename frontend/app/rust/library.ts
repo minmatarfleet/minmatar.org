@@ -17,7 +17,7 @@ export const RUST_LIBRARY = {
     ],
     'Components/Forms': [
         'blocks/Button', 'blocks/StylessButton', 'blocks/ButtonStack', 'blocks/ButtonConfirm', 'blocks/ClipboardButton',
-        'blocks/Input', 'blocks/InputError', 'blocks/Select', 'blocks/Textarea',
+        'blocks/Input', 'blocks/SearchField', 'blocks/InputError', 'blocks/Select', 'blocks/Textarea',
         'blocks/RadioCheckInput', 'blocks/Switch', 'blocks/SaveBar',
         'blocks/FlatPicker', 'blocks/Kbd', 'blocks/Combobox',
     ],
@@ -37,7 +37,7 @@ export const RUST_LIBRARY = {
     'Components/Navigation': [
         'blocks/ActionMenu', 'blocks/ActionMenuItem', 'blocks/Dropdown', 'blocks/SectionTabs', 'blocks/SectionTabPanel',
         'blocks/SettingsLayout',
-        'blocks/HtmxPager', 'blocks/FilterChip', 'blocks/ChipGroup', 'blocks/ExternalLink',
+        'blocks/HtmxPager', 'blocks/FilterChip', 'blocks/ChipGroup', 'blocks/FilterLine', 'blocks/FilterMenu', 'blocks/ExternalLink',
     ],
     'Components/Overlays': [
         'blocks/Dialog', 'blocks/DialogActions', 'blocks/DialogBase', 'blocks/DialogButton', 'blocks/AlertDialog', 'blocks/ConfirmDialog', 'blocks/DestructiveConfirm', 'blocks/Modal',

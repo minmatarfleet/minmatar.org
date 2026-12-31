@@ -1,13 +1,14 @@
 ---
 /** Universe > Locations: the structure browser, loaded into its tab. */
 import { i18n, t_key } from '@helpers/i18n'
-const { t, lang, translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
-import type { StructureLocationList } from '@dtypes/api.minmatar.org'
+import type { StructureLocationCard, StructureLocationList } from '@dtypes/api.minmatar.org'
+import type { FilterSet } from '@dtypes/layout_components'
 import { get_request_user } from '@helpers/request_user'
 import { get_structure_locations } from '@helpers/api.minmatar.org/structure_locations'
-import { get_item_icon } from '@helpers/eve_image'
-import { in_view, has_rig_group, parse_rig_groups, parse_structure_view, rig_groups_of, RIG_GROUP_SECTIONS, STRUCTURE_VIEWS, type StructureView } from '@helpers/structure_locations'
+import { in_view, parse_rig_groups, parse_structure_view, rig_groups_of, RIG_GROUPS, RIG_GROUP_SECTIONS, STRUCTURE_VIEWS } from '@helpers/structure_locations'
+import { sneak_picture } from '@helpers/sneak'
 
 const { auth_token } = get_request_user(Astro)
 
@@ -23,300 +24,148 @@ try {
 }
 
 const locations = list?.locations ?? []
-const in_this_view = locations.filter((card) => in_view(card, view))
-const shown = in_this_view.filter((card) => has_rig_group(card, picked_rigs))
-const staging = locations.find((card) => card.staging)
-const counts = Object.fromEntries(STRUCTURE_VIEWS.map((name) => [name, locations.filter((card) => in_view(card, name)).length]))
-// How many structures in this view carry each rig group, for the Rigs menu.
-const rig_counts: Record<string, number> = {}
-in_this_view.forEach((card) => rig_groups_of(card).forEach((group) => { rig_counts[group] = (rig_counts[group] ?? 0) + 1 }))
+const views_of = (card: StructureLocationCard) => STRUCTURE_VIEWS.filter((name) => in_view(card, name))
+const rigs_of = (card: StructureLocationCard) => RIG_GROUPS.filter((group) => rig_groups_of(card).has(group))
 
-/** A link to this page with the view and rig groups kept, one of them changed. */
-function page_query(next_view: StructureView, rigs: string[]) {
-    const params = new URLSearchParams()
-    if (next_view !== 'all') params.set('view', next_view)
-    if (rigs.length > 0) params.set('rigs', rigs.join(','))
-    const query = params.toString()
-    return `${translatePath('/universe/')}${query ? `?${query}` : ''}#locations`
+const views: FilterSet = {
+    label: t('structures.all_locations'),
+    menu_label: t('structures.all_locations'),
+    model: 'view',
+    none: 'all',
+    picked: view,
+    counts: 'view_counts',
+    options: STRUCTURE_VIEWS.map((name) => ({ value: name, label: t(t_key('structures.view_', name)), count: locations.filter((card) => in_view(card, name)).length })),
+}
+const fitted = new Set(locations.flatMap(rigs_of))
+const rigs: FilterSet = {
+    label: t('structures.rigs.button'),
+    model: 'rigs',
+    multiple: true,
+    picked: picked_rigs,
+    counts: 'rig_counts',
+    groups: RIG_GROUP_SECTIONS
+        .map(({ section, groups }) => ({
+            label: t(t_key('structures.rigs.section_', section)),
+            drawer_label: t(t_key('structures.rigs.drawer_', section)),
+            options: groups
+                .filter((group) => fitted.has(group) || picked_rigs.includes(group))
+                .map((group) => ({ value: group, label: t(t_key('structures.rigs.group_', group)) })),
+        }))
+        .filter(({ options }) => options.length > 0),
 }
 
+const show_text = `(matching === 0 ? ${JSON.stringify(t('structures.show_none'))} : matching === 1 ? ${JSON.stringify(t('structures.show_one'))} : ${JSON.stringify(t('structures.show'))}).replace('{count}', matching)`
 
-import Flexblock from '@components/compositions/Flexblock.astro'
-import Button from '@components/blocks/Button.astro'
-import Dropdown from '@components/blocks/Dropdown.astro'
-import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
-import ChipGroup from '@components/blocks/ChipGroup.astro'
-import FilterChip from '@components/blocks/FilterChip.astro'
-import Input from '@components/blocks/Input.astro'
+// Every card is on the page. What is picked stays in the address, for a link in Discord.
+const x_data = `{
+    q: '',
+    view: ${JSON.stringify(view)},
+    rigs: ${JSON.stringify(picked_rigs)},
+    view_counts: {},
+    rig_counts: {},
+    matching: ${locations.length},
+    init() {
+        this.$watch('[view, rigs]', () => this.remember())
+    },
+    refresh() {
+        const needle = this.q.trim().toLowerCase()
+        const views = {}
+        const rigs = {}
+        let matching = 0
+        for (const card of this.$root.querySelectorAll('[data-structure-name]')) {
+            const { structureName, views: in_views, rigs: has_rigs } = card.dataset
+            const own_views = in_views.split(' ')
+            const own_rigs = has_rigs.split(' ').filter(Boolean)
+            const found = structureName.includes(needle)
+            const with_rigs = !this.rigs.length || own_rigs.some((rig) => this.rigs.includes(rig))
+            const in_view = own_views.includes(this.view)
+            if (found && with_rigs) for (const name of own_views) views[name] = (views[name] ?? 0) + 1
+            if (found && in_view) for (const rig of own_rigs) rigs[rig] = (rigs[rig] ?? 0) + 1
+            card.hidden = !(found && with_rigs && in_view)
+            if (!card.hidden) matching++
+        }
+        this.view_counts = views
+        this.rig_counts = rigs
+        this.matching = matching
+    },
+    remember() {
+        const url = new URL(window.location.href)
+        url.searchParams.delete('view')
+        url.searchParams.delete('rigs')
+        if (this.view !== 'all') url.searchParams.set('view', this.view)
+        if (this.rigs.length) url.searchParams.set('rigs', this.rigs.join(','))
+        history.replaceState(history.state, '', url)
+    },
+    clear() { this.q = ''; this.view = 'all'; this.rigs = [] },
+}`
+
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
 import StructureCard from '@components/blocks/structures/StructureCard.astro'
 ---
 
-<Flexblock gap="var(--space-l)" class="[ universe-locations ]">
-
-        <div class="[ structures-controls ]" x-data="{ q: '' }">
-            <div class="[ structures-controls__row ]">
-                <label class="[ visually-hidden ]" for="structures-search">{t('structures.search')}</label>
-                <Input id="structures-search" type="search" placeholder={t('structures.search')} x-model="q"
-                    x-on:input="document.querySelectorAll('[data-structure-name]').forEach((el) => el.hidden = q && !el.dataset.structureName.includes(q.toLowerCase()))" />
-                <Dropdown
-                    variant="button"
-                    color={picked_rigs.length > 0 ? 'alliance-blue' : 'transparent'}
-                    class="[ structures-rigs ]"
-                >
-                    <Fragment slot="button">
-                        <svg class="[ structures-rigs__icon ]" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>
-                        {t('structures.rigs.button')}{picked_rigs.length > 0 && ` · ${picked_rigs.length}`}
-                    </Fragment>
-                    <form class="[ structures-rigs__menu ]" method="get" aria-label={t('structures.rigs.label')}>
-                        {view !== 'all' && <input type="hidden" name="view" value={view} />}
-                        <div class="[ structures-rigs__sections ]">
-                            {RIG_GROUP_SECTIONS.map((section) => (
-                                <fieldset>
-                                    <legend>{t(t_key('structures.rigs.section_', section.section))}</legend>
-                                    {section.groups.map((group) => (
-                                        <RadioCheckInput type="checkbox" name="rigs" value={group} checked={picked_rigs.includes(group)}>
-                                            <span>{t(t_key('structures.rigs.group_', group))}</span>
-                                            <span class="[ manage-muted ]">{rig_counts[group] ?? 0}</span>
-                                        </RadioCheckInput>
-                                    ))}
-                                </fieldset>
-                            ))}
-                        </div>
-                        <div class="[ structures-rigs__foot ]">
-                            <a href={page_query(view, [])}>{t('structures.rigs.clear')}</a>
-                            <Button type="submit" size="sm" color="transparent">{t('structures.rigs.apply')}</Button>
-                        </div>
-                    </form>
-                </Dropdown>
+<div class="[ universe-locations ]" x-data={x_data} x-effect="refresh()">
+    {list_error ?
+        <ErrorRefetch args={{ partial: translatePath(`/partials/universe_locations_component/${Astro.url.search}`), error: list_error, delay: 0, target: '.universe-locations' }} /> :
+        locations.length === 0 ?
+        <EmptyState title={t('structures.empty')} hint={auth_token ? undefined : t('structures.sign_in_hint')} /> :
+        <Fragment>
+            <FilterLine
+                id="universe-filters"
+                search={{ label: t('structures.search'), 'x-model': 'q' }}
+                filters={views}
+                menus={rigs.groups?.length ? [rigs] : []}
+                show_text={show_text}
+            />
+            <div class="[ structures-grid ]" x-show="matching > 0">
+                {locations.map((card) => (
+                    <div
+                        data-structure-name={`${card.name} ${card.solar_system_name} ${card.rigs.map((r) => r.label).join(' ')} ${card.type_name}`.toLowerCase()}
+                        data-views={views_of(card).join(' ')}
+                        data-rigs={rigs_of(card).join(' ')}
+                        hidden={!in_view(card, view) || (picked_rigs.length > 0 && !rigs_of(card).some((rig) => picked_rigs.includes(rig)))}
+                    >
+                        <StructureCard card={card} />
+                    </div>
+                ))}
             </div>
-            <div class="[ structures-controls__views ]">
-                <nav aria-label={t('structures.views')}>
-                    <ChipGroup wrap={true}>
-                        {STRUCTURE_VIEWS.map((name) => (
-                            <FilterChip href={page_query(name, picked_rigs)} active={name === view} count={counts[name]}>{t(t_key('structures.view_', name))}</FilterChip>
-                        ))}
-                    </ChipGroup>
-                </nav>
-            </div>
-            {picked_rigs.length > 0 &&
-                <ul class="[ structures-picked ]" aria-label={t('structures.rigs.label')}>
-                    {picked_rigs.map((group) => (
-                        <li>
-                            {t(t_key('structures.rigs.group_', group))}
-                            <a href={page_query(view, picked_rigs.filter((other) => other !== group))} aria-label={t('structures.rigs.remove').replace('~NAME', t(t_key('structures.rigs.group_', group)))}>
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-                            </a>
-                        </li>
-                    ))}
-                    <li class="[ structures-picked__clear ]"><a href={page_query(view, [])}>{t('structures.rigs.clear')}</a></li>
-                </ul>
-            }
-        </div>
-
-        {list_error
-            ? (
-                <ErrorRefetch args={{ partial: translatePath(`/partials/universe_locations_component/${Astro.url.search}`), error: list_error, delay: 0, target: '.universe-locations' }} />
-            )
-            : (
-                <div class="[ structures-grid ]">
-                    {shown.map((card) => (
-                        <div data-structure-name={`${card.name} ${card.solar_system_name} ${card.rigs.map((r) => r.label).join(' ')} ${card.type_name}`.toLowerCase()}>
-                            <StructureCard card={card} />
-                        </div>
-                    ))}
-                </div>
-            )
-        }
-        {!list_error && shown.length === 0 &&
-            <EmptyState title={t('structures.empty')} hint={auth_token ? undefined : t('structures.sign_in_hint')} />
-        }
-</Flexblock>
-
-<style lang="scss">
-    .structures-band {
-        position: relative;
-        isolation: isolate;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-m);
-        padding: var(--space-l) 0;
-        overflow: hidden;
+            <EmptyState prominent={true} x-show="matching === 0" style="display: none">
+                <img slot="picture" {...sneak_picture('capacitor')} />
+                {t('structures.no_match')}
+                <StylessButton slot="action" type="button" class="[ universe-locations__clear ]" x-on:click="clear()">{t('structures.clear_filters')}</StylessButton>
+            </EmptyState>
+        </Fragment>
     }
+</div>
 
-    .structures-band__art {
-        position: absolute;
-        top: 0;
-        right: 0;
-        z-index: -2;
-        width: 70%;
-        height: 100%;
-        object-fit: cover;
-        filter: blur(4px);
-        opacity: 0.8;
-    }
-
-    .structures-band__veil {
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        background:
-            linear-gradient(90deg, var(--background) 0%, color-mix(in srgb, var(--background) var(--tint-bold), transparent) 55%, color-mix(in srgb, var(--background) var(--tint-medium), transparent) 100%),
-            linear-gradient(0deg, var(--background) 0%, transparent 45%);
-    }
-
-    .structures-band__lead {
-        margin-top: var(--space-2xs);
-        font-size: var(--step-0);
-    }
-
-    .structures-controls__views {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--space-s);
-    }
-
-    .structures-controls {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-s);
-    }
-
-    .structures-controls__row {
-        display: flex;
-        gap: var(--space-s);
-
-        > :global(*:first-child) {
-            flex: 1;
-            min-width: 0;
-        }
-    }
-
-    .structures-rigs {
-        flex: none;
-    }
-
-    /* The panel stops at 24rem by default, narrower than the two columns of rigs in it. */
-    :global(.structures-rigs.button-dropdown-panel) {
-        max-width: calc(100vw - var(--space-s));
-    }
-
-    .structures-rigs__icon {
-        width: 1.2em;
-        height: 1.2em;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 2;
-        stroke-linecap: round;
-    }
-
-    .structures-rigs__menu {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-m);
-        inline-size: min(calc(100vw - var(--space-l)), 40rem);
-        padding: var(--space-xs);
-    }
-
-    .structures-rigs__sections {
-        columns: 2 16rem;
-        column-gap: var(--space-l);
-
-        fieldset {
-            break-inside: avoid;
-            margin: 0 0 var(--space-s);
-            padding: 0;
-            border: 0;
-        }
-
-        legend {
-            margin-bottom: var(--space-3xs);
-            font-size: var(--step--2);
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--fleet-yellow);
-        }
-
-        :global(label) {
-            display: flex;
-            align-items: center;
-            gap: var(--space-xs);
-            inline-size: 100%;
-            min-block-size: 2.25rem;
-            font-size: var(--step--1);
-            color: var(--highlight);
-        }
-
-        .manage-muted {
-            margin-inline-start: auto;
-        }
-    }
-
-    .structures-rigs__foot {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding-top: var(--space-s);
-        border-top: 1px solid var(--border-color-hover);
-
-        a {
-            font-size: var(--step--1);
-            font-weight: 600;
-            color: var(--highlight);
-        }
-    }
-
-    .structures-picked {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-2xs);
-        margin: 0;
-        padding: 0;
-        list-style: none;
-
-        li {
-            display: inline-flex;
-            align-items: center;
-            gap: var(--space-3xs);
-            padding-inline: var(--space-xs) var(--space-3xs);
-            font-size: var(--step--1);
-            font-weight: 600;
-            color: var(--highlight);
-            background-color: color-mix(in srgb, var(--green) var(--tint-soft), transparent);
-            border: 1px solid color-mix(in srgb, var(--green) var(--tint-bold), transparent);
-        }
-
-        li a {
-            display: inline-flex;
-            padding: var(--space-3xs);
-            color: inherit;
-        }
-
-        svg {
-            width: 1em;
-            height: 1em;
-            fill: none;
-            stroke: currentColor;
-            stroke-width: 2.4;
-            stroke-linecap: round;
-        }
-
-        .structures-picked__clear {
-            padding: 0 var(--space-2xs);
-            background: none;
-            border: 0;
-        }
-    }
-
+<style lang="scss" is:global>
     .structures-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
         gap: var(--space-s);
+
+        > [hidden] {
+            display: none;
+        }
+    }
+
+    .universe-locations {
+        display: flex;
+        flex-direction: column;
+        gap: var(--page-content-gap);
+
+        @media (max-width: 48rem) {
+            gap: 1rem;
+        }
+    }
+
+    .universe-locations__clear {
+        font-size: var(--step--1);
+        font-weight: 600;
+        color: var(--highlight);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
     }
 </style>

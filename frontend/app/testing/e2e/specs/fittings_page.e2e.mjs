@@ -155,17 +155,19 @@ for (const [screen, viewport] of Object.entries({ desktop: { width: 1440, height
         const { page } = await visit('member', '/ships/fittings/?q=brutix', { width: 'desktop', expect_status: 200 })
         await page.setViewportSize(viewport)
         await page.getByRole('heading', { name: 'Rail Links Brutix' }).waitFor()
-        // As wide as one card, or as the whole list on a phone.
-        const [search, card] = await page.evaluate((under) => ['.fitting-search', under].map((selector) => {
+        // The search is as wide as one of four cards. On a phone the whole line, with its filter button, is as wide as the list.
+        const [search, card] = await page.evaluate((pair) => pair.map((selector) => {
             const { left, right } = document.querySelector(selector).getBoundingClientRect()
             return { left, right }
-        }), screen === 'phone' ? '.fitting-browser__list' : '.fitting-card:not([hidden])')
+        }), screen === 'phone' ? ['.filter-line', '.fitting-browser__list'] : ['.filter-line .search-field', '.fitting-card:not([hidden])'])
         const shape = await page.evaluate(() => {
             const { width, height } = document.querySelector('.fitting-card:not([hidden])').getBoundingClientRect()
             return { columns: getComputedStyle(document.querySelector('.fitting-browser__list')).gridTemplateColumns.split(' ').length, ratio: (width / height).toFixed(1) }
         })
         assert.deepEqual(shape, { desktop: { columns: 4, ratio: '1.5' }, tablet: { columns: 3, ratio: '1.5' }, phone: { columns: 2, ratio: '1.3' } }[screen])
-        assert.ok(Math.abs(search.left - card.left) <= 1 && Math.abs(search.right - card.right) <= 1, JSON.stringify({ search, card }))
+        assert.ok(Math.abs(search.left - card.left) <= 1, JSON.stringify({ search, card }))
+        // A tablet has three cards a row, and the search stays a quarter.
+        assert.ok(screen === 'tablet' || Math.abs(search.right - card.right) <= 1, JSON.stringify({ search, card }))
         await no_overflow(page)
         await shot(page, `fittings-search-${screen}`)
     }, SDE)

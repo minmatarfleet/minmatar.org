@@ -25,9 +25,13 @@ export default {
         },
     },
     argTypes: {
-        variant: radio_control(['default', 'button'] as const, '`default` is a text trigger with a chevron; `button` is the solid button trigger.'),
+        variant: radio_control(['default', 'button', 'filter'] as const, '`default` is a text trigger with a chevron; `button` is the solid button trigger; `filter` looks like a FilterChip, through `FilterMenu`.'),
         color: select_control(BUTTON_COLORS, 'Trigger button color (variant `button`).'),
         size: radio_control(BUTTON_SIZES, 'Trigger button size (variant `button`).'),
+        align: radio_control(['start', 'end'] as const, 'The panel edge level with the trigger (variant `filter`).'),
+        active: { control: 'text', description: 'Alpine that says whether the trigger is filled (variant `filter`).' },
+        filled: { control: 'boolean', description: 'The same as `active`, for the first paint (variant `filter`).' },
+        neutral: { control: 'boolean', description: 'A plain outline (variant `filter`).' },
         trigger_label: { control: 'text', description: 'Accessible name for the trigger when its visible text alone is ambiguous (one menu per row).' },
     },
     args: {

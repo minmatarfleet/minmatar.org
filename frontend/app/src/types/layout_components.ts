@@ -1228,3 +1228,44 @@ export interface ContractField {
     /** Shows this pilot's portrait before the value. */
     character_id?:  number;
 }
+
+/** One choice of a FilterSet. */
+export interface FilterOption {
+    value:      string;
+    label:      string;
+    count?:     number;
+    /** A square of this CSS colour before the label, when the filters are also a chart's key. */
+    colour?:    string;
+    /** A small picture before the label. */
+    icon?:      string;
+}
+
+/** Choices under a heading of their own, in a FilterMenu and in the phone's drawer. */
+export interface FilterGroup {
+    label:          string;
+    /** The heading in the drawer, where the menu's own name isn't there to read it with ("Production rigs"). */
+    drawer_label?:  string;
+    options:        FilterOption[];
+}
+
+/** One question a list can be filtered by, over the Alpine state of the page around it. */
+export interface FilterSet {
+    label:      string;
+    /** The Alpine property that holds the pick: a string, or an array with `multiple`. */
+    model:      string;
+    multiple?:  boolean;
+    /** The value that filters nothing. Leave it out when one choice is always on. */
+    none?:      string;
+    /** The pick the page opens with. */
+    picked?:    string | string[];
+    options?:   FilterOption[];
+    groups?:    FilterGroup[];
+    /** An Alpine object of live numbers by value. In a menu, a choice whose number is 0 is left out. */
+    counts?:    string;
+    /** What its menu says with nothing picked, when that isn't `label` ("All locations"). */
+    menu_label?: string;
+    /** Too many choices for the drawer's boxes: a native menu there. */
+    drawer_select?: boolean;
+    /** Alpine to run after a pick. */
+    change?:    string;
+}

@@ -53,6 +53,31 @@ test('the fleet form is sent from the bar, which names its type and time, beside
     await bar(page).waitFor({ state: 'hidden' })
 })
 
+for (const width of ['desktop', 'phone']) {
+    test(`the fleet preview shows whole, with no scrollbar of its own @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', '/fleets/add/', { width, expect_status: 200 })
+        const preview = page.locator('.fleet-form__preview')
+        await preview.locator('.discord-preview__embed').waitFor()
+        await page.screenshot({ path: shot(`preview-top-${width}`) })
+
+        const { scrolls, spilling } = await preview.evaluate((node) => ({
+            scrolls: node.scrollHeight > node.clientHeight + 1 && getComputedStyle(node).overflowY !== 'visible',
+            spilling: [...node.querySelectorAll('.discord-preview__message *')]
+                .filter((part) => part.getBoundingClientRect().right > node.querySelector('.discord-preview__message').getBoundingClientRect().right + 1)
+                .map((part) => part.className),
+        }))
+        assert.equal(scrolls, false, 'the preview scrolls inside the page')
+        assert.deepEqual(spilling, [], 'parts of the Discord message run past its edge')
+
+        // At the end of the form the whole message has been in view, above the bar.
+        await page.locator('.page-form-button').scrollIntoViewIfNeeded()
+        await page.screenshot({ path: shot(`preview-end-${width}`) })
+        if (width === 'phone') return
+        const [foot, screen] = await preview.evaluate((node) => [node.lastElementChild.getBoundingClientRect().bottom, window.innerHeight])
+        assert.ok(foot <= screen, `the preview ends at ${foot}, below the ${screen}px screen`)
+    })
+}
+
 test("a fleet's tabs sit under the title, and its button waits in the bar @phone", async ({ visit }) => {
     const { page } = await visit('member', '/fleets/upcoming/123', { width: 'phone', expect_status: 200 })
     await page.locator('.page-layout').getByRole('heading', { level: 1, name: 'Fleet 123' }).waitFor()
