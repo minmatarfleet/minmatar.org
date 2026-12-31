@@ -2,9 +2,13 @@
 
 from django.contrib.auth.models import User
 
-from eveonline.helpers.alliances import alliance_corporations
+from eveonline.helpers.alliances import (
+    alliance_corporations,
+    member_corporations,
+)
 from eveonline.helpers.characters import user_primary_character
 from eveonline.helpers.characters.identity import owned_by_q
+from groups.helpers import PEOPLE_TEAM, user_in_team
 from groups.helpers.feature_access import can_use_feature
 
 EXECUTOR_FEATURE = "alliance.health.executor"
@@ -58,14 +62,36 @@ def can_mutate_status(actor: User, target: User) -> bool:
     return primary.corporation_id in officer_corp_ids(actor)
 
 
-def is_another_corporations(actor, corporation_id: int, member) -> bool:
-    """Whether this viewer must leave the pilot to their main's corporation."""
-    primary = user_primary_character(member)
-    return (
-        primary is not None
-        and primary.corporation_id != corporation_id
-        and not is_alliance_executor(actor)
-    )
+def trial_promotion_rights(actor: User):
+    """Who may end a pilot's trial, for every Promote button and the task
+    behind them (#4101): the CEO and directors of the corporation the pilot's
+    main character is in, any member corporation, and the People team.
+    Returns ``allowed(primary)``, with the actor's rights read once. Nobody
+    promotes themselves: callers check ``is_self_promotion``."""
+    # The People team by either name: the group the Members tab opens to,
+    # or the alliance-wide feature.
+    executor = is_alliance_executor(actor) or user_in_team(actor, PEOPLE_TEAM)
+    led = set()
+    if actor and actor.is_authenticated:
+        led = set(
+            member_corporations()
+            .filter(
+                owned_by_q(actor.id, "ceo__")
+                | owned_by_q(actor.id, "directors__")
+            )
+            .values_list("corporation_id", flat=True)
+        )
+
+    def allowed(primary) -> bool:
+        return executor or (
+            primary is not None and primary.corporation_id in led
+        )
+
+    return allowed
+
+
+def can_promote_pilot(actor: User, target: User) -> bool:
+    return trial_promotion_rights(actor)(user_primary_character(target))
 
 
 def can_put_on_leave(actor: User, target: User) -> bool:

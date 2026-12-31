@@ -15,10 +15,19 @@ from alliance.tests.test_bulk_status import (
     tearDownModule,
 )
 from app.testing import make_token
+from eveonline.constants import (
+    HOLDING_CORPORATION_TICKER,
+    MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID,
+)
 from eveonline.endpoints.corporations.get_corp_member_details import (
     promotable_user_ids,
 )
-from eveonline.models import EveCharacter, EvePlayer
+from eveonline.models import (
+    EveAlliance,
+    EveCharacter,
+    EveCorporation,
+    EvePlayer,
+)
 from groups.models import UserCommunityStatus
 
 __all__ = ["setUpModule", "tearDownModule"]
@@ -115,16 +124,57 @@ class PromoteOfferTestCase(MembersTabTestCase):
         self.assertTrue(row["characters_hidden"])
         self.assertTrue(row["can_promote"])
 
-    def test_the_opened_pilot_follows_the_single_promote_it_calls(self):
-        """An officer of the main's corporation may bulk promote but not
-        promote this one pilot, so the opened pilot has no button."""
-        self._parked()
+    def _single(self, viewer, character_id):
+        return self.client.post(
+            f"{MEMBERS_URL}/{character_id}/promote",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(viewer)}",
+        ).status_code
+
+    def test_an_officer_of_the_mains_corporation_uses_either_button(self):
+        """Both buttons follow one rule (#4101)."""
+        user = self._parked()
         self.other.directors.add(self.director.eveplayer.primary_character)
-        auth = {"HTTP_AUTHORIZATION": f"Bearer {make_token(self.director)}"}
-        offered = self.client.get(f"{MEMBERS_URL}/4102/insights", **auth)
-        promoted = self.client.post(f"{MEMBERS_URL}/4102/promote", **auth)
-        self.assertEqual(promoted.status_code, 403)
-        self.assertFalse(offered.json()["can_promote"])
+        opened = self.client.get(
+            f"{MEMBERS_URL}/4102/insights",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(self.director)}",
+        )
+        self.assertTrue(opened.json()["can_promote"])
+        self.assertEqual(self._single(self.director, 4102), 200)
+        self.assertEqual(self._status(user), "active")
+
+    def test_associate_and_holding_leaders_promote_their_own_members(self):
+        """The bulk button and the task behind it, as the single one."""
+        build, _ = EveAlliance.objects.get_or_create(
+            alliance_id=MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID,
+            defaults={"name": "Associates"},
+        )
+        for number, fields in enumerate(
+            ({"alliance": build}, {"ticker": HOLDING_CORPORATION_TICKER})
+        ):
+            with self.subTest(fields=fields):
+                EveCorporation.objects.filter(pk=self.corporation.pk).update(
+                    **fields
+                )
+                character_id = 4200 + number
+                user = self._trial(
+                    f"theirs{number}", character_id, f"Theirs {number}"
+                )
+                rows = self._rows(self.director)
+                self.assertTrue(rows[character_id]["can_promote"])
+                self.assertEqual(
+                    self._outcomes(
+                        self._post(self.director, "promote", character_id)
+                    ),
+                    ["queued"],
+                )
+                self.assertEqual(self._status(user), "active")
+
+    def test_a_pilot_with_no_main_is_for_the_people_team(self):
+        user = self._trial("adrift", 4005, "No Main")
+        EvePlayer.objects.filter(user=user).update(primary_character=None)
+        self.assertEqual(self._single(self.director, 4005), 403)
+        self.assertEqual(self._status(user), "trial")
+        self.assertEqual(self._single(self.admin, 4005), 200)
 
     def test_the_offer_takes_no_query_per_trial_pilot(self):
         def queries():
