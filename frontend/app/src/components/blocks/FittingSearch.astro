@@ -1,10 +1,9 @@
 ---
-/** The search over FittingBrowser, which listens for its `fitting-search` event. On a phone it opens from an icon. */
+/** The search over FittingBrowser, which listens for its `fitting-search` event. It is the search of FittingBrowser's FilterLine. */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import Input from '@components/blocks/Input.astro'
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
+import SearchField from '@components/blocks/SearchField.astro'
 
 interface Props {
     query?: string;
@@ -13,27 +12,10 @@ interface Props {
 const { query = '' } = Astro.props
 ---
 
-<div class="[ fitting-search ]" role="search" x-data>
-    <Input
-        type="search"
-        size="sm"
-        value={query}
-        autocomplete="off"
-        enterkeyhint="search"
-        aria-label={t('fittings.search')}
-        placeholder={t('search')}
-        x-on:input="$dispatch('fitting-search', $el.value)"
-        x-on:keydown.enter="$el.blur()"
-    >
-        <MagnifierIcon slot="icon" />
-    </Input>
-</div>
-
-<style lang="scss">
-    .fitting-search {
-        // Wider screens: FittingBrowser makes it as wide as a card.
-        @media (max-width: 48rem) {
-            flex: 1 1 10rem;
-        }
-    }
-</style>
+<SearchField
+    label={t('fittings.search')}
+    value={query}
+    x-data
+    x-on:input="$dispatch('fitting-search', $el.value)"
+    x-on:keydown.enter="$el.blur()"
+/>

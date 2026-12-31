@@ -1,0 +1,118 @@
+---
+/**
+ * The one line above a list: search, the filters, menus at the right end, then
+ * sort. It works over the Alpine state of the page around it (each FilterSet's
+ * `model`) and draws nothing itself.
+ *
+ * `filters` is the list's one row of chips; every other question is a menu.
+ * Chips that don't fit beside the rest become a menu too. On a phone the line
+ * is the search and one button, which opens everything in a drawer
+ * (`FilterDrawer`). A sort that the table's headings already offer on a
+ * desktop is `sort_in="drawer"`.
+ *
+ * Rules and sizes: docs/design/search-and-filters/README.md.
+ */
+import type { FilterSet } from '@dtypes/layout_components'
+import { filter_options, picked_on_load } from '@helpers/filter_line'
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import FilterDrawer from '@components/blocks/FilterDrawer.astro'
+import FilterMenu from '@components/blocks/FilterMenu.astro'
+import SearchField from '@components/blocks/SearchField.astro'
+
+interface Props {
+    /** Unique on the page. */
+    id:             string
+    /** The search's accessible name and its input's attributes. */
+    search?:        { label: string, [attribute: string]: any }
+    filters?:       FilterSet
+    menus?:         FilterSet[]
+    sort?:          FilterSet
+    sort_in?:       'line' | 'drawer'
+    /** Alpine: false while the filters don't apply, such as during a search of everything. */
+    filters_show?:  string
+    /** Alpine: the words of the drawer's button ("Show 15 items"). */
+    show_text?:     string
+    /** Alpine: how many rows match. The drawer's button is off at 0. */
+    matching?:      string
+    [propName: string]: any
+}
+
+const {
+    id,
+    search,
+    filters,
+    menus = [],
+    sort,
+    sort_in = 'line',
+    filters_show,
+    show_text = "''",
+    matching = 'matching',
+    ...attributes
+} = Astro.props
+delete attributes.class
+
+const sets = [...(filters ? [filters] : []), ...menus]
+const has_drawer = sets.length > 0 || sort
+const picked = filters ? picked_on_load(filters)[0] ?? filters.none : undefined
+
+// The chips are measured, not the screen: how many fit depends on their words and numbers.
+const fit = `{
+    init() {
+        const line = this.$el
+        const chips = line.querySelector('.filter-line__row')
+        if (!chips || !window.ResizeObserver) return
+        const measure = () => {
+            line.classList.remove('is-tight')
+            line.classList.toggle('is-tight', line.scrollWidth > line.clientWidth + 1)
+        }
+        this.sizes = new ResizeObserver(measure)
+        for (const el of [line, chips.querySelector('.chip-group')]) this.sizes.observe(el)
+    },
+    destroy() { this.sizes?.disconnect() },
+    sizes: null,
+}`
+---
+
+<div id={id} class:list={['[ filter-line ]', Astro.props.class]} x-data={fit} {...attributes}>
+    {search && <SearchField {...search} />}
+    <slot name="search" />
+    {filters &&
+        <div class="[ filter-line__wide filter-line__row ]" x-show={filters_show}>
+            <ChipGroup wrap aria_label={filters.label}>
+                {filter_options(filters).map(({ value, label, count, colour, icon }) => (
+                    <FilterChip
+                        type="radio"
+                        name={`${id}-${filters.model}`}
+                        value={value}
+                        checked={value === picked}
+                        input_attributes={{ 'x-model': filters.model, 'x-on:change': filters.change }}
+                    >
+                        {colour && <span class="[ filter-key ]" style={`--key: ${colour}`} aria-hidden="true"></span>}
+                        {icon && <img src={icon} alt="" width="16" height="16" />}
+                        {label}
+                        {(filters.counts || count !== undefined) &&
+                            <span class="[ filter-menu__count ]" x-text={filters.counts ? `${filters.counts}[${JSON.stringify(value)}] ?? 0` : undefined}>{count}</span>
+                        }
+                    </FilterChip>
+                ))}
+            </ChipGroup>
+        </div>
+        <div class="[ filter-line__wide filter-line__tight ]" x-show={filters_show}>
+            <FilterMenu id={id} set={filters} align="start" />
+        </div>
+    }
+    {(menus.length > 0 || (sort && sort_in === 'line')) &&
+        <div class="[ filter-line__wide filter-line__menus ]" x-show={filters_show}>
+            {menus.map((set) => <FilterMenu id={id} set={set} />)}
+            {sort && sort_in === 'line' && <FilterMenu id={`${id}-sort`} set={sort} neutral />}
+        </div>
+    }
+    <slot name="end" />
+    {has_drawer &&
+        <div class="[ filter-line__phone ]" x-show={filters_show}>
+            <FilterDrawer id={id} sets={sets} sort={sort} show_text={show_text} matching={matching} />
+        </div>
+    }
+</div>

@@ -1,0 +1,45 @@
+---
+/**
+ * The search of a list: the icon, "Search", and an X once something is typed.
+ * As high as the filters beside it. Attributes (`x-model`, `name`, `id`, `hx-*`)
+ * go to the input. The X empties the field and sends the same `input` event as
+ * typing does, so listen for `input`, not `keyup`.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
+
+interface Props {
+    /** What it searches, for screen readers ("Search ships"). */
+    label:              string;
+    value?:             string;
+    [propName: string]: any;
+}
+
+const { label, value = '', ...attributes } = Astro.props
+delete attributes.class
+---
+
+<div class:list={['[ search-field ]', Astro.props.class]}>
+    <MagnifierIcon />
+    <input
+        type="search"
+        value={value}
+        autocomplete="off"
+        enterkeyhint="search"
+        placeholder={t('search')}
+        aria-label={label}
+        {...attributes}
+    />
+    <StylessButton
+        type="button"
+        class="[ search-field__clear ]"
+        aria-label={t('search_clear')}
+        x-data
+        x-on:click="const field = $el.parentElement.querySelector('input'); field.value = ''; field.dispatchEvent(new Event('input', { bubbles: true })); field.focus()"
+    >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    </StylessButton>
+</div>

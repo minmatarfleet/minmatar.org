@@ -1170,6 +1170,10 @@ def seed_industry_structure():
     """A refinery nobody has set taxes for, so pilots can suggest them."""
     # pylint: disable=import-outside-toplevel
     from eveonline.models import EveLocation
+    from structures.locations import classify_module, modules_as_json
+
+    def rigs(*names):
+        return modules_as_json([classify_module(name) for name in names])
 
     EveLocation.objects.create(
         location_id=1035000000003,
@@ -1179,6 +1183,22 @@ def seed_industry_structure():
         solar_system_name="Amamake",
         is_structure=True,
         type_id=35836,  # Tatara
+        fitting=rigs(
+            "Standup L-Set Reprocessing Monitor I",
+            "Standup L-Set Composite Reactor Efficiency I",
+        ),
+    )
+    # With the refinery: something in every kind of place and three rigs, so
+    # the filters of Universe have something to leave out.
+    EveLocation.objects.create(
+        location_id=1035000000020,
+        location_name="Auner - E2E Drydock",
+        short_name="E2E Drydock",
+        solar_system_id=30002542,
+        solar_system_name="Auner",
+        is_structure=True,
+        type_id=35826,  # Azbel
+        fitting=rigs("Standup L-Set Ship Manufacturing Efficiency I"),
     )
 
 

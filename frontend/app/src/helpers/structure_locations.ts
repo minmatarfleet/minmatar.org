@@ -124,12 +124,6 @@ export function rig_groups_of(card: Pick<StructureLocationCard, 'rigs'>): Set<st
     return new Set(card.rigs.map((rig) => rig.group).filter(Boolean))
 }
 
-/** A card matches the Rigs filter when it has any of the picked groups. */
-export function has_rig_group(card: Pick<StructureLocationCard, 'rigs'>, groups: RigGroup[]) {
-    if (groups.length === 0) return true
-    const own = rig_groups_of(card)
-    return groups.some((group) => own.has(group))
-}
 
 const PRODUCTION_GROUPS = new Set<string>(RIG_GROUP_SECTIONS[0].groups)
 const REACTION_GROUPS = new Set<string>(RIG_GROUP_SECTIONS[1].groups)

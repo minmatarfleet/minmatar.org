@@ -51,7 +51,7 @@ choices and roomy rows. The build used the shared desktop dialog.
   clear of the phone's home bar. Both work for any drawer, and neither changes the desktop dialog (`styles/components/_drawer.scss`).
 - `styles/components/_filter-sheet.scss` draws what is inside: the one-line choices and the two columns of tick boxes. The tick itself is
   `styles/mixins/_tick.scss`, shared with `market_seeding/SeedingTick`.
-- `market_seeding/SeedingList` keeps the techs in `groups`. The desktop menu still picks one, and says "2 tech levels" when a phone
-  that is turned sideways had two ticked.
+- Market seeding's drawer is now drawn by `FilterLine` (`docs/design/search-and-filters/`), like every list that uses it. Its stock
+  choices are rows to pick instead of a segmented line, and tech has several ticks on a desktop too.
 - Loyalty Points uses the same form on desktop and phones. Its phone look is CSS over the desktop radios and ticks, and its Show button
   has no number, because the list is fetched after it is pressed.

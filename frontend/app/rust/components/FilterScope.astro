@@ -1,0 +1,8 @@
+---
+/** Story-only: the page's state that FilterLine and FilterMenu work over. */
+---
+
+<div x-data="{ q: '', view: 'all', rigs: [], order: 'new', view_counts: { all: 17, staging: 2, production: 8 }, matching: 17 }">
+    <slot />
+    <output data-testid="picked" x-text="JSON.stringify({ q, view, rigs, order })"></output>
+</div>

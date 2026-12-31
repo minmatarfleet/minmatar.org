@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import type { StructureLocationCard } from '@dtypes/api.minmatar.org'
 import {
-    has_rig_group,
     in_view,
     parse_rig_groups,
     parse_structure_view,
@@ -99,13 +98,6 @@ describe('rigs filter', () => {
         expect(parse_rig_groups(['subcap_production,capital_production'])).toEqual(['capital_production', 'subcap_production'])
         expect(parse_rig_groups(['grading', 'nonsense'])).toEqual(['grading'])
         expect(parse_rig_groups([])).toEqual([])
-    })
-
-    it('matches any picked group', () => {
-        const azbel = card({ rigs: [rig('subcap_production'), rig('module_production')] })
-        expect(has_rig_group(azbel, [])).toBe(true)
-        expect(has_rig_group(azbel, ['capital_production', 'module_production'])).toBe(true)
-        expect(has_rig_group(azbel, ['capital_production'])).toBe(false)
     })
 })
 

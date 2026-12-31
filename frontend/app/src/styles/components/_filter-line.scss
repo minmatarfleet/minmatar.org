@@ -1,0 +1,374 @@
+/* One line for search, filters, menus and sort (FilterLine, SearchField, FilterMenu, FilterDrawer).
+   Here and not in the components, because htmx drops a partial's own <style> blocks.
+   Rules and sizes: docs/design/search-and-filters/README.md. */
+@use '../mixins/drawer';
+@use '../mixins/tick';
+
+$height: 2.75rem;
+$apart: 0.5rem;
+
+.search-field {
+    position: relative;
+    flex: none;
+    width: 100%;
+    max-width: 17.25rem;
+
+    > svg {
+        position: absolute;
+        top: 50%;
+        left: var(--space-xs);
+        width: 1.25rem;
+        height: 1.25rem;
+        color: var(--highlight);
+        transform: translateY(-50%);
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    input {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        height: $height;
+        margin: 0;
+        /* Input styles any field after an icon. */
+        padding: 0 $height !important;
+        border: 1px solid color-mix(in srgb, var(--highlight) var(--tint-medium), transparent);
+        background: color-mix(in srgb, var(--background) var(--tint-heavy), transparent);
+        color: var(--highlight);
+        font-size: 0.9375rem;
+        appearance: none;
+        transition: border-color var(--fast-transition);
+
+        &::-webkit-search-cancel-button {
+            display: none;
+        }
+
+        &:hover {
+            border-color: var(--foreground);
+        }
+
+        &:focus-visible {
+            outline: 1px solid var(--highlight);
+            outline-offset: 2px;
+        }
+
+        /* iOS zooms the page when focusing a field under 16px. */
+        @media (max-width: 48rem) {
+            font-size: 1rem;
+        }
+    }
+
+    input:placeholder-shown ~ .search-field__clear {
+        display: none;
+    }
+}
+
+.search-field__clear.styless-button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: $height;
+    height: $height;
+    color: var(--highlight);
+
+    svg {
+        width: 1.25rem;
+        height: 1.25rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+    }
+
+    &:focus-visible {
+        outline: 1px solid var(--highlight);
+        outline-offset: -3px;
+    }
+}
+
+.filter-line {
+    display: flex;
+    align-items: center;
+    gap: $apart;
+    width: 100%;
+    min-width: 0;
+
+    .search-field {
+        flex: 0 1 25%;
+        min-width: 11rem;
+    }
+
+    /* The chips keep to one line, so the line knows when they don't fit. */
+    .filter-line__row .chip-group {
+        flex-wrap: nowrap;
+    }
+
+    &:not(.is-tight) .filter-line__tight,
+    &.is-tight .filter-line__row {
+        display: none;
+    }
+
+    /* Menus that still don't fit go under the search. */
+    &.is-tight {
+        flex-wrap: wrap;
+    }
+}
+
+.filter-line__row {
+    flex: none;
+}
+
+.filter-line__menus {
+    display: flex;
+    flex: none;
+    gap: $apart;
+    margin-inline-start: auto;
+}
+
+.filter-line__phone {
+    display: none;
+}
+
+@include drawer.phone {
+    .filter-line {
+        flex-wrap: nowrap;
+        /* 20px under the tabs instead of the page's 24. */
+        margin-block-start: -0.25rem;
+
+        .search-field {
+            flex: 1 1 0;
+            min-width: 0;
+            max-width: none;
+        }
+    }
+
+    .filter-line .filter-line__wide {
+        display: none !important;
+    }
+
+    .filter-line__phone {
+        display: block;
+        flex: none;
+    }
+}
+
+/* The buttons that open something: a FilterChip with a caret. */
+.filter-menu__button,
+.filter-line__button {
+    svg {
+        flex: none;
+        width: 0.75rem;
+        margin-inline-start: 0.25rem;
+        color: inherit;
+
+        &.is-up {
+            transform: rotate(180deg);
+        }
+    }
+
+    img {
+        flex: none;
+    }
+}
+
+.filter-chip.filter-menu__button.is-neutral {
+    --chip_text: var(--highlight);
+
+    border-color: color-mix(in srgb, var(--highlight) var(--tint-medium), transparent);
+}
+
+.filter-line__button.styless-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3xs);
+    min-height: $height;
+    padding: 0 var(--space-xs);
+    border: 1px solid color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
+    background: color-mix(in srgb, var(--background) var(--tint-heavy), transparent);
+    color: var(--fleet-yellow);
+    font-family: var(--button-font);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    &.is-active {
+        border-color: var(--fleet-yellow);
+        background: var(--fleet-yellow);
+        color: var(--background);
+    }
+
+    &:focus-visible {
+        outline: 1px solid var(--highlight);
+        outline-offset: 2px;
+    }
+}
+
+.filter-menu__count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    opacity: 0.7;
+
+    &:empty {
+        display: none;
+    }
+}
+
+/* The colour of a chart's series, when the filters are its key. */
+.filter-key {
+    flex: none;
+    width: 0.625rem;
+    height: 0.625rem;
+    background-color: var(--key);
+}
+
+/* White ship symbols, on the gold of a picked filter. */
+.filter-chip:is(.is-active, :has(> input:checked)) img {
+    filter: brightness(0);
+}
+
+/* The open menu: solid, over the list's sticky headings. */
+.filter-panel {
+    box-sizing: border-box;
+    min-width: 13rem;
+    max-width: calc(100vw - 2 * var(--space-s));
+    max-height: min(32rem, 70vh);
+    overflow-y: auto;
+    border: 1px solid color-mix(in srgb, var(--highlight) var(--tint-soft), transparent);
+    background: var(--component-background);
+    box-shadow: 0 1rem 2rem color-mix(in srgb, var(--black) var(--tint-bold), transparent);
+}
+
+.filter-menu__options {
+    padding: var(--space-2xs) var(--space-s);
+}
+
+.filter-menu__options--long {
+    width: 28.75rem;
+    max-width: 100%;
+    columns: 2;
+    column-gap: 2rem;
+
+    .filter-options {
+        break-inside: avoid;
+    }
+}
+
+.filter-menu__foot {
+    border-top: 1px solid var(--border-color-hover);
+
+    .styless-button {
+        width: 100%;
+        min-height: $height;
+        padding: 0 var(--space-s);
+        font-size: var(--step--1);
+        font-weight: 600;
+        color: var(--highlight);
+
+        &:focus-visible {
+            outline: 1px solid var(--highlight);
+            outline-offset: -3px;
+        }
+    }
+}
+
+.filter-options__heading {
+    display: block;
+    padding-block: 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--faded);
+}
+
+.filter-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.25rem;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    color: var(--highlight);
+    cursor: pointer;
+    break-inside: avoid;
+
+    /* The input is real but hidden; the box is drawn. */
+    input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        opacity: 0;
+    }
+}
+
+.filter-option__box {
+    @include tick.box;
+
+    width: 1rem;
+    height: 1rem;
+    border-color: var(--fleet-yellow);
+
+    :checked ~ & {
+        @include tick.ticked;
+    }
+
+    [type='radio'] ~ & {
+        border-radius: 50%;
+    }
+
+    [type='radio']:checked ~ & {
+        background: radial-gradient(circle, var(--fleet-yellow) 45%, transparent 50%);
+
+        &::before {
+            content: none;
+        }
+    }
+
+    :focus-visible ~ & {
+        outline: 2px solid var(--highlight);
+        outline-offset: 2px;
+    }
+}
+
+.filter-option__count {
+    margin-inline-start: auto;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--faded);
+}
+
+/* In the phone's drawer: two columns read downwards, sized for a thumb. */
+.filter-sheet {
+    .filter-options__heading {
+        padding-block: 0;
+        font-size: var(--step--1);
+        color: var(--fleet-yellow);
+    }
+
+    .filter-options__rows {
+        columns: 2;
+        column-gap: var(--space-2xs);
+    }
+
+    .filter-option {
+        min-height: $height;
+    }
+
+    .filter-option__box {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .filter-option__count {
+        margin-inline-start: 0;
+    }
+}
+
+/* The line is as far under tabs in the page as under the page's own. */
+.section-tabs.section-tabs:has(.filter-line) {
+    gap: var(--page-content-gap);
+}

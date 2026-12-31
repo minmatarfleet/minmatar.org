@@ -252,10 +252,8 @@ test('on a small phone the title and the Show button stay put while the filters 
     assert.ok(sort.y + sort.height <= before[0].y, 'the button covers the last filter')
     await shot(page, 'filters-small')
 
-    const choices = await sheet.locator('.filter-chip').evaluateAll((chips) => chips.map((chip) => chip.getBoundingClientRect().top))
-    assert.equal(new Set(choices).size, 1, 'the stock choices wrap')
     assert.ok(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the filters scroll sideways')
-    for (const box of await sheet.locator('.seeding-tick label').evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect().height)))
+    for (const box of await sheet.locator('.filter-option').evaluateAll((labels) => labels.map((label) => label.getBoundingClientRect().height)))
         assert.ok(box >= 44, `a tick box row is ${box}px tall`)
 })
 
@@ -283,7 +281,7 @@ test('on a phone several techs can be ticked, Clear shows only then, and no matc
 
     // Wider, as when the phone is turned, the menu says how many are ticked.
     await page.setViewportSize({ width: 1280, height: 800 })
-    assert.equal(await page.getByRole('combobox', { name: 'Tech' }).evaluate((el) => el.selectedOptions[0].textContent), '2 tech levels')
+    assert.match(await page.locator('.filter-menu__button:visible', { hasText: 'Tech' }).textContent(), /Tech\s*2/)
     await page.setViewportSize({ width: 390, height: 844 })
 
     await clear.click()

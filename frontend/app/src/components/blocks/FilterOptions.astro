@@ -1,0 +1,63 @@
+---
+/** The choices of a FilterSet as rows to tick, in FilterMenu's panel and in FilterDrawer. Styles: `styles/components/_filter-line.scss`. */
+import type { FilterSet } from '@dtypes/layout_components'
+import { picked_on_load } from '@helpers/filter_line'
+
+interface Props {
+    set:        FilterSet
+    place:      'menu' | 'drawer'
+    /** Names the radios. Each place that shows the set needs its own, or picking in one unpicks the other. */
+    id:         string
+    /** Show the set's name above it. */
+    headed?:    boolean
+    /** Show the numbers. */
+    counted?:   boolean
+}
+
+const { set, place, id, headed = false, counted = true } = Astro.props
+
+const picked = picked_on_load(set)
+const groups = set.groups ?? [{ label: '', options: set.options ?? [] }]
+const own_label = headed ? set.label : ''
+const is_shown = (value: string) => {
+    if (!set.counts || value === set.none) return undefined
+    const on = set.multiple ? `${set.model}.includes(${JSON.stringify(value)})` : `${set.model} === ${JSON.stringify(value)}`
+    return `${set.counts}[${JSON.stringify(value)}] > 0 || ${on}`
+}
+const group_shown = (values: string[]) => set.counts ? values.map((value) => is_shown(value) ? `(${is_shown(value)})` : 'true').join(' || ') : undefined
+---
+
+{groups.map((group) => {
+    const heading = (place === 'drawer' ? group.drawer_label : undefined) ?? (group.label || own_label)
+    return (
+        <div
+            class="[ filter-options ]"
+            role="group"
+            aria-label={heading || set.label}
+            x-show={group_shown(group.options.map(({ value }) => value))}
+        >
+            {heading && <span class="[ filter-options__heading ]" aria-hidden="true">{heading}</span>}
+            <div class="[ filter-options__rows ]">
+                {group.options.map(({ value, label, count, colour, icon }) => (
+                    <label class="[ filter-option ]" x-show={is_shown(value)}>
+                        <input
+                            type={set.multiple ? 'checkbox' : 'radio'}
+                            name={set.multiple ? undefined : `${id}-${place}-${set.model}`}
+                            value={value}
+                            checked={picked.includes(value) || (picked.length === 0 && value === set.none)}
+                            x-model={set.model}
+                            x-on:change={set.change}
+                        />
+                        <span class="[ filter-option__box ]" aria-hidden="true"></span>
+                        {colour && <span class="[ filter-key ]" style={`--key: ${colour}`} aria-hidden="true"></span>}
+                        {icon && <img src={icon} alt="" width="16" height="16" />}
+                        <span class="[ filter-option__label ]">{label}</span>
+                        {counted && (set.counts || count !== undefined) &&
+                            <span class="[ filter-option__count ]" x-text={set.counts ? `${set.counts}[${JSON.stringify(value)}] ?? 0` : undefined}>{count}</span>
+                        }
+                    </label>
+                ))}
+            </div>
+        </div>
+    )
+})}
