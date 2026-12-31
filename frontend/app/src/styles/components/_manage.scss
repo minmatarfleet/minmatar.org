@@ -517,6 +517,12 @@ button.manage-who {
         white-space: normal;
     }
 
+    // A long heading wraps, so its column doesn't squeeze the names.
+    .manage-table :is(th, th.num) {
+        white-space: normal;
+        vertical-align: bottom;
+    }
+
     .manage-table :is(.manage-who__name, .manage-who__sub) {
         overflow-wrap: anywhere;
     }
