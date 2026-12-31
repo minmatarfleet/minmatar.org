@@ -439,7 +439,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                             gap="var(--space-xs)"
                             x-data="{ invite_only: false }"
                         >
-                            <Switch shape="square"
+                            <Switch layout="row"
                                 class="[ w-full ]"
                                 name="invite_only"
                                 label={t('fleets.private.form_private')}
@@ -740,7 +740,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                                 style={initial_is_group ? undefined : 'display: none'}
                             >
                                 <Flexblock gap="var(--space-s)" x-show="group?.allow_open" style={initial_group?.allow_open_fleets ? undefined : 'display: none'}>
-                                    <Switch shape="square"
+                                    <Switch layout="row"
                                         class="[ w-full ]"
                                         name="open_to_alliance"
                                         label={t('fleets.host.open_label')}
@@ -749,7 +749,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                                         x-bind:checked="open"
                                         x-on:change="open = $event.target.checked; if (open) sched = true"
                                     />
-                                    <Switch shape="square"
+                                    <Switch layout="row"
                                         class="[ w-full ]"
                                         name="on_schedule"
                                         label={t('fleets.host.schedule_label')}
@@ -768,7 +768,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                                     x-text="members_only_note.replace('{group}', group?.name ?? '')"
                                 >{t('fleets.host.members_only_note').replace('{group}', initial_group?.name ?? '')}</small>
                                 {!fleet?.id &&
-                                    <Switch shape="square"
+                                    <Switch layout="row"
                                         class="[ w-full ]"
                                         name="immediate_ping"
                                         label={t('fleets.host.preping_label')}
@@ -907,7 +907,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                         style="display: none"
                     >
                         <p>{t('fleet_starting_soon')}</p>
-                        <Switch shape="square"
+                        <Switch layout="row"
                             class="[ w-full ]"
                             name="start_tracking"
                             label={t('ping_fleet')}
@@ -917,7 +917,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
 
                     {/*!fleet?.id &&
                         <div x-show="!show">
-                            <Switch shape="square"
+                            <Switch layout="row"
                                 class="[ w-full ]"
                                 name="immediate_ping"
                                 label={t('preping')}
@@ -928,7 +928,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                         </div>
                     */}
 
-                    <Switch shape="square"
+                    <Switch layout="row"
                         class="[ w-full ]"
                         name="disable_motd"
                         label={t('disable_motd')}
@@ -936,7 +936,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                         checked={disable_motd}
                     />
 
-                    <Switch shape="square"
+                    <Switch layout="row"
                         class="[ w-full ]"
                         name="hide_volunteers"
                         label={t('hide_volunteers')}
@@ -944,7 +944,7 @@ import TimerIcon from '@components/icons/buttons/TimerIcon.astro';
                         checked={hide_volunteers}
                     />
 
-                    <Switch shape="square"
+                    <Switch layout="row"
                         class="[ w-full ]"
                         name="track_mining"
                         label={t('track_mining')}

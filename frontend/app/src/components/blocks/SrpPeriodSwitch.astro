@@ -17,7 +17,7 @@ import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 ---
 
-<ChipGroup variant="segmented" role="radiogroup" aria_label={t('srp.period.label')} class:list={['[ srp-period ]', Astro.props.class]} {...attributes}>
+<ChipGroup wrap={true} role="radiogroup" aria_label={t('srp.period.label')} class:list={['[ srp-period ]', Astro.props.class]} {...attributes}>
     {SRP_PERIODS.map((period) =>
         <FilterChip type="radio" name="srp_period" value={period} checked={period === 'recent'} input_attributes={{ 'x-model': 'period' }}>
             {t(`srp.period.${period}`)}
@@ -26,11 +26,6 @@ import FilterChip from '@components/blocks/FilterChip.astro'
 </ChipGroup>
 
 <style lang="scss">
-    :global(html .srp-period .filter-chip) {
-        min-height: 2.75rem;
-        justify-content: center;
-    }
-
     @media (max-width: 48rem) {
         :global(html .srp-period) {
             display: flex;
@@ -38,6 +33,7 @@ import FilterChip from '@components/blocks/FilterChip.astro'
 
         :global(html .srp-period .filter-chip) {
             flex: 1;
+            justify-content: center;
         }
     }
 </style>

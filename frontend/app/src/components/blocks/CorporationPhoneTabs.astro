@@ -41,20 +41,16 @@ const { labels, aria_label } = Astro.props
         min-height: 2.75rem;
         padding: var(--space-3xs);
         border: 0;
-        border-block-end: 1px solid var(--border-color-hover);
-        background: var(--component-background);
+        background: transparent;
+        box-shadow: inset 0 -1px 0 var(--border-color);
         font: inherit;
         font-size: var(--step--1);
         font-weight: 600;
-        color: var(--fleet-yellow);
+        color: var(--faded);
         cursor: pointer;
 
-        &:not(:first-child) {
-            border-inline-start: 1px solid var(--border-color-hover);
-        }
-
         &[aria-pressed='true'] {
-            background: color-mix(in srgb, var(--highlight) var(--tint-soft), var(--component-background));
+            box-shadow: inset 0 -2px 0 var(--fleet-yellow);
             color: var(--highlight);
         }
 

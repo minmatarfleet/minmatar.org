@@ -169,7 +169,7 @@ import TutorialIcon from '@components/icons/TutorialIcon.astro';
                                 <label for="description">{t('description')}</label>
                                 <Textarea id="description" name="description" x-model="description" rows="4" required></Textarea>
                             </Flexblock>
-                            <Switch shape="square"
+                            <Switch layout="row"
                                 class="[ w-full ]"
                                 name="disable_motd"
                                 label={t('disable_motd')}

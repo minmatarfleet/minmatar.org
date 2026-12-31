@@ -40,8 +40,8 @@ const partial_url = (next_metric:CampaignLeaderboardMetric, next_period:Campaign
 const format_value = (value:number) => value.toFixed(0)
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
-import Button from '@components/blocks/Button.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
 import DataGrid from '@components/blocks/DataGrid.astro'
 ---
 
@@ -51,39 +51,33 @@ import DataGrid from '@components/blocks/DataGrid.astro'
     class:list={['[ campaign-corporation-board ]', Astro.props.class]}
     {...attributes}
 >
-    <FlexInline gap='var(--space-3xs)' class="[ campaign-segmented ]" role="group">
+    <ChipGroup variant="views">
         {metrics.map(item =>
-            <Button
-                size='sm'
-                color='transparent'
-                class={item === metric ? 'is-active' : undefined}
-                aria-pressed={item === metric ? 'true' : 'false'}
+            <FilterChip
+                active={item === metric}
                 hx-get={partial_url(item, period)}
                 hx-target='#campaign-corporation-board'
                 hx-swap='outerHTML'
                 hx-indicator='.loader'
             >
                 {t(`campaigns.leaderboard.metric.${item}`)}
-            </Button>
+            </FilterChip>
         )}
-    </FlexInline>
+    </ChipGroup>
 
-    <FlexInline gap='var(--space-3xs)' class="[ campaign-segmented ]" role="group">
+    <ChipGroup wrap={true}>
         {periods.map(item =>
-            <Button
-                size='sm'
-                color='transparent'
-                class={item === period ? 'is-active' : undefined}
-                aria-pressed={item === period ? 'true' : 'false'}
+            <FilterChip
+                active={item === period}
                 hx-get={partial_url(metric, item)}
                 hx-target='#campaign-corporation-board'
                 hx-swap='outerHTML'
                 hx-indicator='.loader'
             >
                 {t(`campaigns.leaderboard.period.${item}`)}
-            </Button>
+            </FilterChip>
         )}
-    </FlexInline>
+    </ChipGroup>
 
     {rows.length === 0 ?
         <small>{t('campaigns.corporations.board_none')}</small>
@@ -122,25 +116,3 @@ import DataGrid from '@components/blocks/DataGrid.astro'
     }
 </Flexblock>
 
-<style lang="scss">
-    .campaign-segmented {
-        gap: 0 !important;
-        border: solid 1px var(--border-color-hover);
-        width: fit-content;
-    }
-
-    .campaign-segmented :global(.button) {
-        border: none;
-        border-radius: 0;
-        padding-block: var(--space-3xs);
-    }
-
-    .campaign-segmented :global(.button + .button) {
-        border-inline-start: solid 1px var(--border-color-hover);
-    }
-
-    .campaign-segmented :global(.button.is-active) {
-        background-color: var(--fleet-red);
-        color: var(--highlight);
-    }
-</style>

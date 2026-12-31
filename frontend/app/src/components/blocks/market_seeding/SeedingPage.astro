@@ -120,7 +120,7 @@ const x_data = `{
         {(markets.length > 1 || has_views) &&
             <div slot="toolbar" class="[ seeding-switches ]">
                 {markets.length > 1 &&
-                    <ChipGroup variant="segmented" role="navigation" aria_label={t('seeding.market_label')}>
+                    <ChipGroup wrap={true} role="navigation" aria_label={t('seeding.market_label')}>
                         {markets.map(({ key, name, tracked }) => (
                             <FilterChip
                                 href={seeding_url(translatePath(SEEDING_PATHS[tab]), { market: key, view: params.view })}
@@ -130,7 +130,7 @@ const x_data = `{
                     </ChipGroup>
                 }
                 {has_views &&
-                    <ChipGroup variant="segmented" role="navigation" aria_label={t('seeding.view_label')}>
+                    <ChipGroup variant="views" role="navigation" aria_label={t('seeding.view_label')}>
                         {(['basic', 'advanced'] as const).map((option) => (
                             <FilterChip
                                 href={seeding_url(translatePath(SEEDING_PATHS[tab]), { market: market.key, view: option })}
@@ -168,12 +168,7 @@ const x_data = `{
 <style lang="scss">
     .seeding-switches {
         display: flex;
-        gap: var(--space-2xs);
-
-        :global(.chip-group .filter-chip) {
-            min-height: 0;
-            padding: var(--space-2xs) var(--space-xs);
-        }
+        gap: var(--space-2xs) var(--space-s);
 
         @media (max-width: 48rem) {
             flex-wrap: wrap;
