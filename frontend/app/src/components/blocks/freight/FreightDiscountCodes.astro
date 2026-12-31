@@ -4,6 +4,7 @@
  * usage. A code's name opens its usage and history (FreightDiscountCodeDetail).
  */
 import type { FreightDiscountCode, FreightManageRoute } from '@dtypes/api.minmatar.org'
+import { date_box } from '@helpers/date_box'
 
 interface Props {
     codes:      FreightDiscountCode[];
@@ -46,6 +47,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 import Tag from '@components/blocks/Tag.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
+import FlatPicker from '@components/blocks/FlatPicker.astro'
 
 const swap = { 'hx-target': '#freight-discounts', 'hx-select': '#freight-discounts', 'hx-swap': 'outerHTML' }
 const with_query = (query: string) => `${url}${url.includes('?') ? '&' : '?'}${query}`
@@ -76,7 +78,7 @@ const switch_label = (code: FreightDiscountCode) => code.active ? t('manage.frei
                     <Input id="freight-new-percent" name="percent" size="sm" value={values.percent} inputmode="numeric" required />
                 </ManageField>
                 <ManageField label={t('manage.freight.discount_last_day')} for="freight-new-last-day">
-                    <Input id="freight-new-last-day" name="last_day" type="date" size="sm" value={values.last_day} min={today} required />
+                    <FlatPicker id="freight-new-last-day" name="last_day" data-size="sm" value={values.last_day} autocomplete="off" required options={date_box(today)} />
                 </ManageField>
             </div>
             <fieldset class="[ freight-discounts__scope ]">

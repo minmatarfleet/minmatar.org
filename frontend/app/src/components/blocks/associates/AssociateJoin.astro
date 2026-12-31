@@ -176,7 +176,7 @@ import JoinPictures from '@components/blocks/associates/JoinPictures.astro'
         {request?.status === 'accepted' && request.joins_at && <>
             <h2>{join_title(t, lang, request.joins_at)}</h2>
             <p>{t('associates.bring.join_line')}</p>
-            <small>{t('associates.bring.your_time')} <LocalTime eve_time={new Date(request.joins_at)} /></small>
+            <small><LocalTime eve_time={new Date(request.joins_at)} /></small>
         </>}
 
         {request && (waiting || request.status === 'fixing') && <>

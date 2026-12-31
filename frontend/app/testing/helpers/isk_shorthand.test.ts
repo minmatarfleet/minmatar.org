@@ -37,7 +37,7 @@ describe('parse_isk_shorthand', () => {
 describe('format_isk_shorthand', () => {
     it('writes the shortest exact form', () => {
         expect(format_isk_shorthand(1_800_000)).toBe('1.8M')
-        expect(format_isk_shorthand(800_000)).toBe('800k')
+        expect(format_isk_shorthand(800_000)).toBe('800K')
         expect(format_isk_shorthand(20_000_000)).toBe('20M')
         expect(format_isk_shorthand(2_500_000_000)).toBe('2.5B')
         expect(format_isk_shorthand(0)).toBe('0')

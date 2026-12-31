@@ -170,7 +170,7 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
                     <Flexblock gap="var(--space-xs)">
                         <FlexInline gap="var(--space-s)">
                             <h3 class="[ invite-dialog__label ]">{t('fleets.private.wave_who')}</h3>
-                            <ChipGroup wrap={true} aria_label={t('fleets.private.wave_search')}>
+                            <ChipGroup variant="views" aria_label={t('fleets.private.wave_search')}>
                                 {new_pilots &&
                                     <FilterChip
                                         x-on:click="add_mode = 'new'"

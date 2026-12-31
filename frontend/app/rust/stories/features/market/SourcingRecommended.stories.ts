@@ -28,7 +28,7 @@ const open_dialog = async (canvasElement: HTMLElement) => {
 export const Recommended = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByText('367M')).toBeVisible()
+        await expect(canvas.getByText('367M ISK')).toBeVisible()
         await expect(canvas.getAllByText('Substituted in 5 of 6 orders')[0]).toBeInTheDocument()
         await userEvent.click(canvas.getAllByText('Centum A-Type Kinetic Energized Membrane')[0])
         await waitFor(() => expect(canvas.getByText('38,600,000')).toBeVisible())
@@ -41,7 +41,7 @@ export const Post = {
         await waitFor(() => expect(dialog.getByRole('button', { name: 'Post 3 items' })).toBeEnabled())
         await userEvent.click(dialog.getByRole('button', { name: 'Take off Large Thermal Armor Reinforcer I' }))
         await waitFor(() => expect(dialog.getByRole('button', { name: 'Post 2 items' })).toBeEnabled())
-        await expect(dialog.getByText('1.46B')).toBeVisible()
+        await expect(dialog.getByText('1.46B ISK')).toBeVisible()
         await userEvent.clear(dialog.getByRole('spinbutton', { name: 'Amount of Republic Fleet EM Armor Hardener' }))
         await waitFor(() => expect(dialog.getByRole('button', { name: 'Post 2 items' })).toBeDisabled())
     },
@@ -51,7 +51,7 @@ export const TooMuchToPromise = {
     args: { manage: { ...manage, room_isk: 1_000_000_000 } },
     play: async ({ canvasElement }: Ctx) => {
         const dialog = within(await open_dialog(canvasElement))
-        await waitFor(() => expect(dialog.getByText('Over the 1.00B we can still promise. Post less.')).toBeVisible())
+        await waitFor(() => expect(dialog.getByText('Over the 1B ISK we can still promise. Post less.')).toBeVisible())
         await expect(dialog.getByRole('button', { name: 'Post 3 items' })).toBeDisabled()
     },
 }

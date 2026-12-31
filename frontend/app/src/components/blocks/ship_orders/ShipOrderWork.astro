@@ -4,6 +4,7 @@
  * parts, send them, contract the ships. The site finds the contract by itself.
  */
 import type { SupplyOrder } from '@dtypes/api.minmatar.org'
+import { format_isk_full } from '@helpers/numbers'
 
 interface Props {
     order:  SupplyOrder;
@@ -37,8 +38,8 @@ const calculator = translatePath(`/market/freight/calculator/?${query_string({
     collateral: order.contract_collateral,
 })}`)
 const steps = [
-    { state: buy, title: t('ship_orders.buy'), side: `${short_isk(order.parts_isk)} ISK` },
-    { state: send, title: fill(t('ship_orders.send'), { place }), side: `${short_isk(order.freight_isk)} ISK` },
+    { state: buy, title: t('ship_orders.buy'), side: short_isk(order.parts_isk) },
+    { state: send, title: fill(t('ship_orders.send'), { place }), side: short_isk(order.freight_isk) },
     { state: contract, title: t('ship_orders.contract'), side: t('ship_orders.one_contract') },
 ]
 const swap = { 'hx-post': url, 'hx-target': '#ship-orders', 'hx-swap': 'outerHTML', 'hx-disabled-elt': "find button[type='submit']" }
@@ -49,7 +50,7 @@ const swap = { 'hx-post': url, 'hx-target': '#ship-orders', 'hx-swap': 'outerHTM
         <h2 id={id}>{fill(t('ship_orders.supplying'), { place })}</h2>
         <dl class="[ order-work__facts ]">
             <div><dt>{t('ship_orders.due')}</dt><dd>{haul_day(order.ready_on, lang)}</dd></div>
-            <div><dt>{t('ship_orders.you_make')}</dt><dd>{short_isk(order.you_make)} ISK</dd></div>
+            <div><dt>{t('ship_orders.you_make')}</dt><dd>{short_isk(order.you_make)}</dd></div>
         </dl>
     </div>
 
@@ -85,8 +86,8 @@ const swap = { 'hx-post': url, 'hx-target': '#ship-orders', 'hx-swap': 'outerHTM
                     {several && <p>{fill(t('ship_orders.several'), { count: order.freight_contracts })}</p>}
                     <dl class="[ order-work__fields ]">
                         <div><dt>{t('ship_orders.volume')}</dt><dd>{order.contract_m3.toLocaleString('en-US')} m³</dd></div>
-                        <div><dt>{t('ship_orders.collateral')}</dt><dd>{short_isk(order.contract_collateral)} ISK</dd></div>
-                        <div><dt>{t('ship_orders.reward')}</dt><dd>{short_isk(order.contract_reward)} ISK</dd></div>
+                        <div><dt>{t('ship_orders.collateral')}</dt><dd>{format_isk_full(order.contract_collateral)} ISK</dd></div>
+                        <div><dt>{t('ship_orders.reward')}</dt><dd>{format_isk_full(order.contract_reward)} ISK</dd></div>
                     </dl>
                     <form class="[ ship-orders__buttons ]" {...swap}>
                         <input type="hidden" name="action" value="sent" />
@@ -104,7 +105,7 @@ const swap = { 'hx-post': url, 'hx-target': '#ship-orders', 'hx-swap': 'outerHTM
                             <p>{ships_text(order.ships)}</p>
                             <dl class="[ order-work__fields ]">
                                 <div><dt>{t('ship_orders.private_to')}</dt><dd>{order.buyer.character_name}</dd></div>
-                                <div><dt>{t('ship_orders.price')}</dt><dd>{short_isk(order.price)} ISK</dd></div>
+                                <div><dt>{t('ship_orders.price')}</dt><dd>{format_isk_full(order.price)} ISK</dd></div>
                                 <div><dt>{t('ship_orders.location')}</dt><dd>{order.location_name}</dd></div>
                                 <div><dt>{t('ship_orders.expiration')}</dt><dd>{counted(t, 'ship_orders.days', order.accept_days)}</dd></div>
                             </dl>

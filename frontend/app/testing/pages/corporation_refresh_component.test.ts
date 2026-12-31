@@ -35,7 +35,7 @@ test("shows when ESI last read the corporation", async () => {
 
   expect(html).toContain('id="corporation-refresh"');
   expect(html).toContain("Last read from ESI");
-  expect(html).toContain("Dec 01 2026");
+  expect(html).toContain("2026-12-01T10:00:00.000Z");
   expect(html).not.toContain("Not read from ESI yet.");
 });
 

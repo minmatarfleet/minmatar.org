@@ -15,13 +15,13 @@ import {
 import { insights_ship, products_moved } from "../../rust/fixtures/features/products";
 
 describe("amounts", () => {
-    it("ISK has one decimal for billions and none for millions", () => {
-        const cases: [number, string][] = [[79.5e9, "79.5 B"], [42e9, "42.0 B"], [424.4e6, "424 M"], [999.6e6, "1.0 B"], [1.25e12, "1.3 T"], [31_400, "31 k"], [950, "950"]];
+    it("ISK has three figures", () => {
+        const cases: [number, string][] = [[79.5e9, "79.5 B"], [42e9, "42 B"], [424.4e6, "424 M"], [999.6e6, "1 B"], [1.25e12, "1.25 T"], [31_400, "31.4 K"], [950, "950"]];
         for (const [isk, expected] of cases) expect(amount_text(isk_amount(isk))).toBe(expected);
     });
 
     it("units stay whole until ten thousand", () => {
-        const cases: [number, string][] = [[1, "1"], [6819, "6,819"], [9999.7, "10 k"], [47_500, "47.5 k"], [130_200, "130 k"], [5.7e6, "5.7 M"], [283e6, "283 M"], [1.6e9, "1.6 B"]];
+        const cases: [number, string][] = [[1, "1"], [6819, "6,819"], [9999.7, "10 K"], [47_500, "47.5 K"], [130_200, "130 K"], [5.7e6, "5.7 M"], [283e6, "283 M"], [1.6e9, "1.6 B"]];
         for (const [units, expected] of cases) expect(amount_text(units_amount(units))).toBe(expected);
     });
 });

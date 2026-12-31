@@ -36,7 +36,7 @@ for (const width of ['desktop', 'phone']) {
         const needed_by = page.locator('#needed_by')
         const warning = page.locator('[data-needed-by-soon]')
 
-        assert.equal(await needed_by.getAttribute('min'), iso_days_from_now(0))
+        assert.equal(await needed_by.getAttribute('type'), 'text')
         assert.equal(await needed_by.inputValue(), iso_days_from_now(14))
         assert.equal(await warning.isVisible(), false)
 

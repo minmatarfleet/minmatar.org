@@ -3,7 +3,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { LOCAL_HOUR_BANDS } from '@helpers/local_hour'
 import { APP_ROOT } from './scan'
 
 type RGB = [number, number, number]
@@ -155,19 +154,10 @@ describe('palette (VC50)', () => {
     }
 })
 
-/** The colour a `.text-*` class in _global.scss gives, as RGB. */
-const class_colour = (css_class: string, mode: (typeof MODES)[number]): RGB => {
-    const token = read('src/styles/_global.scss').match(new RegExp(`\\.${css_class}\\s*\\{\\s*color:\\s*var\\(--([\\w-]+)\\)`))?.[1]
-    if (!token) throw new Error(`.${css_class} has no colour token`)
-    const tokens: Record<string, RGB> = tokens_in(mode)
-    return tokens[token] ?? hex(token)
-}
-
 describe('local time', () => {
-    it("every hour's colour reads at 4.5:1 or more, in colour-blind mode too", () => {
+    it("its colour reads at 4.5:1 or more, in colour-blind mode too", () => {
         for (const mode of MODES)
             for (const background of Object.values(BACKGROUNDS))
-                LOCAL_HOUR_BANDS.forEach(([css_class], hour) =>
-                    expect(contrast(class_colour(css_class, mode), background), `${hour}:00, ${mode}`).toBeGreaterThanOrEqual(4.5))
+                expect(contrast((tokens_in(mode) as Record<string, RGB>)['fleet-yellow'], background), mode).toBeGreaterThanOrEqual(4.5)
     })
 })

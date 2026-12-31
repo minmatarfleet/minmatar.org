@@ -15,6 +15,7 @@ export default {
                 component: [
                     'A labelled row of `FilterChip`s (`role="group"`). By default it stays on one line and scrolls sideways with an edge fade (`XFadeScroll`), which suits filters on phones; `wrap` lets chips wrap onto several lines instead; `scroll_below="48rem"` wraps them on wide screens and scrolls them in one line below that width.',
                     'Always pass `aria_label` so screen readers announce what the chips filter. The group only lays chips out: the filtering state lives on the chips (Alpine or links).',
+                    'A picked filter fills yellow. Switching between views, such as Basic and Advanced, is not a filter: use `variant="views"`, which underlines the open one.',
                 ].join('\n\n'),
             },
         },
@@ -22,8 +23,7 @@ export default {
     argTypes: {
         aria_label: { control: 'text', description: 'Accessible name of the group (what the chips filter).' },
         wrap: { control: 'boolean', description: 'Wrap onto several lines instead of one scrolling line.' },
-        variant: { control: 'radio', options: ['default', 'segmented', 'grid'], description: '`segmented` joins the chips into one bordered control (mixed case, yellow-tinted selected segment); `grid` lays link chips out as icon cards.' },
-        selected_fill: { control: 'boolean', description: 'Segmented only: the selected segment fills solid yellow instead of the tint with an underline.' },
+        variant: { control: 'radio', options: ['default', 'views', 'segmented', 'grid'], description: '`views` switches between views of the same thing (a yellow line under the open one); `segmented` joins the chips into one bordered control for a choice in a form; `grid` lays link chips out as icon cards.' },
         scroll_below: { control: 'text', description: 'A width such as `48rem`: chips wrap at and above it and scroll in one line below it.' },
         class: { control: 'text', description: 'Extra classes on the chip row.' },
     },
@@ -198,13 +198,47 @@ export const SegmentedKeyboard = {
     },
 }
 
-export const SegmentedFill = {
-    name: 'Segmented, solid selected',
-    args: { variant: 'segmented', selected_fill: true, aria_label: 'How sure', slots: { default: radio_chips(['Yes', 'Maybe', 'No'], 'Maybe') } },
+export const Views = {
+    args: {
+        variant: 'views',
+        role: 'navigation',
+        aria_label: 'View',
+        slots: {
+            default: ['Basic', 'Advanced'].map((label, index) => ({
+                component: FilterChip,
+                props: { href: `/market/ops/?view=${label.toLowerCase()}`, active: index === 0 },
+                slots: { default: label },
+            })),
+        },
+    },
     play: async ({ canvasElement }: Ctx) => {
-        const group = within(canvasElement).getByRole('group', { name: 'How sure' })
-        await expect(group).toHaveClass('chip-group--segmented', 'chip-group--fill')
-        await expect(within(group).getByRole('radio', { name: 'Maybe' })).toBeChecked()
+        const group = within(canvasElement).getByRole('navigation', { name: 'View' })
+        await expect(group).toHaveClass('chip-group--views')
+        await expect(within(group).getByRole('link', { name: 'Basic' })).toHaveAttribute('aria-current', 'page')
+        await expect(within(group).getByRole('link', { name: 'Advanced' })).not.toHaveAttribute('aria-current')
+    },
+}
+
+const GOLD = 'rgb(241, 217, 160)'
+
+export const PickedIsGold = {
+    name: 'A picked segment is gold',
+    tags: ['browser'],
+    args: { variant: 'segmented', aria_label: 'How sure', slots: { default: radio_chips(['Yes', 'Maybe', 'No'], 'Maybe') } },
+    play: async ({ canvasElement }: Ctx) => {
+        const chip = within(canvasElement).getByRole('radio', { name: 'Maybe' }).closest('label') as HTMLElement
+        await waitFor(() => expect(getComputedStyle(chip).backgroundColor).toBe(GOLD))
+    },
+}
+
+export const OpenViewIsUnderlined = {
+    name: 'The open view is underlined, not filled',
+    tags: ['browser'],
+    args: Views.args,
+    play: async ({ canvasElement }: Ctx) => {
+        const chip = within(canvasElement).getByRole('link', { name: 'Basic' })
+        await waitFor(() => expect(getComputedStyle(chip).boxShadow).toContain(GOLD))
+        await expect(getComputedStyle(chip).backgroundColor).toBe('rgba(0, 0, 0, 0)')
     },
 }
 

@@ -1,11 +1,11 @@
 /** The fleet roles SRP pays for, in the order of their cards: the name and the picture of each. */
 import type { TranslationKey } from '@helpers/i18n'
 import type { SrpFleetRole } from '@dtypes/api.minmatar.org'
-import { format_isk, ISK_COMPACT_PRECISE } from '@helpers/numbers'
+import { format_isk } from '@helpers/numbers'
 
 /** SRP amounts keep the decimals they have: 2.75B, 300M. */
 export const srp_isk = (value: number) =>
-    format_isk(value, { format: { ...ISK_COMPACT_PRECISE, trim_zeros: true } })
+    format_isk(value)
 
 export const SRP_ROLES: Record<SrpFleetRole, { label: TranslationKey, cover: string }> = {
     'damage': { label: 'srp.role.damage', cover: '/images/srp-damage-cover.webp' },

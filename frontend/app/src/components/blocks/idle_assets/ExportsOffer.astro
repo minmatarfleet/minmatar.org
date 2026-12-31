@@ -1,6 +1,7 @@
 ---
 /** "Buy hangars in Hek": the price, how much to spend, and what that makes in Jita at the station's rounded totals. */
 import type { ExportStation } from '@dtypes/api.minmatar.org'
+import { SHORT_ISK_TEXT } from '@helpers/numbers'
 
 interface Props {
     station:    ExportStation;
@@ -41,11 +42,7 @@ const rows = [
         tax() { return this.sells() * ${sales_tax} / 100 },
         makes() { return this.sells() - this.pays() - this.tax() },
         m3() { return Math.round(${station.m3} * this.sells() / ${station.worth} / 1000) * 1000 },
-        isk(value) {
-            const size = Math.abs(value)
-            const [unit, letter] = size >= 1e9 ? [1e9, 'B'] : [1e6, 'M']
-            return (value < 0 ? '\u2212' : '') + Number((size / unit).toPrecision(3)) + letter
-        },
+        isk: ${SHORT_ISK_TEXT},
         full(value) { return value ? value.toLocaleString('en-US') : '' },
         read(text) { return Number(text.replace(/[^0-9]/g, '')) },
     }`}

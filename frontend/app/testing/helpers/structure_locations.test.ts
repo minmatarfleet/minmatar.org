@@ -139,7 +139,7 @@ describe('card figures', () => {
         expect(percent(0.0075)).toBe('0.75%')
         expect(percent(0.01)).toBe('1%')
         expect(percent(null)).toBeNull()
-        expect(short_isk(50_000_000)).toBe('50m')
+        expect(short_isk(50_000_000)).toBe('50M\u00a0ISK')
     })
 
     it('stacks one chevron per tier up to the best tier', () => {

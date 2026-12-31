@@ -1,6 +1,7 @@
 ---
 /** The "Post to pilots" dialog: every recommended part with its amount, to change or take off, and the most it can cost. */
 import type { SourcingManage } from '@dtypes/api.minmatar.org'
+import { SHORT_ISK_TEXT } from '@helpers/numbers'
 
 interface Props {
     manage: SourcingManage;
@@ -13,7 +14,7 @@ const rows = manage.recommended ?? []
 import { i18n } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
-import { ISK_FORMAT, day_after, isk, items_text } from '@helpers/sourcing'
+import { day_after, isk, items_text } from '@helpers/sourcing'
 import { fill } from '@helpers/text'
 
 const lines = rows.map((row) => ({ pay: row.pay, quantity: row.quantity, on: true }))
@@ -37,7 +38,7 @@ import SourcingItem from '@components/blocks/sourcing/SourcingItem.astro'
         room: ${manage.room_isk},
         one: ${JSON.stringify(items_text(1, t))},
         many: ${JSON.stringify(t('sourcing.post_items'))},
-        isk(value) { return value ? value.toLocaleString('en-US', ${JSON.stringify(ISK_FORMAT)}) : '0' },
+        isk: ${SHORT_ISK_TEXT},
         total(line) { return line.pay * (Number(line.quantity) || 0) },
         get on() { return this.lines.filter((line) => line.on) },
         get cost() { return this.on.reduce((sum, line) => sum + this.total(line), 0) },

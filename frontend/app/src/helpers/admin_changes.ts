@@ -76,7 +76,7 @@ export function changes_by_day(changes: ManageChange[], t: Translate, lang: stri
             day,
             label: day === today ? t('admin.changes_today')
                 : day === yesterday ? t('admin.changes_yesterday')
-                : eve_day_short(lang, change.created_at, { year: day.slice(0, 4) !== today.slice(0, 4) }),
+                : eve_day_short(lang, change.created_at, now),
             changes: [],
         })
         days.at(-1)?.changes.push(change)

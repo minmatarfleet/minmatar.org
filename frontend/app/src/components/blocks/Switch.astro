@@ -2,9 +2,18 @@
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FluidFixed from '@components/compositions/FluidFixed.astro';
 
+/**
+ * The site's one on and off switch: a checkbox drawn as a round track, green
+ * when on. Other attributes (`x-model`, `hx-post`, `aria-label`) go to the input.
+ *
+ * `layout` says where the words sit. By default they come before the switch;
+ * `row` fills its container, with the words on the left and the switch at the
+ * end, for a setting in a form; `after` puts the switch first and the label
+ * right after it, for a manage list (see ManageSwitch).
+ */
 interface Props {
     checked?: boolean;
-    shape?: 'round' | 'square';
+    layout?: 'default' | 'row' | 'after';
     label?: false | string;
     description?: false | string;
     [propName: string]: any;
@@ -12,19 +21,19 @@ interface Props {
 
 const {
     checked = false,
-    shape = 'round',
+    layout = 'default',
     label = false,
     description = false,
     ...attributes
 } = Astro.props
 
-const square = shape === 'square'
+const row = layout === 'row'
 ---
 
-<label class:list={['[ switch ]', square && '[ switch--square ][ w-full ]']}>
-    <FluidFixed width='46px' breakpoint={square ? '80%' : undefined} class="[ items-center ]">
+<label class:list={['[ switch ]', row && '[ switch--row ][ w-full ]', layout === 'after' && 'switch--after']}>
+    <FluidFixed width='46px' class="[ items-center ]">
         <div class="[ w-full ]">
-            {(square || label || description) &&
+            {(row || label || description) &&
                 <Flexblock gap='var(--space-3xs)'>
                     {label &&
                         <span class="[ text-[var(--highlight)] ]">{label}</span>
@@ -222,9 +231,8 @@ const square = shape === 'square'
         box-shadow: var(--circle-checked-shadow);
     }
 
-    /* shape="square": no rounding, a coloured title and a shifted knob on keyboard focus. */
-    .switch--square {
-        --effect-border-radius: 0;
+    /* layout="row": the title and what it does fill the row, the switch ends it. */
+    .switch--row {
         line-height: 1.4;
         color: var(--fleet-yellow);
 
@@ -232,21 +240,40 @@ const square = shape === 'square'
             font-weight: 400;
         }
 
-        .slider,
-        .circle {
-            border-radius: 0;
-        }
+        /* The switch stays at the end on a phone; the words wrap instead. */
+        :global(.fluid-fixed.fluid-fixed.fluid-fixed) {
+            flex-wrap: nowrap;
 
-        input:focus-visible + .slider {
-            outline: none;
-        }
+            > :global(:first-child) {
+                min-width: 0;
+            }
 
-        input:focus-visible + .slider .circle {
-            left: calc(var(--switch-offset) + 4px);
+            > :global(:last-child) {
+                flex: none;
+            }
         }
+    }
 
-        input:checked:focus-visible + .slider .circle {
-            left: calc(100% - var(--circle-diameter) - var(--switch-offset) - 4px);
+    /* layout="after": the switch, then its label, on one line. */
+    .switch--after {
+        font-size: var(--step--1);
+        white-space: nowrap;
+
+        :global(.fluid-fixed.fluid-fixed.fluid-fixed) {
+            display: inline-flex;
+            flex-flow: row-reverse nowrap;
+            gap: var(--space-2xs);
+
+            > :global(*) {
+                flex: none;
+                width: auto;
+                min-width: 0;
+            }
+
+            /* No label to show: the switch alone. */
+            > :global(:first-child:not(:has(> *))) {
+                display: none;
+            }
         }
     }
 </style>

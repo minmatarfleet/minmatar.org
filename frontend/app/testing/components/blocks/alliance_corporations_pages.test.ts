@@ -1,5 +1,5 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import CorporationApplicationItem from "@components/blocks/CorporationApplicationItem.astro";
 import CorporationFacts from "@components/blocks/CorporationFacts.astro";
 import CorporationItem from "@components/blocks/CorporationItem.astro";
@@ -9,6 +9,10 @@ import CorporationMemberItem from "@components/blocks/CorporationMemberItem.astr
 import CorporationsSlider from "@components/blocks/CorporationsSlider.astro";
 import { corporation_logo_items } from "@helpers/corporations/showcase";
 import { alliance_members_tabs } from "@helpers/page_tabs";
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date("2026-12-28T12:00:00Z")); });
+afterAll(() => { vi.useRealTimers(); });
 
 // Crawl findings for /alliance/corporations/* (#3419).
 
@@ -327,7 +331,7 @@ describe("application rows", () => {
       corporation: applied_to,
     });
     expect(html).toContain("Rejected");
-    expect(html).toContain("Decided Oct 30, 2026");
+    expect(html).toContain("Decided Fri 30 Oct");
     expect(html).toContain('href="/alliance/corporations/application/98726134/4414"');
     expect(html).not.toMatch(/>\s*Deny\s*</);
   });

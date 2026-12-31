@@ -160,7 +160,7 @@ const progress: VoiceProgressStep[] = [
                         {fleet.fleet_title && <h2 class="[ voice-fleet-title ]">{fleet.fleet_title}</h2>}
                         <small>
                             {fleet.fc_name && <>FC {fleet.fc_name}</>}
-                            {fleet.start_time && <> · <LocalTime eve_time={new Date(fleet.start_time)} format="time" show_label={true} /></>}
+                            {fleet.start_time && <> · <LocalTime eve_time={new Date(fleet.start_time)} format="time" /></>}
                         </small>
                     </Flexblock>
                 </ComponentBlock>

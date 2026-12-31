@@ -1,20 +1,5 @@
 import type { LandingEvent } from '@dtypes/api.minmatar.org'
 
-/** HH:MM in EVE time (UTC). */
-export function eve_clock(iso: string): string {
-    return new Date(iso).toISOString().slice(11, 16)
-}
-
-/** "Tue 17 Nov" in EVE time. */
-export function eve_day(iso: string): string {
-    return new Date(iso).toLocaleDateString('en-GB', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        timeZone: 'UTC',
-    })
-}
-
 export function format_number(value: number): string {
     return Math.round(value).toLocaleString('en-US')
 }

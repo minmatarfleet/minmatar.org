@@ -18,7 +18,7 @@ export function is_skipped(blocked:string | null | undefined):boolean {
 
 /** "Thu, Oct 30" in EVE time. */
 export function invite_day(lang:string, date:string):string {
-    return eve_day_short(lang, date, { weekday: true })
+    return eve_day_short(lang, date)
 }
 
 /** Why a skipped pick is skipped, for the chip's hover text; '' when it isn't. */

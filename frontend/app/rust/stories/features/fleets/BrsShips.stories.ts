@@ -34,7 +34,7 @@ export const Types = {
         const team_b = canvasElement.querySelectorAll('.brs-ships[data-view="types"]')[1]
         await expect(names(team_b)).toEqual(['Revelation', 'Apocalypse', 'Abaddon'])
         await expect(canvas.getAllByText('Dreadnought')[0]).toBeVisible()
-        await expect(team_b.querySelector('.brs-ships__isk')?.textContent?.trim()).toBe('2.4B')
+        await expect(team_b.querySelector('.brs-ships__isk')?.textContent?.trim()).toBe('2.4B\u00a0ISK')
     },
 }
 

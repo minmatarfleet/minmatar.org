@@ -11,9 +11,9 @@ if (!auth_token)
 
 import { get_order_line_pricing } from '@helpers/api.minmatar.org/industry'
 import { parse_margin, parse_price_basis, resolve_line_price } from '@helpers/order_pricing'
-import { format_isk, ISK_COMPACT_PRECISE } from '@helpers/numbers'
+import { format_isk } from '@helpers/numbers'
 
-const isk = (value: number | null, suffix = '') => format_isk(value, { format: ISK_COMPACT_PRECISE, suffix })
+const isk = (value: number | null) => format_isk(value)
 
 // Reads the whole create form: items_json plus each line's basis and margin.
 const params = Astro.url.searchParams
@@ -76,7 +76,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
     <dl class="[ order-pricing-totals ]">
         <div>
             <dt>{t('industry.orders.create.order_total')}</dt>
-            <dd>{isk(total, ' ISK')}</dd>
+            <dd>{isk(total)}</dd>
         </div>
         <div>
             <dt>{t('industry.orders.create.builders_earn')}</dt>

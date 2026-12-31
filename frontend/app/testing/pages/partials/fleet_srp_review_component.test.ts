@@ -39,7 +39,7 @@ beforeEach(() => {
 
 it("adds up what waits, and marks fits that differ", async () => {
   const { html } = await render("");
-  expect(html).toContain("2 claims, 625M ISK");
+  expect(html).toContain("2 claims, 625M\u00a0ISK");
   expect(html).toContain("Guardian · Different fit");
   expect(html).toContain("Guardian · Different fit · Rejected");
 });
@@ -47,7 +47,7 @@ it("adds up what waits, and marks fits that differ", async () => {
 it("gives the SRP team Approve and Reject", async () => {
   viewer.processes = true;
   const { html } = await render("&reimbursement_id=1");
-  for (const text of ["Rens Alt's Guardian", "Their fit", "Fell before reps landed.", "/intel/combatlog/7", "Pay Rens Runner", "Approve 300M ISK"])
+  for (const text of ["Rens Alt's Guardian", "Their fit", "Fell before reps landed.", "/intel/combatlog/7", "Pay Rens Runner", "Approve 300M\u00a0ISK"])
     expect(html.replaceAll("&#39;", "'")).toContain(text);
   expect(html).toContain('minlength="10"');
 });
@@ -97,7 +97,7 @@ it("leaves only Reject's history on a claim the pilot submitted again", async ()
     items: [{ ...first, id: 9 }, { ...first, status: "rejected", denial_reason: "Wrong refit." }],
   } as never);
   expect((await render("&reimbursement_id=1")).html).not.toContain("Approve");
-  expect((await render("&reimbursement_id=9")).html).toContain("Approve 300M ISK");
+  expect((await render("&reimbursement_id=9")).html).toContain("Approve 300M\u00a0ISK");
 });
 
 it("keeps the name and amount to copy after approving", async () => {
@@ -105,5 +105,5 @@ it("keeps the name and amount to copy after approving", async () => {
   vi.mocked(get_fleet_srp_review).mockResolvedValue({ can_review_fleet: true, items: [{ ...claims[0], status: "approved" }] } as never);
   const { html } = await render("&reimbursement_id=1");
   expect(html).toContain("Pay Rens Runner");
-  expect(html).not.toContain("Approve 300M ISK");
+  expect(html).not.toContain("Approve 300M\u00a0ISK");
 });

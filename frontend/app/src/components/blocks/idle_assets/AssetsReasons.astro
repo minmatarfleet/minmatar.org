@@ -46,7 +46,7 @@ const tiles = [
                     <li>
                         <Tag class:list={['[ assets-reason ]', { 'is-picked': picked, 'is-none': !ships }]} {...link}>
                             <span class="[ assets-reason__name ]">{name}</span>
-                            <span class="[ assets-reason__worth ]"><strong>{assets_isk(worth)}</strong> ISK</span>
+                            <span class="[ assets-reason__worth ]"><strong>{assets_isk(worth)}</strong></span>
                         </Tag>
                     </li>
                 )
@@ -80,7 +80,7 @@ const tiles = [
             color: var(--faded);
         }
 
-        &:not(.is-none) :is(.assets-reason__name, strong) {
+        &:not(.is-none, .is-picked) :is(.assets-reason__name, strong) {
             color: var(--highlight);
         }
     }
@@ -94,7 +94,12 @@ const tiles = [
 
         &.is-picked {
             border-color: var(--fleet-yellow);
-            background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), var(--component-background));
+            background-color: var(--fleet-yellow);
+
+            &,
+            :is(.assets-reason__name, strong) {
+                color: var(--background);
+            }
         }
     }
 

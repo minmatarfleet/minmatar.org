@@ -4,26 +4,51 @@ import { semantic_list } from '@helpers/array'
 import { number_thousand_separator } from '@helpers/numbers'
 import moment from 'moment';
 
-const datetime_options = JSON.parse(import.meta.env.DATETIME_FORMAT)
-const date_options = JSON.parse(import.meta.env.DATE_FORMAT ?? '{"weekday":"short","year":"numeric","month":"short","day":"numeric"}')
-const date_short_options = JSON.parse(import.meta.env.DATE_FORMAT_SHORT ?? '{"year":"numeric","month":"short","day":"numeric"}')
-
-export const format_date_time = (locale, date):string => {
-    return new Date(date).toLocaleDateString(locale, datetime_options)
-}
-
-export const format_date = (locale, date):string => {
-    return new Date(date).toLocaleDateString(locale, date_options)
-}
-
-export const format_date_short = (locale, date):string => {
-    return new Date(date).toLocaleDateString(locale, date_short_options)
-}
-
 /*
- * EVE time is UTC. These helpers say so explicitly instead of relying on the
- * server's (or browser's) time zone.
+ * One way to write a date, a time and both (docs/frontend-design.md, "Dates, times and ISK"):
+ *
+ *   eve_day_short       Thu 24 Dec (24 Dec 2025 in another year)    lists, cards, sentences
+ *   eve_day_long        24 December 2026                            page titles and reports
+ *   eve_time_text       19:00 EVE                                   a time
+ *   format_date_time    Thu 24 Dec, 19:00 EVE                       a date with its time
+ *
+ * All read the date in EVE time (UTC), never in the server's or browser's zone.
  */
+
+type DateLike = Date | string | number
+
+const date_parts = (locale: string, date: Date, options: Intl.DateTimeFormatOptions) => {
+    const parts = new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).formatToParts(date)
+    return (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+}
+
+/** "Thu 24 Dec", or "24 Dec 2025" when it isn't this year. "" without a valid date. */
+export const eve_day_short = (locale: string, date: DateLike, now: Date = new Date()): string => {
+    const day = new Date(date)
+    if (Number.isNaN(day.getTime())) return ''
+    const part = date_parts(locale, day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+    return day.getUTCFullYear() === now.getUTCFullYear() ?
+        `${part('weekday')} ${part('day')} ${part('month')}` :
+        `${part('day')} ${part('month')} ${part('year')}`
+}
+
+/** "24 December 2026", for page titles and reports. "" without a valid date. */
+export const eve_day_long = (locale: string, date: DateLike): string => {
+    const day = new Date(date)
+    if (Number.isNaN(day.getTime())) return ''
+    const part = date_parts(locale, day, { day: 'numeric', month: 'long', year: 'numeric' })
+    return `${part('day')} ${part('month')} ${part('year')}`
+}
+
+/** "19:00 EVE". "" without a valid date. */
+export const eve_time_text = (date: DateLike): string =>
+    Number.isNaN(new Date(date).getTime()) ? '' : `${eve_clock(date)} EVE`
+
+/** "Thu 24 Dec, 19:00 EVE". "" without a valid date. */
+export const format_date_time = (locale: string, date: DateLike, now: Date = new Date()): string => {
+    const day = eve_day_short(locale, date, now)
+    return day && `${day}, ${eve_time_text(date)}`
+}
 
 /** EVE (UTC) day key, e.g. 2026-10-17. */
 export const eve_day = (date:Date | string | number):string => new Date(date).toISOString().slice(0, 10)
@@ -40,16 +65,6 @@ export function month_year(iso: string | null | undefined, lang = 'en'): string 
         return ''
     return date.toLocaleDateString(lang, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
-
-/** Short EVE-time day label: "Oct 17", "Sat, Oct 17" with `weekday`, "Oct 17, 2026" with `year` (word order follows the locale). */
-export const eve_day_short = (locale:string, date:Date | string | number, options:{ weekday?: boolean, year?: boolean } = {}):string =>
-    new Date(date).toLocaleDateString(locale, {
-        ...(options.weekday ? { weekday: 'short' as const } : {}),
-        month: 'short',
-        day: 'numeric',
-        ...(options.year ? { year: 'numeric' as const } : {}),
-        timeZone: 'UTC',
-    })
 
 export const days_diff_text = (locale:Locales = 'en', from:Date, to:Date):string => {
     const t = useTranslations(locale);
@@ -169,14 +184,14 @@ export const hours_diff = (from:Date | string, to:Date | string):number => {
 export const from_to_text = (locale:Locales = 'en', from:Date | string, to:Date | string):string => {
     const t = useTranslations(locale);
 
-    return `${format_date_short(locale, from)} ${t('to')} ${format_date_short(locale, to)} (${humanize_date_diff_single(locale, from, to)})`
+    return `${eve_day_short(locale, from)} ${t('to')} ${eve_day_short(locale, to)} (${humanize_date_diff_single(locale, from, to)})`
 }
 
 export const from_to_now_text = (locale:Locales = 'en', from:Date):string => {
     const t = useTranslations(locale);
     const to = new Date()
     
-    return `${format_date_short(locale, from)} ${t('to_this_day')} (${days_diff_text(locale, from, to)})`
+    return `${eve_day_short(locale, from)} ${t('to_this_day')} (${days_diff_text(locale, from, to)})`
 }
 
 export const generate_timeline = (start_date, end_date) => {

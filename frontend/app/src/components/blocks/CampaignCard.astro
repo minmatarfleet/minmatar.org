@@ -4,7 +4,7 @@ const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { CampaignListItem } from '@dtypes/api.minmatar.org'
 import type { TagColors } from '@dtypes/layout_components'
-import { days_diff, format_date_short, eve_day_short, eve_clock } from '@helpers/date'
+import { days_diff, eve_day_short, format_date_time } from '@helpers/date'
 import { campaign_has_ended } from '@helpers/fetching/campaigns'
 import { format_isk, format_isk_full } from '@helpers/numbers'
 
@@ -32,10 +32,10 @@ const href = translatePath(`/campaigns/${campaign.slug}/`)
 const cover = campaign.cover_image_url || (
     is_strategic || is_redacted ? '/images/home-auga-cover.jpg' : '/images/warzone-card.jpg'
 )
-const start_time = `${eve_day_short(lang, campaign.start_at, { weekday: true })} ${eve_clock(campaign.start_at)}`
+const start_time = format_date_time(lang, campaign.start_at)
 
-const start_label = format_date_short(lang, campaign.start_at)
-const end_label = format_date_short(lang, campaign.end_at)
+const start_label = eve_day_short(lang, campaign.start_at)
+const end_label = eve_day_short(lang, campaign.end_at)
 const days_until_start = Math.max(0, days_diff(new Date(), new Date(campaign.start_at)))
 const upcoming_countdown = days_until_start === 0
     ? t('campaigns.launching_soon')
@@ -99,7 +99,7 @@ import CampaignSides from '@components/blocks/CampaignSides.astro'
                     class="[ isk-stat ]"
                     data-tippy-content={`${format_isk_full(campaign.isk_destroyed)} ISK`}
                 >
-                    {format_isk(campaign.isk_destroyed, { suffix: '\u00a0ISK' })}
+                    {format_isk(campaign.isk_destroyed)}
                 </p>
             </Flexblock>
         }

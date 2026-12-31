@@ -7,6 +7,7 @@
  * express tile is left out while the desk has express turned off.
  */
 import { i18n } from '@helpers/i18n'
+import { SHORT_ISK_TEXT, format_isk } from '@helpers/numbers'
 const { translatePath } = i18n(Astro.url)
 
 import { LP_DESK_RATE } from '@/data/isk-guides'
@@ -17,7 +18,7 @@ import IskSection from '@components/blocks/isk-guide/IskSection.astro'
 import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
 
-const isk = (lp: number, rate: number) => `${(lp * rate / 1e6).toFixed(1)}M`
+const isk = (lp: number, rate: number) => format_isk(lp * rate)
 /** Tribal Liberation Force, the corporation whose LP Minmatar militia earns. */
 const TLF_CORPORATION_ID = 1000182
 let standard_rate = LP_DESK_RATE
@@ -31,7 +32,7 @@ try {
 } catch (error) {
     // The desk is unreachable: show the standard rate the guide is written around, and no express tile.
 }
-const state = JSON.stringify({ lp: sell.lp_start, standard: standard_rate, express: express_rate ?? 0 })
+const state = `{ ...${JSON.stringify({ lp: sell.lp_start, standard: standard_rate, express: express_rate ?? 0 })}, short_isk: ${SHORT_ISK_TEXT} }`
 ---
 
 <IskSection id="sell" kicker={sell.kicker} title={sell.title} sub={sell.sub}>
@@ -57,13 +58,13 @@ const state = JSON.stringify({ lp: sell.lp_start, standard: standard_rate, expre
         </div>
         <div class="[ fw-calc__cell is-on ]">
             <span class="[ isk-label ]">{sell.standard.label} · {standard_rate} {sell.isk_each} <span class="[ isk-start ]">{sell.standard.badge}</span></span>
-            <span class="[ isk-num ]" x-text="(lp * standard / 1e6).toFixed(1) + 'M'" aria-live="polite">{isk(sell.lp_start, standard_rate)}</span>
+            <span class="[ isk-num ]" x-text="short_isk(lp * standard)" aria-live="polite">{isk(sell.lp_start, standard_rate)}</span>
             <small>{sell.standard.note}</small>
         </div>
         {express_rate !== null && (
             <div class="[ fw-calc__cell ]">
                 <span class="[ isk-label ]">{sell.express.label} · {express_rate} {sell.isk_each}</span>
-                <span class="[ isk-num ]" x-text="(lp * express / 1e6).toFixed(1) + 'M'" aria-live="polite">{isk(sell.lp_start, express_rate)}</span>
+                <span class="[ isk-num ]" x-text="short_isk(lp * express)" aria-live="polite">{isk(sell.lp_start, express_rate)}</span>
                 <small>{sell.express.note}</small>
             </div>
         )}

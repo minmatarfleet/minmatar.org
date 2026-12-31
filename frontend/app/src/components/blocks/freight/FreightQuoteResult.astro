@@ -43,7 +43,7 @@ const {
 import { i18n, t_key } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
 
-import { format_compact, number_name, number_thousand_separator, type CompactFormat } from '@helpers/numbers'
+import { format_isk, number_name, number_thousand_separator } from '@helpers/numbers'
 import { format_isk_shorthand } from '@helpers/isk_shorthand'
 import { escape_html } from '@helpers/string'
 import { FREIGHT_QUOTE_ERROR_CODES, freight_error_field, freight_minimum, freight_savings } from '@helpers/fetching/freights'
@@ -56,16 +56,7 @@ import Tag from '@components/blocks/Tag.astro'
 import FreightContractInstructions from '@components/blocks/freight/FreightContractInstructions.astro'
 
 const isk = (value: number) => number_thousand_separator(Math.round(value))
-// Savings are short, so each stays on one line: 258.6M.
-const SAVING_SHORT: CompactFormat = {
-    tiers: [
-        { min: 1e9, divisor: 1e9, digits: 1, suffix: 'B' },
-        { min: 1e6, divisor: 1e6, digits: 1, suffix: 'M' },
-        { min: 1e3, divisor: 1e3, digits: 0, suffix: 'k' },
-    ],
-    small: 'plain',
-    trim_zeros: true,
-}
+// Savings are short, so each stays on one line.
 const ly = (value: number) => `${Number(value.toFixed(1))} LY`
 const days = (count: number) => t(count === 1 ? 'freight.calculator.day' : 'freight.calculator.days').replace('~COUNT', String(count))
 
@@ -320,7 +311,7 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                                             {saving.key === 'pushx' ? t('freight.quote.cheaper_pushx') : t('freight.quote.cheaper_blackfrog')}
                                         </dt>
                                         <dd>
-                                            {format_compact(saving.amount, SAVING_SHORT)}
+                                            {format_isk(saving.amount)}
                                             {' '}<span class="[ freight-summary__pct ]">({saving.pct}%)</span>
                                         </dd>
                                     </div>

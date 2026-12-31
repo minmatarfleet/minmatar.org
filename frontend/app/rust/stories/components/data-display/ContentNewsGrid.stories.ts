@@ -1,5 +1,6 @@
 import { expect } from 'storybook/test'
 import ContentNewsGrid from '@components/blocks/ContentNewsGrid.astro'
+import { eve_day_short } from '@helpers/date'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -48,7 +49,7 @@ export const Default = {
         await expect(cards(canvasElement)).toHaveLength(3)
         await expect(canvasElement.querySelector('.content-news__title')).toHaveTextContent('Metropolis Daily News #277')
         await expect(canvasElement.querySelector('.content-news__kicker')).toHaveTextContent('Metropolis')
-        await expect(canvasElement.querySelector('.content-news__date')).toHaveTextContent('18 November')
+        await expect(canvasElement.querySelector('.content-news__date')).toHaveTextContent(eve_day_short('en', '2026-11-18'))
     },
 }
 

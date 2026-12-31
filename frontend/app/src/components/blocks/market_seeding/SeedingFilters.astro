@@ -44,7 +44,7 @@ const two_columns = (options: Option[]) => `--rows: ${Math.ceil(options.length /
 
 <div class="[ seeding-filters ]">
     <div class="[ seeding-filters__wide seeding-filters__stock ]">
-        <ChipGroup variant="segmented" aria_label={t('seeding.stock_label')}>
+        <ChipGroup wrap={true} aria_label={t('seeding.stock_label')}>
             {states.map(({ value, label }) => (
                 <FilterChip type="radio" name="seeding-stock" value={value} input_attributes={{ 'x-model': 'stock' }}>
                     {label} <span class="[ seeding-filters__count ]" x-text={`counts['${value}'] ?? 0`}></span>
@@ -145,11 +145,6 @@ const two_columns = (options: Option[]) => `--rows: ${Math.ceil(options.length /
 
     .seeding-filters__stock {
         margin-inline-end: auto;
-
-        .chip-group .filter-chip {
-            min-height: 0;
-            padding: var(--space-2xs) var(--space-xs);
-        }
     }
 
     .seeding-filters__trigger {
@@ -167,7 +162,7 @@ const two_columns = (options: Option[]) => `--rows: ${Math.ceil(options.length /
 
     .seeding-filters__count {
         margin-inline-start: 0.35em;
-        color: var(--faded);
+        opacity: 0.7;
     }
 
     .seeding-filters__menu {

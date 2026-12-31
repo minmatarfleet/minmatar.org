@@ -4,7 +4,7 @@ const { t, lang } = i18n(Astro.url)
 
 import type { PostTileUI } from '@dtypes/layout_components'
 import { get_player_icon } from '@helpers/eve_image'
-import { format_date_short } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 
 /**
  * A blog tile for a group's Posts tab: cover (or the group's crest), visibility,
@@ -65,7 +65,7 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro'
                 loading="lazy"
                 decoding="async"
             />
-            <span>{post.author_character_name} · <time datetime={post.date}>{format_date_short(lang, post.date)}</time></span>
+            <span>{post.author_character_name} · <time datetime={post.date}>{eve_day_short(lang, post.date)}</time></span>
         </span>
     </div>
 

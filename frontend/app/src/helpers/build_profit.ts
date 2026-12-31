@@ -1,6 +1,6 @@
 import type { BuildImprovements, BuildItem, BuildLocation, BuildMarketChoice, BuildProfit, BuildProfitRequest } from '@dtypes/api.minmatar.org'
 import { settings_body, type BuildSettings } from '@helpers/build_settings'
-import { format_isk, LP_STORE_AMOUNT } from '@helpers/numbers'
+import { format_compact, format_isk } from '@helpers/numbers'
 import { query_string } from '@helpers/string'
 
 type TranslatePath = (path: string) => string
@@ -270,7 +270,7 @@ export function profit_tone(margin_percent: number | null | undefined): ProfitTo
 }
 
 /** 267M, 1.2B, −18M. */
-export const short_isk = (isk: number | null | undefined): string => format_isk(isk, { format: LP_STORE_AMOUNT })
+export const short_isk = (isk: number | null | undefined): string => format_isk(isk)
 
 /** 41%, −6%; an em dash without a price. */
 export const margin_text = (percent: number | null | undefined): string =>
@@ -320,7 +320,7 @@ export const yield_text = (rate: number): string => `${Math.round(rate * 100)}%`
 export const ore_text = (location: Pick<BuildLocation, 'ore'>): string =>
     Object.entries(location.ore ?? {})
         .sort(([, one], [, other]) => other - one)
-        .map(([name, units]) => `${short_isk(units)} ${name.replace(/^Compressed /, '')}`)
+        .map(([name, units]) => `${format_compact(units)} ${name.replace(/^Compressed /, '')}`)
         .join(', ')
 
 export type BuildHint = 'size' | 'help'

@@ -64,7 +64,7 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
                             hx-target={target}
                             hx-swap="outerHTML"
                         >
-                            <span class="[ campaign-battle-days__value ]">{day.isk_ours > 0 ? format_isk(day.isk_ours) : '–'}</span>
+                            <span class="[ campaign-battle-days__value ]">{day.isk_ours > 0 ? format_isk(day.isk_ours, { unit: false }) : '–'}</span>
                             <span class="[ campaign-battle-days__plot ]" aria-hidden="true">
                                 <span class="[ campaign-battle-days__bar campaign-battle-days__bar--ours ]" style={`--h: ${height(day.isk_ours)}`}></span>
                                 <span class="[ campaign-battle-days__bar campaign-battle-days__bar--third ]" style={`--h: ${height(day.isk_third_party)}`}></span>

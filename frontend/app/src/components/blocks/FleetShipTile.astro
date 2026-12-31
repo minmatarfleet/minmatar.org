@@ -27,7 +27,7 @@ import ShipOutlineLabel from '@components/blocks/ShipOutlineLabel.astro'
 
 <span
     class:list={['[ fleet-ship-tile ]', { 'fleet-ship-tile--faded': look?.faded, 'fleet-ship-tile--row': row_on_phones }]}
-    data-tippy-content={srp_amount > 0 ? t('fleets.coming.reimbursed_amount').replace('{amount}', format_isk(srp_amount)) : undefined}
+    data-tippy-content={srp_amount > 0 ? format_isk(srp_amount) : undefined}
 >
     {look?.label && <ShipOutlineLabel look={look} />}
     <span class="[ fleet-ship-tile__picture ]">

@@ -231,7 +231,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         {mode === 'create' &&
             <div class="[ tribe-event-form__announce ]">
                 <span class="[ tribe-event-form__label ]">{t('tribes.event_form.announce')}</span>
-                <Switch shape="square"
+                <Switch layout="row"
                     name="announce"
                     checked={values.announce && Boolean(channel_name)}
                     disabled={!channel_name}

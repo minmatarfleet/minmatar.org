@@ -1,6 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
-    format_eve_datetime,
     is_corporation_slug,
     parse_delivery_method,
     parse_paused,
@@ -14,6 +13,10 @@ import { ui } from '@i18n/ui'
 import type { RedditDeliveryMethod } from '@dtypes/api.minmatar.org'
 import { reddit_connect_url } from '@helpers/api.minmatar.org/reddit'
 
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
+
 describe('corporation Reddit settings', () => {
     it('reads the pause checkbox', () => {
         expect(parse_paused('on')).toBe(true)
@@ -25,13 +28,6 @@ describe('corporation Reddit settings', () => {
     it('has a message for slots gained and lost', () => {
         expect(ui.en[reddit_change_key({ gained: true })]).toContain('~DATE')
         expect(ui.en[reddit_change_key({ gained: false })]).toContain('~DATE')
-    })
-
-    it('shows times in EVE time whatever the server timezone', () => {
-        const label = format_eve_datetime('2026-10-22T17:00:00Z')
-        expect(label).toContain('17:00')
-        expect(label).toContain('Thu')
-        expect(format_eve_datetime('2026-10-22T23:30:00+00:00')).toContain('23:30')
     })
 
     it('only accepts known delivery methods', () => {
@@ -94,7 +90,7 @@ describe('corporation Reddit settings', () => {
             not_set_up: 'Not set up',
             paused: 'Paused',
             admin_paused: 'Paused by an admin',
-            next: 'Next: ~WHEN EVE',
+            next: 'Next: ~WHEN',
             reminder: 'Discord reminder',
             alliance: 'u/MinmatarFleet',
             automatic: 'Your Reddit account',
@@ -108,7 +104,7 @@ describe('corporation Reddit settings', () => {
             delivery_method: 'alliance' as RedditDeliveryMethod,
             approved: true,
         }
-        const next = `Next: ${format_eve_datetime('2026-11-19T14:20:00Z')} EVE`
+        const next = 'Next: Thu 19 Nov, 14:20 EVE'
         expect(reddit_section_summary(base, labels)).toBe(`${next} · u/MinmatarFleet · Approved`)
         expect(reddit_section_summary({ ...base, approved: false }, labels)).toBe(`${next} · u/MinmatarFleet · Awaiting approval`)
         expect(reddit_section_summary({ ...base, delivery_method: 'automatic' }, labels)).toBe(`${next} · Your Reddit account · Approved`)

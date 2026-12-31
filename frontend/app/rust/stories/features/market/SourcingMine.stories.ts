@@ -1,6 +1,7 @@
 import { expect, within } from 'storybook/test'
 import SourcingMine from '@components/blocks/sourcing/SourcingMine.astro'
 import { buying, contract_up, not_started, paid, part_delivered, pilot, waiting, wrong_price } from '../../../fixtures/features/sourcing'
+import { eve_day_short } from '@helpers/date'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -24,7 +25,7 @@ export const Mixed = {
         await expect(canvas.getByText('401,670,000')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Copy contract price' })).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Give this item back' })).toBeVisible()
-        await expect(canvas.getAllByText(/Paid Dec 21/)[0]).toBeInTheDocument()
+        await expect(canvas.getAllByText(new RegExp(`Paid ${eve_day_short('en', '2026-12-21')}`))[0]).toBeInTheDocument()
         await expect(canvas.getAllByText(/Ended, no buy order in time/)[0]).toBeInTheDocument()
     },
 }
@@ -32,7 +33,7 @@ export const Mixed = {
 export const JustClaimed = {
     args: { claims: [waiting] },
     play: async ({ canvasElement }: Ctx) => {
-        await expect(within(canvasElement).getAllByText(/Buy order up by Dec 27/)[0]).toBeInTheDocument()
+        await expect(within(canvasElement).getAllByText(new RegExp(`Buy order up by ${eve_day_short('en', '2026-12-27')}`))[0]).toBeInTheDocument()
     },
 }
 

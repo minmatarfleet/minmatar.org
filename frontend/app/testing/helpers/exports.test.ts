@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 
 const client = vi.hoisted(() => ({ api_request: vi.fn() }))
 vi.mock('@helpers/api.minmatar.org/client', () => client)
@@ -10,6 +10,10 @@ import { exports_tabs, freight_tabs } from '@helpers/page_tabs'
 import { is_noindex_path } from '@helpers/seo'
 import { useTranslations } from '@i18n/utils'
 import { export_run, hek_sale } from '../../rust/fixtures/features/idle_assets'
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 const t = useTranslations('en') as (key: any) => string
 const same = (path: string) => path
@@ -33,7 +37,7 @@ test('exports: how many are selling, with a rounded number of pilots asked', () 
 })
 
 test('exports: an offer’s terms, open and over', () => {
-    expect(offer_terms(export_run, t, 'en')).toBe('85% of Jita, until Jan 2')
+    expect(offer_terms(export_run, t, 'en')).toBe('85% of Jita, until 2 Jan 2027')
     expect(offer_terms({ ...export_run, is_open: false }, t, 'en')).toBe('85% of Jita, over')
 })
 

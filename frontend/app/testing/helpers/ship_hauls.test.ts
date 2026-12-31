@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { booked, booked_arrived, booked_late, booked_moving, booked_wrong_price, run_loading, run_waiting, TODAY } from '../../rust/fixtures/features/freight-ships'
 import { booking_steps, booking_title, contract_problem, first_name, offer_days, offer_steps, run_row_state, short_isk, time_in_alliance } from '@helpers/ship_hauls'
 import { useTranslations } from '@i18n/utils'
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 const t = useTranslations('en')
 const labels = (steps: { label: string, state: string }[]) => steps.map((step) => `${step.state}: ${step.label}`)
@@ -18,10 +22,10 @@ describe('a booking', () => {
 
     it('gives days and never a time', () => {
         expect(labels(booking_steps(booked, t, 'en', TODAY))).toEqual([
-            'now: Send by Sat, Dec 26', 'todo: Maeve accepts', 'todo: Leaves Sun, Dec 27', 'todo: Accept in Huola',
+            'now: Send by Sat 26 Dec', 'todo: Maeve accepts', 'todo: Leaves Sun 27 Dec', 'todo: Accept in Huola',
         ])
-        expect(labels(booking_steps(booked_moving, t, 'en', TODAY))[2]).toBe('now: Leaves Sun, Dec 27')
-        expect(labels(booking_steps(booked_moving, t, 'en', '2026-12-28'))[2]).toBe('now: Due Wed, Dec 30')
+        expect(labels(booking_steps(booked_moving, t, 'en', TODAY))[2]).toBe('now: Leaves Sun 27 Dec')
+        expect(labels(booking_steps(booked_moving, t, 'en', '2026-12-28'))[2]).toBe('now: Due Wed 30 Dec')
         expect(labels(booking_steps(booked_arrived, t, 'en', '2026-12-28'))).toEqual([
             'done: Contract sent', 'done: Maeve has them', 'done: Moved to Huola', 'now: Accept in Huola',
         ])
@@ -52,7 +56,7 @@ describe('a run', () => {
 
     it('waits for the freight check first', () => {
         expect(labels(offer_steps(run_waiting, t, 'en'))).toEqual([
-            'done: Offered', 'now: Freight checks you', 'todo: Pilots book you', 'todo: Leaves Sun, Dec 27',
+            'done: Offered', 'now: Freight checks you', 'todo: Pilots book you', 'todo: Leaves Sun 27 Dec',
         ])
     })
 
@@ -64,6 +68,6 @@ describe('a run', () => {
 
 it('shortens names, amounts and time', () => {
     expect(first_name(' Sigrun Dahl')).toBe('Sigrun')
-    expect([2e9, 1.98e9, 300e6, 95_400_000, 1200].map(short_isk)).toEqual(['2B', '1.98B', '300M', '95M', '1,200'])
+    expect([2e9, 1.98e9, 300e6, 95_400_000, 1200].map(short_isk)).toEqual(['2B', '1.98B', '300M', '95.4M', '1.2K'].map((isk) => `${isk}\u00a0ISK`))
     expect([1, 12, 150, 440, 800].map((days) => time_in_alliance(days, t))).toEqual(['1 day', '12 days', '5 months', '1 year', '2 years'])
 })

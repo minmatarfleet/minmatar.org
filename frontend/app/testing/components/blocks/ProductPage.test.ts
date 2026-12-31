@@ -1,5 +1,5 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import ProductAside from "@components/blocks/industry/ProductAside.astro";
 import ProductMain from "@components/blocks/industry/ProductMain.astro";
 import ProductPage from "@components/blocks/industry/ProductPage.astro";
@@ -12,6 +12,10 @@ import {
     product_material,
     product_ship,
 } from "../../../rust/fixtures/features/products";
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date("2026-12-28T12:00:00Z")); });
+afterAll(() => { vi.useRealTimers(); });
 
 const render = async (component: any, props: Record<string, unknown>) => {
     const container = await AstroContainer.create();
@@ -74,9 +78,9 @@ test("ISK moved gives each way its units and ISK, or None", async () => {
 test("an open order can be claimed on its page, with or without a system", async () => {
     const main = await render(ProductMain, { product: product_ship, state: ready(insights_ship) });
     expect(main).toContain('href="/industry/orders/3531/"');
-    expect(text(main)).toContain("12 for Amamake by January 4");
+    expect(text(main)).toContain("12 for Amamake by 4 Jan 2027");
     const nowhere = { ...insights_ship, needed: [{ ...insights_ship.needed[0], system_name: "" }] };
-    expect(text(await render(ProductMain, { product: product_ship, state: ready(nowhere) }))).toContain("12 by January 4");
+    expect(text(await render(ProductMain, { product: product_ship, state: ready(nowhere) }))).toContain("12 by 4 Jan 2027");
 });
 
 test("the chart has an amount for every week, and is left out when nothing moved", async () => {

@@ -10,7 +10,7 @@ import type {
 } from '@dtypes/api.minmatar.org'
 import { short_fit_name } from '@helpers/doctrine_groups'
 import { get_item_icon } from '@helpers/eve_image'
-import { LP_STORE_AMOUNT, format_compact, number_thousand_separator } from '@helpers/numbers'
+import { format_compact, format_isk, number_thousand_separator } from '@helpers/numbers'
 import { query_string } from '@helpers/string'
 import { counted, fill } from '@helpers/text'
 
@@ -139,9 +139,9 @@ export function plain_number(value: number): number {
 export const seeding_number = (value: number | null | undefined, view: SeedingView): string | null =>
     value == null ? null :
     view === 'advanced' ? number_thousand_separator(value) :
-    format_compact(plain_number(value), LP_STORE_AMOUNT)
+    format_compact(plain_number(value))
 
-export const seeding_isk = (value: number): string => format_compact(plain_number(value), LP_STORE_AMOUNT)
+export const seeding_isk = (value: number): string => format_isk(plain_number(value))
 
 /** "+28%", or null when a price isn't known. */
 export const markup_text = (markup: number | null | undefined): string | null =>

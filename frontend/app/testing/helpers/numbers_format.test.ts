@@ -10,7 +10,7 @@ describe('format_volume_m3', () => {
 
     it('compacts large volumes', () => {
         expect(format_volume_m3(1_500_000)).toBe('1.5M')
-        expect(format_volume_m3(21_000)).toBe('21k')
+        expect(format_volume_m3(21_000)).toBe('21K')
     })
 })
 

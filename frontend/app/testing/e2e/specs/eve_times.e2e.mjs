@@ -45,6 +45,31 @@ test('a day picked on the calendar keeps the clock, and the clock has no AM or P
     assert.equal(await calendar.locator('.flatpickr-am-pm').count(), 0)
 })
 
+// Issue #4132: a day without a time has the site's calendar too, on phones as well, and the day posts as before.
+for (const width of ['desktop', 'phone'])
+    test(`a day is typed or picked on the site's own calendar (${width})`, async ({ visit, allow }) => {
+        allow(/order_line_pricing|Failed to load resource/)
+        const { page } = await visit('admin', '/industry/orders/create', { width, expect_status: 200 })
+        const day = page.locator('#needed_by.flatpickr-input')
+        await day.waitFor()
+        assert.equal(await page.locator('input[type="date"]').count(), 0)
+        assert.equal(await day.inputValue(), day_from_now(14))
+
+        await day.fill(day_from_now(3))
+        await page.keyboard.press('Tab')
+        assert.equal(await day.inputValue(), day_from_now(3))
+
+        await day.click()
+        const calendar = page.locator('.flatpickr-calendar.open')
+        // Yesterday can't be picked: an order is for today or later.
+        assert.ok(await calendar.locator('.flatpickr-day.flatpickr-disabled').count() > 0)
+        await calendar.locator('.flatpickr-next-month').click()
+        await calendar.locator('.flatpickr-day:not(.prevMonthDay)').nth(9).click()
+        await calendar.waitFor({ state: 'hidden' })
+        assert.match(await day.inputValue(), /^\d{4}-\d{2}-10$/)
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
+    })
+
 test('a day picked on the calendar leaves the dialog open', async ({ visit }) => {
     const { page } = await visit('admin', '/campaigns/', { expect_status: 200 })
     await page.getByRole('button', { name: 'Create campaign' }).first().click()
@@ -103,10 +128,10 @@ test('copying a fleet asks for its new start on a 24-hour clock, inside the dial
     await clock.fill('02:30')
     await page.keyboard.press('Tab')
     assert.equal(await clock.inputValue(), '02:30')
-    // The browser runs in UTC: 02:30 is night, in the readable red.
+    // The browser runs in UTC, so the pilot's time is the EVE time, in the one colour of a local time (#f1d9a0).
     const local = form.locator('.fleet-copy__local b')
-    assert.match(await local.innerText(), /02:30/)
-    assert.match(await local.getAttribute('class'), /text-red/)
+    assert.match(await local.innerText(), /02:30 your time$/)
+    assert.equal(await local.evaluate((text) => getComputedStyle(text).color), 'rgb(241, 217, 160)')
     if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/fleet_copy.png` })
 }, { needs_sde: true })
 

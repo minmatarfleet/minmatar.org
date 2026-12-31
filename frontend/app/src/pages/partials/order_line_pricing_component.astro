@@ -21,9 +21,9 @@ import {
     preset_price,
     resolve_line_price,
 } from '@helpers/order_pricing'
-import { format_isk, ISK_COMPACT_PRECISE } from '@helpers/numbers'
+import { format_isk } from '@helpers/numbers'
 
-const isk = (value: number | null, suffix = '') => format_isk(value, { format: ISK_COMPACT_PRECISE, suffix })
+const isk = (value: number | null) => format_isk(value)
 import { query_string } from '@helpers/string'
 
 // Field names carry the type id so every line on the create form posts its

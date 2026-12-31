@@ -358,7 +358,7 @@ describe('where it sells and who hauls it', () => {
 
     test('every market shows its price and profit, and the usual one sends nothing', async () => {
         const page = await html(PlannerPage, '/industry/planner/?type_id=22456')
-        for (const text of ['Jita sell', 'Jita buy', '48.1M each', '112M', '41M']) expect(page).toContain(text)
+        for (const text of ['Jita sell', 'Jita buy', '48.1M\u00a0ISK each', '112M', '41M']) expect(page).toContain(text)
         expect(tag(page, 'build-sell-staging')).toMatch(/value(=""|(?!=))/)
         expect(tag(page, 'build-sell-staging')).toContain('checked')
         expect(tag(page, 'build-sell-jita')).toContain('value="jita"')
@@ -524,7 +524,7 @@ describe('the hint beside the profit', () => {
         const response = await render(ImprovementsPartial, PATH, signed_in)
         const hint = await response.text()
         expect(hint).toContain('25 wastes less')
-        expect(hint).toContain('+1M each')
+        expect(hint).toContain('+1M\u00a0ISK each')
         expect(tag(hint, 'build-size-25')).toContain('checked')
         expect(hint).toMatch(/type="hidden" name="location" value="huola"/)
         expect(hint).not.toMatch(/type="hidden" name="quantity"/)

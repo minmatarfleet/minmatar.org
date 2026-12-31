@@ -4,7 +4,7 @@ import { i18n } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
 import type { ProductInsights } from '@dtypes/api.minmatar.org'
-import { format_compact, SHORT_AMOUNT } from '@helpers/numbers'
+import { format_isk } from '@helpers/numbers'
 import { PRODUCT_ASIDE, units_amount } from '@helpers/products'
 
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
@@ -55,7 +55,7 @@ const mined_from = (insights?.mined_from ?? []).map(({ units, ...item }) => ({ .
                     <dt>{t('industry.products.way_market')}</dt>
                     <dd>
                         {for_sale.market_units > 0 ?
-                            <><b><ProductAmount amount={units_amount(for_sale.market_units)} /></b> {for_sale.lowest_price !== null && t('industry.product.from_price').replace('{price}', format_compact(for_sale.lowest_price, SHORT_AMOUNT))}</> :
+                            <><b><ProductAmount amount={units_amount(for_sale.market_units)} /></b> {for_sale.lowest_price !== null && t('industry.product.from_price').replace('{price}', format_isk(for_sale.lowest_price))}</> :
                             t('industry.products.none')
                         }
                     </dd>

@@ -1,5 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
+import { eve_day_short } from '@helpers/date'
 const { lang } = i18n(Astro.url)
 
 import {
@@ -47,12 +48,7 @@ const settlementRows = [
 ]
 
 function formatBeatDate(isoDate: string): string {
-    return new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-GB', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-    })
+    return eve_day_short('en', isoDate)
 }
 
 function formatHeadlineDate(isoDate: string): string {

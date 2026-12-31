@@ -1,5 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
+import { date_box } from '@helpers/date_box'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
@@ -277,6 +278,7 @@ const breadcrumbs = [
     { page_title: page_title, accumulated_path: Astro.url.pathname },
 ]
 import StylessButton from '@components/blocks/StylessButton.astro'
+import FlatPicker from '@components/blocks/FlatPicker.astro'
 ---
 
 <Viewport
@@ -399,16 +401,16 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             >
                                 <label for="needed_by">{t('industry.orders.create.needed_by')}</label>
                                 <small>{t('industry.orders.create.needed_by_help')}</small>
-                                <Input
+                                <FlatPicker
                                     id="needed_by"
                                     name="needed_by"
-                                    type="date"
+                                    data-size="sm"
+                                    autocomplete="off"
                                     required
-                                    min={min_needed_by_date}
                                     value={submitted_needed_by}
                                     x-model="needed_by"
                                     aria-describedby="needed_by_soon"
-                                    size="sm"
+                                    options={date_box(min_needed_by_date)}
                                 />
                                 <small
                                     id="needed_by_soon"
