@@ -347,7 +347,11 @@ services:
             - VOICE_KEY_FILE=/etc/letsencrypt/live/voice.minmatar.org/privkey.pem
             - SENTRY_DSN=${VOICE_SENTRY_DSN:-}
         volumes:
-            - /etc/letsencrypt:/etc/letsencrypt:ro
+            # Only voice's own certificate, never /etc/letsencrypt itself: that
+            # holds every site's private key. live/ links into archive/, and
+            # mounting the folders keeps a renewal visible.
+            - /etc/letsencrypt/live/voice.minmatar.org:/etc/letsencrypt/live/voice.minmatar.org:ro
+            - /etc/letsencrypt/archive/voice.minmatar.org:/etc/letsencrypt/archive/voice.minmatar.org:ro
         healthcheck:
             test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
             interval: 15s
