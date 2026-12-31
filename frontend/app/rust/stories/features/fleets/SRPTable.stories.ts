@@ -81,8 +81,8 @@ export const OpeningTheReviewDialog = {
         const canvas = within(canvasElement)
         const dialog = canvasElement.querySelector('.srp-process-dialog') as HTMLElement
         await userEvent.click(canvasElement.querySelector('.srp-item button') as HTMLElement)
-        await waitFor(() => expect(within(dialog).getByText('Process SRP')).toBeVisible())
-        const approve = within(dialog).getByRole('button', { name: 'Approved' })
+        await waitFor(() => expect(within(dialog).getByRole('heading', { name: 'Process SRP' })).toBeVisible())
+        const approve = await within(dialog).findByRole('button', { name: 'Approved' })
         await expect(approve.getAttribute('hx-patch')).toContain('status=approved')
         await expect(approve.getAttribute('hx-patch')).toContain('reimbursement_id=1')
         await expect(within(dialog).getByRole('button', { name: 'Rejected' }).getAttribute('hx-patch')).toContain('status=rejected')

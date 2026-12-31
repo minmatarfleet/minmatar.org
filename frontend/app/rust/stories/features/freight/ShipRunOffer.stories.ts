@@ -41,7 +41,7 @@ export const NeedsAccess = {
     play: async ({ canvasElement }: Ctx) => {
         await userEvent.click(within(canvasElement).getByRole('button', { name: 'Offer to haul' }))
         const dialog = within(await within(document.body).findByRole('dialog'))
-        await expect(dialog.getAllByRole('link', { name: 'Give access to its contracts' })).toHaveLength(2)
-        await expect(dialog.getByRole('button', { name: 'Offer to haul' })).toBeDisabled()
+        await expect(await dialog.findAllByRole('link', { name: 'Give access to its contracts' })).toHaveLength(2)
+        await expect(await dialog.findByRole('button', { name: 'Offer to haul' })).toBeDisabled()
     },
 }

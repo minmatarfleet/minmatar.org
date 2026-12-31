@@ -40,7 +40,7 @@ export const ModalOverButtonDialog = {
         await open_button_dialog(canvasElement)
         await waitFor(() => expect(is_open(button_dialog())).toBe(true))
 
-        await userEvent.click(within(button_dialog()).getByRole('button', { name: 'Preview fleet' }))
+        await userEvent.click(await within(button_dialog()).findByRole('button', { name: 'Preview fleet' }))
         await waitFor(() => expect(canvas.getByText(/form up in Amamake/)).toBeVisible())
 
         await userEvent.keyboard('{Escape}')
@@ -53,7 +53,7 @@ export const ModalBackdropOverButtonDialog = {
     name: 'Modal backdrop leaves the dialog underneath open',
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         await open_button_dialog(canvasElement)
-        await userEvent.click(within(button_dialog()).getByRole('button', { name: 'Preview fleet' }))
+        await userEvent.click(await within(button_dialog()).findByRole('button', { name: 'Preview fleet' }))
         await waitFor(() => expect(is_open(canvasElement.querySelector('.modal .dialog'))).toBe(true))
 
         await userEvent.click(canvasElement.querySelector('.modal-backdrop') as HTMLElement)
@@ -67,9 +67,9 @@ export const ConfirmOverButtonDialog = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         await open_button_dialog(canvasElement)
-        await userEvent.click(within(button_dialog()).getByRole('button', { name: 'Cancel fleet' }))
+        await userEvent.click(await within(button_dialog()).findByRole('button', { name: 'Cancel fleet' }))
         const confirm = await canvas.findByRole('dialog', { name: 'Cancel fleet?' })
-        await userEvent.click(within(confirm).getByRole('button', { name: 'Keep fleet' }))
+        await userEvent.click(await within(confirm).findByRole('button', { name: 'Keep fleet' }))
         await waitFor(() => expect(is_open(canvasElement.querySelector('.confirm-dialog .dialog'))).toBe(false))
         await expect(is_open(button_dialog())).toBe(true)
     },

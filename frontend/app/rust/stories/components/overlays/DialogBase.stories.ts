@@ -78,7 +78,7 @@ export const Titled = {
         await expect(open).toHaveAttribute('aria-labelledby', 'confirm-dialog-title')
         await expect(open).toHaveAttribute('aria-describedby', 'confirm-dialog-description')
 
-        const yes = within(open).getByRole('button', { name: 'Cancel fleet' })
+        const yes = await within(open).findByRole('button', { name: 'Cancel fleet' })
         // A second click on accept finds the promise already settled.
         await userEvent.dblClick(yes)
         await expect(await result).toBe(true)

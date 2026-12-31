@@ -170,14 +170,15 @@ export const PhoneBarAndFoot = {
         slots: {
             default: 'Filters',
             bar: '<button type="button" class="styless-button">Clear</button>',
-            dialog: '<h2>Filters</h2><p>Running low, Sold out, Overpriced.</p><div class="dialog-foot"><button type="button" class="button" x-on:click="close_dialog()">Show 15 items</button></div>',
+            dialog: '<h2>Filters</h2><p>Running low, Sold out, Overpriced.</p><div class="dialog-foot"><button type="button" class="button" data-variant="primary" x-on:click="close_dialog()">Show 15 items</button></div>',
         },
     },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         await userEvent.click(within(canvasElement).getByRole('button', { name: 'Filters' }))
         const open = await screen.findByRole('dialog')
+        await waitFor(() => expect(open.contains(document.activeElement)).toBe(true))
         await expect(open.querySelector('.dialog-bar .dialog-bar__action')?.textContent).toContain('Clear')
-        await userEvent.click(within(open).getByRole('button', { name: 'Show 15 items' }))
+        await userEvent.click(await within(open).findByRole('button', { name: 'Show 15 items' }))
         await waitFor(() => expect(attr(open, 'class')).not.toMatch(/\bopen\b/))
     },
 }
