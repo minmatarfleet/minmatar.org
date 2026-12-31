@@ -1,3 +1,11 @@
+<!-- The preview takes messages from its own origin only. First, and capturing, so it
+     runs before every other message listener. Same script in manager-head.html. -->
+<script data-same-origin-messages>
+    window.addEventListener('message', (event) => {
+        if (event.origin !== window.location.origin)
+            event.stopImmediatePropagation()
+    }, true)
+</script>
 <!-- The same third-party scripts the site's HeadScripts loads, in the same order:
      tippy before Alpine, Alpine plugins before core, htmx last. -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11.2.10/swiper-bundle.min.css" />
