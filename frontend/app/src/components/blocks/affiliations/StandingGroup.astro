@@ -21,7 +21,7 @@ const { t, lang } = i18n(Astro.url)
 import { eve_day_short } from '@helpers/date'
 import { sneak_picture } from '@helpers/sneak'
 
-const { can_edit, standing } = group
+const { adds, can_edit, saves_for, standing } = group
 const of_kind = (kind: IntelRecordKind) => group.records.filter((record) => record.kind === kind)
 const stagings = of_kind('staging').sort((a, b) => Number(b.purpose === 'main') - Number(a.purpose === 'main'))
 const caches = of_kind('ship_cache')
@@ -33,8 +33,15 @@ const saved = standing !== null || group.records.length > 0 || group.structures.
 const { recommendations, fights_in } = group
 // Friends and frenemies have them in their tab only.
 const top = standing === 'friend' || standing === 'frenemy' ? [] : (recommendations?.items ?? [])
+// Who can fill a gap is shown it, where it matters.
+const shows_gaps = standing === null || standing === 'enemy' || standing === 'neutral'
+const places = [
+    { kind: 'staging', title: t('intel.standings.stagings'), records: stagings },
+    { kind: 'ship_cache', title: t('intel.standings.ship_caches'), records: caches },
+] as const
+const shown_places = places.filter(({ kind, records }) => records.length > 0 || (shows_gaps && adds.includes(kind)))
 const nothing = !fights_in && [agreements, stagings, caches, contacts, group.flies_with, top].every((rows) => rows.length === 0)
-const shared = { can_edit, standing, url }
+const shared = { saves_for, standing, url }
 
 const tabs = [
     { id: 'overview', label: t('intel.standings.tab.overview') },
@@ -81,10 +88,9 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
             <div class="[ standing-group__sections ]">
                 {agreements.length > 0 && <StandingAgreements records={agreements} group={group} {...shared} />}
                 {contacts.length > 0 && <StandingContacts records={contacts} {...shared} />}
-                {stagings.length + caches.length > 0 &&
+                {shown_places.length > 0 &&
                     <div class="[ standing-group__places ]">
-                        {stagings.length > 0 && <StandingPlaces title={t('intel.standings.stagings')} records={stagings} {...shared} />}
-                        {caches.length > 0 && <StandingPlaces title={t('intel.standings.ship_caches')} records={caches} {...shared} />}
+                        {shown_places.map((place) => <StandingPlaces {...place} {...shared} />)}
                     </div>
                 }
                 {top.length > 0 && <StandingLikely rows={top} url={url} />}
@@ -100,7 +106,7 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
                             <img slot="picture" {...sneak_picture('lens')} />
                         </EmptyState>
                     )
-                    : <EmptyState prominent title={t('intel.standings.nothing')} />
+                    : shown_places.length === 0 && <EmptyState prominent title={t('intel.standings.nothing')} />
                 )}
             </div>
         </SectionTabPanel>

@@ -25,10 +25,12 @@ try {
 }
 
 const page_title = t('intel.affiliations.page_title')
+const list_url = translatePath('/partials/affiliation_list_component/')
 
 import Viewport from '@layouts/Viewport.astro'
 import PageLayout from '@components/page/PageLayout.astro'
 import Button from '@components/blocks/Button.astro'
+import StandingAddGroup from '@components/blocks/affiliations/StandingAddGroup.astro'
 import StandingFind from '@components/blocks/affiliations/StandingFind.astro'
 import StandingList from '@components/blocks/affiliations/StandingList.astro'
 ---
@@ -50,10 +52,13 @@ import StandingList from '@components/blocks/affiliations/StandingList.astro'
             { page_title, accumulated_path: '/intel/affiliations/' },
         ]}
     >
+        <Fragment slot="primary">
+            {standings?.can_edit && <StandingAddGroup url={list_url} />}
+        </Fragment>
         <StandingFind slot="toolbar" />
 
         {standings
-            ? <StandingList standings={standings} url={translatePath('/partials/affiliation_list_component/')} />
+            ? <StandingList standings={standings} url={list_url} />
             : <p role="alert">{error_message}</p>
         }
 

@@ -10237,7 +10237,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every group we have a standing with */
+        /** Every group with a standing, or with something saved */
         get: operations["intel_endpoints_standings_get_standings_get_standings"];
         put?: never;
         post?: never;
@@ -10351,7 +10351,7 @@ export interface paths {
         };
         /**
          * Where we stand with a group, and what we know about it
-         * @description Only what this pilot may see. The first time a Fleet Commander or Diplomat opens a group, its kill history is queued to be read.
+         * @description Only what this pilot may see. The first time a Fleet Commander, Diplomat or Recon opens a group, its kill history is queued to be read.
          */
         get: operations["intel_endpoints_standings_get_group_get_standing_group"];
         /** Set where we stand with a group */
@@ -33938,6 +33938,11 @@ export interface components {
         };
         /** GroupPageResponse */
         GroupPageResponse: {
+            /**
+             * Adds
+             * @description What this pilot can add here; empty for who only reads.
+             */
+            adds: ("structure" | "staging" | "ship_cache" | "agreement" | "contact" | "note")[];
             /** @description Our contacts in EVE disagree with an agreement. None for pilots who can't change it. */
             blue_warning: components["schemas"]["BlueWarning"] | null;
             /** Can Edit */
@@ -33965,6 +33970,11 @@ export interface components {
             recommendations: components["schemas"]["Recommendations"] | null;
             /** Records */
             records: components["schemas"]["RecordOut"][];
+            /**
+             * Saves For
+             * @description Who this pilot can save it for.
+             */
+            saves_for: ("alliance" | "fleet_commanders" | "diplomats")[];
             /** Standing */
             standing: ("friend" | "frenemy" | "developing" | "enemy" | "neutral") | null;
             /** Structures */
@@ -44590,6 +44600,11 @@ export interface components {
              * @description We agreed to be blue in EVE.
              */
             blue: boolean;
+            /**
+             * Can Change
+             * @description This pilot can change and remove it.
+             */
+            can_change: boolean;
             /** Character Id */
             character_id: number | null;
             /** Character Name */
@@ -48817,9 +48832,9 @@ export interface components {
             stagings: string[];
             /**
              * Standing
-             * @enum {string}
+             * @description None when only something is saved about it.
              */
-            standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
+            standing: ("friend" | "frenemy" | "developing" | "enemy" | "neutral") | null;
             /** Structures */
             structures: number;
             /**

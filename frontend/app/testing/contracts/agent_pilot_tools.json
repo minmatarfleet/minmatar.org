@@ -304,7 +304,7 @@
       "admin": false,
       "area": "structures",
       "changes": true,
-      "gate": "affiliations_editor"
+      "gate": "affiliations_filler"
     },
     "change_survey": {
       "admin": false,
@@ -1006,7 +1006,7 @@
       "admin": false,
       "area": "structures",
       "changes": true,
-      "gate": "affiliations_editor"
+      "gate": "affiliations_filler"
     },
     "schedule_fleet": {
       "admin": false,

@@ -18,6 +18,7 @@ from intel.models import IntelEntity, IntelRecord
 from intel.services.fixtures import load_map, load_types
 from intel.services.paste import PasteError, parse_dscan
 from intel.services.ships import hull_list, summarize_dscan, type_info
+from intel.standings.access import Viewer, can_change
 from intel.standings.agreements import ended_on, groups_in
 from intel.standings.groups import EsiUnavailable, entity_for, is_us
 from intel.standings.structures import STRUCTURE_TYPES
@@ -247,7 +248,7 @@ def fill(record: IntelRecord, payload) -> IntelRecord:
     return record
 
 
-def records_out(records: list[IntelRecord]) -> list[dict]:
+def records_out(records: list[IntelRecord], viewer: Viewer) -> list[dict]:
     writers = primary_characters_for_users(
         {r.created_by_id for r in records if r.created_by_id}
     )
@@ -293,6 +294,7 @@ def records_out(records: list[IntelRecord]) -> list[dict]:
                 "writer_name": writer.character_name if writer else "",
                 "created_at": record.created_at,
                 "updated_at": record.updated_at,
+                "can_change": can_change(viewer, record),
             }
         )
     return found

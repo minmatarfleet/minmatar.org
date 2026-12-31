@@ -1,6 +1,7 @@
 ---
 /**
- * The red button of a group's page: "Set standing" first, then "Add". It sits
+ * The red button of a group's page: "Set standing" first, then "Add". Recon,
+ * who can't set a standing, always gets "Add". It sits
  * beside the title, outside the block a change redraws, so a change sends it
  * again out of band (`oob`).
  */
@@ -23,8 +24,8 @@ import StandingEdit from '@components/blocks/affiliations/StandingEdit.astro'
 ---
 
 <div id="standing-action" class="[ standing-action ]" hx-swap-oob={oob ? 'true' : undefined}>
-    {group.standing
-        ? <StandingAdd name={group.name} picture={intel_entity_image(group.kind, group.id, 128)} url={url} standing={group.standing} open_at={open_at} />
+    {group.standing || !group.can_edit
+        ? <StandingAdd name={group.name} picture={intel_entity_image(group.kind, group.id, 128)} url={url} standing={group.standing} adds={group.adds} saves_for={group.saves_for} open_at={open_at} />
         : <StandingEdit group={group} url={url} />
     }
 </div>

@@ -103,6 +103,12 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             align-items: center;
             gap: var(--space-xs);
         }
+
+        :global(.standing-groups__option small) {
+            flex: none;
+            margin-left: auto;
+            color: var(--neutral-400);
+        }
     }
 
     @media (pointer: coarse) {

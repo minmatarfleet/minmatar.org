@@ -7,7 +7,9 @@ from authentication import AuthBearer
 from intel.endpoints.standings.common import NO_RECORD, endpoint
 from intel.endpoints.standings.schemas import DoneResponse
 from intel.standings.access import (
-    EDIT_FORBIDDEN,
+    CHANGE_FORBIDDEN,
+    FILL_FORBIDDEN,
+    can_change,
     viewer_for,
     visible_records,
 )
@@ -22,10 +24,12 @@ from intel.standings.access import (
 )
 def delete_record(request, record_id: int):
     viewer = viewer_for(request.user)
-    if not viewer.can_edit:
-        return 403, ErrorResponse(detail=EDIT_FORBIDDEN)
+    if not viewer.can_fill:
+        return 403, ErrorResponse(detail=FILL_FORBIDDEN)
     record = visible_records(viewer).filter(pk=record_id).first()
     if record is None:
         return 404, ErrorResponse(detail=NO_RECORD)
+    if not can_change(viewer, record):
+        return 403, ErrorResponse(detail=CHANGE_FORBIDDEN)
     record.delete()
     return {"ok": True}

@@ -1,15 +1,15 @@
 ---
 /** Notes, each with its writer and who can see it. */
-import type { IntelRecord, IntelStandingValue } from '@dtypes/api.minmatar.org'
+import type { IntelRecord, IntelRecordAudience, IntelStandingValue } from '@dtypes/api.minmatar.org'
 
 interface Props {
     records:    IntelRecord[];
-    can_edit:   boolean;
+    saves_for:  IntelRecordAudience[];
     standing:   IntelStandingValue | null;
     url:        string;
 }
 
-const { records, can_edit, standing, url } = Astro.props
+const { records, saves_for, standing, url } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
@@ -37,10 +37,10 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                             {record.audience !== 'alliance' &&
                                 <small class="[ standing-notes__audience ]"><LockIcon size={14} aria-hidden="true" />{t(t_key('intel.standings.audience.', record.audience))}</small>
                             }
-                            {can_edit &&
+                            {record.can_change &&
                                 <DialogButton styless width="small" class="[ standing-link ]">
                                     {t('intel.standings.change')}
-                                    <StandingRecordForm slot="dialog" kind="note" url={url} standing={standing} record={record} />
+                                    <StandingRecordForm slot="dialog" saves_for={saves_for} kind="note" url={url} standing={standing} record={record} />
                                 </DialogButton>
                             }
                         </header>

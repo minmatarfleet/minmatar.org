@@ -1,6 +1,6 @@
 ---
 /** The one Add button: pick what it is from the pictures, then its form. */
-import type { IntelRecordKind, IntelStandingValue } from '@dtypes/api.minmatar.org'
+import type { IntelRecordAudience, IntelRecordKind, IntelStandingValue } from '@dtypes/api.minmatar.org'
 
 interface Props {
     name:       string;
@@ -8,20 +8,23 @@ interface Props {
     /** The group's logo. */
     picture:    string;
     standing:   IntelStandingValue | null;
+    /** What this pilot can add, and who for. */
+    adds:       IntelRecordKind[];
+    saves_for:  IntelRecordAudience[];
     /** Open at this form, after "Save and add another". */
     open_at?:   IntelRecordKind;
 }
 
-const { name, url, picture, standing, open_at } = Astro.props
+const { name, url, picture, standing, adds, saves_for, open_at } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import { get_alliance_logo, get_type_render } from '@helpers/eve_image'
-import { FORTIZAR, KEEPSTAR, RECORD_KINDS } from '@helpers/intel_standings'
+import { ABADDON, FORTIZAR, KEEPSTAR, RECORD_KINDS } from '@helpers/intel_standings'
 
+const kinds = RECORD_KINDS.filter((kind) => adds.includes(kind))
 const FLEET_ALLIANCE = 99011978
-const ABADDON = 24692
 const pictures: Partial<Record<IntelRecordKind, number>> = { structure: FORTIZAR, staging: KEEPSTAR, ship_cache: ABADDON }
 
 import DialogButton from '@components/blocks/DialogButton.astro'
@@ -37,7 +40,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
             <div x-show="kind === ''">
                 <h2 class="[ standing-add__title ]">{t('intel.standings.add_to').replace('~GROUP', name)}</h2>
                 <ul class="[ standing-add__kinds ]" role="list">
-                    {RECORD_KINDS.map((kind) => (
+                    {kinds.map((kind) => (
                         <li>
                             <StylessButton type="button" class="[ standing-add__kind ]" x-on:click={`kind = '${kind}'`}>
                                 {kind === 'agreement'
@@ -54,9 +57,9 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                     ))}
                 </ul>
             </div>
-            {RECORD_KINDS.map((kind) => (
+            {kinds.map((kind) => (
                 <div x-show={`kind === '${kind}'`} x-cloak>
-                    <StandingRecordForm kind={kind} url={url} standing={standing} />
+                    <StandingRecordForm kind={kind} url={url} standing={standing} saves_for={saves_for} />
                 </div>
             ))}
         </div>

@@ -16,8 +16,9 @@ from intel.standings.page import group_page
     "/{kind}/{int:eve_id}",
     summary="Where we stand with a group, and what we know about it",
     description=(
-        "Only what this pilot may see. The first time a Fleet Commander or "
-        "Diplomat opens a group, its kill history is queued to be read."
+        "Only what this pilot may see. The first time a Fleet Commander, "
+        "Diplomat or Recon opens a group, its kill history is queued to be "
+        "read."
     ),
     auth=AuthBearer(),
     response={
@@ -33,7 +34,7 @@ def get_standing_group(request, kind: str, eve_id: int):
     # An assistant may open many groups in a row, which would fill the kill
     # history queue: for one, looking saves and queues nothing.
     person = not getattr(request, "from_assistant", False)
-    entity = entity_for(kind, eve_id, save=viewer.can_edit and person)
+    entity = entity_for(kind, eve_id, save=viewer.can_fill and person)
     if entity is None:
         return 404, ErrorResponse(detail=NO_GROUP)
     return group_page(request.user, viewer, entity, queue=person)

@@ -1,4 +1,4 @@
-"""GET /standings - every group we have a standing with."""
+"""GET /standings - every group we know something about."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from intel.standings.page import standings_list
 @endpoint(
     "get",
     "",
-    summary="Every group we have a standing with",
+    summary="Every group with a standing, or with something saved",
     auth=AuthBearer(),
     response={200: StandingsResponse, 403: ErrorResponse},
 )

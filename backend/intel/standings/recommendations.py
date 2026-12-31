@@ -1,6 +1,6 @@
 """What a viewer gets of a group's recommendations, and deciding on them.
 
-Only pilots who can change a group get any; for the rest there isn't even a
+Only pilots who fill in a group get any; for the rest there isn't even a
 sign that they exist. Confirming saves what was recommended as ordinary
 records, and both answers can be undone.
 """
@@ -162,7 +162,10 @@ def _out(finding: dict) -> dict:
 
 
 def _undoable(viewer: Viewer, decision) -> bool:
-    """Not when someone hid what it saved: the line would give it away."""
+    """Not when someone hid what it saved: the line would give it away.
+    Recon takes back only their own answers."""
+    if not viewer.can_edit and decision.decided_by_id != viewer.user_id:
+        return False
     kept = IntelRecord.objects.filter(pk__in=decision.record_ids)
     seen = visible_records(viewer).filter(pk__in=decision.record_ids)
     return kept.count() == seen.count()
@@ -172,7 +175,7 @@ def recommendations(
     user, viewer: Viewer, entity: IntelEntity, structures: list[dict]
 ) -> dict | None:
     """For the group's page; None for who can't decide on them."""
-    if not viewer.can_edit or not entity.pk:
+    if not viewer.can_fill or not entity.pk:
         return None
     read = IntelGroupRead.objects.filter(entity=entity).first()
     findings = _current(user, entity, viewer, structures)

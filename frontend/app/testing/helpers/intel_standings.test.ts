@@ -11,7 +11,9 @@ import {
     RULES,
     decided_line,
     default_audience,
+    LIST_SECTIONS,
     group_lines,
+    is_spaced_out,
     other_groups,
     parse_group_ref,
     parse_record_kind,
@@ -39,7 +41,7 @@ beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
 afterAll(() => { vi.useRealTimers() })
 
 const { t } = i18n(new URL('https://my.minmatar.org/'))
-const enemy = (...stagings: string[]) => ({ standing: 'enemy' as const, stagings })
+const staged = (...stagings: string[]) => ({ stagings })
 
 describe('intel standings key families', () => {
     it('cover every value the pages build a key from', () => {
@@ -47,6 +49,8 @@ describe('intel standings key families', () => {
             ...STANDINGS.flatMap((value) => [`heading.${value}`, `standing.${value}`]),
             ...RECORD_KINDS.map((value) => `kind.${value}`),
             ...AUDIENCES.map((value) => `audience.${value}`),
+            ...['staging', 'ship_cache'].map((value) => `add_kind.${value}`),
+            ...['alliance', 'corporation'].map((value) => `group_kind.${value}`),
             ...PURPOSES.map((value) => `purpose.${value}`),
             ...['main', 'pet', 'alt', 'ally', 'associate', 'member'].map((value) => `relation.${value}`),
             // EveStructure conditions, then EveStructureTimer states.
@@ -62,20 +66,26 @@ describe('intel standings key families', () => {
 
 describe('the lines on a group card', () => {
     it('name up to two stagings and count the rest', () => {
-        expect(staging_line(enemy('Huola'), true, t)).toBe('Stages in Huola')
-        expect(staging_line(enemy('Huola', 'Lamaa'), true, t)).toBe('Stages in Huola and Lamaa')
-        expect(staging_line(enemy('Huola', 'Lamaa', 'Tama', 'Auga'), true, t)).toBe('Stages in Huola, Lamaa and 2 more')
+        expect(staging_line(staged('Huola'), t)).toBe('Stages in Huola')
+        expect(staging_line(staged('Huola', 'Lamaa'), t)).toBe('Stages in Huola and Lamaa')
+        expect(staging_line(staged('Huola', 'Lamaa', 'Tama', 'Auga'), t)).toBe('Stages in Huola, Lamaa and 2 more')
     })
 
-    it('say a staging is not known only for enemies, and only to pilots who would see it', () => {
-        expect(staging_line(enemy(), true, t)).toBe('Staging not known')
-        expect(staging_line(enemy(), false, t)).toBe('')
-        expect(staging_line({ standing: 'friend', stagings: [] }, true, t)).toBe('')
+    it('say nothing of a staging nobody saved', () => {
+        expect(staging_line(staged(), t)).toBe('')
+    })
+
+    it('keep a name set apart letter by letter on one line', () => {
+        expect(['T A L L O W', 'Tallow', 'A Tallow', 'X Y'].map(is_spaced_out)).toEqual([true, false, false, false])
+    })
+
+    it('list the groups without a standing last', () => {
+        expect(LIST_SECTIONS).toEqual([...STANDINGS, null])
     })
 
     it('lead with what we talk about, and leave out where they stage', () => {
         const group = { kind: 'alliance' as const, id: 1, name: 'Quiet Orbit', standing: 'developing' as const, agreements: [], stagings: ['Tama'], structures: 1 }
-        const lines = (fields: object) => group_lines({ ...group, talking_about: '', ...fields }, true, t, 'en')
+        const lines = (fields: object) => group_lines({ ...group, talking_about: '', ...fields }, t, 'en')
         expect(lines({})).toEqual(['Stages in Tama', '1 structure'])
         expect(lines({ talking_about: 'fees, $& and docking' })).toEqual(['Talking about fees, $& and docking', '1 structure'])
         const agreements = [{ agreement: 'non_aggression' as const, until: null }]

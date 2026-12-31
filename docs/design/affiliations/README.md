@@ -1,7 +1,7 @@
 # Affiliations: what changed, and how it is built up
 
 Status: approved design ([#3875](https://github.com/minmatarfleet/minmatar.org/issues/3875)), built. Agreements have three kinds: non-aggression pact, non-interference and other. The screens are the images in this folder. Sizes are measured on the boards,
-in pixels: use the nearest token, not the number. A second round is approved and not built yet: see "Second round" below, which wins over
+in pixels: use the nearest token, not the number. The second round is built too: see "Second round" below, which wins over
 the rest where the two differ.
 
 Every group, emblem, system, pilot, agreement, staging, ship cache and note on these images is invented, and so is every number. The
@@ -36,14 +36,14 @@ set apart by a group ("H A L L O W") stay on one line.
 
 | | Recon |
 | --- | --- |
-| Structures, stagings, ship caches, notes | Adds them |
-| Recommendations | Confirm and Not theirs |
+| Structures, stagings, ship caches, notes | Adds them; changes and removes their own |
+| Recommendations | Confirm and Not theirs, and Undo on their own answer |
 | Standings, new groups, agreements, contacts, Edit group | Not offered, and refused by the server |
 | Sees | What is for everyone and for Fleet Commanders. Never what is for Diplomats, and no hint that it exists |
 
 The audience "Fleet Commanders" is then named "Fleet Commanders and Recon", because Recon reads everything saved for it, notes from before
-included. Recon is the `intel.scouts` tribe group. Who edits is decided in `backend/intel/standings/access.py`, where one `can_edit` covers
-everything today, so it has to be split.
+included. Recon is the `intel.scouts` tribe group. Who edits is decided in `backend/intel/standings/access.py`, where one `can_edit` covered
+everything before; `adds`, `saves_for` and `can_change` now say what Recon may do.
 
 ## What changed between the first boards and the approved ones
 

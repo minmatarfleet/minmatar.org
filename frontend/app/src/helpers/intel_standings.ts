@@ -46,12 +46,19 @@ export const STRUCTURE_TYPES: { id: number, name: string }[] = [
 
 export const FORTIZAR = 35833
 export const KEEPSTAR = 35834
+export const ABADDON = 24692
 
 const pick = <T extends string>(options: readonly T[], value: string | null | undefined): T | null =>
     options.find((option) => option === value) ?? null
 
 export const parse_standing = (value: string | null | undefined) => pick(STANDINGS, value)
 export const parse_record_kind = (value: string | null | undefined) => pick(RECORD_KINDS, value)
+
+/** The list's sections in order: the standings, then the groups we only have something saved about. */
+export const LIST_SECTIONS: (IntelStandingValue | null)[] = [...STANDINGS, null]
+
+/** "H A L L O W": a name set apart letter by letter is one word, and stays on one line. */
+export const is_spaced_out = (name: string): boolean => /^\S( \S){2,}$/.test(name)
 
 export const standing_group_path = (kind: string, id: number) => `/intel/affiliations/${kind}/${id}/`
 
@@ -79,12 +86,10 @@ export const agreements_line = (agreements: IntelStandingGroup['agreements'], t:
         return until ? t('intel.standings.agreement_until').replace('~KIND', name).replace('~DAY', eve_day_short(lang, until)) : name
     }).join(', ')
 
-/** The one line under a group's name: where they stage. */
-export function staging_line(group: Pick<IntelStandingGroup, 'standing' | 'stagings'>, can_edit: boolean, t: Translate): string {
+/** The one line under a group's name: where they stage. The gap is shown on their own page, to who can fill it. */
+export function staging_line(group: Pick<IntelStandingGroup, 'stagings'>, t: Translate): string {
     const [first, second, ...rest] = group.stagings
-    if (!first)
-        // Only said to pilots who would see a staging if there was one.
-        return group.standing === 'enemy' && can_edit ? t('intel.standings.staging_unknown') : ''
+    if (!first) return ''
     if (!second) return t('intel.standings.stages_in').replace('~A', first)
     if (rest.length === 0) return t('intel.standings.stages_in_two').replace('~A', first).replace('~B', second)
     return t('intel.standings.stages_in_more').replace('~A', first).replace('~B', second).replace('~N', String(rest.length))
@@ -94,10 +99,10 @@ export const structures_line = (count: number, t: Translate): string =>
     count === 0 ? '' : count === 1 ? t('intel.standings.structure_one') : t('intel.standings.structure_count').replace('~N', String(count))
 
 /** Under a group's name in the list: what we talk about, what we agreed or else where they stage, and their structures. */
-export function group_lines(group: IntelStandingGroup, can_edit: boolean, t: Translate, lang: string): string[] {
+export function group_lines(group: IntelStandingGroup, t: Translate, lang: string): string[] {
     const talks = group.talking_about ? t('intel.standings.talking_about').replace('~TOPIC', () => group.talking_about) : ''
     const agreed = agreements_line(group.agreements, t, lang)
-    return [talks, agreed, talks || agreed ? '' : staging_line(group, can_edit, t), structures_line(group.structures, t)].filter(Boolean)
+    return [talks, agreed, talks || agreed ? '' : staging_line(group, t), structures_line(group.structures, t)].filter(Boolean)
 }
 
 /** "40 Abaddon, 12 Damnation", and how many more hulls. */
@@ -174,7 +179,6 @@ const CUSTOMS_OFFICE = 2233
 const SKYHOOK = 81080
 const ANSIBLEX = 35841
 const ASTRAHUS = 35832
-const ABADDON = 24692
 const REVELATION = 19720
 
 /** What each kind of evidence looks like in "How we work this out", in the order it is listed. */

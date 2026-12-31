@@ -64,7 +64,7 @@ import StandingGroup from '@components/blocks/affiliations/StandingGroup.astro'
             {group && <img src={intel_entity_image(group.kind, group.id, 128)} alt="" width="48" height="48" />}
         </Fragment>
         <Fragment slot="primary">
-            {group?.can_edit && <StandingAction group={group} url={url} />}
+            {group && group.adds.length > 0 && <StandingAction group={group} url={url} />}
         </Fragment>
 
         {group

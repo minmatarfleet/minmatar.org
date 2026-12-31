@@ -13,7 +13,7 @@ from intel.endpoints.standings.schemas import (
     DoneResponse,
     RecommendationRequest,
 )
-from intel.standings.access import EDIT_FORBIDDEN, viewer_for
+from intel.standings.access import FILL_FORBIDDEN, viewer_for
 from intel.standings.groups import saved_group
 from intel.standings.recommendations import NotRecommended, decide
 
@@ -34,8 +34,8 @@ def post_recommendation(
     request, kind: str, eve_id: int, payload: RecommendationRequest
 ):
     viewer = viewer_for(request.user)
-    if not viewer.can_edit:
-        return 403, ErrorResponse(detail=EDIT_FORBIDDEN)
+    if not viewer.can_fill:
+        return 403, ErrorResponse(detail=FILL_FORBIDDEN)
     entity = saved_group(kind, eve_id)
     if entity is None:
         return 404, ErrorResponse(detail=NO_GROUP)

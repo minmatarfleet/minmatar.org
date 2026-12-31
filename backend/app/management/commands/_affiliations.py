@@ -18,6 +18,9 @@ from intel.models import (
 from structures.models import EveStructure
 
 FRIEND, FRENEMY, DEVELOPING, ENEMY, PET, UNSAVED = range(99000921, 99000927)
+# For the specs of the second round (#4191), one of each for each width.
+BARE, BARE_PHONE, NO_STANDING, SPACED = range(99000927, 99000931)
+TO_ADD, TO_ADD_PHONE = 99000931, 99000932
 AMAMAKE, HUOLA, KOURMONEN, LAMAA = 30002537, 30003067, 30003068, 30003063
 FORTIZAR, ATHANOR = 35833, 35835
 
@@ -127,6 +130,12 @@ def seed_standings(admin: User, fc: User) -> None:
     enemy = _group(ENEMY, "Glass Lantern", "enemy")
     pet = _group(PET, "Little Lantern")
     _group(UNSAVED, "Lantern Choir")
+    _group(BARE, "Iron Orchard", "enemy")
+    _group(BARE_PHONE, "The Hollow Crown Auxiliary", "enemy")
+    _group(SPACED, "T A L L O W", "neutral")
+    heard_of = _group(NO_STANDING, "Order of the Paper Kite")
+    _group(TO_ADD, "Tin Weather Alliance")
+    _group(TO_ADD_PHONE, "Salt Weather Alliance")
 
     def record(entity, kind, audience, by=fc, **fields):
         IntelRecord.objects.create(
@@ -166,6 +175,13 @@ def seed_standings(admin: User, fc: User) -> None:
         solar_system_id=AMAMAKE,
         system_name="Amamake",
         purpose=Purpose.MAIN,
+    )
+    record(
+        heard_of,
+        Kind.STAGING,
+        commanders,
+        purpose=Purpose.MAIN,
+        **kourmonen,
     )
     record(
         enemy,

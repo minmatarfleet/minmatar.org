@@ -46,7 +46,9 @@ class ListedAgreement(Schema):
 
 
 class StandingGroup(StandingGroupRef):
-    standing: Standing
+    standing: Standing | None = Field(
+        description="None when only something is saved about it."
+    )
     talking_about: str = Field(description="Only while developing.")
     agreements: list[ListedAgreement] = Field(
         description="Those that hold now."
@@ -117,6 +119,9 @@ class RecordOut(Schema):
     writer_name: str
     created_at: datetime
     updated_at: datetime
+    can_change: bool = Field(
+        description="This pilot can change and remove it."
+    )
 
 
 class KnownStructure(Schema):
@@ -209,6 +214,12 @@ class GroupPageResponse(StandingGroupRef):
     standing: Standing | None
     talking_about: str = Field(description="Only while developing.")
     can_edit: bool
+    adds: list[RecordKind] = Field(
+        description="What this pilot can add here; empty for who only reads."
+    )
+    saves_for: list[Audience] = Field(
+        description="Who this pilot can save it for."
+    )
     reading: bool = Field(description="Its kills are being read for now.")
     main_alliance: str
     blue_warning: BlueWarning | None = Field(

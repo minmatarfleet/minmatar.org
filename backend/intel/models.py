@@ -425,7 +425,8 @@ class IntelRecord(MinmatarSoftDeleteModel):
 
     class Audience(models.TextChoices):
         ALLIANCE = "alliance", "Everyone in the alliance"
-        FLEET_COMMANDERS = "fleet_commanders", "Fleet Commanders"
+        # Recon reads these too, whenever they were saved.
+        FLEET_COMMANDERS = "fleet_commanders", "Fleet Commanders and Recon"
         DIPLOMATS = "diplomats", "Diplomats"
 
     class Purpose(models.TextChoices):

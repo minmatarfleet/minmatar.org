@@ -4,18 +4,18 @@
  * ended ones behind a link. Fleet Commanders and Diplomats open a row to
  * change or end it.
  */
-import type { IntelRecord, IntelStandingValue } from '@dtypes/api.minmatar.org'
+import type { IntelRecord, IntelRecordAudience, IntelStandingValue } from '@dtypes/api.minmatar.org'
 
 interface Props {
     records:    IntelRecord[];
     /** The group whose page this is, left out of each row's logos. */
     group:      { kind: string, id: number };
-    can_edit:   boolean;
+    saves_for:  IntelRecordAudience[];
     standing:   IntelStandingValue | null;
     url:        string;
 }
 
-const { records, group, can_edit, standing, url } = Astro.props
+const { records, group, saves_for, standing, url } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
@@ -59,7 +59,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                                 {record.audience !== 'alliance' &&
                                     <small class="[ standing-ended__audience ]"><LockIcon aria-hidden="true" />{t(t_key('intel.standings.audience.', record.audience))}</small>
                                 }
-                                {can_edit &&
+                                {record.can_change &&
                                     <Button
                                         type="button"
                                         variant="tertiary"
@@ -111,10 +111,10 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                             <small><LockIcon aria-hidden="true" />{t(t_key('intel.standings.audience.', record.audience))}</small>
                         }
                     </span>
-                    {can_edit &&
+                    {record.can_change &&
                         <DialogButton styless class="[ standing-link ]" color={undefined} aria-label={t('intel.standings.change_named').replace('~NAME', () => title(record))}>
                             {t('intel.standings.change')}
-                            <StandingRecordForm slot="dialog" kind="agreement" url={url} standing={standing} record={record} group={group} />
+                            <StandingRecordForm slot="dialog" saves_for={saves_for} kind="agreement" url={url} standing={standing} record={record} group={group} />
                         </DialogButton>
                     }
                 </li>

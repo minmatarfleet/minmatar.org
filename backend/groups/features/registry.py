@@ -755,6 +755,17 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         default_tribe_group_codes=_tribe_codes("support.diplomacy"),
     ),
+    "intel.standings.recon": FeatureDefinition(
+        code="intel.standings.recon",
+        label="Affiliations, as Recon",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "Add structures, stagings, ship caches and notes about a group, "
+            "answer recommendations, and see what is saved for Fleet "
+            "Commanders."
+        ),
+        default_tribe_group_codes=_tribe_codes("intel.scouts"),
+    ),
     "intel.tasks": FeatureDefinition(
         code="intel.tasks",
         label="Scout for fleets",

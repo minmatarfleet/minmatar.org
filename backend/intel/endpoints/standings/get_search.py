@@ -42,9 +42,9 @@ def get_standing_search(request, q: str = ""):
     known = IntelEntity.objects.filter(
         kind__in=GROUP_KINDS, name__icontains=query
     )
-    if not viewer.can_edit:
-        # A group nobody saw fight is only known because an editor looked at
-        # it. The full name still finds it, as it finds any group.
+    if not viewer.can_fill:
+        # A group nobody saw fight is only known because someone who fills these
+        # pages in looked at it. The full name still finds it, as it finds any group.
         known = known.filter(Q(sightings__gt=0) | Q(standing__isnull=False))
     results = [
         {"kind": kind, "id": eve_id, "name": name}
