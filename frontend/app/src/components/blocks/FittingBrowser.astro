@@ -205,6 +205,11 @@ const state = `{
     }
 
     @media (min-width: 48.01rem) {
+        // A quarter of the column, less the gaps of the list: as wide as one of four cards.
+        .fitting-browser__filters .search-field {
+            flex-basis: calc((100% - 3 * var(--space-2xs)) / 4);
+        }
+
         // Both groups fill one grid; each new player fit has its own outline.
         .fitting-browser__group,
         .fitting-browser__group > ul {
