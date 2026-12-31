@@ -3,7 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 // no-error-refetch: accept/decline actions; a failure shows in an alert, and a failed
-// reload of the invite drops the banner (the page still offers Apply to join).
+// reload of the invite drops the banner (the page still offers Submit application).
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_400_Bad_Request, login_redirect } from '@helpers/http_responses'
 

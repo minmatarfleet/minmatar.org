@@ -18,7 +18,6 @@ interface Props {
     group_id:           number;
     group_name:         string;
     cover_url:          string;
-    can_create:         boolean;
     voice_channels?:    DiscordChannelUI[];
     /** A failed cancel, shown above the list. */
     error?:             string | null;
@@ -31,7 +30,6 @@ const {
     group_id,
     group_name,
     cover_url,
-    can_create,
     voice_channels = [],
     error = null,
     ...attributes
@@ -89,9 +87,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         }
 
         {!next && rows.length === 0 &&
-            <EmptyState
-                title={fill(t('tribes.group.events.empty'))}
-                hint={can_create ? t('tribes.group.events.empty_hint') : undefined}>
+            <EmptyState title={fill(t('tribes.group.events.empty'))}>
                 <img slot="picture" {...sneak_picture('flag')} />
             </EmptyState>
         }

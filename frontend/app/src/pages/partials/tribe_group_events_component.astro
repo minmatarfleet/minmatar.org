@@ -78,7 +78,6 @@ import TribeGroupEvents from '@components/blocks/TribeGroupEvents.astro'
         group_id={group_id}
         group_name={group.name}
         cover_url={tribe_group_cover(group_id)}
-        can_create={Boolean(group.can_create_events)}
         voice_channels={voice_channels}
         error={cancel_error}
     />

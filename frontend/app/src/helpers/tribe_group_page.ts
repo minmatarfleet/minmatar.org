@@ -1,6 +1,6 @@
 /**
  * Pure rules for the tribe group page (docs/tribes/tribe-publishing.md,
- * Website): which tabs show, what the New menu offers, and the view models
+ * Website): which tabs show, what each tab's create button opens, and the view models
  * the Fleets, Posts and Events tabs render. No Astro or fetch here, so the
  * rules are unit tested.
  */
@@ -84,25 +84,22 @@ export function tribe_group_tab_ids(input: TribeGroupTabInput): TribeGroupTab[] 
     return TRIBE_GROUP_TABS.filter((tab) => shown[tab])
 }
 
-export type TribeNewMenuKind = 'post' | 'fleet' | 'event'
+export type TribeCreateKind = 'post' | 'fleet' | 'event'
 
-export interface TribeNewMenuItem {
-    kind:   TribeNewMenuKind;
-    href:   string;
-}
+export type TribeCreateLinks = Partial<Record<TribeCreateKind, string>>
 
 type PublishFlags = Pick<TribeGroup, 'can_post' | 'can_schedule_fleets' | 'can_create_events'>
 
-/** What "New" offers, from the API's viewer flags. Empty means no menu. */
-export function tribe_new_menu_items(group: PublishFlags, tribe_id: number, group_id: number): TribeNewMenuItem[] {
-    const items: TribeNewMenuItem[] = []
+/** The form each tab's create button opens, from the API's viewer flags. No link, no button. */
+export function tribe_create_links(group: PublishFlags, tribe_id: number, group_id: number): TribeCreateLinks {
+    const links: TribeCreateLinks = {}
     if (group.can_post)
-        items.push({ kind: 'post', href: `/alliance/propaganda/new/editor?host=${group_id}` })
+        links.post = `/alliance/propaganda/new/editor?host=${group_id}`
     if (group.can_schedule_fleets)
-        items.push({ kind: 'fleet', href: `/fleets/add/?host=${group_id}` })
+        links.fleet = `/fleets/add/?host=${group_id}`
     if (group.can_create_events)
-        items.push({ kind: 'event', href: `/alliance/tribes/${tribe_id}/${group_id}/events/new` })
-    return items
+        links.event = `/alliance/tribes/${tribe_id}/${group_id}/events/new`
+    return links
 }
 
 /** A group fleet is members only unless it was opened to the alliance. */

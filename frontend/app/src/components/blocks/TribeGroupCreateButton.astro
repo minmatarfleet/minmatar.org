@@ -1,0 +1,41 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { TribeCreateKind, TribeCreateLinks } from '@helpers/tribe_group_page'
+
+/**
+ * Create post, Schedule fleet or Create event at the top of that tab on a
+ * tribe group page. The form opens with the group picked. Nothing shows when
+ * the viewer may not publish that kind.
+ */
+interface Props {
+    kind:   TribeCreateKind;
+    links:  TribeCreateLinks;
+}
+
+const { kind, links } = Astro.props
+
+const labels: Record<TribeCreateKind, string> = {
+    post: t('create_post'),
+    fleet: t('schedule_fleet'),
+    event: t('tribes.group.events.create'),
+}
+const href = links[kind]
+
+import Button from '@components/blocks/Button.astro'
+---
+
+{href &&
+    <div class="[ tribe-group-create ]">
+        <Button size="sm" href={translatePath(href)}>{labels[kind]}</Button>
+    </div>
+}
+
+<style lang="scss">
+    .tribe-group-create {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: var(--space-s);
+    }
+</style>

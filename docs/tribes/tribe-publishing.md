@@ -373,9 +373,12 @@ A tab shows only when it has something or the viewer can add to it.
 Activity shows only for groups we track (`TRIBE_ACTIVITY_BY_CODE` in
 `frontend/app/src/helpers/tribe_activity.ts`): Recon, for one, has no tab until
 there is something to measure.
-A "New" menu (post, fleet, event) shows for anyone with a `can_*` flag. A kind
+**Schedule fleet**, **Create event** and **Create post** sit at the top of their
+own tabs (`TribeGroupCreateButton`) for anyone with that `can_*` flag. A kind
 switched off for the group (`posts_enabled`, `fleets_enabled`,
-`events_enabled`) is off for its chiefs too; with all three off there is no menu.
+`events_enabled`) is off for its chiefs too, and its tab is hidden. The top of
+the page only has **Submit application** (or the pilot's membership) and, for
+chiefs, **Invite members** ([tribe-invitations.md](tribe-invitations.md)).
 
 | Page | URL |
 |---|---|

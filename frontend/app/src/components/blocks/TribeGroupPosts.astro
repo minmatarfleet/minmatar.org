@@ -9,7 +9,6 @@ interface Props {
     posts:          PostTileUI[];
     crest_url:      string;
     group_name:     string;
-    can_post:       boolean;
     [propName: string]: any;
 }
 
@@ -17,7 +16,6 @@ const {
     posts,
     crest_url,
     group_name,
-    can_post,
     ...attributes
 } = Astro.props
 
@@ -32,9 +30,7 @@ import PostTile from '@components/blocks/PostTile.astro'
 ---
 
 {posts.length === 0 ?
-    <EmptyState
-        title={fill(t('tribes.group.posts.empty'))}
-        hint={can_post ? fill(t('tribes.group.posts.empty_hint')) : undefined}>
+    <EmptyState title={fill(t('tribes.group.posts.empty'))}>
         <img slot="picture" {...sneak_picture('pencil')} />
     </EmptyState>
     :

@@ -90,6 +90,23 @@ export function tribe_group_shows_membership_action(args: {
     return !is_leader && ((!is_auth && !invite_only) || can_apply || has_open_membership)
 }
 
+/**
+ * Whether Invite members is at the top of the group page: for the group's
+ * chiefs, and for others who manage it once they have nothing to apply for.
+ * Someone who could still apply sees Submit application, and invites from
+ * Manage membership.
+ */
+export function tribe_group_shows_invite(args: {
+    is_active: boolean
+    /** The API's flag: it refuses invitations from anyone else. */
+    can_manage: boolean
+    is_leader: boolean
+    can_apply: boolean
+}): boolean {
+    const { is_active, can_manage, is_leader, can_apply } = args
+    return is_active && can_manage && (is_leader || !can_apply)
+}
+
 export type TribeGroupChiefLink = 'manage_membership' | 'rename' | 'archive' | 'restore'
 
 /**

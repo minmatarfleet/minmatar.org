@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { TribeGroup, TribeMembership } from '@dtypes/api.minmatar.org'
-import { tribe_group_apply_ui_state, tribe_group_chief_links, tribe_group_shows_membership_action } from '@helpers/tribe_group_apply_ui'
+import { tribe_group_apply_ui_state, tribe_group_chief_links, tribe_group_shows_invite, tribe_group_shows_membership_action } from '@helpers/tribe_group_apply_ui'
 
 function group(overrides: Partial<TribeGroup> = {}): TribeGroup {
     return {
@@ -145,5 +145,24 @@ describe('tribe_group_chief_links', () => {
     it('offers no restore while the tribe is archived', () => {
         expect(tribe_group_chief_links({ ...base, can_manage_structure: true, group_active: false, tribe_active: false }))
             .toEqual(['rename'])
+    })
+})
+
+describe('tribe_group_shows_invite', () => {
+    const chief = { is_active: true, can_manage: true, is_leader: true, can_apply: false }
+
+    it('shows for a chief, even where the API says they could apply', () => {
+        expect(tribe_group_shows_invite(chief)).toBe(true)
+        expect(tribe_group_shows_invite({ ...chief, can_apply: true })).toBe(true)
+    })
+
+    it('shows for another manager only when they have nothing to apply for', () => {
+        expect(tribe_group_shows_invite({ ...chief, is_leader: false })).toBe(true)
+        expect(tribe_group_shows_invite({ ...chief, is_leader: false, can_apply: true })).toBe(false)
+    })
+
+    it('never shows for a pilot who cannot manage the group, or on an archived group', () => {
+        expect(tribe_group_shows_invite({ ...chief, can_manage: false, is_leader: false })).toBe(false)
+        expect(tribe_group_shows_invite({ ...chief, is_active: false })).toBe(false)
     })
 })
