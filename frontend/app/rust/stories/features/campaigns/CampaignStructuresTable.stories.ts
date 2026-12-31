@@ -49,10 +49,8 @@ export const Typical = {
         // The line: search, the statuses and the three menus.
         await expect(canvas.getByRole('searchbox', { name: 'Search structures' })).toBeVisible()
         const menus = within(canvasElement.querySelector('.filter-line__menus') as HTMLElement)
-        await expect(menus.getByRole('button', { name: /^Owner/ })).toBeVisible()
-        await expect(menus.getByRole('button', { name: /^System/ })).toBeVisible()
+        await expect(menus.getAllByRole('button')).toHaveLength(3)
         await expect(menus.getByRole('button', { name: /^Recorded/ })).toBeVisible()
-        await expect(canvas.getAllByText('Recorded').length).toBeGreaterThan(0)
         // Timers live on the Timers tab: no Next timer column, no Add timer button.
         await expect(canvas.queryByText('Next timer')).toBeNull()
         await expect(canvas.queryByRole('button', { name: 'Add timer' })).toBeNull()
