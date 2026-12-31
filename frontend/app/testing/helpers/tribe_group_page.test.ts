@@ -9,7 +9,7 @@ import {
     sort_newest_first,
     split_events,
     tribe_group_tab_ids,
-    tribe_new_menu_items,
+    tribe_create_links,
     type GroupPostSource,
     type TribeGroupTabInput,
 } from '@helpers/tribe_group_page'
@@ -70,23 +70,23 @@ describe('tribe group tabs', () => {
     })
 })
 
-describe('tribe group New menu', () => {
+describe('tribe group create buttons', () => {
     const none = { can_post: false, can_schedule_fleets: false, can_create_events: false }
 
-    it('is empty without a publishing flag', () => {
-        expect(tribe_new_menu_items(none, 2, 7)).toEqual([])
+    it('have no link without a publishing flag', () => {
+        expect(tribe_create_links(none, 2, 7)).toEqual({})
     })
 
-    it('links each form with the group picked', () => {
-        expect(tribe_new_menu_items({ can_post: true, can_schedule_fleets: true, can_create_events: true }, 2, 7)).toEqual([
-            { kind: 'post', href: '/alliance/propaganda/new/editor?host=7' },
-            { kind: 'fleet', href: '/fleets/add/?host=7' },
-            { kind: 'event', href: '/alliance/tribes/2/7/events/new' },
-        ])
+    it('link each form with the group picked', () => {
+        expect(tribe_create_links({ can_post: true, can_schedule_fleets: true, can_create_events: true }, 2, 7)).toEqual({
+            post: '/alliance/propaganda/new/editor?host=7',
+            fleet: '/fleets/add/?host=7',
+            event: '/alliance/tribes/2/7/events/new',
+        })
     })
 
-    it('offers only what the viewer may publish', () => {
-        expect(tribe_new_menu_items({ ...none, can_create_events: true }, 2, 7).map((item) => item.kind)).toEqual(['event'])
+    it('offer only what the viewer may publish', () => {
+        expect(Object.keys(tribe_create_links({ ...none, can_create_events: true }, 2, 7))).toEqual(['event'])
     })
 })
 

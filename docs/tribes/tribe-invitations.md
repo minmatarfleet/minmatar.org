@@ -67,9 +67,10 @@ marks it.
   opens the picker (`ButtonInvitePilots`, search results from
   `tribe_invitation_candidates_component`); the Invitations list
   (`tribe_group_invitations_component`) sits between requests and members.
-- Group page of an invite-only group (`invite_only`, [group-settings.md](group-settings.md)):
-  **Invite members** is at the top right for people who manage the group, and
-  a line above the tabs says the invites were sent.
+- Group page: **Invite members** is at the top right for the group's chiefs, and
+  a line above the tabs says the invites were sent. Someone else who manages the
+  group sees it too, unless they could still apply: they see **Submit
+  application** there and invite from Manage membership.
 - Group page: a waiting invite shows above the tabs
   (`TribeGroupInvitationBanner`). Join opens the apply dialog in invite mode;
   accepting reloads the page.

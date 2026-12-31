@@ -150,7 +150,7 @@ test('on a phone approving a tribe applicant has full width buttons', async ({ v
 
 test('on a phone applying to a tribe group has full width buttons', async ({ visit }) => {
     const { page } = await visit('member', '/alliance/tribes/901/902/', { width: 'phone', expect_status: 200 })
-    await page.getByRole('button', { name: 'Apply to join' }).filter({ visible: true }).first().click()
+    await page.getByRole('button', { name: 'Submit application' }).filter({ visible: true }).first().click()
     await settled(page)
     await assert_drawer_buttons(page, 'Apply', 'Cancel')
 })

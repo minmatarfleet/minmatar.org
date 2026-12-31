@@ -220,7 +220,8 @@ async function main() {
 }
 
 main().then(
-    (code) => process.exit(code),
+    // A pipe takes writes later: exiting at once cut the end off --list.
+    (code) => process.stdout.write('', () => process.exit(code)),
     (error) => {
         console.error(error.stack || String(error))
         process.exit(1)
