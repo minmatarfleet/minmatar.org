@@ -9,7 +9,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The body of `/ships/fittings/`: the fits of one area, new player friendly first. It opens on Solo, then on the last area picked. An area with many fits also asks for a ship size. FittingSearch on its first line looks in every area and shows the style and ship class it matched. Four areas are tabs and the rest are in More. Each fit is a FittingBrowseCard: the whole card opens the page\'s FittingView.',
+                component: 'The body of `/ships/fittings/`: the fits of one area, new player friendly first. It opens on Solo, then on the last area picked. An area with many fits also asks for a ship size. FittingSearch on its first line looks in every area and shows the style and ship class it matched. Four areas are tabs and the rest are in More. Each fit is a FittingBrowseCard, filled by the ship\'s art, four in a row and two on a phone: the whole card opens the page\'s FittingView.',
             },
         },
     },
@@ -42,6 +42,21 @@ export const ManyFits = {
         await userEvent.click(canvas.getByRole('button', { name: /Cruiser/ }))
         await waitFor(() => expect(shown(canvasElement)).toEqual(['Blaster Vexor', 'Neut Vexor']))
         await expect(canvas.getByRole('button', { name: /Cruiser/ })).toHaveClass('is-active')
+    },
+}
+
+// Two to a row on a phone. An odd new player fit fills its row, also after the size filter hides others.
+export const Phone = {
+    args: { fits: browse_fits_many },
+    globals: { viewport: { value: 'mobile1' } },
+    play: async ({ canvasElement }: PlayArgs) => {
+        if (window.innerWidth > 768) return
+        const rifter = within(canvasElement).getByRole('heading', { name: 'AC Rifter' }).closest('li')!
+        const tristan = within(canvasElement).getByRole('heading', { name: 'Kite Tristan' }).closest('li')!
+        await waitFor(() => expect(rifter.offsetWidth).toBeGreaterThan(tristan.offsetWidth * 2))
+        search('rifter')
+        await waitFor(() => expect(rifter.offsetWidth).toBeLessThan(canvasElement.offsetWidth / 2))
+        search('')
     },
 }
 

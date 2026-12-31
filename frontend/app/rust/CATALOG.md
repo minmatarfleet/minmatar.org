@@ -1252,7 +1252,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/DoctrineGap**: `frontend/app/rust/stories/features/ships/DoctrineGap.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Elsewhere, No Ship, Skills
 - **Ships/DoctrinesList**: `frontend/app/rust/stories/features/ships/DoctrinesList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Deployed And Home, Signed Out, Search By Ship, No Match, Nothing Deployed, No Doctrines
 - **Ships/DoctrineSwitcher**: `frontend/app/rust/stories/features/ships/DoctrineSwitcher.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Two Places, Hidden Deployment, One Place, Phone
-- **Ships/FittingBrowser**: `frontend/app/rust/stories/features/ships/FittingBrowser.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Area, Many Fits, Search, No Match, Empty Area
+- **Ships/FittingBrowser**: `frontend/app/rust/stories/features/ships/FittingBrowser.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Area, Many Fits, Phone, Search, No Match, Empty Area
 - **Ships/FittingCopy**: `frontend/app/rust/stories/features/ships/FittingCopy.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: With Swaps, Fits
 - **Ships/FittingDetails**: `frontend/app/rust/stories/features/ships/FittingDetails.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Opened, Signed out, nothing for sale known, never changed, Structure
 - **Ships/FittingDownload**: `frontend/app/rust/stories/features/ships/FittingDownload.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Area, Nothing Shown
