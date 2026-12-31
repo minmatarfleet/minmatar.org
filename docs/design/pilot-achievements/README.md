@@ -23,8 +23,8 @@ token, not the number. Every pilot, count and rank is made up. The milestones ar
 
 ## Structure
 
-**Header.** Portrait, positions, name, "Flying with us since". On the Characters tab, three stamps and a count of the rest on the
-right. The background is the art of the campaign the pilot fought in most.
+**Header.** Portrait and name; a pilot's page adds positions and corporation. The Characters tab first had positions, "Flying with
+us since" and three stamps under the tabs; they were removed because the Achievements tab has the stamps. The background is the art of the campaign the pilot fought in most.
 
 **Achievements, desktop.** Three rows with 28 between them: Deployments, Fleet roles, then three administration cards beside
 Weekly tops. A pilot with only deployments and roles gets the two sheets side by side.
@@ -41,7 +41,6 @@ one button to the campaign. The pilot's own row is highlighted.
 | Deployments: six across | Three across |
 | Fleet roles: seven across | Four across |
 | The rank under a deployment ("2nd of 200") | Left out: the stamp has it |
-| Header stamps on the right | A row under the name |
 | The window in the middle | Full width under the top bar |
 
 ## Style
