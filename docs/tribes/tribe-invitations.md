@@ -68,7 +68,7 @@ character's `corporation_id` and `corporation_name`.
 
 ## Website
 
-Design: #4198.
+Design: [Inviting members](../design/inviting-members/README.md) (#4198).
 
 - **Invite members** (`ButtonInvitePilots`; results from
   `tribe_invitation_candidates_component`) opens empty every time: search, pick

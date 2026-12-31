@@ -1,10 +1,10 @@
 # Inviting members: what changes, and what it builds on
 
-Status: approved, not built ([#4198](https://github.com/minmatarfleet/minmatar.org/issues/4198)). The screens are the images in this folder.
+Status: built ([#4198](https://github.com/minmatarfleet/minmatar.org/issues/4198)). How it works now is in
+[tribe-invitations.md](../../tribes/tribe-invitations.md). The screens are the images in this folder.
 The pilots, their faces and all figures are made up, so don't use them to check a build.
 
 A chief opens this to ask pilots into their tribe group, and then needs to know that the invites went out and who hasn't answered.
-How invites work today is in [tribe-invitations.md](../../tribes/tribe-invitations.md).
 
 ## What is wrong today
 
