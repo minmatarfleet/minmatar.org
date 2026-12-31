@@ -615,7 +615,7 @@ A pill-shaped toggle for filtering a list.
 A labelled row of `FilterChip`s (`role="group"`).
 
 - Import: `import ChipGroup from '@components/blocks/ChipGroup.astro'`
-- Props: `aria_label?: string`, `role?: string = 'group'`, `wrap?: boolean = false`, `scroll_below?: string = ''`, `variant?: 'default' | 'views' | 'segmented' | 'grid' = "views"` switches between views of the same thing (Basic and`
+- Props: `aria_label?: string`, `role?: astroHTML.JSX.HTMLAttributes['role'] = 'group'`, `wrap?: boolean = false`, `scroll_below?: string = ''`, `variant?: 'default' | 'views' | 'segmented' | 'grid' = "views"` switches between views of the same thing (Basic and`
 - Slots: `default`
 - Stories (14): `frontend/app/rust/stories/components/navigation/ChipGroup.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-chipgroup--docs: Default, Wrapping, Few chips, Scrolls in a narrow container, Link chips, Without aria_label, Alpine filter, Wraps on desktop, scrolls on phone, Segmented, Segmented, arrow keys, Views, A picked segment is gold, The open view is underlined, not filled, Grid of link cards
 
