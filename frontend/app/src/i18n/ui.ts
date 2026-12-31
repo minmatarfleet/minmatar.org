@@ -1952,6 +1952,8 @@ export const ui = {
         'doctrines.page_title': 'Doctrines',
 
         'deployment_update.title': 'Deployment Update',
+        'deployment_update.see_campaign': 'See the campaign',
+        'deployment_update.see_station': 'See the station',
         'page_bar.label': 'Page actions',
         'doctrines.place.deployed': 'Deployed',
         'doctrines.place.home': 'Home',

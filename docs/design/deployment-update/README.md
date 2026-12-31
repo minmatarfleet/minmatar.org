@@ -1,6 +1,6 @@
 # Deployment Update card
 
-Status: approved, not built yet (#4168). It replaces the tab on the bottom bar. Fleets and pilots on the screens are made up.
+Status: approved and built (#4168). It replaced the tab on the bottom bar. Fleets and pilots on the screens are made up.
 
 A card slides in with the campaign's art, its name and one button. The pilot opens it, closes it, or lets it leave.
 
@@ -31,6 +31,11 @@ A card slides in with the campaign's art, its name and one button. The pilot ope
 | It is pointed at | It stays, and leaves 3 seconds after the pointer does |
 | It is closed or opened | It stays away until the deployment changes |
 | The pilot is on the deployment's own page | It isn't shown |
+| It has the keyboard focus | It stays, as when it is pointed at. It never takes the focus itself |
+| The analytics question is open | It waits for the answer |
+| The page pins a strip of its own to the foot of the screen | It stands above the strip |
+| There are several deployments | One card a day, the one shown least first |
+| The pilot asks for less motion | It appears without sliding |
 
 ## What changed while designing it
 
@@ -49,20 +54,22 @@ A card slides in with the campaign's art, its name and one button. The pilot ope
 | Inside | 20 padding, 16 between name and button | 16 padding, 12 between name and button |
 | "Deployment Update" | Norwester 16, fleet yellow | The same |
 | Campaign name | Norwester 26, white, one line | Norwester 24 |
-| Button | 44 high, full width, light with dark text | The same |
+| Button | 44 high, full width, the site's `secondary` (drawn light with dark text) | The same |
 | Close | 44 by 44, top right, on a soft dark spot | The same |
 
 Sizes are in pixels: use the nearest token.
 
 **The picture** (`art.webp`, 720 by 480) comes from `providence-campaign.webp`: the ships are cut out by their darkness, the fire behind
 them is blurred and dimmed to about 80%, and the ships go back on top, sharp. It is cropped so that two or three ships sit above the
-name, and it fades to near black behind the words.
+name, and it fades to near black behind the words. It lives in `frontend/app/public/images/deployments/`, and
+`src/data/campaigns/deployment_art.ts` says which campaign uses it. A new campaign's art needs the same treatment.
 
 ## What it builds on
 
-- `DeploymentUpdate.astro` finds the deployment and keeps what was opened in the browser. It loads into the slot of `PageBar`,
-  which publishes `--bottom-bar-height`.
+- `DeploymentUpdate.astro` finds the deployment and keeps what was opened, and what was shown when, in the browser. It loads into
+  the slot of `PageBar` and takes no room there.
 - `AnalyticsConsentBar` uses the same corner, so the card waits until that question is answered.
-- `Button` has no light variant. Adding one needs a person's justification.
+- `Button` has no light variant, so the card uses `secondary`, which reads well on the dark foot of the picture. A light one would
+  need a person's justification.
 
-**Not drawn:** a deployment with no campaign. The plan is the same card on a plain rust sky, with the station's name and "See the station".
+A deployment with no campaign was never drawn. It is the same card on a plain rust sky, with the station's name and "See the station".
