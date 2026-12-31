@@ -2,9 +2,10 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { expect, test } from 'vitest'
 
+import FittingBrowseCard from '@components/blocks/FittingBrowseCard.astro'
 import FittingBrowser from '@components/blocks/FittingBrowser.astro'
 
-const render = async (area: string | null) => {
+const render = async (area: string) => {
     const container = await AstroContainer.create()
     return container.renderToString(FittingBrowser as any, {
         props: { fits: [], area, query: '' },
@@ -21,9 +22,14 @@ test('the search is the first line under the tabs (#4127)', async () => {
     expect(html.indexOf('type="search"')).toBeLessThan(html.indexOf('fitting-browser__list'))
 })
 
-test('before an area is picked, it is over the areas', async () => {
-    const html = await render(null)
-    expect(html).not.toContain('section-tabs-bar')
-    expect(html.indexOf('type="search"')).toBeGreaterThan(-1)
-    expect(html.indexOf('type="search"')).toBeLessThan(html.indexOf('fitting-browser__tiles'))
+test('a carrier in the carrier style says it once', async () => {
+    const container = await AstroContainer.create()
+    const fit = { id: 1, name: 'Thanatos', full_name: 'Thanatos', ship_id: 23911, areas: ['capitals'], size: 'capital', style: 'Carrier', ship_type: 'Carrier', new_player: false, search: 'thanatos carrier' }
+    const line = async (style: string) => {
+        const html = await container.renderToString(FittingBrowseCard as any, { props: { fit: { ...fit, style } } })
+        return html.match(/<p[^>]*>([\s\S]*?)<\/p>/)![1].replace(/<[^>]*>/g, '|').split('|').map((part) => part.trim()).filter(Boolean)
+    }
+    expect(await line('Carrier')).toEqual(['Carrier'])
+    expect(await line('Kite')).toEqual(['Kite', 'carrier'])
+    expect(await line('')).toEqual(['Carrier'])
 })
