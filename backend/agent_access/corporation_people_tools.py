@@ -48,6 +48,7 @@ from eveonline.helpers.corporations.permissions import (
     can_manage_corporation,
     can_promote_corporation_trials,
     led_member_corporations,
+    promotes_alliance_wide,
     user_is_tracked_ceo,
 )
 from eveonline.models import EveCharacter, EveCorporation
@@ -60,7 +61,6 @@ from exits.models import (
     REASON_KICKED_OTHER,
     REASON_LEFT,
 )
-from groups.helpers import PEOPLE_TEAM, user_in_team
 from groups.models import UserCommunityStatus
 from manage_hub.assistant_requests import THE_PILOT, corporation_leaders
 from recruitment.models import ScoutOutreach
@@ -103,9 +103,7 @@ def reviews_applicants(user) -> bool:
 
 def ends_trials(user) -> bool:
     return (
-        user.is_superuser
-        or user_in_team(user, PEOPLE_TEAM)
-        or led_member_corporations(user).exists()
+        promotes_alliance_wide(user) or led_member_corporations(user).exists()
     )
 
 
@@ -609,7 +607,7 @@ PEOPLE_TOOLS = (
     ChangeTool(
         "promote_trial_member",
         AgentArea.CORPORATIONS,
-        "For CEOs, directors and the People Team: end one member's trial.",
+        "For CEOs, directors and alliance executors: end one member's trial.",
         {
             "corporation_id": CORPORATION_ID,
             "member": _MEMBER,

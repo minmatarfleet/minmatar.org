@@ -234,7 +234,7 @@ def application_reviewer(principal: Principal) -> bool:
 
 
 def trial_promoter(principal: Principal) -> bool:
-    """Ends trials: CEOs, directors and the People Team."""
+    """Ends trials: CEOs, directors and alliance executors."""
     return corporation_people_tools.ends_trials(principal.user)
 
 

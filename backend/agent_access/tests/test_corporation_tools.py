@@ -183,16 +183,16 @@ class MemberTest(CorporationCase):
         self.assertEqual("active", self.status_of(wing))
         self.refused(FITTING_VALUE, "promote_trial_member", **args)
 
-    def test_the_people_team_ends_a_trial_and_no_more(self):
+    def test_the_people_team_changes_no_member(self):
         wing = self.member_of(status="trial")
         people = self.member("people")
         people.groups.add(Group.objects.get_or_create(name="People Team")[0])
-        self.as_user(people)
-        self.change(
+        self.not_offered(
+            people,
             "promote_trial_member",
             **self.args("end_trial", member="Pilot 9400"),
         )
-        self.assertEqual("active", self.status_of(wing))
+        self.assertEqual("trial", self.status_of(wing))
         self.not_offered(
             people,
             "change_pilot_leave",

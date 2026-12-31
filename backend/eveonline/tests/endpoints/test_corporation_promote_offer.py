@@ -3,7 +3,7 @@
 
 from unittest.mock import patch
 
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
@@ -14,6 +14,7 @@ from alliance.tests.test_bulk_status import (
     setUpModule,
     tearDownModule,
 )
+from alliance.tasks import apply_status_change
 from app.testing import make_token
 from eveonline.constants import (
     HOLDING_CORPORATION_TICKER,
@@ -169,12 +170,83 @@ class PromoteOfferTestCase(MembersTabTestCase):
                 )
                 self.assertEqual(self._status(user), "active")
 
-    def test_a_pilot_with_no_main_is_for_the_people_team(self):
+    def _people_member(self):
+        people = self._pilot("people", 3050, "People", OTHER_CORP_ID)
+        people.groups.add(Group.objects.get_or_create(name="People Team")[0])
+        return people
+
+    def _executor(self):
+        """The CEO of the alliance's executor corporation."""
+        executor = self._pilot("executor", 3060, "Executor", OTHER_CORP_ID)
+        self.other.ceo = executor.eveplayer.primary_character
+        self.other.save()
+        EveAlliance.objects.filter(pk=self.other.alliance_id).update(
+            executor_corporation_id=OTHER_CORP_ID
+        )
+        return executor
+
+    def test_the_people_team_does_not_promote(self):
+        user = self._trial("here", 4001, "Main Here")
+        people = self._people_member()
+        self.assertFalse(self._rows(people)[4001]["can_promote"])
+        opened = self.client.get(
+            f"{MEMBERS_URL}/4001/insights",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(people)}",
+        )
+        self.assertFalse(opened.json()["can_promote"])
+        self.assertEqual(self._single(people, 4001), 403)
+        self.assertEqual(self._post(people, "promote", 4001).status_code, 403)
+        self.assertEqual(
+            apply_status_change(people.pk, user.pk, "promote", CORP_ID),
+            "skipped",
+        )
+        self.assertEqual(self._status(user), "trial")
+
+    def test_an_executor_promotes_in_any_corporation(self):
+        executor = self._executor()
+        single = self._trial("single", 4001, "Single")
+        self.assertEqual(self._single(executor, 4001), 200)
+        self.assertEqual(self._status(single), "active")
+        task = self._trial("task", 4003, "Task")
+        self.assertEqual(
+            apply_status_change(executor.pk, task.pk, "promote", CORP_ID),
+            "updated",
+        )
+
+    def test_an_executor_bulk_promotes_from_a_list_they_can_open(self):
+        executor = self._executor()
+        self.corporation.recruiters.add(executor.eveplayer.primary_character)
+        users = [
+            self._trial("listed", 4001, "Listed"),
+            self._trial("adrift", 4005, "No Main"),
+        ]
+        EvePlayer.objects.filter(user=users[1]).update(primary_character=None)
+        self.assertTrue(self._rows(executor)[4005]["can_promote"])
+        self.assertEqual(
+            self._outcomes(self._post(executor, "promote", 4001, 4005)),
+            ["queued", "queued"],
+        )
+        for user in users:
+            self.assertEqual(self._status(user), "active")
+
+    def test_an_executor_does_not_end_their_own_trial(self):
+        executor = self._executor()
+        UserCommunityStatus.objects.create(user=executor, status="trial")
+        response = self.client.post(
+            f"/api/eveonline/corporations/corporations/{OTHER_CORP_ID}"
+            "/members/3060/promote",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(executor)}",
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(self._status(executor), "trial")
+
+    def test_a_pilot_with_no_main_is_for_executors_and_superusers(self):
         user = self._trial("adrift", 4005, "No Main")
         EvePlayer.objects.filter(user=user).update(primary_character=None)
         self.assertEqual(self._single(self.director, 4005), 403)
         self.assertEqual(self._status(user), "trial")
-        self.assertEqual(self._single(self.admin, 4005), 200)
+        self.assertEqual(self._single(self._people_member(), 4005), 403)
+        self.assertEqual(self._single(self._executor(), 4005), 200)
 
     def test_the_offer_takes_no_query_per_trial_pilot(self):
         def queries():

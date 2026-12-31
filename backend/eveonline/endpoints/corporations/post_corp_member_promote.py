@@ -1,7 +1,7 @@
 """POST /corporations/{corporation_id}/members/{character_id}/promote
 
-Moves a trial member to active from the corp Members tab. The CEO, directors
-and the People team can do it; the status history records who. Nobody but a
+Moves a trial member to active from the corp Members tab. The CEO, directors,
+alliance executors and superusers can do it; the status history records who. Nobody but a
 superuser can promote their own account: trial review is someone else's.
 """
 
@@ -43,7 +43,7 @@ class CorporationMemberPromoteResponse(Schema):
         409: ErrorResponse,
     },
     auth=AuthBearer(),
-    summary="Move a trial member to active (CEO, directors, People team)",
+    summary="Move a trial member to active (CEO, directors, executors)",
 )
 def post_corp_member_promote(request, corporation_id: int, character_id: int):
     corporation = load_corporation(corporation_id)

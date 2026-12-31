@@ -69,10 +69,10 @@ export type McpPersona = 'member' | 'chief' | 'people' | 'recruiter' | 'director
 export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     member: ['account', ...MEMBER_GROUPS],
     chief: ['account', 'applicants', 'group_page', 'team', ...MEMBER_GROUPS],
-    people: ['account', 'tribes', 'tribe_chiefs', 'trials', ...MEMBER_GROUPS.filter((group) => group !== 'tribes')],
+    people: ['account', 'tribes', 'tribe_chiefs', ...MEMBER_GROUPS.filter((group) => group !== 'tribes')],
     recruiter: ['account', 'corporations', 'corporation_applicants', ...MEMBER_GROUPS.filter((group) => group !== 'corporations')],
     director: ['account', 'team', 'corporation', 'corporation_page', 'corporation_applicants', 'corporation_discord', 'trials', ...MEMBER_GROUPS],
-    executor: ['account', 'team', 'alliance', 'departures', ...MEMBER_GROUPS],
+    executor: ['account', 'team', 'alliance', 'trials', 'departures', ...MEMBER_GROUPS],
     proposer: ['account', 'team', 'doctrines', 'proposals', 'skillsets', ...MEMBER_GROUPS],
     readiness: ['account', 'team', 'readiness', 'applicants', 'group_page', 'doctrines', ...MEMBER_GROUPS],
     // The third group starts open.

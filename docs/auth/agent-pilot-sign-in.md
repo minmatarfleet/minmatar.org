@@ -263,7 +263,7 @@ its page (`one_offs.py`, [assistant-actions.md](../architecture/assistant-action
 themselves, only they see that page.
 | `corporations` | `apply_to_corporation` | the pilot approves: their application. An unmet requirement needs `apply_anyway`, as the site asks |
 | `corporations` | `decline_corporation_application` | declines one applicant, or passes them to another corporation. For the CEO, directors and recruiters (`application_reviewer`) |
-| `corporations` | `promote_trial_member` | ends a member's trial. For CEOs, directors and the People Team (`trial_promoter`) |
+| `corporations` | `promote_trial_member` | ends a member's trial. For CEOs, directors and alliance executors, not the People Team (`trial_promoter`) |
 | `corporations` | `change_pilot_leave` | on leave (the CEO) or back (the CEO and directors). For `corporation_leader`, as the next five |
 | `corporations` | `make_alumni` | the CEO approves: a member moves to alumni |
 | `corporations` | `change_corporation_page` | headline, page text, forum thread, what Members counts |

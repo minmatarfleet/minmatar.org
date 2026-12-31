@@ -105586,7 +105586,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Move a trial member to active (CEO, directors, People team)",
+        "summary": "Move a trial member to active (CEO, directors, executors)",
         "tags": [
           "Corporations",
           "Corporations"
