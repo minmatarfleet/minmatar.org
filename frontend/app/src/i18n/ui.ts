@@ -1196,6 +1196,7 @@ export const ui = {
         'fitting_view.slot_services': 'Service slot',
         'fitting_view.empty_slot': 'Empty slot',
         'fitting_view.module': 'Module',
+        'fitting_view.model_credit': '3D model by EstamelGG',
         'fitting_view.previous_module': 'Previous module',
         'fitting_view.next_module': 'Next module',
         'fitting_view.copy_refit': 'Copy {name}',

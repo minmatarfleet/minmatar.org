@@ -6,7 +6,7 @@ import { azariel_slots, fit_check_fits, fit_check_over, rifter_contents } from '
 export default {
     title: 'Features/Ships/FittingRing',
     component: FittingRing,
-    parameters: { docs: { description: { component: 'A fit as the game shows it: its slots in a ring around the ship, each a piece of the ring, with power grid and CPU in use under it. The icons shrink until every slot fits, so none overlap. Pointing at a module names it; on a phone a tap picks the nearest one and opens a drawer. Modules to swap for this pilot have a gold outline. Slots come from `fitting_contents()`, positions from `ring_layout()`.' } } },
+    parameters: { docs: { description: { component: 'A fit as the game shows it: its slots in a ring around the ship (FittingShipModel: a picture, or on large screens a 3D model), each a piece of the ring, with power grid and CPU in use under it. The icons shrink until every slot fits, so none overlap. Pointing at a module names it; on a phone a tap picks the nearest one and opens a drawer. Modules to swap for this pilot have a gold outline. Slots come from `fitting_contents()`, positions from `ring_layout()`.' } } },
     argTypes: {
         ship_id: { control: 'number', description: 'The hull. Its cut-out picture is in `public/images/ships/cutouts/`; without one it shows the ordinary render, faded.' },
         ship_name: { control: 'text', description: 'The picture’s alternative text.' },

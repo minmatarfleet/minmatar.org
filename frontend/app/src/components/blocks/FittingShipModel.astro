@@ -1,0 +1,126 @@
+---
+/**
+ * The ship inside the fitting ring: its cut-out picture, and in its place a 3D
+ * model that turns slowly and can be dragged. The model is only for large
+ * screens with a mouse, computers that aren't slow, and pilots who allow motion
+ * and don't save data. Models come from another site and some are 20 MB, so only
+ * those listed as light enough are used (`ship_model_url`). Until one is ready,
+ * and whenever it isn't, the picture stays.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_type_render } from '@helpers/eve_image'
+import { ship_cutout } from '@helpers/fitting_ring'
+import { MODEL_VIEWER, SHIP_MODEL_SCREEN, ship_model_url } from '@helpers/ship_model'
+
+interface Props {
+    ship_id:    number;
+    ship_name:  string;
+}
+
+const { ship_id, ship_name } = Astro.props
+
+const cutout = ship_cutout(ship_id)
+const model = ship_model_url(ship_id)
+---
+
+<div
+    class="[ fitting-ship ]"
+    x-data={model && `{
+        ready: false,
+        async init() {
+            const { connection, deviceMemory = 8, hardwareConcurrency = 8 } = navigator
+            if (!window.matchMedia('${SHIP_MODEL_SCREEN}').matches || connection?.saveData || deviceMemory < 4 || hardwareConcurrency < 4) return
+            try {
+                await import('${MODEL_VIEWER}')
+                // The fit may have been closed meanwhile.
+                if (this.$root.isConnected) this.show('${model}')
+            } catch {
+                // The script is blocked or its site is down: the picture stays.
+            }
+        },
+        show(url) {
+            const model = document.createElement('model-viewer')
+            const settings = {
+                alt: this.$refs.picture.alt,
+                title: this.$root.dataset.credit,
+                'camera-controls': '',
+                'disable-pan': '',
+                'disable-zoom': '',
+                'auto-rotate': '',
+                'auto-rotate-delay': '1000',
+                'rotation-per-second': '12deg',
+                'camera-orbit': '35deg 70deg auto',
+                'interaction-prompt': 'none',
+                'environment-image': '/images/skybox-enviromental.jpg',
+                exposure: '1.2',
+                loading: 'eager',
+            }
+            for (const [name, value] of Object.entries(settings)) model.setAttribute(name, value)
+            model.addEventListener('load', () => { this.ready = true })
+            model.addEventListener('error', () => {
+                this.ready = false
+                model.remove()
+            })
+            model.src = url
+            this.$root.append(model)
+        },
+    }`}
+    x-bind:class={model && "{ 'is-3d': ready }"}
+    data-credit={model && t('fitting_view.model_credit')}
+>
+    <img
+        class:list={['[ fitting-ship__picture ]', { 'fitting-ship__picture--faded': !cutout }]}
+        src={cutout ?? get_type_render(ship_id, 512)}
+        width="512"
+        height="512"
+        alt={ship_name}
+        x-ref="picture"
+    />
+</div>
+
+<style lang="scss" is:global>
+    .fitting-ship {
+        position: absolute;
+        inset: 18.5%;
+        // A circle, so the corners don't take the pointer from the ring's pieces.
+        clip-path: circle(50%);
+        pointer-events: none;
+
+        &.is-3d {
+            pointer-events: auto;
+
+            .fitting-ship__picture {
+                visibility: hidden;
+            }
+
+            model-viewer {
+                opacity: 1;
+            }
+        }
+
+        model-viewer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+
+            &::part(default-progress-bar) {
+                display: none;
+            }
+        }
+    }
+
+    .fitting-ship__picture {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .fitting-ship__picture--faded {
+        mask-image: radial-gradient(closest-side, black 55%, transparent);
+    }
+</style>
