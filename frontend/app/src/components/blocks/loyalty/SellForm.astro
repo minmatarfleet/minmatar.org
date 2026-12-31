@@ -75,7 +75,7 @@ import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
                 >
                     {t('industry.loyalty.sell.from_corporation')}
                 </StylessButton>
-                <div class="[ sell-form__from-corporation ]" x-ref="corporations" x-show="corporations" x-cloak={from_corporation ? undefined : ''}>
+                <div class="[ sell-form__from-corporation ]" x-ref="corporations" x-show.immediate="corporations" x-cloak={from_corporation ? undefined : ''}>
                     <SellerRows rows={page.corporations.map(({ id, name }) => ({
                         value: corporation_seller(id),
                         name,
