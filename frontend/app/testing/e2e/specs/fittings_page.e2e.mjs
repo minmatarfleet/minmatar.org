@@ -1,9 +1,13 @@
-// The fittings list (#3802): pick what you do once, search across everything, open a fit.
+// The fittings list (#3802): open on a list, search across everything, open a fit.
 // The list names each hull from the SDE, so these need the snapshot.
 
 import { readFile } from 'node:fs/promises'
 
 import { assert, test } from '../harness.mjs'
+
+const shot = async (page, name) => {
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png` })
+}
 
 const SDE = { needs_sde: true }
 
@@ -14,11 +18,12 @@ const no_overflow = async (page) => {
 }
 
 for (const width of ['desktop', 'phone']) {
-    test(`the first visit asks what you do, the next opens there @${width}`, async ({ visit }) => {
+    test(`the first visit opens on Solo, the next on the last pick @${width}`, async ({ visit }) => {
         const { page } = await visit('member', '/ships/fittings/', { width, expect_status: 200 })
-        assert.equal(await cards(page).count(), 0)
+        assert.equal(await (await page.locator('.section-tab.is-active').textContent()).trim(), 'Solo')
         await no_overflow(page)
-        await page.getByRole('link', { name: 'Small gang' }).click()
+        await shot(page, `fittings-first-visit-${width}`)
+        await page.locator('.section-tab', { hasText: 'Small gang' }).click()
         await page.getByRole('heading', { name: 'Rail Links Brutix' }).waitFor()
         assert.equal(await cards(page).count(), 1)
         await no_overflow(page)
@@ -118,6 +123,21 @@ for (const width of ['desktop', 'phone']) {
         assert.ok(icon.x + icon.width <= close.x && Math.abs(icon.y + icon.height / 2 - close.y - close.height / 2) <= 1, 'the icon is not beside the X')
         if (width === 'phone') assert.ok(icon.width >= 44 && icon.height >= 44, `the icon is ${icon.width} x ${icon.height}`)
         assert.equal(new URL(page.url()).pathname, '/ships/fittings/')
+    }, SDE)
+}
+
+for (const [screen, viewport] of Object.entries({ desktop: { width: 1440, height: 900 }, tablet: { width: 1000, height: 900 }, phone: { width: 390, height: 844 } })) {
+    test(`the search is as wide as a card @${screen}`, async ({ visit }) => {
+        const { page } = await visit('member', '/ships/fittings/?q=brutix', { width: 'desktop', expect_status: 200 })
+        await page.setViewportSize(viewport)
+        await page.getByRole('heading', { name: 'Rail Links Brutix' }).waitFor()
+        const [search, card] = await page.evaluate(() => ['.fitting-search', '.fitting-card:not([hidden])'].map((selector) => {
+            const { left, right } = document.querySelector(selector).getBoundingClientRect()
+            return { left, right }
+        }))
+        assert.ok(Math.abs(search.left - card.left) <= 1 && Math.abs(search.right - card.right) <= 1, JSON.stringify({ search, card }))
+        await no_overflow(page)
+        await shot(page, `fittings-search-${screen}`)
     }, SDE)
 }
 
