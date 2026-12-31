@@ -19,7 +19,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 3. **Half the words:** cut subtext, tags, badges, captions and headings that repeat the content. A page opened from a tab
    starts with its content: the tab is its heading. "Busy" means fewer elements, not smaller ones. Take away each thing
    you added to the live page, one at a time. If the pilot loses nothing, leave it out. Then look at what is left: bare
-   rows need bigger pictures and full widths, not more words. In a form or a list, a ship's picture is an icon of 48px at most.
+   rows need bigger pictures and full widths, not more words. In a form or a list of facts, a ship's picture is an icon of 48px at most.
+   A list pilots browse to pick a ship keeps large pictures.
 4. **One primary action,** and only tabs on the line of tabs. Admin and secondary actions are quiet links at the bottom that open a modal; a whole settings
    page is the gear at the end of the tabs. Caveats and "how we work this out" go in a modal too. No "Cancel" or "Not
    now" on a page the pilot can simply leave.
@@ -39,7 +40,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
     also what is happening right now, on the main board. For anything that fills the screen, the shortest window too: 1280 by
     700. The longest looks as calm as the shortest.
 11. **What it replaces:** name the live pages, and where each of their actions, filters, columns and facts goes. Simpler means
-    moved, not dropped. For a form, list every question it asks today, text fields included, and tick each one off on the board.
+    moved, not dropped. Its background, its largest picture and anything that moves count too: say what happens to each. For a form, list every question it asks today, text fields included, and tick each one off on the board.
 12. **The page before and the next page:** draw how the pilot gets here. Open what the main button leads to, and draw it if it
     changes. It must not repeat what the pilot
     has just read. A list isn't finished until the thing it lists is drawn, along with how the pilot gets back to the list.
@@ -254,6 +255,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Check the lines around your change, not only your change.** Look at the whole panel for text that wraps or doesn't line
   up, even when the live page already does it, and fix it on the board.
   *Why:* two savings lines beside a new note broke differently. The live page did it too, and it still cost a comment.
+- **Show motion moving.** Record a loop or a hover as an animated picture and use it as the board, and say what is only drawn still.
+  *Why:* a still can't show whether an ambient effect is calm or distracting.
 - **Draw every tab and state as its own board.** Clicking through a tab works in play mode, but a reviewer
   scanning the canvas needs to see each one.
   *Why:* a tab nobody drew gets no review, and it is usually the one that was wrong.
@@ -622,6 +625,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Leave out what doesn't apply.** Don't grey it out.
   *Why:* a greyed-out timezone didn't read as "they don't fly then".
 
+- **Standardize the layout, not the atmosphere.** Pages share a grid, a header and buttons. Each keeps its own background and one large
+  picture. Compare how much of the first screen is art before and after, and look at three pages of a set together.
+  *Why:* each redesign was approved, and two weeks of them left the site with less character. The art on the fittings
+  list went from 63% of the first screen to 12%, and nothing in these notes protected it.
+- **Look at a shared background behind every layout it sits under.** Dark on the left where the title is, and the subject where no
+  content covers it.
+  *Why:* the covers never changed, but new layouts put their content over the brightest part.
+
 - **Cutting words can leave a page looking unfinished.** Use large ship renders, picture cards and rows that fill their
   width. A thin row with a small thumbnail looks like a placeholder.
   *Why:* the simplified planner came back as "primitive", and its list of plans as "very low quality".
@@ -954,6 +965,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **When a live page feels off, open its approved boards first.** The fix may already be drawn. Start from them, and change only what
   the live page has taught since.
   *Why:* four of the five faults in one filters panel weren't on its approved board.
+- **Write the background and the motion into the README and the issue.** Name the file, how dark it is, what moves, and what phones and
+  reduced motion get.
+  *Why:* the approved boards of the fit page had a red nebula behind them. No text said so, and the build used another picture.
 - **Compare the build with the boards in screenshots, state by state.** Seed invented data that reaches every state
   the boards show, take the same screenshots, and put them side by side. Do it on phones too, with every panel and dialog open.
   *Why:* type sizes, column widths and button sizes drift quietly. Side by side, the drift is obvious. An approved
