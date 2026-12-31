@@ -4,14 +4,13 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
-import { fit_check_fits, fit_check_over, fit_check_signed_out, fit_plan_pilot, fit_plan_signed_out, fit_supply, hull_pilots } from '../../rust/fixtures/features/ships'
+import { fit_check_fits, fit_check_over, fit_check_signed_out, fit_plan_pilot, fit_plan_signed_out, hull_pilots } from '../../rust/fixtures/features/ships'
 
-const api = vi.hoisted(() => ({ check: vi.fn(), supply: vi.fn(), pilots: vi.fn(), plan: vi.fn(), mine: vi.fn(), description: { value: 'Armor brawler.' } }))
+const api = vi.hoisted(() => ({ check: vi.fn(), pilots: vi.fn(), plan: vi.fn(), description: { value: 'Armor brawler.' } }))
 vi.mock('@helpers/api.minmatar.org/ships', async (original) => ({
     ...(await original<typeof import('@helpers/api.minmatar.org/ships')>()),
     get_fitting_by_id: async () => ({ id: 21, name: '[FL33T] Guardian', ship_id: 11987, eft_format: '[Guardian, [FL33T] Guardian]', description: api.description.value, refits: [], tags: ['fleet_composition', 'brawl'], areas: ['fleet_composition'], style: 'brawl' }),
     get_fitting_check: api.check,
-    get_fitting_supply: api.supply,
     get_fitting_pilots: api.pilots,
     get_fitting_skill_plan: api.plan,
 }))
@@ -21,14 +20,13 @@ vi.mock('@helpers/env', async (original) => ({
     is_prod_mode: () => site.is_production,
     get_prod_url: () => 'https://my.minmatar.org',
 }))
-vi.mock('@helpers/api.minmatar.org/skill_plans', () => ({ get_my_fitting_skill_plan: api.mine }))
 vi.mock('@helpers/fitting_contents', () => ({ fitting_contents: async () => ({ ship_name: 'Guardian', slots: [], drones: [], groups: [] }) }))
 vi.mock('@helpers/sde/ships', async (original) => ({
     ...(await original<typeof import('@helpers/sde/ships')>()),
     get_ship_info: async () => ({ name: 'Guardian', is_structure: false }),
 }))
 
-import { fitting_description, fitting_over, fitting_prices, training_time, whole_plan } from '@helpers/fitting_details'
+import { fitting_description, fitting_over, training_time, whole_plan } from '@helpers/fitting_details'
 import { useTranslations } from '@i18n/utils'
 import CheckPartial from '@/pages/partials/fitting_check_component.astro'
 import FittingViewPartial from '@/pages/partials/fitting_view_component.astro'
@@ -48,20 +46,23 @@ beforeEach(() => {
     site.is_production = false
     api.description.value = 'Armor brawler.'
     api.check.mockReset().mockResolvedValue(fit_check_over)
-    api.supply.mockReset().mockResolvedValue(fit_supply)
     api.pilots.mockReset().mockResolvedValue(hull_pilots)
     api.plan.mockReset().mockResolvedValue(null)
-    api.mine.mockReset().mockResolvedValue({ srp_amount: 35_000_000 })
 })
 
 describe('the opened fit', () => {
-    test('answers what it is for, what it costs, who flies it and what it is over by', async () => {
+    test('answers what it is for, who flies it and what it is over by', async () => {
         const html = await open(FittingViewPartial, 'fitting_id=21')
-        for (const text of ['16.5 CPU over for Bear', 'See swaps', '29.4M ISK', '36 in Amamake', '35M ISK', 'Senna Vakir', 'Armor brawler.', '/ships/fittings/?area=fleet_composition', '/ships/fittings/?tag=brawl']) expect(html).toContain(text)
+        for (const text of ['16.5 CPU over for Bear', 'See swaps', 'Senna Vakir', 'Armor brawler.', '/ships/fittings/?area=fleet_composition', '/ships/fittings/?tag=brawl']) expect(html).toContain(text)
+    })
+
+    test('has no line of what is for sale and what SRP pays', async () => {
+        const html = await open(FittingViewPartial, 'fitting_id=21')
+        for (const text of ['fitting-price', 'None for sale', '</b> <small>SRP</small>']) expect(html).not.toContain(text)
     })
 
     test('opens when every other part fails, and offers the check again', async () => {
-        for (const part of [api.check, api.supply, api.pilots, api.plan, api.mine]) part.mockRejectedValue(new Error('down'))
+        for (const part of [api.check, api.pilots, api.plan]) part.mockRejectedValue(new Error('down'))
         const html = await open(FittingViewPartial, 'fitting_id=21')
         expect(html).toContain('[Guardian, [FL33T] Guardian]')
         expect(html).toContain('/partials/fitting_check_component/?fitting_id=21')
@@ -174,13 +175,6 @@ describe('the rules', () => {
         // A rack too many has no number on the ring.
         api.check.mockResolvedValue({ ...fit_check_fits, fits: false, can_use: true })
         expect(await open(CheckPartial, 'fitting_id=21')).toContain('Doesn’t fit for Bear')
-    })
-
-    test('the price is the lowest of contracts and market at each place', () => {
-        const [home] = fit_supply
-        expect(fitting_prices(fit_supply)).toEqual([{ price: 29_400_000, count: 36, place: 'Amamake' }])
-        expect(fitting_prices([{ ...home, market: null }])).toEqual([{ price: 33_000_000, count: 22, place: 'Amamake' }])
-        expect(fitting_prices([{ ...home, for_sale: 0, market: null }])).toEqual([])
     })
 
     test('training time is in whole days', () => {

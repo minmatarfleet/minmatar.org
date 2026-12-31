@@ -12,7 +12,7 @@ const { t } = i18n(Astro.url)
  *
  * Built like the ContentViewer: a native <dialog> (top layer, focus trap,
  * Escape); opening adds a #fitting history
- * entry, so Back closes it without leaving the page; closing empties the body.
+ * entry of its own (PopstateFirst), so Back closes it without leaving the page; closing empties the body.
  *
  * The header starts with the link's title; the partial fills Share, Copy and
  * the full page icon out of band (`#fitting-view-share`, `#fitting-view-actions`). On a phone it is a
@@ -25,7 +25,7 @@ interface Props {
 const attributes = { ...Astro.props }
 delete attributes.class
 
-// The history entry the open view sits on; no element has this id.
+// The address of the open view's history entry; no element has this id.
 const HASH = '#fitting'
 
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -41,6 +41,8 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
         loading: false,
         title: '',
         subtitle: '',
+        page: null,
+        on_entry: false,
         open(detail) {
             if (!this.dialog?.isConnected) return
             this.title = detail.title ?? ''
@@ -51,9 +53,12 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
             if (this.dialog.showModal) this.dialog.showModal(); else this.dialog.setAttribute('open', '')
             this.is_open = true
             document.documentElement.classList.add('fitting-view-locked')
-            // Through a #fitting link, clicked: the page router makes it a
-            // same-page hash move, so Back closes the view (popstate below).
-            if (location.hash !== '${HASH}') this.$refs.hash_link.click()
+            // Its own history entry, so Back closes the view (popstate below). Not
+            // through the page router: it compares with the address it last saw, so
+            // after a search rewrote ?q= it would load the page again and close the view.
+            this.page = location.pathname + location.search
+            this.on_entry = true
+            if (location.hash !== '${HASH}') history.pushState(history.state, '', '${HASH}')
         },
         loaded(event) {
             if (event.target !== this.$refs.body) return
@@ -81,13 +86,19 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
             this.dialog = this.$el
             this.$refs.body.addEventListener('htmx:afterSwap', (event) => this.loaded(event))
             this.$refs.body.addEventListener('htmx:responseError', (event) => this.loaded(event))
-            const popped = () => {
-                if (!this.dialog.isConnected) return window.removeEventListener('popstate', popped)
-                if (this.is_open && location.hash !== '${HASH}') this.finish()
+            // PopstateFirst asks here before the page router, which must not see the view's own entry come or go.
+            const popped = (event) => {
+                if (!this.dialog.isConnected) return window.removeEventListener('page:popstate', popped)
+                if (location.pathname + location.search !== this.page) return
+                const on_entry = location.hash === '${HASH}'
+                if (this.on_entry === on_entry) return
+                this.on_entry = on_entry
+                event.preventDefault()
+                if (this.is_open) this.finish()
             }
-            window.addEventListener('popstate', popped)
+            window.addEventListener('page:popstate', popped)
             document.addEventListener('astro:before-swap', () => {
-                window.removeEventListener('popstate', popped)
+                window.removeEventListener('page:popstate', popped)
                 document.documentElement.classList.remove('fitting-view-locked')
             }, { once: true })
         },
@@ -98,7 +109,6 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
     x-bind:data-loading="loading"
     {...attributes}
 >
-    <a href={HASH} x-ref="hash_link" hidden tabindex="-1" aria-hidden="true"></a>
     <div class="[ fitting-view__panel ]">
         <header class="[ fitting-view__header ]">
             <div class="[ fitting-view__heading ]">

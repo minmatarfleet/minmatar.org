@@ -2576,7 +2576,6 @@ export type SkillPlanFittingStatus = ApiResponse<'FittingFlyStatus'>
 export type DoctrineSkillPlans = ApiResponse<'DoctrineSkillPlans'>
 export type DoctrineBoard = ApiResponse<'DoctrineBoardResponse'>
 export type FittingCheck = ApiResponse<'PilotFitCheckResponse'>
-export type FittingSupplyPlace = ApiResponse<'FittingSupplyPlace'>
 export type HullPilot = ApiResponse<'HullPilot'>
 export type FittingChanges = ApiResponse<'FittingChanges'>
 export type FittingChange = ApiResponse<'FittingChange'>

@@ -121,6 +121,28 @@ for (const width of ['desktop', 'phone']) {
     }, SDE)
 }
 
+test('after a search the first click opens the fit, and closing it stays on the list', async ({ visit }) => {
+    const { page } = await visit('member', '/ships/fittings/?area=small_gang', { expect_status: 200 })
+    await page.getByRole('searchbox', { name: 'Search every fit' }).fill('brutix')
+    await page.waitForURL(/q=brutix/)
+    let loads = 0
+    page.on('request', (request) => { if (new URL(request.url()).pathname === '/ships/fittings/') loads++ })
+    const viewer = page.locator('dialog.fitting-view')
+    for (const leave of [() => viewer.getByRole('button', { name: 'Close' }).click(), () => page.goBack()]) {
+        await cards(page).first().getByRole('link').click()
+        await viewer.getByRole('tab', { name: 'Overview' }).waitFor()
+        // The list loading again would have closed it by now.
+        await page.waitForTimeout(1500)
+        assert.ok(await viewer.isVisible(), 'the fit closed itself')
+        await leave()
+        await viewer.waitFor({ state: 'hidden' })
+        await page.waitForURL((url) => url.hash === '')
+        assert.equal(new URL(page.url()).searchParams.get('q'), 'brutix')
+    }
+    await page.waitForTimeout(500)
+    assert.equal(loads, 0, 'the list loaded again')
+}, SDE)
+
 test('no tab looks open during a search @desktop', async ({ visit }) => {
     const { page } = await visit('member', '/ships/fittings/?area=small_gang', { width: 'desktop', expect_status: 200 })
     const look = (name) => page.locator('.section-tab', { hasText: name }).evaluate((tab) => {

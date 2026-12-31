@@ -1,9 +1,12 @@
 ---
 import TippyBootstrap from '@components/partials/TippyBootstrap.astro'
+import PopstateFirst from '@components/partials/PopstateFirst.astro'
 import AlpineCdn from '@components/partials/AlpineCdn.astro'
 import { HTMX_HISTORY_CONFIG } from '@helpers/htmx_history'
 import LandingAlpine from '@components/partials/LandingAlpine.astro'
 ---
+
+<PopstateFirst />
 
 <script>
     import { navigate } from 'astro:transitions/client'
