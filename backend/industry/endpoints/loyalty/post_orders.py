@@ -70,7 +70,8 @@ def _seller(user, payload: CreateLoyaltyMarketOrderRequest, side: str):
         name = dict(destinations(user)[0]).get(corporation_id)
         if name is None:
             raise LpMarketOrderError(
-                "Pick a corporation one of your characters is in."
+                "Pick a corporation one of your characters is in. If it is "
+                "missing, try again in a minute."
             )
         return None, (corporation_id, name)
     if character_id is None:

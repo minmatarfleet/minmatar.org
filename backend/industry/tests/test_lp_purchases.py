@@ -36,6 +36,7 @@ from help_tickets.models import (
     HelpTicketPanel,
 )
 from industry.helpers import lp_purchase_discord
+from industry.helpers.corporation_names import eve_corporation_names
 from industry.helpers.lp_ledger import account_balance, post_ledger_entry
 from industry.models import (
     IndustryLoyaltyPoint,
@@ -889,7 +890,7 @@ class MyLpTestCase(LpPurchaseTestCase):
             user=self.user,
         )
         return patch(
-            "industry.helpers.lp_purchases.esi_names",
+            "industry.helpers.lp_purchases.eve_corporation_names",
             side_effect=lambda ids: {
                 pk: "Alt Holdings" for pk in ids if pk == ALT_CORPORATION
             },
@@ -925,6 +926,33 @@ class MyLpTestCase(LpPurchaseTestCase):
             names.side_effect = lambda ids: {}
             mine = self.get("/sell-options").json()["corporations"]
         self.assertEqual([CORPORATION], [c["id"] for c in mine])
+
+    @patch("industry.helpers.corporation_names.EsiClient")
+    def test_eves_corporation_names_are_kept_when_eve_is_down(self, client):
+        ask = client.return_value.resolve_universe_names
+        ask.return_value = EsiResponse(
+            200, data=[{"id": 981, "name": "Kept", "category": "corporation"}]
+        )
+        self.assertEqual({981: "Kept"}, eve_corporation_names({981}))
+        ask.return_value = EsiResponse(ERROR_CALLING_ESI)
+        for _ in range(2):
+            self.assertEqual({981: "Kept"}, eve_corporation_names({981, 982}))
+        # Asked for the new one only, and not again right away.
+        self.assertEqual([[981], [982]], [c.args[0] for c in ask.mock_calls])
+
+    def test_eve_is_asked_before_the_purchase_takes_its_lock(self):
+        depth = len(connection.savepoint_ids)
+        seen = []
+
+        def names(*_):
+            seen.append(len(connection.savepoint_ids) - depth)
+            return {}
+
+        with patch(
+            "industry.helpers.lp_purchases.eve_corporation_names", names
+        ):
+            self.order()
+        self.assertEqual(0, seen[0])
 
     def test_selling_from_a_corporation_names_it_on_the_order(self):
         with self.alt_corporation():

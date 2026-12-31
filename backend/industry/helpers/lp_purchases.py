@@ -24,6 +24,7 @@ from eveonline.helpers.characters.identity import owned_by_q
 from eveonline.models import EveCharacter, EveCorporation
 from groups.helpers.feature_access import can_use_feature
 from help_tickets.models import HelpRequestCategory
+from industry.helpers.corporation_names import eve_corporation_names
 from industry.helpers.lp_ledger import (
     LpLedgerError,
     post_ledger_entry,
@@ -36,7 +37,6 @@ from industry.models import (
     IndustryLoyaltyPointPurchaseItem,
     IndustryLpStoreOffer,
 )
-from intel.affiliations.names import esi_names
 
 logger = logging.getLogger(__name__)
 
@@ -215,7 +215,7 @@ def _corporation_names(characters) -> dict[int, str]:
         .exclude(name="")
         .values_list("corporation_id", "name")
     )
-    names.update(esi_names(ids - names.keys()))
+    names.update(eve_corporation_names(ids - names.keys()))
     return names
 
 
