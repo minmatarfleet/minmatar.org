@@ -12,8 +12,9 @@
  *   button, link), since `role="cell"` on it would erase that role.
  * - `data-grid-media`: an EVE portrait/icon next to a label.
  *
- * `variant`: 'compact' (boards: heading-font header, tight gaps, highlighted
- * rows) or 'ledger' (contract lists: bold body-font header, roomier gaps).
+ * `variant`: 'compact' (boards: tight gaps, highlighted rows) or 'ledger'
+ * (contract lists: roomier gaps). Both have the site's one table heading
+ * (styles/mixins/_table_heading.scss).
  *
  * `header` slot: your own header cells (sort buttons with hx-*, tooltips)
  * instead of the plain `columns` text; give each cell `role="columnheader"`.
@@ -82,6 +83,8 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
 </XFadeScroll>
 
 <style lang="scss" is:global>
+    @use '../../styles/mixins/table_heading';
+
     /* :where() keeps these at one class of specificity so a consumer's own
        row rules (phone layouts, column spans) still win. */
     .data-grid {
@@ -104,10 +107,12 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
     }
 
     :where(.data-grid) .data-grid-head {
-        font-family: var(--heading-font);
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        color: var(--foreground);
+        @include table_heading.heading;
+
+        [aria-sort='ascending'],
+        [aria-sort='descending'] {
+            color: var(--highlight);
+        }
     }
 
     :where(.data-grid) .data-grid-head span {
@@ -116,15 +121,14 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
 
     :where(.data-grid--ledger) .data-grid-row {
         gap: var(--space-s);
+    }
+
+    :where(.data-grid--ledger) .data-grid-row:where(:not(.data-grid-head)) {
         color: inherit;
     }
 
     :where(.data-grid--ledger) .data-grid-head {
         align-items: end;
-        font-family: inherit;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        color: var(--highlight);
     }
 
     :where(.data-grid) .data-grid-numeric {
@@ -174,10 +178,8 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
         :where(.data-grid--stack) .data-grid-row > [data-label]::before {
             content: attr(data-label);
             display: block;
-            font-family: var(--heading-font);
             font-size: var(--step--2);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
+            font-weight: 600;
             color: var(--faded);
         }
 

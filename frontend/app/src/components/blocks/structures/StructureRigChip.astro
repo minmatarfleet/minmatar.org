@@ -97,6 +97,8 @@ const kind = t('structures.rig.kind')
 </li>
 
 <style lang="scss" is:global>
+    @use '../../../styles/mixins/table_heading';
+
     .structure-rig-chip {
         position: relative;
         display: inline-flex;
@@ -196,22 +198,16 @@ const kind = t('structures.rig.kind')
         }
 
         thead th {
-            font-size: var(--step--2);
-            font-weight: 700;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-            color: var(--faded);
-            border-top: 0;
+            @include table_heading.heading;
         }
 
         th:first-child {
             padding-inline-start: 0;
             text-align: start;
-            font-weight: 500;
         }
 
-        thead th:first-child {
-            font-weight: 700;
+        tbody th {
+            font-weight: 500;
         }
     }
 

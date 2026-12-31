@@ -90,6 +90,8 @@ function ratingClassName(rating: MatchupRating): string {
 </div>
 
 <style lang="scss">
+    @use '../../../styles/mixins/table_heading';
+
     .guide-chart {
         display: flex;
         flex-direction: column;
@@ -160,6 +162,13 @@ function ratingClassName(rating: MatchupRating): string {
         /* Breaks between words only: the auto layout keeps each column as wide as its longest word. */
         line-height: 1.2;
         text-align: center;
+    }
+
+    .guide-chart__corner,
+    .guide-chart__col-header {
+        @include table_heading.heading;
+        background: none;
+        vertical-align: bottom;
     }
 
     .guide-chart__row-header {

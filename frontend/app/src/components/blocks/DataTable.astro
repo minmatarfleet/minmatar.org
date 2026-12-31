@@ -35,8 +35,12 @@ interface DataTableColumn {
  * (several row groups): the slot is then not wrapped in a tbody (no sorting,
  * no empty row). The `footer` slot becomes a `<tfoot>`.
  *
+ * Every variant has the same column headings (styles/mixins/_table_heading.scss):
+ * muted text over a line, white on the sorted column. A caller doesn't restyle
+ * them.
+ *
  * `variant="report"` is the editorial report look (collapsed hairline rows,
- * small uppercase muted headers, hover wash; the rule colour comes from
+ * hover wash; the rule colour comes from
  * `--data-table-rule`). Bar cells take `data-table__bar` and a `--bar` custom
  * property for the fill width. `variant="cards"` turns rows into stacked
  * cards below 48rem: cells carry `data-label`, the header hides, and
@@ -54,7 +58,7 @@ interface Props {
     /** Visually hidden `<caption>`; also names the scroll region. */
     caption?: string
     density?: 'default' | 'dense'
-    /** `rows` (default) boxes every cell; `grid` joins the lines; `none` has no lines. */
+    /** `rows` (default) puts a line under every row; `grid` joins the lines; `none` has no lines. */
     borders?: 'rows' | 'grid' | 'none'
     striped?: boolean
     /** Header stays in view while the body scrolls (the table scrolls inside a capped height). */
@@ -232,6 +236,8 @@ const sort_state = `{
 }
 
 <style lang="scss">
+    @use '../../styles/mixins/table_heading';
+
     :global(.data-table-wrap) {
         min-width: 0;
     }
@@ -244,19 +250,18 @@ const sort_state = `{
 
     .data-table {
         width: 100%;
-        border-spacing: var(--space-3xs);
+        border-spacing: 0;
         font-size: var(--step--1);
 
         :global(th),
         :global(td) {
             padding: var(--space-s);
-            border: 1px solid color-mix(in srgb, var(--border-color) var(--tint-heavy), transparent);
+            border-bottom: 1px solid var(--border-color-hover);
             text-align: left;
             vertical-align: top;
         }
 
         :global(th) {
-            background: color-mix(in srgb, var(--component-background) var(--tint-dense), transparent);
             font-weight: 600;
             color: var(--highlight);
             background-color: var(--light-transparency-background-mobile);
@@ -309,8 +314,12 @@ const sort_state = `{
     }
 
     .data-table--grid {
-        border-spacing: 0;
         border-collapse: collapse;
+
+        :global(th),
+        :global(td) {
+            border: 1px solid color-mix(in srgb, var(--border-color) var(--tint-heavy), transparent);
+        }
     }
 
     .data-table--none {
@@ -334,30 +343,30 @@ const sort_state = `{
     .data-table :global(.data-table__sort) {
         appearance: none;
         font: inherit;
+        color: inherit;
         display: inline-flex;
         align-items: center;
-        gap: var(--space-3xs);
+
+        @media (hover: hover) {
+            &:hover {
+                color: var(--highlight);
+            }
+        }
 
         &:focus-visible {
             outline: solid 2px var(--fleet-yellow);
             outline-offset: 2px;
         }
-
-        &::after {
-            content: '';
-            font-size: var(--step--2);
-            opacity: 0.5;
-        }
     }
 
     th[aria-sort='ascending'] :global(.data-table__sort)::after {
+        @include table_heading.arrow;
         content: '▲';
-        opacity: 1;
     }
 
     th[aria-sort='descending'] :global(.data-table__sort)::after {
+        @include table_heading.arrow;
         content: '▼';
-        opacity: 1;
     }
 
     :global(.data-table__caption) {
@@ -385,20 +394,12 @@ const sort_state = `{
         }
 
         :global(th) {
-            font-weight: 600;
-            color: var(--faded);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            font-size: var(--step--2);
             white-space: nowrap;
         }
 
         :global(tbody th[scope='row']) {
             color: inherit;
             font-weight: inherit;
-            text-transform: none;
-            letter-spacing: normal;
-            font-size: inherit;
             white-space: nowrap;
         }
 
@@ -438,6 +439,12 @@ const sort_state = `{
                 min-width: 8rem;
             }
         }
+    }
+
+    // The column headings. The class is doubled to outrank the cell rules above and a caller's own `th, td` rule.
+    .data-table.data-table :global(thead th) {
+        @include table_heading.heading;
+        vertical-align: bottom;
     }
 
     // Cards: below 48rem each row stacks as a card; cells label themselves with data-label.
@@ -490,9 +497,8 @@ const sort_state = `{
                 content: attr(data-label);
                 display: block;
                 font-size: var(--step--2);
+                font-weight: 600;
                 color: var(--faded);
-                text-transform: uppercase;
-                letter-spacing: 0.06em;
                 margin-bottom: 0.15em;
             }
         }

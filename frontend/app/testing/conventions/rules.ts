@@ -55,6 +55,8 @@ const is_var_fallback = (m: RegExpMatchArray) => /var\(\s*--[\w-]+\s*,\s*$/.test
 const TINT_LITERAL = /color-mix\(\s*in srgb\s*,(?:[^()]|\([^()]*\))*?\s[\d.]+%\s*,\s*transparent\s*\)/g
 /** Text in a brand colour that is too dark for it: `color: var(--green)`, not `background-color` or `--x_color`. */
 const FAINT_TEXT = /(?<![\w-])color\s*:\s*var\(--(?:fleet-red|green|alliance-blue)\)/g
+/** A `thead … th` or `.data-grid-head` rule that sets its own type or colour, with no nested rule in between. */
+const OWN_TABLE_HEADING = /(?:\bthead\b[^{};]*\bth\b|(?<!not\()\.data-grid-head\b)[^{};]*\{[^{}]*?(?<![\w-])(?:color|font-family|font-size|font-weight|letter-spacing|text-transform)\s*:/g
 /** `type="datetime-local"` or `type="time"` on an input. */
 const BROWSER_TIME_BOX = /<(?:Input|input)\b[^>]*?\stype=["'](?:datetime-local|date|time)["']/g
 /** A day or a clock formatted on the spot; a month or a weekday alone is fine. */
@@ -332,6 +334,12 @@ const RULE_DEFINITIONS: ConventionRule[] = [
             `src/components/blocks/${name}.astro`, 'Rust library component: changing its look needs a person\'s reason (issue #4135).',
         ])),
         find: (file) => hits_in(file, [{ text: file.text, offset: 0 }], FAINT_TEXT),
+    },
+    {
+        id: 'own_table_heading',
+        kind: 'absolute',
+        why: 'Column headings look the same on every table: <DataTable> and <DataGrid> set them. A table that cannot use it has `@include table_heading.heading` (src/styles/mixins/_table_heading.scss); a caller sets only spacing and alignment.',
+        find: (file) => hits_in(file, css_regions(file), OWN_TABLE_HEADING),
     },
     {
         id: 'browser_time_box',
