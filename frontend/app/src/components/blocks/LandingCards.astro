@@ -1,9 +1,8 @@
 ---
 /**
- * Every link of a landing page (/market/, /ships/, /industry/, /alliance/) on one
- * screen: a muted picture, a name and one short line, all of it one link. Four or
- * five cards make a row of two, then the rest; six make two rows of three. On a phone the cards are rows of one
- * height, with the picture fading in on the right.
+ * Every link of a menu page (/market/, /ships/, /industry/, /alliance/, /intel/): a picture that fills the card,
+ * with the name and one short line on its dark foot, all of it one link. Up to three cards are one tall row. Four
+ * or five make a row of two, then the rest; six make two rows of three. On a phone the cards are one column.
  */
 import type { LandingCardData } from '@dtypes/layout_components'
 
@@ -23,23 +22,20 @@ const {
 
 delete attributes.class
 
-const rows = cards.length === 6
-    ? [
-        { cards: cards.slice(0, 3), picture: 'short' },
-        { cards: cards.slice(3), picture: 'short' },
-    ]
-    : cards.length > 3
-    ? [
-        { cards: cards.slice(0, 2), picture: 'wide' },
-        { cards: cards.slice(2), picture: 'short' },
-    ]
-    : [{ cards, picture: cards.length === 3 ? 'tall' : 'wide' }]
+/** Cards in each row. The heights of a row follow from it. */
+const rows = cards.length <= 3
+    ? [cards]
+    : cards.length === 6
+        ? [cards.slice(0, 3), cards.slice(3)]
+        : [cards.slice(0, 2), cards.slice(2)]
+
+const size_of = (row: LandingCardData[]) => rows.length === 1 ? 'only' : row.length === 3 ? 'three' : 'two'
 ---
 
 <Flexblock gap="var(--space-s)" class:list={['[ landing-cards ][ w-full ]', Astro.props.class]} {...attributes}>
     {rows.map((row) => (
-        <Grid class={`[ landing-cards__row landing-cards__row--${row.picture} ][ w-full ]`} min_item_width="14rem">
-            {row.cards.map((card) => (
+        <Grid class={`[ landing-cards__row landing-cards__row--${size_of(row)} ][ w-full ]`} min_item_width="14rem">
+            {row.map((card) => (
                 <a class="[ landing-card ]" href={card.href}>
                     <img
                         class="[ landing-card__picture ]"
@@ -63,11 +59,9 @@ const rows = cards.length === 6
 <style lang="scss">
     .landing-card {
         position: relative;
-        display: flex;
-        flex-direction: column;
         overflow: hidden;
-        border: 1px solid var(--border-color-hover);
-        background-color: var(--component-background);
+        border: 1px solid transparent;
+        background: var(--component-background) padding-box;
         transition: border-color var(--fast-transition);
 
         &:focus-visible {
@@ -76,33 +70,44 @@ const rows = cards.length === 6
         }
     }
 
+    .landing-cards__row--only .landing-card {
+        block-size: clamp(22rem, 68vh, 40rem);
+    }
+
+    .landing-cards__row--two .landing-card {
+        block-size: clamp(15rem, 36vh, 22rem);
+    }
+
+    .landing-cards__row--three .landing-card {
+        block-size: clamp(13rem, 30vh, 19rem);
+    }
+
     // One brightness across the set, so no picture shouts over the names.
     .landing-card__picture {
-        display: block;
-        width: 100%;
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
         object-fit: cover;
-        filter: brightness(var(--picture_brightness)) saturate(0.75);
-        transition: filter var(--fast-transition);
+        filter: brightness(var(--picture_brightness));
+        transition: transform 600ms ease;
     }
 
-    .landing-cards__row--wide .landing-card__picture {
-        aspect-ratio: 3 / 1;
-    }
-
-    .landing-cards__row--short .landing-card__picture {
-        aspect-ratio: 8 / 3;
-    }
-
-    .landing-cards__row--tall .landing-card__picture {
-        aspect-ratio: 3 / 2;
-    }
-
+    // Over the whole picture, for the dark foot the name sits on.
     .landing-card__body {
+        position: absolute;
+        inset: 0;
         display: flex;
-        align-items: center;
+        align-items: flex-end;
         justify-content: space-between;
         gap: var(--space-s);
         padding: var(--space-s);
+        background: linear-gradient(
+            to top,
+            color-mix(in srgb, var(--black) var(--tint-dense), transparent),
+            color-mix(in srgb, var(--black) var(--tint-bold), transparent) 40%,
+            transparent 80%
+        );
     }
 
     .landing-card__text {
@@ -114,7 +119,7 @@ const rows = cards.length === 6
     .landing-card__title {
         margin: 0;
         color: var(--highlight);
-        font-size: var(--step-1);
+        font-size: var(--step-2);
         line-height: 1.1;
     }
 
@@ -136,33 +141,28 @@ const rows = cards.length === 6
         }
     }
 
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+        .landing-card:hover .landing-card__picture {
+            transform: scale(1.06);
+        }
+    }
+
     @media (max-width: 48rem) {
         .landing-cards :global(.landing-cards__row) {
             grid-template-columns: 1fr;
-            grid-auto-rows: 1fr;
         }
 
-        .landing-card {
-            justify-content: center;
+        .landing-cards__row--two .landing-card,
+        .landing-cards__row--three .landing-card {
+            block-size: 6.75rem;
         }
 
-        // The picture fades in after the text and out again before the arrow.
-        .landing-cards__row--wide .landing-card__picture,
-        .landing-cards__row--short .landing-card__picture,
-        .landing-cards__row--tall .landing-card__picture {
-            position: absolute;
-            inset-block: 0;
-            right: var(--space-xl);
-            width: 35%;
-            height: 100%;
-            aspect-ratio: auto;
-            object-position: right center;
-            opacity: 0.55;
-            mask-image: linear-gradient(to right, transparent, black 60%, black 85%, transparent);
+        .landing-cards__row--only .landing-card {
+            block-size: 13rem;
         }
 
-        .landing-card__body {
-            position: relative;
+        .landing-card__title {
+            font-size: var(--step-1);
         }
     }
 </style>

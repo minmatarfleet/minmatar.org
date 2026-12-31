@@ -45,11 +45,9 @@ const page_title = t('market.page_title');
         layout="menu"
         title={page_title}
         cover={{
-            image: "/images/market-cover.jpg",
-            image_990: "/images/market-cover.jpg",
-            overlay: true,
-            scrollable: true,
-            align: 'right',
+            video: "/videos/jita-loop.webm",
+            image: "/images/home-jita-cover.jpg",
+            image_990: "/images/home-jita-cover.jpg",
         }}
     >
         <LandingCards cards={market_cards(t, translatePath, visible_restock, can_order_ships)} />

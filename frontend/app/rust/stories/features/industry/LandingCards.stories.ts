@@ -10,12 +10,12 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'Every link of a landing page (`/market/`, `/ships/`, `/industry/`, `/alliance/`) on one screen. The whole card is the link. The cards come from `helpers/landing_cards.ts`; set `brightness` so a new picture is no brighter than the others.',
+                component: 'Every link of a landing page (`/market/`, `/ships/`, `/industry/`, `/alliance/`) on one screen. The whole card is the link. The cards come from `helpers/landing_cards.ts`; the picture fills the card, so set `brightness` for the name and line to stay readable on it.',
             },
         },
     },
     argTypes: {
-        cards: { control: 'object', description: 'Two to six cards. Five make a row of two, then three; six make two rows of three.' },
+        cards: { control: 'object', description: 'Two to six cards. Up to three make one tall row; five make a row of two, then three; six make two rows of three.' },
     },
     args: { cards: market_landing },
 }

@@ -1,8 +1,16 @@
 ---
+/**
+ * The picture behind a page: as wide as the page, dark behind the title, and fading out below it.
+ *
+ * On larger screens it drifts slowly, and a `video` plays over `video_thumb` once it can. Up to 990px, and with
+ * reduced motion, the picture stays still and the loop is never downloaded. `full_screen` fills the screen
+ * without the fade.
+ */
 interface Props {
     image:          string;
     image_990:      string;
     video?:         string;
+    /** The loop's first frame, shown until it plays. */
     video_thumb?:   string;
     alt?:           string;
     animated?:      boolean; // deprecated
@@ -10,7 +18,7 @@ interface Props {
     overlay?:       boolean; // deprecated
     oob_swap?:      boolean;
     full_screen?:   boolean;
-    align?:         'right' | 'left',
+    align?:         'right' | 'left', // deprecated: a cover is as wide as the page
     [propName: string]: any;
 }
 
@@ -25,7 +33,6 @@ const {
     overlay = false,
     oob_swap = false,
     full_screen = false,
-    align = 'left',
     attributes,
 } = Astro.props
 
@@ -34,6 +41,9 @@ const optional_attributes = {
 }
 
 const old_cover = oob_swap ? Astro.request.headers.get('X-Page-Cover') : ''
+/** Where a cover may move. A phone gets a still picture. */
+const MOTION_MEDIA = '(min-width: 991px) and (prefers-reduced-motion: no-preference)'
+
 const animate_cover = !oob_swap || (old_cover !== image)
 ---
 
@@ -45,39 +55,44 @@ const animate_cover = !oob_swap || (old_cover !== image)
     x-init={`sessionStorage.setItem("current_bg", ${JSON.stringify(image ?? '')})`}
     {...attributes}
 >
-    {!video ?
-        <picture
-            class:list={[ { '!hidden animate-fade-in': animate_cover }, { 'full-screen': full_screen }, align ]}
-            x-data={animate_cover ? '{ loaded: false }' : undefined}
-            x-init={animate_cover ? 'loaded = $refs.img.complete' : undefined}
-            x-bind:class={animate_cover ? "{ '!hidden': !loaded }" : undefined}
-        >
-            <source srcset={image_990} media="(max-width: 990px)" />
-            <img
-                src={image}
-                role={!alt ? 'presentation' : undefined}
-                x-ref="img"
-                x-on:load="loaded = true"
-                {...optional_attributes}
-            />
-        </picture>
-        :
-        <picture class:list={[ { 'full-screen': full_screen }, align ]}>
-            <video
-                class={animate_cover ? "[ animate-fade-in ]" : undefined}
-                width="1920"
-                height="1080"
-                poster={video_thumb}
-                autoplay
-                loop
-                playsinline
-                webkit-playsinline
-                muted
+    <div class:list={['[ viewport-cover__frame ]', { 'viewport-cover__frame--full-screen': full_screen }]}>
+        <div class="[ viewport-cover__art ]">
+            <picture
+                class={animate_cover ? '!hidden animate-fade-in' : undefined}
+                x-data={animate_cover ? '{ loaded: false }' : undefined}
+                x-init={animate_cover ? 'loaded = $refs.img.complete' : undefined}
+                x-bind:class={animate_cover ? "{ '!hidden': !loaded }" : undefined}
             >
-                <source src={video} type="video/webm" />
-            </video>
-        </picture>
-    }
+                <source srcset={image_990} media="(max-width: 990px)" />
+                <img
+                    src={video ? video_thumb ?? image : image}
+                    role={!alt ? 'presentation' : undefined}
+                    x-ref="img"
+                    x-on:load="loaded = true"
+                    {...optional_attributes}
+                />
+            </picture>
+            {/* No `src` in the markup: a browser would download the loop where it is never shown. */}
+            {video &&
+                <video
+                    class="[ viewport-cover__loop ]"
+                    width="1920"
+                    height="1080"
+                    aria-hidden="true"
+                    data-cover-loop={video}
+                    autoplay
+                    loop
+                    playsinline
+                    webkit-playsinline
+                    muted
+                    x-data="{ playing: false }"
+                    x-init={`if (window.matchMedia('${MOTION_MEDIA}').matches) $el.src = $el.dataset.coverLoop`}
+                    x-on:playing="playing = true"
+                    x-bind:class="{ 'viewport-cover__loop--playing': playing }"
+                ></video>
+            }
+        </div>
+    </div>
 </div>
 
 <style lang="scss" is:global>
@@ -86,43 +101,90 @@ const animate_cover = !oob_swap || (old_cover !== image)
         inset: 0;
         max-height: 100%;
         max-height: 100vh;
+    }
 
-        picture {
+    .viewport-cover__frame {
+        position: absolute;
+        inset: 0 0 auto;
+        height: min(74vh, 41rem);
+        overflow: hidden;
+
+        // Dark on the left, where the title and the tabs are. The fade is painted over the picture: a mask
+        // would be drawn again on every step of the drift.
+        &::after {
+            content: '';
             position: absolute;
             inset: 0;
-            max-width: 50%;
-            max-width: min(50%, 1000px);
-            mask-image: radial-gradient(ellipse at top left, black 0%, transparent 70%);
-            width: 100%;
-
-            &.full-screen {
-                max-width: 100%;
-                mask-image: none;
-
-                img,
-                video {
-                    width: 100%;
-                }
-            }
-
-            &.right {
-                mask-image: radial-gradient(ellipse at top right, black 0%, transparent 70%);
-                left: unset;
-            }
+            background:
+                linear-gradient(to bottom, transparent 25%, var(--background) 100%),
+                linear-gradient(
+                    to right,
+                    color-mix(in srgb, var(--black) var(--tint-heavy), transparent) 60%,
+                    color-mix(in srgb, var(--black) var(--tint-subtle), transparent)
+                );
         }
+    }
 
-        video,
-        img {
+    .viewport-cover__frame--full-screen {
+        height: 100%;
+
+        &::after {
+            content: none;
+        }
+    }
+
+    .viewport-cover__art {
+        position: absolute;
+        inset: 0;
+        opacity: 0.68;
+
+        img,
+        video {
+            position: absolute;
+            inset: 0;
             display: block;
+            width: 100%;
             height: 100%;
             object-fit: cover;
             object-position: top 0 right 20%;
-            opacity: 0.6;
         }
+    }
 
-        video {
-            right: 0;
-            position: absolute;
+    .viewport-cover__frame--full-screen .viewport-cover__art {
+        opacity: 0.6;
+    }
+
+    .viewport-cover__loop {
+        opacity: 0;
+        transition: opacity 600ms ease;
+    }
+
+    .viewport-cover__loop--playing {
+        opacity: 1;
+    }
+
+    @media (min-width: 991px) and (prefers-reduced-motion: no-preference) {
+        .viewport-cover__art {
+            animation: cover-drift 60s ease-in-out infinite alternate;
+        }
+    }
+
+    @media (max-width: 890px) {
+        .viewport-cover__frame:not(.viewport-cover__frame--full-screen) {
+            height: 24rem;
+
+            &::after {
+                background:
+                    linear-gradient(to bottom, transparent 25%, var(--background) 100%),
+                    color-mix(in srgb, var(--black) var(--tint-bold), transparent);
+            }
+        }
+    }
+
+    // Never past an edge: 6% larger leaves 3% on each side.
+    @keyframes cover-drift {
+        to {
+            transform: scale(1.06) translateX(-1%);
         }
     }
 </style>
