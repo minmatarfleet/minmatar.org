@@ -119,7 +119,7 @@ Never hardcode colors, spacing, type sizes, or fonts. Use the tokens below, whic
 
 | Token | Font | Use |
 | --- | --- | --- |
-| `--heading-font` | Norwester | Headings (uppercase) |
+| `--heading-font` | Norwester | Headings (uppercase), guide headings too (`--guide-display-font` points here) |
 | `--button-font` | Montserrat | Buttons |
 | `--badge-font` / `--tag-font` | Norwester | Badges, tags |
 | `--countdown-font` | Qahiri | Countdowns |
