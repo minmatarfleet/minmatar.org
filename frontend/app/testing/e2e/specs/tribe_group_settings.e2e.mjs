@@ -117,7 +117,7 @@ test('saving how many chiefs a group wants opens that many seats', async ({ visi
 })
 
 for (const width of ['desktop', 'phone']) {
-    test(`an invite-only group with nothing to publish shows Invite members instead of New and Apply @${width}`, async ({ visit }) => {
+    test(`an invite-only group with nothing to publish shows Invite members instead of Submit application @${width}`, async ({ visit }) => {
         const { page } = await visit('admin', GROUP, { width, expect_status: 200 })
         const shots = process.env.E2E_SHOTS ?? '/tmp'
         const headers = { 'HX-Request': 'true', Origin: new URL(page.url()).origin }
@@ -131,14 +131,14 @@ for (const width of ['desktop', 'phone']) {
         const before = await (await page.request.get('/partials/tribe_group_settings_component/?section=rules&tribe_id=901&group_id=902', { headers })).text()
         assert.doesNotMatch(before.match(/<input[^>]*name="invite_only"[^>]*>/)[0], /checked/)
         const invite = page.getByRole('button', { name: 'Invite members' })
-        const new_menu = page.locator('.tribe-group-new-menu').first()
+        const create_event = page.locator('#tribe-group-panel-events a', { hasText: 'Create event' })
         assert.equal(await invite.count(), 0)
-        assert.equal(await new_menu.isVisible(), true)
+        assert.equal(await create_event.count(), 1)
         try {
             assert.match(await save({ invite_only: 'on' }), /Saved\./)
             await page.reload()
             await invite.waitFor()
-            assert.equal(await new_menu.count(), 0)
+            assert.equal(await create_event.count(), 0)
             assert.equal(await page.locator('#tribe-group-tab-posts').count(), 0)
             if (width === 'desktop') {
                 const box = await invite.boundingBox()
@@ -165,7 +165,7 @@ for (const width of ['desktop', 'phone']) {
 
             const other = await visit('fc', GROUP, { width, expect_status: 200 })
             assert.equal(await other.page.getByRole('button', { name: 'Invite members' }).count(), 0)
-            assert.equal(await other.page.getByRole('button', { name: 'Apply' }).count(), 0)
+            assert.equal(await other.page.getByRole('button', { name: 'Submit application' }).count(), 0)
             await other.page.goto(new URL(`${GROUP}#requirements`, page.url()).toString())
             await other.page.getByText('Ask a chief for an invite.').waitFor()
             await other.page.screenshot({ path: `${shots}/tribe-invite-only-pilot-${width}.png` })

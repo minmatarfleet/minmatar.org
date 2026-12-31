@@ -64,7 +64,7 @@ import { eve_day } from '@helpers/date'
 import { get_public_api_url, get_app_url } from '@helpers/env'
 import { account_user_id_query } from '@helpers/account_user_query'
 import { tribe_group_can_manage, tribe_group_is_leader } from '@helpers/tribe_group_viewer'
-import { tribe_group_apply_ui_state, tribe_group_chief_links, tribe_group_shows_membership_action } from '@helpers/tribe_group_apply_ui'
+import { tribe_group_apply_ui_state, tribe_group_chief_links, tribe_group_shows_invite, tribe_group_shows_membership_action } from '@helpers/tribe_group_apply_ui'
 import {
     TRIBE_GROUP_HASH_ALIASES,
     discord_channel_ui,
@@ -72,7 +72,7 @@ import {
     post_tile,
     sort_newest_first,
     tribe_group_tab_ids,
-    tribe_new_menu_items,
+    tribe_create_links,
     type GroupPostSource,
     type TribeGroupTab,
 } from '@helpers/tribe_group_page'
@@ -378,9 +378,9 @@ const CHIEF_SEATS_PARTIAL_URL = translatePath(`/partials/tribe_group_chief_seats
     group_id: String(group_id),
 })}`)
 const default_tribe_tab = tribe_tabs[0]?.id
-const new_menu_items = tribe_group ? tribe_new_menu_items(tribe_group, tribe_id, group_id) : []
-// The page's one primary (#3619): Apply to join (or log in, withdraw, membership),
-// and New for pilots who publish in the group.
+const create_links = tribe_group ? tribe_create_links(tribe_group, tribe_id, group_id) : {}
+// The page's one primary (#3619): Submit application (or sign in, withdraw,
+// membership), and Invite members for the group's chiefs. Creating is on each tab.
 const apply_ui = tribe_group
     ? tribe_group_apply_ui_state({ group: tribe_group, membership, is_auth, is_leader, user_on_trial })
     : null
@@ -396,9 +396,13 @@ const group_path = translatePath(`/alliance/tribes/${tribe_id}/${group_id}`)
 const grant_href = auth_token && mining_month?.you?.grant_character_id
     ? `${get_public_api_url()}/api/eveonline/characters/add?redirect_url=${encodeURIComponent(get_app_url(`${group_path}#activity`))}&token_type=Industry&character_id=${mining_month.you.grant_character_id}${account_user_id_query(auth_token)}`
     : null
-// Nobody applies to an invite-only group: whoever manages it invites instead.
-const show_invite = Boolean(tribe_group?.invite_only && tribe_group.is_active && tribe_group.can_manage)
-const show_primary = Boolean(tribe_group) && (show_invite || shows_membership_action || new_menu_items.length > 0)
+const show_invite = apply_ui !== null && tribe_group_shows_invite({
+    is_active: Boolean(tribe_group?.is_active),
+    can_manage: Boolean(tribe_group?.can_manage),
+    is_leader,
+    can_apply: apply_ui.can_apply,
+})
+const show_primary = Boolean(tribe_group) && (show_invite || shows_membership_action)
 const chief_links = tribe_group ? tribe_group_chief_links({
     can_manage,
     can_manage_structure,
@@ -439,7 +443,7 @@ import TribeGroupTokenRequirement from '@components/blocks/TribeGroupTokenRequir
 import TribeGroupMembershipRequirements from '@components/blocks/TribeGroupMembershipRequirements.astro'
 import GuidePostCard from '@components/blocks/GuidePostCard.astro'
 import ButtonInvitePilots from '@components/blocks/ButtonInvitePilots.astro'
-import TribeGroupNewMenu from '@components/blocks/TribeGroupNewMenu.astro'
+import TribeGroupCreateButton from '@components/blocks/TribeGroupCreateButton.astro'
 import TribeGroupFleets from '@components/blocks/TribeGroupFleets.astro'
 import TribeGroupEvents from '@components/blocks/TribeGroupEvents.astro'
 import TribeGroupPosts from '@components/blocks/TribeGroupPosts.astro'
@@ -495,9 +499,6 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
         {tribe_group && !tribe_group.is_active && <Tag slot="help" text={t('tribes.structure.archived')} color="fleet-yellow" />}
         {tribe_group?.invite_only && <Tag slot="help" text={t('tribes.detail.invite_only')} variant="outline" />}
 
-        {show_primary && tribe_group && new_menu_items.length > 0 &&
-            <TribeGroupNewMenu slot="secondary" group_name={tribe_group.name} items={new_menu_items} />
-        }
         {show_primary && tribe_group && show_invite &&
             <ButtonInvitePilots
                 slot="primary"
@@ -774,6 +775,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 
                             {tribe_tab_ids.includes('fleets') &&
                                 <SectionTabPanel id="fleets" id_prefix="tribe-group" is_default={default_tribe_tab === 'fleets'}>
+                                    <TribeGroupCreateButton kind="fleet" links={create_links} />
                                     <TribeGroupFleets
                                         fleets={fleets}
                                         visibility={fleet_visibility_by_id}
@@ -787,13 +789,13 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 
                             {tribe_tab_ids.includes('events') &&
                                 <SectionTabPanel id="events" id_prefix="tribe-group" is_default={default_tribe_tab === 'events'}>
+                                    <TribeGroupCreateButton kind="event" links={create_links} />
                                     <TribeGroupEvents
                                         events={events}
                                         tribe_id={tribe_id}
                                         group_id={group_id}
                                         group_name={tribe_group.name}
                                         cover_url={cover}
-                                        can_create={Boolean(tribe_group.can_create_events)}
                                         voice_channels={voice_channels}
                                     />
                                 </SectionTabPanel>
@@ -801,11 +803,11 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 
                             {tribe_tab_ids.includes('posts') &&
                                 <SectionTabPanel id="posts" id_prefix="tribe-group" is_default={default_tribe_tab === 'posts'}>
+                                    <TribeGroupCreateButton kind="post" links={create_links} />
                                     <TribeGroupPosts
                                         posts={posts}
                                         crest_url={cover}
                                         group_name={tribe_group.name}
-                                        can_post={Boolean(tribe_group.can_post)}
                                     />
                                 </SectionTabPanel>
                             }
