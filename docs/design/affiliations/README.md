@@ -12,7 +12,7 @@ live, what they own, and what we have written down. Today it is a queue of guess
 
 ## Second round: the list, adding a group, and Recon
 
-Approved a week after the page went live (ISSUEREF). Screens: `list.webp`, `add.webp`, `recon.webp`, and `small.webp` for phones.
+Approved a week after the page went live ([#4191](https://github.com/minmatarfleet/minmatar.org/issues/4191)). Screens: `list.webp`, `add.webp`, `recon.webp`, and `small.webp` for phones.
 `enemy.webp`, `adding.webp`, `agreements.webp` and `phones.webp` are from the first round.
 
 | Part | Live | Approved | Why |
