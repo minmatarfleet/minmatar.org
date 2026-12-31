@@ -3,7 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 /**
- * One fit, opened: its price, then Overview, Skill plan and History, with the
+ * One fit, opened: Overview, Skill plan and History, with the
  * ring beside them whichever is open. The ring turns into the EFT text with
  * the Visual / EFT switch; cargo, pods and refits are closed rows under it. On
  * a phone the ring comes first, then the tabs. The viewer and the fit's own
@@ -20,7 +20,6 @@ import FittingExtras from '@components/blocks/FittingExtras.astro'
 import FittingHistory from '@components/blocks/FittingHistory.astro'
 import FittingOver from '@components/blocks/FittingOver.astro'
 import FittingOverview from '@components/blocks/FittingOverview.astro'
-import FittingPrice from '@components/blocks/FittingPrice.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import FittingRing from '@components/blocks/FittingRing.astro'
 import FittingSkillPlan from '@components/blocks/FittingSkillPlan.astro'
@@ -40,7 +39,7 @@ interface Props {
 }
 
 const { fitting, contents, details, signed_in, is_structure = false, view = 'overview', page_url } = Astro.props
-const { check, check_error, supply, srp_amount, plan, history } = details
+const { check, check_error, plan, history } = details
 
 const id_prefix = `fitting-view-${fitting.id}`
 const tabs = [
@@ -66,10 +65,6 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
         },
     }`}
 >
-    <div class="[ fitting-details__price ]">
-        {!is_structure && <FittingPrice supply={supply} srp_amount={srp_amount} />}
-    </div>
-
     <div class="[ fitting-details__switch ]" role="group" aria-label={t('fitting_view.show_as')}>
         <StylessButton type="button" class="is-active" aria-pressed="true" x-bind:class="{ 'is-active': !eft }" x-effect="$el.setAttribute('aria-pressed', !eft)" x-on:click="eft = false">{t('fitting_view.visual')}</StylessButton>
         <StylessButton type="button" aria-pressed="false" x-bind:class="{ 'is-active': eft }" x-effect="$el.setAttribute('aria-pressed', eft)" x-on:click="eft = true">{t('fitting_view.eft')}</StylessButton>
@@ -114,16 +109,10 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
     .fitting-details {
         display: grid;
         grid-template:
-            'price switch' auto
+            'main switch' auto
             'main side' 1fr
             / minmax(0, 1fr) var(--fitting-side, 24rem);
         column-gap: var(--space-l);
-    }
-
-    .fitting-details__price {
-        grid-area: price;
-        align-self: center;
-        min-width: 0;
     }
 
     .fitting-details__switch {
@@ -184,7 +173,6 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
         flex-direction: column;
         gap: var(--space-s);
         min-width: 0;
-        margin-top: var(--space-s);
     }
 
     .fitting-heading {
@@ -211,23 +199,21 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
     @media (max-width: 60rem) {
         .fitting-details {
             grid-template:
-                'price switch' auto
-                'side side' auto
-                'main main' auto
-                / minmax(0, 1fr) auto;
-            column-gap: var(--space-s);
+                'switch' auto
+                'side' auto
+                'main' auto
+                / minmax(0, 1fr);
+            row-gap: var(--space-s);
         }
 
         .fitting-details__switch {
-            align-self: start;
-
             button {
                 min-height: 2.75rem;
             }
         }
 
         .fitting-details__visual {
-            margin-top: var(--space-2xs);
+            margin-top: 0;
         }
 
         // A tablet has room for a ring that would push everything else off the screen.

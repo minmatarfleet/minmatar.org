@@ -118,8 +118,8 @@ character's skill plan. The old 3D page (`/ships/fittings/render/{id}`) redirect
 - **The ship in the middle** is a cut-out in `frontend/app/public/images/ships/cutouts/`, one per hull, made once from the
   image server's renders. After CCP adds a hull, run `frontend/app/scripts/cutout_ships.py` with its type ID (its header says how) and
   commit the picture and `src/data/ship_cutouts.json`. A hull without one shows its ordinary render, faded.
-- **Price** is the lowest price of one whole fit at each place, from contracts or the market, and how many are there.
-
+- **No price:** an opened fit doesn't say what is for sale or what SRP pays (removed at BearThatCares' request). `supply` still
+  answers it for other callers: the lowest price of one whole fit at each place, from contracts or the market, and how many.
   The market counts whole fits (hull, modules and cargo) the sell orders there cover, priced at the cheapest orders for one.
 - **It fits** when the character can use the hull and every module, and CPU, power grid and calibration are enough. Ammo
   and drones they can't use yet don't count: those are the skill plan's.

@@ -9,10 +9,8 @@ vi.mock('@helpers/api.minmatar.org/ships', async (original) => ({
     get_fitting_by_id: async () => ({ id: 21, name: '[FL33T] Guardian', ship_id: 11987, eft_format: '[Guardian, [FL33T] Guardian]' }),
     get_fitting_skill_plan: async () => null,
     get_fitting_check: async () => { throw new Error('timed out') },
-    get_fitting_supply: async () => [],
     get_fitting_pilots: async () => [],
 }))
-vi.mock('@helpers/api.minmatar.org/skill_plans', () => ({ get_my_fitting_skill_plan: async () => null }))
 vi.mock('@helpers/api.minmatar.org/doctrines', async (original) => ({
     ...(await original<typeof import('@helpers/api.minmatar.org/doctrines')>()),
     get_doctrine_readiness: api.readiness,

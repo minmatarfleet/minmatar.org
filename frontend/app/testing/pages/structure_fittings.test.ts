@@ -28,7 +28,6 @@ vi.mock('@helpers/api.minmatar.org/ships', async (original) => ({
     get_fittings: vi.fn(async () => FITS),
     get_fitting_by_id: vi.fn(async (id: number) => FITS.find(item => item.id === id)),
     get_fitting_check: vi.fn(async () => ({ checked: false, characters: [], swaps: [], missing_skills: [] })),
-    get_fitting_supply: vi.fn(async () => [{ location_id: 1, name: 'Amamake', kind: 'home', for_sale: 0, lowest_price: null }]),
     get_fitting_pilots: vi.fn(async () => []),
     get_fitting_skill_plan: vi.fn(async () => { throw new Error('No skill plan', { cause: 404 }) }),
 }))
@@ -166,7 +165,7 @@ describe('the fitting page of a structure', () => {
                 request: new Request('http://localhost/ships/fittings/normal/1-home-staging/'),
             })
 
-            for (const part of ['See swaps', 'fitting-ring__numbers"', 'fitting-price', 'Who flies it']) expect(html).not.toContain(part)
+            for (const part of ['See swaps', 'fitting-ring__numbers"', 'Who flies it']) expect(html).not.toContain(part)
         } finally {
             Object.assign(request_user, { auth_token: null, user: null })
         }
