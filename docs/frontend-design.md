@@ -264,6 +264,11 @@ padding of its own around its content. Settings pages have `SettingsLayout`; hom
 the monthly reports keep their own, on `PageLanding`. Admin has its own frame (`AdminPage`), with the same title, column and edges.
 Every other page uses `PageLayout`.
 
+**The cover** (`cover`) is as wide as the page, dark behind the title and fading out below it. It drifts slowly from 991px up, and a
+`video` (a loop in `public/videos/`) plays over `video_thumb`, or over `image`. Phones and pilots with reduced motion get the still
+picture and never download the loop. Look at the tabs over a new, bright picture: text needs 4.5 to 1 on it.
+`docs/design/visual-character/README.md` has the sizes.
+
 Where everything goes, as `PageLayout` props and slots:
 
 - **Title**, with an identifying picture before it when the page is about one thing (`media`: the ship, the character, the

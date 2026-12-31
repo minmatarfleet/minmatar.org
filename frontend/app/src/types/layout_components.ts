@@ -174,6 +174,7 @@ export interface PageCoverOptions {
     scrollable?:    boolean;
     overlay?:       boolean;
     full_screen?:   boolean;
+    /** Deprecated: a cover is as wide as the page. */
     align?:         'right' | 'left',
 }
 

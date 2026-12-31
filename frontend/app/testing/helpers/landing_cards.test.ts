@@ -54,7 +54,7 @@ test('the Ship orders card is only for pilots who can order', () => {
 test('Our values and Our story show EVE art, not the market chart', () => {
     const [, , , values, story] = alliance_cards(t, translatePath)
     expect(values).toMatchObject({ title: 'Our values', picture: '/images/warzone-cover.jpg' })
-    expect(story).toMatchObject({ title: 'Our story', picture: '/images/readiness-cover.jpg', brightness: 0.65 })
+    expect(story).toMatchObject({ title: 'Our story', picture: '/images/readiness-cover.jpg', brightness: 0.85 })
 })
 
 test('Tools shows only the cards of pages the pilot can open', () => {

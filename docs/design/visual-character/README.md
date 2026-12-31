@@ -1,6 +1,7 @@
 # Art, backgrounds and motion on the main pages
 
-Status: approved. The Fittings list is built; the rest isn't yet (#4177). Pilots, fleets and numbers on the screens are made up.
+Status: approved (#4177). The covers, the menu pages and the Fittings list are built; the fit page and the solid grey button in
+`PageHeading` are not yet. Pilots, fleets and numbers on the screens are made up.
 
 The shared layouts made pages easier to use and took most of their art away. This brings the art, the backgrounds and some motion back,
 and leaves the layouts, tabs, search, buttons and words where they are.
@@ -34,7 +35,7 @@ and leaves the layouts, tabs, search, buttons and words where they are.
 
 | Part | Desktop | Phone |
 | --- | --- | --- |
-| Cover | Full width, height the smaller of 74vh and 656, solid for the first quarter and then fading out. 68% opacity. Black over it from 78% on the left to 10% on the right | 384 high, an even 45% black over it |
+| Cover | Full width, height the smaller of 74vh and 656, solid for the first quarter and then fading out. 68% opacity. Black over it, 75% on the left and behind the tabs, then down to 8% on the right | 384 high, an even 60% black over it |
 | Cover on a fit | The whole screen, 80% opacity, no fade | The same |
 | Fitting card | 3:2, four in a row, three from 769 to 1120 wide. Style in yellow above the name, name in Norwester 20 | 4:3, two in a row, name 16. The last card of an odd New player friendly group takes the full width |
 | Fitting ring | The ship is 60% of the ring. The band is 55% black, so the nebula shows through | The same |
@@ -43,6 +44,9 @@ and leaves the layouts, tabs, search, buttons and words where they are.
 Sizes are in pixels: use the nearest token. Text on a picture sits on a dark fade that covers the lower part of the card. All new text
 measured at least 4.5 to 1 on the pictures shown, or 3 to 1 when large.
 
+The covers were drawn with 45% black on phones and nothing extra behind the tabs. Our content, Loyalty Points and Universe have bright
+pictures there, and their tabs measured down to 3.1 to 1, so the build is a little darker.
+
 **Backgrounds**
 
 | Page | Picture | Loop |
@@ -50,8 +54,8 @@ measured at least 4.5 to 1 on the pictures shown, or 3 to 1 when large.
 | Fit page and its pop-up | `fitting-cover.jpg` | |
 | Ships | `fits-cover.jpg` | |
 | Industry | `industry-cover.jpg` | |
-| Alliance | `alliance-cover.jpg`, and `home-auga-cover.jpg` until the loop starts | `militia-loop.webm`, 0.5 MB |
-| Market | `market-cover.jpg`, and `home-jita-cover.jpg` until the loop starts | `jita-loop.webm`, 1.2 MB |
+| Alliance | `home-auga-cover.jpg`, also until the loop starts | `militia-loop.webm`, 0.5 MB |
+| Market | `home-jita-cover.jpg`, also until the loop starts | `jita-loop.webm`, 1.2 MB |
 | Tools | Its purple one, as today | |
 
 All of them are already in `frontend/app/public/`.
