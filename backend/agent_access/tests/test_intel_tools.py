@@ -8,7 +8,7 @@ from django.contrib.auth.models import Permission
 from agent_access.models import AgentPilotCall
 from agent_access.tests.test_affiliation_tools import AffiliationCase
 from agent_access.tests.test_change_tools import ChangeCase
-from fleets.models import EveFleetScoutRequest
+from fleets.models import EveFleetScoutPost, EveFleetScoutRequest
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
@@ -131,9 +131,8 @@ class ScoutingTest(ChangeCase):
         )
 
     def test_asking_never_pings_recon(self):
-        with mock.patch("fleets.helpers.scouting._tell_recon") as told:
-            self.work(self.command, "ask", scout="Huola")
-        self.assertFalse(told.call_args.args[2])
+        self.work(self.command, "ask", scout="Huola")
+        self.assertIsNone(EveFleetScoutPost.objects.get().ping_due_at)
 
     def test_hand_back_and_take_back(self):
         asked = self.asked()

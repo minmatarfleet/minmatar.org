@@ -297,7 +297,9 @@ def _plan_claim(user, args: dict, verb: str) -> Plan:
         ),
         now=lambda: _holder(_request(_scouting(user, args), args, verb)),
         about=(
-            {"effect": "It lapses after 24 hours without a report."}
+            {
+                "effect": "It is theirs until the fleet, or until they hand it back."
+            }
             if verb == "take"
             else {}
         ),
