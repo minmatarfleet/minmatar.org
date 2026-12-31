@@ -22,10 +22,10 @@ const MEMBER = ['everyone', 'mcp_member', 'doctrine_browser', 'intel_viewer', 'a
 const PASSES: Record<McpPersona, string[]> = {
     member: MEMBER,
     chief: [...MEMBER, 'team_leader', 'group_chief'],
-    people: [...MEMBER, 'structure_manager', 'trial_promoter'],
+    people: [...MEMBER, 'structure_manager'],
     recruiter: [...MEMBER, 'application_reviewer'],
     director: [...MEMBER, 'application_reviewer', 'trial_promoter', 'team_leader', 'corporation_leader'],
-    executor: [...MEMBER, 'corporation_ceo', 'team_leader', 'alliance_executor'],
+    executor: [...MEMBER, 'corporation_ceo', 'team_leader', 'alliance_executor', 'trial_promoter'],
     proposer: [...MEMBER, 'team_leader', 'doctrine_reader', 'doctrine_proposer', 'skillset_manager'],
     readiness: [...MEMBER, 'team_leader', 'group_chief', 'doctrine_reader', 'readiness_chief'],
     diplomat: [...MEMBER, 'affiliations_editor'],

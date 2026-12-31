@@ -76,15 +76,24 @@ def can_manage_corporation(user: User, corporation: EveCorporation) -> bool:
 def can_promote_corporation_trials(
     user: User, corporation: EveCorporation
 ) -> bool:
-    """The CEO, directors and the People team move the corp's trial members
-    to active from the Members tab."""
+    """The CEO, directors, alliance executors and superusers move the corp's
+    trial members to active. Which pilots is
+    ``alliance.helpers.access.trial_promotion_rights``."""
     if user is None or not getattr(user, "is_authenticated", False):
         return False
-    if user.is_superuser or user_is_ceo(user, corporation):
-        return True
-    return user_is_director(user, corporation) or user_in_team(
-        user, PEOPLE_TEAM
+    return (
+        user_is_ceo(user, corporation)
+        or user_is_director(user, corporation)
+        or promotes_alliance_wide(user)
     )
+
+
+def promotes_alliance_wide(user: User) -> bool:
+    """Ends any pilot's trial, whichever corporation their main is in:
+    alliance executors and superusers, not the People team (#4101)."""
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    return user.is_superuser or user_is_executor_ceo(user)
 
 
 def _holds_role(user: User, corporation: EveCorporation, characters) -> bool:
@@ -187,9 +196,14 @@ def can_review_academy_graduation(
     user: User, corporation: EveCorporation
 ) -> bool:
     """Recording a graduation decision: the Academy's CEO and directors, the
-    People team and superusers (the people who move trials to active)."""
-    return _is_academy(corporation) and can_promote_corporation_trials(
-        user, corporation
+    People team and superusers."""
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    return _is_academy(corporation) and (
+        user.is_superuser
+        or user_is_ceo(user, corporation)
+        or user_is_director(user, corporation)
+        or user_in_team(user, PEOPLE_TEAM)
     )
 
 

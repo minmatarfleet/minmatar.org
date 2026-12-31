@@ -2,9 +2,15 @@
 
 from django.contrib.auth.models import User
 
-from eveonline.helpers.alliances import alliance_corporations
+from eveonline.helpers.alliances import (
+    alliance_corporations,
+    member_corporations,
+)
 from eveonline.helpers.characters import user_primary_character
 from eveonline.helpers.characters.identity import owned_by_q
+from eveonline.helpers.corporations.permissions import (
+    promotes_alliance_wide,
+)
 from groups.helpers.feature_access import can_use_feature
 
 EXECUTOR_FEATURE = "alliance.health.executor"
@@ -49,7 +55,8 @@ def is_alliance_executor(user: User) -> bool:
 
 
 def can_mutate_status(actor: User, target: User) -> bool:
-    """Promote (and other People/officer mutations) for a target member."""
+    """Officer and People team changes to a member, promoting aside
+    (``can_promote_pilot``)."""
     if is_alliance_executor(actor):
         return True
     primary = user_primary_character(target)
@@ -58,14 +65,35 @@ def can_mutate_status(actor: User, target: User) -> bool:
     return primary.corporation_id in officer_corp_ids(actor)
 
 
-def is_another_corporations(actor, corporation_id: int, member) -> bool:
-    """Whether this viewer must leave the pilot to their main's corporation."""
-    primary = user_primary_character(member)
-    return (
-        primary is not None
-        and primary.corporation_id != corporation_id
-        and not is_alliance_executor(actor)
-    )
+def trial_promotion_rights(actor: User):
+    """Who may end a pilot's trial, for every Promote button and the task
+    behind them (#4101): the CEO and directors of the corporation the pilot's
+    main character is in, any member corporation, the alliance executors and
+    superusers. The People team does not. Returns ``allowed(primary)``, with
+    the actor's rights read once. Nobody promotes themselves: callers check
+    ``is_self_promotion``."""
+    alliance_wide = promotes_alliance_wide(actor)
+    led = set()
+    if actor and actor.is_authenticated:
+        led = set(
+            member_corporations()
+            .filter(
+                owned_by_q(actor.id, "ceo__")
+                | owned_by_q(actor.id, "directors__")
+            )
+            .values_list("corporation_id", flat=True)
+        )
+
+    def allowed(primary) -> bool:
+        return alliance_wide or (
+            primary is not None and primary.corporation_id in led
+        )
+
+    return allowed
+
+
+def can_promote_pilot(actor: User, target: User) -> bool:
+    return trial_promotion_rights(actor)(user_primary_character(target))
 
 
 def can_put_on_leave(actor: User, target: User) -> bool:

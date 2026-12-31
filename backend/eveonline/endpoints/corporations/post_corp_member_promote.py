@@ -1,13 +1,14 @@
 """POST /corporations/{corporation_id}/members/{character_id}/promote
 
-Moves a trial member to active from the corp Members tab. The CEO, directors
-and the People team can do it; the status history records who. Nobody but a
-superuser can promote their own account: trial review is someone else's.
+Moves a trial member to active from the corp Members tab. The CEO, directors,
+alliance executors and superusers can do it; the status history records who.
+Nobody but a superuser can promote their own account: trial review is someone
+else's.
 """
 
 from ninja import Router, Schema
 
-from alliance.helpers.access import is_another_corporations
+from alliance.helpers.access import can_promote_pilot
 from alliance.helpers.status_change import members_tab_reason
 from alliance.helpers.status_notice import notify_status_change
 from app.errors import ErrorResponse
@@ -43,7 +44,7 @@ class CorporationMemberPromoteResponse(Schema):
         409: ErrorResponse,
     },
     auth=AuthBearer(),
-    summary="Move a trial member to active (CEO, directors, People team)",
+    summary="Move a trial member to active (CEO, directors, executors)",
 )
 def post_corp_member_promote(request, corporation_id: int, character_id: int):
     corporation = load_corporation(corporation_id)
@@ -62,9 +63,8 @@ def post_corp_member_promote(request, corporation_id: int, character_id: int):
         or not in_corporation(character, corporation_id)
     ):
         return 404, ErrorResponse(detail="Member not found")
-    # A pilot whose main is in another corporation is that corporation's to
-    # promote (or the People team's): an alt parked here is not enough.
-    if is_another_corporations(request.user, corporation_id, character.user):
+    # The main's corporation decides: an alt parked here is not enough.
+    if not can_promote_pilot(request.user, character.user):
         return 403, ErrorResponse(detail="Not authorised")
     if is_self_promotion(request.user, character.user):
         return 403, ErrorResponse(detail=SELF_PROMOTE_ERROR)
