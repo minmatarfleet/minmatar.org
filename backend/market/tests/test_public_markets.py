@@ -2,11 +2,15 @@
 
 from django.core.cache import cache
 
+from django.contrib.auth.models import User
+
 from app.test import TestCase
+from app.testing import make_token
 from campaigns.tests.helpers import make_campaign
 from eveonline.models import EveLocation
 from fittings.models import EveFitting
 from market.models import EveMarketContractExpectation
+from market.tests.fitting_buy_access import grant_fitting_buy_orders
 
 HOME, FORWARD, CLOSED, UNKNOWN = 1, 2, 3, 99
 BY_ID = (
@@ -60,6 +64,12 @@ class PublicMarketsTestCase(TestCase):
             EveMarketContractExpectation.objects.create(
                 location=location, fitting=fit, quantity=2
             )
+        # The contract lists are for Alliance and Associate pilots only.
+        member = User.objects.create(username="member")
+        grant_fitting_buy_orders(member)
+        self.client.defaults["HTTP_AUTHORIZATION"] = (
+            f"Bearer {make_token(member)}"
+        )
 
     def test_lists_name_only_public_markets(self):
         for path in ("expectations/by-location", "sell-orders"):

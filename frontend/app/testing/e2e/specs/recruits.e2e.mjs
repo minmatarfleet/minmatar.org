@@ -169,3 +169,26 @@ for (const width of ['desktop', 'phone']) {
         await shot(page, `${width}-recruits-message`)
     })
 }
+
+for (const width of ['desktop', 'phone'])
+    test(`a recruiter with an alt corporation opens on their own recruits and switches (${width})`, async ({ visit }) => {
+        const { page } = await visit('alt_ceo', RECRUITS, { width, expect_status: 200 })
+        const picker = visible(page.getByRole('combobox', { name: 'Whose recruits' }))
+        const picked = () => picker.evaluate((select) => select.selectedOptions[0].text)
+
+        // Their main isn't in the corporation they lead, so its recruit doesn't come first.
+        await reads(page, 'Nessa Quill', /Accepted, not in game yet/)
+        assert.equal(await picked(), 'Pilots you accepted')
+        assert.equal(await row(page, 'Bram Oster').count(), 0)
+        await no_sideways_scroll(page)
+        await shot(page, `${width}-recruits-own`)
+
+        await picker.selectOption({ label: 'Two Rifters' })
+        await reads(page, 'Bram Oster', /Member since \w+/, /not recorded/i)
+        assert.equal(await row(page, 'Nessa Quill').count(), 0)
+        await shot(page, `${width}-recruits-alt-corporation`)
+
+        await picker.selectOption({ label: 'Pilots you accepted' })
+        await row(page, 'Nessa Quill').waitFor()
+        assert.equal(await row(page, 'Bram Oster').count(), 0)
+    })

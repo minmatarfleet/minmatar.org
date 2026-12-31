@@ -4,6 +4,8 @@ invented.
 
 Halla Brenn accepts applications and leads no corporation. Sela Draith's main
 is a director of Cinder Vanguard and an alt of theirs is one of MegaCorp.
+Corin Vale accepts applications for Cinder Vanguard, and an alt of theirs is
+the CEO of Two Rifters, an associate corporation.
 """
 
 from datetime import timedelta
@@ -25,6 +27,7 @@ from groups.models import UserCommunityStatus, UserCommunityStatusHistory
 from groups.tasks import update_affiliation
 from tech import testdata
 
+from ._associates import ASSOCIATES
 from ._corporation_applying import ASKING_CORPORATION_ID
 
 # Users, and their characters after CHARACTER_BASE, count up from here.
@@ -119,8 +122,11 @@ def _set_status(user: User, *statuses: str, days: int = 0) -> None:
     )
 
 
-def seed_recruits(megacorp: EveCorporation, leader: User) -> tuple[User, User]:
-    """Returns the recruiter and the director of two corporations."""
+def seed_recruits(
+    megacorp: EveCorporation, leader: User
+) -> tuple[User, User, User]:
+    """Returns the recruiter, the director of two corporations and the
+    recruiter who leads an alt corporation."""
     vanguard = EveCorporation.objects.get(corporation_id=ASKING_CORPORATION_ID)
 
     recruiter = _pilot(FIRST_ID, "Halla Brenn", [(400, megacorp)])
@@ -138,6 +144,17 @@ def seed_recruits(megacorp: EveCorporation, leader: User) -> tuple[User, User]:
             [(300, megacorp)],
         )
     )
+
+    alt_corp = EveCorporation.objects.get(corporation_id=max(ASSOCIATES))
+    alt_ceo = _pilot(FIRST_ID + 2, "Corin Vale", [(400, vanguard)])
+    alt_ceo.groups.add(recruiters)
+    alt_corp.ceo = _character(
+        alt_ceo,
+        CHARACTER_BASE + FIRST_ID + 52,
+        "Corin Vale II",
+        [(300, alt_corp)],
+    )
+    alt_corp.save()
 
     start = (900, None)
     # Name, corporation, who accepted, days since, where they went,
@@ -192,10 +209,12 @@ def seed_recruits(megacorp: EveCorporation, leader: User) -> tuple[User, User]:
                 0,
             ),
             ("Toma Rask", vanguard, None, 22, [(21, vanguard)], (TRIAL,), 21),
+            ("Nessa Quill", vanguard, alt_ceo, 3, [], (), 0),
+            ("Bram Oster", alt_corp, None, 12, [(11, alt_corp)], (), 0),
         )
     ):
         pilot = _pilot(FIRST_ID + 10 + number, name, [start, *went])
         _accepted(pilot, into, by, days)
         if statuses:
             _set_status(pilot, *statuses, days=since)
-    return recruiter, two_corps
+    return recruiter, two_corps, alt_ceo

@@ -1,8 +1,5 @@
 import '@fontsource-variable/montserrat'
 import '@fontsource/qahiri'
-import '@fontsource/orbitron/500.css'
-import '@fontsource/orbitron/600.css'
-import '@fontsource/orbitron/700.css'
 import '@fontsource/source-sans-3/400.css'
 import '@fontsource/source-sans-3/600.css'
 import '@fontsource/source-sans-3/400-italic.css'

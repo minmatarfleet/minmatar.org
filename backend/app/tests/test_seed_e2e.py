@@ -47,6 +47,7 @@ class SeedE2eTest(TestCase):
                 "hoarder",
                 "recruiter",
                 "two_corps",
+                "alt_ceo",
             },
         )
         for persona in personas.values():
@@ -170,13 +171,27 @@ class SeedE2eTest(TestCase):
         shown = self._recruits(persona)
         self.assertEqual(98003815, shown["corporation_id"])
         self.assertEqual(
-            ["Toma Rask"],
+            ["Nessa Quill", "Toma Rask"],
             [row["character_name"] for row in shown["recruits"]],
         )
         other = self._recruits(persona, corporation_id=23456)
         self.assertEqual(7, len(other["recruits"]))
         user = User.objects.get(id=persona["user_id"])
         self.assertFalse(can_use_feature(user, "applications.manage"))
+
+    def test_a_recruiter_with_an_alt_corporation_starts_on_their_own(self):
+        persona = _seed()["alt_ceo"]
+        shown = self._recruits(persona)
+        self.assertEqual("recruiter", shown["view"])
+        self.assertEqual(
+            ["Nessa Quill"],
+            [row["character_name"] for row in shown["recruits"]],
+        )
+        alts = self._recruits(persona, corporation_id=98003783)
+        self.assertEqual(
+            ["Bram Oster"],
+            [row["character_name"] for row in alts["recruits"]],
+        )
 
     def test_refuses_a_database_with_users(self):
         User.objects.create(username="someone")

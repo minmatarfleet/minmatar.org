@@ -13,7 +13,10 @@ from applications.recruits import (
     recruit_rows,
 )
 from authentication import AuthBearer
-from groups.helpers.feature_access import require_feature
+from eveonline.helpers.characters.identity import (
+    primary_characters_for_users,
+)
+from groups.helpers.feature_access import can_use_feature, require_feature
 from users.endpoints.get_me_gates import led_corporations
 
 PATH = "/recruits"
@@ -58,30 +61,65 @@ ROUTE_SPEC = {
     "description": (
         "A CEO or director gets everyone accepted into one corporation they "
         "lead: corporation_id, or their main's. Anyone else who manages "
-        "applications gets the pilots they accepted."
+        "applications gets the pilots they accepted. A leader who manages "
+        "applications too gets those with mine. With neither parameter they "
+        "get their main's corporation if they lead it, else the pilots they "
+        "accepted; when that list is empty, the other one."
     ),
 }
 
 
-def get_recruits(request, corporation_id: Optional[int] = None):
-    led = [row.corporation_id for row in led_corporations(request.user.id)]
-    if not led:
-        denied = require_feature(request.user, "applications.manage")
+def get_recruits(
+    request, corporation_id: Optional[int] = None, mine: bool = False
+):
+    user = request.user
+    led = [row.corporation_id for row in led_corporations(user.id)]
+    if mine or not led:
+        denied = require_feature(user, "applications.manage")
         if denied:
             return denied
     if corporation_id is not None and corporation_id not in led:
         return 403, ErrorResponse(detail="You don't lead this corporation.")
-    if not led:
-        return 200, RecruitsResponse(
-            view="recruiter",
-            recruits=[
-                {**row, "recruited_by": None}
-                for row in recruit_rows(accepted_by(request.user))
-            ],
-        )
-    shown = corporation_id if corporation_id is not None else led[0]
-    return 200, RecruitsResponse(
+    if mine or not led:
+        return 200, _accepted_by_caller(user)
+    if corporation_id is not None:
+        return 200, _accepted_into(corporation_id)
+    return 200, _opens_on(user, led)
+
+
+def _opens_on(user, led: list[int]) -> RecruitsResponse:
+    """The list a leader starts on when they haven't picked one.
+
+    Many recruiters lead a small alt corporation while their main recruits
+    for another one, so the pilots they accepted come first unless their
+    main is in a corporation they lead. An empty list gives way to the other.
+    """
+    if not can_use_feature(user, "applications.manage"):
+        return _accepted_into(led[0])
+    main = primary_characters_for_users([user.id]).get(user.id)
+    if main is not None and main.corporation_id in led:
+        corporation = _accepted_into(main.corporation_id)
+        if corporation.recruits:
+            return corporation
+        own = _accepted_by_caller(user)
+        return own if own.recruits else corporation
+    own = _accepted_by_caller(user)
+    return own if own.recruits else _accepted_into(led[0])
+
+
+def _accepted_into(corporation_id: int) -> RecruitsResponse:
+    return RecruitsResponse(
         view="corporation",
-        corporation_id=shown,
-        recruits=recruit_rows(accepted_into(shown)),
+        corporation_id=corporation_id,
+        recruits=recruit_rows(accepted_into(corporation_id)),
+    )
+
+
+def _accepted_by_caller(user) -> RecruitsResponse:
+    return RecruitsResponse(
+        view="recruiter",
+        recruits=[
+            {**row, "recruited_by": None}
+            for row in recruit_rows(accepted_by(user))
+        ],
     )

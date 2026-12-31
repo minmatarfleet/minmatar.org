@@ -65,6 +65,7 @@ from . import (
     corporation_discord_tools,
     corporation_people_tools,
     content_tools,
+    corp_activity,
     corp_tools,
     fight_tools,
     fitting_tools,
@@ -839,6 +840,16 @@ PILOT_TOOLS = [
         [],
         corporation_leader,
         _corporation_tool(corp_tools.list_members, with_args=True),
+    ),
+    _local_tool(
+        "corp_activity_review",
+        "For a corporation the alliance health review doesn't cover (such as "
+        "an associate): who has been quiet and who has been flying or mining "
+        "in the last 90 days.",
+        CORPORATION_ID,
+        [],
+        corporation_leader,
+        _corporation_tool(corp_activity.activity_review),
     ),
     _local_tool(
         "corp_trial_tasks",

@@ -476,7 +476,7 @@ export interface paths {
         };
         /**
          * How the pilots accepted in the last 6 months are getting on
-         * @description A CEO or director gets everyone accepted into one corporation they lead: corporation_id, or their main's. Anyone else who manages applications gets the pilots they accepted.
+         * @description A CEO or director gets everyone accepted into one corporation they lead: corporation_id, or their main's. Anyone else who manages applications gets the pilots they accepted. A leader who manages applications too gets those with mine. With neither parameter they get their main's corporation if they lead it, else the pilots they accepted; when that list is empty, the other one.
          */
         get: operations["applications_endpoints_get_recruits_get_recruits"];
         put?: never;
@@ -8736,6 +8736,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/loyalty/sell-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Corporations the signed-in pilot can sell LP from */
+        get: operations["industry_endpoints_loyalty_get_sell_options_get_sell_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/loyalty/settings": {
         parameters: {
             query?: never;
@@ -12129,7 +12146,7 @@ export interface paths {
         };
         /**
          * Get Seeding Fits
-         * @description Fits we want on contract, have up, or sold in a year, the most ISK sold in 30 days first.
+         * @description Fits we want on contract, have up, or sold in a year, the most ISK sold in 30 days first. Alliance and Associate pilots only.
          */
         get: operations["market_endpoints_seeding_get_fits_get_seeding_fits"];
         put?: never;
@@ -26108,6 +26125,8 @@ export interface components {
             quantity: number;
             /** Seller Character Id */
             seller_character_id?: number | null;
+            /** Seller Corporation Id */
+            seller_corporation_id?: number | null;
             /** Side */
             side: string;
             /**
@@ -37266,6 +37285,13 @@ export interface components {
              * @default
              */
             seller_character_name?: string;
+            /** Seller Corporation Id */
+            seller_corporation_id?: number | null;
+            /**
+             * Seller Corporation Name
+             * @default
+             */
+            seller_corporation_name?: string;
             /** Side */
             side: string;
             /** Status */
@@ -37605,6 +37631,14 @@ export interface components {
             total_isk: number;
             /** Uses Ticket */
             uses_ticket: boolean;
+        };
+        /**
+         * LoyaltySellOptionsResponse
+         * @description Whose LP the signed-in pilot can sell, besides their characters'.
+         */
+        LoyaltySellOptionsResponse: {
+            /** Corporations */
+            corporations: components["schemas"]["LoyaltyPurchaseDestination"][];
         };
         /**
          * LoyaltyShipOffer
@@ -54073,6 +54107,7 @@ export interface operations {
         parameters: {
             query?: {
                 corporation_id?: number | null;
+                mine?: boolean;
             };
             header?: never;
             path?: never;
@@ -74509,6 +74544,26 @@ export interface operations {
             };
         };
     };
+    industry_endpoints_loyalty_get_sell_options_get_sell_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltySellOptionsResponse"];
+                };
+            };
+        };
+    };
     industry_endpoints_loyalty_get_settings_get_settings: {
         parameters: {
             query?: never;
@@ -82199,6 +82254,15 @@ export interface operations {
                     "application/json": components["schemas"]["MarketContractResponse"][];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     market_endpoints_get_contracts_metrics_fetch_eve_market_contract_metrics: {
@@ -82219,6 +82283,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketContractMetricsResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -83511,6 +83584,15 @@ export interface operations {
                     "application/json": components["schemas"]["RestockContractsResponse"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     market_endpoints_restock_get_restock_count_get_restock_count: {
@@ -83578,6 +83660,15 @@ export interface operations {
                     "application/json": components["schemas"]["SeedingFitsResponse"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     market_endpoints_seeding_get_fit_get_seeding_fit: {
@@ -83600,6 +83691,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeedingFitDetail"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

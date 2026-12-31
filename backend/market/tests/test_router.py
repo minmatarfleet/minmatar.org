@@ -12,6 +12,7 @@ from market.models import (
     EveMarketContract,
     EveMarketContractExpectation,
 )
+from market.tests.fitting_buy_access import grant_fitting_buy_orders
 
 BASE_URL = "/api/market"
 
@@ -21,6 +22,9 @@ class MarketRouterTestCase(TestCase):
         self.client = Client()
         cache.clear()
         super().setUp()
+        # Contracts are only for Alliance and Associate pilots.
+        grant_fitting_buy_orders(self.user)
+        self.client.defaults["HTTP_AUTHORIZATION"] = f"Bearer {self.token}"
 
     def _setup_expecation(self):
         loc = EveLocation.objects.create(

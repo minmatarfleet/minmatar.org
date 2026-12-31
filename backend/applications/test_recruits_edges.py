@@ -20,6 +20,7 @@ from applications.test_recruits import (
     RecruitsTestCase,
 )
 from discord.models import DiscordUser
+from eveonline.constants import HOLDING_CORPORATION_TICKER
 from eveonline.models import EveCharacter, EveCorporation, EvePlayer
 from groups.helpers.affiliation_rules import (
     REASON_FIX_TRIAL_COMMAND,
@@ -107,6 +108,120 @@ class RecruitsAccessEdgeTest(EdgeTestCase):
         for value in ("0", "-1001", str(2**63), str(10**30)):
             with self.subTest(value=value):
                 self.assertEqual(403, self.get_raw(value).status_code)
+
+    def assert_list(self, opened, mains, **asked):
+        """The list answered: a corporation's, or their own when None."""
+        answer = self.answer(**asked)
+        view = "recruiter" if opened is None else "corporation"
+        self.assertEqual(view, answer["view"])
+        self.assertEqual(opened, answer["corporation_id"])
+        self.assertEqual(
+            [main.character_name for main in mains],
+            [row["character_name"] for row in answer["recruits"]],
+        )
+        if opened is None:
+            for row in answer["recruits"]:
+                self.assertIsNone(row["recruited_by"])
+
+    def test_a_superuser_who_is_a_ceo(self):
+        self.make_superuser()
+        self.ours.ceo = self.character(self.user, OURS, main=True)
+        self.ours.save()
+        other, _ = self.person("other")
+        _, theirs = self.recruit("theirs", by=other)
+        _, mine = self.recruit("mine", by=self.user, corporation_id=OURS_TOO)
+        self.assert_list(OURS, [theirs])
+        self.assert_list(None, [mine], mine=True)
+        self.assert_list(None, [mine], corporation_id=OURS, mine=True)
+        for mine_too in (None, True):
+            with self.subTest(mine=mine_too):
+                self.assertEqual(403, self.get(OURS_TOO, mine_too).status_code)
+
+    def test_mine_with_a_corporation_and_leading_none(self):
+        self.manage_applications()
+        self.recruit("mine", by=self.user)
+        self.assertEqual(403, self.get(OURS, mine=True).status_code)
+
+    def test_180_days_decides_which_list_opens(self):
+        minute = 1 / 1440
+        self.lead(self.ours)
+        self.move(self.user.eveplayer.primary_character, OURS, 500)
+        self.manage_applications()
+        _, theirs = self.recruit("theirs", applied=200, accepted=180 - minute)
+        _, mine = self.recruit(
+            "mine",
+            by=self.user,
+            corporation_id=OURS_TOO,
+            applied=200,
+            accepted=180 - minute,
+        )
+        self.assert_list(OURS, [theirs])
+        EveCorporationApplication.objects.filter(corporation_id=OURS).update(
+            updated_at=timezone.now() - timedelta(days=180 + minute)
+        )
+        self.assert_list(None, [mine])
+        EveCorporationApplication.objects.update(
+            updated_at=timezone.now() - timedelta(days=180 + minute)
+        )
+        self.assert_list(OURS, [])
+
+    def test_their_main_moves_out_and_back(self):
+        main = self.character(self.user, OURS, main=True)
+        self.lead(self.ours)
+        self.manage_applications()
+        _, theirs = self.recruit("theirs")
+        _, mine = self.recruit("mine", by=self.user, corporation_id=OURS_TOO)
+        self.assert_list(OURS, [theirs])
+        self.move(main, OUTSIDE, 2)
+        self.assert_list(None, [mine])
+        self.move(main, OURS, 1)
+        self.assert_list(OURS, [theirs])
+
+    def test_main_in_a_director_corporation_beside_their_ceo_one(self):
+        main = self.character(self.user, OURS_TOO, main=True)
+        self.ours.ceo = self.character(self.user, OURS)
+        self.ours.save()
+        self.ours_too.directors.add(main)
+        self.manage_applications()
+        _, first = self.recruit("first")
+        self.assert_list(OURS_TOO, [])
+        _, mine = self.recruit("mine", by=self.user, corporation_id=ASSOCIATE)
+        self.assert_list(None, [mine])
+        _, second = self.recruit("second", corporation_id=OURS_TOO)
+        self.assert_list(OURS_TOO, [second])
+        self.assert_list(OURS, [first], corporation_id=OURS)
+
+    def test_their_mains_corporation_stops_being_ours(self):
+        main = self.character(self.user, OURS, main=True)
+        self.lead(self.ours, self.ours_too)
+        self.manage_applications()
+        _, mine = self.recruit("mine", by=self.user)
+        self.recruit("theirs", corporation_id=OURS_TOO)
+        for change in (
+            {"alliance": None},
+            {
+                "alliance": self.ours_too.alliance,
+                "ticker": HOLDING_CORPORATION_TICKER,
+            },
+        ):
+            with self.subTest(change=change):
+                EveCorporation.objects.filter(pk=self.ours.pk).update(**change)
+                self.assertEqual(OURS, main.corporation_id)
+                self.assert_list(None, [mine])
+                self.assertEqual(403, self.get(OURS).status_code)
+                self.assertEqual(403, self.get(OURS, mine=True).status_code)
+
+    def test_mine_that_is_false_or_not_a_bool(self):
+        self.lead(self.ours)
+        self.recruit()
+        self.assertEqual(self.answer(), self.answer(mine="false"))
+        self.assertEqual(403, self.get(mine="1").status_code)
+        for value in ("", "2", "abc", "null"):
+            with self.subTest(value=value):
+                self.assertEqual(422, self.get(mine=value).status_code)
+        self.assertEqual(
+            401, self.client.get(URL, {"mine": "true"}).status_code
+        )
 
 
 class RecruitsRowsEdgeTest(EdgeTestCase):

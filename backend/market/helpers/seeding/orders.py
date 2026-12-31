@@ -9,6 +9,7 @@ from ninja.errors import HttpError
 
 from eveonline.helpers.characters.identity import primary_refs_for_users
 from eveonline.models import EveLocation
+from market.helpers.contract_access import can_see_contracts
 from market.helpers.seeding.quote import seeding_quote
 from market.models import (
     MarketSeedingOrder,
@@ -37,7 +38,9 @@ def _public_line(line: MarketSeedingOrderLine) -> dict:
 
 def seeding_orders(location: EveLocation, user) -> list[dict]:
     """Every order on its way, the viewer's own first, then the freshest.
-    Only the owner gets the ISK."""
+    Only the owner gets the ISK. Other pilots' fits are for those who see
+    contracts."""
+    sees_fits = can_see_contracts(user)
     orders = list(
         MarketSeedingOrder.objects.on_the_way()
         .filter(location=location, owner__is_active=True)
@@ -51,10 +54,15 @@ def seeding_orders(location: EveLocation, user) -> list[dict]:
         character_id, name = mains.get(
             order.owner_id, (0, order.owner.username)
         )
-        lines = list(order.lines.all())
-        if not lines:  # Its items are gone from the site.
-            continue
         is_mine = order.owner_id == user.id
+        lines = [
+            line
+            for line in order.lines.all()
+            if is_mine or sees_fits or not line.fitting_id
+        ]
+        # Its items are gone from the site, or it only has hidden fits.
+        if not lines:
+            continue
         serialized.append(
             {
                 "id": order.id,

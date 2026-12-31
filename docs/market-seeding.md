@@ -17,8 +17,17 @@ Components are in `frontend/app/src/components/blocks/market_seeding/`, with the
 | `market=deployment` | The deployment. The switch only shows while there is one, to pilots who may know where |
 
 What is ticked lives in the browser until the order is saved. A pilot who already has an order gets the new picks added to
-it. Signed-out visitors see the lists, without the ticks and the orders. An order that uses alliance freight links to
+it. Signed-out visitors see the items and the report, without the ticks and the orders. An order that uses alliance freight links to
 `/market/freight/calculator/?m3=&collateral=`, which fills the calculator in.
+
+## Who sees contracts
+
+Contracts are for Alliance and Associate pilots, also on leave (`market.contracts.view`, checked by
+`market/helpers/contract_access.py`). Everyone else has no Contracts tab. The page and the API answer 403, and a
+signed-out visitor to the page is asked to sign in. The older contract endpoints (`/market/contracts`,
+`/market/contracts/metrics`, `/market/restock/contracts`) follow the same rule. Other community pilots, such as Militia,
+can still bring items: an order or a quote with a fit on it answers 403, and other pilots' orders leave their fits out.
+The Market card on `/market/` counts ships only for pilots who see contracts.
 
 ## Which market
 

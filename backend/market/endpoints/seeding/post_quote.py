@@ -6,6 +6,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import community_denied
 from market.endpoints.seeding.schemas import SeedingLine, SeedingQuoteResponse
+from market.helpers.contract_access import fit_lines_denied
 from market.helpers.seeding.markets import (
     MARKET_STAGING,
     MarketKey,
@@ -31,7 +32,9 @@ class SeedingQuoteRequest(Schema):
     response={200: SeedingQuoteResponse, 403: ErrorResponse},
 )
 def post_seeding_quote(request, payload: SeedingQuoteRequest):
-    denied = community_denied(request.user)
+    denied = community_denied(request.user) or fit_lines_denied(
+        request.user, payload.lines
+    )
     if denied:
         return denied
     return 200, seeding_quote(

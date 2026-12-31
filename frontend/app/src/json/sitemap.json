@@ -1037,6 +1037,9 @@
         "path": "/market/ops/contracts/",
         "publish": true,
         "description": "page_finder.staging_supply.ops.contracts.description",
+        "permissions": {
+            "gate": "market.contracts.view"
+        },
         "keywords": [
             "market",
             "ops",

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import {
-    award_image, card_image, deployment_cover, deployment_image, header_stamps, ordinal, pilot_cover, role_image,
+    award_image, card_image, deployment_cover, deployment_image, ordinal, pilot_cover, role_image,
     sheets_side_by_side, sorted_deployments, stamp_count, weekly_top_image,
 } from '@/data/achievements/stamps'
 import { few_stamps, new_pilot, veteran } from '../../rust/fixtures/features/achievements'
@@ -29,14 +29,6 @@ test('gold is the top ten, and gold stamps come first', () => {
     expect(deployment_image('siege-of-auga', 10)).toContain('-gold')
     expect(deployment_image('siege-of-auga', 11)).not.toContain('-gold')
     expect(sorted_deployments(veteran.deployments).map((row) => row.code)).toEqual(['siege-of-auga', 'providence-2nd-war', 'etherium-reach'])
-})
-
-test('the header has the two best roles and the best deployment', () => {
-    expect(header_stamps(veteran).map((stamp) => stamp.code)).toEqual(['damage', 'fleet-command', 'siege-of-auga'])
-    expect(header_stamps(few_stamps).map((stamp) => stamp.code)).toEqual(['damage', 'providence-2nd-war'])
-    expect(header_stamps({ ...veteran, roles: [] })).toHaveLength(3)
-    expect(header_stamps({ ...veteran, deployments: [] }).map((stamp) => stamp.code)).toEqual(['damage', 'fleet-command', 'logi'])
-    expect(header_stamps(new_pilot)).toEqual([])
 })
 
 test('the cover is where the pilot fought most', () => {

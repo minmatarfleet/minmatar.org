@@ -354,6 +354,12 @@
       "changes": false,
       "gate": "admin_only"
     },
+    "corp_activity_review": {
+      "admin": false,
+      "area": "",
+      "changes": false,
+      "gate": "corporation_leader"
+    },
     "corp_application_tasks": {
       "admin": false,
       "area": "",

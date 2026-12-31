@@ -16,18 +16,20 @@ if (!auth_token || !user) return login_redirect(Astro)
 const gates = await get_gates(Astro)
 if (!can_open_applications(gates)) return HTTP_403_Forbidden()
 
-// Their main character's corporation comes first. Someone who leads none sees the pilots they accepted.
+// Someone who leads none sees the pilots they accepted, and a leader who accepts applications can pick those too.
 const corporations = gates.led_corporations
-const corporation_id = corporations[0]?.corporation_id
+const picks_own = corporations.length > 0 && can(gates, 'applications.manage')
 
 let recruits: Recruits | null = null
 let fetching_error: Error | null = null
 try {
-    recruits = await get_recruits(auth_token, corporation_id)
+    recruits = await get_recruits(auth_token)
 } catch (error) {
     if (error?.cause === 403) return HTTP_403_Forbidden()
     fetching_error = error as Error
 }
+// The API picks the list to open. When it didn't answer, trying again asks for the one the picker shows.
+const shown = recruits?.view === 'recruiter' ? 'mine' : recruits?.corporation_id ?? corporations[0]?.corporation_id
 
 import Viewport from '@layouts/Viewport.astro'
 import PageLayout from '@components/page/PageLayout.astro'
@@ -36,10 +38,10 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import RecruitsTable from '@components/blocks/recruits/RecruitsTable.astro'
 
 const PARTIAL = translatePath('/partials/recruits_component/')
-// The list still shows the last corporation, so the picker goes back to it. Not on `after-request`: htmx sends that
+// The page still shows the last list, so the picker goes back to it. Not on `after-request`: htmx sends that
 // for a request a quicker pick replaced, too.
 const NOT_LOADED = `
-    $refs.error.textContent = ${JSON.stringify(t('recruits.not_loaded'))}.replace('{corporation}', () => $el.selectedOptions[0].text)
+    $refs.error.textContent = ${JSON.stringify(t('recruits.not_loaded'))}.replace('{list}', () => $el.selectedOptions[0].text)
     $el.value = shown`
 ---
 
@@ -57,13 +59,13 @@ const NOT_LOADED = `
             overlay: true,
         }}
     >
-        {corporations.length > 1 &&
-            <div slot="toolbar" x-data={`{ shown: '${corporation_id}' }`}>
+        {(corporations.length > 1 || picks_own) &&
+            <div slot="toolbar" x-data={`{ shown: '${shown}' }`}>
                 <Select
                     name="corporation_id"
                     size="sm"
                     autocomplete="off"
-                    aria-label={t('corporation')}
+                    aria-label={t('recruits.whose')}
                     aria-describedby="recruits-not-loaded"
                     hx-get={PARTIAL}
                     hx-trigger="change"
@@ -72,7 +74,7 @@ const NOT_LOADED = `
                     hx-indicator="#recruits"
                     hx-sync="this:replace"
                     {...{
-                        // A retry in the list would answer for the last corporation, over the one just picked.
+                        // A retry in the list would answer for the last list, over the one just picked.
                         'x-on:htmx:before-request': "$refs.error.textContent = ''; htmx.findAll('#recruits [hx-get]').forEach((retry) => { htmx.trigger(retry, 'htmx:abort'); retry.remove() })",
                         'x-on:htmx:after-request': 'if ($event.detail.successful) shown = $el.value',
                         'x-on:htmx:send-error': NOT_LOADED,
@@ -80,8 +82,9 @@ const NOT_LOADED = `
                     }}
                 >
                     {corporations.map((corporation) =>
-                        <option value={corporation.corporation_id} selected={corporation.corporation_id === corporation_id}>{corporation.name}</option>
+                        <option value={corporation.corporation_id} selected={corporation.corporation_id === shown}>{corporation.name}</option>
                     )}
+                    {picks_own && <option value="mine" selected={shown === 'mine'}>{t('recruits.mine')}</option>}
                 </Select>
                 <small id="recruits-not-loaded" class="[ recruits-not-loaded ]" role="alert" x-ref="error"></small>
             </div>
@@ -89,7 +92,7 @@ const NOT_LOADED = `
 
         <div id="recruits">
             {recruits && <RecruitsTable recruits={recruits.recruits} view={recruits.view} />}
-            {fetching_error && <ErrorRefetch args={{ partial: corporation_id ? `${PARTIAL}?corporation_id=${corporation_id}` : PARTIAL, error: fetching_error, delay: 0, target: '#recruits' }} />}
+            {fetching_error && <ErrorRefetch args={{ partial: shown ? `${PARTIAL}?corporation_id=${shown}` : PARTIAL, error: fetching_error, delay: 0, target: '#recruits' }} />}
         </div>
     </PageLayout>
 </Viewport>

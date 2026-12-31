@@ -73,7 +73,8 @@ describe('who opens Recruits', () => {
         const response = await load(Page, PAGE)
         expect(response.status).toBe(200)
         expect(tab_paths(await response.text())).toEqual(['active', 'records', 'recruits'])
-        expect(api.get_recruits).toHaveBeenCalledWith(token, ONE.corporation_id)
+        // The API picks the list to open.
+        expect(api.get_recruits.mock.lastCall).toEqual([token])
     })
 
     it('shows a recruiter all four tabs and only their own recruits', async () => {
@@ -84,7 +85,7 @@ describe('who opens Recruits', () => {
         expect(tab_paths(html)).toEqual(['active', 'links', 'records', 'recruits'])
         expect(html).not.toContain('Recruited by')
         expect(html).not.toContain('name="corporation_id"')
-        expect(api.get_recruits).toHaveBeenCalledWith(token, undefined)
+        expect(api.get_recruits.mock.lastCall).toEqual([token])
     })
 
     it("passes on the API's 403", async () => {
@@ -94,8 +95,55 @@ describe('who opens Recruits', () => {
     })
 })
 
-describe('the corporation picker', () => {
-    it('is left out for someone who leads one corporation', async () => {
+/** The picker's options, and the one it opens on. */
+function picker(html: string) {
+    const options = [...html.matchAll(/<option value="([^"]*)"([^>]*)>([^<]*)</g)]
+    return {
+        names: options.map((option) => option[3]),
+        shown: options.filter((option) => /\bselected\b/.test(option[2])).map((option) => option[3]),
+    }
+}
+
+describe('the picker', () => {
+    it('offers a leader who accepts applications their own accepts, last, and says which list is open', async () => {
+        access.manage = true
+        const on_corporation = picker(await (await load(Page, PAGE)).text())
+        expect(on_corporation).toEqual({ names: ['Example Corp', 'Pilots you accepted'], shown: ['Example Corp'] })
+
+        access.led = [ONE, TWO]
+        api.get_recruits.mockResolvedValue(recruits_for_recruiter)
+        const html = await (await load(Page, PAGE)).text()
+        expect(picker(html)).toEqual({ names: ['Example Corp', 'Example Corp Two', 'Pilots you accepted'], shown: ['Pilots you accepted'] })
+        expect(html).toContain("shown: 'mine'")
+        expect(html).toMatch(/<select[^>]*aria-label="Whose recruits"/)
+        expect(html).not.toContain('Recruited by')
+    })
+
+    it('opens on whichever corporation the API answered with', async () => {
+        access.led = [ONE, TWO]
+        api.get_recruits.mockResolvedValue({ ...recruits_for_leader, corporation_id: TWO.corporation_id })
+        expect(picker(await (await load(Page, PAGE)).text()).shown).toEqual(['Example Corp Two'])
+    })
+
+    it('loads their own accepts when picked, and tries those again', async () => {
+        access.manage = true
+        api.get_recruits.mockResolvedValue({ ...recruits_for_recruiter, recruits: [] })
+        expect(await (await load(Partial, `${PARTIAL}?corporation_id=mine`)).text()).toContain('No recruits yet')
+        expect(api.get_recruits).toHaveBeenLastCalledWith(token, 'mine')
+
+        api.get_recruits.mockRejectedValue(new Error('down'))
+        expect(await (await load(Partial, `${PARTIAL}?corporation_id=mine`)).text()).toMatch(/recruits_component\/\?corporation_id=mine/)
+    })
+
+    it('tries the corporation it shows again when the page could not load a list', async () => {
+        access.manage = true
+        api.get_recruits.mockRejectedValue(new Error('down'))
+        const html = await (await load(Page, PAGE)).text()
+        expect(picker(html).shown).toEqual(['Example Corp'])
+        expect(html).toMatch(new RegExp(`recruits_component/\\?corporation_id=${ONE.corporation_id}`))
+    })
+
+    it('is left out for someone who leads one corporation and does not accept applications', async () => {
         expect(await (await load(Page, PAGE)).text()).not.toContain('name="corporation_id"')
     })
 

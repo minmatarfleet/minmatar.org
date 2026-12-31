@@ -85,9 +85,12 @@ export async function get_corporation_applications_by_id(access_token:string, co
     })
 }
 
-/** The pilots accepted into a corporation the caller leads or, without one, by the caller (#4111). */
-export async function get_recruits(access_token: string, corporation_id?: number) {
-    const query = corporation_id ? `?corporation_id=${corporation_id}` : ''
+/**
+ * The pilots accepted into a corporation the caller leads, or by the caller (`mine`). Without a list the API picks
+ * the one to open, and says which in `view` and `corporation_id` (#4111).
+ */
+export async function get_recruits(access_token: string, list?: number | 'mine') {
+    const query = list === 'mine' ? '?mine=true' : list ? `?corporation_id=${list}` : ''
     return await api_request<Recruits>(`${import.meta.env.API_URL}/api/applications/recruits${query}`, {
         token: access_token,
         error: 'Error fetching recruits',

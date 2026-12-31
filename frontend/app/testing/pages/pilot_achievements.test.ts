@@ -53,13 +53,15 @@ async function render(component: any, path: string, { cookie = AUTH, params = {}
 const pilot = (options = {}, id = '123456') => render(PilotPage, `/alliance/pilots/${id}/`, { params: { character_id: id }, ...options })
 const WINDOW = '/partials/pilot_deployment_component/?character_id=123456&deployment=siege-of-auga'
 
-test('the account page shows the stamps in its header and in their tab', async () => {
+test('the account page shows the stamps in their tab only', async () => {
     const html = await (await render(Account, '/account/')).text()
 
-    expect(html).toContain('Flying with us since March 2024')
-    expect(html).toMatch(/pilot-masthead__stamps[^>]*href="#achievements"/)
-    expect(html).toMatch(/id="account-panel-achievements"/)
-    expect(html).toContain('/images/achievements/deployment-siege-of-auga-gold.webp')
+    const [before, tab] = html.split('id="account-panel-achievements"')
+
+    expect(before).toContain('id="account-panel-characters"')
+    expect(before).not.toContain('/images/achievements/')
+    expect(before).not.toContain('pilot-masthead')
+    expect(tab).toContain('/images/achievements/deployment-siege-of-auga-gold.webp')
 })
 
 test('the account page still opens when the stamps fail, and offers a retry', async () => {

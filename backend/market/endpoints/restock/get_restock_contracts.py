@@ -3,6 +3,9 @@
 from ninja import Router, Schema
 from ninja.errors import HttpError
 
+from app.errors import ErrorResponse
+from authentication import AuthLenient
+from market.endpoints.contracts_only import contracts_only
 from market.helpers.restock import restock_contracts, restock_location
 
 router = Router(tags=["Market"])
@@ -27,8 +30,10 @@ class RestockContractsResponse(Schema):
         "Fits we want on contract that have none up, with how many sold in "
         "30 days. Without location_id: the first market-active location."
     ),
-    response=RestockContractsResponse,
+    auth=AuthLenient(),
+    response={200: RestockContractsResponse, 403: ErrorResponse},
 )
+@contracts_only
 def get_restock_contracts(request, location_id: int | None = None):
     location = restock_location(location_id)
     if location is None:

@@ -1,7 +1,7 @@
 # Pilot achievements
 
 Every pilot earns stamps for the deployments they fought in, the roles they flew in fleets, and the weeks they were our
-top pilot. They show on `/account/` (the Achievements tab, and the three best in the header) and on the pilot's own page,
+top pilot. They show on `/account/` (the Achievements tab) and on the pilot's own page,
 `/alliance/pilots/<main character id>/`. The approved design is in
 [design/pilot-achievements/](design/pilot-achievements/README.md).
 

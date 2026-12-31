@@ -49,6 +49,7 @@ Both listen on `127.0.0.1` (ports 8090 and 4390; `--backend-port`, `--frontend-p
 | `leader` | Lena Corvus, an invented pilot who is a director of the member corporation and a chief of Capitals / Carriers, with no other right |
 | `recruiter` | Halla Brenn, an invented alliance pilot who accepts applications and leads no corporation |
 | `two_corps` | Sela Draith, an invented pilot who is a director of Cinder Vanguard, and of the member corporation with an alt, with no other right |
+| `alt_ceo` | Corin Vale, an invented pilot who accepts applications and whose alt is the CEO of Two Rifters, an associate corporation |
 
 Which persona can see a gated page: the runner writes each persona's `/api/users/me/gates` answer (superuser flag, permissions, features) to `personas.json` in the `--work` directory, and a page that answers 403 points there. Find the gate the page checks (`can(gates, '…')`) and pick a persona that has it, before writing the test.
 

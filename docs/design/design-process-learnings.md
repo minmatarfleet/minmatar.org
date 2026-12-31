@@ -495,9 +495,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **One bar at the bottom, and it never repeats a button on the screen.** It has the page's action once the title's button has
   scrolled away. Unsaved changes and picked items take it over. News and rankings don't belong in it.
   *Why:* five different strips shared that place, and the first drawing of one bar still showed the same red button twice.
-- **News is a small tab with a look of its own, not a banner or a plain box.** It lights up when there is something new and goes
-  quiet once opened.
-  *Why:* a red banner covered every page until it was hidden. The plain box that replaced it looked clunky.
+- **News for everyone arrives and leaves again.** One card slides into the corner above the bottom bar, with a close button and a timer.
+  Say when it leaves, when it comes back, and what makes it stop for good. The design is in `docs/design/deployment-update/README.md`.
+  *Why:* a red banner covered every page until it was hidden. The small tab that replaced it was too easy to miss, and five more fixed
+  places were turned down for something that pops in.
 - **Name a button by what it does, with the same words on the page and in its form.** Create something new, add what is already in
   EVE, submit what needs approval, save a change.
   *Why:* "New report" opened a form that ended in "Build report".
@@ -806,10 +807,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   warfare, but that isn't who we are, and "content-driven alliance" was already on the live page.
 - **"What to expect" means words, not figures.** Before a click, one small line says what is on the page ("Four questions, then your
   match"). Leave metrics out unless someone asks for them.
-  *Why:* live numbers were put on link pictures when a few plain words were wanted.
+  *Why:* live numbers were put on link pictures when a few plain words were wanted. The ISK destroyed was taken off a campaign's card too.
 - **Make a picture of a page from the page itself.** When something already has a look people like, such as a corporation's slide,
   take the picture's art, order and words from it, so it can be made automatically for all of them.
   *Why:* a corporation's picture was a ship and a name. The slide already had its people, ships, logo and tagline.
+- **A picture on a small card needs one thing to look at.** Shrink it to the size it is shown before you use it. If you can't say what
+  it is, soften the background, keep the subject sharp and crop closer. Give the card a button that says where it goes.
+  *Why:* a campaign's art looked good as a cover. On a card it was only fire texture, "hard to tell what it is and not appealing to
+  click". The same art was chosen once the fire was softened.
 - **Read the owner's rules before you use someone else's logo.** Say what they allow, and use the name in words when the logo isn't
   allowed. CCP's are in `docs/desktop/ccp-third-party-guidelines.md`.
 
