@@ -1,6 +1,7 @@
 ---
 /**
- * An on/off switch that saves when flipped. It is a checkbox, so htmx
+ * The shared Switch for a manage list: it saves when flipped, and its label
+ * comes after it. It is a checkbox, so htmx
  * attributes go straight on it; post the form it sits in, or the switch
  * alone with its own `hx-post`:
  *
@@ -36,21 +37,18 @@ const {
     ...attributes
 } = Astro.props
 
-delete attributes.class
+import Switch from '@components/blocks/Switch.astro'
 ---
 
-<label class:list={['[ manage-switch ]', Astro.props.class]}>
-    <input
-        type="checkbox"
-        role="switch"
-        id={id}
-        name={name}
-        value={value}
-        checked={checked}
-        disabled={disabled}
-        aria-label={hide_label ? label : undefined}
-        {...attributes}
-    />
-    <span class="[ manage-switch__track ]" aria-hidden="true"></span>
-    {!hide_label && <span>{label}</span>}
-</label>
+<Switch
+    layout="after"
+    role="switch"
+    id={id}
+    name={name}
+    value={value}
+    checked={checked}
+    disabled={disabled}
+    label={hide_label ? false : label}
+    aria-label={hide_label ? label : undefined}
+    {...attributes}
+/>

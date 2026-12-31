@@ -58,6 +58,8 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import { sneak_picture } from '@helpers/sneak'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import Textarea from '@components/blocks/Textarea.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 ---
 
@@ -95,10 +97,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 </header>
 
                 {!item.first_approval &&
-                    <div class="[ reddit-review__modes ]" role="group" aria-label={t('admin_content.reddit.view')}>
-                        <StylessButton type="button" x-on:click="mode = 'changes'" x-bind:aria-pressed="mode === 'changes'" aria-pressed="true">{t('admin_content.reddit.changes')}</StylessButton>
-                        <StylessButton type="button" x-on:click="mode = 'split'" x-bind:aria-pressed="mode === 'split'" aria-pressed="false">{t('admin_content.reddit.side_by_side')}</StylessButton>
-                    </div>
+                    <ChipGroup variant="views" aria_label={t('admin_content.reddit.view')} class="[ self-start ]">
+                        <FilterChip active={true} x-on:click="mode = 'changes'" x-bind:class="{ 'is-active': mode === 'changes' }" x-bind:aria-pressed="mode === 'changes'">{t('admin_content.reddit.changes')}</FilterChip>
+                        <FilterChip x-on:click="mode = 'split'" x-bind:class="{ 'is-active': mode === 'split' }" x-bind:aria-pressed="mode === 'split'">{t('admin_content.reddit.side_by_side')}</FilterChip>
+                    </ChipGroup>
                 }
 
                 {item.first_approval ?
@@ -251,27 +253,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             &:hover {
                 text-decoration: underline;
             }
-        }
-    }
-
-    .reddit-review__modes {
-        display: inline-flex;
-        align-self: flex-start;
-        border: 1px solid var(--border-color-hover);
-
-        button {
-            padding: var(--space-3xs) var(--space-s);
-            background: transparent;
-            border: 0;
-            font: inherit;
-            font-size: var(--step--1);
-            color: var(--faded);
-            cursor: pointer;
-        }
-
-        button[aria-pressed='true'] {
-            background: var(--border-color);
-            color: var(--highlight);
         }
     }
 

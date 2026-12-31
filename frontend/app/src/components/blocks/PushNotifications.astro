@@ -90,7 +90,7 @@ import RifterIcon from '@components/icons/RifterIcon.astro';
         <template x-if="notifications_support">
             <div class="[ w-full ]">
                 <template x-if="notifications_permission === 'granted'">
-                    <Switch shape="square"
+                    <Switch layout="row"
                         x-on:change="toogle_subscription()"
                         class="[ w-full ]"
                         checked={is_subscripted && subscription_id > 0}

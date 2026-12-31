@@ -506,8 +506,13 @@ const invite_columns = [
         }
 
         &[aria-pressed="true"] {
-            border-color: var(--foreground);
-            background-color: var(--surface-sunken);
+            border-color: var(--fleet-yellow);
+            background-color: var(--fleet-yellow);
+
+            &,
+            b {
+                color: var(--background);
+            }
         }
 
         @media (hover: hover) {

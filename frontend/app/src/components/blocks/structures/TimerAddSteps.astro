@@ -195,7 +195,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 </Select>
             </ManageField>
             {can_verify &&
-                <Switch shape="square" name="verify_timer" label={t('verify_timer')} description={t('verify_timer_description')} />
+                <Switch layout="row" name="verify_timer" label={t('verify_timer')} description={t('verify_timer_description')} />
             }
             <div class="[ manage-actions ]">
                 <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('send')} hx-target="closest form" hx-swap="innerHTML" hx-disabled-elt="this">{t('timers.add.send')}</Button>

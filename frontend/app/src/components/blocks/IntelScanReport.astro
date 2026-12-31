@@ -86,6 +86,8 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 ---
 
@@ -107,18 +109,17 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             }`}
         >
             {has_distances &&
-                <div class="[ scan-report__tabs ]" role="group" aria-label={t('dscan.distance')}>
+                <ChipGroup aria_label={t('dscan.distance')}>
                     {grid_tabs.map(tab =>
-                        <StylessButton
-                            type="button"
+                        <FilterChip
+                            active={tab.id === 'all'}
+                            count={tab.count}
                             x-on:click={`grid = '${tab.id}'`}
-                            x-bind:class={`{ 'is-on': grid === '${tab.id}' }`}
+                            x-bind:class={`{ 'is-active': grid === '${tab.id}' }`}
                             x-bind:aria-pressed={`grid === '${tab.id}'`}
-                            class:list={[{ 'is-on': tab.id === 'all' }]}
-                            aria-pressed={tab.id === 'all' ? 'true' : 'false'}
-                        >{tab.label} <span>{tab.count}</span></StylessButton>
+                        >{tab.label}</FilterChip>
                     )}
-                </div>
+                </ChipGroup>
             }
 
             {hull_rows.length === 0 ?
@@ -356,34 +357,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         display: flex;
         flex-direction: column;
         gap: var(--space-m);
-    }
-
-    .scan-report__tabs {
-        display: flex;
-        gap: var(--space-3xs);
-
-        button {
-            padding: var(--space-3xs) var(--space-s);
-            border: 1px solid var(--border-color-hover);
-            background: none;
-            color: var(--highlight);
-            font-family: var(--button-font);
-            font-size: var(--step--1);
-            font-weight: 600;
-            cursor: pointer;
-
-            span {
-                margin-left: var(--space-3xs);
-                font-weight: 400;
-                font-variant-numeric: tabular-nums;
-            }
-
-            &.is-on {
-                background-color: var(--fleet-red);
-                border-color: var(--fleet-red);
-                color: var(--fleet-yellow);
-            }
-        }
     }
 
     .scan-report__columns {

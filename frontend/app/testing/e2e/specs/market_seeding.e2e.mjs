@@ -351,7 +351,7 @@ test('a member switches from Amamake to Assah, and sees how many are wanted @pho
     for (const width of ['desktop', 'phone']) {
         const { page } = await visit('member', `${PATH}contracts/`, { width, expect_status: 200 })
         const markets = page.locator('.seeding-switches .chip-group').first()
-        assert.deepEqual(await markets.getByRole('link').allInnerTexts(), ['Amamake', 'Assah'])
+        assert.deepEqual((await markets.getByRole('link').allTextContents()).map((name) => name.trim()), ['Amamake', 'Assah'])
         await markets.getByRole('link', { name: 'Assah' }).click()
         await page.waitForURL('**/market/ops/contracts/?market=deployment')
         await page.getByText('Assah needs more of these on contract.').waitFor()

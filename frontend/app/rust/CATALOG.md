@@ -185,9 +185,9 @@ A styled checkbox or radio: the native input is hidden by the stylesheet and a `
 A toggle switch around a native `<input type="checkbox">`: the default slot is the label, to the left of the slider.
 
 - Import: `import Switch from '@components/blocks/Switch.astro'`
-- Props: `checked?: boolean = false`, `shape?: 'round' | 'square' = 'round'`, `label?: false | string = false`, `description?: false | string = false`
+- Props: `checked?: boolean = false`, `layout?: 'default' | 'row' | 'after' = 'default'`, `label?: false | string = false`, `description?: false | string = false`
 - Slots: `default`
-- Stories (13): `frontend/app/rust/stories/components/forms/Switch.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-switch--docs: Default, Checked, Toggling, Clicking the label text, Disabled, Bound with x-model, Square, Square Checked, Square Toggling, Square Label Only, Square Description Only, Square Disabled, Square Attributes On Input Only
+- Stories (15): `frontend/app/rust/stories/components/forms/Switch.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-switch--docs: Default, Checked, Toggling, Clicking the label text, Disabled, Bound with x-model, Row, Row Checked, Row Toggling, Row Label Only, Row Description Only, Row Disabled, Row Attributes On Input Only, Label After, Every layout is the same round switch
 
 ### SaveBar
 
@@ -615,9 +615,9 @@ A pill-shaped toggle for filtering a list.
 A labelled row of `FilterChip`s (`role="group"`).
 
 - Import: `import ChipGroup from '@components/blocks/ChipGroup.astro'`
-- Props: `aria_label?: string`, `wrap?: boolean = false`, `scroll_below?: string = ''`, `variant?: 'default' | 'segmented' | 'grid' = "segmented"` joins the chips into one bordered segmented control`, `selected_fill?: boolean = false`
+- Props: `aria_label?: string`, `role?: astroHTML.JSX.HTMLAttributes['role'] = 'group'`, `wrap?: boolean = false`, `scroll_below?: string = ''`, `variant?: 'default' | 'views' | 'segmented' | 'grid' = "views"` switches between views of the same thing (Basic and`
 - Slots: `default`
-- Stories (12): `frontend/app/rust/stories/components/navigation/ChipGroup.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-chipgroup--docs: Default, Wrapping, Few chips, Scrolls in a narrow container, Link chips, Without aria_label, Alpine filter, Wraps on desktop, scrolls on phone, Segmented, Segmented, arrow keys, Segmented, solid selected, Grid of link cards
+- Stories (14): `frontend/app/rust/stories/components/navigation/ChipGroup.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-navigation-chipgroup--docs: Default, Wrapping, Few chips, Scrolls in a narrow container, Link chips, Without aria_label, Alpine filter, Wraps on desktop, scrolls on phone, Segmented, Segmented, arrow keys, Views, A picked segment is gold, The open view is underlined, not filled, Grid of link cards
 
 ### ExternalLink
 
@@ -1131,6 +1131,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Fleets/FleetHistoryList**: `frontend/app/rust/stories/features/fleets/FleetHistoryList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: All fleets, A mining group's list, A campaign's list, Empty
 - **Fleets/FleetHostStrip**: `frontend/app/rust/stories/features/fleets/FleetHostStrip.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Members Only, Members Only With Count, Open To Alliance, Open And On Schedule, No Ping Role
 - **Fleets/FleetInviteBanner**: `frontend/app/rust/stories/features/fleets/FleetInviteBanner.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Pending, Sitting Out, New Pilot Gets The Guide, Fleet Already Started, Save Error
+- **Fleets/FleetKillFeed**: `frontend/app/rust/stories/features/fleets/FleetKillFeed.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleet_kill_feed`. Scenarios: Default, Only Losses, Public Page
 - **Fleets/FleetLargestKills**: `frontend/app/rust/stories/features/fleets/FleetLargestKills.stories.ts`, fixtures `frontend/app/rust/fixtures/features/after_action`. Scenarios: Default, One Kill
 - **Fleets/FleetListItem**: `frontend/app/rust/stories/features/fleets/FleetListItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Upcoming Strategic, Training, Npsi, Tribe Group Members Only, Tribe Group Open To Alliance, Active, Completed, Cancelled, Long Names And Text, Only Required Fields
 - **Fleets/FleetMasthead**: `frontend/app/rust/stories/features/fleets/FleetMasthead.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Strategic, Non Strategic, Training, Npsi, Cancelled
