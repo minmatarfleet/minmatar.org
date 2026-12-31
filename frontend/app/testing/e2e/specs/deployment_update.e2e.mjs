@@ -32,13 +32,23 @@ async function load(page) {
     await page.locator('.deployment-update').waitFor({ state: 'attached' })
 }
 const later = (page, ms) => page.clock.runFor(ms)
+/** The slide runs on the browser's own time, not on the test's clock: measure only once it is over. */
+async function at_rest(page) {
+    await card(page).waitFor()
+    for (let tries = 0; tries < 50; tries++) {
+        const moving = await card(page).evaluate((node) => node.matches('.is-moving, .is-away') || node.getAnimations().length > 0)
+        if (!moving) return
+        await later(page, 100)
+        await new Promise((resolve) => { setTimeout(resolve, 50) })
+    }
+    assert.fail('the card never came to rest')
+}
 
 for (const width of ['desktop', 'phone'])
     test(`the Deployment Update comes in above the bar, and closing it is for good (${width})`, async ({ visit }) => {
         const page = await unseen(visit, '/fleets/', { width })
         await later(page, 1500)
-        await card(page).waitFor()
-        await later(page, 500)
+        await at_rest(page)
         const seen = await box(card(page))
         const bar = await box(page.locator('.page-dock__dock'))
         const gap = bar.top - seen.bottom
@@ -163,8 +173,7 @@ for (const [path, strip, width] of [
         const page = await unseen(visit, path, { width })
         await page.locator(strip).waitFor()
         await later(page, 1500)
-        await card(page).waitFor()
-        await later(page, 500)
+        await at_rest(page)
         const seen = await box(card(page))
         const pinned = await box(page.locator(strip))
         assert.ok(seen.bottom <= pinned.top, `the card ends at ${seen.bottom}, the strip starts at ${pinned.top}`)
