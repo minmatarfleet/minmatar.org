@@ -242,6 +242,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   and shorten it until it stays on one line. Do the same with wording from a comment, and say what you shortened. The
   narrowest place can be a desktop column, not the phone.
   *Why:* a one-line note fitted at 390px and wrapped at 1440, where the field is half a card wide.
+- **Answer "how do we standardize this?" with one board: today's rows stacked, then the same rows redrawn.** Measure the part on every
+  page that has it (height, width, side, icon) before choosing sizes, then prove the rules on the pages that differ most.
+  *Why:* one misaligned menu turned out to be three search heights across the site. The rows side by side made the case, and
+  the standard was approved in the first round.
 - **Measure a shared part in every place that shows it.** Find each page that uses it, and any second page the site sends some
   screens to.
   *Why:* a fifth tab fitted on a fit's page and fell into "More" in the narrower viewer over the list. Very wide screens open a
@@ -658,6 +662,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   part of a choice in the other, and can join it as a kind of its own. Let several be picked, so no combination is lost.
   *Why:* fleets had a row for who runs them and a row for their type, each with an All. Every recent tribe fleet had the same type, so
   one row could say both.
+- **Draw every menu open, over its real list, with something picked.** Look for edges past the button or the page, rows hidden by the
+  table's headings, and numbers on the other filters that no longer match the list.
+  *Why:* the live menu ran off the page. On the first drawings, the table's headings covered another menu's first rows, and "All 17" sat over 7 results.
 - **Show a filter only when it would change the list.** Leave out choices with nothing behind them, and the whole row when there is one
   kind. Count how often that is before you draw, and make the usual week the first board.
   *Why:* a page with one fleet on it had nine filter buttons, three of them faded at 0.

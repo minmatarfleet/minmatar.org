@@ -1,0 +1,56 @@
+# Search and filters: one standard for every list
+
+Status: approved, not built yet ([#4196](https://github.com/minmatarfleet/minmatar.org/issues/4196)). The screens are
+the images in this folder: the site's own code with saved production data. Supply Chain's ISK figures are test numbers,
+and the signed-in pilot is made up.
+
+It was approved in the first round. The ask was that Universe's search and Rigs menu didn't line up, and how to make
+every search and filter row the same.
+
+## What was wrong
+
+Measured on the live site at 1440px:
+
+| Part | Today |
+| --- | --- |
+| Search box | 40, 46 or 66px high, 144 to 976px wide, on the left or the right, with or without its icon |
+| Menus beside it | 43 or 46px high, some with no visible border |
+| Universe on a phone | A 62px search, a menu at another height, and filters on two more lines |
+| Open Rigs menu | Wider than its own box, and past the edge of the page |
+
+## The rules
+
+- One line above the list. The order is search, the one set of filters, menus at the right end, then sort.
+- A second set of filters is always a menu, never a second row.
+- A menu's button looks like a filter. It fills gold and shows how many are picked. Search and sort have a neutral outline.
+- An open menu leaves out options that match nothing, applies as you tick, and has Clear only when something is picked.
+  Nothing outside it repeats what is picked.
+- The numbers on the filters follow what is picked in the menus.
+- Options drop the word their group already says: "Subcapitals" under Production.
+- Filters that don't fit on the line become a menu.
+- On a phone the line is search plus one button. One filter is its own button ("Frigate 18"). More than one is "Filters",
+  which opens the drawer in `docs/design/phone-filters/README.md`.
+- Views, such as Basic and Advanced, are not filters. They keep their underline and their own line.
+
+## Style
+
+| Element | Desktop | Phone |
+| --- | --- | --- |
+| Every part of the line | 44 high, 8 apart | the same |
+| Line to the tabs above, and to the list below | 24, 24 | 20, 16 |
+| Search | A quarter of the column (275 of 1152), icon 20, text 15, X once typed | The rest of the line, text 16 |
+| Filter and menu button | 13px uppercase, 14 at the sides, gold outline at 45%, filled gold when picked | the same |
+| Behind every part | Page color at 72%, so it reads over a cover | the same |
+| Open menu | 8 under its button, right edges level, solid `#161616`, 36px rows, 16px boxes, counts on the right, two columns when long | The drawer: 44px rows, 20px boxes |
+
+## What it builds on
+
+- `Input`, `FilterChip`, `ChipGroup`, `Dropdown`, `Select` and `DialogButton` draw these rows today, each at its own size.
+- `Dropdown`'s panel is at most 24rem wide, and Universe's menu asks for 40rem.
+- Table headings have z-index 10000 (`--sticky-z-index`). An open menu has to sit above them, or its first rows are hidden.
+- Picked filters fill gold since #4164.
+
+## Not drawn
+
+Loyalty Points, Doctrines, Tribes, applications, members, ship reimbursement, orders and the admin lists follow the same rules.
+Loyalty Points' Filters also holds price settings, which need a place.
