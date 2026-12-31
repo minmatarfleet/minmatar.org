@@ -14,13 +14,15 @@ const shot = async (page, name) => {
     if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png` })
 }
 
+/** As if the pilot never saw the card. The page being left may still bring it in: forget that too. */
+const forget = (page) => page.evaluate(() => {
+    localStorage.setItem('deployment_update_opened', '[]')
+    window.addEventListener('pagehide', () => localStorage.removeItem('deployment_update_seen'))
+})
 /** A pilot who has not seen the card, on a clock the test moves. */
 async function unseen(visit, path, options = {}) {
     const { page } = await visit('member', path, { expect_status: 200, ...options })
-    await page.evaluate(() => {
-        localStorage.setItem('deployment_update_opened', '[]')
-        localStorage.removeItem('deployment_update_seen')
-    })
+    await forget(page)
     await page.clock.install({ time: new Date('2027-01-05T12:00:00') })
     await load(page)
     return page
@@ -140,7 +142,7 @@ test('the Deployment Update waits for the analytics question', async ({ visit })
         const real = Intl.DateTimeFormat.prototype.resolvedOptions
         Intl.DateTimeFormat.prototype.resolvedOptions = function () { return { ...real.call(this), timeZone: 'Europe/Paris' } }
     })
-    await page.evaluate(() => localStorage.setItem('deployment_update_opened', '[]'))
+    await forget(page)
     await page.clock.install()
     await load(page)
     const question = page.getByRole('region', { name: 'Count your visit?' })

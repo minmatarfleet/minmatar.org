@@ -34,7 +34,7 @@ slide: under 560px tall, or 640px on phones.
 ## What it builds on
 
 - `CorporationSlideLayout` has every size above, so each corporation's own slide keeps its art as it is.
-- `CorporationsSlider` holds the row of logos and the strip.
+- `CorporationsSlider` holds the row of logos.
 - `slide_text` in `helpers/corporations/showcase.ts` picks the text.
 - `testing/e2e/specs/corporation_logo_row.e2e.mjs` measures every slide in six window sizes.
 - The fullest slide (Every Little Helps.) has 18px between its buttons and the logos at 1280 by 700. Measure that one first.

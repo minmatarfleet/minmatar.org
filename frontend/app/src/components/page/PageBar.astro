@@ -17,8 +17,8 @@
  * the place of the page's name and keeps the bar there, at every width; the
  * buttons join it as usual. A page fills it with `Viewport`'s `bar_switcher`.
  *
- * The default slot is for what floats above the bar, or above the foot of the
- * screen when there is no bar: the Deployment Update. It takes no room. The dock publishes its top edge
+ * The default slot sits on the bar's top edge, or at the foot of the screen
+ * when there is no bar: the Deployment Update. The dock publishes its top edge
  * as --bottom-bar-height, for anything else pinned to the foot of the screen,
  * and keeps the end of the page clear of itself.
  */
@@ -149,9 +149,15 @@ const has_switcher = Boolean(switcher)
         }
     }
 
+    /* The tab only takes clicks where it is drawn. */
+    .page-dock__dock > .page-dock__update {
+        padding-inline: var(--page-gutter);
+        max-inline-size: calc(var(--max-col-width) + 2 * var(--page-gutter));
+        margin-inline: auto;
+        pointer-events: none;
+    }
+
     .page-bar {
-        /* Over the Deployment Update while it slides in from below. */
-        position: relative;
         border-block-start: 1px solid var(--neutral-800);
         background-color: var(--component-background);
     }

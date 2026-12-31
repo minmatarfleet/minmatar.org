@@ -19,6 +19,8 @@
     --update-art: radial-gradient(circle at 75% 15%, color-mix(in srgb, var(--fleet-yellow) var(--tint-medium), var(--fleet-red)), transparent 60%);
 
     position: absolute;
+    /* Under the bar while it slides in from below; the dock's own layer keeps it over the page. */
+    z-index: -1;
     inset-inline-end: var(--update-edge);
     inset-block-end: calc(100% + var(--update-lift, 0px) + max(var(--update-edge), env(safe-area-inset-bottom)));
     display: flex;
