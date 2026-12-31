@@ -459,6 +459,11 @@ button.manage-who {
         max-width: 0;
     }
 
+    // Numbers and switches give their gap to the name.
+    .manage-table :is(th, td).num {
+        padding-inline-start: var(--space-2xs);
+    }
+
     .manage-table .manage-who__name {
         white-space: normal;
     }
