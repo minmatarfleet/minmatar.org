@@ -1,13 +1,49 @@
 # Affiliations: what changed, and how it is built up
 
 Status: approved design ([#3875](https://github.com/minmatarfleet/minmatar.org/issues/3875)), built. Agreements have three kinds: non-aggression pact, non-interference and other. The screens are the images in this folder. Sizes are measured on the boards,
-in pixels: use the nearest token, not the number.
+in pixels: use the nearest token, not the number. A second round is approved and not built yet: see "Second round" below, which wins over
+the rest where the two differ.
 
 Every group, emblem, system, pilot, agreement, staging, ship cache and note on these images is invented, and so is every number. The
 page itself shows each group's own logo and its pilots' portraits.
 
 `/intel/affiliations/` becomes one page for each group we deal with: where we stand, what we agreed, who to talk to, where they
 live, what they own, and what we have written down. Today it is a queue of guesses about who flies for whom.
+
+## Second round: the list, adding a group, and Recon
+
+Approved a week after the page went live ([#4191](https://github.com/minmatarfleet/minmatar.org/issues/4191)). Screens: `list.webp`, `add.webp`, `recon.webp`, and `small.webp` for phones.
+`enemy.webp`, `adding.webp`, `agreements.webp` and `phones.webp` are from the first round.
+
+| Part | Live | Approved | Why |
+| --- | --- | --- | --- |
+| Group card | Logo beside the name, in a 110px text column | An equal tile: 112px logo, the name under it | Names broke into up to four lines, and cards had different heights |
+| Row | Four cards, the first six of a section, then Show all | Five tiles, everything up to 20 in a section | Six in a row of four left a hole |
+| "Staging not known" | Under every enemy | Off the list. The group's page shows the gap instead | It said the same on every card and nobody could act on it there |
+| A new group | Find it with the search, open it, press Set standing | Add group beside the title: find it, pick the standing, and its page opens | Nothing on the list said that a group could be added |
+| Empty stagings and ship caches | Hidden | For people who can add them, on enemies, neutral groups and groups with no standing: a dim picture card that opens the form | The gap is the request |
+| Recon | Reads only | Adds structures, stagings, ship caches and notes, and answers recommendations | They are the ones who see it |
+
+**The tile.** Name in Norwester 20px, centred, lines balanced, facts 14px. The logo's own colors sit behind it, blurred, at 30%. Under the
+pointer they get a little brighter and the logo grows 6%. Nothing moves with reduced motion. The page's background stays as it is. Letters
+set apart by a group ("H A L L O W") stay on one line.
+
+**The sections.** Friends, Frenemies, Developing, Enemies, Neutral, then No standing yet: groups that have something saved and no standing.
+
+**Phone.** Rows with a 52px logo, the name in Norwester and an arrow. Add group and Add are in the bottom bar. Dialogs come up from the bottom.
+
+**What Recon can do.**
+
+| | Recon |
+| --- | --- |
+| Structures, stagings, ship caches, notes | Adds them |
+| Recommendations | Confirm and Not theirs |
+| Standings, new groups, agreements, contacts, Edit group | Not offered, and refused by the server |
+| Sees | What is for everyone and for Fleet Commanders. Never what is for Diplomats, and no hint that it exists |
+
+The audience "Fleet Commanders" is then named "Fleet Commanders and Recon", because Recon reads everything saved for it, notes from before
+included. Recon is the `intel.scouts` tribe group. Who edits is decided in `backend/intel/standings/access.py`, where one `can_edit` covers
+everything today, so it has to be split.
 
 ## What changed between the first boards and the approved ones
 

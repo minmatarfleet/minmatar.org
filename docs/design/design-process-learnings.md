@@ -35,7 +35,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 8. **Real EVE art:** the right in-game icon for each ship class, role and item, and the structure's icon wherever a station is
    named. Logos instead of names, Minmatar Fleet first, and never full names mixed with tickers.
 9. **Colours:** blue is friendly and red is hostile, never green for our side. No decorative bars or gradient headers.
-10. **Extremes drawn:** nothing, a normal amount, a very large amount, and the limit reached. Also what we don't know (no
+10. **Extremes drawn:** nothing, the first day (real names, nothing else saved), a normal amount, a very large amount, and the limit reached. Also what we don't know (no
     ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles. For anything with a time,
     also what is happening right now, on the main board, and what reminds people as the time gets closer. For anything that fills the screen, the shortest window too: 1280 by
     700. The longest looks as calm as the shortest.
@@ -305,6 +305,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   out for them, whether the pilot can opt out, and what a total gives away when only a few pilots are in it. Do the same for each
   Discord message, because it leaves the site. Put the answers on a board and in the issue as rules to build.
   *Why:* a message asking a pilot to move a capital named the system it was in. It was found in a security check after the boards were approved.
+- **Write who fills each thing in, not only who sees it.** Name the people who find it out during play, and check that they can add it.
+  *Why:* a page for what we know about other groups could be edited by commanders and diplomats, and not by the scouts.
 - **Look up who already holds a permission before you reuse it.** Its name says what it was for, not how many people have it now.
   *Why:* a page with sensitive data needs a list of people chosen for it.
 - **Say how a new page is found, or that it isn't yet.** Ask whether it goes in a menu at launch. When it doesn't, write in the issue that
@@ -561,6 +563,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Pictures first when pilots choose a ship or a doctrine.** Small pictures with names beat rows of text and a list with a
   preview, even when the rows fit more on the screen.
 - **A name goes on a large picture, and under a small one.** Below about 100px high, show the whole ship with nothing on top.
+- **A long name goes under its picture, not beside it.** In a card narrower than about 250px, a name beside a logo gets half the width.
+  Try the longest real names, and one written with spaces between its letters.
+  *Why:* alliance names had 110px and broke into up to four lines, so cards in one row had different heights.
 - **One group per line, named at the top of its row.** Don't centre the name beside its items, because it drifts when they wrap.
   Don't let small groups share a line either.
 - **Make the way between pages quieter than the page.** A switcher is one thin row: grey pictures, and colour only on the open
@@ -726,6 +731,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw the large case and the limit.** Show what happens with fifty times the usual amount, and when there is nothing
   left to suggest.
   *Why:* the first question on a finished-looking board was what it does with a lot of LP. It left most of it unused.
+- **Draw the first day.** Beside the board with everything filled in, draw the page as it is the morning it goes live: the real groups or
+  pilots, their real names, and nothing else saved yet. Then follow how the first piece of information gets in, and who enters it.
+  *Why:* the affiliations list was approved with agreements and stagings on every card. It went live with names only, every enemy said
+  "Staging not known", nothing on the list added a group, and the people who scout couldn't write anything down.
 - **A choice says what it is for.** Read each option without its heading. "Ready to fly" and "Fully trained" stand alone, "Minimum"
   and "Optimal" don't.
 - **Show each fact once, across the whole flow.** When a count appeared in a heading and again in a summary line, the
