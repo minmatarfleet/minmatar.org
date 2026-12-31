@@ -259,10 +259,12 @@ const bar_switcher = Astro.slots.has('bar_switcher') ? await Astro.slots.render(
 			<Fragment slot="switcher" set:html={bar_switcher} />
 			{deployment_update &&
 				<div transition:persist="deployment-update">
+					{/* Only its markup: the page has every style it uses, and Button's once more would come after, and beat, the page's own. */}
 					<LazyPartial
 						url={translatePath('/partials/deployment_update_component')}
 						indicator={false}
 						class="[ deployment-update-slot ]"
+						hx-select=".deployment-update"
 					/>
 				</div>
 			}

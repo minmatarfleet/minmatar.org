@@ -1,12 +1,10 @@
 /*
  * The Deployment Update card (components/blocks/DeploymentUpdate.astro).
  *
- * Global, loaded by base.scss on every page, not scoped to the component:
- * the card is lazy-loaded as an htmx partial into a transition:persist slot.
- * The partial's own stylesheet is injected into <head> on swap
- * (helpers/htmx_partial_styles), and ClientRouter drops it on the next
- * navigation while the persisted card stays, which would leave it unstyled on
- * the page navigated to.
+ * Global, loaded by base.scss on every page, not scoped to the component: the
+ * card is lazy-loaded as an htmx partial into a transition:persist slot, which
+ * takes only its markup (hx-select in Viewport). A stylesheet of its own would
+ * also be dropped on the next navigation, while the persisted card stays.
  */
 .deployment-update__card[x-cloak] {
     display: none;

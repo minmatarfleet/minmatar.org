@@ -19,8 +19,8 @@
  * members (the API leaves `locations` empty for everyone else). Renders
  * nothing when there is nothing to show.
  *
- * Its styles are global (styles/components/_deployment-update.scss): the
- * persisted card outlives the stylesheet its partial injects.
+ * Its styles are global (styles/components/_deployment-update.scss), and it may
+ * only use components every page already has: Viewport takes its markup alone.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
