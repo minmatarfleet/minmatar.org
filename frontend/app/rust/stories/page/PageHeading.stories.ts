@@ -16,7 +16,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The one header of a page (#4006); `PageLayout` draws it for you. The title, with share and then info attached to its end; one red button level with it (`primary`), with at most one grey one beside it (`secondary`), neither with an icon; the sibling pages as tabs under the title, on its left edge.',
+                    'The one header of a page (#4006); `PageLayout` draws it for you. The title, with share and then info attached to its end; one red button level with it (`primary`), with at most one grey one beside it (`secondary`), solid so the page\'s cover doesn\'t show through, neither with an icon; the sibling pages as tabs under the title, on its left edge.',
                     'The buttons are also the page\'s bottom bar (`PageBar`): they move into it on phones, and on desktop once they have scrolled away. Search, filters and the count are the first line of the list, under the tabs.',
                     'Define a sibling group\'s tabs once (`src/helpers/page_tabs.ts`) and pass the same list on every page of the group. Settings is the tab with `icon: \'cog\'`: a gear at the right end, never inside More. The active tab is the one whose `href` matches the URL, or `active_tab`. Admin tools go in `PageFoot`.',
                 ].join('\n\n'),

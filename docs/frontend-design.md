@@ -281,7 +281,7 @@ Where everything goes, as `PageLayout` props and slots:
   only you can use, and forms; a tab has it when the other tabs of its page do, except Settings), and a page about one thing (a fit, a fleet) needs an entry in `ITEM_PAGES`, a
   `referrals.kind.*` label and, for its name in Account > Referrals, a kind in `backend/referrals/pages.py`.
 - **One main action**, red and level with the title (`primary`, a `Button variant="primary"`), hidden when the pilot can't
-  do it, with at most one grey button beside it (`secondary`). No icons in either. A tab's own action goes here too, shown
+  do it, with at most one grey button beside it (`secondary`), solid so the cover doesn't show through. No icons in either. A tab's own action goes here too, shown
   while that tab is open (`src/helpers/tab_button.ts`). A main button further down the page is `size="sm"` with the class
   `page-button`, which makes it as high (48px). Green is not a button colour. The same action on every row or card (Approve,
   Request a class) is grey, and its refusal is `tertiary`; the red one is in the dialog it opens.

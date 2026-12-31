@@ -13,6 +13,8 @@ import 'medium-zoom/dist/style.css'
 import '../src/styles/base.scss'
 import '../src/styles/tailwind.css'
 import './rust.scss'
+import { configure } from 'storybook/test'
+
 import { bind_swap_init } from '@helpers/swap_init'
 import { bind_partial_styles } from '@helpers/htmx_partial_styles'
 
@@ -25,6 +27,10 @@ declare global {
         Alpine?: { initTree: (el: Element) => void };
     }
 }
+
+// Alpine shows and hides on an animation frame. CI has no graphics card, so a story drawing a 3D ship in another tab can
+// hold frames back for longer than the default second.
+configure({ asyncUtilTimeout: 5000 })
 
 install_htmx_mocks(window)
 // The site's own swap wiring (Alpine on swapped content, one tippy delegate)

@@ -225,6 +225,11 @@ const has_actions = Boolean(primary || secondary)
             min-block-size: var(--page-button-height);
             white-space: nowrap;
         }
+
+        // The same grey as elsewhere, but solid: the page's cover would show through the usual tint.
+        :global(.button[data-variant="secondary"]) {
+            background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), var(--background));
+        }
     }
 
     // Over the row it already has a line of its own; the tabs come right under it.
