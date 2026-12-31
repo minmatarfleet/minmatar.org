@@ -99,7 +99,7 @@ export const Completed = {
         await expect(canvas.getByRole('heading', { name: 'Amamake Defense (October)' })).toBeVisible()
         // Finished: the past-campaign card, with what it destroyed and a report link.
         await expect(canvas.getByText('Destroyed')).toBeVisible()
-        await expect(canvas.getByText(/^512\.0B\sISK$/)).toBeVisible()
+        await expect(canvas.getByText(/^512B\sISK$/)).toBeVisible()
         await expect(canvas.queryByText('View campaign →')).toBeNull()
         await expect(canvas.getByText('View report →')).toBeVisible()
         await expect(canvas.getByRole('link', { name: 'Amamake Defense (October)' })).toHaveAttribute('href', '/campaigns/amamake-defense-october/')

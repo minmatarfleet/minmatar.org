@@ -1,7 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
-import { format_date_short } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 
 import type { SRPUI } from '@dtypes/layout_components'
 
@@ -25,7 +25,7 @@ const {
 
 // A fleet group reads "Fleet #2459 · Dec 5", not only its ID.
 const fleet_start_time = fleet_srps.find(srp => srp.fleet_start_time)?.fleet_start_time
-const fleet_heading = `${t('fleet')} #${fleet_id}${fleet_start_time ? ` · ${format_date_short(lang, fleet_start_time)}` : ''}`
+const fleet_heading = `${t('fleet')} #${fleet_id}${fleet_start_time ? ` · ${eve_day_short(lang, fleet_start_time)}` : ''}`
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';

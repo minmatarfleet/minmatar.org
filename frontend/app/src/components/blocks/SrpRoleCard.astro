@@ -81,7 +81,7 @@ import Tile from '@components/blocks/Tile.astro'
                 <li x-show={index < SHOWN ? undefined : 'all'} style={index < SHOWN ? undefined : 'display: none'}>
                     <ItemBadge item_name={ship.name} type_id={ship.type_id} title_el="h3">
                         <span class="[ srp-role__pays ]">
-                            {isk(ship.amount)} ISK
+                            {isk(ship.amount)}
                             {ship.covered_percent && <small>{ship.covered_percent}%</small>}
                         </span>
                     </ItemBadge>

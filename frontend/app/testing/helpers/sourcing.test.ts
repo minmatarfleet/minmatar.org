@@ -1,13 +1,17 @@
-import { describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { i18n } from '@helpers/i18n'
 import { claim_problem, claim_status, claimant_status, isk, posted_due, read_posting, why_text } from '@helpers/sourcing'
 import { buying, contract_up, not_started, paid, part_delivered, posted, recommended, waiting, wrong_price } from '../../rust/fixtures/features/sourcing'
 
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
+
 const { t } = i18n(new URL('https://my.minmatar.org/market/fitting_orders/sourcing/'))
 
 test('ISK is short, with three digits', () => {
-    expect([5_100_000, 38_600_000, 158_000_000, 1_160_000_000, 999_900_000, 0].map(isk)).toEqual(['5.10M', '38.6M', '158M', '1.16B', '1.00B', '0'])
+    expect([5_100_000, 38_600_000, 158_000_000, 1_160_000_000, 999_900_000, 0].map(isk)).toEqual(['5.1M', '38.6M', '158M', '1.16B', '1B', '0'].map((text) => `${text}\u00a0ISK`))
 })
 
 test('a part says what happened most', () => {
@@ -17,7 +21,7 @@ test('a part says what happened most', () => {
 
 test('a claim says its next date, or how it ended', () => {
     expect([waiting, buying, contract_up, paid, not_started].map((claim) => claim_status(claim, t, 'en'))).toEqual([
-        'Buy order up by Dec 27', 'Deliver by Jan 6', 'Contract received', 'Paid Dec 21', 'Ended, no buy order in time',
+        'Buy order up by Sun 27 Dec', 'Deliver by 6 Jan 2027', 'Contract received', 'Paid Mon 21 Dec', 'Ended, no buy order in time',
     ])
 })
 
@@ -29,12 +33,12 @@ test('a wrong contract says what to change, for what is left', () => {
 
 describe('what is posted', () => {
     test('a claimant delivered, is due, or has a buy order to put up', () => {
-        expect(posted[0].claims.map((claim) => claimant_status(claim, t, 'en'))).toEqual(['Delivered 10', 'Due Jan 6', 'Buy order up by Dec 27'])
+        expect(posted[0].claims.map((claim) => claimant_status(claim, t, 'en'))).toEqual(['Delivered 10', 'Due 6 Jan 2027', 'Buy order up by Sun 27 Dec'])
     })
 
     test('several dates show the next one', () => {
-        expect(posted_due(posted, t, 'en')).toEqual({ label: 'Due', day: 'Jan 6' })
-        expect(posted_due([posted[0], { ...posted[1], due_at: '2027-01-02T23:00:00Z' }], t, 'en')).toEqual({ label: 'Next due', day: 'Jan 2' })
+        expect(posted_due(posted, t, 'en')).toEqual({ label: 'Due', day: '6 Jan 2027' })
+        expect(posted_due([posted[0], { ...posted[1], due_at: '2027-01-02T23:00:00Z' }], t, 'en')).toEqual({ label: 'Next due', day: '2 Jan 2027' })
     })
 })
 

@@ -1,8 +1,8 @@
-import { ISK_COMPACT_ARCHIVE, format_compact } from '@helpers/numbers'
+import { format_isk } from '@helpers/numbers'
 
-/** ISK for campaign retrospectives: 1.25T, 2.3B, 12M, 450K. */
+/** ISK for campaign retrospectives: 1.25T ISK, 12M ISK. */
 export function formatIsk(isk: number): string {
-    return format_compact(isk, ISK_COMPACT_ARCHIVE)
+    return format_isk(isk)
 }
 
 /** "1 fleet", "1,204 fleets". */

@@ -1,8 +1,12 @@
-import { describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { i18n } from '@helpers/i18n'
 import { order_steps, order_title, read_ship_picks, supply_problem, supply_steps } from '@helpers/ship_orders'
 import { buying, ordered, ready, to_contract, TODAY, wrong_price } from '../../rust/fixtures/features/ship-orders'
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 const { t } = i18n(new URL('https://my.minmatar.org/market/ship-orders/'))
 
@@ -20,8 +24,8 @@ describe('the steps of an order', () => {
     const steps = (order: typeof ordered, today = TODAY) => order_steps(order, t, 'en', today).map(({ note, state }) => [state, note])
 
     test('each step has its day', () => {
-        expect(steps(ordered)).toEqual([['now', 'Today'], ['todo', 'Sat, Dec 26'], ['todo', 'Sun, Dec 27'], ['todo', 'Wed, Dec 30']])
-        expect(steps(buying)[0]).toEqual(['done', 'Wed, Dec 23'])
+        expect(steps(ordered)).toEqual([['now', 'Today'], ['todo', 'Sat 26 Dec'], ['todo', 'Sun 27 Dec'], ['todo', 'Wed 30 Dec']])
+        expect(steps(buying)[0]).toEqual(['done', 'Wed 23 Dec'])
         expect(steps(buying)[1]).toEqual(['now', 'Today'])
     })
 

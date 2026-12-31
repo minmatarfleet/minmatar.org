@@ -9,6 +9,7 @@ import {
     product_material,
     product_ship,
 } from '../../../fixtures/features/products'
+import { eve_day_short } from '@helpers/date'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -28,7 +29,7 @@ export default {
 export const ShipWithAnOrder = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('link', { name: 'Claim: 12 for Amamake by January 4' })).toHaveAttribute('href', '/industry/orders/3531/')
+        await expect(canvas.getByRole('link', { name: `Claim: 12 for Amamake by ${eve_day_short('en', '2027-01-04')}` })).toHaveAttribute('href', '/industry/orders/3531/')
         await expect(canvas.getByRole('heading', { name: 'Each week' })).toBeVisible()
     },
 }

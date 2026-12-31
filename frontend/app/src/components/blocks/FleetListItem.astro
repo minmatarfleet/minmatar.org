@@ -1,5 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
+import { format_date_time } from '@helpers/date'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { FleetItem } from '@dtypes/layout_components';
@@ -52,7 +53,7 @@ import TrainingIcon from '@components/icons/TrainingIcon.astro';
 import NpsiIcon from '@components/icons/NpsiIcon.astro';
 
 const eve_time = new Date(fleet.start_time);
-const eve_time_text = eve_time.toLocaleDateString(lang, JSON.parse(import.meta.env.DATETIME_FORMAT))
+const eve_time_text = format_date_time(lang, eve_time)
 ---
 
 <Flexblock
@@ -185,7 +186,7 @@ const eve_time_text = eve_time.toLocaleDateString(lang, JSON.parse(import.meta.e
                                 title={t('fleet_started')}
                                 class="[ sentence-cap ]"
                             >
-                                {new Date(fleet?.tracking?.start_time).toLocaleDateString(lang, JSON.parse(import.meta.env.DATETIME_FORMAT))}
+                                {format_date_time(lang, fleet?.tracking?.start_time)}
                             </TextGroup>
                             :
                             <TextGroup

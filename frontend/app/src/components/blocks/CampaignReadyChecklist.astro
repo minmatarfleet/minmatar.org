@@ -5,7 +5,7 @@ const { t, lang, translatePath } = i18n(Astro.url)
 import type { CampaignDetail } from '@dtypes/api.minmatar.org'
 import { features_on } from '@helpers/campaign_features'
 import { campaign_ready_steps } from '@helpers/campaign_ready'
-import { eve_day_short, eve_clock } from '@helpers/date'
+import { eve_day_short, format_date_time } from '@helpers/date'
 
 interface Props {
     campaign:           CampaignDetail;
@@ -20,7 +20,7 @@ const {
 delete attributes.class
 
 const weeks = Math.max(1, Math.round((new Date(campaign.end_at).getTime() - new Date(campaign.start_at).getTime()) / (7 * 86_400_000)))
-const dates = `${eve_day_short(lang, campaign.start_at, { weekday: true })} ${eve_clock(campaign.start_at)} → ${eve_day_short(lang, campaign.end_at, { weekday: true })} · ${weeks} ${t('weeks').toLowerCase()}`
+const dates = `${format_date_time(lang, campaign.start_at)} → ${eve_day_short(lang, campaign.end_at)} · ${weeks} ${t('weeks').toLowerCase()}`
 // Each step opens the settings section that sets it.
 const STEP_SECTIONS: Record<string, string> = {
     dates: 'basics',

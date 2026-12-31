@@ -5,7 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 /** The Frontline report on a phone: five tabs, each one or two screens. Desktop is WarzoneReportIssue. */
 import type { WarzoneHolderId, WarzoneIssue } from '@/data/warzone/types'
 import { get_adjacent_issues } from '@/data/warzone'
-import { ISK_REPORT_MILLIONS, format_compact, number_thousand_separator } from '@helpers/numbers'
+import { format_isk, number_thousand_separator } from '@helpers/numbers'
 
 import Button from '@components/blocks/Button.astro'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
@@ -51,7 +51,6 @@ const show_deltas = issue.show_deltas !== false
 const vs_label = t('phone_report.versus').replace('{month}', issue.previous_period_label)
 const change = (value?: number) => show_deltas ? value : undefined
 
-const format_isk = (value: number) => format_compact(value, ISK_REPORT_MILLIONS)
 const signed = (value: number) => value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : '0'
 const percent = (part: number, total: number) => total === 0 ? 0 : Math.round((part / total) * 1000) / 10
 const is_external = (href: string) => /^https?:\/\//.test(href)

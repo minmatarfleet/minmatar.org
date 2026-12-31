@@ -1,6 +1,7 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import StandingGroup from '@components/blocks/affiliations/StandingGroup.astro'
 import * as fixtures from '../../../fixtures/features/affiliations'
+import { eve_day_short, format_date_time } from '@helpers/date'
 
 export default {
     title: 'Features/Intel and combat/StandingGroup',
@@ -32,7 +33,7 @@ export const EnemyForAnFc = {
         await expect(canvas.getByText('Likely pet')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Edit group' })).toBeVisible()
         await userEvent.click(canvas.getByRole('tab', { name: 'Structures' }))
-        await waitFor(() => expect(canvas.getByText('Armor timer, Dec 26 18:45')).toBeVisible())
+        await waitFor(() => expect(canvas.getByText(`Armor timer, ${format_date_time('en', '2026-12-26T18:45:00Z')}`)).toBeVisible())
         await userEvent.click(canvas.getByRole('tab', { name: 'Notes' }))
         await waitFor(() => expect(canvas.getByText('They will not take a fight without their dreads.')).toBeVisible())
     },
@@ -47,7 +48,7 @@ export const WhatTheyProbablyOwn = {
         const open = canvas.getByRole('button', { name: 'Kills behind Metenox Moon Drill, Kourmonen' })
         await expect(open).toHaveAttribute('aria-expanded', 'false')
         await userEvent.click(open)
-        await waitFor(() => expect(canvas.getByRole('link', { name: 'Open the kill of Oct 3 on zKillboard' })).toBeVisible())
+        await waitFor(() => expect(canvas.getByRole('link', { name: `Open the kill of ${eve_day_short('en', '2026-10-03')} on zKillboard` })).toBeVisible())
         await userEvent.click(canvas.getByRole('button', { name: 'Show all 9' }))
         await waitFor(() => expect(canvas.getByText('They hold the system.')).toBeVisible())
         await overview(canvas)
@@ -78,12 +79,12 @@ export const Friend = {
         await expect(canvas.getByText('Talks to Wick Tender')).toBeVisible()
         await expect(canvas.getByRole('link', { name: 'eddatarn on Discord' })).toHaveAttribute('href', 'https://discord.com/users/1')
         await expect(canvas.getByText('Not blue in EVE')).toBeVisible()
-        await expect(canvas.getByText(/^Until Dec 27/)).toBeVisible()
+        await expect(canvas.getByText(new RegExp(`^Until ${eve_day_short('en', '2026-12-27')}`))).toBeVisible()
         await expect(canvas.getByAltText('Paper Wolves')).toBeVisible()
         await expect(canvas.queryByText('They could dock at our Fortizar in Huola.')).toBeNull()
         const page = within(document.body)
         await userEvent.click(canvas.getByRole('button', { name: '1 ended' }))
-        await waitFor(() => expect(page.getByText('Ended Nov 30, 2026')).toBeVisible())
+        await waitFor(() => expect(page.getByText(`Ended ${eve_day_short('en', '2026-11-30')}`)).toBeVisible())
         await userEvent.keyboard('{Escape}')
     },
 }

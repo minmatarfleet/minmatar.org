@@ -30,7 +30,7 @@ try {
 
 const fits = browse_fits(fittings, t)
 const { area, query } = browse_start(Astro.url.searchParams, Astro.cookies.get(FITTING_AREA_COOKIE)?.value, t)
-if (area && Astro.url.searchParams.has('area'))
+if (Astro.url.searchParams.has('area'))
     Astro.cookies.set(FITTING_AREA_COOKIE, area, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' })
 
 import Viewport from '@layouts/Viewport.astro';

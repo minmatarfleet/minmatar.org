@@ -9,7 +9,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { OrderFittings, OrderFittingsLine } from '@dtypes/api.minmatar.org'
 import { get_type_icon } from '@helpers/eve_image'
-import { number_thousand_separator } from '@helpers/numbers'
+import { number_thousand_separator, SHORT_ISK_TEXT } from '@helpers/numbers'
 import { purchase_list_step } from '@helpers/order_fittings'
 import { fill } from '@helpers/text'
 
@@ -98,10 +98,7 @@ import Select from '@components/blocks/Select.astro'
                 get picked() { return Object.values(this.rows).filter((row) => row.quantity > 0) },
                 get priced() { return this.picked.every((row) => row.isk[row.fit] !== null) },
                 get total() { return this.picked.reduce((sum, row) => sum + row.quantity * row.isk[row.fit], 0) },
-                short(value) {
-                    if (value >= 1e9) return (value / 1e9).toFixed(1) + 'B'
-                    return value >= 1e6 ? (value / 1e6).toFixed(1) + 'M' : Math.round(value).toLocaleString('en-US')
-                },
+                short: ${SHORT_ISK_TEXT},
             }`}
         >
             {error && <p class="[ order-fittings__error ]" role="alert">{error}</p>}
@@ -131,7 +128,7 @@ import Select from '@components/blocks/Select.astro'
                                 {fit &&
                                     <p>
                                         <span x-show={`rows[${id}].isk[rows[${id}].fit] !== null`}>
-                                            <strong x-text={`short(rows[${id}].isk[rows[${id}].fit])`}></strong> {t('order_fittings.isk_a_ship')}
+                                            <strong x-text={`short(rows[${id}].isk[rows[${id}].fit])`}></strong> {t('order_fittings.a_ship')}
                                         </span>
                                         <span x-show={`rows[${id}].isk[rows[${id}].fit] === null`} style="display: none">{t('order_fittings.no_price')}</span>
                                     </p>
@@ -178,7 +175,7 @@ import Select from '@components/blocks/Select.astro'
                 <div class="[ order-fittings__total ]">
                     <p>
                         {t('order_fittings.you_pay')}
-                        <strong x-text={`priced ? short(total) + ' ISK' : ${JSON.stringify(t('order_fittings.no_price'))}`}></strong>
+                        <strong x-text={`priced ? short(total) : ${JSON.stringify(t('order_fittings.no_price'))}`}></strong>
                     </p>
                     <Button variant="primary" size="sm" type="submit" off_disable={true} x-bind:disabled="picked.length === 0">{t('order_fittings.make')}</Button>
                 </div>

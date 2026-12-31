@@ -1,5 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
+import { format_date_time } from '@helpers/date'
 import { get_request_user } from '@helpers/request_user'
 const { t, translatePath, lang } = i18n(Astro.url)
 
@@ -12,7 +13,6 @@ import {
     update_corporation_reddit_post,
 } from '@helpers/api.minmatar.org/reddit'
 import {
-    format_eve_datetime,
     is_corporation_slug,
     parse_delivery_method,
     parse_paused,
@@ -223,7 +223,7 @@ const status_text = (() => {
                                     {settings.upcoming.map((slot) =>
                                         <li>
                                             <time datetime={slot.scheduled_for}>
-                                                {t('corporations.settings.eve_time').replace('~TIME', format_eve_datetime(slot.scheduled_for, lang))}
+                                                {format_date_time(lang, slot.scheduled_for)}
                                             </time>
                                             {slot.confirmed ?
                                                 <Tag text={t('corporations.settings.confirmed')} color="green" />
@@ -248,7 +248,7 @@ const status_text = (() => {
                                     {settings.recent_changes.map((change) =>
                                         <li>
                                             {t(reddit_change_key(change))
-                                                .replace('~DATE', format_eve_datetime(change.scheduled_for, lang))}
+                                                .replace('~DATE', format_date_time(lang, change.scheduled_for))}
                                         </li>
                                     )}
                                 </ul>
@@ -452,7 +452,7 @@ const status_text = (() => {
                                         {settings.approved ?
                                             <Tag
                                                 text={settings.approved_at
-                                                    ? t('corporations.settings.approved_on').replace('~DATE', format_eve_datetime(settings.approved_at, lang))
+                                                    ? t('corporations.settings.approved_on').replace('~DATE', format_date_time(lang, settings.approved_at))
                                                     : t('corporations.settings.approved')}
                                                 color="green"
                                             />
@@ -500,16 +500,16 @@ const status_text = (() => {
                             {t('corporations.settings.last_posted')}:
                             {settings.last_reddit_post_url ?
                                 <a href={settings.last_reddit_post_url} target="_blank" rel="noreferrer noopener">
-                                    {format_eve_datetime(settings.last_post_at, lang)}
+                                    {format_date_time(lang, settings.last_post_at)}
                                 </a>
                                 :
-                                format_eve_datetime(settings.last_post_at, lang)
+                                format_date_time(lang, settings.last_post_at)
                             }
                         </small>
                     }
                     {settings.last_reminder_at &&
                         <small class="[ corp-settings__muted ]">
-                            {t('corporations.settings.last_reminded')}: {format_eve_datetime(settings.last_reminder_at, lang)}
+                            {t('corporations.settings.last_reminded')}: {format_date_time(lang, settings.last_reminder_at)}
                         </small>
                     }
                 </FlexInline>

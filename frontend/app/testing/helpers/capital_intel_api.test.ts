@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 
 const client = vi.hoisted(() => ({ api_request: vi.fn() }))
 vi.mock('@helpers/api.minmatar.org/client', async (original) => ({
@@ -9,6 +9,10 @@ vi.mock('@helpers/api.minmatar.org/client', async (original) => ({
 
 import { add_capital_target, check_capital_local, get_capital_pilots, get_capital_targets, remove_capital_target } from '@helpers/api.minmatar.org/capital_intel'
 import { CAPITAL_HULLS, day_label, month_label } from '@helpers/capital_intel'
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 const calls = () => client.api_request.mock.calls.map(([url, options]) => [url.split('/api/intel/capitals/')[1], options.method ?? 'GET', options.body])
 
@@ -39,7 +43,7 @@ test('changes keep the reason the backend gives, reads get a label', async () =>
 })
 
 test('months read in EVE time, and a missing one is a dash', () => {
-    expect(day_label('en', '2026-12-10')).toBe('Dec 10, 2026')
+    expect(day_label('en', '2026-12-10')).toBe('Thu 10 Dec')
     expect(day_label('en', null)).toBe('—')
     expect(month_label('en', '2026-12-01')).toBe('Dec 2026')
     expect(month_label('en', '2026-11-30T23:30:00Z')).toBe('Nov 2026')

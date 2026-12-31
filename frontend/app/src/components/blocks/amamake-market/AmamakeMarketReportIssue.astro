@@ -3,8 +3,8 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
 import type { AmamakeMarketIssue } from '@/data/amamake-market/types'
 import { get_request_user } from '@helpers/request_user'
 import { format_markup_pct } from '@/data/amamake-market'
-import { day_label, format_isk, percent } from '@/data/amamake-market/format'
-import { number_thousand_separator } from '@helpers/numbers'
+import { day_label, percent } from '@/data/amamake-market/format'
+import { number_thousand_separator, format_isk } from '@helpers/numbers'
 
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
@@ -71,7 +71,7 @@ import DataTable from '@components/blocks/DataTable.astro'
                 </span>
                 <div>
                     <span class="[ mk-hero-stat__label ]">ISK sold</span>
-                    <b class="[ mk-hero-stat__value ]">{issue.sales.isk_label}</b>
+                    <b class="[ mk-hero-stat__value ]">{format_isk(issue.sales.isk)}</b>
                     {issue.sales_vs.isk_pct !== null && issue.sales_vs.isk_pct !== 0 && (
                         <span class:list={['mk-trend', issue.sales_vs.isk_pct > 0 ? 'mk-delta--up' : 'mk-delta--down']}>
                             <span aria-hidden="true">{issue.sales_vs.isk_pct > 0 ? '▲' : '▼'}</span>{Math.abs(issue.sales_vs.isk_pct)}% {vs_label}
@@ -159,7 +159,7 @@ import DataTable from '@components/blocks/DataTable.astro'
                                         <div class="[ mk-bar ]">
                                             <span class="[ mk-bar__fill mk-bar__fill--sold ]" style={`width: ${percent(row.isk, max_category_isk)}%`}></span>
                                         </div>
-                                        <b>{row.isk_label}</b>
+                                        <b>{format_isk(row.isk, { unit: false })}</b>
                                     </td>
                                     <td class="[ mk-table__num ]" data-label={vs_label}>
                                         {row.isk_vs !== 0 && (

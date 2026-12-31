@@ -6,6 +6,7 @@
  * a removal closes the dialog: the system search inside sends requests too.
  */
 import type { IntelRecord, IntelRecordKind, IntelStandingValue } from '@dtypes/api.minmatar.org'
+import { date_box } from '@helpers/date_box'
 
 interface Props {
     kind:       IntelRecordKind;
@@ -126,7 +127,7 @@ import StandingGroupPicker from '@components/blocks/affiliations/StandingGroupPi
         <div class="[ standing-form__pair ]">
             <label>
                 <span>{t('intel.standings.field.until')}</span>
-                <FlatPicker name="until" autocomplete="off" value={record?.until ?? ''} placeholder={t('intel.standings.no_end')} options={{ minDate: eve_today, allowInvalidPreload: true, dateFormat: 'Y-m-d', allowInput: true } as any} />
+                <FlatPicker name="until" autocomplete="off" value={record?.until ?? ''} placeholder={t('intel.standings.no_end')} options={date_box(eve_today)} />
             </label>
             <label>
                 <span>{t('intel.standings.field.agreed_with')}</span>

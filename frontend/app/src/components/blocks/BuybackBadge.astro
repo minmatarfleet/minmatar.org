@@ -34,7 +34,7 @@ import ItemBadge from '@components/blocks/ItemBadge.astro'
         {item.quantity !== undefined &&
             <span
                 class="[ buyback-badge__quantity ]"
-                data-tippy-content={item.isk_value == null ? undefined : `${format_isk(item.isk_value)} ISK`}
+                data-tippy-content={item.isk_value == null ? undefined : format_isk(item.isk_value)}
             >{number_thousand_separator(item.quantity)}</span>
         }
     </FlexInline>

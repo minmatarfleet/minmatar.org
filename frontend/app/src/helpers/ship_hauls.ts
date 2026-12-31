@@ -1,4 +1,5 @@
 /** What the Ships tab says about a haul: its title, steps and problems. */
+import { format_isk } from '@helpers/numbers'
 import type { MyShipBooking, ShipBooking, ShipRun } from '@dtypes/api.minmatar.org'
 import type { useTranslations } from '@i18n/utils'
 import { eve_day_short } from '@helpers/date'
@@ -15,7 +16,7 @@ export interface HaulStep {
 }
 
 /** "Sun, Dec 27", the EVE day. */
-export const haul_day = (iso: string, lang: string): string => eve_day_short(lang, `${iso}T00:00:00Z`, { weekday: true })
+export const haul_day = (iso: string, lang: string): string => eve_day_short(lang, `${iso}T00:00:00Z`)
 
 /** What pilots call each other in a sentence: "Sigrun" for "Sigrun Dahl". */
 export const first_name = (name: string): string => name.trim().split(/\s+/)[0] ?? name
@@ -107,5 +108,4 @@ export function time_in_alliance(days: number, t: Translate): string {
 }
 
 /** "2B", "1.98B", "300M": the short ISK amounts of the Ships tab. */
-export const short_isk = (value: number): string =>
-    value >= 1e9 ? `${Number((value / 1e9).toFixed(2))}B` : value >= 1e6 ? `${Math.round(value / 1e6)}M` : value.toLocaleString('en-US')
+export const short_isk = (value: number): string => format_isk(value)

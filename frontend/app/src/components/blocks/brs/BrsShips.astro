@@ -7,6 +7,7 @@ import { get_item_icon } from '@helpers/eve_image'
 import { format_isk } from '@helpers/numbers'
 import { is_fighter_group, ship_summary, side_colors } from '@helpers/brs'
 import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import Grid from '@components/compositions/Grid.astro'
 
@@ -59,7 +60,7 @@ const sorts = [
             <BrsSideColumn side={side} color={colors[index]} team_count={sides.length} move_url={move_url} target={target}>
                 <div class="[ brs-ships__team ]" x-data="{ ships_view: 'types', ships_sort: 'isk' }">
                 <div class="[ brs-ships__toggles ]">
-                    <div class="[ brs-ships__toggle ]" role="group" aria-label={t('brs.ships.show')}>
+                    <ChipGroup variant="views" aria_label={t('brs.ships.show')}>
                         {views.map(view => (
                             <FilterChip
                                 active={view.value === 'types'}
@@ -68,7 +69,7 @@ const sorts = [
                                 x-on:click={`ships_view = '${view.value}'`}
                             >{view.label}</FilterChip>
                         ))}
-                    </div>
+                    </ChipGroup>
                     <div class="[ brs-ships__toggle ]" role="group" aria-label={t('brs.ships.sort')}>
                         {sorts.map(sort => (
                             <FilterChip

@@ -3,7 +3,7 @@
  * ways each kind of product moves, and how amounts are written.
  */
 import type { ProductInsights, ProductMovedItem } from '@dtypes/api.minmatar.org'
-import { format_compact, number_thousand_separator, type CompactFormat } from '@helpers/numbers'
+import { format_compact, number_thousand_separator } from '@helpers/numbers'
 
 export const PRODUCT_TABS = ['ships', 'components', 'materials'] as const
 export type ProductTab = (typeof PRODUCT_TABS)[number]
@@ -45,29 +45,6 @@ export const products_path = (tab: ProductTab): string =>
     tab === 'ships' ? '/industry/products/' : `/industry/products/?tab=${tab}`
 
 /** One decimal for billions, none for millions: 79.5B, 424M. */
-const ISK_MOVED: CompactFormat = {
-    tiers: [
-        { min: 1e12, divisor: 1e12, digits: 1, suffix: 'T' },
-        { min: 1e9, divisor: 1e9, digits: 1, suffix: 'B' },
-        { min: 1e6, divisor: 1e6, digits: 0, suffix: 'M' },
-        { min: 1e3, divisor: 1e3, digits: 0, suffix: 'k' },
-    ],
-    small: 'plain',
-}
-
-/** 5.7M, 283M, 130k, 47.5k; whole numbers under 10,000. */
-const UNITS_MOVED: CompactFormat = {
-    tiers: [
-        { min: 1e9, divisor: 1e9, digits: 1, suffix: 'B' },
-        { min: 1e7, divisor: 1e6, digits: 0, suffix: 'M' },
-        { min: 1e6, divisor: 1e6, digits: 1, suffix: 'M' },
-        { min: 1e5, divisor: 1e3, digits: 0, suffix: 'k' },
-        { min: 1e4, divisor: 1e3, digits: 1, suffix: 'k' },
-    ],
-    small: 'plain',
-    trim_zeros: true,
-}
-
 /** A number and the letter after it, which the pages draw lighter. */
 export interface Amount {
     number: string
@@ -79,10 +56,10 @@ const split = (text: string): Amount => {
     return { number: letter ? text.slice(0, -1) : text, letter }
 }
 
-export const isk_amount = (isk: number): Amount => split(format_compact(isk, ISK_MOVED))
+export const isk_amount = (isk: number): Amount => split(format_compact(isk))
 
 export const units_amount = (units: number): Amount =>
-    units < 9999.5 ? { number: number_thousand_separator(Math.round(units)), letter: '' } : split(format_compact(units, UNITS_MOVED))
+    units < 9999.5 ? { number: number_thousand_separator(Math.round(units)), letter: '' } : split(format_compact(units))
 
 export const amount_text = ({ number, letter }: Amount): string => (letter ? `${number} ${letter}` : number)
 

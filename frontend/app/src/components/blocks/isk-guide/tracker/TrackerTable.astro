@@ -4,11 +4,11 @@
  * 90-day range scale in the header. Wide, so it scrolls sideways on phones.
  */
 import { i18n } from '@helpers/i18n'
+import { format_isk } from '@helpers/numbers'
 const { t } = i18n(Astro.url)
 
 import type { ReactionRow } from '@dtypes/api.minmatar.org'
 import {
-    format_millions,
     range_position,
     RANGE_TICKS,
     STEADY_MIN_TYPICAL,
@@ -60,7 +60,7 @@ const bands = [
                 <span class="[ tracker-table__scale ]">
                     <b>{t('isk_tracker.col_range')}</b>
                     {RANGE_TICKS.map((tick) => (
-                        <i style={`left: ${range_position(tick).toFixed(1)}%`}>{format_millions(tick, 0)}</i>
+                        <i style={`left: ${range_position(tick).toFixed(1)}%`}>{format_isk(tick, { unit: false })}</i>
                     ))}
                 </span>
                 <span class="[ is-num ]">{t('isk_tracker.col_in_profit')}</span>

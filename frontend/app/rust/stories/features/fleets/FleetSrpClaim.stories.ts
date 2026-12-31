@@ -21,7 +21,7 @@ type Play = { canvasElement: HTMLElement }
 export const SrpTeam = {
     play: async ({ canvasElement }: Play) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('button', { name: 'Approve 300M ISK' })).toBeVisible()
+        await expect(canvas.getByRole('button', { name: /^Approve 300M\sISK$/ })).toBeVisible()
         await userEvent.click(canvas.getByRole('button', { name: 'Reject' }))
         const reason = await canvas.findByRole('textbox', { name: /Reason/ })
         await waitFor(() => expect(reason).toBeVisible())

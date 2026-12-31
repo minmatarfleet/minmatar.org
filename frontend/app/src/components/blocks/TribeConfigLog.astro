@@ -1,6 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+import { format_date_time } from '@helpers/date'
+const { t, lang } = i18n(Astro.url)
 
 import type { TribeConfigLog } from '@dtypes/api.minmatar.org'
 
@@ -21,7 +22,7 @@ const {
 
 delete attributes.class
 
-const when = (iso: string) => new Date(iso).toISOString().slice(0, 16).replace('T', ' ')
+const when = (iso: string) => format_date_time(lang, iso)
 const shown = (values: Record<string, unknown>) => Object.entries(values)
     .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
     .join(', ')
@@ -51,7 +52,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                     {log.changes.map((change) =>
                         <li class="[ tribe-config-log__row ]">
                             <b>{change.summary}</b>
-                            <small>{change.user_name} · <time datetime={change.created_at}>{when(change.created_at)} EVE time</time></small>
+                            <small>{change.user_name} · <time datetime={change.created_at}>{when(change.created_at)}</time></small>
                             {(Object.keys(change.before).length > 0 || Object.keys(change.after).length > 0) &&
                                 <details>
                                     <summary>{t('tribes.log.show_changes')}</summary>

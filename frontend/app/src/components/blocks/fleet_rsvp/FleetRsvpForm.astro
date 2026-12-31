@@ -164,7 +164,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
                         <fieldset class="[ rsvp-form__sure ]">
                             <legend class="[ fleet-rsvp__label ]">{t('fleets.rsvp.how_sure')}</legend>
-                            <ChipGroup variant="segmented" selected_fill={true} role="none" class="[ rsvp-form__segments ]">
+                            <ChipGroup variant="segmented" role="none" class="[ rsvp-form__segments ]">
                                 {sure_options.map((option) =>
                                     <FilterChip
                                         type="radio"

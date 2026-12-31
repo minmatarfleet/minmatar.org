@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { invite_day, is_skipped, skip_note } from '@helpers/fleet_invites'
 import { useTranslations } from '@i18n/utils'
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 const t = useTranslations('en')
 
@@ -47,6 +51,6 @@ describe('skip_note', () => {
 
 describe('invite_day', () => {
     it('uses the EVE (UTC) day', () => {
-        expect(invite_day('en', '2026-10-30T23:30:00Z')).toBe('Fri, Oct 30')
+        expect(invite_day('en', '2026-10-30T23:30:00Z')).toBe('Fri 30 Oct')
     })
 })

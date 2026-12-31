@@ -5,7 +5,7 @@ const { lang, t, translatePath } = i18n(Astro.url)
 import type { ButtonColors } from '@dtypes/layout_components';
 import type { MarketHealth, MarketHealthChartPoint } from '@dtypes/api.minmatar.org'
 import { from_now_diff } from '@helpers/date'
-import { format_isk } from '@helpers/numbers'
+import { format_isk, number_thousand_separator } from '@helpers/numbers'
 import { ops_redirect_path } from '@helpers/market_ops_redirect'
 
 interface Props {
@@ -172,7 +172,6 @@ const TONE_TRANSLATION: Record<string, ButtonColors | "fleet-yellow"> = {
     none: 'fleet-red'
 }
 
-import { number_thousand_separator, number_name } from '@helpers/numbers'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Wrapper from '@components/compositions/Wrapper.astro'
@@ -318,8 +317,8 @@ const sell_viable = sell_listed > 0
                     <Flexblock gap='var(--space-3xs)' class="[ pl-(--space-m) ]">
                         <span
                             class="[ market-total text-step-1 w-fit ]"
-                            data-tippy-content={number_name(contracts_isk, lang)}
-                        >{number_thousand_separator(contracts_isk)}</span>
+                            data-tippy-content={`${number_thousand_separator(contracts_isk)} ISK`}
+                        >{format_isk(contracts_isk, { unit: false })}</span>
                         <span>{t('isk_listed')}</span>
                     </Flexblock>
                 </Flexblock>
@@ -443,8 +442,8 @@ const sell_viable = sell_listed > 0
                     <Flexblock gap='var(--space-3xs)' class="[ pl-(--space-m) ]">
                         <span
                             class="[ market-total text-step-1 w-fit ]"
-                            data-tippy-content={number_name(sell_orders_isk, lang)}
-                        >{number_thousand_separator(sell_orders_isk)}</span>
+                            data-tippy-content={`${number_thousand_separator(sell_orders_isk)} ISK`}
+                        >{format_isk(sell_orders_isk, { unit: false })}</span>
                         <span>{t('isk_listed')}</span>
                     </Flexblock>
                 </Flexblock>

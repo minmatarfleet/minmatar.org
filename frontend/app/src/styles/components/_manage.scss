@@ -124,62 +124,6 @@
     color: var(--faded);
 }
 
-// ManageSwitch: the board's square switch; green when on.
-.manage-switch {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2xs);
-    font-size: var(--step--1);
-    color: var(--highlight);
-    white-space: nowrap;
-    cursor: pointer;
-
-    input {
-        position: absolute;
-        opacity: 0;
-        width: 1px;
-        height: 1px;
-    }
-}
-
-.manage-switch__track {
-    position: relative;
-    flex: 0 0 auto;
-    width: var(--space-l);
-    height: var(--space-s);
-    background: var(--border-color-hover);
-    transition: background-color var(--fast-transition);
-
-    &::after {
-        content: '';
-        position: absolute;
-        inset-block-start: 3px;
-        inset-inline-start: 3px;
-        width: calc(var(--space-s) - 6px);
-        height: calc(var(--space-s) - 6px);
-        background: var(--faded);
-        transition: inset-inline-start var(--fast-transition), background-color var(--fast-transition);
-    }
-}
-
-.manage-switch input:checked + .manage-switch__track {
-    background: var(--green);
-
-    &::after {
-        inset-inline-start: calc(var(--space-l) - var(--space-s) + 3px);
-        background: var(--highlight);
-    }
-}
-
-.manage-switch input:focus-visible + .manage-switch__track {
-    outline: 2px solid var(--highlight);
-    outline-offset: 2px;
-}
-
-.manage-switch input:disabled + .manage-switch__track {
-    opacity: 0.5;
-}
-
 // ViewChips: the Members table's view chips and needs-attention group.
 .manage-filters {
     display: flex;
@@ -515,6 +459,11 @@ button.manage-who {
         max-width: 0;
     }
 
+    // Numbers and switches give their gap to the name.
+    .manage-table :is(th, td).num {
+        padding-inline-start: var(--space-2xs);
+    }
+
     .manage-table .manage-who__name {
         white-space: normal;
     }
@@ -695,6 +644,10 @@ button.manage-who {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: var(--space-3xs);
+}
+
+.manage-time__local {
+    color: var(--fleet-yellow);
 }
 
 .manage-time__unit {

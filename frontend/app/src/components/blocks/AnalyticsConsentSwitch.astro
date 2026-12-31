@@ -17,7 +17,7 @@ import Switch from '@components/blocks/Switch.astro'
     x-on:minmatar-analytics-consent.window="analytics_on = $event.detail.granted"
 >
     <Switch
-        shape="square"
+        layout="row"
         label={t('legal.consent.switch')}
         description={t('legal.consent.switch_description')}
         x-model="analytics_on"

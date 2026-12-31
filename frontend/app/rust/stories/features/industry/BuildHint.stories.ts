@@ -24,7 +24,7 @@ export default {
 /** Opens the sizes, the suggested one picked (the dialog needs the page's layout, so the e2e spec opens it). */
 export const BatchSize = {
     play: async ({ canvasElement }: Ctx) => {
-        await expect(within(canvasElement).getByRole('button', { name: /25 wastes less/ })).toHaveTextContent('+1M each')
+        await expect(within(canvasElement).getByRole('button', { name: /25 wastes less/ })).toHaveTextContent('+1M ISK each')
     },
 }
 

@@ -62,14 +62,6 @@ export function rsvp_intent(data: FormData): RsvpIntent {
     return data.get('intent') === 'not_available' ? 'not_available' : 'sign_up'
 }
 
-/** "19:00 EVE · Fri 13 Nov": EVE (UTC) clock, then the EVE day. */
-export function eve_when_text(start_time: string | Date, template = '{time} EVE · {day}'): string {
-    const date = new Date(start_time)
-    const time = date.toISOString().slice(11, 16)
-    const day = date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '')
-    return template.replace('{time}', time).replace('{day}', day)
-}
-
 export interface CountdownTemplates {
     days:       string;
     hours:      string;

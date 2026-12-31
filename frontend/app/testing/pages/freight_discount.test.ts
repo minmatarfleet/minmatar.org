@@ -4,7 +4,7 @@
  * code's status out of band, and "Get contract instructions" logs the quote.
  */
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@helpers/request_user", () => ({
   get_request_user: () => ({ auth_token: "token", user: { user_id: 1 } }),
@@ -28,6 +28,10 @@ import {
   record_freight_discount_quote,
 } from "@helpers/api.minmatar.org/freights";
 import { discounted_freight_quote } from "../../rust/fixtures/features/freight";
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date("2026-12-28T12:00:00Z")); });
+afterAll(() => { vi.useRealTimers(); });
 
 const quote = vi.mocked(get_freight_quote);
 const record = vi.mocked(record_freight_discount_quote);
@@ -73,7 +77,7 @@ describe("freight discount codes", () => {
     const html = await (await respond(QuotePartial, new Request(quote_url))).text();
     expect(quote.mock.calls[0][5]).toMatchObject({ discount_code: "WINTER20" });
     expect(html).toMatch(/id="freight-discount-status"[^>]*hx-swap-oob="true"/);
-    expect(html).toContain("20% off the total. Valid until Dec 31.");
+    expect(html).toContain("20% off the total. Valid until Thu 31 Dec.");
     expect(html).toContain("Keep WINTER20 in the description.");
   });
 

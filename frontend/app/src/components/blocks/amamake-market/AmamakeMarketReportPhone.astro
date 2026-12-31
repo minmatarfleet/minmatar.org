@@ -5,8 +5,8 @@ const { t, translatePath } = i18n(Astro.url)
 /** The economic report on a phone: three tabs. Desktop is AmamakeMarketReportIssue. */
 import type { AmamakeMarketIssue } from '@/data/amamake-market/types'
 import { ALL_REPORTS_PATH, SOLD_CLASS_ALL, get_adjacent_issues, get_sold_class_names, sold_class_label, sold_class_slug } from '@/data/amamake-market'
-import { day_label, format_isk, percent } from '@/data/amamake-market/format'
-import { number_thousand_separator } from '@helpers/numbers'
+import { day_label, percent } from '@/data/amamake-market/format'
+import { number_thousand_separator, format_isk } from '@helpers/numbers'
 import { query_string } from '@helpers/string'
 
 import Input from '@components/blocks/Input.astro'
@@ -72,7 +72,7 @@ const filter = {
         <dl class="[ phone-report__figures ]">
             <div>
                 <dt>{t('phone_report.isk_sold')}</dt>
-                <dd>{issue.sales.isk_label}</dd>
+                <dd>{format_isk(issue.sales.isk)}</dd>
                 <PhoneReportChange change={issue.sales_vs.isk_pct} label={`${Math.abs(issue.sales_vs.isk_pct ?? 0)}%`} vs_label={vs_label} />
             </div>
             <div>
@@ -116,7 +116,7 @@ const filter = {
                             <span class="[ phone-report__name ]">{row.name}</span>
                             <span class="[ phone-report__bar ]"><span style={`width: ${percent(row.isk, max_class)}%`}></span></span>
                         </span>
-                        <span class="[ phone-report__value ]">{row.isk_label}</span>
+                        <span class="[ phone-report__value ]">{format_isk(row.isk)}</span>
                     </li>
                 )}
             </ul>

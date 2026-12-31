@@ -21,8 +21,8 @@ import { campaign_sides, party_logo, sides_with_pilots } from '@helpers/campaign
 import { get_campaign_active_pilots } from '@helpers/api.minmatar.org/campaigns'
 import type { CampaignActivePilots } from '@dtypes/api.minmatar.org'
 import { fetch_posts } from '@helpers/fetching/posts'
-import { eve_day_short } from '@helpers/date'
-import { eve_clock, dedupe_posts } from '@helpers/landing'
+import { format_date_time } from '@helpers/date'
+import { dedupe_posts } from '@helpers/landing'
 import { post_page_path } from '@helpers/content_viewer'
 import { destruction_totals_stats } from '@helpers/fetching/campaigns'
 import { format_isk } from '@helpers/numbers'
@@ -68,8 +68,8 @@ const more_posts = posts.slice(FEATURED, FEATURED + 8)
 
 const weeks = Math.max(1, Math.round((new Date(campaign.end_at).getTime() - new Date(campaign.start_at).getTime()) / (7 * 86_400_000)))
 const dates = [
-    { label: t('campaigns.overview.starts'), value: `${eve_day_short(lang, campaign.start_at, { weekday: true })} · ${eve_clock(campaign.start_at)} EVE` },
-    { label: t('campaigns.overview.ends'), value: `${eve_day_short(lang, campaign.end_at, { weekday: true })} · ${eve_clock(campaign.end_at)} EVE` },
+    { label: t('campaigns.overview.starts'), value: format_date_time(lang, campaign.start_at) },
+    { label: t('campaigns.overview.ends'), value: format_date_time(lang, campaign.end_at) },
     { label: t('campaigns.overview.length'), value: `${weeks} ${t('weeks').toLowerCase()}` },
 ]
 

@@ -51,7 +51,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                 </div>
                 <div>
                     <small>{t('fleets.mining.total_isk')}</small>
-                    <span class="[ fleet-mining-figure ]">{format_isk(mining.isk_estimate, { suffix: ' ISK' })}</span>
+                    <span class="[ fleet-mining-figure ]">{format_isk(mining.isk_estimate)}</span>
                 </div>
                 <div>
                     <small>{t('fleets.mining.pilots')}</small>
@@ -96,7 +96,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                             {pilot.ores.length > 0 ? pilot.ores.map(ore_line).join(' · ') : '—'}
                         </small>
                         <span class="[ fleet-mining-numeric ]" data-label={t('fleets.mining.column_volume')}>{format_volume_m3(pilot.volume_m3)} m³</span>
-                        <span class="[ fleet-mining-numeric ]" data-label={t('fleets.mining.column_isk')}>{format_isk(pilot.isk_estimate)}</span>
+                        <span class="[ fleet-mining-numeric ]" data-label={t('fleets.mining.column_isk')}>{format_isk(pilot.isk_estimate, { unit: false })}</span>
                     </div>
                 )}
             </div>

@@ -9,13 +9,13 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The body of `/ships/fittings/`: the fits of one area, new player friendly first. The first visit has no area and asks for one with pictures (FittingAreaTiles); later visits open on the last pick. An area with many fits also asks for a ship size. FittingSearch above it looks in every area and shows the style and ship class it matched. Four areas are tabs and the rest are in More. Each fit is a FittingBrowseCard: the whole card opens the page\'s FittingView.',
+                component: 'The body of `/ships/fittings/`: the fits of one area, new player friendly first. It opens on Solo, then on the last area picked. An area with many fits also asks for a ship size. FittingSearch on its first line looks in every area and shows the style and ship class it matched. Four areas are tabs and the rest are in More. Each fit is a FittingBrowseCard: the whole card opens the page\'s FittingView.',
             },
         },
     },
     argTypes: {
         fits: { control: 'object', description: 'Every fit on the site (`BrowseFit[]`, from `browse_fits`), in list order.' },
-        area: { control: 'text', description: 'The area it opens on; null asks which.' },
+        area: { control: 'text', description: 'The area it opens on.' },
         query: { control: 'text', description: 'The search it opens with, from the URL.' },
     },
     args: { fits: browse_fits_few, area: 'solo' },
@@ -31,18 +31,6 @@ export const Area = {
         await expect(shown(canvasElement)).toEqual(['AC Rifter', 'Kite Tristan'])
         await expect(canvas.queryByRole('group', { name: 'Ship size' })).toBeNull()
         await expect(canvas.getByRole('link', { name: 'AC Rifter' })).toHaveAttribute('href', '/ships/fittings/normal/1-nvy-ac-rifter/')
-    },
-}
-
-export const FirstVisit = {
-    args: { area: null },
-    play: async ({ canvasElement }: PlayArgs) => {
-        await expect(shown(canvasElement)).toEqual([])
-        await expect(within(canvasElement).getByRole('link', { name: 'Exploration' })).toHaveAttribute('href', '/ships/fittings/?area=exploration')
-        search('retriever')
-        await waitFor(() => expect(shown(canvasElement)).toEqual(['Retriever']))
-        search('')
-        await waitFor(() => expect(shown(canvasElement)).toEqual([]))
     },
 }
 

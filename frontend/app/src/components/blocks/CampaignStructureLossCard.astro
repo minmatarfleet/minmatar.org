@@ -6,11 +6,11 @@
  * Third parties. Links to the killmail on zKillboard.
  */
 import { i18n } from '@helpers/i18n'
+import { format_date_time } from '@helpers/date'
 const { lang, t } = i18n(Astro.url)
 
 import type { CampaignStructureLoss } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
-import { eve_date_time } from '@helpers/campaign_manage'
 import { get_type_render } from '@helpers/eve_image'
 
 interface Props {
@@ -33,7 +33,7 @@ const caption = [loss.type_name, owner].filter(Boolean).join(' · ')
 <article class:list={['[ campaign-structure-card ]', Astro.props.class]} {...attributes}>
     <header class="[ campaign-structure-card__head ]">
         <h4 class="[ campaign-structure-card__system ]">{loss.solar_system_name || loss.solar_system_id}</h4>
-        <time datetime={loss.killmail_time}>{eve_date_time(lang, loss.killmail_time)}</time>
+        <time datetime={loss.killmail_time}>{format_date_time(lang, loss.killmail_time)}</time>
     </header>
 
     <div class="[ campaign-structure-card__body ]">

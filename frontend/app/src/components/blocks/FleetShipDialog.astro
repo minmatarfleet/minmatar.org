@@ -79,7 +79,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         <dl>
             <div><dt>{t('fleets.ship.coming')}</dt><dd>{line}</dd></div>
             {Boolean(entry.srp_amount) &&
-                <div><dt>{t('fleets.ship.srp_pays')}</dt><dd>{t('fleets.coming.reimbursed_amount').replace('{amount}', format_isk(entry.srp_amount))}</dd></div>
+                <div><dt>{t('fleets.ship.srp_pays')}</dt><dd>{format_isk(entry.srp_amount)}</dd></div>
             }
             {characters.length > 0 &&
                 <div><dt>{t('fleets.ship.in_hangar')}</dt><dd x-text="hangars[character]">{where(first)}</dd></div>

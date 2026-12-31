@@ -26,7 +26,7 @@ import { fetch_doctrine_by_id } from '@helpers/fetching/doctrines'
 import { get_campaign } from '@helpers/api.minmatar.org/campaigns'
 import { get_system_sun_type_id } from '@helpers/sde/map'
 import { get_fleet_users } from '@helpers/api.minmatar.org/fleets'
-import { time_diff_text } from '@helpers/date'
+import { time_diff_text, format_date_time } from '@helpers/date'
 import { settled_value } from '@helpers/settled'
 import { host_group_ref } from '@helpers/fleet_hosts'
 
@@ -271,13 +271,10 @@ export async function fetch_fleet_users(access_token:string, fleet_id:number) {
 export function get_fleet_tracking_texts(locale:Locales = 'en', fleet_tracking?:Tracking): FleetTrackingTexts | false {
     try {
         const t = useTranslations(locale)
-        const date_format = import.meta.env.DATETIME_FORMAT_SHORT ?? '{"year":"numeric","month":"short","day":"numeric","hour":"numeric","hourCycle":"h23","minute":"2-digit"}'
 
         if (fleet_tracking?.end_time) {
-            const fleet_start_eve_time = new Date(fleet_tracking.start_time)
-            const fleet_end_eve_time = new Date(fleet_tracking.end_time)
-            const fleet_start_eve_time_text = fleet_start_eve_time.toLocaleDateString(locale, JSON.parse(date_format))
-            const fleet_end_eve_time_text = fleet_end_eve_time.toLocaleDateString(locale, JSON.parse(date_format))
+            const fleet_start_eve_time_text = format_date_time(locale, fleet_tracking.start_time)
+            const fleet_end_eve_time_text = format_date_time(locale, fleet_tracking.end_time)
             const fleet_tracking_hint = t('fleet_tracking_hint').replace('FLEET_START', fleet_start_eve_time_text).replace('FLEET_END', fleet_end_eve_time_text)
             const fleet_duration_text = time_diff_text(locale, fleet_tracking.start_time, fleet_tracking.end_time)
 

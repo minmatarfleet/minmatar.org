@@ -1,5 +1,6 @@
 import { expect, within } from 'storybook/test'
 import FreightDiscountStatus from '@components/blocks/freight/FreightDiscountStatus.astro'
+import { eve_day_short } from '@helpers/date'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -27,7 +28,7 @@ export default {
 export const Applied = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByText('20% off the total. Valid until Dec 31.')).toBeVisible()
+        await expect(canvas.getByText(`20% off the total. Valid until ${eve_day_short('en', '2026-12-31')}.`)).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Remove code' })).toBeVisible()
     },
 }
@@ -35,7 +36,7 @@ export const Applied = {
 export const Expired = {
     args: { discount: refused('expired', '2026-11-30') },
     play: async ({ canvasElement }: Ctx) => {
-        await expect(within(canvasElement).getByText('WINTER20 expired on Nov 30.')).toBeVisible()
+        await expect(within(canvasElement).getByText(`WINTER20 expired on ${eve_day_short('en', '2026-11-30')}.`)).toBeVisible()
     },
 }
 

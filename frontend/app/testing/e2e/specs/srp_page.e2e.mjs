@@ -36,7 +36,7 @@ test('SRP page: a card for each fleet role, for 90 days or all time', async ({ v
     // The Eos was approved 200 days ago.
     await page.getByText('All time', { exact: true }).click()
     await shot(page, 'overview-all-time')
-    await support.getByText('1.02B', { exact: true }).locator('visible=true').waitFor()
+    await support.getByText('1.02B ISK', { exact: true }).locator('visible=true').waitFor()
 })
 
 test('SRP page on a phone: the first role is open, the others open on a tap', async ({ visit }) => {

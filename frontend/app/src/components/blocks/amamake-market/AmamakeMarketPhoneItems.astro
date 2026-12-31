@@ -11,7 +11,7 @@ import { SOLD_CLASS_ALL, format_markup_pct } from '@/data/amamake-market'
 import { get_inferred_sales_monthly_types } from '@helpers/api.minmatar.org/market'
 import { SEEDING_PATHS, seeding_url } from '@helpers/seeding'
 import { query_string } from '@helpers/string'
-import { number_thousand_separator } from '@helpers/numbers'
+import { number_thousand_separator, format_isk } from '@helpers/numbers'
 
 import Button from '@components/blocks/Button.astro'
 import ButtonAuth from '@components/blocks/ButtonAuth.astro'
@@ -61,7 +61,7 @@ const has_more = items ? items.page < items.total_pages : false
                     <a class="[ phone-report__name ]" href={seeding_url(ITEMS_PATH, { view: 'advanced', item: row.type_id })}>{row.name}</a>
                     <span class="[ phone-report__note ]">{number_thousand_separator(row.units)}{row.markup_pct !== null && ` · ${format_markup_pct(row.markup_pct)}`}</span>
                 </span>
-                <span class="[ phone-report__value ]">{row.isk_label}</span>
+                <span class="[ phone-report__value ]">{format_isk(row.isk)}</span>
             </li>
         )}
     </ol>

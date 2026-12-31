@@ -2,6 +2,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import FittingHistory from '@components/blocks/FittingHistory.astro'
 import type { PlayArgs } from './_helpers'
 import { fit_history } from '../../../fixtures/features/ships'
+import { eve_day_short } from '@helpers/date'
 
 export default {
     title: 'Features/Ships/FittingHistory',
@@ -19,7 +20,7 @@ export const Closed = {
         await expect(view.getByText('Weapon Disruptor, Warp Scrambler +1')).toBeVisible()
         await expect(view.getByText('Senna Vakir')).toBeVisible()
         await expect(view.getByText('3 refits')).toBeVisible()
-        await expect(view.getByText('Changes before Apr 5, 2026 weren’t kept.')).toBeVisible()
+        await expect(view.getByText(`Changes before ${eve_day_short('en', '2026-04-05')} weren’t kept.`)).toBeVisible()
         await expect(view.getByText('DDO Scoped Tracking Disruptor I')).not.toBeVisible()
     },
 }

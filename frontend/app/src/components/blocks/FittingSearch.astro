@@ -31,9 +31,7 @@ const { query = '' } = Astro.props
 
 <style lang="scss">
     .fitting-search {
-        width: 20rem;
-        max-width: 100%;
-
+        // Wider screens: FittingBrowser makes it as wide as a card.
         @media (max-width: 48rem) {
             flex: 1 1 10rem;
         }

@@ -6,7 +6,8 @@
  * the full page). Posts without an image show `fallback_image`.
  */
 import { i18n } from '@helpers/i18n'
-const { translatePath } = i18n(Astro.url)
+import { eve_day_short } from '@helpers/date'
+const { translatePath, lang } = i18n(Astro.url)
 
 import type { PostListUI } from '@dtypes/layout_components'
 import { post_page_path } from '@helpers/content_viewer'
@@ -28,7 +29,7 @@ delete attributes.class
 // YouTube's maxresdefault is 1280px; the thumbnails here are a few hundred.
 const thumb = (post: PostListUI) =>
     (post.image || fallback_image).replace(/(\/\/i\.ytimg\.com\/vi\/[^/]+\/)maxresdefault\.jpg$/, '$1hqdefault.jpg')
-const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const date = (iso: string) => eve_day_short(lang, iso)
 
 import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
 ---

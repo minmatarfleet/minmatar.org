@@ -6,6 +6,7 @@
  * button posts, to the Ships partial (`#ship-hauls`).
  */
 import type { ShipsState } from '@dtypes/api.minmatar.org'
+import { SHORT_ISK_TEXT } from '@helpers/numbers'
 
 interface Props {
     state:  ShipsState;
@@ -105,7 +106,7 @@ const HIDDEN = 'display: none'
         fits(run, ships = this.chosen) { return this.sum(ships, 'value') <= run.value && this.sum(ships, 'm3') <= run.m3 },
         fits_id(id) { return this.fits(this.runs.find((run) => run.id === id)) },
         visible(id) { const index = this.here.findIndex((ship) => ship.id === id); return index >= 0 && (this.all || index < this.shown || this.picked.includes(id)) },
-        short(value) { return value >= 1e9 ? Number((value / 1e9).toFixed(2)) + 'B' : Math.round(value / 1e6) + 'M' },
+        short: ${SHORT_ISK_TEXT},
         full_isk(value) { return value.toLocaleString('en-US') },
         choose_run() {
             if (this.heading.some((run) => run.id === this.run_id && this.fits(run))) return

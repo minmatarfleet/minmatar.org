@@ -37,7 +37,7 @@ the images in this folder. They are captures of a prototype on the site's own co
 
 - **More only fills when tabs don't fit** (`section_tabs_overflow`). It needs an option on a tab to always go there, which changes a
   shared component. The person's justification is in the issue.
-- **`FITTING_AREAS`** in `frontend/app/src/helpers/fitting_browse.ts` sets the order of the tabs and of the first-visit pictures.
+- **`FITTING_AREAS`** in `frontend/app/src/helpers/fitting_browse.ts` sets the order of the tabs. (The first-visit pictures are gone: the page opens on Solo.)
 - **The small `Button` scales its icon to 85%,** so a caret inside `FittingViewLink` comes out at 10px unless that is undone.
 - **Download fits in `PageTitle`'s `marks` slot,** and a `Dropdown` with an icon as its button does the rest. There is no download icon
   yet.

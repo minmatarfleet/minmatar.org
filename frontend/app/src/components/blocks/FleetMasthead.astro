@@ -39,7 +39,7 @@ const cancelled = fleet.status === 'cancelled'
 // A pending fleet past its form-up stops counting: it says it's late instead.
 const late = !history && !live && !cancelled && start.getTime() < Date.now()
 const counted_from = live && fleet.tracking?.start_time ? new Date(fleet.tracking.start_time) : start
-const day = eve_day_short(lang, fleet.start_time, { weekday: true })
+const day = eve_day_short(lang, fleet.start_time)
 const [ system, station ] = fleet.location?.split(' - ') ?? []
 
 const late_text = t('fleets.facts.late').replace('{time}', eve_clock(fleet.start_time))
@@ -70,7 +70,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             <dt>{history ? t('fleets.facts.day_eve').replace('{day}', day) : t('fleets.facts.form_up')}</dt>
             <dd>
                 <b>{eve_clock(fleet.start_time)}</b>
-                <small><LocalTime eve_time={fleet.start_time} format="time" /> {t('fleets.facts.your_time')}</small>
+                <small><LocalTime eve_time={fleet.start_time} format="time" /></small>
             </dd>
         </div>
 

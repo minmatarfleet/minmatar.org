@@ -11,7 +11,7 @@ import { destructive_confirm_attributes, confirm_attributes } from '@helpers/con
 import { safe_href } from '@helpers/safe_html'
 import { escape_html } from '@helpers/string'
 import { media_status_color, publishing_label_key } from '@helpers/media'
-import { format_date_short, eve_clock, eve_day_short } from '@helpers/date'
+import { eve_day_short, format_date_time } from '@helpers/date'
 import type { PublishingApprovalItem, PublishingOutStory } from '@dtypes/api.minmatar.org'
 
 // Out (#3654): what still needs a person on top (publishing, a video kept
@@ -55,12 +55,12 @@ try {
 } catch (failure) {
     fetch_error = failure as Error
 }
-const when = (at: string | null | undefined) => at ? `${eve_day_short(lang, at, { weekday: true })} ${eve_clock(at)}` : ''
+const when = (at: string | null | undefined) => at ? format_date_time(lang, at) : ''
 
 let NOTE_N = 0
 
 const name_of = (item: PublishingApprovalItem) => item.draft_title || item.title || item.caption || `#${item.id}`
-const drafted_on = (item: PublishingApprovalItem) => item.in_drafts_at ? format_date_short(lang, item.in_drafts_at) : ''
+const drafted_on = (item: PublishingApprovalItem) => item.in_drafts_at ? eve_day_short(lang, item.in_drafts_at) : ''
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'

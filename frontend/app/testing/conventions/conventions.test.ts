@@ -339,9 +339,14 @@ describe('convention rule matchers', () => {
         expect(count('faint_text_colour', astro(`<style>.x { background-color: var(--green); border-color: var(--fleet-red); --chip_color: var(--green); color: var(--green-text) }</style>`))).toBe(0)
     })
 
-    it('browser_time_box: date-time and time boxes the browser draws', () => {
-        expect(count('browser_time_box', astro(`<Input type="datetime-local" /><Input type='time' />`))).toBe(2)
-        expect(count('browser_time_box', astro(`<Input type="date" /><EveTimeInput id="a" /><CopyOption type="time" />`))).toBe(0)
+    it('browser_time_box: date, date-time and time boxes the browser draws', () => {
+        expect(count('browser_time_box', astro(`<Input type="datetime-local" /><Input type='time' /><input name="day" type="date" />`))).toBe(3)
+        expect(count('browser_time_box', astro(`<FlatPicker name="day" /><EveTimeInput id="a" /><CopyOption type="time" />`))).toBe(0)
+    })
+
+    it('inline_date: days and clocks formatted on the spot, not a month or a weekday alone', () => {
+        expect(count('inline_date', astro(`{new Date(iso).toLocaleDateString(lang, { month: 'short', day: 'numeric' })}{date.toLocaleTimeString('en', { hour: '2-digit' })}`))).toBe(2)
+        expect(count('inline_date', astro(`{new Date(iso).toLocaleDateString(lang, { month: 'long', year: 'numeric' })}{eve_day_short(lang, iso)}{total.toLocaleString('en-US')}`))).toBe(0)
     })
 
     it('local_semantic_colour: component-local semantic colour definitions, not tokens that read them', () => {

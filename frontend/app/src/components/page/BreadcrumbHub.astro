@@ -69,14 +69,20 @@ import CaretIcon from '@components/icons/CaretIcon.astro';
 
 <style lang="scss">
     .hub-button {
-        display: inline-block;
+        display: flex;
+        align-items: center;
+        block-size: 1.5rem;
         background-color: var(--fleet-red);
         color: var(--button-color);
         text-decoration: none;
-        padding: 2px 20px 2px 20px;
+        padding: 0 20px 0 var(--crumb-padding-start, 20px);
         white-space: nowrap;
         
-        clip-path: polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%);
+        clip-path: polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,var(--crumb-notch, 10px) 50%);
+
+        @media screen and (max-width: 890px) {
+            block-size: 1.75rem;
+        }
 
         .expanded {
             transform: rotate(180deg);

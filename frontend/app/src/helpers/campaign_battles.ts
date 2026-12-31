@@ -1,4 +1,5 @@
 /** Shared by the campaign battle card and the Battles tab. */
+import { eve_day_short } from '@helpers/date'
 import { t_key } from '@helpers/i18n'
 import type { CampaignBattle, CampaignBattleDay } from '@dtypes/api.minmatar.org'
 import type { CampaignBattleFilters } from '@helpers/api.minmatar.org/campaigns'
@@ -116,9 +117,7 @@ export function eve_time(iso: string | null | undefined): string {
 
 /** "SUN 13 DEC" for a day heading, in EVE time. */
 export function day_heading(lang: string, day: string): string {
-    const date = new Date(`${day}T00:00:00Z`)
-    const part = (options: Intl.DateTimeFormatOptions) => date.toLocaleDateString(lang, { ...options, timeZone: 'UTC' })
-    return `${part({ weekday: 'short' })} ${part({ day: 'numeric' })} ${part({ month: 'short' })}`
+    return eve_day_short(lang, day)
 }
 
 export interface BattleDaySummary {

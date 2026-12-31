@@ -1,10 +1,10 @@
 /**
  * A structure timer typed with the wrong year was "added" but never showed on
- * the active board, and the summary ("1 Jan 00:00") hid the year (#3451 IND-10).
+ * the active board (#3451 IND-10).
  */
 import { describe, expect, it } from 'vitest'
 
-import { eve_date_time, timer_in_past } from '@helpers/campaign_manage'
+import { timer_in_past } from '@helpers/campaign_manage'
 
 describe('timer_in_past', () => {
     const now = Date.parse('2026-12-06T12:00:00Z')
@@ -21,12 +21,5 @@ describe('timer_in_past', () => {
 
     it('leaves an unreadable timer to the required-fields check', () => {
         expect(timer_in_past('', now)).toBe(false)
-    })
-})
-
-describe('eve_date_time', () => {
-    it('shows the year when asked', () => {
-        expect(eve_date_time('en', '2020-01-01T00:00:00Z', true)).toContain('2020')
-        expect(eve_date_time('en', '2020-01-01T00:00:00Z')).not.toContain('2020')
     })
 })
