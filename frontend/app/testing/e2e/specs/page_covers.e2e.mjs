@@ -17,14 +17,14 @@ for (const [width, height] of [['desktop', 656], ['phone', 384]]) {
 
 for (const path of ['/market/', '/alliance/']) {
     test(`${path} plays its loop on a large screen`, async ({ visit }) => {
-        const { page } = await visit('member', path, { expect_status: 200 })
+        const { page } = await visit('member', path, { expect_status: 200, cover_drift: true })
         await page.locator('.viewport-cover__loop--playing').waitFor()
         assert.match(await loop_of(page).getAttribute('src'), /-loop\.webm$/)
         assert.equal(await animation_of(page), 'cover-drift')
     })
 
     test(`${path} shows a still picture on a phone`, async ({ visit }) => {
-        const { page } = await visit('member', path, { width: 'phone', expect_status: 200 })
+        const { page } = await visit('member', path, { width: 'phone', expect_status: 200, cover_drift: true })
         await page.locator('.viewport-cover img').waitFor()
         assert.equal(await loop_of(page).getAttribute('src'), null)
         assert.equal(await animation_of(page), 'none')
@@ -32,7 +32,7 @@ for (const path of ['/market/', '/alliance/']) {
 }
 
 test('nothing moves for a pilot who asked for reduced motion', async ({ visit }) => {
-    const { page } = await visit('member', '/market/', { expect_status: 200 })
+    const { page } = await visit('member', '/market/', { expect_status: 200, cover_drift: true })
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.reload()
     await page.locator('.viewport-cover img').waitFor()

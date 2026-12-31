@@ -108,6 +108,12 @@ export async function warm_up(browser, stack) {
     await context.close()
 }
 
+function hold_covers_still() {
+    const still = new CSSStyleSheet()
+    still.replaceSync('.viewport-cover__art { animation: none !important }')
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, still]
+}
+
 /**
  * The fixture a test body receives. `visit(persona, path, options)` opens
  * the page and resolves to { page, response, problems }.
@@ -120,7 +126,10 @@ export function make_fixture({ browser, stack, shots_dir, shoot }) {
     // `token_fix`: let the "Your tokens need updating" dialog open. The seeded
     // pilots' characters have no token, so without the snooze cookie it would
     // cover every page; only its own test turns it on.
-    async function visit(persona, path, { width = 'desktop', expect_status, token_fix = false } = {}) {
+    //
+    // `cover_drift`: let the picture behind the page drift. Chromium draws it
+    // without a GPU here, which made desktop tests up to 70% slower.
+    async function visit(persona, path, { width = 'desktop', expect_status, token_fix = false, cover_drift = false } = {}) {
         const context = await browser.newContext({ viewport: WIDTHS[width], baseURL: stack.base_url })
         contexts.push(context)
         if (persona !== 'anonymous') {
@@ -132,6 +141,7 @@ export function make_fixture({ browser, stack, shots_dir, shoot }) {
         await context.route('**/*', serve_offsite)
         await context.addInitScript(page_probe)
         await context.addInitScript(open_deployment_update)
+        if (!cover_drift) await context.addInitScript(hold_covers_still)
 
         const page = await context.newPage()
         const page_url = new URL(path, stack.base_url).href
