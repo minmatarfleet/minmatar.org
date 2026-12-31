@@ -66,6 +66,7 @@ Save changes something. `wording.webp` lists each button that changes.
 - **Deployment Update** sits on the bar's top edge, or at the foot of the screen when there is no bar. It opens the campaign. The
   campaign's name shows on hover. Once opened it goes plain, and it lights up again when the deployment changes. It isn't shown
   on the campaign's own page.
+  A card that pops in will replace it (#4168, [design](../deployment-update/README.md)).
 
 ## Style
 
