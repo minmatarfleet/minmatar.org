@@ -190,7 +190,7 @@ class WhoChangesTest(AffiliationCase):
         self.key = self.token(self.pilot)
 
     def refused(self, tool, **args):
-        _data, result = self.result(tool, **GROUP, **args)
+        result = self.result(tool, **GROUP, **args)[1]
         self.assertTrue(result["isError"], (tool, args))
         return json.dumps(result)
 

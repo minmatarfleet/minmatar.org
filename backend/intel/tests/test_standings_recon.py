@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 from django.contrib.auth.models import Permission, User
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -18,9 +20,10 @@ from intel.models import (
     IntelRecord,
     IntelStanding,
 )
-from intel.tests.test_standings_api import FOE, PET, StandingsTestCase
+from intel.tests.test_standings_api import BASE, FOE, PET, StandingsTestCase
 from tribes.models import TribeGroupMembership
 
+SEARCH = "intel.endpoints.standings.get_search"
 GROUP = f"/alliance/{FOE}"
 FILLED = ["structure", "staging", "ship_cache", "note"]
 FORMS = {
@@ -199,6 +202,21 @@ class NoStandingYetTests(ReconMixin, StandingsTestCase):
         self.assertEqual(len(self.names(self.diplomat)), 1)
         for user in (self.recon, self.fc, self.pilot):
             self.assertEqual(self.names(user), [])
+
+    def test_part_of_the_name_gives_no_hint_of_a_secret_group(self):
+        def found(user):
+            with patch(f"{SEARCH}.groups_named", return_value=[]):
+                answer = self.client.get(
+                    f"{BASE}/search", {"q": "foe"}, **auth_headers(user)
+                )
+            return [r["name"] for r in answer.json()["results"]]
+
+        IntelEntity.objects.update(sightings=0)
+        self.record("diplomats", writer=self.diplomat)
+        self.assertEqual(found(self.recon), [])
+        self.note(self.fc)
+        self.assertEqual(found(self.recon), ["Foes"])
+        self.assertEqual(found(self.pilot), [])
 
     def test_every_group_in_an_agreement_is_listed_once(self):
         other = IntelEntity.objects.create(

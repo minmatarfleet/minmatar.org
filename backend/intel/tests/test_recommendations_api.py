@@ -301,6 +301,27 @@ class RecommendationsTestCase(StandingsTestCase):
         self.assertEqual(self.undo(recon), 404)
         self.assertTrue(IntelRecord.objects.exists())
 
+    def test_undoing_an_answer_on_new_kills_keeps_the_earlier_one(self):
+        recon = self.join_recon()
+        self.decide("drill:1", "rejected")
+        IntelRecommendationDecision.objects.update(
+            decided_at=timezone.now() - timedelta(days=3)
+        )
+        before = IntelRecommendationDecision.objects.values(
+            "verdict", "finding", "decided_by", "decided_at"
+        ).get()
+        again = proof(timedelta(days=1), "VII, moon 4")
+        self.drill["proof"].insert(0, again)
+        self.read.findings = [self.drill]
+        self.read.save()
+        self.decide("drill:1", "rejected", user=recon)
+        self.assertEqual(self.keys(), [])
+        self.assertEqual(self.undo(recon), 200)
+        after = IntelRecommendationDecision.objects.values(*before).get()
+        self.assertEqual(after, before)
+        (item,) = self.page(self.fc)["recommendations"]["items"]
+        self.assertEqual(len(item["proof"]), 1, "Only the new loss")
+
     def test_an_fc_takes_back_what_recon_answered(self):
         self.decide("drill:1", "rejected", user=self.join_recon())
         self.assertEqual(self.undo(self.fc), 200)

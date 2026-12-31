@@ -137,6 +137,17 @@ def visible_records(viewer: Viewer) -> QuerySet:
     )
 
 
+def has_records(viewer: Viewer) -> Q:
+    """Groups with something saved about them that the viewer can see."""
+    seen = visible_records(viewer)
+    parties = IntelRecord.parties.through.objects.filter(
+        intelrecord_id__in=seen.values("pk")
+    )
+    return Q(pk__in=seen.values("entity_id")) | Q(
+        pk__in=parties.values("intelentity_id")
+    )
+
+
 def about(entity: IntelEntity) -> Q:
     """Records about a group. An agreement is about every group in it."""
     shared = IntelRecord.parties.through.objects.filter(

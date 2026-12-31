@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from django.db.models import Q
 from django.utils import timezone
 
 from intel.affiliations import resolve
@@ -18,7 +17,12 @@ from intel.models import (
     IntelStanding,
 )
 from intel.standings import flies_with as flying
-from intel.standings.access import Viewer, about, visible_records
+from intel.standings.access import (
+    Viewer,
+    about,
+    has_records,
+    visible_records,
+)
 from intel.standings.agreements import blue_warning, ended_on, groups_in
 from intel.standings.campaign import starting_campaign
 from intel.standings.evidence import FIGHTS_DAYS
@@ -92,16 +96,8 @@ def standings_list(user, viewer: Viewer) -> dict:
 def _without_standing(viewer: Viewer) -> list[IntelEntity]:
     """Groups we saved something about that the viewer can see, and nobody
     set a standing for."""
-    seen = visible_records(viewer)
-    parties = IntelRecord.parties.through.objects.filter(
-        intelrecord_id__in=seen.values("pk")
-    )
     return list(
-        IntelEntity.objects.filter(
-            Q(pk__in=seen.values("entity_id"))
-            | Q(pk__in=parties.values("intelentity_id")),
-            standing__isnull=True,
-        )
+        IntelEntity.objects.filter(has_records(viewer), standing__isnull=True)
     )
 
 
