@@ -50,6 +50,9 @@ HISTORICAL_TEMPLATES = {
     ),
     "FLEET_INVITE_OUT_TEMPLATE": r"fleet_invite:out:(?P<invite_id>[0-9]+)",
     "FLEET_COMING_TEMPLATE": r"fleet_coming:(?P<fleet_id>[0-9]+)",
+    "FLEET_SCOUT_TAKE_TEMPLATE": r"fleet_scout_take:(?P<request_id>[0-9]+)",
+    "FLEET_SCOUT_MENU_TEMPLATE": r"fleet_scout_menu:(?P<fleet_id>[0-9]+)",
+    "FLEET_SCOUT_BACK_TEMPLATE": r"fleet_scout_back:(?P<request_id>[0-9]+)",
     "INVITE_FEEDBACK_ANSWER_TEMPLATE": (
         r"invite_feedback:answer:(?P<round_id>[0-9]+)"
     ),
@@ -103,6 +106,11 @@ class ViewsUseTheContractTestCase(unittest.TestCase):
         )
         from app.tickets.views import CloseTicketButton, CloseWithReasonButton
         from app.fleet_coming.views import ComingButton
+        from app.fleet_scouting.views import (
+            HandBackButton,
+            TakeButton,
+            TakeMenu,
+        )
         from app.fleet_invites.views import SitOutButton, StopInvitesButton
         from app.tribe_invites.views import DeclineInviteButton
         from app.mentors.views import (
@@ -136,6 +144,9 @@ class ViewsUseTheContractTestCase(unittest.TestCase):
             CloseWithReasonButton: custom_ids.HELP_TICKET_CLOSE_REASON_TEMPLATE,
             DeclineInviteButton: custom_ids.TRIBE_INVITE_DECLINE_TEMPLATE,
             ComingButton: custom_ids.FLEET_COMING_TEMPLATE,
+            TakeButton: custom_ids.FLEET_SCOUT_TAKE_TEMPLATE,
+            TakeMenu: custom_ids.FLEET_SCOUT_MENU_TEMPLATE,
+            HandBackButton: custom_ids.FLEET_SCOUT_BACK_TEMPLATE,
             SitOutButton: custom_ids.FLEET_INVITE_OUT_TEMPLATE,
             StopInvitesButton: custom_ids.FLEET_INVITE_STOP_TEMPLATE,
             MentorPassButton: custom_ids.MENTOR_PASS_TEMPLATE,

@@ -108,6 +108,7 @@ It doesn't stop a message: the sender checks who may get one.
 | `fleets.ships_picked` | Each pilot who said I'm coming before the fleet had ships, once, when the FC picks them (`fleets/helpers/coming.py`, Pick your ship button) | Discord (on) |
 | `fleets.media_request` | The pilot who shared a fleet video, the FC and the media team, when a pilot in it asks to be muted or removed (`fleets/helpers/media.py`) | Discord (on) |
 | `fleets.scout_report` | The fleet's FC, for each report Recon sends on what the FC asked them to watch (`fleets/helpers/scouting.py`, [scouting](../fleets/scouting.md)) | Discord (on) |
+| `fleets.scout_reminder` | Each scout holding a request, 30 minutes before the fleet forms up, when they sent no Local for it in the last 30 minutes (`fleets/helpers/scouting_post.py`, [scouting](../fleets/scouting.md)) | Discord (on) |
 | `fleets.log_link` | A pilot on a phone who asks for the link to a fleet's combat log form, to open on their PC | Discord (on) |
 | `freight.ships.moving` | The pilot whose ships move by capital ([ships](../freight/ships.md)): booked, send it again, not sent, moved or cancelled run, accept it there, room again | Discord (on) |
 | `freight.ships.run` | A hauler: their offer was approved or declined, a pilot booked | Discord (on) |

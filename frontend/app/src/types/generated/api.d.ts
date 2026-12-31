@@ -5519,6 +5519,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fleets/scouting/{request_id}/discord-claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Scouting Discord Claim
+         * @description Take or Hand back on a fleet's scouting post (bot): does it for the Discord user who pressed, and returns the private reply to show them.
+         */
+        post: operations["fleets_endpoints_fleet_post_scouting_discord_claim_post_scouting_discord_claim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleets/start-now": {
         parameters: {
             query?: never;
@@ -46881,6 +46901,30 @@ export interface components {
             /** Count */
             count: number;
         };
+        /**
+         * ScoutDiscordClaimReply
+         * @description What the bot answers, privately, to a press on the scouting post.
+         */
+        ScoutDiscordClaimReply: {
+            /**
+             * Held
+             * @default false
+             */
+            held?: boolean;
+            /** Link Label */
+            link_label?: string | null;
+            /** Link Url */
+            link_url?: string | null;
+            /** Message */
+            message: string;
+        };
+        /** ScoutDiscordClaimRequest */
+        ScoutDiscordClaimRequest: {
+            /** Discord User Id */
+            discord_user_id: number;
+            /** Take */
+            take: boolean;
+        };
         /** ScoutGroup */
         ScoutGroup: {
             /** Count */
@@ -66924,6 +66968,41 @@ export interface operations {
             };
             /** @description Gone */
             410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_scouting_discord_claim_post_scouting_discord_claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScoutDiscordClaimRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoutDiscordClaimReply"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

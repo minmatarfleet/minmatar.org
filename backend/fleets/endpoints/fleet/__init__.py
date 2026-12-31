@@ -24,6 +24,12 @@ from fleets.endpoints.fleet.post_fleet_scouting_claim import (
     ROUTE_SPEC as post_fleet_scouting_claim_spec,
     post_fleet_scouting_claim,
 )
+from fleets.endpoints.fleet.post_scouting_discord_claim import (
+    METHOD as post_scouting_discord_claim_method,
+    PATH as post_scouting_discord_claim_path,
+    ROUTE_SPEC as post_scouting_discord_claim_spec,
+    post_scouting_discord_claim,
+)
 from fleets.endpoints.fleet.post_fleet_scouting_report import (
     METHOD as post_fleet_scouting_report_method,
     PATH as post_fleet_scouting_report_path,
@@ -790,6 +796,12 @@ _ROUTES = (
         delete_fleet_scouting_claim_path,
         delete_fleet_scouting_claim_spec,
         delete_fleet_scouting_claim,
+    ),
+    (
+        post_scouting_discord_claim_method,
+        post_scouting_discord_claim_path,
+        post_scouting_discord_claim_spec,
+        post_scouting_discord_claim,
     ),
     *coming_routes,
     *coming_discord_routes,

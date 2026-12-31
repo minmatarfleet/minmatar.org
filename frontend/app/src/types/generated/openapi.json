@@ -73683,6 +73683,65 @@
         "title": "ScoutCount",
         "type": "object"
       },
+      "ScoutDiscordClaimReply": {
+        "description": "What the bot answers, privately, to a press on the scouting post.",
+        "properties": {
+          "held": {
+            "default": false,
+            "title": "Held",
+            "type": "boolean"
+          },
+          "link_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Label"
+          },
+          "link_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Url"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "ScoutDiscordClaimReply",
+        "type": "object"
+      },
+      "ScoutDiscordClaimRequest": {
+        "properties": {
+          "discord_user_id": {
+            "title": "Discord User Id",
+            "type": "integer"
+          },
+          "take": {
+            "title": "Take",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "discord_user_id",
+          "take"
+        ],
+        "title": "ScoutDiscordClaimRequest",
+        "type": "object"
+      },
       "ScoutGroup": {
         "properties": {
           "count": {
@@ -110482,6 +110541,64 @@
           }
         },
         "summary": "Post Rsvp Not Available",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/scouting/{request_id}/discord-claim": {
+      "post": {
+        "description": "Take or Hand back on a fleet's scouting post (bot): does it for the Discord user who pressed, and returns the private reply to show them.",
+        "operationId": "fleets_endpoints_fleet_post_scouting_discord_claim_post_scouting_discord_claim",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoutDiscordClaimRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoutDiscordClaimReply"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Scouting Discord Claim",
         "tags": [
           "Fleets"
         ]

@@ -702,6 +702,14 @@ CELERYBEAT_OTHER = [
         },
     ),
     (
+        "[Misc] Scouting reminders and posts",
+        {
+            "task": "fleets.tasks.look_after_scouting",
+            "schedule": schedule(timedelta(minutes=1)),
+            "options": {"expire_seconds": 60},
+        },
+    ),
+    (
         "[Misc] Poll Active Fleet Implants",
         {
             "task": "fleets.tasks.poll_active_fleet_implants",

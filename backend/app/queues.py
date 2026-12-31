@@ -134,6 +134,8 @@ FAST_TASKS = frozenset(
         # A saved after action report: a few Discord calls for one thread,
         # and its FC is waiting for the link.
         "fleets.tasks.sync_fleet_aar_post",
+        # A scout pressed Take: at most a few calls for one post
+        "fleets.tasks.sync_scout_post",
         "notifications.tasks.deliver_notification",
         # Discord threads for something a pilot just did
         "applications.tasks.sync_application_thread_task",

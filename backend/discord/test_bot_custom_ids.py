@@ -66,6 +66,12 @@ from fleets.helpers.private_fleet_discord import (
     sit_out_custom_id,
     stop_invites_custom_id,
 )
+from fleets.helpers.scouting_message import (
+    MENU_CUSTOM_ID_PREFIX,
+    TAKE_CUSTOM_ID_PREFIX,
+    menu_custom_id,
+    take_custom_id,
+)
 from fleets.notifications import (
     FLEET_COMING_CUSTOM_ID_PREFIX,
     fleet_coming_custom_id,
@@ -192,6 +198,8 @@ class BotCustomIdParityTestCase(SimpleTestCase):
                 self.bot.FLEET_INVITE_STOP_PREFIX,
             ),
             (FLEET_COMING_CUSTOM_ID_PREFIX, self.bot.FLEET_COMING_PREFIX),
+            (TAKE_CUSTOM_ID_PREFIX, self.bot.FLEET_SCOUT_TAKE_PREFIX),
+            (MENU_CUSTOM_ID_PREFIX, self.bot.FLEET_SCOUT_MENU_PREFIX),
             (FEEDBACK_ANSWER_PREFIX, self.bot.INVITE_FEEDBACK_ANSWER_PREFIX),
             (MENTOR_PASS_PREFIX, self.bot.MENTOR_PASS_PREFIX),
             (HELP_TICKET_CLOSE_PREFIX, self.bot.HELP_TICKET_CLOSE_PREFIX),
@@ -256,6 +264,8 @@ class BotCustomIdParityTestCase(SimpleTestCase):
             (available_custom_id, self.bot.FLEET_INVITE_IN_TEMPLATE),
             (sit_out_custom_id, self.bot.FLEET_INVITE_OUT_TEMPLATE),
             (fleet_coming_custom_id, self.bot.FLEET_COMING_TEMPLATE),
+            (take_custom_id, self.bot.FLEET_SCOUT_TAKE_TEMPLATE),
+            (menu_custom_id, self.bot.FLEET_SCOUT_MENU_TEMPLATE),
             (stop_invites_custom_id, self.bot.FLEET_INVITE_STOP_TEMPLATE),
             (
                 feedback_answer_custom_id,
