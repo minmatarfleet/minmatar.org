@@ -1,2 +1,10 @@
+<!-- The library page takes messages from its own origin only. First, and capturing, so it
+     runs before every other message listener. Same script in preview-head.html. -->
+<script data-same-origin-messages>
+    window.addEventListener('message', (event) => {
+        if (event.origin !== window.location.origin)
+            event.stopImmediatePropagation()
+    }, true)
+</script>
 <link rel="icon" type="image/png" href="https://my.minmatar.org/images/fleet-logo.png" />
 <title>Rust · Minmatar Fleet</title>

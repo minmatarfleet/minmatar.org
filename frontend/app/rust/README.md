@@ -45,4 +45,9 @@ Astro's Container API. Controls therefore re-render real components in productio
 routes `/rust` and `/rust/*` to it; everything else on the website entry point stays on `frontend`. It rolls out
 with zero downtime like `app` and `frontend` (`scripts/deploy.sh`, `docs/architecture/deploys.md`).
 
+Rust shares the website's origin, so it stays closed to other origins: `server.mjs` sends
+`Cross-Origin-Opener-Policy: same-origin` and `frame-ancestors 'self'` with every response, and the first script in
+`.storybook/preview-head.html` and `manager-head.html` drops messages from any other origin. Keep that script first
+(`testing/rust/isolation.test.ts`).
+
 How it is organised (tokens → Layout → Components → EVE → Page) and why: `docs/Architecture.mdx`. See `docs/WritingStories.mdx` (or **Rust › Writing stories** in Storybook) for how to write stories.
