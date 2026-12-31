@@ -4,7 +4,7 @@ const { t, lang, translatePath } = i18n(Astro.url)
 
 import type { MiningMonth } from '@dtypes/api.minmatar.org'
 import type { TranslationKey } from '@helpers/i18n'
-import { eve_clock, eve_day_short } from '@helpers/date'
+import { eve_day_short, format_date_time } from '@helpers/date'
 import { days_left, format_m3, goal_percent, list_rows, you_state } from '@helpers/mining_month'
 
 /**
@@ -190,7 +190,7 @@ import MiningList from '@components/blocks/tribe_activity/MiningList.astro'
                 <FlexInline gap="var(--space-s)" class="[ mining-month__next justify-between items-center ]">
                     <Flexblock gap="var(--space-3xs)">
                         <h3>{t('tribes.mining.next_fleet')}</h3>
-                        <span>{eve_day_short(lang, fleet.start_time, { weekday: true })}, {eve_clock(fleet.start_time)} EVE · {fleet.fc_name}</span>
+                        <span>{format_date_time(lang, fleet.start_time)} · {fleet.fc_name}</span>
                     </Flexblock>
                     <Button variant="secondary" size="sm" href={translatePath(`/fleets/upcoming/${fleet.id}`)}>{t('tribes.mining.view_fleet')}</Button>
                 </FlexInline>

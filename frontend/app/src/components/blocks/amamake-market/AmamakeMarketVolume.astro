@@ -14,7 +14,7 @@ import { percent } from '@/data/amamake-market/format'
 import { get_inferred_sales_monthly_types } from '@helpers/api.minmatar.org/market'
 import { SEEDING_PATHS, seeding_url } from '@helpers/seeding'
 import { query_string } from '@helpers/string'
-import { number_thousand_separator } from '@helpers/numbers'
+import { number_thousand_separator, format_isk } from '@helpers/numbers'
 
 import AmamakeMarketVolumeSkeleton from '@components/blocks/amamake-market/AmamakeMarketVolumeSkeleton.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
@@ -219,7 +219,7 @@ const hx_body = {
                                                 <div class="[ mk-bar ]">
                                                     <span class="[ mk-bar__fill mk-bar__fill--sold ]" style={`width: ${percent(row.isk, max_isk)}%`}></span>
                                                 </div>
-                                                <b>{row.isk_label}</b>
+                                                <b>{format_isk(row.isk, { unit: false })}</b>
                                             </td>
                                             <td class="[ mk-table__num ]" data-label="Units">{number_thousand_separator(row.units)}</td>
                                             <td class="[ mk-table__num ]" data-label="Orders">{number_thousand_separator(row.fills)}</td>
@@ -376,7 +376,7 @@ const hx_body = {
                                                         <div class="[ mk-bar ]">
                                                             <span class="[ mk-bar__fill mk-bar__fill--sold ]" style={`width: ${percent(row.isk, max_isk)}%`}></span>
                                                         </div>
-                                                        <b>{row.isk_label}</b>
+                                                        <b>{format_isk(row.isk, { unit: false })}</b>
                                                     </td>
                                                     <td class="[ mk-table__num ]" data-label="Units">{number_thousand_separator(row.units)}</td>
                                                     <td class="[ mk-table__num ]" data-label="Orders">{number_thousand_separator(row.fills)}</td>

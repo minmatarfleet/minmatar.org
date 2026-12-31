@@ -19,7 +19,7 @@ test('Fittings: a builder makes a purchase list for the ships they claimed, and 
     await page.getByText('Torpedo Typhoon').waitFor()
     // The hull isn't counted: a damage module and two shield extenders.
     await page.getByText('4.5M ISK a ship').waitFor()
-    await page.getByText('45.0M ISK').waitFor()
+    await page.getByText('45M ISK').waitFor()
     assert.equal(await page.getByText('Apocalypse Navy Issue').count(), 0)
     await no_sideways_scroll(page)
 
@@ -28,7 +28,7 @@ test('Fittings: a builder makes a purchase list for the ships they claimed, and 
     await ships.fill('0')
     await page.waitForFunction(() => document.querySelector('#order-fittings button[type=submit]').disabled)
     await ships.fill('4')
-    await page.getByText('18.0M ISK').waitFor()
+    await page.getByText('18M ISK').waitFor()
     await Promise.all([page.waitForURL(tool_path), make.click()])
 
     await page.getByText('Nobody buys or moves these for you.').waitFor()
@@ -53,10 +53,10 @@ test("Fittings: the order's owner picks a fit, and its price follows", async ({ 
     const { page } = await visit('admin', FITTINGS, { expect_status: 200 })
     const fit = page.getByLabel('Fit for the Apocalypse Navy Issue')
     await page.getByText('2.5M ISK a ship').waitFor()
-    await page.getByText('30.0M ISK').waitFor()
+    await page.getByText('30M ISK').waitFor()
     assert.equal(await page.getByText('the fitted ships by contract').count(), 0)
     await fit.selectOption({ label: 'Pulse Apocalypse' })
-    await page.getByText('78.0M ISK').waitFor()
+    await page.getByText('78M ISK').waitFor()
     await no_sideways_scroll(page)
     await Promise.all([page.waitForURL(tool_path), page.getByRole('button', { name: 'Make purchase list' }).click()])
     await page.getByText('Nobody buys or moves these for you.').waitFor()

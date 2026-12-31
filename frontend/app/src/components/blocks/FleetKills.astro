@@ -138,10 +138,10 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                     >
                         {buckets.map(bucket =>
                             <div class="[ fleet-kills__step ]">
-                                <small>{bucket.destroyed > 0 ? format_isk(bucket.destroyed) : ''}</small>
+                                <small>{bucket.destroyed > 0 ? format_isk(bucket.destroyed, { unit: false }) : ''}</small>
                                 <span class="[ fleet-kills__up ]"><span style={`height: ${bar(bucket.destroyed)}px`} /></span>
                                 <span class="[ fleet-kills__down ]"><span style={`height: ${bar(bucket.lost)}px`} /></span>
-                                <small class="[ fleet-kills__lost-label ]">{bucket.lost >= peak / 10 ? format_isk(bucket.lost) : ''}</small>
+                                <small class="[ fleet-kills__lost-label ]">{bucket.lost >= peak / 10 ? format_isk(bucket.lost, { unit: false }) : ''}</small>
                                 <small class="[ fleet-kills__clock ]">{eve_clock(bucket.at)}</small>
                             </div>
                         )}

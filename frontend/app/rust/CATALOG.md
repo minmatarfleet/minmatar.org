@@ -202,7 +202,7 @@ The unsaved-changes bar of a settings form, as Discord and Shopify do it.
 A text input that Alpine turns into a flatpickr date or time picker.
 
 - Import: `import FlatPicker from '@components/blocks/FlatPicker.astro'`
-- Props: `width?: string = '100%'`, `options: BaseOptions`
+- Props: `width?: string = '100%'`, `options: Partial<BaseOptions>`
 - Slots: `icon`
 - Stories (6): `frontend/app/rust/stories/components/forms/FlatPicker.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-flatpicker--docs: Default, Opens the calendar on click, Time only (24 hour), Date range, Required, With an icon slot
 
@@ -268,11 +268,11 @@ A ticking `HH : MM : SS` timer to an EVE (UTC) time, such as fleet formup.
 
 ### LocalTime
 
-Shows an EVE (UTC) time in the viewer's own timezone, coloured by the local hour: sleeptime reds, daytime yellows, evening greens and blues.
+Shows an EVE (UTC) time in the viewer's own timezone, in one colour at every hour: "14:00 your time".
 
 - Import: `import LocalTime from '@components/blocks/LocalTime.astro'`
-- Props: `eve_time: Date`, `format?: 'datetime' | 'time' = 'datetime'`, `show_label?: boolean = false`
-- Stories (5): `frontend/app/rust/stories/components/feedback/LocalTime.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-localtime--docs: Default, Date And Time, With Label, Sleeptime (03:00 UTC), Custom Class
+- Props: `eve_time: Date | string`, `format?: 'datetime' | 'time' = 'datetime'`, `show_unit?: boolean = true`
+- Stories (4): `frontend/app/rust/stories/components/feedback/LocalTime.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-localtime--docs: Default, Date And Time, Without Unit, No Time
 
 ### CountUpAnimation
 

@@ -3,23 +3,6 @@
  * (partials/reactions_tracker_component), ported from the approved design.
  */
 
-/** ISK in millions: `236M`, `1.7M`, `−3.2M`, `0`. `digits` 0 rounds to whole millions. */
-export function format_millions(value: number, digits: number = 1): string {
-    const millions = value / 1e6
-    const abs = Math.abs(millions)
-    if (abs < 0.05)
-        return '0'
-    const text = abs >= 100 || digits === 0
-        ? abs.toFixed(0)
-        : abs.toFixed(digits).replace(/\.?0+$/, '')
-    return `${millions < 0 ? '−' : ''}${text}M`
-}
-
-/** ISK in billions with one decimal: `1.2B`. */
-export function format_billions(value: number): string {
-    return `${(value / 1e9).toFixed(1)}B`
-}
-
 /** `0.075` → `7.5%`. */
 export function format_percent(fraction: number): string {
     return `${(fraction * 100).toFixed(1)}%`

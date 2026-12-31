@@ -17,7 +17,7 @@ const { lang, t, translatePath } = i18n(Astro.url)
 import { eve_day_short } from '@helpers/date'
 import { get_player_icon, get_type_icon } from '@helpers/eve_image'
 import { assets_isk } from '@helpers/idle_assets'
-import { number_thousand_separator } from '@helpers/numbers'
+import { number_thousand_separator, SHORT_ISK_TEXT } from '@helpers/numbers'
 import { fill } from '@helpers/text'
 
 import Button from '@components/blocks/Button.astro'
@@ -44,11 +44,8 @@ const count = offer.ships.reduce((sum, ship) => sum + ship.count, 0)
             const count = this.total('count')
             return count ? this.words[count === 1 ? 'one' : 'many'].replace('{count}', count.toLocaleString('en-US')) : this.words.none
         },
-        isk() {
-            const isk = this.total('isk')
-            const [size, letter] = isk >= 1e9 ? [1e9, 'B'] : [1e6, 'M']
-            return Number((isk / size).toPrecision(isk >= size * 100 ? 3 : 2)) + letter
-        },
+        short: ${SHORT_ISK_TEXT},
+        isk() { return this.short(this.total('isk')) },
     }`}
 >
     <h2>{fill(t('assets_page.sell_title'), { place })}</h2>

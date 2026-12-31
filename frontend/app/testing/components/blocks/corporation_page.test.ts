@@ -1,5 +1,5 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import CorporationAboutIntro from '@components/blocks/CorporationAboutIntro.astro'
 import CorporationApplicationPanel from '@components/blocks/CorporationApplicationPanel.astro'
@@ -9,6 +9,10 @@ import CorporationHowWeFly from '@components/blocks/CorporationHowWeFly.astro'
 import CorporationPeople from '@components/blocks/CorporationPeople.astro'
 import CorporationRequirementChecks from '@components/blocks/CorporationRequirementChecks.astro'
 import { applied, corporation_page, LEADERSHIP } from '../../../rust/fixtures/features/corporation_page'
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 // A corporation's page and what it says about the pilot's application (#3815).
 
@@ -27,7 +31,7 @@ describe('the application panel', () => {
     test('sent: the steps, the recruiters who are around, and the chat', async () => {
         const html = await render(CorporationApplicationPanel, panel(applied('open')))
         expect(text(html)).toContain('Application sent')
-        expect(text(html)).toContain('Dec 22, 15:04')
+        expect(text(html)).toContain('Tue 22 Dec, 15:04 EVE')
         expect(text(html)).toContain('Usually about 1 day')
         expect(text(html)).toContain('About 47 days')
         expect(text(html)).toContain('Tay Alfrir')
@@ -50,7 +54,7 @@ describe('the application panel', () => {
         const late = applied('open', { sent_at: '2026-12-18T15:04:00Z', reminded_at: '2026-12-20T09:00:00Z' })
         const words = await read(CorporationApplicationPanel, panel(late))
         expect(words).toContain('No answer yet')
-        expect(words).toContain('We reminded your recruiters on Dec 20.')
+        expect(words).toContain('We reminded your recruiters on Sun 20 Dec.')
         expect(words).toContain('4 days so far, usually about 1')
         expect(await read(CorporationApplicationPanel, panel({ ...late, reminded_at: null }))).not.toContain('No answer yet')
     })

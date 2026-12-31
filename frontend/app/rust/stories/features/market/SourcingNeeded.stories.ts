@@ -31,11 +31,11 @@ export const Claim = {
         const dialog = await claim(canvasElement, 'Large Thermal Armor Reinforcer I')
         const amount = dialog.getByRole('spinbutton', { name: 'Amount' })
         await waitFor(() => expect(dialog.getByRole('button', { name: 'Claim 60' })).toBeEnabled())
-        await expect(dialog.getByText('402M')).toBeVisible()
+        await expect(dialog.getByText('402M ISK')).toBeVisible()
         await userEvent.clear(amount)
         await userEvent.type(amount, '10')
         await waitFor(() => expect(dialog.getByRole('button', { name: 'Claim 10' })).toBeEnabled())
-        await expect(dialog.getByText('66.9M')).toBeVisible()
+        await expect(dialog.getByText('66.9M ISK')).toBeVisible()
         await userEvent.type(amount, '0')
         await waitFor(() => expect(dialog.getByRole('button', { name: 'Claim' })).toBeDisabled())
     },

@@ -185,7 +185,7 @@ for (const width of ['desktop', 'phone']) {
         assert.match(await newest.innerText(), /Warp Scrambler[\s\S]*Fitter Main/)
         assert.match(await oldest.innerText(), /Cargo/)
         assert.doesNotMatch(await oldest.innerText(), /Fitter/)
-        await page.getByText('Changes before Apr 5, 2026 weren’t kept.').waitFor()
+        await page.getByText(/^Changes before (Sun 5 Apr|5 Apr 2026) weren’t kept\.$/).waitFor()
         await newest.locator('summary').click()
         await newest.getByText('Long point for the links.').waitFor()
         await newest.getByText(width === 'phone' ? 'was Stasis Webifier II' : 'Stasis Webifier II', { exact: true }).waitFor()

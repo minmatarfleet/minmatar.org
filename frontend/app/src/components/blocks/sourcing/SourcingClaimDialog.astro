@@ -4,6 +4,7 @@
  * and both dates. Without market access it asks for that instead.
  */
 import type { SourcingNeed, SourcingState } from '@dtypes/api.minmatar.org'
+import { SHORT_ISK_TEXT } from '@helpers/numbers'
 
 interface Props {
     item:   SourcingNeed;
@@ -18,7 +19,7 @@ const { t, lang, translatePath } = i18n(Astro.url)
 
 import { eve_day_short } from '@helpers/date'
 import { get_item_icon } from '@helpers/eve_image'
-import { ISK_FORMAT, isk } from '@helpers/sourcing'
+import { isk } from '@helpers/sourcing'
 import { fill } from '@helpers/text'
 
 const most = Math.min(item.quantity, Math.floor(state.room_isk / item.pay))
@@ -54,7 +55,8 @@ import Input from '@components/blocks/Input.astro'
                 most: ${most},
                 promise: ${JSON.stringify(t('sourcing.promise'))},
                 button: ${JSON.stringify(t('sourcing.claim_count'))},
-                isk(each) { const value = each * (Number(this.amount) || 0); return value ? value.toLocaleString('en-US', ${JSON.stringify(ISK_FORMAT)}) : '0' },
+                short_isk: ${SHORT_ISK_TEXT},
+                isk(each) { return this.short_isk(each * (Number(this.amount) || 0)) },
                 get ok() { const count = Number(this.amount); return Number.isInteger(count) && count > 0 && count <= this.most },
             }`}
         >

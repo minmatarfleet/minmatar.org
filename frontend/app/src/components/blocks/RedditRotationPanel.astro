@@ -1,6 +1,7 @@
 ---
 import { i18n, t_key } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+import { format_date_time } from '@helpers/date'
+const { t, translatePath, lang } = i18n(Astro.url)
 
 import type { RedditRotationMonth } from '@dtypes/api.minmatar.org'
 import type { ManageColumn } from '@dtypes/layout_components'
@@ -23,7 +24,7 @@ const { months, error = null, notice = null } = Astro.props
 const PARTIAL_URL = translatePath('/partials/reddit_review_component')
 
 const month_label = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-const slot_label = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+const slot_label = (iso: string) => format_date_time(lang, iso)
 const GOOD_STATUSES = ['posted', 'confirmed']
 const WARN_STATUSES = ['failed', 'reminded']
 

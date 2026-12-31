@@ -1,5 +1,6 @@
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 import CampaignCountingExplainer from '@components/blocks/CampaignCountingExplainer.astro'
+import { format_date_time } from '@helpers/date'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -33,8 +34,8 @@ export const Default = {
         const dialog = within(await open(canvasElement))
         // The dialog fades in: wait for it to be opaque.
         await waitFor(() => expect(dialog.getByRole('heading', { name: 'How data is pulled' })).toBeVisible())
-        await expect(dialog.getByText('Dec 1, 2026 18:00 EVE')).toBeVisible()
-        await expect(dialog.getByText('Jan 12, 2027 18:00 EVE')).toBeVisible()
+        await expect(dialog.getByText(format_date_time('en', '2026-12-01T18:00:00Z'))).toBeVisible()
+        await expect(dialog.getByText(format_date_time('en', '2027-01-12T18:00:00Z'))).toBeVisible()
     },
 }
 
@@ -42,7 +43,7 @@ export const LateStart = {
     args: { start_at: '2026-12-01T23:30:00Z', end_at: '2026-12-29T23:30:00Z' },
     play: async ({ canvasElement }: Ctx) => {
         const dialog = within(await open(canvasElement))
-        await waitFor(() => expect(dialog.getByText('Dec 1, 2026 23:30 EVE')).toBeVisible())
+        await waitFor(() => expect(dialog.getByText(format_date_time('en', '2026-12-01T23:30:00Z'))).toBeVisible())
         await expect(dialog.getByRole('heading', { name: 'Only our kills count' })).toBeVisible()
         await expect(dialog.getByRole('link', { name: '#help' })).toHaveAttribute('href', 'https://discordapp.com/channels/1041384161505722368/1183401618943791186')
     },

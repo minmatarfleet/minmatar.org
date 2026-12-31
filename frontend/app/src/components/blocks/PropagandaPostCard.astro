@@ -23,7 +23,7 @@ const image_sanitized = post.image ? post.image.replaceAll('amp;', '') : undefin
 const post_href = translatePath(`/alliance/propaganda/${post.post_id}`)
 
 import { get_player_icon } from '@helpers/eve_image'
-import { format_date } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
@@ -75,7 +75,7 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro';
                 </FlexInline> :
                 <PostByline post={post} />
             }
-            <small>{format_date(lang, post.date_posted)}</small>
+            <small>{eve_day_short(lang, post.date_posted)}</small>
             <a href={post_href}>
                 <h3>{post.title}</h3>
             </a>

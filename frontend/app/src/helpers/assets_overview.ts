@@ -2,7 +2,7 @@
 import type { AssetGroup, AssetReason, AssetsCharacter, AssetShip, AssetsOverview, IdleAssets, NeededItems } from '@dtypes/api.minmatar.org'
 import { get_assets_overview, get_idle_assets, get_needed_items } from '@helpers/api.minmatar.org/idle_assets'
 import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
-import { used_date } from '@helpers/idle_assets'
+import { eve_day_short } from '@helpers/date'
 import { counted, fill } from '@helpers/text'
 
 type Translate = (key: any) => string
@@ -126,7 +126,7 @@ export interface ShipReason {
 
 /** "Wrong place" with "Last used Mar 4", or "Used Dec 19" for a ship in use. */
 export function ship_reason({ reason, last_used }: Pick<AssetShip, 'reason' | 'last_used'>, t: Translate, lang: string): ShipReason {
-    const date = last_used ? used_date(last_used, lang) : ''
+    const date = last_used ? eve_day_short(lang, last_used) : ''
     if (!reason) return { reason: '', used: date ? fill(t('assets_page.used'), { date }) : '' }
     return {
         reason: t(`assets_page.reason.${reason}`),

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import type { CampaignBattle, CampaignBattleDay } from '@dtypes/api.minmatar.org'
 import {
@@ -52,6 +52,10 @@ function battle(overrides: Partial<CampaignBattle> = {}): CampaignBattle {
 function day(overrides: Partial<CampaignBattleDay>): CampaignBattleDay {
     return { day: '2026-12-13', isk_ours: 0, isk_third_party: 0, battles: 0, third_party_battles: 0, ...overrides } as CampaignBattleDay
 }
+
+// A day leaves its year out only in the current one.
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 describe('battle filters in the URL', () => {
     it('reads what it knows and drops the rest', () => {

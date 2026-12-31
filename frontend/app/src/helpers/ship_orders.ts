@@ -50,7 +50,7 @@ export function order_steps(order: MyShipOrder, t: Translate, lang: string, toda
 }
 
 /** "Tue, Dec 29", the EVE day of a moment. */
-export const moment_day = (iso: string, lang: string): string => eve_day_short(lang, iso, { weekday: true })
+export const moment_day = (iso: string, lang: string): string => eve_day_short(lang, iso)
 
 export type SupplyStepState = 'done' | 'now' | 'todo'
 

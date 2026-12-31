@@ -27,14 +27,14 @@ export const number_thousand_separator = (val: number, locale:string = 'en-US') 
 }
 
 /**
- * Converts a number to a string with a suffix (k, M, B, T).
+ * Converts a number to a string with a suffix (K, M, B, T).
  * @param num The number to format
  * @param digits The number of decimal places to keep
  */ 
 export function format_number(num: number, digits: number = 1): string {
     const lookup = [
         { value: 1, symbol: "" },
-        { value: 1e3, symbol: "k" },
+        { value: 1e3, symbol: "K" },
         { value: 1e6, symbol: "M" },
         { value: 1e9, symbol: "B" },
         { value: 1e12, symbol: "T" },
@@ -63,18 +63,10 @@ export interface CompactTier {
     suffix: string
 }
 
-/**
- * A compact number format. The algorithm is shared; each named format below
- * is one page family's display rule, kept so that page reads the same.
- */
+/** A compact number format. Below the smallest tier a number is written whole. */
 export interface CompactFormat {
     /** Largest first. */
     tiers: readonly CompactTier[]
-    /**
-     * Below the smallest tier: 'plain' shows the rounded whole number,
-     * 'smallest_tier' keeps the smallest unit ("0K", "1K").
-     */
-    small: 'plain' | 'smallest_tier'
     /** Drop trailing zeros after rounding ("1.50B" -> "1.5B", "2.0M" -> "2M"). */
     trim_zeros?: boolean
     /** Sign for negative values (default '-'). */
@@ -86,102 +78,41 @@ export interface CompactFormat {
 const tier = (min: number, divisor: number, digits: number, suffix: string): CompactTier =>
     ({ min, divisor, digits, suffix })
 
-/** Site default: 1.25T, 2.3B, 12M, 31K, 950. */
-export const ISK_COMPACT: CompactFormat = {
-    tiers: [
-        tier(1e12, 1e12, 2, 'T'),
-        tier(1e9, 1e9, 1, 'B'),
-        tier(1e6, 1e6, 0, 'M'),
-        tier(1e3, 1e3, 0, 'K'),
-    ],
-    small: 'plain',
-}
-
-/** Campaign retrospectives: the site default, but small values stay in K ("0K"). */
-export const ISK_COMPACT_ARCHIVE: CompactFormat = {
-    ...ISK_COMPACT,
-    small: 'smallest_tier',
-}
-
-const REPORT_TIERS: readonly CompactTier[] = [
-    tier(1e12, 1e12, 2, 'T'),
-    tier(1e11, 1e9, 0, 'B'),
-    tier(1e9, 1e9, 2, 'B'),
-    tier(1e6, 1e6, 0, 'M'),
+const unit_tiers = (divisor: number, suffix: string): CompactTier[] => [
+    tier(divisor * 100, divisor, 0, suffix),
+    tier(divisor * 10, divisor, 1, suffix),
+    tier(divisor, divisor, 2, suffix),
 ]
 
-/** Monthly reports (Amamake market): 1.25T, 186B, 16.80B, 17M, 31k. */
-export const ISK_REPORT: CompactFormat = {
-    tiers: [...REPORT_TIERS, tier(1e3, 1e3, 0, 'k')],
-    small: 'smallest_tier',
-}
-
-/** Warzone report: like ISK_REPORT, but nothing smaller than M. */
-export const ISK_REPORT_MILLIONS: CompactFormat = {
-    tiers: REPORT_TIERS,
-    small: 'smallest_tier',
-}
-
-/** Per-unit prices in the reports: millions as ISK_REPORT, then 31.3k, 950. */
-export const ISK_REPORT_UNIT: CompactFormat = {
-    tiers: [...REPORT_TIERS, tier(1e3, 1e3, 1, 'k')],
-    small: 'plain',
-}
-
-/** Two-decimal millions for guide order tables: 1.25B, 16.80M, 31k, -950. */
-export const ISK_COMPACT_PRECISE: CompactFormat = {
-    tiers: [
-        tier(1e9, 1e9, 2, 'B'),
-        tier(1e6, 1e6, 2, 'M'),
-        tier(1e3, 1e3, 0, 'k'),
-    ],
-    small: 'plain',
-}
-
-/** Contract price ledgers: 1.25B, 150M, 16.8M, 31k, with a true minus sign. */
-export const ISK_CONTRACT: CompactFormat = {
-    tiers: [
-        tier(1e9, 1e9, 2, 'B'),
-        tier(1e8, 1e6, 0, 'M'),
-        tier(1e6, 1e6, 1, 'M'),
-        tier(1e3, 1e3, 0, 'k'),
-    ],
-    small: 'plain',
-    minus: '\u2212',
-}
-
-/** Three significant figures for table cells: 113M, 14.9M, 600K, 950. */
+/**
+ * The one way the site shortens an amount: three figures, no trailing zeros and
+ * a true minus sign. 14B, 95.6B, 1.43T, 700M, 31.3K, 950.
+ */
 export const SHORT_AMOUNT: CompactFormat = {
-    tiers: [
-        tier(1e14, 1e12, 0, 'T'),
-        tier(1e12, 1e12, 1, 'T'),
-        tier(1e11, 1e9, 0, 'B'),
-        tier(1e9, 1e9, 1, 'B'),
-        tier(1e8, 1e6, 0, 'M'),
-        tier(1e6, 1e6, 1, 'M'),
-        tier(1e5, 1e3, 0, 'K'),
-        tier(1e3, 1e3, 1, 'K'),
-    ],
-    small: 'plain',
-    trim_zeros: true,
-}
-
-/** LP store amounts, short enough to read at a glance: 5.2B, 113M, 6.4M, 508K, 950, with a true minus sign. */
-export const LP_STORE_AMOUNT: CompactFormat = {
-    tiers: [
-        tier(1e13, 1e12, 0, 'T'),
-        tier(1e12, 1e12, 1, 'T'),
-        tier(1e10, 1e9, 0, 'B'),
-        tier(1e9, 1e9, 1, 'B'),
-        tier(1e7, 1e6, 0, 'M'),
-        tier(1e6, 1e6, 1, 'M'),
-        tier(1e4, 1e3, 0, 'K'),
-        tier(1e3, 1e3, 1, 'K'),
-    ],
-    small: 'plain',
+    tiers: [...unit_tiers(1e12, 'T'), ...unit_tiers(1e9, 'B'), ...unit_tiers(1e6, 'M'), ...unit_tiers(1e3, 'K')],
     trim_zeros: true,
     minus: '\u2212',
 }
+
+/** SHORT_AMOUNT for a difference: +1.25B, −1.25B. */
+export const SHORT_AMOUNT_SIGNED: CompactFormat = { ...SHORT_AMOUNT, plus: '+' }
+
+/**
+ * `format_compact` as a source of a browser function, for an Alpine `x-data`:
+ *
+ *   x-data={`{ short: ${SHORT_AMOUNT_TEXT}, ... }`}   ->   short(95_600_000_000)   ->   "95.6B"
+ */
+export const SHORT_AMOUNT_TEXT = `(value) => {
+    const abs = Math.abs(Number(value) || 0)
+    const three = (part) => Number(part.toFixed(part >= 100 ? 0 : part >= 10 ? 1 : 2))
+    let index = [1e12, 1e9, 1e6, 1e3].findIndex((size) => abs >= size)
+    const shown = (at) => at === -1 ? Math.round(abs) : three(abs / [1e12, 1e9, 1e6, 1e3][at])
+    if (index !== 0 && shown(index) >= 1000) index = index === -1 ? 3 : index - 1
+    return (value < 0 ? '\u2212' : '') + shown(index) + (index === -1 ? '' : 'TBMK'[index])
+}`
+
+/** `format_isk` as a source of a browser function: "14B ISK". */
+export const SHORT_ISK_TEXT = `(value) => (${SHORT_AMOUNT_TEXT})(value) + '\u00a0ISK'`
 
 const PLAIN_TIER: CompactTier = tier(0, 1, 0, '')
 
@@ -197,7 +128,7 @@ function tier_text(abs: number, step: CompactTier, trim_zeros: boolean): string 
  */
 export function format_compact(
     value: number | null | undefined,
-    format: CompactFormat = ISK_COMPACT,
+    format: CompactFormat = SHORT_AMOUNT,
     empty: string = '—',
 ): string {
     if (value == null || !Number.isFinite(value))
@@ -209,9 +140,6 @@ export function format_compact(
     const trim_zeros = format.trim_zeros ?? false
 
     let index = tiers.findIndex(step => abs >= step.min)
-    if (index === -1 && format.small === 'smallest_tier')
-        index = tiers.length - 1
-
     let step = index === -1 ? PLAIN_TIER : tiers[index]
     let text = index === -1 ? String(Math.round(abs)) : tier_text(abs, step, trim_zeros)
 
@@ -229,20 +157,21 @@ export function format_compact(
 }
 
 /**
- * Compact ISK (site default format). Null-safe: missing values show `empty`.
- * `suffix` is appended to real values only (e.g. ' ISK').
+ * ISK in a list, a card or a report: "14B ISK". Missing values show `empty`.
+ * Leave the unit out (`unit: false`) only where the label, heading or sentence
+ * right beside it already says ISK.
  */
 export function format_isk(
     value: number | null | undefined,
-    options: { suffix?: string, empty?: string, format?: CompactFormat } = {},
+    options: { unit?: boolean, empty?: string, format?: CompactFormat } = {},
 ): string {
     const empty = options.empty ?? '—'
     if (value == null || !Number.isFinite(value))
         return empty
-    return `${format_compact(value, options.format ?? ISK_COMPACT, empty)}${options.suffix ?? ''}`
+    return `${format_compact(value, options.format ?? SHORT_AMOUNT, empty)}${options.unit === false ? '' : '\u00a0ISK'}`
 }
 
-/** Whole ISK with thousands separators ("1,234,568"). Null-safe. */
+/** Whole ISK with thousands separators ("1,234,568"), only where someone pays it, or in a tooltip. Null-safe. */
 export function format_isk_full(
     value: number | null | undefined,
     locale: string = 'en-US',

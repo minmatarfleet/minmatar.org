@@ -1,5 +1,6 @@
 ---
 import { i18n, dynamic_key } from '@helpers/i18n'
+import { format_date_time } from '@helpers/date'
 const { lang, t } = i18n(Astro.url)
 
 import type { StructureTimerUI } from '@dtypes/layout_components'
@@ -22,10 +23,7 @@ const {
 
 delete attributes.class
 
-const datetime_format = JSON.parse(import.meta.env.DATETIME_FORMAT)
-function eve_time_text(timer: string): string {
-    return new Date(timer).toLocaleDateString(lang, datetime_format)
-}
+const eve_time_text = (timer: string): string => format_date_time(lang, timer)
 
 ---
 

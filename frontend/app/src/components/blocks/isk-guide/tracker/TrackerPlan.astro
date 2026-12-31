@@ -4,10 +4,11 @@
  * as a bar (one segment per reaction, sized by its slots) and a legend.
  */
 import { i18n } from '@helpers/i18n'
+import { format_isk } from '@helpers/numbers'
 const { t } = i18n(Astro.url)
 
 import type { ReactionPlan } from '@dtypes/api.minmatar.org'
-import { format_millions, format_slots } from '@helpers/isk_tracker'
+import { format_slots } from '@helpers/isk_tracker'
 
 import ItemPicture from '@components/blocks/ItemPicture.astro'
 
@@ -39,7 +40,7 @@ const { name, plan } = Astro.props
                         <ItemPicture item_id={slot.type_id} item_name={slot.name} size={24} />
                         <b>{slot.name}</b>
                         <span>{t('isk_tracker.slots').replace('{n}', format_slots(slot.slots))}</span>
-                        <em class="[ isk-num ]">{format_millions(slot.isk_per_day)}</em>
+                        <em class="[ isk-num ]">{format_isk(slot.isk_per_day)}</em>
                     </li>
                 ))}
             </ul>

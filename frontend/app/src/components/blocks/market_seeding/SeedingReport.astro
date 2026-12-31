@@ -1,12 +1,13 @@
 ---
 /** What sold at a market in the last 30 days, and the monthly reports before it. */
 import type { SeedingReport } from '@dtypes/api.minmatar.org'
+import { eve_day_short } from '@helpers/date'
 import { i18n, dynamic_key } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
 import { get_issues_sorted } from '@/data/amamake-market'
 import { get_item_icon } from '@helpers/eve_image'
-import { LP_STORE_AMOUNT, format_compact } from '@helpers/numbers'
+import { format_isk } from '@helpers/numbers'
 import { markup_text, seeding_url } from '@helpers/seeding'
 import { fill } from '@helpers/text'
 
@@ -20,8 +21,8 @@ interface Props {
 
 const { report, monthly } = Astro.props
 
-const isk = (value: number) => format_compact(value, LP_STORE_AMOUNT)
-const day = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' })
+const isk = (value: number) => format_isk(value)
+const day = (date: string) => eve_day_short(lang, date)
 // "November YC128", as the reports are named.
 const month = (date: Date) => `${date.toLocaleDateString(lang, { month: 'long', timeZone: 'UTC' })} YC${date.getUTCFullYear() - 1898}`
 const bars = report.days.map(({ date, isk: value, missing_data }) => ({
@@ -46,7 +47,7 @@ const width = (value: number, most: number) => `width: ${(value / most * 100).to
     <dl class="[ seeding-report__box seeding-report__totals ]">
         <div>
             <dt>{t('seeding.report.isk')}</dt>
-            <dd>{format_compact(report.isk)}</dd>
+            <dd>{isk(report.isk)}</dd>
         </div>
         <div>
             <dt><span data-tippy-content={t('seeding.tip.report_markup')}>{t('seeding.report.markup')}</span></dt>
@@ -106,7 +107,7 @@ const width = (value: number, most: number) => `width: ${(value / most * 100).to
                         <a href={translatePath(issue.permalink_path)}>
                             <span>{month(issue.published_at)}</span>
                             <span class="[ seeding-report__track ]" aria-hidden="true"><i style={width(issue.sales.isk, highest.issue)}></i></span>
-                            <b>{issue.sales.isk_label}</b>
+                            <b>{isk(issue.sales.isk)}</b>
                             <span aria-hidden="true">›</span>
                         </a>
                     </li>
@@ -236,7 +237,7 @@ const width = (value: number, most: number) => `width: ${(value / most * 100).to
 
         a {
             display: grid;
-            grid-template-columns: 11rem minmax(0, 1fr) 4rem auto;
+            grid-template-columns: 11rem minmax(0, 1fr) 5.5rem auto;
             align-items: center;
             gap: var(--space-s);
             min-height: 3rem;
@@ -270,7 +271,7 @@ const width = (value: number, most: number) => `width: ${(value / most * 100).to
         }
 
         .seeding-report__months a {
-            grid-template-columns: minmax(0, 1fr) 4rem auto;
+            grid-template-columns: minmax(0, 1fr) 5.5rem auto;
         }
 
         .seeding-report__track {

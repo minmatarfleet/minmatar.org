@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { i18n } from '@helpers/i18n'
 import {
@@ -33,6 +33,10 @@ import {
     why_line,
 } from '@helpers/intel_standings'
 import { ui } from '@i18n/ui'
+
+// Days of this year leave the year out, so the year has to stand still.
+beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
+afterAll(() => { vi.useRealTimers() })
 
 const { t } = i18n(new URL('https://my.minmatar.org/'))
 const enemy = (...stagings: string[]) => ({ standing: 'enemy' as const, stagings })
@@ -117,7 +121,7 @@ describe('who flies with whom', () => {
 
 describe('structures', () => {
     it('show the next timer in EVE time, else the condition', () => {
-        expect(structure_state({ state: 'armor', timer: '2026-12-26T18:45:00Z' }, t, 'en')).toBe('Armor timer, Dec 26 18:45')
+        expect(structure_state({ state: 'armor', timer: '2026-12-26T18:45:00Z' }, t, 'en')).toBe('Armor timer, Sat 26 Dec, 18:45 EVE')
         expect(structure_state({ state: 'low_power', timer: null }, t, 'en')).toBe('Low power')
         expect(structure_state({ state: '', timer: null }, t, 'en')).toBe('')
     })
@@ -157,11 +161,11 @@ describe('recommendations', () => {
     const why = (fields: object) => recommendation_why({ reason: 'holds', ...row, ...fields }, t, 'en')
 
     it('say why in one sentence, oldest day first', () => {
-        expect(why({ reason: 'drill_lost', count: 1, proof: [proof('2026-11-28T10:00:00Z'), proof('2026-10-03T10:00:00Z')] })).toBe('They lost drills here Oct 3 and Nov 28.')
-        expect(why({ reason: 'drill_lost', count: 1, proof: [proof('2026-11-28T10:00:00Z')] })).toBe('They lost a drill here Nov 28.')
-        expect(why({ reason: 'offices_destroyed', proof: [proof('2026-12-09T10:00:00Z'), proof('2026-12-09T09:00:00Z')] })).toBe('They destroyed all 2 on Dec 9.')
+        expect(why({ reason: 'drill_lost', count: 1, proof: [proof('2026-11-28T10:00:00Z'), proof('2026-10-03T10:00:00Z')] })).toBe('They lost drills here Sat 3 Oct and Sat 28 Nov.')
+        expect(why({ reason: 'drill_lost', count: 1, proof: [proof('2026-11-28T10:00:00Z')] })).toBe('They lost a drill here Sat 28 Nov.')
+        expect(why({ reason: 'offices_destroyed', proof: [proof('2026-12-09T10:00:00Z'), proof('2026-12-09T09:00:00Z')] })).toBe('They destroyed all 2 on Wed 9 Dec.')
         expect(why({ reason: 'deaths', pilots: 19, days: 14 })).toBe('19 of their pilots died here on 14 different days.')
-        expect(why({ reason: 'scan', name: 'Room $& ~COUNT', proof: [proof('2026-12-12T10:00:00Z')] })).toBe('“Room $& ~COUNT” on a D-scan someone shared Dec 12.')
+        expect(why({ reason: 'scan', name: 'Room $& ~COUNT', proof: [proof('2026-12-12T10:00:00Z')] })).toBe('“Room $& ~COUNT” on a D-scan someone shared Sat 12 Dec.')
     })
 
     it('are named by what they are', () => {
@@ -193,9 +197,9 @@ describe('agreements', () => {
             { agreement: 'non_aggression', until: '2026-12-27' },
             { agreement: 'non_interference', until: null },
             { agreement: 'other', until: null },
-        ], t, 'en')).toBe('Non-aggression pact until Dec 27, Non-interference, Agreement')
+        ], t, 'en')).toBe('Non-aggression pact until Sun 27 Dec, Non-interference, Agreement')
         expect(until_line(null, t, 'en')).toBe('No end date')
-        expect(until_line('2027-01-03', t, 'en')).toBe('Until Jan 3, 2027')
+        expect(until_line('2027-01-03', t, 'en')).toBe('Until 3 Jan 2027')
     })
 
     it('names and explains every kind', () => {

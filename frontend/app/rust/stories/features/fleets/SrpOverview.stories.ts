@@ -32,10 +32,10 @@ export const Roles = {
 export const AllTime = {
     play: async ({ canvasElement }: Play) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByText('12B')).toBeVisible()
+        await expect(canvas.getByText('12B ISK')).toBeVisible()
         await userEvent.click(canvas.getByRole('radio', { name: 'All time' }))
-        await waitFor(() => expect(canvas.getByText('30B')).toBeVisible())
-        await waitFor(() => expect(canvas.getByText('12B')).not.toBeVisible())
+        await waitFor(() => expect(canvas.getByText('30B ISK')).toBeVisible())
+        await waitFor(() => expect(canvas.getByText('12B ISK')).not.toBeVisible())
     },
 }
 

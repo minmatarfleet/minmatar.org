@@ -5,7 +5,7 @@ const { lang, t, translatePath } = i18n(Astro.url)
 import type { CampaignDetail, CampaignWeek } from '@dtypes/api.minmatar.org'
 import { campaign_has_ended, clamp_percent, destruction_totals_stats } from '@helpers/fetching/campaigns'
 import { format_isk } from '@helpers/numbers'
-import { format_date_short } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 
 interface Props {
     campaign:           CampaignDetail;
@@ -24,7 +24,7 @@ delete attributes.class
 const ORDERS_PARTIAL_URL = translatePath(`/partials/campaign_orders_component?slug=${campaign.slug}`)
 
 const week_range = week?.week_end
-    ? `${format_date_short(lang, new Date(`${week.week_start}T11:00:00Z`))} – ${format_date_short(lang, new Date(`${week.week_end}T11:00:00Z`))}`
+    ? `${eve_day_short(lang, new Date(`${week.week_start}T11:00:00Z`))} – ${eve_day_short(lang, new Date(`${week.week_end}T11:00:00Z`))}`
     : ''
 const week_percent = week ? clamp_percent((week.week_index / Math.max(1, week.week_count)) * 100) : 0
 
@@ -32,13 +32,13 @@ const week_percent = week ? clamp_percent((week.week_index / Math.max(1, week.we
 const is_ended = week?.ended ?? campaign_has_ended(campaign)
 /** Weekly progress off, or the campaign is over: the hero tallies what the campaign destroyed instead. */
 const show_week = (campaign.features?.weekly_progress ?? true) && !is_ended
-const totals_since = t('campaigns.totals.since').replace('~DATE', format_date_short(lang, new Date(campaign.start_at)))
+const totals_since = t('campaigns.totals.since').replace('~DATE', eve_day_short(lang, new Date(campaign.start_at)))
 const week_count = week?.week_count ?? 0
 const final_weeks = week_count === 1
     ? t('campaigns.final.weeks_one')
     : t('campaigns.final.weeks').replace('{count}', String(week_count))
 const final_period = [
-    `${format_date_short(lang, new Date(campaign.start_at))} – ${format_date_short(lang, new Date(campaign.end_at))}`,
+    `${eve_day_short(lang, new Date(campaign.start_at))} – ${eve_day_short(lang, new Date(campaign.end_at))}`,
     week_count > 0 ? final_weeks : '',
 ].filter(Boolean).join(' · ')
 const destruction_stats = destruction_totals_stats(campaign.totals, t, format_isk)

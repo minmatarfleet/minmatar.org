@@ -55,7 +55,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                                 <span>{record.text}</span>
                                 {other_groups(record, group).length > 0 && <span>{t('intel.standings.agreed_groups').replace('~GROUPS', () => semantic_list(lang, other_groups(record, group).map((other) => other.name)))}</span>}
                                 {details(record) && <small>{details(record)}</small>}
-                                <small>{t('intel.standings.ended_on').replace('~DAY', eve_day_short(lang, record.ended_on!, { year: true }))}</small>
+                                <small>{t('intel.standings.ended_on').replace('~DAY', eve_day_short(lang, record.ended_on!))}</small>
                                 {record.audience !== 'alliance' &&
                                     <small class="[ standing-ended__audience ]"><LockIcon aria-hidden="true" />{t(t_key('intel.standings.audience.', record.audience))}</small>
                                 }

@@ -1,4 +1,5 @@
 /** What the Sourcing tab says about parts and claims (docs/market-sourcing.md). */
+import { format_isk } from '@helpers/numbers'
 import type { SourcingClaimant, SourcingMine, SourcingPosted, SourcingRecommended } from '@dtypes/api.minmatar.org'
 import { eve_day_short } from '@helpers/date'
 import { t_key } from '@helpers/i18n'
@@ -8,8 +9,7 @@ import type { useTranslations } from '@i18n/utils'
 type Translate = ReturnType<typeof useTranslations>
 
 /** Three digits: "5.10M", "38.6M", "1.16B". The dialogs use it from Alpine too. */
-export const ISK_FORMAT = { notation: 'compact', minimumSignificantDigits: 3, maximumSignificantDigits: 3 } as const
-export const isk = (value: number): string => value ? value.toLocaleString('en-US', ISK_FORMAT) : '0'
+export const isk = (value: number): string => format_isk(value)
 export const whole = (value: number): string => value.toLocaleString('en-US')
 
 const DAY_MS = 86_400_000

@@ -12,7 +12,7 @@ import { post_source_url } from '@helpers/content_viewer'
 import { marked } from 'marked'
 import { renderer as site_renderer } from '@helpers/marked'
 import { safe_href, sanitize_html } from '@helpers/safe_html'
-import { format_date } from '@helpers/date'
+import { eve_day_long } from '@helpers/date'
 
 import Carousel from '@components/blocks/Carousel.astro'
 import PilotBadge from '@components/blocks/PilotBadge.astro'
@@ -95,7 +95,7 @@ const source = safe_href(post_source_url(post.content ?? ''))
             character_name={post.author.character_name as string}
             size={32}
         >
-            <small>{format_date(lang, post.date_posted)}</small>
+            <small>{eve_day_long(lang, post.date_posted)}</small>
         </PilotBadge>
         <div class="[ prose ]" set:html={html} />
     </article>
@@ -103,7 +103,7 @@ const source = safe_href(post_source_url(post.content ?? ''))
 
 {(source || view.kind !== 'article') &&
     <p class="[ viewer-post__meta ]">
-        <span>{post.author.character_name} · {format_date(lang, post.date_posted)}</span>
+        <span>{post.author.character_name} · {eve_day_long(lang, post.date_posted)}</span>
         {source && <a href={source} target="_blank" rel="nofollow noopener noreferrer">{t('content_viewer.source')}</a>}
     </p>
 }

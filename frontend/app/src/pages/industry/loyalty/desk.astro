@@ -28,7 +28,7 @@ import {
 import { get_characters_summary } from '@helpers/api.minmatar.org/characters'
 import { format_close_time, tlf_currency } from '@helpers/loyalty_order_stats'
 import { desk_lanes, order_payout, send_lp_deadline } from '@helpers/loyalty_desk'
-import { format_number } from '@helpers/numbers'
+import { format_number, format_isk } from '@helpers/numbers'
 import { get_player_icon } from '@helpers/eve_image'
 
 // Per-object right from the resource API, not a page gate.
@@ -174,7 +174,7 @@ try {
                 </div>
                 <div>
                     <dt>{t('industry.loyalty.desk.kpi.pay_isk')}</dt>
-                    <dd class="[ tabular-nums ]">{format_number(isk_owed)} <small>ISK</small></dd>
+                    <dd class="[ tabular-nums ]">{format_isk(isk_owed, { unit: false })} <small>ISK</small></dd>
                     <span>{orders_label(lanes.pay_isk.length)}</span>
                 </div>
                 <div>
@@ -253,7 +253,7 @@ try {
                                                             <span style={`width: ${Math.max(1, Math.round((member.lp / team_lp) * 100))}%`}></span>
                                                         </span>
                                                     </td>
-                                                    <td class="[ data-table__numeric loyalty-desk__isk ]">{format_number(member.isk)}</td>
+                                                    <td class="[ data-table__numeric loyalty-desk__isk ]">{format_isk(member.isk)}</td>
                                                     <td class="data-table__numeric">{format_close_time(member.median_settle_seconds)}</td>
                                                 </tr>
                                             ))}

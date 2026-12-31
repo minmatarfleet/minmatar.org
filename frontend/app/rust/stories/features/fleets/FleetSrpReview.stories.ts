@@ -19,7 +19,7 @@ type Play = { canvasElement: HTMLElement }
 
 export const Waiting = {
     play: async ({ canvasElement }: Play) => {
-        await expect(within(canvasElement).getByRole('heading', { name: '2 claims, 625M ISK' })).toBeVisible()
+        await expect(within(canvasElement).getByRole('heading', { name: /^2 claims, 625M\sISK$/ })).toBeVisible()
         await expect(within(canvasElement).getByText('Guardian · Different fit')).toBeVisible()
     },
 }

@@ -26,7 +26,7 @@ const {
 } = Astro.props
 
 import {
-    format_date_short,
+    eve_day_short,
     get_date_progress_percent,
     humanize_date_diff_single,
     from_to_text
@@ -44,7 +44,7 @@ else
     completion_text = t('time_overdue').replace('{time}', humanize_date_diff_single(lang, order.needed_by, new Date()))
 
 if (order.fulfilled_at)
-    completion_text = t('completed_percent').replace('{date}', format_date_short(lang, order.fulfilled_at))
+    completion_text = t('completed_percent').replace('{date}', eve_day_short(lang, order.fulfilled_at))
 
 const order_detail_href = translatePath(`/industry/orders/${order.id}/`)
 
@@ -130,7 +130,7 @@ import TippyOrderItem from './TippyOrderItem.astro';
                         <FlagIcon size={32} />
                     </div>
                     <Flexblock gap='var(--space-3xs)'>
-                        <h4>{format_date_short(lang, order.needed_by)}</h4>
+                        <h4>{eve_day_short(lang, order.needed_by)}</h4>
                         <small
                             data-tippy-content={from_to_text(lang, order.created_at, new Date(`${order.needed_by}T23:59:59.999Z`))}
                             class:list={[

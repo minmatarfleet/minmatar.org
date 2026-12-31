@@ -17,7 +17,7 @@ const {
 } = Astro.props
 
 import { get_player_icon } from '@helpers/eve_image'
-import { format_date } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 
 import BlockList from "@components/compositions/BlockList.astro"
 import Flexblock from "@components/compositions/Flexblock.astro"
@@ -55,7 +55,7 @@ import PlayIcon from '@components/icons/buttons/PlayIcon.astro';
                 color={post.state === 'published' ? 'green' : undefined}
             />
         }
-        <small>{format_date(lang, post.date_posted)}</small>
+        <small>{eve_day_short(lang, post.date_posted)}</small>
         <a href={translatePath(`/alliance/propaganda/${post.post_id}`)}>
             <h3>{post.title}</h3>
         </a>

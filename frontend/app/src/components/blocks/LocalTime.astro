@@ -3,69 +3,58 @@ import { i18n } from '@helpers/i18n'
 const { lang, t } = i18n(Astro.url)
 
 /**
- * The viewer's local time for an EVE (UTC) time, coloured by the hour:
- * sleeptime reds, daytime yellows, evening greens and blues. The hour word
- * is the tooltip, and is also printed when `show_label` is set.
+ * The viewer's local time for an EVE (UTC) time, in one colour at every hour:
+ * "14:00 your time". The tooltip says if that is daytime or sleeptime.
  */
 interface Props {
-    eve_time:       Date;
-    /** `datetime` is the full date; `time` is hours and minutes, with the weekday when the local day differs. */
+    eve_time:       Date | string;
+    /** `datetime` is the day and the clock; `time` is the clock, with the weekday when the local day differs. */
     format?:        'datetime' | 'time';
-    show_label?:    boolean;
+    /** Writes "your time" after it. Off only where a label beside it already says so. */
+    show_unit?:     boolean;
     [propName: string]: any;
 }
 
 const {
     eve_time,
     format = 'datetime',
-    show_label = false,
+    show_unit = true,
     ...attributes
 } = Astro.props
 
 delete attributes.class
 
-import { local_hour_bands } from '@helpers/local_hour'
-const HOUR_BANDS = local_hour_bands(t)
+import { local_hour_words } from '@helpers/local_hour'
+import { LOCAL_CLOCK, LOCAL_DAY, LOCAL_TIME } from '@helpers/local_time'
+
+const parsed = new Date(eve_time)
+const iso = Number.isNaN(parsed.getTime()) ? '' : parsed.toISOString()
+const source = `(${format === 'time' ? LOCAL_TIME : `(date, lang) => (${LOCAL_DAY})(date, lang) + ', ' + (${LOCAL_CLOCK})(date)`})`
 ---
 
-<span
-    class:list={['[ local-time sentence-cap ]', Astro.props.class]}
-    x-data={`{
-        time_class: '',
-        time_tooltip: false,
-        local_time: '',
-        set_time_class() {
-            const date = new Date('${eve_time} UTC')
-            const hour = date.getHours()
-
-            // An unparseable time keeps the old daytime yellow.
-            const [time_class, time_tooltip] = ${JSON.stringify(HOUR_BANDS)}[hour] ?? ['text-yellow', '${t('daytime')}']
-            this.time_class = time_class
-            this.time_tooltip = time_tooltip
-        },
-        set_local_time() {
-            const eve = new Date('${eve_time}')
-            if ('${format}' === 'datetime') {
-                this.local_time = eve.toLocaleDateString('${lang}', ${import.meta.env.DATETIME_FORMAT})
-                return
+{iso ?
+    <span
+        class:list={['[ local-time ]', Astro.props.class]}
+        x-data={`{
+            local_time: '',
+            hour_word: false,
+            init() {
+                const date = new Date(${JSON.stringify(iso)})
+                this.local_time = ${source}(date, ${JSON.stringify(lang)})
+                this.hour_word = ${JSON.stringify(local_hour_words(t))}[date.getHours()]
             }
-            const time = eve.toLocaleTimeString('${lang}', { hour: '2-digit', minute: '2-digit', hour12: false })
-            const other_day = eve.getDate() !== eve.getUTCDate()
-            this.local_time = other_day ?
-                eve.toLocaleDateString('${lang}', { weekday: 'short' }) + ' ' + time :
-                time
-        },
-        init() {
-            this.set_time_class()
-            this.set_local_time()
-        }
-    }`}
-    x-bind:class="time_class"
-    x-bind:data-tippy-content="time_tooltip"
-    {...attributes}
->
-    <span x-text="local_time"><span class="[ loading ]">{t('calculating')}</span></span>{show_label &&
-        <span x-show="time_tooltip"> · <span x-text="time_tooltip"></span></span>
-    }
-</span>
+        }`}
+        x-bind:data-tippy-content="hour_word"
+        {...attributes}
+    >
+        <span x-text="local_time"><span class="[ loading ]">{t('calculating')}</span></span>{show_unit && ` ${t('your_time')}`}
+    </span>
+    :
+    <span class:list={['[ local-time ]', Astro.props.class]} {...attributes}>—</span>
+}
 
+<style lang="scss">
+    .local-time {
+        color: var(--fleet-yellow);
+    }
+</style>

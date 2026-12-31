@@ -53,7 +53,7 @@ describe('tribe activity specs', () => {
         )
         expect(fits_sold.value).toBe('1,635')
         expect(fits_sold.hint).toBe('Best month: 1,077')
-        expect(isk.value).toBe('360.9B')
+        expect(isk.value).toBe('361B\u00a0ISK')
     })
 
     it('tracks progress to the next market milestone', () => {

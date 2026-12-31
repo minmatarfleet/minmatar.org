@@ -50,7 +50,7 @@ const started = next ? new Date(next.starts_at).getTime() <= Date.now() : false
 
 const hero_when = next
     ? [
-        eve_day_short(lang, next.starts_at, { weekday: true }),
+        eve_day_short(lang, next.starts_at),
         next.ends_at
             ? t('tribes.publishing.event.eve_range').replace('{start}', eve_clock(next.starts_at)).replace('{end}', eve_clock(next.ends_at))
             : t('tribes.publishing.event.eve_start').replace('{start}', eve_clock(next.starts_at)),
@@ -114,7 +114,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     </span>
                     <span class="[ tribe-event-hero__facts ]">
                         <span>{hero_when}</span>
-                        <LocalTime eve_time={new Date(next.starts_at)} format="time" show_label={true} />
+                        <LocalTime eve_time={new Date(next.starts_at)} format="time" />
                         <span class="[ tribe-event-hero__where ]">
                             {hero.where_kind === 'stage' && <StageChannelIcon size={16} />}
                             {hero.where_kind === 'voice' && <VoiceChannelIcon size={16} />}

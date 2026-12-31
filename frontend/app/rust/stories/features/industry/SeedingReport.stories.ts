@@ -24,7 +24,7 @@ export default {
 export const Default = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByText('1.33T')).toBeVisible()
+        await expect(canvas.getByText('1.33T ISK')).toBeVisible()
         await expect(canvas.getByText('Part of the day is missing')).toBeVisible()
         await expect(canvas.getByRole('link', { name: 'Large Skill Injector' })).toHaveAttribute('href', '/market/ops/?view=advanced&item=40520')
         await expect(canvas.getByRole('heading', { name: 'Monthly reports' })).toBeVisible()

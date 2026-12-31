@@ -1,6 +1,7 @@
 ---
 import { i18n, t_key } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+import { LOCAL_DAY } from '@helpers/local_time'
+const { t, translatePath, lang } = i18n(Astro.url)
 
 import { HTTP_400_Bad_Request } from '@helpers/http_responses'
 
@@ -126,7 +127,7 @@ if (product && !is_navy_hull) {
 const is_invented = !!invention_info
 
 import { query_string } from '@helpers/string'
-import { number_thousand_separator } from '@helpers/numbers'
+import { number_thousand_separator, SHORT_ISK_TEXT } from '@helpers/numbers'
 
 import {
     get_location_video_cover,
@@ -500,8 +501,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             structureScanText(structure) {
                                 if (!structure?.fitting_scanned_at)
                                     return this.copy.structure_no_scan
-                                const date = new Date(structure.fitting_scanned_at)
-                                    .toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+                                const date = (${LOCAL_DAY})(new Date(structure.fitting_scanned_at), ${JSON.stringify(lang)})
                                 return this.copy.structure_scanned.replace('~DATE', date)
                             },
                             fittingTooltip(item) {
@@ -515,15 +515,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             formatIsk(v) {
                                 return Number(v || 0).toLocaleString()
                             },
-                            formatIskShort(v) {
-                                const abs = Math.abs(Number(v) || 0)
-                                const tiers = [[1e12, 'T', 2], [1e9, 'B', 1], [1e6, 'M', 1], [1e3, 'K', 0]]
-                                for (const [min, suffix, digits] of tiers) {
-                                    if (abs >= min)
-                                        return (abs / min).toFixed(digits) + suffix
-                                }
-                                return String(Math.round(abs))
-                            },
+                            formatIskShort: ${SHORT_ISK_TEXT},
                             // Build-vs-buy saving per sub-step (backend step_savings).
                             // Each step is valued with its own inputs bought.
                             stepSaving(type_id) {
@@ -533,8 +525,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 return row
                             },
                             signedIskShort(v) {
-                                const sign = v > 0 ? '+' : (v < 0 ? '−' : '')
-                                return sign + this.formatIskShort(v)
+                                return (v > 0 ? '+' : '') + this.formatIskShort(v)
                             },
                             stepSavingText(type_id) {
                                 const row = this.stepSaving(type_id)
@@ -596,7 +587,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 const margin = row.margin_percent === null
                                     ? ''
                                     : ' (' + row.margin_percent.toFixed(1).replace('-', '−') + '%)'
-                                return this.signedIskShort(row.profit_isk) + ' ISK' + margin
+                                return this.signedIskShort(row.profit_isk) + margin
                             },
                             profitTipHtml(side) {
                                 const row = this.profitRow(side)

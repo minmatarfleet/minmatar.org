@@ -1,3 +1,4 @@
+import { format_date_time } from '@helpers/date'
 import type { CorporationRedditPost, RedditDeliveryMethod, RedditMarkdownProblemCode, RedditScheduleChange } from '@dtypes/api.minmatar.org'
 import type { ui } from '@i18n/ui'
 
@@ -6,19 +7,6 @@ type UiKey = keyof typeof ui['en']
 /** The pause checkbox: checked means out of the rotation. */
 export function parse_paused(value: unknown): boolean {
     return value === 'on' || value === 'true'
-}
-
-/** A timestamp in EVE time (UTC), e.g. "Thu, Oct 23, 17:00". */
-export function format_eve_datetime(iso: string, locale: string = 'en'): string {
-    return new Intl.DateTimeFormat(locale, {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23',
-        timeZone: 'UTC',
-    }).format(new Date(iso))
 }
 
 /** The message for a slot the post gained or lost. */
@@ -114,7 +102,7 @@ export function reddit_section_summary(
     const parts: string[] = []
     const next = settings.upcoming[0]
     if (next)
-        parts.push(labels.next.replace('~WHEN', format_eve_datetime(next.scheduled_for, locale)))
+        parts.push(labels.next.replace('~WHEN', format_date_time(locale, next.scheduled_for)))
     if (settings.delivery_method === 'discord_reminder')
         return [...parts, labels.reminder].join(' · ')
     const method = settings.delivery_method === 'automatic' ? labels.automatic : labels.alliance

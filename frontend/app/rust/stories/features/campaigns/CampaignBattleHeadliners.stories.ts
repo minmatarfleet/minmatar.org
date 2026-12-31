@@ -29,7 +29,7 @@ export const ThreeBattles = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'Largest battles' })).toBeVisible()
         await expect(canvasElement.querySelectorAll('.campaign-battle-headliner')).toHaveLength(3)
-        await expect(canvas.getByText('52.3B')).toHaveAttribute('data-tippy-content', '71.4B lost there in all, both sides')
+        await expect(canvas.getByText('52.3B ISK')).toHaveAttribute('data-tippy-content', '71.4B\u00a0ISK lost there in all, both sides')
     },
 }
 
@@ -38,7 +38,7 @@ export const OneMajor = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Major')).toBeVisible()
-        await expect(canvas.getByRole('img', { name: '52.3B we destroyed of 71.4B lost there' })).toBeVisible()
+        await expect(canvas.getByRole('img', { name: /^52\.3B\sISK we destroyed of 71\.4B\sISK lost there$/ })).toBeVisible()
     },
 }
 

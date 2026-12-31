@@ -4,7 +4,7 @@ import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { OrderDeliveryLocation } from '@dtypes/api.minmatar.org'
-import { format_date_short } from '@helpers/date'
+import { eve_day_short } from '@helpers/date'
 
 interface Props {
     character_id:   number | null;
@@ -44,7 +44,7 @@ import PilotBadge from '@components/blocks/PilotBadge.astro'
         {needed_by &&
             <div>
                 <dt>{t('needed_by')}</dt>
-                <dd class="[ text-highlight ]">{format_date_short(lang, needed_by)}</dd>
+                <dd class="[ text-highlight ]">{eve_day_short(lang, needed_by)}</dd>
             </div>
         }
     </dl>

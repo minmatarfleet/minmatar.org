@@ -13,7 +13,7 @@ import {
 } from '@/data/amamake-market'
 import { percent } from '@/data/amamake-market/format'
 import { query_string } from '@helpers/string'
-import { number_thousand_separator } from '@helpers/numbers'
+import { number_thousand_separator, format_isk } from '@helpers/numbers'
 
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
@@ -89,7 +89,7 @@ const chips = [
                                 title={row.markup_pct === null ? 'No Jita price for this type' : 'Compared with Jita'}
                             >{row.markup_pct === null ? '—' : `${format_markup_pct(row.markup_pct)} vs Jita`}</span>
                         </span>
-                        <b class="[ mk-type__isk ]">{row.isk_label}</b>
+                        <b class="[ mk-type__isk ]">{format_isk(row.isk)}</b>
                     </div>
                     <div class="[ mk-bar ]">
                         <span class="[ mk-bar__fill mk-bar__fill--sold ]" style={`width: ${percent(row.isk, max_type_isk)}%`}></span>

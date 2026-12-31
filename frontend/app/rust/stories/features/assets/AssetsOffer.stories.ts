@@ -17,13 +17,13 @@ export const Default = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         const page = within(canvasElement.ownerDocument.body)
-        await expect(canvas.getByText('340M')).toBeInTheDocument()
+        await expect(canvas.getByText('340M ISK')).toBeInTheDocument()
         await userEvent.click(canvas.getByRole('button', { name: 'See the offer' }))
         await expect(await page.findByRole('heading', { name: 'Sell your Hek hangar' })).toBeInTheDocument()
         await expect(await page.findByRole('button', { name: 'Sell 6 ships' })).toBeEnabled()
         await userEvent.click(page.getByRole('checkbox', { name: /Machariel/ }))
         await expect(await page.findByRole('button', { name: 'Sell 5 ships' })).toBeEnabled()
-        await expect(page.getByText('68M')).toBeInTheDocument()
+        await expect(page.getByText('68M ISK')).toBeInTheDocument()
     },
 }
 
