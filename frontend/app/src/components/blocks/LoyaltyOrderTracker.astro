@@ -309,7 +309,10 @@ if (order.status === 'cancelled')
                         {order.created_by_character_id && (
                             <img src={get_player_icon(order.created_by_character_id, 128)} alt="" width="56" height="56" />
                         )}
-                        <strong>{order.created_by_name}</strong>
+                        <span>
+                            <strong>{order.created_by_name}</strong>
+                            {order.seller_corporation_name && <small>{t('industry.loyalty.tracker.lp_from').replace('{name}', () => order.seller_corporation_name!)}</small>}
+                        </span>
                     </div>
                 </section>
             )}

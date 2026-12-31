@@ -13,7 +13,11 @@ from industry.endpoints.loyalty.schemas import (
     CreateLoyaltyPurchaseRequest,
     LoyaltyPurchaseResponse,
 )
-from industry.helpers.lp_purchases import LpPurchaseError, create_purchase
+from industry.helpers.lp_purchases import (
+    LpPurchaseError,
+    create_purchase,
+    destinations,
+)
 
 PATH = "/purchases"
 METHOD = "post"
@@ -32,6 +36,9 @@ def post_purchases(request, payload: CreateLoyaltyPurchaseRequest):
         if item.quantity <= 0:
             return 409, ErrorResponse(detail="Pick at least 1 of each ship.")
         items[item.type_id] += item.quantity
+    # Caches the corporation names, so EVE isn't asked while the order holds
+    # its lock.
+    destinations(request.user)
     try:
         purchase = create_purchase(
             request.user,

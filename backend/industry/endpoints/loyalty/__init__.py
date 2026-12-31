@@ -92,6 +92,12 @@ from industry.endpoints.loyalty.get_buy_options import (
     get_buy_options,
     METHOD as get_buy_options_method,
 )
+from industry.endpoints.loyalty.get_sell_options import (
+    PATH as get_sell_options_path,
+    ROUTE_SPEC as get_sell_options_spec,
+    get_sell_options,
+    METHOD as get_sell_options_method,
+)
 from industry.endpoints.loyalty.get_my_lp import (
     PATH as get_my_lp_path,
     ROUTE_SPEC as get_my_lp_spec,
@@ -187,6 +193,12 @@ _ROUTES = (
         get_buy_options_path,
         get_buy_options_spec,
         get_buy_options,
+    ),
+    (
+        get_sell_options_method,
+        get_sell_options_path,
+        get_sell_options_spec,
+        get_sell_options,
     ),
     (get_my_lp_method, get_my_lp_path, get_my_lp_spec, get_my_lp),
     (
