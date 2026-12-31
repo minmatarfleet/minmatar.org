@@ -84,9 +84,9 @@ any other edit. A change request waiting on the fit gets the new tags too, so ap
 (`market_categories`), which decides what its sell orders cover, so tagging fits can change that.
 
 The list (`/ships/fittings/`, `FittingBrowser`, rules in `frontend/app/src/helpers/fitting_browse.ts`) shows one area at
-a time. The first four areas are tabs; the others are in More, and show as a tab while open. The whole card opens the fit. The first visit asks which; later visits open on the last pick, kept in the `fittings_area` cookie. New player
+a time. The first four areas are tabs; the others are in More, and show as a tab while open. The whole card opens the fit. It opens on Solo, then on the last area picked, kept in the `fittings_area` cookie. New player
 friendly fits come first, then tech 1 hulls, then the rest. An area with 13 fits or more also asks for a ship size. A
-search looks in every area, by name, hull, ship class and tags. A fit no area holds is under Other, which is gone once
+search looks in every area, by name, hull, ship class and tags, and its field is as wide as a card. A fit no area holds is under Other, which is gone once
 every fit has one. Old links with `?tag=` or `?ship_type=` open that area, or search for it.
 
 **Download** (`FittingDownload`, the icon after share on the title) gives the fits shown, or every fit, as one file in EVE's fitting XML, for pyfa and the EVE

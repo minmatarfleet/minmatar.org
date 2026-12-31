@@ -208,7 +208,8 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | `PageFormButton` | The button that sends a form, which the bar shows until it is on the screen. |
 | `SectionTabs` + `SectionTabPanel` | Page-level tabs synced with the URL hash; `hash_aliases` maps deep-link prefixes to a tab. The default row is priority+: tabs that don't fit go into a "More" menu, and the active tab always stays in the row. A tab with `more: true` is always in the menu. |
 | `HtmxPager` | Paging a partial: `total_pages` (Previous/Next) or `has_more` (Newer/Older). |
-| `FilterChip` + `ChipGroup` | Filter chips over rendered content (`aria-pressed`) or filtered-view links (`aria-current`). |
+| `FilterChip` + `ChipGroup` | Filter chips over rendered content (`aria-pressed`) or filtered-view links (`aria-current`). A picked filter fills yellow, whatever it filters. Switching between views of the same thing (Basic and Advanced) is `variant="views"`: a yellow line under the open one. `variant="segmented"` is for a choice in a form. |
+| `Switch` | The one on and off switch: a round track, green when on. `layout="row"` for a setting with a title and a description, `ManageSwitch` for one that saves when flipped in a manage list. |
 | `CorporationBadge` / `AllianceBadge` | Entity logo + name; the default slot renders at every size. |
 | `ContentViewer` + `ContentViewerLink` | Opening a page in a modal without leaving the one you are on. See below. |
 | `FittingView` + `FittingViewLink` | Opening a fitting, or its skill plan, in a modal (a doctrine's ships, the Fleet Roles ship cards' View fitting and View skill plan). Its body is `FittingDetails`, which the fitting page uses too: the ring, what it costs, the skill plan and who flies it. One `FittingView` per page; the link is a `Button` to the fitting page. |

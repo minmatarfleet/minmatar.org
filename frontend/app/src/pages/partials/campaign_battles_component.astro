@@ -259,7 +259,7 @@ import CampaignStructureLossList from '@components/blocks/CampaignStructureLossL
                     {!is_structures ?
                         <FlexInline gap="var(--space-2xs)" class="[ campaign-battles-views ]">
                             <span class="[ campaign-battles-label ]">{t('campaigns.battles.view')}</span>
-                            <ChipGroup variant="segmented" aria_label={t('campaigns.battles.view')}>
+                            <ChipGroup variant="views" aria_label={t('campaigns.battles.view')}>
                                 {BATTLE_VIEWS.map((value) =>
                                     <FilterChip
                                         id={`campaign-battles-view-${value}`}
@@ -273,7 +273,7 @@ import CampaignStructureLossList from '@components/blocks/CampaignStructureLossL
                         </FlexInline>
                         : <span></span>
                     }
-                    <ChipGroup variant="segmented" aria_label={t('campaigns.battles.show')}>
+                    <ChipGroup wrap={true} aria_label={t('campaigns.battles.show')}>
                         {KIND_FILTERS.map(([value, label]) =>
                             <FilterChip
                                 id={`campaign-battles-filter-${value}`}

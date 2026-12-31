@@ -40,7 +40,7 @@ const show_text = `(matching === 0 ? ${JSON.stringify(t(`industry.products.${tab
 
 <div class="[ products-filters ]">
     <div class="[ products-filters__wide products-filters__ways ]">
-        <ChipGroup variant="segmented" aria_label={t('industry.products.ways_label')}>
+        <ChipGroup wrap={true} aria_label={t('industry.products.ways_label')}>
             {ways.map(({ value, label, colour }) => (
                 <FilterChip type="radio" name="product-way" value={value} checked={value === 'all'} input_attributes={{ 'x-model': 'way' }}>
                     {colour && <span class="[ products-filters__key ]" style={`--way: ${colour}`} aria-hidden="true"></span>}{label}
@@ -121,11 +121,6 @@ const show_text = `(matching === 0 ? ${JSON.stringify(t(`industry.products.${tab
 
     .products-filters__ways {
         margin-inline-end: auto;
-
-        .chip-group .filter-chip {
-            min-height: 0;
-            padding: var(--space-2xs) var(--space-xs);
-        }
     }
 
     .products-filters__key {

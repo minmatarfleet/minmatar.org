@@ -25,7 +25,6 @@ const { refineries, current_id, url_for, swap } = Astro.props
 <ChipGroup aria_label={t('isk_tracker.refineries')} wrap={true}>
     {refineries.map((refinery) => (
         <FilterChip
-            tone="red"
             active={refinery.location_id === current_id}
             count={format_millions(refinery.typical_isk_per_day, 0)}
             hx-get={url_for(refinery.location_id)}

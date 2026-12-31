@@ -62,7 +62,8 @@ import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import XFadeScroll from '@components/compositions/XFadeScroll.astro'
-import StylessButton from '@components/blocks/StylessButton.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
 ---
 
 <ComponentBlock
@@ -74,18 +75,16 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 >
     <FlexInline justification="space-between" class="[ dscan-recent__head ]">
         <h2 class="[ dscan-recent__title ]">{t('dscan.recent')}</h2>
-        <div class="[ dscan-recent__filters ]" role="group" aria-label={t('dscan.filter')}>
+        <ChipGroup aria_label={t('dscan.filter')}>
             {filters.map(filter =>
-                <StylessButton
-                    type="button"
+                <FilterChip
+                    active={filter === 'all'}
                     x-on:click={`filter = '${filter}'`}
-                    x-bind:class={`{ 'is-on': filter === '${filter}' }`}
+                    x-bind:class={`{ 'is-active': filter === '${filter}' }`}
                     x-bind:aria-pressed={`filter === '${filter}'`}
-                    class:list={[{ 'is-on': filter === 'all' }]}
-                    aria-pressed={filter === 'all' ? 'true' : 'false'}
-                >{t(t_key('dscan.filter.', filter))}</StylessButton>
+                >{t(t_key('dscan.filter.', filter))}</FilterChip>
             )}
-        </div>
+        </ChipGroup>
     </FlexInline>
 
     {rows.length === 0 ?
@@ -130,28 +129,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         font-size: var(--step-2);
         color: var(--highlight);
         text-transform: uppercase;
-    }
-
-    .dscan-recent__filters {
-        display: flex;
-        gap: var(--space-3xs);
-
-        button {
-            padding: var(--space-3xs) var(--space-xs);
-            border: 1px solid var(--border-color-hover);
-            background: none;
-            color: var(--highlight);
-            font-family: var(--button-font);
-            font-size: var(--step--1);
-            font-weight: 600;
-            cursor: pointer;
-
-            &.is-on {
-                background-color: var(--fleet-red);
-                border-color: var(--fleet-red);
-                color: var(--fleet-yellow);
-            }
-        }
     }
 
     .dscan-recent__inset {

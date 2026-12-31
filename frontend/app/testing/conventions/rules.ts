@@ -539,7 +539,6 @@ const RULE_DEFINITIONS: ConventionRule[] = [
             'src/components/blocks/loyalty/AmountStepper.astro': 'number typed between − and + inside one shared border; Input would add a second shell',
             'src/components/blocks/manage/KitGrid.astro': 'amount cell with dirty-state styling (.manage-amount) inside a composite grid; Input shell breaks the cell',
             'src/pages/partials/srp_programs_component.astro': 'amount cell with dirty-state styling (.manage-amount) inside a table row; Input shell breaks the cell',
-            'src/components/blocks/manage/ManageSwitch.astro': 'the manage-surface role=switch primitive: it is the library control for these forms',
             'src/components/blocks/SelectFinder.astro': 'hidden <select> that Alpine keeps in sync with the searchable list; never shown',
             'src/components/blocks/structures/StructureSettingsForm.astro': 'native multi-select listbox (size=8); Select draws a single-choice caret shell',
             'src/pages/industry/orders/planner.astro': 'checkbox row inside an Alpine x-for template with a column layout owned by the label',
@@ -553,7 +552,7 @@ const RULE_DEFINITIONS: ConventionRule[] = [
             if (!is_astro(file)) return []
             const exempt = COMPONENT_FILES(
                 'blocks/Input', 'blocks/Select', 'blocks/Textarea', 'blocks/RadioCheckInput',
-                'blocks/Switch', 'blocks/FlatPicker', 'blocks/FilterChip', 'blocks/OptionCard', 'blocks/RadioCheckPill', 'blocks/RadioCheck',
+                'blocks/Switch', 'blocks/FlatPicker', 'blocks/FilterChip', 'blocks/OptionCard', 'blocks/RadioCheck',
             )
             if (exempt.includes(file.path)) return []
             return hits_in(file, [astro_template(file.text)], RAW_FORM_CONTROL)

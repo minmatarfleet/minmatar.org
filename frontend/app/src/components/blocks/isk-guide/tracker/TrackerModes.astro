@@ -25,9 +25,9 @@ const modes: { value: ReactionMode, label: string }[] = [
 ]
 ---
 
-<ChipGroup aria_label={t('isk_tracker.modes')} variant="segmented">
+<ChipGroup aria_label={t('isk_tracker.modes')} variant="views">
     {modes.map(({ value, label }) => (
-        <FilterChip tone="red" active={value === mode} hx-get={url_for(value)} {...swap}>
+        <FilterChip active={value === mode} hx-get={url_for(value)} {...swap}>
             {label}
         </FilterChip>
     ))}

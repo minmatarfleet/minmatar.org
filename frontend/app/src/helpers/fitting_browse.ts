@@ -9,18 +9,18 @@ import { short_fit_name } from '@helpers/doctrine_groups'
 import { fitting_tag_label } from '@helpers/fitting_tags'
 import { SHIP_SIZES, ship_group_index, ship_size_rank, type ShipSize } from '@helpers/ship_groups'
 
-/** In the order of the tabs and the tiles. The hull is the picture on the area's tile; `more` areas are in the tabs' More menu. */
+/** In the order of the tabs; `more` areas are in the tabs' More menu. The first is where the page opens until a pilot picks another. */
 export const FITTING_AREAS = [
-    { id: 'solo', hull: 587, more: false },
-    { id: 'small_gang', hull: 17634, more: false },
-    { id: 'fleet_composition', hull: 24702, more: false },
-    { id: 'capitals', hull: 19722, more: false },
-    { id: 'faction_warfare', hull: 626, more: true },
-    { id: 'industry', hull: 17478, more: true },
-    { id: 'exploration', hull: 605, more: true },
-    { id: 'pve', hull: 12005, more: true },
-    { id: 'structures', hull: 35833, more: true },
-    { id: 'other', hull: 588, more: true },
+    { id: 'solo', more: false },
+    { id: 'small_gang', more: false },
+    { id: 'fleet_composition', more: false },
+    { id: 'capitals', more: false },
+    { id: 'faction_warfare', more: true },
+    { id: 'industry', more: true },
+    { id: 'exploration', more: true },
+    { id: 'pve', more: true },
+    { id: 'structures', more: true },
+    { id: 'other', more: true },
 ] as const
 
 export type FittingArea = typeof FITTING_AREAS[number]['id']
@@ -87,8 +87,8 @@ export const browse_areas = (fits:BrowseFit[]) =>
     FITTING_AREAS.filter(({ id }) => id !== 'other' || fits.some(({ areas }) => areas.includes('other')))
 
 /** The ship sizes in an area with their counts, or none when there is little to choose from. */
-export function browse_sizes(fits:BrowseFit[], area:FittingArea | null):{ size:ShipSize, count:number }[] {
-    const listed = fits.filter(({ areas }) => area && areas.includes(area))
+export function browse_sizes(fits:BrowseFit[], area:FittingArea):{ size:ShipSize, count:number }[] {
+    const listed = fits.filter(({ areas }) => areas.includes(area))
     const sizes = SHIP_SIZES
         .map((size) => ({ size, count: listed.filter((fit) => fit.size === size).length }))
         .filter(({ count }) => count > 0)
@@ -97,25 +97,25 @@ export function browse_sizes(fits:BrowseFit[], area:FittingArea | null):{ size:S
 }
 
 /**
- * What the URL asks for, else the last area picked. `tag` and `ship_type` are
+ * What the URL asks for, else the last area picked, else the first. `tag` and `ship_type` are
  * the filters the page had before (#3802): shared links still find the fits.
  */
-export function browse_start(params:URLSearchParams, last_area:string | undefined, t:Translate):{ area:FittingArea | null, query:string } {
+export function browse_start(params:URLSearchParams, last_area:string | undefined, t:Translate):{ area:FittingArea, query:string } {
     const [area, tag, ship_type] = ['area', 'tag', 'ship_type'].map((name) => params.get(name))
     const asked = [area, tag, ship_type].find(is_area)
     const query = params.get('q')
         ?? (asked ? null : tag && tag !== '-1' ? fitting_tag_label(tag, t) : ship_type && ship_type !== '-1' ? ship_type : null)
         ?? ''
-    return { area: asked ?? (is_area(last_area) ? last_area : null), query: query.trim() }
+    return { area: asked ?? (is_area(last_area) ? last_area : FITTING_AREAS[0].id), query: query.trim() }
 }
 
 const words_of = (query:string) => query.toLowerCase().split(/\s+/).filter(Boolean)
 
 /** Whether a fit is listed: by the search in every area, else by the area and size. */
-export function browse_shows(fit:BrowseFit, { area, size, query }:{ area:FittingArea | null, size:ShipSize | null, query:string }):boolean {
+export function browse_shows(fit:BrowseFit, { area, size, query }:{ area:FittingArea, size:ShipSize | null, query:string }):boolean {
     const words = words_of(query)
     if (words.length > 0) return words.every((word) => fit.search.includes(word))
-    return area !== null && fit.areas.includes(area) && (size === null || fit.size === size)
+    return fit.areas.includes(area) && (size === null || fit.size === size)
 }
 
 /** Where the fits download as one XML file: the given ones, or every fit. */

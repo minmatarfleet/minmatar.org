@@ -24,3 +24,21 @@ test('the path starts on the edge of the title at every desktop width', async ({
         }
     }
 })
+
+test('the search icon is level with the steps, and each step tucks into the one before', async ({ visit }) => {
+    // An order's tab has both kinds of step: ones that open a list, and plain links.
+    const { page } = await visit('admin', '/industry/orders/3817/coordinators/', { expect_status: 200 })
+    const icon = await page.locator('main .breadcrumbs svg').first().evaluate((node) => {
+        const { top, height } = node.getBoundingClientRect()
+        return { top, height }
+    })
+    const steps = await page.locator('main .crumbs > li > a, main .crumbs .hub-button').evaluateAll((nodes) => nodes.map((node) => {
+        const { top, height, left, right } = node.getBoundingClientRect()
+        return { top, height, left, right }
+    }))
+    assert.ok(steps.length > 2, `${steps.length} steps`)
+    for (const [index, step] of steps.entries()) {
+        assert.ok(Math.abs(step.top - icon.top) <= 0.5 && Math.abs(step.height - icon.height) <= 0.5, `step ${index + 1} is ${step.height}px high at ${step.top}, the icon ${icon.height}px at ${icon.top}`)
+        if (index > 0) assert.ok(step.left < steps[index - 1].right, `step ${index + 1} starts at ${step.left}, after ${steps[index - 1].right}`)
+    }
+})

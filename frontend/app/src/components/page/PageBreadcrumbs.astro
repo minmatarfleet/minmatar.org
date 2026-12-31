@@ -169,7 +169,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
         <div class="[ mobile-padding ]">
             <XFadeScroll flex>
                 <FixedFluid width='32px' gap='0' class="[ breadcrumbs ][ items-center! ]">
-                    <StylessButton x-on:click="show_pages_finder()" data-tippy-content={t('quick_navigation')} aria-label={t('quick_navigation')}>
+                    <StylessButton class="[ page-finder-button ]" x-on:click="show_pages_finder()" data-tippy-content={t('quick_navigation')} aria-label={t('quick_navigation')}>
                         <MagnifierIcon />
                     </StylessButton>
                     <nav aria-label={t('breadcrumb.site')}>
@@ -243,6 +243,14 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 <style lang="scss">
     .breadcrumbs {
         width: fit-content;
+        /* Every page's title sits under this row: its height places them. */
+        min-block-size: 31px;
+    }
+
+    /* The icon is centred on the steps, not on the button's line of text. */
+    .page-finder-button {
+        display: flex;
+        align-items: center;
     }
 
     /* The trail is a list (nav > ol > li) laid out as the flex row it always was. */
@@ -264,18 +272,30 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
             /* Beat the global \`.component li\` step: the crumb text sizes from the page, as it did before the list. */
             font-size: inherit;
         }
+
+        /* The first step starts straight; each one after it tucks into the arrow before. */
+        li:first-child {
+            --crumb-notch: 0px;
+            --crumb-padding-start: 14px;
+        }
+
+        li + li {
+            margin-inline-start: -6px;
+        }
     }
 
     /* One arrow-shaped step, drawn with a clip-path over a --fleet-red background. */
     .crumb-link {
-        display: inline-block;
+        display: flex;
+        align-items: center;
+        block-size: 1.5rem;
         background-color: var(--fleet-red);
         color: var(--button-color);
         text-decoration: none;
-        padding: 2px 20px 2px 20px;
+        padding: 0 20px 0 var(--crumb-padding-start, 20px);
         white-space: nowrap;
 
-        clip-path: polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,10px 50%);
+        clip-path: polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%,var(--crumb-notch, 10px) 50%);
     }
 
     .crumb-link:focus-within,
@@ -314,6 +334,10 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 
     /* Phones: the trail sits in the top bar (PhoneMenu), between Menu and the logo, without the page finder. */
     @media screen and (max-width: 890px) {
+        .crumb-link {
+            block-size: 1.75rem;
+        }
+
         .main-bar {
             display: flex;
             align-items: center;
