@@ -94,9 +94,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   have no tag for the most asked-for area. Other groups were sorted into allies, enemies and neutral, when most relations are
   somewhere in between.
 - **Check for work already on the page.** Search the open issues, the approved designs in `docs/design/` and what merged this
-  month before you draw it, and look for a list someone has just cleaned up that you can reuse.
+  month before you draw it, and look for a list someone has just cleaned up that you can reuse. Look at what merged again before you
+  write the issue, and name each part of the boards that is out of date.
   *Why:* four pages went on a canvas, and two were already shipped or approved elsewhere. A stock list was drawn from
-  the old table when the page beside it had a newer, better one.
+  the old table when the page beside it had a newer, better one. A menu on another set of boards was
+  removed from the live page an hour after they were shared.
 - **When the ask covers "all" of something, draw one of each kind.** Count where it is used, find the shared part behind it, and
   draw the kinds that differ most (a yes or no, a form, a long form, a list, long text). List what the rule leaves alone.
   *Why:* a hundred files open a modal, and twelve screens were enough for approval in the first round.
@@ -986,6 +988,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw the state after an action.** For every button that changes something, draw what the page shows next:
   the confirmation, where the selection moves, what the other party sees.
   *Why:* the boards stopped at the dialog. The build found that nothing confirmed a decision and had to invent it.
+- **Draw a pop-up the second time it opens.** Show it closed halfway and opened again, opened after a send, and after a send that
+  failed. It opens empty, and keeps what was picked only when the send failed.
+  *Why:* the invite pop-up kept old picks after it was closed, and lost them all when a send failed.
+- **Confirm every action in the same way.** Done is a toast, a failure in a form stays in the form, and a decision is a dialog. Name which
+  one each button gets before the build (`docs/design/inviting-members/README.md`).
+  *Why:* about 125 files wrote their own line of feedback, and a small one above the tabs was missed after a send.
+- **Show what is on its way in the list it will join.** Someone invited, ordered or booked goes in the list people open to look for them,
+  with how long is left.
+  *Why:* waiting invites had a tab of their own, and the members page seemed to say that nothing had been sent.
 - **Draw each page while it loads.** Show the same boxes and headings, with bars only where fetched numbers will be. Check that
   nothing moves when they arrive.
   *Why:* the Market Report's boards had no loading state. The build filled in three plain blocks, and the page jumped.
