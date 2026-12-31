@@ -4,6 +4,10 @@ A fleet in four days that needs 17 battleships, 2 interdictors and 6
 logistics, and 30 pilots of ours with a Typhoon, some with a Sabre too: from
 one who flew every fleet at that time to one who never did, one who turned
 fleet invites off and one signed up. A second fleet has no seats yet.
+
+They stay out of what other tests count: the fleets' audience is hidden, so
+only Strategic FCs have them on the Fleet Schedule, and the pilots are in
+Cinder Vanguard under names no search for "Pilot" finds.
 """
 
 from datetime import timedelta
@@ -11,10 +15,15 @@ from datetime import timedelta
 from django.contrib.auth.models import User
 from django.utils import timezone
 
-from eveonline.models import EveCharacter, EveCharacterAsset
+from eveonline.models import (
+    EveCharacter,
+    EveCharacterAsset,
+    EveCorporation,
+)
 from eveonline.helpers.characters import set_primary_character
 from fleets.models import (
     EveFleet,
+    EveFleetAudience,
     EveFleetComing,
     EveFleetInstance,
     EveFleetInstanceMember,
@@ -26,6 +35,8 @@ from fleets.helpers.private_fleets import stop_fleet_invites
 from idle_assets.models import HullUse
 from tech import testdata
 
+from ._corporation_applying import ASKING_CORPORATION_ID
+
 SEATS, NO_SEATS = 4201, 4202
 TYPHOON, SABRE, GUARDIAN = 644, 22456, 11987
 PILOTS = 30
@@ -33,14 +44,17 @@ FIRST_USER = 420100
 PAST_FLEETS = 16
 
 
-def seed_fleet_seats(admin: User, corp):
+def seed_fleet_seats(admin: User):
+    corp = EveCorporation.objects.get(corporation_id=ASKING_CORPORATION_ID)
     source = EveFleet.objects.get(id=124)
     start = timezone.now().replace(
         hour=19, minute=0, second=0, microsecond=0
     ) + timedelta(days=4)
+    audience = EveFleetAudience.objects.create(name="Roams", hidden=True)
+    audience.groups.set(source.audience.groups.all())
     fields = {
         "created_by": admin,
-        "audience": source.audience,
+        "audience": audience,
         "location": source.location,
         "disable_motd": True,
         "type": "strategic",
@@ -83,7 +97,7 @@ def _pilot(index: int, corp, formup) -> User:
     )
     character = EveCharacter.objects.create(
         character_id=2114200000 + index,
-        character_name=f"Seat Pilot {index + 1:02}",
+        character_name=f"Seat Flyer {index + 1:02}",
     )
     testdata.setup_char(character, corp, user)
     character.save()

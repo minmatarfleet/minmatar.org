@@ -455,12 +455,12 @@ class Command(BaseCommand):
         seed_fleet_media([admin, member, fc])
         scout = seed_scouting(fc, corp)
         seed_fleet_schedule(admin, TRIBE_GROUP_ID, FLEET_COMMANDERS_GROUP_ID)
-        seed_fleet_seats(admin, corp)
         seed_associates(admin, [member, coordinator])
         seed_lp_purchases(admin, member, fc)
         joiner = seed_corporation_applying(
             EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
         )
+        seed_fleet_seats(admin)
         seed_battle_reports(admin, member)
         seed_quiz_links()
         leader = seed_admin_leader(corp, TRIBE_ID)

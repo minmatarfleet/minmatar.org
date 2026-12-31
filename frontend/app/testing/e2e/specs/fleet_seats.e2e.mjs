@@ -25,7 +25,7 @@ for (const width of ['phone', 'desktop']) {
         assert.match(await card('Battleship').getAttribute('class'), /is-open/)
         const rows = page.locator('[data-seat-pilot]:visible')
         assert.equal(await rows.count(), 20)
-        assert.match(await rows.first().innerText(), /Seat Pilot 01[\s\S]*9 in 10/)
+        assert.match(await rows.first().innerText(), /Seat Flyer 01[\s\S]*9 in 10/)
         assert.equal(await picked(page).count(), 0)
         await page.screenshot({ path: `${shots}/fleet-seats-list-${width}.png` })
 
@@ -44,7 +44,7 @@ for (const width of ['phone', 'desktop']) {
         const open_seat = async (name) => {
             await card(name).getByRole('button', { name, exact: true }).click()
             const seat = await card(name).getAttribute('data-seat-card')
-            const pilot = page.locator(`[data-seat-pilot][data-seat="${seat}"]`, { hasText: 'Seat Pilot 01' })
+            const pilot = page.locator(`[data-seat-pilot][data-seat="${seat}"]`, { hasText: 'Seat Flyer 01' })
             await pilot.waitFor()
             return pilot
         }
