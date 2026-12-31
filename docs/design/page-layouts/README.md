@@ -45,7 +45,7 @@ their own.
 2. **The main action,** red, level with the title. At most one grey button beside it. No icons in either.
 3. **Tabs,** under the title and starting on its left edge. Nothing between the two.
 4. **Settings,** the gear at the right end of the tabs. On phones it stays outside More.
-5. **Search and filters,** the first line of the list: search left, sorting right.
+5. **Search and filters,** the first line of the list: search left, sorting right. The parts and their sizes: `docs/design/search-and-filters/README.md`.
 6. **A card's buttons,** at its foot.
 7. **A form's button,** after the last question. Full width on phones.
 8. **Everything else,** quiet links at the foot of the page.
