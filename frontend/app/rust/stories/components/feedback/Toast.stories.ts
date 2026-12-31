@@ -1,7 +1,10 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import Toast from '@components/blocks/Toast.astro'
-import { TOAST_EVENT, type ToastMessage } from '@helpers/toast'
+import { add_toast, TOAST_EVENT, type ToastMessage } from '@helpers/toast'
 import { EVE } from '../../_controls'
+
+// The component's own script does this on the site; a story renders without it.
+;(globalThis as any).add_toast = add_toast
 
 const show = (message: ToastMessage) => window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: message }))
 const portrait = `https://images.evetech.net/characters/${EVE.character_id}/portrait?size=64`
@@ -32,7 +35,7 @@ export const Done = {
             if (!canvas.queryByText('Invite link copied')) show({ text: 'Invite link copied' })
             expect(canvas.getByText('Invite link copied')).toBeVisible()
         })
-        await expect(canvas.getByRole('status')).toBeVisible()
+        await waitFor(() => expect(canvas.getByRole('status')).toBeVisible())
     },
 }
 
@@ -61,6 +64,7 @@ export const Failed = {
         await userEvent.click(canvas.getByRole('button', { name: 'Close' }))
         await waitFor(() => expect(canvas.queryByText(text)).toBeNull())
         show({ text, tone: 'failed' })
-        await expect(await canvas.findByRole('alert')).toBeVisible()
+        // It fades in.
+        await waitFor(() => expect(canvas.getByRole('alert')).toBeVisible())
     },
 }

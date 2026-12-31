@@ -79,7 +79,7 @@ delete attributes.class
             x-on:focusout="leave_soon(toast)"
         >
             <span class="[ toasts__portraits ]" x-show="toast.portraits.length > 0">
-                <template x-for={`portrait in toast.portraits.slice(0, ${MAX_TOAST_PORTRAITS})`} x-bind:key="portrait">
+                <template x-for={`(portrait, index) in toast.portraits.slice(0, ${MAX_TOAST_PORTRAITS})`} x-bind:key="index">
                     <img x-bind:src="portrait" alt="" width="32" height="32" />
                 </template>
             </span>
