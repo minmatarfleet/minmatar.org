@@ -491,13 +491,13 @@ def _side(
 
 
 def capitals_found(
-    request: EveFleetScoutRequest, report: EveFleetScoutReport
+    request: EveFleetScoutRequest, saved: EveFleetScoutReport
 ) -> int | None:
     """How many capital pilots a report found; None when nobody asked, or
     the group was nowhere to be seen."""
-    if not request.count_capitals or not report.solar_system_id:
+    if not request.count_capitals or not saved.solar_system_id:
         return None
-    return len(report.capitals or [])
+    return len(saved.capitals or [])
 
 
 def _tell_fc(

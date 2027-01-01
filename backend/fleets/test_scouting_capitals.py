@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from django.utils import timezone
 
+from app.testing import make_token
 from fleets import test_scouting
 from fleets.helpers.scouting_message import layout
 from fleets.models import (
@@ -283,8 +284,6 @@ class HistoryTests(CapitalsTestCase):
         self.assertEqual([], self.pilot_list()["scouted"])
 
     def pilot_list(self):
-        from app.testing import make_token
-
         return self.client.get(
             f"/api/intel/capitals/targets/{SEDITION}/pilots",
             headers={

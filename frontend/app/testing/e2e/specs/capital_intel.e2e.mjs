@@ -8,11 +8,10 @@ const ALLIANCE_PATH = '/universe/affiliations/alliance/99000901/#capitals'
 const FLEET = '/fleets/upcoming/4246/#scouting'
 const shot = (name) => `${process.env.E2E_SHOTS ?? '/tmp'}/capitals-${name}.png`
 
-const fits = async (page) =>
-    assert.ok(
-        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
-        'the page overflows sideways',
-    )
+// The page takes a moment to settle after a resize.
+const fits = (page) =>
+    page.waitForFunction(() => document.documentElement.scrollWidth <= window.innerWidth + 1, null, { timeout: 5000 })
+        .catch(() => assert.fail('the page overflows sideways'))
 
 for (const width of ['desktop', 'phone']) {
     test(`an FC reads the overview and checks a Local list @${width}`, async ({ visit }) => {
