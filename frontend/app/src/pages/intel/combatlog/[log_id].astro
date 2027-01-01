@@ -1,77 +1,30 @@
 ---
+/**
+ * A combat log is a tab of its fleet since January 2027 (#4246). One without
+ * a fleet can't be opened any more.
+ */
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
-import { HTTP_404_Not_Found } from '@helpers/http_responses'
+const { translatePath } = i18n(Astro.url)
 
+import { get_log_by_id } from '@helpers/api.minmatar.org/combatlog'
+import { fleet_log_path } from '@helpers/fleet_combat_log'
+import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { parse_id } from '@helpers/intel_affiliations'
 import { get_request_user } from '@helpers/request_user'
 
 const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return login_redirect(Astro)
 
-if (!auth_token || !user)
-    return HTTP_404_Not_Found()
+const log_id = parse_id(Astro.params.log_id)
+if (!log_id) return HTTP_404_Not_Found()
 
-import { fetch_combatlog_by_id } from '@helpers/fetching/combatlog'
-import type { CombatLogAnalysis } from '@dtypes/layout_components'
-
-let get_combatlog_error: Error | false = false
-let combat_log_analysis:CombatLogAnalysis  | null = null
-
-const log_id = parseInt(Astro?.params?.log_id ?? '0')
-
+let fleet_id = 0
 try {
-    if (!(log_id > 0))
-        throw new Error(t('invalid_combatlog'), { cause: 400 })
-
-    combat_log_analysis = await fetch_combatlog_by_id(auth_token, log_id)
+    fleet_id = (await get_log_by_id(auth_token, log_id)).fleet_id ?? 0
 } catch (error) {
-    get_combatlog_error = error
+    // Theirs to know about or not, it isn't here.
+    if (![403, 404].includes(Number((error as Error).cause))) throw error
 }
-
-const COMBAT_LOG_PARTIAL_URL = translatePath(`/partials/combatlog_component?log_id=${log_id}`)
-
-import Viewport from '@layouts/Viewport.astro';
-
-import PageLayout from '@components/page/PageLayout.astro';
-
-
-import CombatLogAnalysisComponent from '@components/blocks/CombatLogAnalysisComponent.astro'
-import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-
-const page_title = `${t('combatlog')} ${log_id}`;
+if (fleet_id <= 0) return HTTP_404_Not_Found()
+return Astro.redirect(translatePath(fleet_log_path(fleet_id, log_id)))
 ---
-
-<Viewport
-    title={page_title}
-    components={{
-        alert_dialog: true,
-        confirm_dialog: true,
-    }}
->
-    <PageLayout
-        layout="item"
-        title={page_title}
-        cover={{
-            image: "/images/combatlog-cover.jpg",
-            image_990: "/images/combatlog-cover.jpg",
-            animated: false,
-            scrollable: true,
-            overlay: true
-        }}
-    >
-        <div id="combatlog">
-            {log_id === 0 ?
-                <p>{t('invalid_combatlog')}</p> :
-                get_combatlog_error ?
-                    <ErrorRefetch
-                        args={{
-                            partial: COMBAT_LOG_PARTIAL_URL,
-                            error: get_combatlog_error,
-                            delay: 0,
-                        }}
-                    />
-                :
-                <CombatLogAnalysisComponent combat_log_analysis={combat_log_analysis as CombatLogAnalysis} />
-            }
-        </div>
-    </PageLayout>
-</Viewport>

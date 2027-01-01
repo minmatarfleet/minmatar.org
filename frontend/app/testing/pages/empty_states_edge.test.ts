@@ -13,7 +13,6 @@ const mocks = vi.hoisted(() => ({
     fitting_orders: [] as any[],
     fitting_orders_options: null as any,
     timers: [] as any[],
-    logs: [] as any[],
     reports: [] as any[],
     down: false,
 }))
@@ -58,10 +57,6 @@ vi.mock('@helpers/api.minmatar.org/universe', async (original) => ({
     ...(await original<any>()),
     get_universe_timers: async () => load({ timers: mocks.timers, can_add: true }),
 }))
-vi.mock('@helpers/api.minmatar.org/combatlog', async (original) => ({
-    ...(await original<any>()),
-    get_saved_logs: async () => load(mocks.logs),
-}))
 vi.mock('@helpers/api.minmatar.org/brs', async (original) => ({
     ...(await original<any>()),
     get_battle_reports: async () => load(mocks.reports),
@@ -80,7 +75,6 @@ import FreightHistoryPartial from '@/pages/partials/freight_history_component.as
 import QueuePage from '@/pages/ships/srp/queue.astro'
 import FittingOrdersPage from '@/pages/market/fitting_orders/index.astro'
 import TimersPartial from '@/pages/partials/universe_timers_component.astro'
-import CombatLogPartial from '@/pages/partials/combatlog_list_component.astro'
 import BattleReportsPage from '@/pages/brs/index.astro'
 import SurveysPage from '@/pages/surveys/index.astro'
 import FittingsPage from '@/pages/ships/fittings.astro'
@@ -112,7 +106,7 @@ const ORDER_LOCATION = {
 
 beforeEach(() => {
     Object.assign(mocks, {
-        orders: [], srps: [], fitting_orders: [], fitting_orders_options: null, timers: [], logs: [], reports: [], down: false,
+        orders: [], srps: [], fitting_orders: [], fitting_orders_options: null, timers: [], reports: [], down: false,
     })
     for (const level of ['log', 'warn', 'error'] as const) vi.spyOn(console, level).mockImplementation(() => {})
     vi.stubGlobal('fetch', vi.fn(async (input: string) => String(input).includes('/api/users/me/gates')
@@ -198,7 +192,6 @@ describe('empty state edges', () => {
             [QueuePage, '/ships/srp/queue/'],
             [FittingOrdersPage, '/market/fitting_orders/'],
             [TimersPartial, '/partials/universe_timers_component/'],
-            [CombatLogPartial, '/partials/combatlog_list_component/'],
             [BattleReportsPage, '/brs/?mine=1'],
             [SurveysPage, '/surveys/'],
         ] as const) {
@@ -258,13 +251,12 @@ describe('empty state edges', () => {
 
     test('one timer, combat log or report leaves out the empty state', async () => {
         mocks.timers = [{ id: 1, at: new Date(Date.now() + 3_600_000).toISOString(), done: false, alliance_name: 'A', corporation_name: 'C', campaign_name: null, system_name: 'Amamake', structure_name: 'Keep', name: 'Keep', type: 'astrahus', state: 'armor' }]
-        mocks.logs = [{ id: 1, fitting_id: 0, fleet_id: 0, uploaded_at: '2026-12-01T00:00:00Z' }]
         mocks.reports = [{ slug: 'x', title: 'Brawl', started_at: null, created_by_name: 'Rat', visibility: 'public', status: 'ready', isk_destroyed: 1 }]
         const timers = await render(TimersPartial, '/partials/universe_timers_component/')
         // The board keeps its empty state hidden: rows can leave while the page is open.
         expect(timers).toMatch(/<div x-show="empty" x-cloak/)
         expect(timers).toContain('id="timer-1"')
-        for (const [component, path] of [[CombatLogPartial, '/partials/combatlog_list_component/'], [BattleReportsPage, '/brs/?mine=1']] as const)
+        for (const [component, path] of [[BattleReportsPage, '/brs/?mine=1']] as const)
             expect(await render(component, path), path).not.toContain('/images/sneak/')
     })
 })

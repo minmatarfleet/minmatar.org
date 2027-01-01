@@ -25,7 +25,7 @@ import { is_srp_onboarding_required_error } from '@helpers/api.minmatar.org/onbo
 import { create_fleet_srp, resolve_killmail } from '@helpers/api.minmatar.org/srp'
 import { eve_clock, eve_day_short } from '@helpers/date'
 import { get_player_icon } from '@helpers/eve_image'
-import { fetch_combatlog_analysis } from '@helpers/fetching/combatlog'
+import { analize_log } from '@helpers/api.minmatar.org/combatlog'
 import { fetch_fleet_by_id } from '@helpers/fetching/fleets'
 import { turns_modal } from '@helpers/fleet_coming'
 import { forwarded_for } from '@helpers/forwarded_for'
@@ -81,14 +81,14 @@ if (posted) {
 
         const log = field('gziped_combatlog')
         const analysis = log ?
-            await fetch_combatlog_analysis(b64_to_Uint8Array(log), true, { access_token: token, fleet_id }, forwarded_for(Astro.request)) :
+            await analize_log(b64_to_Uint8Array(log), true, { access_token: token, fleet_id }, forwarded_for(Astro.request)) :
             null
 
         await create_fleet_srp(token, {
             fleet_id,
             external_killmail_link: link,
             comments,
-            ...(analysis?.id && { combat_log_id: analysis.id }),
+            ...(analysis?.db_id && { combat_log_id: analysis.db_id }),
         })
         sent = true
         Astro.response.headers.set('HX-Trigger', SRP_CLAIMED)

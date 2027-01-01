@@ -2,7 +2,6 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { describe, expect, test } from 'vitest'
 
 import AARLinkButton from '@components/blocks/AARLinkButton.astro'
-import AnalizeCombatLogButton from '@components/blocks/AnalizeCombatLogButton.astro'
 import MembershipDecisionButtons from '@components/blocks/MembershipDecisionButtons.astro'
 import OrderCoordinatorCard from '@components/blocks/OrderCoordinatorCard.astro'
 
@@ -49,9 +48,7 @@ describe('the button inside a pop-up', () => {
         expect(submit_words(doc)).toEqual([label])
     }
 
-    test('repeats Analyze combat log', () => repeats(AnalizeCombatLogButton, 'Analyze combat log', { target: '#logs' }))
 
-    test('repeats Add Combat Log on a fleet', () => repeats(AnalizeCombatLogButton, 'Add Combat Log', { target: '#logs', fleet_id: 501 }))
 
     test('repeats Link an AAR from Discord', () => repeats(AARLinkButton, 'Link an AAR from Discord', { fleet_id: 501, can_edit: true }))
 

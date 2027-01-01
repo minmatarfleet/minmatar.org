@@ -69,12 +69,11 @@ class CapitalApiTests(TestCase):
             self.get("/targets", self.pilot),
             self.get("/targets/1/pilots", self.pilot),
             self.post("/targets", {"name": "X"}, self.pilot),
-            self.post("/check", {"text": "Pilot 1"}, self.pilot),
             self.client.delete(
                 f"{BASE}/targets/1", **auth_headers(self.pilot)
             ),
         ]
-        self.assertEqual([r.status_code for r in responses], [403] * 5)
+        self.assertEqual([r.status_code for r in responses], [403] * 4)
 
     def test_a_fleet_commander_tribe_member_may_look(self, _):
         tribe = Tribe.objects.create(slug="pulse", name="Pulse")
@@ -137,14 +136,6 @@ class CapitalApiTests(TestCase):
         self.assertEqual([p["character_id"] for p in body["pilots"]], [11])
         self.assertEqual([p["character_id"] for p in body["moved_on"]], [14])
         self.assertEqual(body["synced_on"], "2026-12-09")
-
-    def test_local_check_finds_known_pilots_whatever_the_case(self, _):
-        self.seen(11, 1)
-        body = self.post(
-            "/check", {"text": "pilot 11\nNobody"}, self.fc
-        ).json()
-        self.assertEqual(body["names"], 2)
-        self.assertEqual([p["character_id"] for p in body["pilots"]], [11])
 
     def esi(self, found=None, name="Bad Guys"):
         client = patch.object(post_target, "EsiClient").start().return_value

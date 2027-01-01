@@ -43,6 +43,7 @@ import {
     type FleetMedia,
     type FleetParticipants,
 } from '@helpers/api.minmatar.org/fleets'
+import { open_log } from '@helpers/fleet_combat_log'
 import { as_share_view, share_url } from '@helpers/fleet_media'
 import { is_available } from '@helpers/srp_claim'
 import { settled_value } from '@helpers/settled'
@@ -252,6 +253,7 @@ const breadcrumbs = [
                 history={true}
                 can_remove_fleet={can_remove_fleet}
                 saved_logs={saved_logs}
+                combat_log={open_log(saved_logs, Number(Astro.url.searchParams.get('log')), user.user_id)}
                 update_cover={false}
                 host_group_details={host_group_details}
                 fleet_kills={fleet_kills}

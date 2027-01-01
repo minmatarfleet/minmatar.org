@@ -10210,23 +10210,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/intel/capitals/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Known capital pilots in a Local list */
-        post: operations["intel_endpoints_capitals_post_check_post_check"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/intel/capitals/targets": {
         parameters: {
             query?: never;
@@ -24312,18 +24295,6 @@ export interface components {
             scopes: string[];
             /** Token State */
             token_state: string;
-        };
-        /** CheckRequest */
-        CheckRequest: {
-            /** Text */
-            text: string;
-        };
-        /** CheckResponse */
-        CheckResponse: {
-            /** Names */
-            names: number;
-            /** Pilots */
-            pilots: components["schemas"]["PilotSchema"][];
         };
         /** ChiefCandidateSchema */
         ChiefCandidateSchema: {
@@ -79617,48 +79588,6 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    intel_endpoints_capitals_post_check_post_check: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CheckRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CheckResponse"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };

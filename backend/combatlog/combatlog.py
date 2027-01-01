@@ -10,6 +10,8 @@ log = logging.getLogger(__name__)
 # skipped in one step and a line costs one pass, however it is written.
 TAG = re.compile(r"<[^<>]*>")
 
+REPAIRED_BY = re.compile(r"^\d+ remote (?:armor repaired|shield boosted) by ")
+
 
 # A real log is a few MB and a few tens of thousands of lines. Each line
 # becomes an object while the log is analysed, so lines are bounded as well as
@@ -203,6 +205,10 @@ def repair_events(events: List[LogEvent]) -> List[RepairEvent]:
         repair_event = RepairEvent()
         repair_event.event_time = event.event_time
         repair_event.location = event.location
+
+        # "repaired by" is what others did for this pilot, not their work.
+        if REPAIRED_BY.search(text):
+            continue
 
         pos = text.find(" remote armor repaired")
         if pos >= 0:

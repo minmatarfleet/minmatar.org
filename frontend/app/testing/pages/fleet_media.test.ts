@@ -115,16 +115,18 @@ describe('sharing combat logs', () => {
     const log = Buffer.from('zipped').toString('base64')
 
     test('each is saved on the fleet', async () => {
+        api.log.mockResolvedValueOnce({ db_id: 11 }).mockResolvedValueOnce({ db_id: 12 })
         const response = await call(SharePartial, share('log'), { logs: [log, log] })
         expect(api.log).toHaveBeenCalledTimes(2)
         expect(api.log.mock.calls[0].slice(1, 3)).toEqual([true, { access_token: 'token', fleet_id: 501 }])
-        expect(response.headers.get('HX-Refresh')).toBe('true')
+        expect(response.headers.get('HX-Redirect')).toBe('/fleets/history/501/?log=12#combat-log')
     })
 
     test('when one is refused, the form drops the ones already saved', async () => {
         api.log.mockResolvedValueOnce({}).mockRejectedValueOnce(refused(429, 'slow down'))
         const response = await call(SharePartial, share('log'), { logs: [log, log, log] })
         expect(JSON.parse(response.headers.get('HX-Trigger')!)).toEqual({ 'fleet-logs-sent': 1 })
+        expect(response.headers.get('HX-Redirect')).toBeNull()
         expect(response.headers.get('HX-Refresh')).toBeNull()
         expect(await response.text()).toContain('Try again in a minute.')
         expect(api.log).toHaveBeenCalledTimes(2)

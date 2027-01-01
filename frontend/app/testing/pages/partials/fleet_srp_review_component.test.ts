@@ -52,7 +52,7 @@ it("adds up what waits, and marks fits that differ", async () => {
 it("gives the SRP team Approve and Reject", async () => {
   viewer.processes = true;
   const { html } = await render("&reimbursement_id=1");
-  for (const text of ["Rens Alt's Guardian", "Their fit", "Fell before reps landed.", "/intel/combatlog/7", "Pay Rens Runner", "Approve 300M\u00a0ISK"])
+  for (const text of ["Rens Alt's Guardian", "Their fit", "Fell before reps landed.", "?log=7#combat-log", "Pay Rens Runner", "Approve 300M\u00a0ISK"])
     expect(html.replaceAll("&#39;", "'")).toContain(text);
   expect(html).toContain('minlength="10"');
 });

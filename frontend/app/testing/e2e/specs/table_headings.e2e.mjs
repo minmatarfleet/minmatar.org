@@ -8,7 +8,7 @@ const WHITE = 'rgb(255, 255, 255)'
 // One page for each way the site draws a table.
 const PAGES = [
     { what: 'a plain table', path: '/brand/', phone: true },
-    { what: 'a report', path: '/intel/capitals/', phone: true },
+    { what: 'a report', path: '/universe/affiliations/alliance/99000901/#capitals', phone: true },
     { what: 'an Admin list', path: '/universe/timers/manage/', sorted: true, phone: true },
     { what: 'a corporation\'s members', path: '/alliance/corporations/megacorp/#members', sorted: true, phone: true },
     { what: 'a grid of contracts', path: '/market/freight/contracts/' },

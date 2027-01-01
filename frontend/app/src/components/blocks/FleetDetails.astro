@@ -10,6 +10,7 @@ import type { FleetSrpLoss, SRP } from '@dtypes/api.minmatar.org'
 
 import { RESULT_ID, type FleetShipsView } from '@helpers/fleet_coming'
 import { add_seen, cancelled_mark } from '@helpers/cancelled_fleets'
+import { fleet_log_url, LOG_TAB } from '@helpers/fleet_combat_log'
 import { capture_tiles, has_media, share_tiles } from '@helpers/fleet_media'
 import { filter_systems_by_name } from '@helpers/sde/map'
 
@@ -45,6 +46,8 @@ interface Props {
     media?:                     FleetMediaData | null;
     /** Its combat logs the viewer may read. */
     saved_logs?:                FleetCombatLog[];
+    /** The one the Combat log tab opens on. */
+    combat_log?:                FleetCombatLog | null;
 }
 
 const {
@@ -67,6 +70,7 @@ const {
     participants = null,
     media = null,
     saved_logs = [],
+    combat_log = null,
 } = Astro.props
 
 const composition = ships?.composition ?? []
@@ -185,6 +189,7 @@ const history_tabs = [
     { id: 'overview', label: t('fleets.tabs.overview') },
     ...(participants ? [{ id: 'participants', label: t('fleets.tabs.participants') }] : []),
     ...(has_media(media) ? [{ id: 'media', label: t('fleets.tabs.media') }] : []),
+    ...(combat_log ? [{ id: LOG_TAB, label: t(saved_logs.length > 1 ? 'fleets.tabs.combat_logs' : 'fleets.tabs.combat_log') }] : []),
     ...(srp_review && srp_review.length > 0 ? [{
         id: 'srp',
         label: t('srp.fleet_review.tab'),
@@ -291,7 +296,15 @@ const staging_id = !history && system_name ?
 
             {has_media(media) &&
                 <SectionTabPanel id="media" id_prefix="fleet">
-                    <FleetMedia media={media} logs={saved_logs} />
+                    <FleetMedia media={media} readable={saved_logs.length > 0} />
+                </SectionTabPanel>
+            }
+
+            {combat_log &&
+                <SectionTabPanel id={LOG_TAB} id_prefix="fleet">
+                    <LazyPartial url={fleet_log_url(translatePath, fleet.id, combat_log.id, media?.can_share)} trigger="reveal">
+                        <p class="[ loading ]">{t('fleets.tabs.combat_log')}</p>
+                    </LazyPartial>
                 </SectionTabPanel>
             }
 

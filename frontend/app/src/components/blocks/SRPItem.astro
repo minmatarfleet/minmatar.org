@@ -22,6 +22,7 @@ const {
     filterable,
 } = Astro.props
 
+import { fleet_log_path } from '@helpers/fleet_combat_log'
 import { number_name } from '@helpers/numbers.ts';
 import { query_string } from '@helpers/string';
 import { paid_text } from '@helpers/srp_claim'
@@ -243,11 +244,11 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                         </Flexblock>
                     }
 
-                    {srp.combat_log_id > 0 &&
+                    {srp.combat_log_id > 0 && srp.fleet_id > 0 &&
                         <div>
                             <Button
                                 size='sm'
-                                href={translatePath(`/intel/combatlog/${srp.combat_log_id}`)}
+                                href={translatePath(fleet_log_path(srp.fleet_id, srp.combat_log_id))}
                                 target="_blank"
                             >
                                 {t('open_combatlog')}

@@ -6,7 +6,7 @@
  * and says why.
  */
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 // no-error-refetch: a form save; a refusal shows above the button. Only the portraits are fetched to draw it.
 
@@ -21,6 +21,7 @@ if (!user || !can(await get_gates(Astro), 'fleets.view'))
 import { analize_log } from '@helpers/api.minmatar.org/combatlog'
 import { get_characters } from '@helpers/api.minmatar.org/characters'
 import { send_fleet_log_link, share_fleet_screenshots, share_fleet_video, type FleetVideoCheck } from '@helpers/api.minmatar.org/fleets'
+import { fleet_log_path } from '@helpers/fleet_combat_log'
 import { as_share_view, LOGS_MAX, LOGS_SENT, media_error } from '@helpers/fleet_media'
 import { forwarded_for } from '@helpers/forwarded_for'
 import { b64_to_Uint8Array } from '@helpers/string'
@@ -42,12 +43,15 @@ let video:FleetVideoCheck | null = null
 let refusal = ''
 let characters:{ character_id: number, character_name: string }[] = []
 
+// The log to open on the fleet's page once they are saved.
+let opened = 0
+
 /** One at a time, in the order they are listed; how many were saved. */
 async function share_logs(logs:string[]) {
     let sent = 0
     for (const log of logs) {
         try {
-            await analize_log(b64_to_Uint8Array(log), true, { access_token: token, fleet_id }, forwarded_for(Astro.request))
+            opened = (await analize_log(b64_to_Uint8Array(log), true, { access_token: token, fleet_id }, forwarded_for(Astro.request))).db_id
         } catch (error) {
             if (sent > 0) Astro.response.headers.set('HX-Trigger', JSON.stringify({ [LOGS_SENT]: sent }))
             throw error
@@ -75,7 +79,8 @@ if (posted) {
                     : view === 'log' ? counted(t, count, 'fleets.toast.logs_one', 'fleets.toast.logs')
                     : counted(t, count, 'fleets.toast.screenshots_one', 'fleets.toast.screenshots'),
             }))
-            Astro.response.headers.set('HX-Refresh', 'true')
+            if (opened) Astro.response.headers.set('HX-Redirect', translatePath(fleet_log_path(fleet_id, opened)))
+            else Astro.response.headers.set('HX-Refresh', 'true')
         }
     } catch (error) {
         refusal = media_error(t, error)

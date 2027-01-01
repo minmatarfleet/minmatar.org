@@ -8,6 +8,7 @@ Every fleet asks its pilots for a video, their combat logs and screenshots (issu
 - **"Fleet comms may be recorded and posted publicly."** is on that card, on both pings, and on `/voice` before anyone connects.
 - **After the fleet** the page has **Share the fight** on its Overview. Each picture opens its form. What the pilot has shared gets a tick, and the card goes away once they shared all three.
 - **Media** is a tab that appears with the first thing shared: videos, screenshots, and how many combat logs.
+- **Combat log** is a tab for whoever may read one: damage done and taken, the hardest hits, the fight over time, pilots and weapons. A logistics pilot sees repairs in place of damage done. With several logs, the pilots are at the top. A log opens there right after it is shared, and every other link to one leads there (`/fleets/history/<id>/?log=<log>#combat-log`).
 - **"Fleet over. Share the fight."** goes to the channel of the start ping, ten minutes after the fleet ends (or 35, when no killmail had reached us by then), with a button for each form (`/fleets/history/<id>/?share=video`, `log` or `screenshots`).
 
 ## The rules
@@ -17,7 +18,7 @@ Every fleet asks its pilots for a video, their combat logs and screenshots (issu
 | Who is asked | Pilots tracked in the fleet, its FC and its managers. With nobody tracked, everyone who can see the fleet |
 | Who can share | Anyone who can see the fleet, once it has started. Not from a cancelled fleet |
 | Who sees it | Anyone who can see the fleet |
-| Combat logs | Only the count. The pilot, the FC and the SRP team can read a log, as before |
+| Combat logs | Only the count. The pilot, the FC and the SRP team can read a log. One without a fleet can't be opened (#4246) |
 | Limits | 10 videos and 30 screenshots per pilot and fleet; 10 logs at a time |
 | Who can take it off | The pilot who shared it, the fleet's managers, and the media team (`publishing.service.approvers`) |
 | The Discord post | Once per fleet, only when something died, never with a mention. Not for private or cancelled fleets |

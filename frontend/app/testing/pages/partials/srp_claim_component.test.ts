@@ -6,7 +6,7 @@ import { every_answer, guardian_killmail, one_module_different, three_losses } f
 
 const viewer = vi.hoisted(() => ({ allowed: true, onboarded: true }));
 const api = vi.hoisted(() => ({
-  resolve_killmail: vi.fn(), create_fleet_srp: vi.fn(), get_fleet_my_srp: vi.fn(), fetch_combatlog_analysis: vi.fn(),
+  resolve_killmail: vi.fn(), create_fleet_srp: vi.fn(), get_fleet_my_srp: vi.fn(), analize_log: vi.fn(),
 }));
 vi.mock("@helpers/request_user", () => ({ get_request_user: () => ({ auth_token: "token", user: { user_id: 1 } }) }));
 vi.mock("@helpers/gates", async (original) => ({
@@ -24,7 +24,7 @@ vi.mock("@helpers/api.minmatar.org/fleets", async (original) => ({
   ...(await original<typeof import("@helpers/api.minmatar.org/fleets")>()),
   get_fleet_my_srp: api.get_fleet_my_srp,
 }));
-vi.mock("@helpers/fetching/combatlog", () => ({ fetch_combatlog_analysis: api.fetch_combatlog_analysis }));
+vi.mock("@helpers/api.minmatar.org/combatlog", () => ({ analize_log: api.analize_log }));
 vi.mock("@helpers/fetching/fleets", async (original) => ({
   ...(await original<typeof import("@helpers/fetching/fleets")>()),
   fetch_fleet_by_id: vi.fn(async () => ({
@@ -130,7 +130,7 @@ describe("the form", () => {
 
 describe("submitting", () => {
   it("saves the claim, tells the page and says how to help pay for SRP", async () => {
-    api.fetch_combatlog_analysis.mockResolvedValue({ id: 9 });
+    api.analize_log.mockResolvedValue({ db_id: 9 });
     const { response, html } = await submit({ comments: " Primary. ", gziped_combatlog: btoa("log") });
     expect(api.create_fleet_srp).toHaveBeenCalledWith("token", { fleet_id: 3788, external_killmail_link: LINK, comments: "Primary.", combat_log_id: 9 });
     expect(response.headers.get("HX-Trigger")).toBe("srp-claimed");

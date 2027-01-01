@@ -11,6 +11,9 @@ import { get_item_icon, get_player_icon } from '@helpers/eve_image'
 import { structure_flags, security_colour, security_label, percent, short_isk } from '@helpers/structure_locations'
 
 const { auth_token } = get_request_user(Astro)
+
+import { can, get_gates } from '@helpers/gates'
+const sees_timers = can(await get_gates(Astro), 'structures.timers.view#strict')
 const location_id = parseInt(Astro.params.id ?? '0')
 
 let detail: StructureLocationDetail | null = null
@@ -176,9 +179,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     </div>
                                 )
                             }
-                            <a class="[ structure-tool ]" href={translatePath('/intel/')}>
-                                <h3>{t('structures.tool.timers')}</h3><p>{t('structures.tool.timers_body')}</p>
-                            </a>
+                            {sees_timers &&
+                                <a class="[ structure-tool ]" href={translatePath('/universe/timers/')}>
+                                    <h3>{t('structures.tool.timers')}</h3><p>{t('structures.tool.timers_body')}</p>
+                                </a>
+                            }
                         </div>
                     </section>
 

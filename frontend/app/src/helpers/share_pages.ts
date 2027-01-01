@@ -72,14 +72,7 @@ const ITEM_PAGES: ItemPage[] = [
     { kind: 'product', pattern: path('/industry/products/\\d+') },
     { kind: 'structure', pattern: path('/structures/\\d+') },
     { kind: 'standing', pattern: path('/universe/affiliations/(?:alliance|corporation)/\\d+') },
-    { kind: 'capitals', pattern: path('/intel/capitals/\\d+') },
-    { kind: 'combat_log', pattern: path('/intel/combatlog/\\d+') },
     { kind: 'story', pattern: path('/alliance/story/[\\w-]+') },
-    {
-        kind: 'moons',
-        pattern: path('/intel/moons/([^/]+)'),
-        title: ([, system]) => decode(system),
-    },
     {
         kind: 'order',
         // Its tabs too, recorded as the order; Settings is the managers' own.

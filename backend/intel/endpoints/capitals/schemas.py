@@ -88,12 +88,3 @@ class PilotListResponse(Schema):
     moved_on: list[PilotSchema]
     # Newest first, from the fleets this pilot may see.
     scouted: list[ScoutedCount]
-
-
-class CheckRequest(Schema):
-    text: str
-
-
-class CheckResponse(Schema):
-    names: int
-    pilots: list[PilotSchema]

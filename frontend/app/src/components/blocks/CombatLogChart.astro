@@ -2,87 +2,110 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
+import { bar_times, type LogView } from '@helpers/fleet_combat_log'
+import { number_thousand_separator } from '@helpers/numbers'
+
+/** A pilot's fight over time: what they did above the line (blue), what they took below it (red). */
 interface Props {
-    timeline_time:  string[];
-    damage_in:      number[];
-    damage_out:     number[];
-    reps_out:       number[];
+    view:               Pick<LogView, 'bars' | 'peak' | 'repairs'>;
 }
 
-const {
-    timeline_time,
-    damage_in,
-    damage_out,
-    reps_out,
-} = Astro.props
-
-import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
-
-import Button from '@components/blocks/Button.astro'
-import Chart from '@components/blocks/Chart.astro'
-import MultiRangeInput from '@components/blocks/MultiRangeInput.astro';
-
-// Each series is plotted per second, so a tenth of the tick's total.
-const per_second = (values: number[]) => values.map((value) => value / 10)
-
-const dots = (values: number[]) => values.map((value) => value === 0 ? 0 : 2)
-
-const series = (label: string, values: number[], tone: 'fleet-red' | 'alliance-blue' | 'green') => ({
-    label,
-    data: per_second(values),
-    tone,
-    fill: false,
-    pointStyle: 'rect',
-    borderWidth: 0,
-    pointRadius: dots(values),
-})
-
-const datasets = [
-    series(t('damage_taken'), damage_in, 'fleet-red'),
-    series(t('damage_done'), damage_out, 'alliance-blue'),
-    series(t('reps_done'), reps_out, 'green'),
-]
-
-const options = {
-    scales: {
-        x: { title: { display: true, text: t('ticks_axis') }, grid: { display: false }, ticks: { maxTicksLimit: 10 } },
-        y: { title: { display: true, text: t('damage_reps_per_second') }, grid: { display: false } },
-    },
-}
+const { view } = Astro.props
+const { bars, peak } = view
+const done = t(view.repairs ? 'fleets.log.repaired' : 'fleets.log.done')
+const taken = t('fleets.log.taken')
+const share = (value: number) => `height: ${value > 0 ? Math.max(2, Math.round(value / peak * 100)) : 0}%`
 ---
 
-<Flexblock
-    x-data={`{
-        min: 0,
-        max: 0,
-        set_x_axis() {
-            const chart = Chart.getChart(this.$el.querySelector('canvas'))
-            if (!chart) return
-            chart.options.scales.x.min = this.min
-            chart.options.scales.x.max = this.max
-            chart.update()
-        },
-    }`}
->
-    <Chart
-        type='line'
-        labels={timeline_time}
-        datasets={datasets}
-        options={options}
-        plugins={[{ id: 'stems' }]}
-        legend={true}
-        height='70vh'
-        aria_label={t('damage_reps_per_second')}
-    />
-    <FlexInline>
-        <Button size='sm' narrow={true} x-on:click='set_x_axis()'>
-            {t('set')}
-        </Button>
-        <div class="[ grow ]">
-            <MultiRangeInput values={timeline_time} />
-            <input type="hidden" x-model="min" />
-            <input type="hidden" x-model="max" />
+<figure class="[ log-chart ]">
+    <figcaption>
+        <h3>{t('fleets.log.fight')}</h3>
+        <div class="[ log-chart__legend ]">
+            <span><i class="[ log-chart__done ]" aria-hidden="true" />{done}</span>
+            <span><i class="[ log-chart__taken ]" aria-hidden="true" />{taken}</span>
         </div>
-    </FlexInline>
-</Flexblock>
+    </figcaption>
+    <div class="[ log-chart__bars ]" role="img" aria-label={t('fleets.log.chart').replace('{done}', done).replace('{taken}', taken)} style={`grid-template-columns: repeat(${bars.length}, minmax(0, 1fr))`}>
+        {bars.map((bar) =>
+            <span title={bar.done || bar.taken ? `${bar.clock} · ${done} ${number_thousand_separator(bar.done)} · ${taken} ${number_thousand_separator(bar.taken)}` : undefined}>
+                <span class="[ log-chart__up ]"><i class="[ log-chart__done ]" style={share(bar.done)} /></span>
+                <span><i class="[ log-chart__taken ]" style={share(bar.taken)} /></span>
+            </span>
+        )}
+    </div>
+    <div class="[ log-chart__times ]" aria-hidden="true">
+        {bar_times(bars).map((time) => <small>{time}</small>)}
+    </div>
+</figure>
+
+<style lang="scss">
+    .log-chart {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        margin: 0;
+
+        figcaption {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-3xs) var(--space-s);
+            font-size: var(--step--1);
+
+            h3 {
+                flex: 1 0 auto;
+                font-size: var(--step-1);
+            }
+
+            .log-chart__legend {
+                display: flex;
+                flex-wrap: wrap;
+                gap: var(--space-3xs) var(--space-s);
+            }
+
+            span {
+                display: inline-flex;
+                align-items: center;
+                gap: var(--space-3xs);
+            }
+
+            i {
+                width: 0.75rem;
+                height: 0.75rem;
+            }
+        }
+    }
+
+    .log-chart__done { background-color: var(--alliance-blue); }
+    .log-chart__taken { background-color: var(--fleet-red); }
+
+    .log-chart__bars {
+        display: grid;
+        gap: 1px;
+        height: 12rem;
+
+        > span {
+            display: grid;
+            grid-template-rows: repeat(2, minmax(0, 1fr));
+
+            > span {
+                display: flex;
+                align-items: flex-start;
+            }
+
+            > .log-chart__up {
+                align-items: flex-end;
+            }
+
+            i {
+                width: 100%;
+            }
+        }
+    }
+
+    .log-chart__times {
+        display: flex;
+        justify-content: space-between;
+        font-variant-numeric: tabular-nums;
+    }
+</style>

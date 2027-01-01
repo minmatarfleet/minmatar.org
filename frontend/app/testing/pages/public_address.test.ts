@@ -10,7 +10,6 @@ vi.mock('@helpers/env', async (original) => ({
     get_friend_auth_url: () => 'https://api.minmatar.org/friend',
 }))
 
-import CombatLogItem from '@components/blocks/CombatLogItem.astro'
 import DeliveryContract from '@components/blocks/DeliveryContract.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import PhoneMenu from '@components/blocks/PhoneMenu.astro'
@@ -94,14 +93,6 @@ describe('the address of the site behind its proxy', () => {
         })
 
         expect(doc.body.innerHTML).toContain("invoice_url: 'https://my.minmatar.org/invoice/")
-    })
-
-    test('the link to share a combat log names the public site', async () => {
-        const doc = await render(CombatLogItem, '/intel/combatlog/', {
-            props: { log: { id: 5, fleet_id: 0, fitting_id: 0, created_at: '2026-12-01T10:00:00Z', system_name: 'Amamake' } },
-        })
-
-        expect(doc.body.innerHTML).toContain('https://my.minmatar.org/intel/combatlog/5')
     })
 
     test('the menu sign-in link brings a signed-out pilot back to this page on the public site', async () => {

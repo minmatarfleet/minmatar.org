@@ -168,34 +168,6 @@ export async function get_system_sun_type_id(solar_system_id:number) {
     }
 }
 
-export async function get_systems_coordinates() {
-    console.log(`Requesting: sde_db.get_systems_coordinates()`)
-
-    const q = await sde_db.select({
-        regionId: schema.mapSolarSystems.regionId,
-        regionName: schema.mapRegions.regionName,
-        constellationId: schema.mapSolarSystems.constellationId,
-        constellationName: schema.mapConstellations.constellationName,
-        solarSystemName: schema.mapSolarSystems.solarSystemName,
-        solarSystemId: schema.mapSolarSystems.solarSystemId,
-        sunTypeId: schema.mapSolarSystems.sunTypeId,
-        security: schema.mapSolarSystems.security,
-        x: schema.mapSolarSystems.x,
-        y: schema.mapSolarSystems.y,
-        z: schema.mapSolarSystems.z,
-    })
-    .from(schema.mapSolarSystems)
-    .innerJoin(
-        schema.mapRegions,
-        eq(schema.mapSolarSystems.regionId, schema.mapRegions.regionId),
-    )
-    .innerJoin(
-        schema.mapConstellations,
-        eq(schema.mapSolarSystems.constellationId, schema.mapConstellations.constellationId),
-    )
-    
-    return q as sde_system[]
-}
 /** Solar systems by id, for refilling a form; unknown ids are left out. */
 export async function get_systems_by_id(system_ids: number[]): Promise<{ system_id: number, system_name: string }[]> {
     if (system_ids.length === 0) return []

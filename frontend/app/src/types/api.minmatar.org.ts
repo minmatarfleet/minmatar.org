@@ -1079,18 +1079,6 @@ export interface PostTag {
 export const post_states = [ 'draft', 'published', 'trash' ] as const
 export type PostStates = typeof post_states[number]
 
-export type SystemMoon = ApiResponse<'MoonViewResponse'>
-
-export interface SystemMoonDetails {
-    monthly_revenue?:   number;
-    reported_by:        string;
-}
-
-export interface MoonSummarySystem {
-    system:         string;
-    scanned_moons:  number;
-}
-
 export interface CombatLog {
     logged_events:      number;
     damage_done:        number;
@@ -2876,11 +2864,9 @@ export type HistoryEntry = ApiResponse<'HistoryEntryResponse'>
 export type FlaggedJoin = ApiResponse<'FlaggedJoinResponse'>
 export type ExitSurveyForm = ApiResponse<'ExitSurveyFormResponse'>
 
-export type CapitalTargets = ApiResponse<'TargetListResponse'>
 export type CapitalTarget = ApiResponse<'TargetSchema'>
 export type CapitalPilotList = ApiResponse<'PilotListResponse'>
 export type CapitalPilot = ApiResponse<'PilotSchema'>
-export type CapitalCheck = ApiResponse<'CheckResponse'>
 
 // Battle reports at /brs (#3570).
 export type BattleReport = ApiResponse<'BattleReportResponse'>

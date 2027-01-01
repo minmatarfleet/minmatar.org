@@ -746,18 +746,6 @@ export const doctrine_types = [
     'capital',
 ] as const
 
-export interface SystemCardInfo {
-    system_name:            string;
-    system_id:              number;
-    sun_type_id:            number;
-    distance_yl:            number;
-    region_name:            string;
-    constellation_name:     string;
-    security:               number;
-    moons_count?:           number;
-    progress?:              number;
-}
-
 export interface MoonBasic {
     id:         number;
     name:       string;
@@ -768,21 +756,6 @@ export interface PlanetBasic {
     id:         number;
     name:       string;
     type_id:    number;
-}
-
-export interface MoonUI {
-    id:                 number;
-    name:               string;
-    scanned:            boolean;
-    monthly_revenue?:   number;
-}
-
-export interface PlanetMoonsUI {
-    id:         number;
-    name:       string;
-    type_id:    number;
-    scanned:    number;
-    moons?:     MoonUI[];
 }
 
 /** One item of a ContentFeature: a post, a report or any page the ContentViewer can show. */
@@ -831,50 +804,6 @@ export interface PostUI {
     members_only?:      boolean;
 }
 
-export interface CombatLogAnalysis {
-    id:                     number;
-    logged_events:          number;
-    damage_done:            number;
-    damage_taken:           number;
-    start:                  Date;
-    end:                    Date;
-    enemies:                Damage[];
-    weapons:                Damage[];
-    timeline:               string[];
-    damage_in:              number[];
-    damage_out:             number[];
-    reps_out:               number[];
-    character_name:         string;
-    armor_repaired:         number;
-    shield_repaired:        number;
-    fitting?:               Fitting;
-    fleet_id?:              number;
-    max_from?:              CombatLogMaxUI;
-    max_to?:                CombatLogMaxUI;
-    repairs:                RepairsUI[];
-    repairs_modules:        RepairsUI[];
-}
-
-import type { RepairTypes } from '@dtypes/api.minmatar.org'
-
-export interface RepairsUI {
-    name:               string;
-    rep_type:           RepairTypes;
-    cycles:             number;
-    amount_repaired:    number;
-    max_cycle:          number;
-    avg_cycle:          number;
-    effective_reps:     number;
-    item_id:            number;
-}
-
-export interface CombatLogMaxUI {
-    damage:         number;
-    entity:         string;
-    weapon:         string;
-    outcome:        string;
-}
-
 export interface FleetCombatLog {
     id:             number;
     uploaded_at:    Date;
@@ -882,19 +811,6 @@ export interface FleetCombatLog {
     logger:         CharacterBasic;
     character_name: string;
     system_name:    string;
-}
-
-export interface Damage {
-    name:           string;
-    item_type:      number;
-    total_from:     number;
-    dps_from:       number;
-    volleys_from:   number;
-    max_from:       number;
-    total_to:       number;
-    dps_to:         number;
-    volleys_to:     number;
-    max_to:         number;
 }
 
 import type { SRPStatus, SRPCategory, SrpFitCheck } from '@dtypes/api.minmatar.org'
