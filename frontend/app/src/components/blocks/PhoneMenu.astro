@@ -77,6 +77,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
         open_menu() {
             if (this.$refs.menu.open) return
             this.$refs.menu.showModal()
+            this.$dispatch('dialog:opened')
             this.$refs.menu.focus()
         },
         close_menu() {

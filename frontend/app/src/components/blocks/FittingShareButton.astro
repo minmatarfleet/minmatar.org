@@ -8,7 +8,6 @@ import { get_request_user } from '@helpers/request_user'
 import { fitting_path } from '@helpers/ship_paths'
 
 import StylessButton from '@components/blocks/StylessButton.astro'
-import CheckIcon from '@components/icons/buttons/CheckIcon.astro'
 import ShareIcon from '@components/icons/buttons/ShareIcon.astro'
 
 interface Props {
@@ -22,22 +21,19 @@ const { user } = get_request_user(Astro)
 const share_url = `${get_app_url(translatePath(fitting_path(fitting_id, fitting_name)))}${user ? `?ref=${user.user_id}` : ''}`
 const text_id = `fitting-share-${fitting_id}`
 
-const COPIED_MS = 2000
 const Textarea = 'textarea'
 ---
 
-<span class="[ fitting-share ]" x-data="{ copied: false }">
+<span class="[ fitting-share ]" x-data>
     <StylessButton
         type="button"
         class="[ fitting-share__button ]"
         aria-label={t('fitting_view.share')}
         title={t('fitting_view.share')}
-        x-on:click={`copyFitToClipboard('${text_id}', null, 'fitting_share'); copied = true; setTimeout(() => copied = false, ${COPIED_MS})`}
+        x-on:click={`copyFitToClipboard('${text_id}', ${JSON.stringify(t('copied_link'))}, 'fitting_share')`}
     >
-        <span x-show="!copied"><ShareIcon /></span>
-        <span x-show="copied" style="display: none"><CheckIcon /></span>
+        <ShareIcon />
     </StylessButton>
-    <span class="visually-hidden" role="status"><span x-show="copied" style="display: none">{t('page_share.copied')}</span></span>
     <Textarea id={text_id} class="[ fitting-share__text ]" aria-hidden="true" tabindex="-1" readonly set:text={share_url} />
 </span>
 

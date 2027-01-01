@@ -77,7 +77,7 @@ import EmptyState from '@components/blocks/EmptyState.astro'
                 </Button>
                 {janice_tsv &&
                     <ClipboardButton
-                        id="buyback-stock-janice"
+                        id="buyback-stock-janice" copied_text={t('copied_janice')}
                         text={t('buyback.purchase.copy_janice')}
                     >{janice_tsv}</ClipboardButton>
                 }

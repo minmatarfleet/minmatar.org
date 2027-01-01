@@ -57,7 +57,7 @@ const code = quote.discount && !quote.discount.error ? quote.discount.code : nul
     <ContractFields fields={rows} id_prefix="freight-instruction" />
     {note && <p class="[ freight-instructions__note ]">{note}</p>}
     {code && <p class="[ freight-instructions__note ]">{t('freight.quote.instructions_discount_note').replace('~CODE', code)}</p>}
-    <ClipboardButton id="freight-instructions-all" size="lg" color="fleet-red" text={t('freight.quote.instructions_copy_all')} class="[ freight-instructions__all ]">{all_text}</ClipboardButton>
+    <ClipboardButton id="freight-instructions-all" copied_text={t('copied_all')} size="lg" color="fleet-red" text={t('freight.quote.instructions_copy_all')} class="[ freight-instructions__all ]">{all_text}</ClipboardButton>
 </div>
 
 <style lang="scss">

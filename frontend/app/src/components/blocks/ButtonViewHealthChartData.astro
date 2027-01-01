@@ -68,7 +68,7 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro';
             {type === 'contracts' && t('contracts_data_history')}
             {type === 'sell orders' && t('sell_orders_data_history')}
         </h2>
-        <ClipboardButton id={type ? 'copy-contracts-data' : 'copy-sell-orders-data'} size='sm' text={t('copy_data')}>{copy_data}</ClipboardButton>
+        <ClipboardButton id={type ? 'copy-contracts-data' : 'copy-sell-orders-data'} size='sm' text={t('copy_data')} copied_text={t('copied_data')}>{copy_data}</ClipboardButton>
     </FlexInline>
 
     <Flexblock gap="var(--space-l)" slot="dialog">

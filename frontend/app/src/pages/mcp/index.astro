@@ -125,7 +125,7 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
             <div class="mcp-address light-transparency">
                 <span class="mcp-address__label">{t('assistants.mcp_url')}</span>
                 <code>{MCP_URL}</code>
-                <ClipboardButton id="mcp-url">{MCP_URL}</ClipboardButton>
+                <ClipboardButton id="mcp-url" copied_text={t('copied_link')}>{MCP_URL}</ClipboardButton>
             </div>
         </div>
 

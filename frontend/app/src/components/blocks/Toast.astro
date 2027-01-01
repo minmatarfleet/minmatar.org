@@ -1,6 +1,6 @@
 ---
 /**
- * The one message that says an action is done: "3 invited", "Invite link copied".
+ * The one message that says an action is done: "3 invited", "AC Wolf copied".
  * `Viewport` renders it once and pages never do; they send it a `ToastMessage`
  * (helpers/toast.ts), from a partial with `HX-Trigger: toast_trigger(...)` or
  * from Alpine with `$dispatch('toast:show', ...)`.
@@ -8,8 +8,13 @@
  * It stands at the bottom centre, above the bottom bar, and leaves by itself
  * after five seconds, but waits while it is pointed at or has the focus. One
  * that says something failed is red and stays until it is closed. Two show at
- * most, the newest at the bottom. A dialog that opens closes the ones that are
- * done, so they don't stand over its buttons on a phone.
+ * most, the newest at the bottom. It can carry one link or one button (Undo,
+ * Try again). A dialog that opens closes the ones that are done; one sent while
+ * a dialog is open stands over it, above its buttons on a phone. What is still
+ * on screen when another page opens shows there for the time it had left.
+ *
+ * Everything that copies uses `copy_text(text, said)`, which this adds to the
+ * window, or `ClipboardButton`.
  *
  * Use it when something is done. What failed in a form is said in the form, and
  * a decision is a dialog.
@@ -19,6 +24,8 @@ import { MAX_TOAST_PORTRAITS, TOAST_SECONDS } from '@helpers/toast'
 const { t } = i18n(Astro.url)
 
 import StylessButton from '@components/blocks/StylessButton.astro'
+import CheckIcon from '@components/icons/buttons/CheckIcon.astro'
+import FailedIcon from '@components/icons/FailedIcon.astro'
 import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
 
 interface Props {
@@ -34,38 +41,109 @@ delete attributes.class
     {...attributes}
     class:list={['[ toasts ]', Astro.props.class]}
     data-dialog-base
+    data-copy-failed={t('copy_failed')}
+    data-try-again={t('try_again')}
     x-data={`{
         toasts: [],
         next_id: 1,
         timers: {},
-        show(message) {
-            const toast = { tone: 'done', portraits: [], link: null, ...message, id: this.next_id++ }
-            this.toasts = window.add_toast(this.toasts, toast)
-            this.leave_soon(toast)
+        // Kept, as the root magic is gone once the button that was pressed has left.
+        root: null,
+        home: null,
+        placing: null,
+        busy: false,
+        carry: null,
+        init() {
+            this.root = this.$el
+            this.home = this.root.parentElement
+            this.carry = () => window.toasts.carry(Alpine.raw(this.toasts))
+            window.addEventListener('pagehide', this.carry)
+            document.addEventListener('astro:before-swap', this.carry)
+            this.show_carried()
         },
-        leave_soon(toast) {
-            clearTimeout(this.timers[toast.id])
-            if (toast.tone === 'failed') return
-            this.timers[toast.id] = setTimeout(() => this.close(toast.id), ${TOAST_SECONDS * 1000})
+        show_carried() {
+            window.toasts?.carried().forEach(({ message, left }) => this.show(message, left))
         },
-        stay(toast) {
-            clearTimeout(this.timers[toast.id])
+        show(message, left) {
+            const toast = { tone: 'done', portraits: [], link: null, action: null, ...message, id: this.next_id++ }
+            this.toasts = window.toasts.add(this.toasts, toast)
+            this.leave_soon(toast.id, left)
+            this.place()
+            this.placing ??= setInterval(() => this.place(), 250)
+        },
+        // Dialogs open and close, and get their buttons, while a toast is up.
+        place() {
+            const { parent, lift } = window.toasts.place(this.home)
+            if (this.root.parentElement !== parent) parent.append(this.root)
+            this.root.style.setProperty('--toast-lift', lift + 'px')
+        },
+        find(id) {
+            return this.toasts.find((toast) => toast.id === id)
+        },
+        leave_soon(id, left = ${TOAST_SECONDS * 1000}) {
+            this.stay(id)
+            const toast = this.find(id)
+            if (!toast || toast.tone === 'failed') return
+            toast.leaves_at = Date.now() + left
+            this.timers[id] = setTimeout(() => this.close(id), left)
+        },
+        stay(id) {
+            clearTimeout(this.timers[id])
+            const toast = this.find(id)
+            if (toast) toast.leaves_at = null
+        },
+        press(id) {
+            const { action } = this.find(id)
+            if (action.run) {
+                this.close(id)
+                return action.run()
+            }
+            if (this.busy) return
+            this.busy = true
+            this.stay(id)
+            const { root } = this
+            const done = (event) => {
+                if (event.target !== root) return
+                root.removeEventListener('htmx:afterRequest', done)
+                this.busy = false
+                this.close(id)
+                if (!event.detail.successful) this.show({
+                    text: action.failed,
+                    tone: 'failed',
+                    action: { ...action, label: root.dataset.tryAgain },
+                })
+            }
+            root.addEventListener('htmx:afterRequest', done)
+            htmx.ajax('POST', action.url, { source: root, target: root, swap: 'none', values: action.values ?? {} })
         },
         close(id) {
             clearTimeout(this.timers[id])
             delete this.timers[id]
+            const shown = this.toasts.length
             this.toasts = this.toasts.filter((toast) => toast.id !== id)
-            if (!this.toasts.length) this.$dispatch('toast:gone')
+            if (this.toasts.length || !shown) return
+            clearInterval(this.placing)
+            this.placing = null
+            window.dispatchEvent(new CustomEvent('toast:gone'))
         },
         close_done() {
             this.toasts.filter((toast) => toast.tone !== 'failed').forEach((toast) => this.close(toast.id))
         },
         destroy() {
             Object.values(this.timers).forEach(clearTimeout)
+            clearInterval(this.placing)
+            window.removeEventListener('pagehide', this.carry)
+            document.removeEventListener('astro:before-swap', this.carry)
+            // The dialog it stood in was taken out of the page: go back, with what was on screen.
+            const { root, home } = this
+            if (!home.isConnected || root.parentElement === home) return
+            this.carry()
+            queueMicrotask(() => home.append(root))
         },
     }`}
     x-bind:data-showing="toasts.length > 0"
     x-on:toast:show.window="show($event.detail)"
+    x-on:toasts:ready.window="show_carried()"
     x-on:dialog:opened.window="close_done()"
 >
     <template x-for="toast in toasts" x-bind:key="toast.id">
@@ -73,11 +151,13 @@ delete attributes.class
             class="[ toasts__toast ]"
             x-bind:class="{ 'is-failed': toast.tone === 'failed' }"
             x-bind:role="toast.tone === 'failed' ? 'alert' : 'status'"
-            x-on:pointerenter="stay(toast)"
-            x-on:pointerleave="leave_soon(toast)"
-            x-on:focusin="stay(toast)"
-            x-on:focusout="leave_soon(toast)"
+            x-on:pointerenter="stay(toast.id)"
+            x-on:pointerleave="leave_soon(toast.id)"
+            x-on:focusin="stay(toast.id)"
+            x-on:focusout="leave_soon(toast.id)"
         >
+            <span class="[ toasts__mark ]" x-show="!toast.portraits.length && toast.tone !== 'failed'"><CheckIcon /></span>
+            <span class="[ toasts__mark ]" x-show="!toast.portraits.length && toast.tone === 'failed'"><FailedIcon /></span>
             <span class="[ toasts__portraits ]" x-show="toast.portraits.length > 0">
                 <template x-for={`(portrait, index) in toast.portraits.slice(0, ${MAX_TOAST_PORTRAITS})`} x-bind:key="index">
                     <img x-bind:src="portrait" alt="" width="32" height="32" />
@@ -87,6 +167,15 @@ delete attributes.class
             <template x-if="toast.link">
                 <a class="[ toasts__link ]" x-bind:href="toast.link.href" x-text="toast.link.label"></a>
             </template>
+            <template x-if="toast.action">
+                <StylessButton
+                    type="button"
+                    class="[ toasts__link ]"
+                    x-bind:aria-disabled="busy"
+                    x-on:click="press(toast.id)"
+                    x-text="toast.action.label"
+                />
+            </template>
             <StylessButton type="button" class="[ toasts__close ]" aria-label={t('close')} x-on:click="close(toast.id)">
                 <TrashIcon />
             </StylessButton>
@@ -95,28 +184,41 @@ delete attributes.class
 </div>
 
 <script>
-    import { add_toast } from '@helpers/toast'
+    import { add_toast, carried_toasts, carry_toasts, copy_text, toast_place } from '@helpers/toast'
+
+    const toasts = { add: add_toast, carry: carry_toasts, carried: carried_toasts, place: toast_place }
 
     declare global {
         interface Window {
-            add_toast?: typeof add_toast
+            toasts?:    typeof toasts
+            copy_text?: (text: string, said: string) => Promise<boolean>
         }
     }
 
-    window.add_toast = add_toast
+    window.toasts = toasts
+    window.copy_text = (text, said) => {
+        const { copyFailed = '', tryAgain = '' } = document.querySelector<HTMLElement>('.toasts')?.dataset ?? {}
+        return copy_text(text, said, { failed: copyFailed, try_again: tryAgain })
+    }
+    // On a page that loads in full this can run after Toast has started.
+    window.dispatchEvent(new CustomEvent('toasts:ready'))
 </script>
 
 <style lang="scss" is:global>
     .toasts {
         position: fixed;
         z-index: var(--tooltips-z-index);
-        inset-inline: 0;
-        inset-block-end: calc(var(--bottom-bar-height, 0px) + max(var(--space-m), env(safe-area-inset-bottom)));
+        inset-inline: var(--neocom-width) 0;
+        inset-block-end: calc(max(var(--bottom-bar-height, 0px), var(--toast-lift, 0px), var(--keyboard-height, 0px)) + max(var(--space-m), env(safe-area-inset-bottom)));
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: var(--space-2xs);
         pointer-events: none;
+
+        @media (max-width: 890px) {
+            inset-inline: 0;
+        }
     }
 
     .toasts__toast {
@@ -146,6 +248,18 @@ delete attributes.class
 
         @media (max-width: 890px) {
             inline-size: calc(100% - 2 * var(--space-s));
+            gap: var(--space-2xs);
+            font-size: 1rem;
+        }
+    }
+
+    .toasts__mark {
+        flex: none;
+        display: grid;
+        color: var(--fleet-yellow);
+
+        .is-failed & {
+            color: var(--highlight);
         }
     }
 
@@ -178,6 +292,11 @@ delete attributes.class
         color: var(--fleet-yellow);
         font-weight: 600;
         text-decoration: none;
+        white-space: nowrap;
+
+        &[aria-disabled='true'] {
+            opacity: 0.5;
+        }
     }
 
     .toasts__close {

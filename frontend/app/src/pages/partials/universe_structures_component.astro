@@ -213,9 +213,8 @@ import FilterLine from '@components/blocks/FilterLine.astro'
                                         <FlexInline justification="space-between" class="[ items-center ]">
                                             <h4>{t('universe.structures.fitting')}</h4>
                                             {row.fitting &&
-                                                <StylessButton type="button" class="[ universe-copy ]" x-data="{ copied: false }"
-                                                    x-on:click="navigator.clipboard.writeText($el.closest('.universe-detail').querySelector('pre').textContent).then(() => { copied = true; setTimeout(() => copied = false, 1500) })"
-                                                    x-text={`copied ? ${JSON.stringify(t('universe.structures.copied'))} : ${JSON.stringify(t('universe.structures.copy_pyfa'))}`}>
+                                                <StylessButton type="button" class="[ universe-copy ]" x-data
+                                                    x-on:click={`copy_text($el.closest('.universe-detail').querySelector('pre').textContent, ${JSON.stringify(t('copied_fit'))})`}>
                                                     {t('universe.structures.copy_pyfa')}
                                                 </StylessButton>
                                             }

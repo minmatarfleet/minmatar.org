@@ -44,12 +44,12 @@ const row_id = `buyback-${row.source}-${row.id}`
 const details_id = `${row_id}-details`
 const toggle_label = t('buyback.history.toggle').replace('~KIND', kind).replace('~NAME', () => pilot).replace('~DATE', created)
 
-type Copy = { label: string, copies: string }
+type Copy = { label: string, copies: string, said: string }
 type Link = { label: string, href: string }
 type Change = { label: string, confirm: string, action: 'complete' | 'cancel', variant: ButtonVariants }
 const copies: Copy[] = order ? [
-    { label: t('buyback.purchase.orders.copy_isk'), copies: `${row_id}-isk` },
-    ...(order.janice_tsv ? [{ label: t('buyback.purchase.copy_janice'), copies: `${row_id}-janice` }] : []),
+    { label: t('buyback.purchase.orders.copy_isk'), copies: `${row_id}-isk`, said: t('copied_amount') },
+    ...(order.janice_tsv ? [{ label: t('buyback.purchase.copy_janice'), copies: `${row_id}-janice`, said: t('copied_janice') }] : []),
 ] : []
 const links: Link[] = order?.discord_thread_url
     ? [{ label: t('buyback.purchase.discord_thread'), href: order.discord_thread_url }]
@@ -59,9 +59,6 @@ const changes: Change[] = order?.status === 'pending' ? [
     { label: t('buyback.purchase.orders.confirm_cancel'), confirm: t('buyback.purchase.orders.confirm_yes_cancel').replace('{id}', String(order.id)), action: 'cancel' as const, variant: 'danger' as const },
 ] : []
 const action_url = translatePath('/market/buyback/history/')
-const copy_state = (label: string) => `{ label: ${JSON.stringify(label)} }`
-const copy_click = (id: string, label: string) =>
-    `copyFitToClipboard('${id}'); label = ${JSON.stringify(t('copied'))}; setTimeout(() => label = ${JSON.stringify(label)}, 2000)`
 
 import ActionMenu from '@components/blocks/ActionMenu.astro'
 import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
@@ -105,12 +102,11 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
                         size="sm"
                         trigger_label={t('buyback.history.actions_for').replace('{id}', String(order.id))}
                     >
-                        {copies.map(({ label, copies: id }) =>
+                        {copies.map(({ label, copies: id, said }) =>
                             <ActionMenuItem
-                                x-data={copy_state(label)}
-                                x-on:click.stop.prevent={`${copy_click(id, label)}; close()`}
+                                x-on:click.stop.prevent={`copyFitToClipboard('${id}', ${JSON.stringify(said)}); close()`}
                             >
-                                <span x-text="label">{label}</span>
+                                {label}
                             </ActionMenuItem>
                         )}
                         {links.map(({ label, href }) =>
@@ -179,10 +175,8 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
                 </dl>
                 {order &&
                     <div class="[ buyback-row__actions ]">
-                        {copies.map(({ label, copies: id }) =>
-                            <Button size="sm" type="button" x-data={copy_state(label)} x-on:click={copy_click(id, label)}>
-                                <span x-text="label">{label}</span>
-                            </Button>
+                        {copies.map(({ label, copies: id, said }) =>
+                            <Button size="sm" type="button" x-on:click={`copyFitToClipboard('${id}', ${JSON.stringify(said)})`}>{label}</Button>
                         )}
                         {links.map(({ label, href }) => <Button size="sm" href={href} new_tab={true}>{label}</Button>)}
                         {changes.map(({ label, confirm, action, variant }) =>

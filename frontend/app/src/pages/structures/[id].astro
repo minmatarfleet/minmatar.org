@@ -94,13 +94,13 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             <StructureFlags flags={structure_flags(detail)} />
                             <StylessButton type="button" class="[ structure-copyname ]"
                                 data-name={detail.name}
-                                x-data="{ copied: false }"
-                                x-on:click="navigator.clipboard.writeText($el.dataset.name).then(() => { copied = true; setTimeout(() => copied = false, 1500) })"
+                                x-data
+                                x-on:click={`copy_text($el.dataset.name, ${JSON.stringify(t('name_copied'))})`}
                                 aria-label={`${t('structures.card.copy')}: ${detail.name}`}>
                                 <span>{detail.name}</span>
                                 <kbd>
                                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" /><path d="M5 15V3h12" /></svg>
-                                    <span x-text={`copied ? '${t('structures.card.copied')}' : '${t('structures.card.copy_button')}'`}>{t('structures.card.copy_button')}</span>
+                                    <span>{t('structures.card.copy_button')}</span>
                                 </kbd>
                             </StylessButton>
                         </div>

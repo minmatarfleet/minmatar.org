@@ -23,7 +23,6 @@ import DialogButton from '@components/blocks/DialogButton.astro'
         offer: 0,
         media: null,
         place: null,
-        copied: false,
         init() {
             this.media = window.matchMedia('${PAGE_BAR_PHONE}')
             this.place = () => {
@@ -39,19 +38,14 @@ import DialogButton from '@components/blocks/DialogButton.astro'
         tell() {
             this.$nextTick(() => window.dispatchEvent(new CustomEvent('page-heading:buttons')))
         },
-        copy() {
-            copyFitToClipboard('buyback-price')
-            this.copied = true
-            setTimeout(() => this.copied = false, 2000)
-        },
     }`}
     x-on:buyback-offer.window="offer = $event.detail.offer; tell()"
 >
     {[{ variant: 'primary' as const, when: 'phone && !offer', label: t('buyback.sell.paste_items') }, { variant: 'secondary' as const, when: 'phone && offer > 0', label: t('buyback.sell.paste_again') }].map(({ variant, when, label }) =>
         <Button type="button" size="sm" variant={variant} x-show={when} style="display: none" x-on:click="$dispatch('buyback-paste')">{label}</Button>
     )}
-    <Button type="button" size="sm" variant="primary" x-show="phone && offer > 0" style="display: none" x-on:click="copy()">
-        <span x-text={`copied ? ${JSON.stringify(t('copied'))} : ${JSON.stringify(t('buyback.sell.copy_price'))}`}>{t('buyback.sell.copy_price')}</span>
+    <Button type="button" size="sm" variant="primary" x-show="phone && offer > 0" style="display: none" x-on:click={`copyFitToClipboard('buyback-price', ${JSON.stringify(t('copied_price'))})`}>
+        {t('buyback.sell.copy_price')}
     </Button>
     <div class="[ buyback-bar__drawer ]">
         <DialogButton

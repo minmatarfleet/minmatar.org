@@ -69,7 +69,8 @@ for (const width of ['desktop', 'phone']) {
         await shot(page, `invite-sent-${width}`)
         const box = await toast(page).boundingBox()
         const { width: wide, height: high } = page.viewportSize()
-        assert.ok(Math.abs(box.x + box.width / 2 - wide / 2) < 2, 'the toast is in the middle')
+        const menu = width === 'desktop' ? 48 : 0
+        assert.ok(Math.abs(box.x + box.width / 2 - (menu + wide) / 2) < 2, 'the toast is in the middle, past the menu')
         assert.ok(box.y + box.height < high, 'the toast is on the screen')
 
         // The Members tab shows them without a reload.
@@ -98,7 +99,7 @@ for (const width of ['desktop', 'phone']) {
 
         await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
         await opened.getByRole('button', { name: 'Copy invite link' }).click()
-        await toast(page).getByText('Invite link copied').waitFor()
+        await toast(page).getByText('Link copied').waitFor()
         await toast(page).getByRole('button', { name: 'Close' }).click()
         assert.match(await page.evaluate(() => navigator.clipboard.readText()), /\/alliance\/tribes\/901\/950\/$/)
 

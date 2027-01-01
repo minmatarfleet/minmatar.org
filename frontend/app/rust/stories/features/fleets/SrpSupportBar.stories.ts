@@ -33,7 +33,7 @@ export const PressingTheCode = {
         Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => { copied.push(text) } } })
         try {
             await userEvent.click(canvas.getByRole('button', { name: 'Copy code MINMATAR' }))
-            await waitFor(() => expect(canvas.getByText('Copied!')).toBeVisible())
+            await waitFor(() => expect(canvas.getByText('Copied')).toBeVisible())
             await expect(copied).toEqual(['MINMATAR'])
         } finally {
             Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard })

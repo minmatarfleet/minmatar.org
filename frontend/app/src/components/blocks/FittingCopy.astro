@@ -1,6 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
+import { copied_named } from '@helpers/toast'
 
 /**
  * Copy for an opened fit: one red button, the fit that works. When the pilot
@@ -9,24 +10,27 @@ const { t } = i18n(Astro.url)
  * bottom bar. Picking another character sends it again out of band (`oob`).
  */
 import type { FittingCheck } from '@dtypes/api.minmatar.org'
+import { short_fit_name } from '@helpers/doctrine_groups'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 
 interface Props {
+    name:       string;
     eft:        string;
     check:      FittingCheck | null;
     place:      'header' | 'bar';
     oob?:       boolean;
 }
 
-const { eft, check, place, oob = false } = Astro.props
+const { name, eft, check, place, oob = false } = Astro.props
 
 const with_swaps = check?.checked && !check.fits ? check.eft_with_swaps : null
+const said = copied_named(t, short_fit_name(name))
 ---
 
 <div id={`fitting-copy-${place}`} class={`[ fitting-copy fitting-copy--${place} ]`} hx-swap-oob={oob ? 'true' : undefined}>
-    <ClipboardButton id={`fitting-eft-${place}`} text={t('fitting_view.copy')} source="fitting-view" variant={with_swaps ? 'secondary' : 'primary'} iconed={false}>{eft}</ClipboardButton>
+    <ClipboardButton id={`fitting-eft-${place}`} text={t('fitting_view.copy')} copied_text={said} source="fitting-view" variant={with_swaps ? 'secondary' : 'primary'} iconed={false}>{eft}</ClipboardButton>
     {with_swaps &&
-        <ClipboardButton id={`fitting-swaps-eft-${place}`} text={t('fitting_view.copy_swaps')} source="fitting-view-swaps" variant="primary" iconed={false}>{with_swaps}</ClipboardButton>
+        <ClipboardButton id={`fitting-swaps-eft-${place}`} text={t('fitting_view.copy_swaps')} copied_text={said} source="fitting-view-swaps" variant="primary" iconed={false}>{with_swaps}</ClipboardButton>
     }
 </div>
 

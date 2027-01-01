@@ -49,7 +49,7 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
             <ul role="list">
                 {restock.items.map((item) => <li>{number(item.units)} {item.name}</li>)}
             </ul>
-            <div><ClipboardButton id={id} text={t('tasks.restock.copy')}>{multibuy}</ClipboardButton></div>
+            <div><ClipboardButton id={id} copied_text={t('copied_multibuy')} text={t('tasks.restock.copy')}>{multibuy}</ClipboardButton></div>
         </div>
     </section>
 

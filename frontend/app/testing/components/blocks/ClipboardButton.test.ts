@@ -2,22 +2,25 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { expect, test } from "vitest";
 import ClipboardButton from "@components/blocks/ClipboardButton.astro";
 
-const click_call = (html: string) => html.match(/copyFitToClipboard\([^)]*\)/)?.[0];
-
-test("ClipboardButton without a source keeps its original copy call", async () => {
+const render = async (props: Record<string, unknown>) => {
   const container = await AstroContainer.create();
-  const plain = await container.renderToString(ClipboardButton, { props: { id: "fit" }, slots: { default: "eft" } });
-  const prefixed = await container.renderToString(ClipboardButton, { props: { id: 56, alert_prefix: "what_the_cluck_" }, slots: { default: "eft" } });
+  const html = await container.renderToString(ClipboardButton, { props: { id: "fit", ...props }, slots: { default: "eft" } });
+  const page = new DOMParser().parseFromString(html, "text/html");
+  return { button: page.querySelector("button")!, html };
+};
+const click = (button: Element) => button.getAttribute("x-on:click.stop.prevent");
 
-  expect(click_call(plain)).toBe("copyFitToClipboard('fit')");
-  expect(click_call(prefixed)).toBe("copyFitToClipboard('56', 'what_the_cluck_')");
+test("ClipboardButton names what it copied", async () => {
+  expect(click((await render({})).button)).toBe('copyFitToClipboard("fit", "Copied")');
+  expect(click((await render({ copied_text: "Zoë's \"Wolf\" copied" })).button)).toBe('copyFitToClipboard("fit", "Zoë\'s \\"Wolf\\" copied")');
 });
 
 test("ClipboardButton passes its source to the copy call", async () => {
-  const container = await AstroContainer.create();
-  const tagged = await container.renderToString(ClipboardButton, { props: { id: "fit", source: "fitting" }, slots: { default: "eft" } });
-  const both = await container.renderToString(ClipboardButton, { props: { id: "fit", alert_prefix: "p", source: "fitting" }, slots: { default: "eft" } });
+  expect(click((await render({ copied_text: "AC Wolf copied", source: "fitting" })).button)).toBe('copyFitToClipboard("fit", "AC Wolf copied", "fitting")');
+});
 
-  expect(click_call(tagged)).toBe("copyFitToClipboard('fit', null, 'fitting')");
-  expect(click_call(both)).toBe("copyFitToClipboard('fit', 'p', 'fitting')");
+test("ClipboardButton keeps its own words", async () => {
+  const { button, html } = await render({ text: "Copy fit", copied_text: "AC Wolf copied" });
+  expect(button.textContent?.trim()).toBe("Copy fit");
+  expect(html).not.toContain("x-text=\"button_text\"");
 });

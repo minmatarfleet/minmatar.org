@@ -2,6 +2,7 @@
 /** Under a fit's ring: closed rows for what few pilots need: drones, cargo, pods, refits and the EFT text. */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
+import { copied_named } from '@helpers/toast'
 
 import type { Fitting } from '@dtypes/api.minmatar.org'
 import type { CargoItem, FittingGroup } from '@dtypes/layout_components'
@@ -56,7 +57,7 @@ const { shown, more } = ring_drones(drones)
                 {refits.map((refit) =>
                     <li>
                         <span>{short_fit_name(refit.name)}{refit.description && <small>{refit.description}</small>}</span>
-                        <ClipboardButton id={`fitting-refit-${refit.id}`} text={t('copy')} aria-label={t('fitting_view.copy_refit').replace('{name}', short_fit_name(refit.name))} source="fitting" iconed={false} narrow>{refit.eft_format}</ClipboardButton>
+                        <ClipboardButton id={`fitting-refit-${refit.id}`} copied_text={copied_named(t, short_fit_name(refit.name))} text={t('copy')} aria-label={t('fitting_view.copy_refit').replace('{name}', short_fit_name(refit.name))} source="fitting" iconed={false} narrow>{refit.eft_format}</ClipboardButton>
                     </li>
                 )}
             </ul>

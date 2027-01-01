@@ -9,7 +9,7 @@ export default {
             description: {
                 component: [
                     'The share icon on the end of a page\'s title (#3979). `PageTitle` draws it on every page people can share, so pages don\'t add it; a page with an `<h1>` of its own puts it beside that.',
-                    'It copies the page\'s address with the pilot\'s referral code (`?ref=`) and says "Link copied"; on phones it opens the share sheet. Signed out, the address is plain. `src/helpers/share_pages.ts` says which pages have it.',
+                    'It copies the page\'s address with the pilot\'s referral code (`?ref=`) and a toast says "Link copied"; on phones it opens the share sheet. Signed out, the address is plain. `src/helpers/share_pages.ts` says which pages have it.',
                 ].join('\n\n'),
             },
         },
@@ -25,20 +25,20 @@ export const Default = {
         const canvas = within(canvasElement)
         const button = canvas.getByRole('button', { name: 'Share this page' })
         await expect(button).toBeVisible()
-        await expect(canvas.getByRole('status')).toBeInTheDocument()
-        await waitFor(() => expect(canvas.queryByText('Link copied')).not.toBeVisible())
     },
 }
 
 export const Copied = {
     name: 'After a press',
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        let copied = ''
-        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => { copied = text } } })
+        // What the page's Toast adds (helpers/toast.ts).
+        const copied: string[][] = []
+        ;(window as any).copy_text = async (...args: string[]) => { copied.push(args) }
         const canvas = within(canvasElement)
         await userEvent.click(canvas.getByRole('button', { name: 'Share this page' }))
-        await waitFor(() => expect(canvas.getByText('Link copied')).toBeVisible())
-        await expect(copied).not.toContain('ref=')
+        await waitFor(() => expect(copied.length).toBe(1))
+        await expect(copied[0][1]).toBe('Link copied')
+        await expect(copied[0][0]).not.toContain('ref=')
     },
 }
 

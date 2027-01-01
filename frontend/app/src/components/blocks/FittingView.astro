@@ -51,6 +51,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
             this.loading = true
             if (this.is_open) return
             if (this.dialog.showModal) this.dialog.showModal(); else this.dialog.setAttribute('open', '')
+            this.$dispatch('dialog:opened')
             this.is_open = true
             document.documentElement.classList.add('fitting-view-locked')
             // Its own history entry, so Back closes the view (popstate below). Not

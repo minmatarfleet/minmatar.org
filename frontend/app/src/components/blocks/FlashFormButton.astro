@@ -204,7 +204,7 @@ import TutorialIcon from '@components/icons/TutorialIcon.astro';
                             {audiences.map((option) =>
                                 <FlexInline gap="var(--space-s)" class="[ w-full !items-center ]">
                                     <p class="basis-[250px]"><a href={express_url(option.id)} x-bind:href={express_url_x(option.id)}>{option.display_name}</a></p>
-                                    <ClipboardButton id={`copy-form-express-${option.id}`} class="[ hidden md:flex relative ]" x_value={express_url_x(option.id)}>{express_url(option.id)}</ClipboardButton>
+                                    <ClipboardButton id={`copy-form-express-${option.id}`} copied_text={t('copied_link')} class="[ hidden md:flex relative ]" x_value={express_url_x(option.id)}>{express_url(option.id)}</ClipboardButton>
                                 </FlexInline>
                             )}
                         </Flexblock>

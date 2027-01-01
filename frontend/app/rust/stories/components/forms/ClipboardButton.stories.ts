@@ -1,4 +1,4 @@
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import { BUTTON_SIZES, radio_control } from '../../_controls'
 
@@ -13,7 +13,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'A small button that copies the text of a hidden, readonly `<textarea>` (rendered next to it, id = `id`) through the global `copyFitToClipboard()`. The label flips to "Copied" for two seconds. Put the text to copy in the default slot, or bind it with `x_value` for Alpine-driven content.',
+                    'A small button that copies the text of a hidden, readonly `<textarea>` (rendered next to it, id = `id`) through the global `copyFitToClipboard()`. A toast says what was copied (`copied_text`); its own words stay as they are. Put the text to copy in the default slot, or bind it with `x_value` for Alpine-driven content.',
                     'Used for fittings, links and Discord pings. `id` must be unique on the page. `source` tags the copy for analytics (`fitting_copied`). The copy itself needs the real clipboard API, so its play step is `browser`-only.',
                 ].join('\n\n'),
             },
@@ -21,11 +21,10 @@ export default {
     },
     argTypes: {
         id: { control: 'text', description: 'Id of the hidden textarea that holds the text to copy. Must be unique on the page.' },
-        alert_prefix: { control: 'text', description: 'Text shown before the toast message ("<prefix> copied").' },
         narrow: { control: 'boolean', description: 'Less inline padding.' },
         size: radio_control(BUTTON_SIZES, 'Button size.'),
-        text: { control: 'text', description: 'Label before copying. Defaults to the translated "Copy".' },
-        copied_text: { control: 'text', description: 'Label after copying. Defaults to the translated "Copied".' },
+        text: { control: 'text', description: 'Label. Defaults to the translated "Copy".' },
+        copied_text: { control: 'text', description: 'What the toast says, naming what was copied ("Price copied"). Defaults to the translated "Copied".' },
         iconed: { control: 'boolean', description: 'Show the clipboard icon.' },
         x_value: { control: 'text', description: 'Alpine expression that supplies the copied text instead of the slot.' },
         source: { control: 'text', description: 'Analytics tag passed to `copyFitToClipboard`.' },
@@ -85,15 +84,15 @@ export const Large = {
 
 export const Analytics = {
     name: 'Tagged for analytics (source)',
-    args: { id: 'fit-tagged', alert_prefix: 'Fitting', source: 'doctrine_page' },
+    args: { id: 'fit-tagged', copied_text: 'AC Wolf copied', source: 'doctrine_page' },
     play: async ({ canvasElement }: Ctx) => {
         const button = within(canvasElement).getByRole('button')
-        await expect(button.getAttribute('x-on:click.stop.prevent')).toBe("copyFitToClipboard('fit-tagged', 'Fitting', 'doctrine_page')")
+        await expect(button.getAttribute('x-on:click.stop.prevent')).toBe('copyFitToClipboard("fit-tagged", "AC Wolf copied", "doctrine_page")')
     },
 }
 
-export const ClickFlipsLabel = {
-    name: 'Click flips the label to Copied',
+export const Click = {
+    name: 'Click copies and keeps the label',
     tags: ['browser'],
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
@@ -101,7 +100,7 @@ export const ClickFlipsLabel = {
         const calls: unknown[][] = []
         ;(window as any).copyFitToClipboard = (...args: unknown[]) => { calls.push(args) }
         await userEvent.click(canvas.getByRole('button', { name: /Copy/ }))
-        await expect(calls).toEqual([['fit-rifter']])
-        await waitFor(() => expect(canvas.getByRole('button', { name: /Copied/ })).toBeVisible())
+        await expect(calls).toEqual([['fit-rifter', 'Copied']])
+        await expect(canvas.getByRole('button', { name: 'Copy' })).toBeVisible()
     },
 }

@@ -2,6 +2,7 @@
 /** Values to type into EVE, each with its own Copy button. */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
+import { copied_named } from '@helpers/toast'
 
 export interface CopyValue {
     key:    string;
@@ -29,7 +30,7 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
                 <small>{value.label}</small>
                 <b>{value.value}</b>
             </span>
-            <ClipboardButton id={`copy-${value.key}`} size="sm" color="transparent" aria-label={t('industry.loyalty.copy_value').replace('{label}', value.label)}>{value.copy ?? value.value}</ClipboardButton>
+            <ClipboardButton id={`copy-${value.key}`} copied_text={copied_named(t, value.label)} size="sm" color="transparent" aria-label={t('industry.loyalty.copy_value').replace('{label}', value.label)}>{value.copy ?? value.value}</ClipboardButton>
         </li>
     )}
 </ul>
