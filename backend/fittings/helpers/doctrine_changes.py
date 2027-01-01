@@ -139,7 +139,15 @@ def _payload_navy(doctrine: EveDoctrine, payload: dict) -> tuple[dict, dict]:
 
 def with_navy_ships(doctrine: EveDoctrine, payload: dict) -> dict:
     """The payload with its Navy list spelled out, so reviewers see the ships
-    a new Navy variant starts with."""
+    a new Navy variant starts with. One that says nothing about the Navy ships
+    stays silent: they may change while it waits."""
+    if (
+        payload.get("navy_variant", doctrine.navy_variant)
+        == doctrine.navy_variant
+        and payload.get("navy_composition") is None
+        and payload.get("navy_fleet_roles") is None
+    ):
+        return payload
     composition, fleet_roles = _payload_navy(doctrine, payload)
     if not composition:
         return payload

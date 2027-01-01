@@ -4,21 +4,24 @@ in the ping and the in-game message, and who picks again after a switch
 
 from datetime import timedelta
 
+from django.contrib.auth.models import User
 from django.test import Client
 from django.utils import timezone
 
 from app.test import TestCase
 from app.testing import auth_headers
 from eveonline.models import EveLocation
-from fittings.models import EveDoctrine
+from fittings.models import EveDoctrine, EveDoctrineFitting
 from fittings.variant_fixtures import make_typhoons
 from fleets.endpoints.helpers import make_fleet_response
 from fleets.helpers.composition import fleet_composition
+from fleets.helpers.private_fleets import target_progress
 from fleets.models import (
     EveFleet,
     EveFleetAudience,
     EveFleetFitting,
     EveFleetInstance,
+    EveFleetShipTarget,
     EveFleetShipVolunteer,
 )
 from fleets.tests import (
@@ -213,6 +216,16 @@ class SwitchingTests(FleetVariantTestBase):
         self.change(fleet, doctrine_variant="navy")
         self.assertFalse(self.volunteers(fleet)["Augoror"])
 
+    def test_a_pilot_who_picks_again_holds_no_seat(self):
+        fleet, _ = self.schedule()
+        self.sign_up(fleet, "Augoror")
+        EveFleetShipTarget.objects.create(
+            eve_fleet=fleet, name="Logi", target=3, ship_type_ids=[625]
+        )
+        self.assertEqual(1, target_progress(fleet)[0]["have"])
+        fleet, _ = self.change(fleet, doctrine_variant="open")
+        self.assertEqual(0, target_progress(fleet)[0]["have"])
+
     def test_a_ship_the_fc_added_back_is_no_reason_to_pick_again(self):
         fleet, _ = self.schedule(doctrine_variant="open")
         self.sign_up(fleet, "Augoror")
@@ -312,3 +325,98 @@ class SayingItTests(FleetVariantTestBase):
         self.assertEqual(
             "navy", make_fleet_response(fleet)["doctrine_variant"]
         )
+
+
+class BreakingTheFleetVariantTests(FleetVariantTestBase):
+    def pick(self, fleet, hull):
+        return self.client.put(
+            f"{BASE_URL}/{fleet.pk}/my-ship-volunteers",
+            {
+                "selections": [
+                    {
+                        "character_id": self.character_id,
+                        "fitting_id": self.fits[hull].pk,
+                    }
+                ]
+            },
+            content_type="application/json",
+            **auth_headers(self.user),
+        )
+
+    def test_only_who_may_edit_the_fleet_switches_it(self):
+        fleet, _ = self.schedule()
+        member = User.objects.create(username="member")
+        add_user_permission(member, "view_evefleet")
+        url = f"{BASE_URL}/{fleet.pk}"
+        body = {"doctrine_variant": "open"}
+        for headers, status in (({}, 401), (auth_headers(member), 403)):
+            response = self.client.patch(
+                url, body, content_type="application/json", **headers
+            )
+            self.assertEqual(status, response.status_code, response.content)
+        fleet = EveFleet.objects.get(pk=fleet.pk)
+        self.assertEqual("navy", fleet.variant)
+
+    def test_an_unknown_variant_schedules_nothing(self):
+        for path, value in (("", "pirate"), ("/ping-preview", "NAVY")):
+            response = self.client.post(
+                f"{BASE_URL}{path}",
+                {
+                    "type": "strategic",
+                    "description": "",
+                    "start_time": timezone.now().isoformat(),
+                    "doctrine_id": self.doctrine.pk,
+                    "audience_id": self.audience.pk,
+                    "location_id": HOME,
+                    "doctrine_variant": value,
+                },
+                content_type="application/json",
+                **auth_headers(self.user),
+            )
+            self.assertEqual(422, response.status_code, response.content)
+        self.assertEqual(0, EveFleet.objects.count())
+
+    def test_a_ship_the_variant_leaves_out_cannot_be_picked(self):
+        fleet, _ = self.schedule()
+        response = self.pick(fleet, "Guardian")
+        self.assertEqual(400, response.status_code, response.content)
+        self.assertEqual(0, EveFleetShipVolunteer.objects.count())
+
+    def test_turned_off_after_scheduling_it_is_said_nowhere(self):
+        fleet, _ = self.schedule(type="strategic")
+        EveDoctrine.objects.filter(pk=self.doctrine.pk).update(
+            navy_variant=False
+        )
+        fleet, body = self.change(
+            EveFleet.objects.get(pk=fleet.pk), doctrine_variant="navy"
+        )
+        self.assertIsNone(body["doctrine_variant"])
+        ping = fleet.start_ping().payload["embeds"][0]["description"]
+        self.assertNotIn("VARIANT", ping)
+        motd = EveFleetInstance(eve_fleet=fleet, id=1).build_motd()
+        self.assertNotIn("Tech 1 and navy only", motd)
+
+    def test_a_fit_in_both_lists_shows_once_with_that_lists_role(self):
+        rows = EveDoctrineFitting.objects.filter(
+            doctrine=self.doctrine, fitting=self.fits["Typhoon"]
+        )
+        rows.update(variant="open")
+        EveDoctrineFitting.objects.create(
+            doctrine=self.doctrine,
+            fitting=self.fits["Typhoon"],
+            role="support",
+            variant="navy",
+        )
+        self.doctrine.locations.clear()
+        fleet, body = self.schedule(location_id=AWAY)
+        self.assertEqual("open", body["doctrine_variant"])
+        for variant, role in (("open", "primary"), ("navy", "support")):
+            fleet, _ = self.change(fleet, doctrine_variant=variant)
+            self.assertEqual(
+                [role],
+                [
+                    entry.role
+                    for entry in fleet_composition(fleet)
+                    if entry.ship_name == "Typhoon"
+                ],
+            )

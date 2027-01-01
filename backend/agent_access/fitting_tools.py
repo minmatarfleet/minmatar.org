@@ -176,6 +176,25 @@ def _answer(result, schema):
     )
 
 
+def _ships_by_role(doctrine: dict) -> dict:
+    """{"fittings": {role: fits}}, and the Navy variant's own next to it."""
+
+    def listed(variant):
+        by_role = {
+            role: [
+                {"id": fitting["id"], "name": fitting["name"]}
+                for fitting in doctrine[f"{role}_fittings"]
+                if variant is None or variant in fitting["variants"]
+            ]
+            for role in ROLES
+        }
+        return {role: fits for role, fits in by_role.items() if fits}
+
+    if not doctrine["navy_variant"]:
+        return {"fittings": listed(None)}
+    return {"fittings": listed("open"), "navy_fittings": listed("navy")}
+
+
 def list_doctrines(user, args: dict):  # pylint: disable=unused-argument
     output, error = _answer(
         get_doctrines(_site_request(user)), List[DoctrineResponse]
@@ -188,14 +207,7 @@ def list_doctrines(user, args: dict):  # pylint: disable=unused-argument
             "name": doctrine["name"],
             "type": doctrine["type"],
             "updated_at": doctrine["updated_at"],
-            "fittings": {
-                role: [
-                    {"id": fitting["id"], "name": fitting["name"]}
-                    for fitting in doctrine[f"{role}_fittings"]
-                ]
-                for role in ROLES
-                if doctrine[f"{role}_fittings"]
-            },
+            **_ships_by_role(doctrine),
         }
         for doctrine in output
     ]
@@ -620,8 +632,9 @@ READ_SPECS = [
     (
         "list_doctrines",
         "The alliance's live doctrines: name, type, and each role's "
-        "fittings (id and name). Use get_doctrine or get_fitting for the "
-        "details.",
+        "fittings (id and name). For a doctrine with a Navy variant these "
+        "are its Open ships, and navy_fittings are the Navy ones. Use "
+        "get_doctrine or get_fitting for the details.",
         {},
         [],
         list_doctrines,
@@ -629,7 +642,9 @@ READ_SPECS = [
     (
         "get_doctrine",
         "One doctrine with every fitting by role (EFT included), its "
-        "description, SIGs and market locations. Retired doctrines too.",
+        "description, SIGs and market locations. With a Navy variant, each "
+        "fitting's variants say if it is a Navy or an Open ship, or both. "
+        "Retired doctrines too.",
         {"doctrine_id": {**_ID, "description": "The doctrine's id."}},
         ["doctrine_id"],
         doctrine_tool,
@@ -799,7 +814,8 @@ PROPOSE_SPECS = [
         "propose_doctrine_change",
         "Propose an edit to a doctrine: add, move or remove fittings, or "
         "change its name, type or description. What you leave out stays as "
-        "it is." + _PENDING,
+        "it is. With a Navy variant this changes the Open ships only; the "
+        "Navy ones are changed on the site." + _PENDING,
         {
             "doctrine_id": {**_ID, "description": "The doctrine's id."},
             "name": _text("A new name.", MAX_NAME_LENGTH),
@@ -809,7 +825,7 @@ PROPOSE_SPECS = [
                 MAX_DESCRIPTION_CHARS,
             ),
             **_role_properties(
-                "The role's whole new list: read it with get_doctrine first."
+                "The role's whole new list: read it with list_doctrines first."
             ),
             "note": _NOTE,
         },

@@ -71,7 +71,9 @@ def _doctrine_payload(doctrine: EveDoctrine, body: DoctrineChangeRequestBody):
         proposed["capital_order"] = clean_capital_order(
             body.capital_order, composition
         )
-    if body.navy_variant is not None:
+    # Only a change of it: the form always says how the switch stands, and it
+    # may be turned while this waits.
+    if body.navy_variant not in (None, doctrine.navy_variant):
         proposed["navy_variant"] = body.navy_variant
     proposed.update(clean_navy_ships(body))
     if body.default_variants is not None:

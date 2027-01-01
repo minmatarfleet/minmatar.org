@@ -25,7 +25,13 @@ from fittings.models import (
     placements_of,
 )
 from fittings.tests_change_request_api import ChangeRequestApiBase
-from fittings.variant_fixtures import HULLS, make_hull, make_typhoons
+from fittings.variant_fixtures import (
+    HULLS,
+    make_hull,
+    make_typhoons,
+    place,
+)
+from market.helpers.qualification import get_doctrine_names_by_fitting_id
 
 HOME = 1022167642188
 AWAY = 60015176
@@ -452,3 +458,127 @@ class ShipsOfEachVariantTests(ChangeTestBase):
         payload = doctrine_payload_from_revision(self.doctrine, version)
         apply_doctrine_payload(self.doctrine, payload)
         self.assertEqual(before, self.names("navy"))
+
+
+class BreakingTheVariantTests(ChangeTestBase):
+    """Edges: who asks, empty and repeated changes, a doctrine that moved."""
+
+    names = ShipsOfEachVariantTests.names
+    switched_on = ShipsOfEachVariantTests.switched_on
+    ids = ShipsOfEachVariantTests.ids
+    change = ShipsOfEachVariantTests.change
+
+    def submit(self, **overrides):
+        self.switched_on()
+        return self.change(
+            composition=self.ids(**self.names("open")), **overrides
+        )
+
+    def review(self, change):
+        return self._post(
+            f"change-requests/doctrine/{change.pk}/review",
+            {"action": "approve"},
+            user=self.superuser_named("approver"),
+        )
+
+    def test_signed_out_and_without_the_right_change_nothing(self):
+        url = f"/api/doctrines/{self.doctrine.pk}/change-requests"
+        body = {**self._doctrine_body(), "navy_variant": True}
+        response = Client().post(url, body, content_type="application/json")
+        self.assertEqual(401, response.status_code)
+        member = self.superuser_named("member")
+        member.is_superuser = member.is_staff = False
+        member.save()
+        response = self._post(url.removeprefix("/api/"), body, user=member)
+        self.assertEqual(403, response.status_code, response.content)
+        self.assertEqual(0, EveDoctrineChangeRequest.objects.count())
+
+    def test_an_emptied_navy_list_stays_empty(self):
+        self.submit(navy_composition={})
+        self.assertEqual({}, self.names("navy"))
+        before = self.names("open")
+        self.change(composition=self.ids(**before), description="x")
+        self.assertEqual({}, self.names("navy"))
+        self.assertEqual(before, self.names("open"))
+
+    def test_asking_to_turn_it_on_again_does_not_recopy_navy(self):
+        self.submit(navy_composition=self.ids(primary=["Maller"]))
+        self.change(
+            composition=self.ids(**self.names("open")),
+            navy_variant=True,
+            description="again",
+        )
+        self.assertEqual({"primary": ["Maller"]}, self.names("navy"))
+
+    def test_the_same_change_twice_applies_once(self):
+        change, _ = self.turn_on()
+        again = self.propose(
+            navy_variant=True, default_variants={str(HOME): "navy"}
+        )
+        self.assertEqual(409, again.status_code, again.content)
+        self.assertEqual(200, self.review(change).status_code)
+        rows = EveDoctrineFitting.objects.filter(doctrine=self.doctrine)
+        count = rows.count()
+        self.assertNotEqual(200, self.review(change).status_code)
+        self.assertEqual(count, rows.count())
+
+    def test_a_waiting_change_leaves_navy_ships_changed_since_alone(self):
+        self.change(navy_variant=True)
+        self.propose(
+            description="Brawl", composition=self.ids(**self.names("open"))
+        )
+        waiting = EveDoctrineChangeRequest.objects.latest("pk")
+        EveDoctrineFitting.objects.filter(
+            doctrine=self.doctrine, fitting__name="[FL33T] Maller"
+        ).update(variant="open")
+        self.approve(waiting)
+        self.assertNotIn("utility", self.names("navy"))
+        self.assertIn("Maller", self.names("open")["utility"])
+
+    def test_a_change_sent_while_it_was_off_does_not_turn_it_off(self):
+        self.propose(description="Brawl", navy_variant=False)
+        waiting = EveDoctrineChangeRequest.objects.latest("pk")
+        EveDoctrine.objects.filter(pk=self.doctrine.pk).update(
+            navy_variant=True
+        )
+        self.approve(waiting)
+        self.doctrine.refresh_from_db()
+        self.assertEqual("Brawl", self.doctrine.description)
+        self.assertTrue(self.doctrine.navy_variant)
+
+    def test_a_default_that_stays_is_not_in_the_diff(self):
+        self.change(
+            navy_variant=True,
+            default_variants={str(HOME): "navy", str(AWAY): "navy"},
+        )
+        body = self.propose(
+            composition=self.ids(**self.names("open")),
+            default_variants={str(HOME): "navy", str(AWAY): "open"},
+        ).json()
+        row = next(
+            row
+            for row in body["request"]["diffs"]
+            if row["field"] == "default_variants"
+        )
+        self.assertEqual(2, len(row["lines"]), row)
+
+    def test_the_market_names_a_doctrine_once_for_a_fit_in_both(self):
+        fit = self.fits["Typhoon"]
+        place(self.doctrine, "Typhoon", "support", variant="navy")
+        self.assertEqual(
+            {fit.pk: ["Typhoons"]}, get_doctrine_names_by_fitting_id([fit.pk])
+        )
+
+    def test_a_retired_fit_does_not_block_turning_it_on(self):
+        before = {**self.names("open"), "utility": ["Maller"]}
+        self.fits["Devoter"].delete()
+        self.change(composition=self.ids(**before), navy_variant=True)
+        self.assertTrue(self.doctrine.navy_variant)
+        self.assertNotIn("Devoter", self.ships_of())
+
+    def test_turning_it_on_at_no_staging_keeps_no_default(self):
+        self.doctrine.locations.clear()
+        change, _ = self.turn_on(**{str(HOME): "navy"})
+        self.approve(change)
+        self.assertEqual({}, self.doctrine.default_variants)
+        self.assertEqual("open", self.doctrine_json()["default_variant"])

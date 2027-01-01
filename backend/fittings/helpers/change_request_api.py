@@ -179,6 +179,10 @@ def default_variants_text(chosen: dict, names: dict) -> str:
 
 def _default_variants_diff(doctrine: EveDoctrine, after: dict) -> dict | None:
     before = default_variants_for_doctrine(doctrine)
+    # Only those that change: the rest may be stagings the viewer can't know.
+    changed = {i for i in {*before, *after} if before.get(i) != after.get(i)}
+    before = {i: v for i, v in before.items() if i in changed}
+    after = {i: v for i, v in after.items() if i in changed}
     names = dict(
         EveLocation.all_objects.filter(
             pk__in={int(i) for i in (*before, *after)}

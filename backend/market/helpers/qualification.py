@@ -62,6 +62,7 @@ def get_doctrine_names_by_fitting_id(
         .select_related("doctrine")
         .order_by("doctrine__name")
         .values_list("fitting_id", "doctrine__name")
+        .distinct()
     )
     for fitting_id, doctrine_name in rows:
         names_by_fitting.setdefault(fitting_id, []).append(doctrine_name)

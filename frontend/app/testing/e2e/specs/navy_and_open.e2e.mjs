@@ -1,7 +1,7 @@
 // Navy and Open (#4255): a doctrine with a Navy variant on its page, in its
 // editor and on a fleet, with the seeded Warzone Phoons (seed_navy_and_open: Navy at
-// the home staging, Open at Assah). Each test that needs a fleet schedules
-// its own and cancels it.
+// the home staging, Open at Assah). The fleet it schedules stays on
+// Fleet Schedule, so this runs after fleet_schedule.e2e.mjs, which counts them.
 
 import { assert, test } from '../harness.mjs'
 

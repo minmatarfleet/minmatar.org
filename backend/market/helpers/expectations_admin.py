@@ -259,10 +259,13 @@ def build_contract_expectation_rows(location) -> list[dict]:
     doctrine_names_by_fitting = get_doctrine_names_by_fitting_id(fitting_ids)
     doctrine_ids_by_fitting: dict[int, list[int]] = {}
     if fitting_ids:
-        for fitting_id, doctrine_id in EveDoctrineFitting.objects.filter(
+        placed = EveDoctrineFitting.objects.filter(
             fitting_id__in=fitting_ids,
             doctrine__deleted__isnull=True,
-        ).values_list("fitting_id", "doctrine_id"):
+        )
+        for fitting_id, doctrine_id in placed.values_list(
+            "fitting_id", "doctrine_id"
+        ).distinct():
             doctrine_ids_by_fitting.setdefault(fitting_id, []).append(
                 doctrine_id
             )

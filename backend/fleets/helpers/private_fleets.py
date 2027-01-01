@@ -31,6 +31,7 @@ from django.utils import timezone
 
 from discord.models import DiscordUser
 from eveonline.models import EveCharacter
+from fleets.helpers.composition import dropped_by_variant
 from fleets.models import (
     EveFleet,
     EveFleetComing,
@@ -992,7 +993,8 @@ def seat_names_by_hull(fleet: EveFleet, type_ids) -> dict[int, str]:
 
 def volunteer_hulls(fleet: EveFleet) -> list[tuple[int, int]]:
     """(character_id, hull type id) for every ship signed up. Pilots who
-    said they might not make it (Low) don't count yet."""
+    said they might not make it (Low) don't count yet, nor do those who have
+    to pick another ship for the fleet's variant."""
     unsure = EveCharacter.objects.filter(
         user_id__in=EveFleetInvite.objects.filter(
             eve_fleet=fleet, confidence=EveFleetInvite.CONFIDENCE_LOW
@@ -1003,15 +1005,17 @@ def volunteer_hulls(fleet: EveFleet) -> list[tuple[int, int]]:
         .exclude(character_id__in=unsure)
         .values_list(
             "character_id",
+            "fitting_id",
             "ship_type_id",
             "fitting__ship_id",
             "fleet_fitting__ship_id",
         )
     )
+    dropped = dropped_by_variant(fleet)
     return [
         (character_id, hull or fit_ship or fleet_fit_ship)
-        for character_id, hull, fit_ship, fleet_fit_ship in rows
-        if hull or fit_ship or fleet_fit_ship
+        for character_id, fitting_id, hull, fit_ship, fleet_fit_ship in rows
+        if (hull or fit_ship or fleet_fit_ship) and fitting_id not in dropped
     ]
 
 
