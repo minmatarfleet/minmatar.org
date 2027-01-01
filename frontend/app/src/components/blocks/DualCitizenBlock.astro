@@ -39,6 +39,7 @@ const title = suggested
     ? t('account.dual_citizen.suggested_title').replace('~NAME', suggested.character_name)
     : t('account.dual_citizen.title')
 const problem = error ?? dual_citizen_login_problem(t, login_error, refused_name)
+const Action_tag = suggested ? 'form' : 'div'
 const PARTIAL = translatePath('/partials/dual_citizen_component/')
 const group_logo = suggested && (suggested.alliance_id ?? suggested.corporation_id)
     ? get_group_logo((suggested.alliance_id ?? suggested.corporation_id) as number, 32, suggested.alliance_id ? 'alliance' : 'corporation')
@@ -63,7 +64,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                 </>
             )
             : (
-                <span class="[ dual-citizen__empty ]" aria-hidden="true">
+                <span class="[ dual-citizen__outline ]" aria-hidden="true">
                     <NoPilotIcon />
                 </span>
             )
@@ -84,15 +85,12 @@ import Flexblock from '@components/compositions/Flexblock.astro'
     </div>
 
     <div class="[ dual-citizen__action ]">
-        {suggested
-            ? (
-                <form hx-post={`${PARTIAL}?action=link`} hx-target="#dual-citizen" hx-swap="outerHTML" hx-disabled-elt="find button">
-                    <input type="hidden" name="character_id" value={suggested.character_id} />
-                    <Button type="submit" size="sm" variant="primary">{t('account.dual_citizen.link')}</Button>
-                </form>
-            )
-            : <Button size="sm" variant="primary" href={login_url}>{t('account.dual_citizen.log_in')}</Button>
-        }
+        <Action_tag {...(suggested ? { 'hx-post': `${PARTIAL}?action=link`, 'hx-target': '#dual-citizen', 'hx-swap': 'outerHTML', 'hx-disabled-elt': 'find button' } : {})}>
+            {suggested && <input type="hidden" name="character_id" value={suggested.character_id} />}
+            <Button size="sm" variant="primary" {...(suggested ? { type: 'submit' } : { href: login_url })}>
+                {suggested ? t('account.dual_citizen.link') : t('account.dual_citizen.log_in')}
+            </Button>
+        </Action_tag>
     </div>
 
     <div class="[ dual-citizen__links ]">
@@ -110,7 +108,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                                 <Textarea name="answer" rows="3" maxlength="500" required />
                             </label>
                             <DialogActions phone_cancel={false}>
-                                <Button type="submit" size="sm" variant="primary">{t('account.dual_citizen.answer_send')}</Button>
+                                <Button type="submit" size="sm">{t('account.dual_citizen.answer_send')}</Button>
                             </DialogActions>
                         </Flexblock>
                     </form>
@@ -144,7 +142,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         inset-block-end: calc(-1 * var(--space-3xs));
     }
 
-    .dual-citizen__empty {
+    .dual-citizen__outline {
         display: grid;
         place-items: end center;
         inline-size: 100%;

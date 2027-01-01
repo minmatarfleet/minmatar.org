@@ -37,7 +37,7 @@ import PilotBadge from '@components/blocks/PilotBadge.astro'
         )
         : (
             <FlexInline gap="var(--space-s)" class="[ !flex-nowrap ]">
-                <NoPilotIcon class="[ applicant-dual-citizen__empty ]" width="64" height="64" />
+                <NoPilotIcon class="[ applicant-dual-citizen__outline ]" width="64" height="64" />
                 <div>
                     <strong class="[ applicant-dual-citizen__missing ]">{t('dual_citizen.not_linked_yet')}</strong>
                     <p>{t('dual_citizen.asked')}</p>
@@ -51,7 +51,7 @@ import PilotBadge from '@components/blocks/PilotBadge.astro'
 </Context>
 
 <style lang="scss">
-    .applicant-dual-citizen :global(.applicant-dual-citizen__empty) {
+    .applicant-dual-citizen :global(.applicant-dual-citizen__outline) {
         flex: none;
         color: var(--border-color-hover);
     }
