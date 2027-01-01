@@ -82,6 +82,7 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
             this.loading = true
             if (this.is_open) return
             if (this.dialog.showModal) this.dialog.showModal(); else this.dialog.setAttribute('open', '')
+            this.$dispatch('dialog:opened')
             this.is_open = true
             document.documentElement.classList.add('content-viewer-locked')
             // A #viewer entry, added through the page router so it knows the

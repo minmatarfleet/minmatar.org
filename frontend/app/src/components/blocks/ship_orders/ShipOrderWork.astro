@@ -110,8 +110,8 @@ const swap = { 'hx-post': url, 'hx-target': '#ship-orders', 'hx-swap': 'outerHTM
                                 <div><dt>{t('ship_orders.expiration')}</dt><dd>{counted(t, 'ship_orders.days', order.accept_days)}</dd></div>
                             </dl>
                             <div class="[ ship-orders__buttons ]">
-                                <ClipboardButton id={`${id}-price`} color="fleet-red" iconed={false} text={t('ship_orders.copy_price')}>{String(order.price)}</ClipboardButton>
-                                <ClipboardButton id={`${id}-name`} iconed={false} text={t('ship_orders.copy_name')}>{order.buyer.character_name}</ClipboardButton>
+                                <ClipboardButton id={`${id}-price`} copied_text={t('copied_price')} color="fleet-red" iconed={false} text={t('ship_orders.copy_price')}>{String(order.price)}</ClipboardButton>
+                                <ClipboardButton id={`${id}-name`} copied_text={t('name_copied')} iconed={false} text={t('ship_orders.copy_name')}>{order.buyer.character_name}</ClipboardButton>
                             </div>
                             <p class="[ ship-orders__muted ]">{t('ship_orders.finds_it')}</p>
                         </>

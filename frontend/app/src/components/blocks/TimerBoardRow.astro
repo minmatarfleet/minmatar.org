@@ -93,7 +93,7 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
                     {t('schedule_fleet')}
                 </Button>
             }
-            <ClipboardButton id={`timer-copy-${timer.id}`} iconed={false} text={t('timers.board.copy')}>{copy_text}</ClipboardButton>
+            <ClipboardButton id={`timer-copy-${timer.id}`} copied_text={t('copied_timer')} iconed={false} text={t('timers.board.copy')}>{copy_text}</ClipboardButton>
         </div>
         <div class="[ timer-row__facts ]">
             <span class="[ timer-row__local ]" x-text={local_time}></span>

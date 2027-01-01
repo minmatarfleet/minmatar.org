@@ -28,10 +28,7 @@ const page_state = Astro.locals as { page_share_drawn?: boolean }
 const shown = share_page(path ?? Astro.url.pathname) !== null && !page_state.page_share_drawn
 if (shown) page_state.page_share_drawn = true
 
-const COPIED_MS = 2000
-
 import StylessButton from '@components/blocks/StylessButton.astro'
-import CheckIcon from '@components/icons/buttons/CheckIcon.astro'
 import ShareIcon from '@components/icons/buttons/ShareIcon.astro'
 ---
 
@@ -39,8 +36,6 @@ import ShareIcon from '@components/icons/buttons/ShareIcon.astro'
     <span
         class="[ page-share ]"
         x-data={`{
-            message: '',
-            timer: null,
             link() {
                 const url = new URL(window.location.href)
                 url.searchParams.delete('ref')
@@ -48,11 +43,6 @@ import ShareIcon from '@components/icons/buttons/ShareIcon.astro'
                 url.searchParams.delete('${BROWSE_PARAM}')
                 ${user ? `url.searchParams.set('ref', '${user.user_id}')` : ''}
                 return url.href
-            },
-            say(message) {
-                this.message = message
-                clearTimeout(this.timer)
-                this.timer = setTimeout(() => this.message = '', ${COPIED_MS})
             },
             async share() {
                 const url = this.link()
@@ -65,12 +55,7 @@ import ShareIcon from '@components/icons/buttons/ShareIcon.astro'
                         if (error.name === 'AbortError') return
                     }
                 }
-                try {
-                    await navigator.clipboard.writeText(url)
-                    this.say('copied')
-                } catch {
-                    this.say('failed')
-                }
+                await copy_text(url, ${JSON.stringify(t('copied_link'))})
             },
         }`}
     >
@@ -81,13 +66,8 @@ import ShareIcon from '@components/icons/buttons/ShareIcon.astro'
             title={t('page_share.label')}
             x-on:click="share()"
         >
-            <span x-show="message !== 'copied'"><ShareIcon /></span>
-            <span x-show="message === 'copied'" style="display: none"><CheckIcon /></span>
+            <ShareIcon />
         </StylessButton>
-        <span class="[ page-share__message ]" role="status">
-            <span x-show="message === 'copied'" style="display: none">{t('page_share.copied')}</span>
-            <span x-show="message === 'failed'" style="display: none">{t('page_share.failed')}</span>
-        </span>
     </span>
 }
 
@@ -134,41 +114,11 @@ import ShareIcon from '@components/icons/buttons/ShareIcon.astro'
         }
     }
 
-    // Over what follows the title, so the page doesn't move while it shows.
-    .page-share__message {
-        position: absolute;
-        z-index: 1;
-        inset-block-start: 50%;
-        inset-inline-start: calc(100% + var(--space-2xs));
-        translate: 0 -50%;
-        font-family: var(--content-font);
-        font-size: var(--step--2);
-        font-weight: 600;
-        line-height: 1.4;
-        letter-spacing: normal;
-        text-transform: none;
-        white-space: nowrap;
-        color: var(--highlight);
-
-        > span {
-            display: block;
-            padding: var(--space-3xs) var(--space-2xs);
-            background-color: var(--background);
-        }
-    }
-
     @media (max-width: 890px) {
         // The room to tap goes over the title instead: past the edge of a phone it would scroll the page sideways.
         :global(.page-share__button)::after {
             inset-inline: auto calc(var(--space-3xs) * -1);
             translate: 0 -50%;
-        }
-
-        // Under the icon: a title can end at the edge of a phone.
-        .page-share__message {
-            inset-block-start: calc(100% + var(--space-2xs));
-            inset-inline: auto 0;
-            translate: none;
         }
     }
 </style>

@@ -169,11 +169,7 @@ const status_label: Record<string, string> = {
         const btn = (e.target as HTMLElement).closest<HTMLElement>('.copy-link')
         if (!btn) return
         const url = window.location.origin + (btn.getAttribute('data-fill') || '')
-        navigator.clipboard.writeText(url).then(function () {
-            const prev = btn.textContent
-            btn.textContent = 'Link copied!'
-            setTimeout(function () { btn.textContent = prev }, 1600)
-        })
+        window.copy_text?.(url, 'Link copied')
     })
 </script>
 

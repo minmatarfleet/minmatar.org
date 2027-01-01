@@ -81,7 +81,7 @@ const count = (value: number) => number_thousand_separator(value)
                             <div role="cell" class="[ quiz-link__address ]">
                                 <div class="[ quiz-link__copy ]">
                                     <Input size="sm" value={shown_url(link.url)} readonly aria-label={t('quiz_links.link')} x-on:focus="$el.select()" />
-                                    <ClipboardButton id={`${id}-copy`} size="sm" text={link.place === 'pilot' ? t('quiz_links.copy_message') : undefined} aria-label={`${copy_label(link, t)}, ${link.name}`}>{copied_text(link, t)}</ClipboardButton>
+                                    <ClipboardButton id={`${id}-copy`} copied_text={t(link.place === 'pilot' ? 'copied_message' : 'copied_link')} size="sm" text={link.place === 'pilot' ? t('quiz_links.copy_message') : undefined} aria-label={`${copy_label(link, t)}, ${link.name}`}>{copied_text(link, t)}</ClipboardButton>
                                 </div>
                                 <p class="[ quiz-link__made ]" x-show="!renaming" style={failed ? 'display: none' : undefined}>
                                     <span>

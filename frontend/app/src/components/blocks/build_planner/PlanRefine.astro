@@ -31,7 +31,7 @@ import PlanPeople from '@components/blocks/build_planner/PlanPeople.astro'
                 <strong>{refiner.character_name}</strong>
                 {refiner.refine_rate && <small>{t('industry.planner.yield_amount').replace('{yield}', yield_text(refiner.refine_rate))}</small>}
             </span>
-            <ClipboardButton id="copy-ore" variant="secondary" text={t('industry.planner.copy_ore')}>{multibuy(ore)}</ClipboardButton>
+            <ClipboardButton id="copy-ore" copied_text={t('copied_ore')} variant="secondary" text={t('industry.planner.copy_ore')}>{multibuy(ore)}</ClipboardButton>
         </div>
         {minerals.length > 0 && <PlanLines lines={minerals} label={t('industry.planner.you_get_back')} />}
     </>

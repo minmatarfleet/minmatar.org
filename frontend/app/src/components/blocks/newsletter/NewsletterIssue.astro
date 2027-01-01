@@ -301,7 +301,7 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                             <p>{section.video.copy_username.label}</p>
                             <div class="[ nl-copy ]">
                                 <code>{section.video.copy_username.username}</code>
-                                <ClipboardButton id={`nl-copy-${section.id}`} text="Copy username" copied_text="Copied">{section.video.copy_username.username}</ClipboardButton>
+                                <ClipboardButton id={`nl-copy-${section.id}`} text="Copy username" copied_text="Username copied">{section.video.copy_username.username}</ClipboardButton>
                             </div>
                         </Flexblock>
                     }

@@ -7,12 +7,13 @@ import type { ButtonSizes } from '@dtypes/layout_components';
 import Button from '@components/blocks/Button.astro';
 import ClipboardIcon from '@components/icons/buttons/ClipboardIcon.astro';
 
+/** Copies the text in its slot, and says what was copied in a toast. Its own words don't change. */
 interface Props {
     id:                 string;
-    alert_prefix?:      string;
     narrow?:            boolean;
     size?:              ButtonSizes;
     text?:              string;
+    /** What the toast says, naming what was copied: "Price copied". */
     copied_text?:       string;
     iconed?:            boolean;
     x_value?:           string;
@@ -22,7 +23,6 @@ interface Props {
 
 const {
     id,
-    alert_prefix,
     narrow = false,
     size = 'sm',
     text = t('copy'),
@@ -33,13 +33,8 @@ const {
     ...attributes
 } = Astro.props
 
-const COPIED_LABEL_TIME_MS = 2000
-
-// `source` tags the copy for analytics (fitting_copied). Untagged buttons keep
-// the exact call they always had.
-const copy_args = [`'${id}'`]
-if (alert_prefix || source) copy_args.push(alert_prefix ? `'${alert_prefix}'` : 'null')
-if (source) copy_args.push(`'${source}'`)
+// `source` tags the copy for analytics (fitting_copied).
+const copy_args = [id, copied_text, ...(source ? [source] : [])].map((value) => JSON.stringify(value))
 
 const Textarea = 'textarea';
 ---
@@ -49,13 +44,10 @@ const Textarea = 'textarea';
     x-on:click.stop.prevent={`copyFitToClipboard(${copy_args.join(', ')})`}
     size={size}
     {...attributes}
-    x-data={`{
-        button_text: '${text}',
-    }`}
-    x-on:click.throttle.750ms={`button_text = '${copied_text}'; setTimeout(() => button_text = '${text}', ${COPIED_LABEL_TIME_MS})`}
+    x-data
 >
     {iconed && <ClipboardIcon slot="icon" />}
-    <span x-text="button_text">{text}</span>
+    <span>{text}</span>
 </Button>
 
 <Textarea class="[ hidden ]" id={id} readonly x-text={x_value ? x_value : undefined}><slot /></Textarea>

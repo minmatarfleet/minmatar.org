@@ -1,6 +1,7 @@
 # Standard toasts: what changes, and what it builds on
 
-Status: approved ([#4243](https://github.com/minmatarfleet/minmatar.org/issues/4243)), not built yet. The screens are the images in this folder: the site's own code with test data, so don't use their figures to
+Status: approved ([#4243](https://github.com/minmatarfleet/minmatar.org/issues/4243)). The shared toast and the copy buttons are built; the areas follow in the order of the audit.
+How to use it is in `docs/frontend-design.md`, "Toasts". The screens are the images in this folder: the site's own code with test data, so don't use their figures to
 check a build. [audit.md](audit.md) lists all 261 messages by area, with today's words and the new ones.
 
 A pilot who finishes something sees it confirmed in the same place, in the same way, on every page.
@@ -49,9 +50,11 @@ A pilot who finishes something sees it confirmed in the same place, in the same 
 
 ## What the build needs
 
+Done in the first part: everything about the toast itself, and the copy buttons outside SRP and the account, application and Members pages.
+
 - `Toast.astro` and `helpers/toast.ts`: an action button (Undo, Try again), a key so that a copy replaces the last one, the mark, and a way to
   carry a toast to the next page.
-- **Toasts can't be seen over native dialogs today.** `FittingView`, `ContentViewer`, `FittingRing` and `PhoneMenu` open with `showModal()`,
+- **Toasts couldn't be seen over native dialogs.** `FittingView`, `ContentViewer`, `FittingRing` and `PhoneMenu` open with `showModal()`,
   which puts them above everything and makes the rest of the page inert. The toast has to sit inside the open dialog.
 - `ClipboardButton` sends the toast itself. That covers most copy buttons, and about 16 files write their own.
 - Once nothing uses them, remove `manage-saved`, `ManageFlash`, the old `.toast` in `_global.scss` and the copies of the green box.

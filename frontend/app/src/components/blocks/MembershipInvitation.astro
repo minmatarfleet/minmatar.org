@@ -12,7 +12,7 @@ import type { TribeInvitation } from '@dtypes/api.minmatar.org'
 import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { eve_day_short } from '@helpers/date'
 import { query_string } from '@helpers/string'
-import { TOAST_EVENT } from '@helpers/toast'
+import { copy_expression, TOAST_EVENT } from '@helpers/toast'
 import {
     invitation_again_from,
     invitation_answer,
@@ -93,7 +93,7 @@ import MembershipHead from '@components/blocks/MembershipHead.astro'
                 type="button"
                 size="sm"
                 variant="secondary"
-                x-on:click={`navigator.clipboard.writeText(${JSON.stringify(invite_link)}).then(() => ${toast(t('tribes.invite.link_copied'))}, () => ${toast(t('tribes.invite.link_not_copied'), 'failed')})`}
+                x-on:click={copy_expression(invite_link, t('copied_link'))}
             >
                 {t('tribes.invite.copy_link')}
             </Button>

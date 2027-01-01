@@ -131,9 +131,9 @@ A two-step button for destructive or irreversible actions.
 A small button that copies the text of a hidden, readonly `<textarea>` (rendered next to it, id = `id`) through the global `copyFitToClipboard()`.
 
 - Import: `import ClipboardButton from '@components/blocks/ClipboardButton.astro'`
-- Props: `id: string`, `alert_prefix?: string`, `narrow?: boolean = false`, `size?: ButtonSizes = 'sm'`, `text?: string = t('copy')`, `copied_text?: string = t('copied')`, `iconed?: boolean = true`, `x_value?: string`, `source?: string`
+- Props: `id: string`, `narrow?: boolean = false`, `size?: ButtonSizes = 'sm'`, `text?: string = t('copy')`, `copied_text?: string = t('copied')`, `iconed?: boolean = true`, `x_value?: string`, `source?: string`
 - Slots: `default`
-- Stories (7): `frontend/app/rust/stories/components/forms/ClipboardButton.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-clipboardbutton--docs: Default, Without Icon, With icon, Custom Labels, Large, Tagged for analytics (source), Click flips the label to Copied
+- Stories (7): `frontend/app/rust/stories/components/forms/ClipboardButton.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-clipboardbutton--docs: Default, Without Icon, With icon, Custom Labels, Large, Tagged for analytics (source), Click copies and keeps the label
 
 ### Input
 
@@ -263,7 +263,7 @@ Opens the site's alert dialog when the page loads.
 The one message that says an action is done.
 
 - Import: `import Toast from '@components/blocks/Toast.astro'`
-- Stories (3): `frontend/app/rust/stories/components/feedback/Toast.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-toast--docs: Done, With portraits and a link, Failed
+- Stories (6): `frontend/app/rust/stories/components/feedback/Toast.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-toast--docs: Done, With portraits and a link, Failed, With Undo, Failed, with Try again, A new copy takes the last one’s place
 
 ### Progress
 

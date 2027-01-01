@@ -14,23 +14,38 @@ export const TOAST_SECONDS = 5
 export const MAX_TOASTS = 2
 export const MAX_TOAST_PORTRAITS = 3
 
-export interface ToastMessage {
-    /** A few words: "3 invited". */
+/** A button in a toast. Pressing it closes the toast. */
+export type ToastAction = { label: string } & (
+    /** What the page does: Try again. It can't be sent in a header or reach the next page. */
+    | { run: () => unknown }
+    /** What is posted: Undo. `failed` is what the toast says when that doesn't work. Its answer says what was done. */
+    | { url: string; values?: Record<string, string>; failed: string }
+)
+
+export type ToastMessage = {
+    /** A few words in the past tense that name the thing, with no full stop: "Pricing saved", "3 invited". */
     text:       string;
     /** `failed` is red and stays until it is closed. */
     tone?:      'done' | 'failed';
-    link?:      { label: string; href: string };
-    /** Up to three portrait URLs. */
+    /** Up to three portrait URLs, in place of the tick. */
     portraits?: string[];
-}
+    /** A toast takes the place of the one on screen with the same key. */
+    key?:       string;
+} & (
+    /** One next step: a link or a button, never both. */
+    | { link?: { label: string; href: string }; action?: never }
+    | { link?: never; action?: ToastAction }
+)
 
-export interface ShownToast extends ToastMessage {
-    id: number;
+export type ShownToast = ToastMessage & {
+    id:         number;
+    /** When it leaves by itself. None while it is pointed at, or when it failed. */
+    leaves_at?: number | null;
 }
 
 /** The toasts on screen once `next` arrives, newest last. One that failed outlasts one that is done. */
 export function add_toast(shown: ShownToast[], next: ShownToast): ShownToast[] {
-    const toasts = [...shown]
+    const toasts = shown.filter((toast) => !next.key || toast.key !== next.key)
     while (toasts.length >= MAX_TOASTS) {
         const done = toasts.findIndex((toast) => toast.tone !== 'failed')
         toasts.splice(Math.max(done, 0), 1)
@@ -51,3 +66,84 @@ export function hx_trigger(events: Record<string, unknown>): string {
 /** A partial's answer that swaps nothing: the page only hears the events. */
 export const only_trigger = (trigger: string) =>
     new Response('', { status: 200, headers: { 'HX-Trigger': trigger, 'HX-Reswap': 'none' } })
+
+const CARRIED_KEY = 'toasts:carried'
+/** A page that takes longer than this to open (a sign-in at EVE, say) no longer shows what was said before it. */
+const CARRIED_FOR_MS = 30_000
+
+interface CarriedToasts {
+    at:     number;
+    toasts: { message: ToastMessage; left: number }[];
+}
+
+/**
+ * Keeps what is still on screen for the page that opens next, with the time each toast has left: an action that opens
+ * another page says so there. One that failed belongs to the page it failed on.
+ */
+export function carry_toasts(shown: ShownToast[], now = Date.now()) {
+    const toasts = shown
+        .filter((toast) => toast.tone !== 'failed' && !(toast.action && 'run' in toast.action))
+        .map(({ id, leaves_at, ...message }) => ({ message, left: leaves_at ? leaves_at - now : TOAST_SECONDS * 1000 }))
+        .filter(({ left }) => left > 0)
+    if (!toasts.length) return
+    try {
+        sessionStorage.setItem(CARRIED_KEY, JSON.stringify({ at: now, toasts } satisfies CarriedToasts))
+    } catch { /* No storage: the next page opens without them. */ }
+}
+
+/** What the page before this one still had on screen. Given once. */
+export function carried_toasts(now = Date.now()): CarriedToasts['toasts'] {
+    try {
+        const carried: CarriedToasts | null = JSON.parse(sessionStorage.getItem(CARRIED_KEY) ?? 'null')
+        sessionStorage.removeItem(CARRIED_KEY)
+        return carried && now - carried.at < CARRIED_FOR_MS ? carried.toasts : []
+    } catch {
+        return []
+    }
+}
+
+/** The rows of buttons at the foot of a phone drawer, the same ones as `$actions` in styles/mixins/_drawer.scss. */
+const DRAWER_FOOTS = '.dialog-actions, .manage-actions, .mentor-modal__actions, .membership-decision__foot, .dialog-base-actions, .fitting-view-content__bar'
+/** An opened fit keeps its bar up to here; other pop-ups are drawers up to 48rem. */
+const DRAWERS = '(max-width: 60rem)'
+/** Room a drawer may leave under its buttons. */
+const UNDER_FOOT = 24
+
+/**
+ * Where the toasts go now: inside the native dialog that is open, as that one covers the rest of the page and makes it
+ * inert, or `home`. `lift` is how much of the bottom of a phone the open drawer's buttons take.
+ */
+export function toast_place(home: Element): { parent: Element; lift: number } {
+    const native = [...document.querySelectorAll('dialog[open]')].at(-1)
+    const drawer = native ?? [...document.querySelectorAll('.dialog.open')].at(-1)
+    const parent = native ?? home
+    if (!drawer || !window.matchMedia(DRAWERS).matches) return { parent, lift: 0 }
+    const tops = [...drawer.querySelectorAll(DRAWER_FOOTS)]
+        .map((foot) => foot.getBoundingClientRect())
+        .filter(({ height, top, bottom }) => height > 0 && top < window.innerHeight && bottom >= window.innerHeight - UNDER_FOOT)
+        .map(({ top }) => top)
+    return { parent, lift: tops.length ? Math.round(window.innerHeight - Math.min(...tops)) : 0 }
+}
+
+/** "AC Wolf copied". */
+export const copied_named = (t: (key: string) => string, name: string) => t('copied_named').replace('{name}', () => name)
+
+/** The Alpine expression that copies `text` and shows `said`. */
+export const copy_expression = (text: string, said: string) => `copy_text(${JSON.stringify(text)}, ${JSON.stringify(said)})`
+
+/** A copy takes the place of the last one. */
+export const COPY_TOAST_KEY = 'copy'
+
+/** Copies `text` and says so ("AC Wolf copied"), or that it didn't work, with Try again. */
+export async function copy_text(text: string, said: string, labels: { failed: string; try_again: string }): Promise<boolean> {
+    const show = (message: ToastMessage) =>
+        window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: { ...message, key: COPY_TOAST_KEY } }))
+    try {
+        await navigator.clipboard.writeText(text)
+        show({ text: said })
+        return true
+    } catch {
+        show({ text: labels.failed, tone: 'failed', action: { label: labels.try_again, run: () => copy_text(text, said, labels) } })
+        return false
+    }
+}

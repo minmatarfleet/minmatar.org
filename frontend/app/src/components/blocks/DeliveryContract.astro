@@ -106,7 +106,7 @@ import DeliveryButton from '@components/blocks/DeliveryButton.astro';
                     </Flexblock>
                     {!no_contract_to &&
                         <ClipboardButton
-                            id="copy-contract-name"
+                            id="copy-contract-name" copied_text={t('name_copied')}
                             class="[ hidden md:!flex relative ]"
                         >{order?.contract_to}</ClipboardButton>
                     }
@@ -183,7 +183,7 @@ import DeliveryButton from '@components/blocks/DeliveryButton.astro';
                         </p>
                     </Flexblock>
                     <ClipboardButton
-                        id="copy-receive"
+                        id="copy-receive" copied_text={t('copied_amount')}
                         class="[ hidden md:!flex relative ]"
                         x_value="target_unit_price * quantity"
                     >{target_unit_price * assignment.quantity}</ClipboardButton>
@@ -203,7 +203,7 @@ import DeliveryButton from '@components/blocks/DeliveryButton.astro';
                         <p x-text={`invoice_url.length + 3 + quantity.toString().length <= 50 ? \`\${invoice_url}?q=\${quantity}\` : '${t('cannot_generate_invoice')}'`}>{invoice_url}</p>
                     </Flexblock>
                     <ClipboardButton
-                        id="copy-details-url"
+                        id="copy-details-url" copied_text={t('copied_link')}
                         class="[ hidden md:!flex relative ]"
                         x_value={`invoice_url.length + 3 + quantity.toString().length <= 50 ? \`\${invoice_url}?q=\${quantity}\` : '${t('cannot_generate_invoice')}'`}
                     >{invoice_url}</ClipboardButton>

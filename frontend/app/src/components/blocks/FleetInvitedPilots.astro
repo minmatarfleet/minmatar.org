@@ -8,6 +8,7 @@
  */
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
+import { copy_expression } from '@helpers/toast'
 
 import type { FilterSet } from '@dtypes/layout_components'
 import type { FleetInvitePilot, FleetInvites } from '@helpers/api.minmatar.org/fleets'
@@ -88,16 +89,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         'hx-swap': 'outerHTML',
     } : {})}
     x-data={`{
-        copied: 0,
         found(el) {
             return el.dataset.name.includes(this.search.trim().toLowerCase()) && (!this.status || el.dataset.status === this.status)
         },
         get matching() { return Array.from(this.$refs.invited.querySelectorAll('[data-invite]')).filter((el) => this.found(el)).length },
-        copy_link(id) {
-            navigator.clipboard.writeText(${JSON.stringify(fleet_link)})
-            this.copied = id
-            setTimeout(() => this.copied = 0, 2000)
-        },
     }`}
     x-ref="invited"
 >
@@ -168,9 +163,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 <span class="[ invited-pilots__answer ]" data-answer={status}>
                                     <i aria-hidden="true"></i>{label_of[status]}
                                     {status === 'failed' &&
-                                        <StylessButton type="button" class="[ invited-pilots__copy ]" title={t('fleets.private.copy_fleet_link_hint')} x-on:click={`copy_link(${invite.invite_id})`}>
-                                            <span x-show={`copied !== ${invite.invite_id}`}>{t('fleets.seats.copy_link')}</span>
-                                            <span x-show={`copied === ${invite.invite_id}`} x-cloak role="status">{t('fleets.private.copied')}</span>
+                                        <StylessButton type="button" class="[ invited-pilots__copy ]" title={t('fleets.private.copy_fleet_link_hint')} x-on:click={copy_expression(fleet_link, t('copied_link'))}>
+                                            {t('fleets.seats.copy_link')}
                                         </StylessButton>
                                     }
                                 </span>

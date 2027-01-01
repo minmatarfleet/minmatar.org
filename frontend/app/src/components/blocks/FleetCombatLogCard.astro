@@ -30,7 +30,7 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro';
         <ClipboardButton
             slot='actions'
             id={`share-log-${log.id}`}
-            text={t('share')}
+            text={t('share')} copied_text={t('copied_link')}
             narrow={true}
         >
             {translatePath(`${get_app_url(`/intel/combatlog/${log.id}`)}`)}
