@@ -262,9 +262,11 @@ import { safe_href } from '@helpers/safe_html'
         <small class:list={['[ settings-head__summary ]', { 'is-attention': is_dead || bot_attention || offers.length > 0 }]}>{summary}</small>
     </FlexInline>
     {offers.map((offer) =>
-        <form {...form_attributes} class="[ corp-discord__offer ]">
-            <DiscordServerOffer offer={offer} />
-        </form>
+        <DiscordSectionPart part="offer" class="[ corp-discord__offer ]">
+            <form {...form_attributes}>
+                <DiscordServerOffer offer={offer} />
+            </form>
+        </DiscordSectionPart>
     )}
     <form {...form_attributes}>
         <Flexblock gap="var(--space-m)">

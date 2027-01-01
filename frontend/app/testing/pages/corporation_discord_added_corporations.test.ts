@@ -109,6 +109,8 @@ test('the added corporation sees the offer and answers it', async () => {
     expect(html).toContain('Cinder Vanguard added you to its Discord')
     expect(html).toContain('Your pilots get the Foundry role there.')
     expect(html).toContain('Needs attention')
+    // Answering reloads the section, so it waits while something here isn't saved.
+    expect(html).toContain("editing !== 'offer'")
 
     await section({ action: 'accept_offer', offer_id: '7' })
     expect(answer).toHaveBeenLastCalledWith(AUTH_TOKEN, 98000001, 7, true)

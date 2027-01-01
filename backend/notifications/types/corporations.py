@@ -12,12 +12,13 @@ DISCORD_MEMBERS_KEY = "corporations.discord_members"
 _MAX_PEOPLE = 15
 
 
-def corporation_settings_url(corporation) -> str:
+def corporation_settings_url(corporation, section: str = "") -> str:
     # pylint: disable-next=import-outside-toplevel
     from eveonline.helpers.corporations.slugs import corporation_slug
 
     slug = corporation_slug(corporation.name)
-    return site_url(f"/alliance/corporations/{slug}/#settings")
+    query = f"?section={section}" if section else ""
+    return site_url(f"/alliance/corporations/{slug}/{query}#settings")
 
 
 def _person_line(person: dict) -> str:

@@ -7519,7 +7519,7 @@ export const ui = {
         'corporations.discord.add_corporation_which': 'Corporation',
         'corporations.discord.add_corporation_pick': 'Pick a corporation',
         'corporations.discord.add_corporation_role': 'Discord role for its members',
-        'corporations.discord.add_corporation_asks': 'Its CEO gets a Discord message to accept.',
+        'corporations.discord.add_corporation_asks': 'Its CEO or a director has to accept.',
         'corporations.discord.add_corporation_button': 'Add corporation',
         'corporations.discord.add_corporation_none': 'Every corporation is already here',
         'corporations.discord.add_corporation_added': '{corporation} added',

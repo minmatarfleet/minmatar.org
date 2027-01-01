@@ -283,6 +283,12 @@ class AddTestCase(AddedCorporationFixture):
         self.assertEqual(str(ROLE_FOUNDRY), row["role_id"])
         self.assertFalse(row["accepted"])
         self.assertEqual(self.foundry_ceo, notify.call_args.args[0])
+        # The message opens the section with the Accept card.
+        self.assertTrue(
+            notify.call_args.args[2]["url"].endswith(
+                "/?section=discord#settings"
+            )
+        )
 
     @patch(NOTIFY)
     def test_the_directors_are_asked_when_the_ceo_is_not_here(self, notify):

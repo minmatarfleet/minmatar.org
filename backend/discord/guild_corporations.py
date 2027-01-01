@@ -34,8 +34,9 @@ MAX_ADDED = 20
 
 
 def _leads(user, corporation: EveCorporation) -> bool:
-    """The CEO or a director. Site teams can open every corporation's
-    settings, but don't answer for it here."""
+    """The CEO or a director. A superuser can answer an offer, as they can
+    change any corporation's settings, but adding in one step takes a leader.
+    """
     # eveonline's permissions import groups, which imports discord.
     # pylint: disable-next=import-outside-toplevel
     from eveonline.helpers.corporations.permissions import (
@@ -159,7 +160,7 @@ def _ask_ceo(row: DiscordGuildCorporation, server_corporation) -> None:
                 "corporation": row.corporation.name,
                 "from_corporation": server_corporation.name,
                 "server": row.guild.name,
-                "url": corporation_settings_url(row.corporation),
+                "url": corporation_settings_url(row.corporation, "discord"),
             },
             # Once a day at most, however often it is added and taken off.
             idempotency_key=(

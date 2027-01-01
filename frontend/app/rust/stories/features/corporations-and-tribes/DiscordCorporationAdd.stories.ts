@@ -27,7 +27,7 @@ export const AskTheirCeo = {
         const which = canvas.getByRole('combobox', { name: 'Corporation' })
         await expect(which).toHaveValue('')
         await userEvent.selectOptions(which, '98000002')
-        await expect(canvas.getByText('Its CEO gets a Discord message to accept.')).toBeVisible()
+        await expect(canvas.getByText('Its CEO or a director has to accept.')).toBeVisible()
         await waitFor(() => expect(canvasElement.querySelector('img')?.src).toContain('98000002'))
     },
 }
@@ -37,7 +37,7 @@ export const YouLeadBoth = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('combobox', { name: 'Corporation' })).toHaveValue('98000003')
-        await waitFor(() => expect(canvas.getByText('Its CEO gets a Discord message to accept.')).not.toBeVisible())
+        await waitFor(() => expect(canvas.getByText('Its CEO or a director has to accept.')).not.toBeVisible())
     },
 }
 
