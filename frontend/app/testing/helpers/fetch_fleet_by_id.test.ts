@@ -23,6 +23,7 @@ import { get_user_character } from '@helpers/fetching/characters'
 import { fetch_doctrine_by_id } from '@helpers/fetching/doctrines'
 import { get_campaign } from '@helpers/api.minmatar.org/campaigns'
 import { fetch_fleet_by_id, fetch_fleet_access, add_fleet_info, fetch_fleets_auth } from '@helpers/fetching/fleets'
+import { cancelled_mark } from '@helpers/cancelled_fleets'
 import { settled_value } from '@helpers/settled'
 
 const FLEET = {
@@ -64,6 +65,13 @@ describe('fetch_fleet_by_id', () => {
         vi.mocked(get_campaign).mockResolvedValue({ name: 'Tama push' } as any)
     })
 
+    it('a cancelled fleet has one mark, from its page and from the list', async () => {
+        const cancelled = { ...FLEET, status: 'cancelled', cancelled_at: '2026-10-17T12:00:00.123Z' }
+        vi.mocked(get_fleet_by_id).mockResolvedValue(cancelled as any)
+        expect(cancelled_mark(await fetch_fleet_by_id('token', 7))).toBe('7@2026-10-17T12:00:00.123Z')
+        expect(cancelled_mark(add_fleet_info(cancelled as any, [], []))).toBe('7@2026-10-17T12:00:00.123Z')
+    })
+
     it('builds the same fleet as before', async () => {
         expect(await fetch_fleet_by_id('token', 7)).toEqual({
             id: 7,
@@ -84,6 +92,7 @@ describe('fetch_fleet_by_id', () => {
             hide_volunteers: false,
             track_mining: false,
             status: 'pending',
+            cancelled_at: null,
             aar_link: '',
             roam_report_url: '',
             aar_forum_url: '',

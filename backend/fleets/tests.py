@@ -467,33 +467,69 @@ class FleetRouterTestCase(TestCase):
         )
         self.assertEqual(now - timedelta(hours=1), soon.cancelled_at)
 
-    def test_board_shows_a_cancelled_fleet_for_24_hours(self):
-        # Due in three days, so its start time never hides it.
+    def _board(self):
+        response = self.client.get(
+            f"{BASE_URL}/v3?fleet_filter=active",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(200, response.status_code)
+        return {row["id"]: row for row in response.json()}
+
+    def _cancelled_fleet(self, starts_in, cancelled_ago):
+        now = timezone.now()
+        fleet = make_test_fleet("Weekend roam", self.user, now + starts_in)
+        fleet.status = "cancelled"
+        fleet.save()
+        EveFleet.objects.filter(id=fleet.id).update(
+            cancelled_at=now - cancelled_ago
+        )
+        return fleet
+
+    def test_board_keeps_a_cancelled_fleet_until_its_start(self):
+        cases = (
+            # starts in, cancelled ago, listed
+            (timedelta(days=3), timedelta(days=2), True),
+            (timedelta(minutes=5), timedelta(days=5), True),
+            (-timedelta(minutes=5), timedelta(days=5), False),
+        )
+        for starts_in, cancelled_ago, listed in cases:
+            with self.subTest(starts_in=starts_in):
+                fleet = self._cancelled_fleet(starts_in, cancelled_ago)
+                self.assertEqual(listed, fleet.id in self._board())
+
+    def test_board_keeps_a_cancelled_fleet_for_at_least_24_hours(self):
+        for hours, listed in ((23, True), (25, False)):
+            with self.subTest(hours=hours):
+                fleet = self._cancelled_fleet(
+                    -timedelta(hours=2), timedelta(hours=hours)
+                )
+                self.assertEqual(listed, fleet.id in self._board())
+
+    def test_board_says_when_a_fleet_was_cancelled(self):
         fleet = make_test_fleet(
             "Weekend roam", self.user, timezone.now() + timedelta(days=3)
         )
+        self.assertIsNone(self._board()[fleet.id]["cancelled_at"])
+
         fleet.status = "cancelled"
         fleet.save()
-
-        def board_ids():
-            response = self.client.get(
-                f"{BASE_URL}/v3?fleet_filter=active",
-                HTTP_AUTHORIZATION=f"Bearer {self.token}",
-            )
-            self.assertEqual(200, response.status_code)
-            return [row["id"] for row in response.json()]
-
-        self.assertIn(fleet.id, board_ids())
-
-        EveFleet.objects.filter(id=fleet.id).update(
-            cancelled_at=timezone.now() - timedelta(hours=23)
+        first = self._board()[fleet.id]["cancelled_at"]
+        self.assertIsNotNone(first)
+        # The fleet's page says the same, letter for letter: the website
+        # compares the two to know which cancellation was seen.
+        response = self.client.get(
+            f"{BASE_URL}/{fleet.id}",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
-        self.assertIn(fleet.id, board_ids())
+        self.assertEqual(first, response.json()["cancelled_at"])
 
-        EveFleet.objects.filter(id=fleet.id).update(
-            cancelled_at=timezone.now() - timedelta(hours=25)
-        )
-        self.assertNotIn(fleet.id, board_ids())
+        # Restored and cancelled again: a cancellation pilots haven't seen.
+        fleet.status = "pending"
+        fleet.save()
+        self.assertIsNone(self._board()[fleet.id]["cancelled_at"])
+        fleet.status = "cancelled"
+        fleet.save()
+        self.assertNotEqual(first, self._board()[fleet.id]["cancelled_at"])
 
     def test_get_fleets_v3_hides_an_undisclosed_campaigns_fleets(self):
         # pylint: disable-next=import-outside-toplevel
