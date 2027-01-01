@@ -50,12 +50,17 @@ from campaigns.models import (
     PartySide,
 )
 
-from discord.bot_permissions import CREATE_INSTANT_INVITE, KICK_MEMBERS
+from discord.bot_permissions import (
+    CREATE_INSTANT_INVITE,
+    KICK_MEMBERS,
+    MANAGE_ROLES,
+)
 from discord.forwarding.matching import Event, Owner
 from discord.models import (
     DiscordChannel,
     DiscordChannelForwardingRule,
     DiscordGuild,
+    DiscordGuildCorporation,
     DiscordRole,
     DiscordUser,
 )
@@ -174,6 +179,9 @@ CHANNEL_CORPORATION_ID = 98000950
 CHANNEL_GUILD_ID = 900000000000000950
 ALLY_GUILD_ID = 900000000000000960
 CHANNEL_ID = 900000000000000951
+# A server whose setup another corporation was added to (#4236).
+SHARED_CORPORATION_ID = 98000970
+SHARED_GUILD_ID = 900000000000000970
 # A pilot from another alliance, invited to help run the campaign.
 COORDINATOR_CHARACTER_ID = 123459
 
@@ -445,6 +453,7 @@ class Command(BaseCommand):
         seed_capital_intel()
         seed_media()
         seed_channel_posts()
+        seed_shared_server()
         seed_site_posts(admin)
 
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
@@ -1483,6 +1492,39 @@ def seed_channel_posts():
         event=Event.FLEET_SCHEDULE,
         owner=Owner.CORPORATION,
         corporation=corporation,
+    )
+
+
+def seed_shared_server():
+    """A corporation that added "E2E Channel Posts" to its Discord, which
+    hasn't answered yet (#4236)."""
+    corporation = EveCorporation.objects.create(
+        corporation_id=SHARED_CORPORATION_ID,
+        name="E2E Shared Discord",
+        discord_guild=DiscordGuild.objects.create(
+            guild_id=SHARED_GUILD_ID,
+            name="E2E Shared Server",
+            bot_permissions=VIEW_CHANNEL | MANAGE_ROLES,
+            can_manage_roles=True,
+            roles=[
+                {"id": str(role_id), "name": name, "assignable": True}
+                for role_id, name in (
+                    (97001, "Ours"),
+                    (97002, "Friends"),
+                    (97003, "Haulers"),
+                )
+            ],
+            roles_checked_at=timezone.now(),
+            member_policy=DiscordGuild.MEMBER_POLICY_CORPORATION,
+        ),
+        discord_bot_status=EveCorporation.DISCORD_BOT_OK,
+    )
+    DiscordGuildCorporation.objects.create(
+        guild=corporation.discord_guild,
+        corporation=EveCorporation.objects.get(
+            corporation_id=CHANNEL_CORPORATION_ID
+        ),
+        role_id=97002,
     )
 
 

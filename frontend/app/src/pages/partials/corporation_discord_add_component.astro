@@ -1,0 +1,46 @@
+---
+import { i18n } from '@helpers/i18n'
+import { get_request_user } from '@helpers/request_user'
+const { translatePath } = i18n(Astro.url)
+
+import type { CorporationDiscordSettings, DiscordAddableCorporation } from '@dtypes/api.minmatar.org'
+import { get_corporation_discord, get_discord_addable_corporations } from '@helpers/api.minmatar.org/corporations'
+import { discord_free_roles } from '@helpers/corporations/discord_settings'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { query_string } from '@helpers/string'
+
+/** The pop-up behind "+ Add › Another corporation" in Settings › Discord (#4236). */
+const { auth_token } = get_request_user(Astro)
+const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '')
+if (!auth_token || !corporation_id) return HTTP_403_Forbidden()
+
+const query = query_string({ corporation_id: String(corporation_id) })
+const PARTIAL_URL = translatePath(`/partials/corporation_discord_add_component/?${query}`)
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+let settings: CorporationDiscordSettings | null = null
+let corporations: DiscordAddableCorporation[] = []
+let fetch_error: Error | false = false
+try {
+    [settings, corporations] = await Promise.all([
+        get_corporation_discord(auth_token, corporation_id),
+        get_discord_addable_corporations(auth_token, corporation_id),
+    ])
+} catch (error) {
+    fetch_error = error as Error
+}
+
+import DiscordCorporationAdd from '@components/blocks/DiscordCorporationAdd.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+---
+
+{fetch_error || !settings ?
+    <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error || new Error(''), delay, target: '#modal-description' }} />
+    :
+    <DiscordCorporationAdd
+        corporations={corporations}
+        roles={discord_free_roles(settings.role_sync, settings.added_corporations)}
+        post_url={translatePath(`/partials/corporation_discord_component/?${query}`)}
+        target="#corporation-discord"
+    />
+}

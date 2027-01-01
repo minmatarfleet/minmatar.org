@@ -1,7 +1,8 @@
 """Who may stay on a corporation's Discord server.
 
-A director picks a member policy in Settings: corporation members only, or
-alliance members only, and what to do about everyone else: nothing, tell
+A director picks a member policy in Settings: corporation members only
+(the corporations added to the setup count too: discord.guild_corporations),
+or alliance members only, and what to do about everyone else: nothing, tell
 the CEO, or remove them. An hourly pass lists the server's members and:
 
 - flags anyone who doesn't qualify onto a pending list, with a reason;
@@ -44,19 +45,18 @@ from discord.guild_roles import (
     STOP_CODES,
     _held_permissions,
     _members,
-    _owner,
+    guild_owner,
     _permission_lost,
     _protected,
     _read_roles,
     _role_id,
     _role_ids,
-    qualifying_user_ids,
+    allowed_user_ids,
 )
 from discord.models import (
     DiscordGuild,
     DiscordGuildExemption,
     DiscordGuildRemoval,
-    DiscordRoleMapping,
     DiscordUser,
 )
 
@@ -288,11 +288,11 @@ def member_access_payload(guild: DiscordGuild | None) -> dict:
 
 
 def _allowed_user_ids(guild: DiscordGuild, corporation) -> set[int]:
-    states = {DiscordRoleMapping.STATE_MEMBER}
-    if guild.member_policy == DiscordGuild.MEMBER_POLICY_ALLIANCE:
-        states.add(DiscordRoleMapping.STATE_ALLIANCE_MEMBER)
-    qualifying = qualifying_user_ids("corporation", corporation, states)
-    return set().union(*qualifying.values())
+    return allowed_user_ids(
+        guild,
+        corporation,
+        alliance=guild.member_policy == DiscordGuild.MEMBER_POLICY_ALLIANCE,
+    )
 
 
 def _top_position(member: dict, positions: dict) -> int:
@@ -546,7 +546,7 @@ def enforce_guild(guild: DiscordGuild) -> int | None:
     if not guild.member_policy or not guild.member_action:
         guild.member_removals.all().delete()
         return None
-    owned = _owner(guild)
+    owned = guild_owner(guild)
     if owned is None or owned[0] != "corporation":
         return None
     corporation = owned[1]

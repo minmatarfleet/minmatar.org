@@ -14,6 +14,7 @@ from datetime import timedelta
 import requests
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from ratelimit import RateLimitException
 
@@ -156,7 +157,7 @@ def _protected(guild: DiscordGuild) -> bool:
     return guild.tribe_group_bindings.exists()
 
 
-def _owner(guild: DiscordGuild):
+def guild_owner(guild: DiscordGuild):
     """The one corporation or tribe this server belongs to, else None."""
     corporations = list(guild.corporations.all()[:2])
     tribes = list(guild.tribes.all()[:2])
@@ -174,6 +175,7 @@ def clear_role_mappings(guild: DiscordGuild | None) -> None:
     if guild.corporations.exists() or guild.tribes.exists():
         return
     guild.role_mappings.all().delete()
+    guild.added_corporations.all().delete()
     # The member policy belongs to the corporation that set it.
     guild.member_exemptions.all().delete()
     guild.member_removals.all().delete()
@@ -405,8 +407,17 @@ def snapshot_guild_roles(guild: DiscordGuild, client=None) -> bool:
     return True
 
 
+def _role_rows(guild: DiscordGuild) -> list:
+    """Every row that hands out a role here: the server's corporation's or
+    tribe's, and the added corporations'."""
+    return [
+        *guild.role_mappings.all(),
+        *guild.added_corporations.filter(role_id__isnull=False),
+    ]
+
+
 def _refresh_mapping_problems(guild: DiscordGuild, by_id: dict) -> None:
-    for mapping in guild.role_mappings.all():
+    for mapping in _role_rows(guild):
         row = by_id.get(mapping.role_id)
         if row is None:
             problem = DiscordRoleMapping.PROBLEM_MISSING
@@ -429,13 +440,62 @@ def _known_role_ids(guild: DiscordGuild) -> set[int]:
     return ids
 
 
+def pick_role(guild: DiscordGuild, role_id) -> int | None:
+    """A role id from the form, or None when it is empty."""
+    if role_id in (None, ""):
+        return None
+    try:
+        parsed = int(role_id)
+    except (TypeError, ValueError) as exc:
+        raise MappingError("unknown_role") from exc
+    if parsed not in _known_role_ids(guild):
+        raise MappingError("unknown_role")
+    return parsed
+
+
+def _save_added_roles(guild: DiscordGuild, rows: list, taken: set) -> None:
+    """The form's changes to the added corporations, inside its save.
+    ``taken`` are the roles the other rows use. A corporation the form
+    doesn't list keeps what it has, and one that isn't added yet is
+    ignored: adding asks its leaders first."""
+    form = {row.corporation_id: row for row in rows}
+    guild.added_corporations.filter(
+        corporation__corporation_id__in=[
+            row.corporation_id for row in rows if row.remove
+        ]
+    ).delete()
+    used = set(taken)
+    changed = []
+    for row in guild.added_corporations.select_related("corporation"):
+        asked = form.get(row.corporation.corporation_id)
+        role_id = pick_role(guild, asked.role_id) if asked else row.role_id
+        if role_id is not None and role_id in used:
+            raise MappingError("duplicate_role")
+        used.add(role_id)
+        if role_id != row.role_id:
+            row.role_id = role_id
+            row.problem = ""
+            changed.append(row)
+    # Cleared first, so two rows can swap roles.
+    guild.added_corporations.filter(pk__in=[r.pk for r in changed]).update(
+        role_id=None
+    )
+    for row in changed:
+        row.save(update_fields=["role_id", "problem", "updated_at"])
+
+
 def replace_role_mappings(
-    guild: DiscordGuild, rows: list, allowed: set[str]
+    guild: DiscordGuild,
+    rows: list,
+    allowed: set[str],
+    added: list | None = None,
 ) -> None:
-    """Replace this server's mappings with the form. Empty role clears a state."""
+    """Replace this server's mappings with the form. Empty role clears a state.
+
+    ``added`` are the added corporations' roles (``_save_added_roles``).
+    """
     if not guild.can_manage_roles or guild.roles_checked_at is None:
         raise MappingError("cannot_manage_roles")
-    known = _known_role_ids(guild)
     chosen: dict[str, int] = {}
     for row in rows:
         state = getattr(row, "state", None) or (
@@ -448,19 +508,15 @@ def replace_role_mappings(
         )
         if state not in allowed:
             raise MappingError("state_not_allowed")
-        if role_id in (None, ""):
+        parsed = pick_role(guild, role_id)
+        if parsed is None:
             continue
-        try:
-            parsed = int(role_id)
-        except (TypeError, ValueError) as exc:
-            raise MappingError("unknown_role") from exc
-        if parsed not in known:
-            raise MappingError("unknown_role")
         if parsed in chosen.values():
             raise MappingError("duplicate_role")
         chosen[state] = parsed
 
     with transaction.atomic():
+        _save_added_roles(guild, added or [], set(chosen.values()))
         guild.role_mappings.all().delete()
         DiscordRoleMapping.objects.bulk_create(
             [
@@ -468,10 +524,10 @@ def replace_role_mappings(
                 for state, role_id in chosen.items()
             ]
         )
-    transaction.on_commit(lambda: _queue_reconcile(guild.pk))
+    transaction.on_commit(lambda: queue_reconcile(guild.pk))
 
 
-def _queue_reconcile(guild_pk: int) -> None:
+def queue_reconcile(guild_pk: int) -> None:
     # guild_roles is imported by discord.tasks, so this import stays local.
     from discord.tasks import (  # pylint: disable=import-outside-toplevel
         reconcile_guild_role_mappings as reconcile_task,
@@ -570,13 +626,14 @@ def role_sync_payload(guild: DiscordGuild | None) -> dict:
     mapped = {
         mapping.role_id: mapping for mapping in guild.role_mappings.all()
     }
+    in_use = {row.role_id for row in _role_rows(guild)}
     roles = []
     for row in guild.roles or []:
         try:
             role_id = int(row["id"])
         except (KeyError, TypeError, ValueError):
             continue
-        if row.get("assignable") or role_id in mapped:
+        if row.get("assignable") or role_id in in_use:
             roles.append(
                 {"id": str(role_id), "name": row.get("name") or str(role_id)}
             )
@@ -656,6 +713,35 @@ def _character_user_ids(**filters) -> set[int]:
             user_id__isnull=False, **filters
         ).values_list("user_id", flat=True)
     )
+
+
+def member_corporations_here(
+    guild: DiscordGuild, corporation: EveCorporation
+) -> list[EveCorporation]:
+    """Whose members are "corporation members" on this server: the server's
+    corporation and the added ones that accepted."""
+    added = guild.added_corporations.filter(
+        accepted_at__isnull=False
+    ).select_related("corporation")
+    return [corporation, *(row.corporation for row in added)]
+
+
+def allowed_user_ids(
+    guild: DiscordGuild, corporation: EveCorporation, *, alliance: bool
+) -> set[int]:
+    """Site users who belong on a corporation's server: members of the
+    corporations here, and the alliance's when it lets them in."""
+    allowed = _character_user_ids(
+        corporation_id__in=[
+            row.corporation_id
+            for row in member_corporations_here(guild, corporation)
+        ]
+    )
+    if alliance:
+        allowed |= _character_user_ids(
+            alliance_id__in=FL33T_MEMBER_ALLIANCE_IDS
+        )
+    return allowed
 
 
 def qualifying_user_ids(
@@ -785,11 +871,11 @@ def _sync_account(
             continue
         problem = _apply(client, discord_id, mapping.role_id, should)
         if problem:
-            problems[mapping.pk] = problem
-            failed.add(mapping.pk)
+            problems[mapping.state] = problem
+            failed.add(mapping.state)
             continue
-        if mapping.pk not in failed:
-            problems[mapping.pk] = ""
+        if mapping.state not in failed:
+            problems[mapping.state] = ""
         adds += int(should)
         removes += int(not should)
     return adds, removes
@@ -874,7 +960,7 @@ class _Nicknames:
 
 def _save_problems(mappings, problems: dict) -> None:
     for mapping in mappings:
-        problem = problems.get(mapping.pk, "")
+        problem = problems.get(mapping.state, "")
         if mapping.problem != problem:
             mapping.problem = problem
             mapping.save(update_fields=["problem", "updated_at"])
@@ -902,9 +988,15 @@ def reconcile_guild(guild: DiscordGuild) -> None:
     if _protected(guild) or not guild.can_manage_roles or not guild.is_active:
         return
     mappings = list(guild.role_mappings.all())
-    if not mappings:
+    # Roles of a corporation that hasn't accepted are left alone.
+    added = list(
+        guild.added_corporations.filter(
+            role_id__isnull=False, accepted_at__isnull=False
+        ).select_related("corporation")
+    )
+    if not mappings and not added:
         return
-    owned = _owner(guild)
+    owned = guild_owner(guild)
     if owned is None:
         logger.warning(
             "Discord guild %s has role mappings and no single owner",
@@ -915,13 +1007,18 @@ def reconcile_guild(guild: DiscordGuild) -> None:
     qualifying = qualifying_user_ids(
         kind, owner, {mapping.state for mapping in mappings}
     )
+    for row in added:
+        qualifying[row.state] = _character_user_ids(
+            corporation_id=row.corporation.corporation_id
+        )
+    mappings += added
     client = DiscordClient.for_guild(guild.guild_id)
     members = _load_members(guild, client)
     if members is None:
         return
 
-    problems = {mapping.pk: mapping.problem for mapping in mappings}
-    failed: set[int] = set()
+    problems = {mapping.state: mapping.problem for mapping in mappings}
+    failed: set[str] = set()
     adds = 0
     removes = 0
     accounts = _accounts(members)
@@ -970,7 +1067,10 @@ def reconcile_guild_role_mappings(guild_pk: int | None = None) -> None:
     """One pass over owned servers that have mappings, or a single server."""
     queryset = (
         DiscordGuild.objects.filter(can_manage_roles=True, is_active=True)
-        .filter(role_mappings__isnull=False)
+        .filter(
+            Q(role_mappings__isnull=False)
+            | Q(added_corporations__accepted_at__isnull=False)
+        )
         .distinct()
     )
     if guild_pk is not None:

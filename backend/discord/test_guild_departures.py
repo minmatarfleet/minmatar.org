@@ -462,7 +462,7 @@ class StripSettingTestCase(DepartureFixture):
             self.base, data=data, content_type="application/json", **auth
         )
 
-    @patch("discord.guild_roles._queue_reconcile")
+    @patch("discord.guild_roles.queue_reconcile")
     @patch("discord.guild_departures.queue_strip")
     def test_a_director_turns_it_on_and_older_forms_keep_it(
         self, queue_strip, queue_reconcile

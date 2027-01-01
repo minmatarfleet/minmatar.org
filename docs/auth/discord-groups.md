@@ -22,7 +22,8 @@ Anyone who adds or removes users from `auth.Group` (tribe approval, affiliation 
 
 Do **not** catch and ignore `DiscordRoleAssignmentError` unless you immediately retry or roll back the source write that required the group change.
 
-Corporation and tribe role mappings (`DiscordRoleMapping`) are not an
+Corporation and tribe role mappings (`DiscordRoleMapping`, and
+`DiscordGuildCorporation` for an added corporation's members) are not an
 `auth.Group` source. They add and remove roles on that corporation or tribe
 server only, and they never call `user.groups.add` or `.remove`.
 

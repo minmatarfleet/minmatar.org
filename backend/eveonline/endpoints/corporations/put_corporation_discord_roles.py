@@ -53,6 +53,7 @@ def put_corporation_discord_roles(
             corporation.discord_guild,
             payload.mappings,
             set(CORPORATION_STATES),
+            payload.corporations,
         )
     except MappingError as error:
         return 400, ErrorResponse(detail=error.code)

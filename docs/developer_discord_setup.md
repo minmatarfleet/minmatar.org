@@ -142,6 +142,19 @@ Structure manager is the pilot-facing name for the `stewards` list. The
 alliance auth group stays `Corp <TICKER> Gunner`. These mappings are not an
 `auth.Group` source, and the role pass never kicks anyone.
 
+A corporation's Discord can take in other corporations from the alliance or
+the Associates (`discord/guild_corporations.py`, `DiscordGuildCorporation`;
+screens in `docs/design/shared-corporation-discord/`). Each is a row in
+Roles with the one role its members get; its directors and recruiters get
+none of their own. The added corporation's CEO gets a Discord message, and a
+leader of it accepts or declines in its own Settings. Someone who leads both
+adds it in one step. Until it is accepted nothing counts. After that its
+members get the role, and count as corporation members for the member policy
+and for "Remove all roles from pilots who leave" below. Its own Discord
+settings don't change. Taking a row off stops the bot from setting that role:
+pilots who have it keep it, as with any other row, unless the policy or the
+role removal takes it. A server takes up to 20 added corporations.
+
 A corporation install also asks for Kick Members, for the optional member
 policy (`discord/guild_access.py`): "Corporation members only" or "Alliance
 members only". An hourly pass (`discord.tasks.enforce_guild_member_policy`)

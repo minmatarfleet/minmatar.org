@@ -3,8 +3,9 @@ import { i18n } from '@helpers/i18n'
 import { format_date_time } from '@helpers/date'
 const { t, lang } = i18n(Astro.url)
 
-import type { CorporationDiscordSettings, DiscordBotAccess, DiscordMemberAccess } from '@dtypes/api.minmatar.org'
+import type { CorporationDiscordSettings, DiscordAddedCorporation, DiscordBotAccess, DiscordMemberAccess } from '@dtypes/api.minmatar.org'
 import { discord_bot_allow_query } from '@helpers/discord_bot'
+import { get_corporation_logo } from '@helpers/eve_image'
 import type { UiKey } from '@helpers/corporations/discord_settings'
 import {
     discord_access_roles,
@@ -29,11 +30,17 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 /**
  * A corporation's Discord, in the order a CEO decides it: who can join,
  * the roles that choice makes sense of, then what happens to everyone
- * else. Put it in a form: a change raises the save bar.
+ * else. Put it in a form: a change raises the save bar. Other corporations can
+ * be added as rows of their own (#4236): their members get a role and count too.
  */
 interface Props {
     access: DiscordMemberAccess;
+    /** Whose Discord this is. */
+    corporation: { corporation_id: number, name: string };
     role_sync: CorporationDiscordSettings['role_sync'];
+    added_corporations?: DiscordAddedCorporation[];
+    /** The pop-up that adds a corporation, opened in the site's modal. */
+    add_url: string;
     bot_access: DiscordBotAccess;
     // Discord's page, to let the bot do more. Takes the abilities as extra parameters.
     connect_url: string;
@@ -42,14 +49,17 @@ interface Props {
     [propName: string]: any;
 }
 
-const { access, role_sync, bot_access, connect_url, reload_url } = Astro.props
+const { access, corporation, role_sync, added_corporations = [], add_url, bot_access, connect_url, reload_url } = Astro.props
 
 const allow_url = (ability: string) => `${connect_url}&${discord_bot_allow_query(bot_access, ability)}`
+
+// One that hasn't accepted yet doesn't count.
+const shared = added_corporations.some((row) => row.accepted)
 
 type Option = { value: string, title: UiKey, sub: UiKey, default?: boolean }
 const POLICIES: Option[] = [
     { value: '', title: 'corporations.discord.policy_anyone', sub: 'corporations.discord.policy_anyone_sub' },
-    { value: 'corporation', title: 'corporations.discord.policy_corporation', sub: 'corporations.discord.policy_corporation_sub' },
+    { value: 'corporation', title: 'corporations.discord.policy_corporation', sub: shared ? 'corporations.discord.policy_corporation_sub_added' : 'corporations.discord.policy_corporation_sub' },
     { value: 'alliance', title: 'corporations.discord.policy_alliance', sub: 'corporations.discord.policy_alliance_sub' },
 ]
 const ACTIONS: Option[] = [
@@ -57,11 +67,12 @@ const ACTIONS: Option[] = [
     { value: '', title: 'corporations.discord.cleanup_roles', sub: 'corporations.discord.cleanup_roles_sub' },
     { value: 'remove', title: 'corporations.discord.cleanup_remove', sub: 'corporations.discord.cleanup_remove_sub' },
 ]
-const ROLE_KEYS: Record<string, { title: UiKey, sub: UiKey }> = {
+// `sub_of` names whose they are, once another corporation is in the list.
+const ROLE_KEYS: Record<string, { title: UiKey, sub: UiKey, sub_of?: UiKey }> = {
     member: { title: 'corporations.discord.role_member', sub: 'corporations.discord.role_member_sub' },
-    director: { title: 'corporations.discord.role_director', sub: 'corporations.discord.role_director_sub' },
-    recruiter: { title: 'corporations.discord.role_recruiter', sub: 'corporations.discord.role_recruiter_sub' },
-    structure_manager: { title: 'corporations.discord.role_structure_manager', sub: 'corporations.discord.role_structure_manager_sub' },
+    director: { title: 'corporations.discord.role_director', sub: 'corporations.discord.role_director_sub', sub_of: 'corporations.discord.role_director_sub_of' },
+    recruiter: { title: 'corporations.discord.role_recruiter', sub: 'corporations.discord.role_recruiter_sub', sub_of: 'corporations.discord.role_recruiter_sub_of' },
+    structure_manager: { title: 'corporations.discord.role_structure_manager', sub: 'corporations.discord.role_structure_manager_sub', sub_of: 'corporations.discord.role_structure_manager_sub_of' },
     alliance_member: { title: 'corporations.discord.role_alliance', sub: 'corporations.discord.role_alliance_sub' },
 }
 const REASON_KEYS: Record<string, UiKey> = {
@@ -91,24 +102,66 @@ const cleanup_on = Boolean(policy) || strip_on_leave
 const roles = discord_access_roles(role_sync.mappings)
 const mappings = new Map(role_sync.mappings.map((mapping) => [mapping.state, mapping]))
 const known = new Set(role_sync.roles.map((role) => role.id))
+interface RoleRow {
+    key: string;
+    name: string;
+    title: string;
+    sub: string;
+    logo: number | null;
+    // Null for the row that always stays.
+    drop_label: string | null;
+    selected: string;
+    problem: string;
+    waiting?: boolean;
+    added_id?: number;
+}
+const role_row = (row: RoleRow) => ({
+    ...row,
+    json: JSON.stringify(row.key),
+    missing_choice: row.selected !== '' && !known.has(row.selected),
+})
 const role_rows = roles.all.map((state, index) => {
     const mapping = mappings.get(state)
-    const selected = mapping?.role_id ?? ''
-    return {
-        state,
-        json: JSON.stringify(state),
-        optional: index > 0,
-        selected,
-        missing_choice: selected !== '' && !known.has(selected),
+    const keys = ROLE_KEYS[state]
+    return role_row({
+        key: state,
+        name: `role_${state}`,
+        title: state === 'member' ? corporation.name : t(keys.title),
+        sub: state === 'member'
+            ? t('corporations.discord.role_member_sub_own')
+            : added_corporations.length && keys.sub_of ? t(keys.sub_of).replace('{corporation}', corporation.name) : t(keys.sub),
+        // Alliance members aren't one corporation's.
+        logo: state === 'alliance_member' ? null : corporation.corporation_id,
+        drop_label: index > 0 ? t('corporations.discord.role_drop').replace('{role}', t(keys.title)) : null,
+        selected: mapping?.role_id ?? '',
         problem: mapping?.problem ?? '',
-    }
+    })
 })
+const corporation_rows = added_corporations.map((row) => ({
+    ...role_row({
+        key: `corporation-${row.corporation_id}`,
+        name: `corporation_role_${row.corporation_id}`,
+        title: row.name,
+        sub: t(row.accepted ? 'corporations.discord.role_member_sub_added' : 'corporations.discord.role_member_waiting'),
+        logo: row.corporation_id,
+        drop_label: t('corporations.discord.corporation_drop').replace('{corporation}', row.name),
+        selected: row.role_id ?? '',
+        problem: row.problem ?? '',
+    }),
+    waiting: !row.accepted,
+    added_id: row.corporation_id,
+}))
+// The corporation's own members, the added corporations, then the rest.
+const rows = [role_rows[0], ...corporation_rows, ...role_rows.slice(1)]
+
+// From DISCORD_SECTION_SCOPE around both forms.
+const access_edited = "typeof editing !== 'undefined' && editing === 'access'"
 
 const alpine = `{
     policy: ${JSON.stringify(policy)},
     action: ${JSON.stringify(action)},
     strip: ${JSON.stringify(strip_on_leave)},
-    added: ${JSON.stringify(roles.added)},
+    added: ${JSON.stringify([...roles.added, ...corporation_rows.map((row) => row.key)])},
     names: ${JSON.stringify(exemptions)},
     draft: '',
     shown(state) {
@@ -207,21 +260,24 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
                             <span>{t('corporations.discord.roles_role')}</span>
                             <span></span>
                         </div>
-                        {role_rows.map((row) => (
+                        {rows.map((row) => (
                             <div
                                 class="[ server-access__row ]"
-                                x-show={row.optional ? `shown(${row.json})` : undefined}
-                                x-cloak={row.optional && !row.selected ? true : undefined}
+                                x-show={row.drop_label ? `shown(${row.json})` : undefined}
+                                x-cloak={row.drop_label && !row.selected && !row.added_id ? true : undefined}
                             >
-                                <label class="[ server-access__who ]" for={`discord-role-${row.state}`}>
-                                    {t(ROLE_KEYS[row.state].title)}
-                                    <small>{t(ROLE_KEYS[row.state].sub)}</small>
+                                <label class="[ server-access__who server-access__whose ]" for={`discord-role-${row.key}`}>
+                                    {row.logo !== null && <img src={get_corporation_logo(row.logo, 64)} alt="" width="32" height="32" loading="lazy" />}
+                                    <span>
+                                        {row.title}
+                                        <small class:list={{ 'is-waiting': row.waiting }}>{row.sub}</small>
+                                    </span>
                                 </label>
                                 <Select
-                                    id={`discord-role-${row.state}`}
-                                    name={`role_${row.state}`}
+                                    id={`discord-role-${row.key}`}
+                                    name={row.name}
                                     size="sm"
-                                    x-bind:disabled={row.optional ? `!shown(${row.json})` : undefined}
+                                    x-bind:disabled={row.drop_label ? `!shown(${row.json})` : undefined}
                                 >
                                     <option value="" selected={row.selected === ''}>{t('corporations.discord.role_none')}</option>
                                     {row.missing_choice && <option value={row.selected} selected>{row.selected}</option>}
@@ -229,11 +285,11 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
                                         <option value={role.id} selected={role.id === row.selected}>{role.name}</option>
                                     ))}
                                 </Select>
-                                {row.optional ?
+                                {row.drop_label ?
                                     <StylessButton
                                         type="button"
                                         class="[ server-access__icon-button ]"
-                                        aria-label={t('corporations.discord.role_drop').replace('{role}', t(ROLE_KEYS[row.state].title))}
+                                        aria-label={row.drop_label}
                                         x-on:click={`drop(${row.json})`}
                                     >
                                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
@@ -241,13 +297,27 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
                                     :
                                     <span></span>
                                 }
+                                {row.added_id && <input type="hidden" name="added_corporation" value={row.added_id} />}
+                                {/* Only a row taken off posts this. */}
+                                {row.added_id && <input type="hidden" name={`corporation_remove_${row.added_id}`} value="1" disabled x-bind:disabled={`shown(${row.json})`} />}
                                 {row.problem === 'missing' && <small class="[ server-access__problem ]">{t('corporations.discord.problem_missing')}</small>}
                                 {row.problem === 'above_bot' && <small class="[ server-access__problem ]">{t('corporations.discord.problem_above')}</small>}
                             </div>
                         ))}
                     </div>
-                    <div x-show={`${JSON.stringify(roles.extra)}.some((state) => addable(state))`}>
+                    <div>
                         <ActionMenu label={`+ ${t('corporations.discord.role_add')}`} variant="button" color="transparent">
+                            {/* Adding one reloads the section, which would drop what isn't saved. */}
+                            <ActionMenuItem
+                                x-bind:disabled={access_edited}
+                                x-on:click={`close(); show_modal({ partial: ${JSON.stringify(add_url)} })`}
+                            >
+                                <span class="[ server-access__menu-item ]">
+                                    {t('corporations.discord.add_corporation_item')}
+                                    <small x-show={`!(${access_edited})`}>{t('corporations.discord.add_corporation_item_sub')}</small>
+                                    <small x-show={access_edited} x-cloak>{t('corporations.discord.add_corporation_unsaved')}</small>
+                                </span>
+                            </ActionMenuItem>
                             {roles.extra.map((state) => (
                                 <ActionMenuItem
                                     x-show={`addable(${JSON.stringify(state)})`}
@@ -266,7 +336,7 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
                         <input type="hidden" name="role_strip_present" value="1" />
                         <Switch name="role_strip_on_leave" value="1" checked={strip_on_leave} x-model="strip">
                             <span class="[ server-access__option-title ]">{t('corporations.discord.roles_strip_title')}</span>
-                            <span class="[ server-access__option-sub ]">{t('corporations.discord.roles_strip_sub')}</span>
+                            <span class="[ server-access__option-sub ]">{t(shared ? 'corporations.discord.roles_strip_sub_added' : 'corporations.discord.roles_strip_sub')}</span>
                         </Switch>
                         {strip_held && role_sync.strip_held &&
                             <div class="[ server-access__paused ]" role="status">
@@ -369,7 +439,7 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
                     <span x-show="policy === 'alliance'" x-cloak={policy !== 'alliance' ? true : undefined}>{t('corporations.discord.cleanup_title_alliance')}</span>
                 </h4>
                 <p class="[ server-access__sub ]" x-show="policy !== ''" x-cloak={!policy ? true : undefined}>
-                    <span x-show="policy !== 'alliance'">{t('corporations.discord.cleanup_sub_corporation')}</span>
+                    <span x-show="policy !== 'alliance'">{t(shared ? 'corporations.discord.cleanup_sub_corporation_added' : 'corporations.discord.cleanup_sub_corporation')}</span>
                     <span x-show="policy === 'alliance'" x-cloak={policy !== 'alliance' ? true : undefined}>{t('corporations.discord.cleanup_sub_alliance')}</span>
                 </p>
                 <p class="[ server-access__sub ]" x-show="policy === ''" x-cloak={policy ? true : undefined}>{t('corporations.discord.cleanup_sub_anyone')}</p>
@@ -724,7 +794,9 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
             grid-template-columns: minmax(0, 1fr) var(--space-l);
         }
 
-        .server-access__roles .server-access__who {
+        // Who and the X on one line, the role under them.
+        .server-access__roles .server-access__row > :global(.select-group) {
+            grid-row: 2;
             grid-column: 1 / -1;
         }
 
@@ -760,6 +832,26 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
         small {
             font-size: var(--step--2);
             color: var(--faded);
+        }
+    }
+
+    .server-access__whose {
+        flex-direction: row;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        img {
+            flex: none;
+        }
+
+        span {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .is-waiting {
+            color: var(--fleet-yellow);
         }
     }
 

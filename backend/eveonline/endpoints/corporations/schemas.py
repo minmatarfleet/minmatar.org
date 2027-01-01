@@ -449,8 +449,17 @@ class DiscordRoleSync(Schema):
     strip_recent: List[DiscordRoleStripDone] = []
 
 
+class DiscordAddedCorporationUpdate(Schema):
+    corporation_id: int
+    role_id: Optional[str] = None
+    # Take the corporation off this server's setup.
+    remove: bool = False
+
+
 class DiscordRoleMappingUpdate(Schema):
     mappings: List[DiscordRoleMappingRow]
+    # One left out is kept as it is.
+    corporations: List[DiscordAddedCorporationUpdate] = []
     # Left out (an older page), the current setting is kept.
     strip_on_leave: Optional[bool] = None
 
@@ -502,8 +511,43 @@ class DiscordMemberExemptRequest(Schema):
     discord_id: str
 
 
+class DiscordParty(Schema):
+    corporation_id: int
+    name: str
+    ticker: str = ""
+
+
+class DiscordAddableCorporation(DiscordParty):
+    # The person asking leads it too, so adding it needs no answer.
+    leads: bool = False
+
+
+class DiscordAddedCorporation(DiscordParty):
+    role_id: Optional[str] = None
+    problem: Optional[str] = None
+    # False while its leaders haven't answered: nothing counts yet.
+    accepted: bool = False
+
+
+class DiscordServerOffer(Schema):
+    id: int
+    guild_name: str
+    role_name: Optional[str] = None
+    from_corporation: DiscordParty
+
+
+class DiscordCorporationAdd(Schema):
+    corporation_id: int
+    role_id: Optional[str] = None
+
+
+class DiscordOfferAnswer(Schema):
+    accept: bool
+
+
 class CorporationDiscordSettings(Schema):
     corporation_id: int
+    name: str = ""
     # Members are named `[ticker] Pilot` there.
     ticker: str = ""
     # These describe the pasted invite link.
@@ -521,6 +565,10 @@ class CorporationDiscordSettings(Schema):
     # Which link the corporation page shows: "bot", "link" or None.
     page_source: Optional[str] = None
     role_sync: DiscordRoleSync = DiscordRoleSync()
+    # Other corporations in this server's setup.
+    added_corporations: List[DiscordAddedCorporation] = []
+    # Servers this corporation was added to and hasn't answered.
+    offers: List[DiscordServerOffer] = []
     member_access: DiscordMemberAccess = DiscordMemberAccess()
 
 

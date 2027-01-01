@@ -10,6 +10,8 @@ linked account whose site user
 - has no character in the corporation now and none in an alliance member
   corporation.
 
+Corporations added to the setup count as "the corporation" here too.
+
 Applicants and guests who were never in the corporation are left alone.
 A flagged person who still qualifies after ``member_grace_hours`` (so a new
 recruit's corporation can catch up) loses every role the bot can remove, in
@@ -57,13 +59,14 @@ from discord.guild_roles import (
     UNKNOWN_MEMBER,
     _held_permissions,
     _mark_cannot_manage,
-    _owner,
+    guild_owner,
     _protected,
     _role_id,
     _role_ids,
-    qualifying_user_ids,
+    allowed_user_ids,
+    member_corporations_here,
 )
-from discord.models import DiscordGuild, DiscordRoleMapping, DiscordRoleStrip
+from discord.models import DiscordGuild, DiscordRoleStrip
 from eveonline.models import EveCharacterCorporationHistory
 
 logger = logging.getLogger(__name__)
@@ -142,28 +145,16 @@ def _role_table(guild: DiscordGuild, roles: list):
     return names, removable
 
 
-def _allowed_user_ids(corporation) -> set[int]:
-    qualifying = qualifying_user_ids(
-        "corporation",
-        corporation,
-        {
-            DiscordRoleMapping.STATE_MEMBER,
-            DiscordRoleMapping.STATE_ALLIANCE_MEMBER,
-        },
-    )
-    return set().union(*qualifying.values())
-
-
-def former_member_user_ids(corporation, user_ids) -> set[int]:
-    """The site users among user_ids with a character that was ever in the
-    corporation, from the stored ESI corporation history."""
+def former_member_user_ids(corporations, user_ids) -> set[int]:
+    """The site users among user_ids with a character that was ever in one
+    of the corporations, from the stored ESI corporation history."""
     user_ids = list(user_ids)
     if not user_ids:
         return set()
     rows = EveCharacterCorporationHistory.objects.filter(
         Q(character__user_id__in=user_ids)
         | Q(character__token__user_id__in=user_ids),
-        corporation_id=corporation.corporation_id,
+        corporation_id__in=[row.corporation_id for row in corporations],
     ).values_list("character__user_id", "character__token__user_id")
     wanted = set(user_ids)
     return {
@@ -187,7 +178,7 @@ def find_departed(
     role ids) and strip (the ones to remove)."""
     server = ServerPeople(guild, members, roles, bot_member, owner_id)
     _, removable = _role_table(guild, roles)
-    allowed = _allowed_user_ids(corporation)
+    allowed = allowed_user_ids(guild, corporation, alliance=True)
 
     candidates = []
     for discord_id, user, member in server.people:
@@ -209,7 +200,8 @@ def find_departed(
         candidates.append((user_id, discord_id, user, member, held, strip))
 
     former = former_member_user_ids(
-        corporation, {row[0] for row in candidates}
+        member_corporations_here(guild, corporation),
+        {row[0] for row in candidates}
     )
     departed = [
         {
@@ -339,7 +331,7 @@ def strip_guild(guild: DiscordGuild) -> int | None:
         or _protected(guild)
     ):
         return None
-    owned = _owner(guild)
+    owned = guild_owner(guild)
     if owned is None or owned[0] != "corporation":
         return None
     corporation = owned[1]

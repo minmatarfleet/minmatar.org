@@ -39,6 +39,7 @@ from requests import HTTPError, RequestException
 from discord import bot_permissions
 from discord.client import DiscordClient, discord_error_code
 from discord.guild_access import member_access_payload
+from discord.guild_corporations import added_payload, offers_payload
 from discord.guild_roles import (
     clear_role_mappings,
     install_block_reason,
@@ -613,10 +614,13 @@ def corporation_discord_settings(corporation: EveCorporation) -> dict:
         page_source = None
     return {
         **discord_settings(corporation),
+        "name": corporation.name or "",
         "ticker": corporation.ticker or "",
         "bot": bot,
         "page_source": page_source,
         "bot_access": bot_access,
         "role_sync": role_sync_payload(guild),
+        "added_corporations": added_payload(guild),
+        "offers": offers_payload(corporation),
         "member_access": member_access_payload(guild),
     }
