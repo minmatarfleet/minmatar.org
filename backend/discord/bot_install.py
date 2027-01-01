@@ -30,6 +30,7 @@ def start(
         **pending,
         "state": state,
         "permissions": permissions,
+        "guild_id": str(guild_id or ""),
     }
     request.session.modified = True
     return redirect(
@@ -42,13 +43,17 @@ def start(
     )
 
 
-def refusal(pending, owner, code, state, error) -> str | None:
+def refusal(pending, owner, code, state, error, guild_id) -> str | None:
     """Why Discord's answer can't be used, before anything about the server:
-    the person said no, the sign-in is stale, or something is missing."""
+    the person said no, the sign-in is stale, something is missing, or it is
+    for another server than the one being changed."""
     if error:
         return "denied" if error == "access_denied" else "oauth_error"
     if not pending.get("state") or state != pending["state"]:
         return "session_expired"
+    asked_for = pending.get("guild_id")
+    if asked_for and str(guild_id or "") != asked_for:
+        return "oauth_error"
     if not code or owner is None:
         return "oauth_error"
     return None
@@ -85,5 +90,9 @@ def ask_for_more(
 def read_back(guild_id) -> None:
     """Read the role Discord just set, before the page says what it is."""
     guild = DiscordGuild.objects.filter(guild_id=int(guild_id)).first()
-    if guild is not None:
-        bot_permissions.refresh(guild, force=True)
+    if guild is None:
+        return
+    if bot_permissions.refresh(guild, force=True) is None:
+        # What was stored is from before the change. Unknown stops nothing
+        # the site does, and the next read fills it in.
+        bot_permissions.store_bot_permissions(guild, None)

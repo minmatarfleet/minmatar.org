@@ -131,6 +131,13 @@ import Switch from '@components/blocks/Switch.astro'
         :global(.setting-row__text) {
             flex-basis: 0;
             color: var(--highlight);
+            line-height: 1.3;
+        }
+
+        // A Switch keeps a column for words it has none of here: it pushed the
+        // switch off the row's edge and below its middle.
+        :global(.setting-row__control .switch .fluid-fixed > :first-child) {
+            display: none;
         }
     }
 

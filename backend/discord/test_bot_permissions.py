@@ -5,15 +5,18 @@ from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.db import connection
 from django.test import Client, override_settings
+from django.test.utils import CaptureQueriesContext
 from requests import ConnectionError as RequestsConnectionError
 
+from agent_access.models import AgentDiscordPostTarget
 from app.test import TestCase
 from app.testing import auth_headers, connect_code
 from campaigns.models import CampaignDiscordLink
 from campaigns.tests.helpers import make_campaign
 from discord import bot_permissions as bot
-from discord import server_review
+from discord import bot_install, server_review
 from discord.models import (
     DiscordChannel,
     DiscordChannelForwardingRule,
@@ -174,6 +177,45 @@ class WhatALinkAsksForTestCase(BotPermissionsFixture):
             VIEW | POST | INVITE | ROLES | NAMES | KICK,
         )
 
+    def test_a_link_keeps_what_alliance_alerts_need(self):
+        channel = DiscordChannel.objects.create(
+            guild=self.guild, channel_id=77, name="alerts"
+        )
+        DiscordChannelForwardingRule.objects.create(
+            channel=channel, event="capital_ping", owner="alliance"
+        )
+        self.assertEqual(
+            bot.install_bits(self.guild, bot.CORPORATION, 5, "invite"),
+            VIEW | INVITE | POST | PING,
+        )
+
+    def test_a_link_keeps_what_our_assistant_needs(self):
+        AgentDiscordPostTarget.objects.create(
+            guild_id=str(GUILD), channel_id="77"
+        )
+        self.assertEqual(
+            bot.install_bits(self.guild, bot.CORPORATION, 5, "invite"),
+            VIEW | INVITE | POST | READ,
+        )
+
+    def test_a_link_keeps_the_posts_of_a_groups_alerts(self):
+        group = TribeGroup.objects.create(
+            tribe=Tribe.objects.create(name="Supply", slug="supply"),
+            name="Haulers",
+        )
+        TribeExternalGuild.objects.create(
+            tribe_group=group,
+            guild=self.guild,
+            member_role_id=5,
+            alert_channel_id=77,
+        )
+        self.guild.bot_permissions = VIEW | ROLES | POST
+        self.guild.save()
+        self.assertEqual(
+            bot.install_bits(self.guild, bot.CORPORATION, 5, "invite"),
+            VIEW | INVITE | ROLES | POST | PING,
+        )
+
     def test_a_finished_campaign_needs_nothing(self):
         self.ally_link(status="completed")
         self.assertEqual(bot.guild_uses(self.guild), [])
@@ -208,6 +250,33 @@ class WhatTheBotCanDoTestCase(BotPermissionsFixture):
             bot.CORPORATION, corporation.corporation_id, self.guild
         )
         self.assertEqual(self.on(access), ["view", "roles"])
+        # The page says this may be out of date, also while it polls.
+        self.assertFalse(access["known"])
+        again = bot.access_out(
+            bot.CORPORATION, corporation.corporation_id, self.guild
+        )
+        self.assertFalse(again["known"])
+        self.assertEqual(self.discord.get_roles.call_count, 1)
+
+    def test_discord_down_after_an_install_stops_nothing(self):
+        self.guild.bot_permissions = VIEW
+        self.guild.save()
+        self.discord.get_roles.side_effect = RequestsConnectionError()
+        bot_install.read_back(GUILD)
+        self.guild.refresh_from_db()
+        self.assertIsNone(self.guild.bot_permissions)
+        self.assertFalse(bot.lacks(self.guild, bot.INVITE))
+
+    def test_an_administrator_server_is_asked_once_too(self):
+        corporation = self.corporation()
+        self.holds(ADMIN)
+        for _ in range(3):
+            access = bot.access_out(
+                bot.CORPORATION, corporation.corporation_id, self.guild
+            )
+        self.assertTrue(access["administrator"])
+        self.assertTrue(access["known"])
+        self.assertEqual(self.discord.get_roles.call_count, 1)
 
     def test_discord_down_with_nothing_stored_says_it_does_not_know(self):
         corporation = self.corporation()
@@ -306,6 +375,38 @@ class AdminServersTestCase(BotPermissionsFixture):
         self.assertEqual(self.reason(VIEW | ROLES), "gives_roles")
         # Ban Members: nothing on the site offers it.
         self.assertEqual(self.reason(VIEW | 1 << 2), "other")
+
+    def test_what_it_never_uses_is_named_to_turn_off(self):
+        self.corporation()
+        for permission, name, key in (
+            (KICK, "Kick Members", "kick"),
+            (ROLES, "Manage Roles", "roles"),
+        ):
+            self.holds(VIEW | INVITE | permission)
+            found = self.get(f"/{GUILD}").json()
+            self.assertEqual(found["extra"], [name])
+            self.assertNotIn(key, [group["key"] for group in found["groups"]])
+
+    def test_the_list_takes_as_many_queries_for_more_servers(self):
+        self.corporation()
+        self.ally_link()
+
+        def queries():
+            with CaptureQueriesContext(connection) as found:
+                server_review.servers()
+            return len(found)
+
+        queries()
+        before = queries()
+        for number in range(5):
+            guild = DiscordGuild.objects.create(
+                guild_id=GUILD + 10 + number, name=f"S{number}"
+            )
+            CampaignDiscordLink.objects.create(
+                campaign=CampaignDiscordLink.objects.first().campaign,
+                guild_id=guild.guild_id,
+            )
+        self.assertEqual(queries(), before)
 
     def test_what_is_used_is_not_more_than_it_needs(self):
         self.corporation()
@@ -409,6 +510,53 @@ class CampaignInstallTestCase(BotPermissionsFixture):
         for server in (str(GUILD), "1", "x"):
             response, _ = self.connect(purpose="link", server=server)
             self.assertEqual(response.status_code, 403, server)
+
+    def test_a_change_that_lands_on_another_server_is_refused(self):
+        CampaignDiscordLink.objects.create(
+            campaign=self.campaign, guild_id=GUILD
+        )
+        self.connect(purpose="link", allow="", server=str(GUILD))
+        response, exchange = self.back(GUILD + 5)
+        self.assertIn("discord_bot_error=oauth_error", response["Location"])
+        exchange.assert_not_called()
+
+    def test_a_manager_reducing_an_allys_server_does_not_take_it_over(self):
+        ally = User.objects.create(username="ally")
+        link = CampaignDiscordLink.objects.create(
+            campaign=self.campaign, guild_id=GUILD, linked_by=ally
+        )
+        self.connect(purpose="link", allow="ping", server=str(GUILD))
+        response, exchange = self.back(GUILD)
+        exchange.assert_called_once()
+        self.assertIn("discord_bot=connected", response["Location"])
+        link.refresh_from_db()
+        self.assertEqual(link.linked_by, ally)
+
+    def test_only_the_server_the_campaign_runs_from_is_ours(self):
+        url = f"{self.base}/{self.campaign.slug}/discord/bot/access"
+        params = {"purpose": "ours", "server": str(GUILD)}
+        headers = auth_headers(self.admin)
+        self.assertEqual(
+            self.client.get(url, params, **headers).status_code, 403
+        )
+        self.campaign.coordination_guild_id = GUILD
+        self.campaign.save()
+        self.holds(VIEW)
+        self.assertEqual(
+            self.client.get(url, params, **headers).status_code, 200
+        )
+
+    def test_ours_needs_the_coordination_feature(self):
+        creator = User.objects.create(username="creator")
+        with patch(
+            "campaigns.services.disclosure.is_manager", return_value=True
+        ):
+            response = self.client.get(
+                f"{self.base}/{self.campaign.slug}/discord/bot/access",
+                {"purpose": "ours"},
+                **auth_headers(creator),
+            )
+        self.assertEqual(response.status_code, 403)
 
     def test_our_main_server_is_refused_before_its_role_is_reset(self):
         self.connect(purpose="ours")

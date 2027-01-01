@@ -15,6 +15,7 @@ import {
 
 import ActionMenu from '@components/blocks/ActionMenu.astro'
 import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+import DiscordBotAllow from '@components/blocks/DiscordBotAllow.astro'
 import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import SaveBar from '@components/blocks/SaveBar.astro'
@@ -194,7 +195,7 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
             {!can_manage_roles ?
                 <div class="[ server-access__notice ]">
                     <p>{t('corporations.discord.needs_manage')}</p>
-                    <Button href={allow_url('roles')} variant="secondary" size="sm">{t('discord_bot.allow')}</Button>
+                    <DiscordBotAllow href={allow_url('roles')} />
                 </div>
             : role_sync.roles.length === 0 ?
                 <EmptyState title={t('corporations.discord.roles_empty')} />
@@ -392,7 +393,7 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
             {!can_kick &&
                 <div class="[ server-access__notice ]" x-show="policy !== '' && action === 'remove'" x-cloak={!policy || action !== 'remove' ? true : undefined}>
                     <p>{t('corporations.discord.members_needs_kick')}</p>
-                    <Button href={allow_url('kick')} variant="secondary" size="sm">{t('discord_bot.allow')}</Button>
+                    <DiscordBotAllow href={allow_url('kick')} />
                 </div>
             }
 

@@ -192,10 +192,12 @@ class CorporationDiscordBotEndpointTestCase(TestCase):
     def test_callback_releases_the_previous_server(
         self, exchange, setup, release
     ):
+        # Two people add it at once: a change to a linked server can't end on
+        # another one.
+        state = self.start()
         link_guild(self.corporation, GUILD, self.user)
         self.corporation.discord_bot_invite_code = "old"
         self.corporation.save()
-        state = self.start()
         self.callback(code="abc", state=state, guild_id="5555")
         release.assert_called_once_with(4242, "old")
 

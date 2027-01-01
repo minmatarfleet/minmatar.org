@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from django.conf import settings
+
 from discord import bot_permissions as bot
 from discord.models import DiscordGuild
 
@@ -92,16 +94,20 @@ def _names(bits: int) -> tuple[str, ...]:
     )
 
 
-def _needs(guild: DiscordGuild) -> Needs:
-    if bot.is_main_server(guild.guild_id):
+def _needs(guild: DiscordGuild, uses: list[bot.Use]) -> Needs:
+    if guild.is_primary or guild.guild_id == int(
+        settings.DISCORD_GUILD_ID or 0
+    ):
         return Needs((), MAIN_GROUPS, None)
-    uses = bot.guild_uses(guild)
     on, in_use = set(), set()
     for use in uses:
         on |= bot.starts_on(use.kind, guild, use.in_use)
         in_use |= use.in_use
+    if guild.bot_permissions is not None and not guild.bot_is_administrator:
+        # Held, but nothing there uses it: something to turn off.
+        on -= {bot.KICK, bot.ROLES} - in_use
     return Needs(
-        tuple(use.name for use in uses),
+        tuple(dict.fromkeys(use.name for use in uses)),
         {
             key: _names(bits)
             for key, bits in bot.ABILITIES.items()
@@ -140,10 +146,13 @@ def _row(guild: DiscordGuild, needs: Needs) -> dict:
 def servers() -> list[dict]:
     """Every server the bot is in, from what was last stored (the
     6-hourly guild sync, and each install)."""
-    guilds = DiscordGuild.objects.filter(is_active=True).order_by(
-        "-is_primary", "name"
+    guilds = list(
+        DiscordGuild.objects.filter(is_active=True).order_by(
+            "-is_primary", "name"
+        )
     )
-    return [_row(guild, _needs(guild)) for guild in guilds]
+    uses = bot.uses_by_server(guilds)
+    return [_row(guild, _needs(guild, uses[guild.pk])) for guild in guilds]
 
 
 def server(guild_id: int) -> dict | None:
@@ -155,7 +164,7 @@ def server(guild_id: int) -> dict | None:
     if guild is None:
         return None
     read = bot.refresh(guild, force=True)
-    needs = _needs(guild)
+    needs = _needs(guild, bot.guild_uses(guild))
     held = guild.bot_permissions or 0
     administrator = bool(guild.bot_is_administrator)
     lost = (

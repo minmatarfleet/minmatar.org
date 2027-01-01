@@ -496,7 +496,7 @@ const stored_phases = settings?.phases ?? []
 const phase_slots: (typeof stored_phases[number] | null)[] = [...stored_phases, ...Array(NEW_PHASE_SLOTS).fill(null)]
 
 // Set when Discord sends someone back to this section.
-const bot_flash = is_post ? null : discord_bot_flash(params)
+const bot_flash = is_post ? null : discord_bot_flash(params, false)
 const coordination_server = coordination?.servers.find((server) => server.id === coordination?.guild_id)
 // The bot's permissions are changed on the stored server, not on one just picked in the form,
 // and our main server's role is changed from Admin.
@@ -1098,6 +1098,7 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
 
         {part === 'coordination' && coordination &&
             <Fragment>
+                {bot_flash && <p class:list={[bot_flash.kind === 'error' ? '[ manage-field__error ]' : '[ campaign-server__done ]']} role={bot_flash.kind === 'error' ? 'alert' : 'status'}>{t(bot_flash.key)}</p>}
                 <ul class="[ campaign-list ]" role="list">
                     <li class="[ campaign-list__row campaign-server ]">
                         <span class="[ campaign-list__name ]">
@@ -1172,7 +1173,6 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                         <CampaignDiscordBotButton slug={slug} purpose="link" />
                     </div>
                 }
-                {bot_flash && <p class:list={[bot_flash.kind === 'error' ? '[ manage-field__error ]' : '[ manage-saved ]']} role={bot_flash.kind === 'error' ? 'alert' : 'status'}>{t(bot_flash.key)}</p>}
                 {error_message && <p class="[ manage-field__error ]" role="alert">{error_message}</p>}
                 {saved && <p class="[ manage-saved ]" role="status">{t('campaigns.manage.saved')}</p>}
                 {/* A server picked in the select re-renders the form before it is saved. */}
@@ -1184,6 +1184,10 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
 }
 
 <style lang="scss">
+    .campaign-server__done {
+        color: var(--green-text);
+    }
+
     .settings-phases {
         list-style: none;
         margin: 0;

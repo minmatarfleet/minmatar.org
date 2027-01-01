@@ -47,6 +47,7 @@ describe('the words', () => {
 
     it('reports the way back from Discord', () => {
         expect(discord_bot_flash(params('discord_bot=connected'))).toEqual({ kind: 'success', key: 'discord_bot.done' })
+        expect(discord_bot_flash(params('discord_bot=connected'), false)).toEqual({ kind: 'success', key: 'discord_bot.updated' })
         expect(discord_bot_flash(params('discord_bot_error=denied'))).toEqual({ kind: 'error', key: 'discord_bot.cancelled' })
         expect(discord_bot_flash(params('discord_bot_error=exchange_failed'))).toEqual({ kind: 'error', key: 'discord_bot.error' })
         expect(discord_bot_flash(params(''))).toBeNull()

@@ -82,7 +82,9 @@ def get_corporation_discord_bot_callback(
             _with_params(return_url, f"discord_bot_error={reason}")
         )
 
-    refused = bot_install.refusal(pending, corporation, code, state, error)
+    refused = bot_install.refusal(
+        pending, corporation, code, state, error, guild_id
+    )
     if refused:
         return fail(refused)
     user = User.objects.filter(id=pending.get("user_id")).first()

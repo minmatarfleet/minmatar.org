@@ -24,10 +24,13 @@ const CHECK_URL = translatePath(`/partials/admin_discord_server_component/?guild
 const administrator = server.reason === 'administrator'
 const works = discord_server_works(server)
 const unused = server.reason === 'unused'
+// Older than now; after "Check now" the result says it.
+const stale = !server.answered && server.reason !== 'unknown'
 
-// A step that has nothing to do is left out, and the rest count on.
+// Only taking Administrator off has an order. A step with nothing to do is left
+// out, and the rest count on.
 let count = 0
-const step = (label: string) => `${++count}. ${label}`
+const step = (label: string) => administrator ? `${++count}. ${label}` : label
 const channels_title = server.lost_channels.length > 0 ? step(t('admin.discord_step_channels')) : ''
 const extra_title = server.extra.length > 0 && !unused ? step(t('admin.discord_step_extra')) : ''
 const needs_title = administrator ? step(t('admin.discord_step_role')) : t('admin.discord_role')
@@ -43,6 +46,7 @@ import SettingsGroup from '@components/blocks/SettingsGroup.astro'
     <Flexblock gap="var(--space-l)">
         <Flexblock gap="var(--space-3xs)">
             <p>{t(discord_server_lead(server))}</p>
+            {stale && !checked && <p class="[ admin-discord-server__off ]">{t('discord_bot.unknown')}</p>}
             {server.used_by.length > 0 &&
                 <small class="[ admin-discord-server__faded ]">{t('admin.discord_used_by').replace('{names}', () => server.used_by.join(', '))}</small>
             }

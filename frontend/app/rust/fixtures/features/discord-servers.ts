@@ -36,7 +36,6 @@ export const discord_corporation_server: ManageDiscordServer = {
     groups: [
         { key: 'view', permissions: ['View Channels'], off: [] },
         { key: 'invite', permissions: ['Create Invite'], off: [] },
-        { key: 'kick', permissions: ['Kick Members'], off: [] },
     ],
-    extra: [],
+    extra: ['Kick Members'],
 }

@@ -465,6 +465,7 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
 import TribeGroupInvited from '@components/blocks/TribeGroupInvited.astro'
 import TribeGroupInvitationBanner from '@components/blocks/TribeGroupInvitationBanner.astro'
 import TribeGroupChiefSeats from '@components/blocks/TribeGroupChiefSeats.astro'
+import DiscordBotReturn from '@components/blocks/DiscordBotReturn.astro'
 import SettingsLayout from '@components/blocks/SettingsLayout.astro'
 import type { SettingsNavGroup } from '@components/blocks/SettingsLayout.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
@@ -825,6 +826,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 
                             {show_chiefs &&
                                 <SectionTabPanel id="chiefs" id_prefix="tribe-group" is_default={default_tribe_tab === 'chiefs'}>
+                                    <DiscordBotReturn layout="tribe-group-settings" />
                                     <SettingsLayout
                                         id="tribe-group-settings"
                                         aria_label={t('tribes.settings.nav_label')}

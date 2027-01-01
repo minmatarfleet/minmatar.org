@@ -16,7 +16,8 @@ read back, so the site shows what Discord did, not what was asked.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from collections import defaultdict
+from dataclasses import asdict, dataclass, field
 from urllib.parse import urlencode
 
 import requests
@@ -24,8 +25,9 @@ from django.conf import settings
 from django.utils import timezone
 from ratelimit import RateLimitException
 
-from app.cache import cache_add, cache_delete, cache_get, cache_set
+from app.cache import cache_delete, cache_get, cache_set
 from discord.client import RequestDiscordClient
+from discord.forwarding.matching import Owner
 from discord.models import DiscordChannelForwardingRule, DiscordGuild
 from discord.permissions import (
     ADMINISTRATOR,
@@ -73,6 +75,8 @@ CAMPAIGN_ALLY = "campaign_ally"
 CAMPAIGN_OURS = "campaign_ours"
 TRIBE = "tribe"
 TRIBE_GROUP = "tribe_group"
+ALERTS = "alerts"
+ASSISTANT = "assistant"
 
 # What each use offers, in the order the page lists it, and how it starts.
 OFFERED = {
@@ -102,6 +106,13 @@ OFFERED = {
         NAMES: OFF,
         KICK: OFF,
     },
+}
+
+# Uses nobody picks on a list: the site or our assistant posts there, so every
+# link to that server keeps these.
+FIXED = {
+    ALERTS: {VIEW: ALWAYS, POST: ALWAYS, PING: ALWAYS},
+    ASSISTANT: {VIEW: ALWAYS, POST: ALWAYS, READ: ALWAYS},
 }
 
 # One live read per server in this many seconds, however often a page polls.
@@ -162,14 +173,24 @@ def lacks(guild: DiscordGuild, ability: str) -> bool:
 # --- who uses a server -----------------------------------------------------
 
 
-def _corporation_uses(guild: DiscordGuild) -> list[Use]:
-    mapped = guild.role_mappings.exists()
+@dataclass
+class _Posting:
+    """Who posts where, for the servers being looked at."""
+
+    # (corporation pk, guild pk) with a forwarding rule.
+    corporation_rules: set
+    # guild pks with an alliance forwarding rule.
+    alliance_rules: set
+    # guild ids our assistant may post on.
+    assistant: set
+
+
+def _corporation_uses(guild: DiscordGuild, posting: _Posting) -> list[Use]:
+    mapped = bool(guild.role_mappings.all())
     uses = []
     for corporation in guild.corporations.all():
         in_use = {VIEW, INVITE}
-        if DiscordChannelForwardingRule.objects.filter(
-            corporation=corporation, channel__guild=guild
-        ).exists():
+        if (corporation.pk, guild.pk) in posting.corporation_rules:
             in_use |= {POST, PING}
         if mapped:
             in_use |= {ROLES, NAMES}
@@ -190,30 +211,40 @@ def _corporation_uses(guild: DiscordGuild) -> list[Use]:
 
 def _tribe_uses(guild: DiscordGuild) -> list[Use]:
     in_use = {VIEW}
-    if guild.role_mappings.exists():
+    if guild.role_mappings.all():
         in_use |= {ROLES, NAMES}
     uses = [
         Use(TRIBE, tribe.pk, tribe.name, frozenset(in_use))
         for tribe in guild.tribes.all()
     ]
-    # Seats are joined, given the role, named and taken away again.
-    uses += [
-        Use(
-            TRIBE_GROUP,
-            binding.tribe_group_id,
-            binding.tribe_group.name,
-            frozenset({VIEW, ROLES, INVITE, NAMES, KICK}),
+    for binding in guild.tribe_group_bindings.all():
+        group = binding.tribe_group
+        # Seats are joined, given the role, named and taken away again.
+        uses.append(
+            Use(
+                TRIBE_GROUP,
+                group.pk,
+                group.name,
+                frozenset({VIEW, ROLES, INVITE, NAMES, KICK}),
+            )
         )
-        for binding in guild.tribe_group_bindings.select_related("tribe_group")
-    ]
+        if binding.alert_channel_id:
+            uses.append(Use(ALERTS, group.pk, group.name))
     return uses
 
 
-def _campaign_uses(guild: DiscordGuild) -> list[Use]:
+def _site_uses(guild: DiscordGuild, posting: _Posting) -> list[Use]:
+    uses = []
+    if guild.pk in posting.alliance_rules:
+        uses.append(Use(ALERTS, 0, "Alliance alerts"))
+    if guild.guild_id in posting.assistant:
+        uses.append(Use(ASSISTANT, 0, "Our assistant"))
+    return uses
+
+
+def _campaign_uses(guild_ids: list[int]) -> dict[int, list[Use]]:
+    """By guild id: the servers campaigns are run from, and the linked ones."""
     # campaigns imports discord at load time.
-    from agent_access.models import (  # pylint: disable=C0415
-        AgentDiscordPostTarget,
-    )
     from campaigns.models import (  # pylint: disable=C0415
         Campaign,
         CampaignDiscordLink,
@@ -222,37 +253,90 @@ def _campaign_uses(guild: DiscordGuild) -> list[Use]:
         POSTING_STATUSES,
     )
 
-    ours = {VIEW, POST, PING, ROLES, INVITE}
-    if AgentDiscordPostTarget.objects.filter(
-        guild_id=str(guild.guild_id)
-    ).exists():
-        ours.add(READ)
-    uses = [
-        Use(CAMPAIGN_OURS, campaign.pk, campaign.name, frozenset(ours))
-        for campaign in Campaign.objects.filter(
-            coordination_guild_id=guild.guild_id, status__in=POSTING_STATUSES
+    uses = defaultdict(list)
+    for campaign in Campaign.objects.filter(
+        coordination_guild_id__in=guild_ids, status__in=POSTING_STATUSES
+    ):
+        uses[campaign.coordination_guild_id].append(
+            Use(
+                CAMPAIGN_OURS,
+                campaign.pk,
+                campaign.name,
+                frozenset({VIEW, POST, PING, ROLES, INVITE}),
+            )
         )
-    ]
-    uses += [
-        Use(
-            CAMPAIGN_ALLY,
-            link.campaign_id,
-            link.campaign.name,
-            frozenset({VIEW, POST, PING}),
+    for link in CampaignDiscordLink.objects.filter(
+        guild_id__in=guild_ids, campaign__status__in=POSTING_STATUSES
+    ).select_related("campaign"):
+        uses[link.guild_id].append(
+            Use(
+                CAMPAIGN_ALLY,
+                link.campaign_id,
+                link.campaign.name,
+                frozenset({VIEW, POST, PING}),
+            )
         )
-        for link in CampaignDiscordLink.objects.filter(
-            guild_id=guild.guild_id, campaign__status__in=POSTING_STATUSES
-        ).select_related("campaign")
-    ]
     return uses
 
 
+def _posting(guilds: list[DiscordGuild]) -> _Posting:
+    from agent_access.models import (  # pylint: disable=C0415
+        AgentDiscordPostTarget,
+    )
+
+    rules = DiscordChannelForwardingRule.objects.filter(
+        channel__guild__in=guilds
+    )
+    return _Posting(
+        corporation_rules=set(
+            rules.filter(corporation__isnull=False).values_list(
+                "corporation_id", "channel__guild_id"
+            )
+        ),
+        alliance_rules=set(
+            rules.filter(owner=Owner.ALLIANCE).values_list(
+                "channel__guild_id", flat=True
+            )
+        ),
+        assistant={
+            int(guild_id)
+            for guild_id in AgentDiscordPostTarget.objects.filter(
+                guild_id__in=[str(guild.guild_id) for guild in guilds]
+            ).values_list("guild_id", flat=True)
+        },
+    )
+
+
+def uses_by_server(guilds) -> dict[int, list[Use]]:
+    """Every use of these servers, by the guild's pk, in a fixed number of
+    queries."""
+    # Read again rather than prefetched onto the caller's own rows, where a
+    # later link would not show.
+    found = list(
+        DiscordGuild.objects.filter(
+            pk__in=[guild.pk for guild in guilds]
+        ).prefetch_related(
+            "corporations",
+            "tribes",
+            "role_mappings",
+            "tribe_group_bindings__tribe_group",
+        )
+    )
+    posting = _posting(found)
+    campaigns = _campaign_uses([guild.guild_id for guild in found])
+    return {
+        guild.pk: [
+            *_corporation_uses(guild, posting),
+            *_tribe_uses(guild),
+            *campaigns[guild.guild_id],
+            *_site_uses(guild, posting),
+        ]
+        for guild in found
+    }
+
+
 def guild_uses(guild: DiscordGuild) -> list[Use]:
-    return [
-        *_corporation_uses(guild),
-        *_tribe_uses(guild),
-        *_campaign_uses(guild),
-    ]
+    return uses_by_server([guild]).get(guild.pk, [])
 
 
 def is_main_server(guild_id: int) -> bool:
@@ -274,7 +358,7 @@ def starts_on(
     it isn't there yet or can do everything, the use's own start."""
     bits = guild.bot_permissions if guild is not None else None
     on = set()
-    for key, start in OFFERED[kind].items():
+    for key, start in (OFFERED.get(kind) or FIXED[kind]).items():
         if start == ALWAYS:
             on.add(key)
         elif bits is None or bits & ADMINISTRATOR:
@@ -450,17 +534,22 @@ def store_bot_permissions(guild: DiscordGuild, bits: int | None) -> None:
 
 
 def _read_key(guild: DiscordGuild) -> str:
-    return f"discord:bot_permissions_read:v1:{guild.pk}"
+    return f"discord:bot_roles:v1:{guild.pk}"
 
 
 def refresh(guild: DiscordGuild, *, force: bool = False) -> BotRoles | None:
-    """A live read, at most one per ``READ_EVERY`` seconds unless forced."""
+    """The bot's roles as Discord has them: a live read, kept for
+    ``READ_EVERY`` seconds unless forced. None when Discord didn't answer,
+    which is kept as long, so an outage doesn't hold up every page."""
     if force:
-        cache_delete(_read_key(guild))
         cache_delete(ADMINISTRATOR_KEY)
-    if not cache_add(_read_key(guild), 1, READ_EVERY):
-        return None
-    return read_bot_roles(guild)
+    else:
+        kept = cache_get(_read_key(guild))
+        if kept is not None:
+            return BotRoles(**kept) if kept else None
+    found = read_bot_roles(guild)
+    cache_set(_read_key(guild), asdict(found) if found else {}, READ_EVERY)
+    return found
 
 
 ADMINISTRATOR_KEY = "discord:bot_administrator_on:v1"
@@ -486,7 +575,7 @@ def administrator_on() -> set[int]:
         ValueError,
     ) as error:
         logger.info("Couldn't read the bot's servers: %s", error)
-        return set(
+        found = list(
             DiscordGuild.objects.filter(
                 is_active=True, bot_is_administrator=True
             ).values_list("guild_id", flat=True)
@@ -609,6 +698,18 @@ def lost_channels(
     return sorted(lost, key=lambda row: row["name"])
 
 
+def _lost_kept(
+    guild: DiscordGuild, bot: BotRoles, bits: int
+) -> list[dict] | None:
+    """``lost_channels``, asked at most once per ``READ_EVERY`` seconds."""
+    key = f"discord:bot_lost_channels:v1:{guild.pk}:{bits}"
+    kept = cache_get(key)
+    if kept is None:
+        kept = {"lost": lost_channels(guild, bot, bits)}
+        cache_set(key, kept, READ_EVERY)
+    return kept["lost"]
+
+
 # --- what a page shows -----------------------------------------------------
 
 
@@ -622,18 +723,19 @@ def access_out(
     if guild is None:
         on = starts_on(kind, None)
         return _access(kind, on)
-    bot = refresh(guild, force=bool(guild.bot_is_administrator))
+    bot = refresh(guild)
     on = _own_start(guild, kind, owner_pk)
     administrator = bool(guild.bot_is_administrator)
     lost = []
     if administrator and bot is not None:
         bits = bits_of(on) | needed_by_others(guild, kind, owner_pk)
-        lost = lost_channels(guild, bot, bits) or []
+        lost = _lost_kept(guild, bot, bits)
     return _access(
         kind,
         on,
         administrator=administrator,
-        known=guild.bot_permissions is not None,
+        # Discord answered: what this shows is how it is now.
+        known=bot is not None and lost is not None,
         lost=lost,
     )
 

@@ -18,12 +18,26 @@ from campaigns.endpoints.discord_link_helpers import (
     _with_params,
 )
 from campaigns.models import Campaign, CampaignDiscordLink
-from campaigns.services import coordination
+from campaigns.services import coordination, disclosure
 from discord import bot_install, bot_permissions
 from discord.client import DiscordClient, DiscordError
 from users.redirects import oauth_redirect
 
 logger = logging.getLogger(__name__)
+
+
+def _link(campaign: Campaign, guild: dict, user: User) -> None:
+    """A manager changing what the bot may do on an ally's server doesn't
+    become its owner: the link stops with the coordinator who made it."""
+    link, _ = CampaignDiscordLink.objects.get_or_create(
+        campaign=campaign,
+        guild_id=int(guild["id"]),
+        defaults={"linked_by": user},
+    )
+    link.guild_name = guild.get("name") or ""
+    if link.linked_by is None or not disclosure.is_manager(user, campaign):
+        link.linked_by = user
+    link.save()
 
 
 @router.get(
@@ -51,13 +65,12 @@ def bot_callback(
             _with_params(return_url, f"discord_bot_error={reason}")
         )
 
-    if error:
-        return fail("denied" if error == "access_denied" else "oauth_error")
-    if not pending.get("state") or state != pending["state"]:
-        return fail("session_expired")
+    refused = bot_install.refusal(
+        pending, campaign if user else None, code, state, error, guild_id
+    )
+    if refused:
+        return fail(refused)
     purpose = pending.get("purpose")
-    if not code or campaign is None or user is None:
-        return fail("oauth_error")
     if not _may_link(user, campaign, purpose):
         return fail("not_allowed")
     # Exchanging the code sets the bot's role to what the link asked for, so
@@ -100,14 +113,7 @@ def bot_callback(
         campaign.coordination_guild_id = added_to
         campaign.save(update_fields=["coordination_guild_id"])
     else:
-        CampaignDiscordLink.objects.update_or_create(
-            campaign=campaign,
-            guild_id=added_to,
-            defaults={
-                "guild_name": guild.get("name") or "",
-                "linked_by": user,
-            },
-        )
+        _link(campaign, guild, user)
     logger.info(
         "Campaign %s: bot added to Discord guild %s (%s)",
         campaign.id,

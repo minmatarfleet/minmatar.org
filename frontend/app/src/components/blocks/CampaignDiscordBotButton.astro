@@ -31,7 +31,7 @@ const url = translatePath(`/partials/campaign_discord_bot_component?${query_stri
 const words = server
     ? t(server.is_administrator ? 'discord_bot.reduce_permissions' : 'discord_bot.title')
     : label ?? t(purpose === 'link' ? 'campaigns.discord.link_server' : 'campaigns.discord.add_bot')
-const title = server?.name ?? t(purpose === 'link' ? 'campaigns.discord.link_title' : 'campaigns.discord.add_bot')
+const title = server?.name ?? label ?? t(purpose === 'link' ? 'campaigns.discord.link_title' : 'campaigns.discord.add_bot')
 
 import DialogButton from '@components/blocks/DialogButton.astro'
 ---

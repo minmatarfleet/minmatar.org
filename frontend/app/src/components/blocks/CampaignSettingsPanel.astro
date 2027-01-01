@@ -105,10 +105,12 @@ const groups: SettingsNavGroup[] = [
     }] : []),
 ]
 
+import DiscordBotReturn from '@components/blocks/DiscordBotReturn.astro'
 import SettingsLayout from '@components/blocks/SettingsLayout.astro'
 import type { SettingsNavGroup, SettingsNavItem } from '@components/blocks/SettingsLayout.astro'
 ---
 
+<DiscordBotReturn layout="campaign-settings" />
 <SettingsLayout
     id="campaign-settings"
     aria_label={t('campaigns.settings.nav_label')}

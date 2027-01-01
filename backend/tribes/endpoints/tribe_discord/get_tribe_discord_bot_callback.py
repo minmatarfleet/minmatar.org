@@ -103,7 +103,7 @@ def _group_callback(request, pending, code, state, error, guild_id):
         logger.info("Group Discord bot link failed: %s", reason)
         return done(f"discord_bot_error={reason}")
 
-    refused = bot_install.refusal(pending, group, code, state, error)
+    refused = bot_install.refusal(pending, group, code, state, error, guild_id)
     if refused:
         return fail(refused)
     user = User.objects.filter(id=pending.get("user_id")).first()
@@ -130,6 +130,13 @@ def _group_callback(request, pending, code, state, error, guild_id):
     except (DiscordError, RequestException) as exc:
         logger.warning("Group Discord bot code exchange failed: %s", exc)
         return fail("exchange_failed")
+    if bot_permissions.is_main_server(int(guild["id"])):
+        logger.error(
+            "Group %s added the bot to our main server; check the bot's role "
+            "there",
+            group.pk,
+        )
+        return fail("alliance_server")
     DiscordGuild.objects.update_or_create(
         guild_id=int(guild["id"]),
         defaults={
@@ -168,7 +175,7 @@ def get_tribe_discord_bot_callback(
             _with_params(return_url, f"discord_bot_error={reason}")
         )
 
-    refused = bot_install.refusal(pending, tribe, code, state, error)
+    refused = bot_install.refusal(pending, tribe, code, state, error, guild_id)
     if refused:
         return fail(refused)
     user = User.objects.filter(id=pending.get("user_id")).first()

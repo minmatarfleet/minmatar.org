@@ -48,10 +48,6 @@ export function discord_bot_permission_key(ability: string): UiKey {
     return `discord_bot.permission.${ability}` as UiKey
 }
 
-export function discord_bot_can(access: DiscordBotAccess | null | undefined, ability: string): boolean {
-    return Boolean(access?.abilities?.find((row) => row.key === ability)?.on)
-}
-
 /** Adds what Discord sent someone back with to the partial that reports it. */
 export function with_discord_bot_return(url: string, params: URLSearchParams): string {
     const back = new URLSearchParams()
@@ -71,10 +67,25 @@ const CONNECT_ERRORS: Record<string, UiKey> = {
     session_expired: 'discord_bot.error_session_expired',
 }
 
-/** What to say when Discord sends someone back, from `discord_bot` and `discord_bot_error`. */
-export function discord_bot_flash(params: URLSearchParams): { kind: 'success' | 'error', key: UiKey } | null {
+/**
+ * Alpine scope for a page with two `DiscordSectionPart` forms: `editing` is the part
+ * with unsaved changes, `''` for none.
+ */
+export const DISCORD_SECTION_SCOPE = {
+    'x-data': "{ editing: '' }",
+    'x-on:change': `
+        const part = $event.target.closest('[data-discord-part]')
+        if (part && !$event.target.closest('[data-save-bar-ignore]')) editing = part.dataset.discordPart`,
+    'x-on:reset': "editing = ''",
+}
+
+/**
+ * What to say when Discord sends someone back, from `discord_bot` and `discord_bot_error`.
+ * `list_shown`: the list is on the page, so the message can point at it.
+ */
+export function discord_bot_flash(params: URLSearchParams, list_shown = true): { kind: 'success' | 'error', key: UiKey } | null {
     if (params.get('discord_bot') === 'connected')
-        return { kind: 'success', key: 'discord_bot.done' }
+        return { kind: 'success', key: list_shown ? 'discord_bot.done' : 'discord_bot.updated' }
     const error = params.get('discord_bot_error')
     return error ? { kind: 'error', key: CONNECT_ERRORS[error] ?? 'discord_bot.error' } : null
 }

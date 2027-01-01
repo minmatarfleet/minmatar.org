@@ -56,7 +56,10 @@ try {
 }
 
 // Set when Discord sends the coordinator back.
-const flash = Astro.request.method === 'POST' ? null : discord_bot_flash(Astro.url.searchParams)
+const flash = Astro.request.method === 'POST' ? null : discord_bot_flash(Astro.url.searchParams, false)
+
+// A server just added has no channels yet; one that was changed keeps them.
+const picks_channels = links.some((link) => DISCORD_CHANNEL_SLOTS.every((slot) => !link[`${slot}_channel_id`]))
 
 import CampaignDiscordBotButton from '@components/blocks/CampaignDiscordBotButton.astro'
 import Button from '@components/blocks/Button.astro'
@@ -73,7 +76,7 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
     <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
         <form class="[ campaign-discord manage-form ]" hx-post={PART_URL} hx-target="this" hx-swap="outerHTML">
             <p class="[ campaign-discord__note ]">{t('campaigns.discord.alliance_server')}</p>
-            {flash?.kind === 'success' && <p class="[ manage-saved ]" role="status">{t('campaigns.discord.connected')}</p>}
+            {flash?.kind === 'success' && <p class="[ campaign-discord__done ]" role="status">{t(picks_channels ? 'campaigns.discord.connected' : flash.key)}</p>}
             {flash?.kind === 'error' && <p class="[ manage-field__error ]" role="alert">{t(flash.key)}</p>}
             {links.length === 0 ?
                 <EmptyState title={t('campaigns.coordinators.no_discord')} />
@@ -128,6 +131,10 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
 }
 
 <style lang="scss">
+    .campaign-discord__done {
+        color: var(--green-text);
+    }
+
     .campaign-discord {
         display: flex;
         flex-direction: column;

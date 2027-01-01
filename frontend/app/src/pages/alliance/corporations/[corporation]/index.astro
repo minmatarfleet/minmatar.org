@@ -34,6 +34,7 @@ import CorporationFlyWithUs from '@components/blocks/CorporationFlyWithUs.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+import DiscordBotReturn from '@components/blocks/DiscordBotReturn.astro'
 import SettingsLayout from '@components/blocks/SettingsLayout.astro'
 import { corporation_returned_section, corporation_settings_groups } from '@helpers/corporations/settings_nav'
 
@@ -325,6 +326,7 @@ const breadcrumbs = [
 
                 {can_edit_settings &&
                     <SectionTabPanel id="settings" id_prefix="corporation" is_default={default_tab === 'settings'}>
+                        <DiscordBotReturn layout="corporation-settings" />
                         <SettingsLayout
                             id="corporation-settings"
                             aria_label={t('corporations.settings.nav_label')}

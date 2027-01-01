@@ -40,13 +40,14 @@ import {
     parse_keep_member,
     parse_member_action,
 } from '@helpers/corporations/discord_settings'
-import { discord_bot_flash } from '@helpers/discord_bot'
+import { DISCORD_SECTION_SCOPE, discord_bot_flash } from '@helpers/discord_bot'
 import type { DiscordSettingsFlash } from '@helpers/corporations/discord_settings'
 import { query_string } from '@helpers/string'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'
+import DiscordSectionPart from '@components/blocks/DiscordSectionPart.astro'
 import DiscordBotAbilities from '@components/blocks/DiscordBotAbilities.astro'
 import DiscordServerAccess from '@components/blocks/DiscordServerAccess.astro'
 import Input from '@components/blocks/Input.astro'
@@ -227,6 +228,7 @@ import { safe_href } from '@helpers/safe_html'
     hx-trigger={next_poll ? 'load delay:3s' : undefined}
     hx-target={next_poll ? 'this' : undefined}
     hx-swap={next_poll ? 'outerHTML' : undefined}
+    {...DISCORD_SECTION_SCOPE}
 >
     <FlexInline class="[ settings-head ]" justification="space-between" gap="var(--space-2xs) var(--space-s)">
         <h2>{t('corporations.settings.discord_section')}</h2>
@@ -450,27 +452,30 @@ import { safe_href } from '@helpers/safe_html'
     }
 
     {show_bot_access &&
-        <DiscordBotAbilities
-            class="[ corp-discord__part ]"
-            access={settings.bot_access}
-            ticker={settings.ticker || undefined}
-            action={BOT_CONNECT_PATH}
-            params={{ corporation_id: String(corporation_id) }}
-            connected={true}
-            variant="secondary"
-        />
+        <DiscordSectionPart part="bot" class="[ corp-discord__part ]">
+            <DiscordBotAbilities
+                access={settings.bot_access}
+                ticker={settings.ticker || undefined}
+                action={BOT_CONNECT_PATH}
+                params={{ corporation_id: String(corporation_id) }}
+                connected={true}
+                variant="secondary"
+            />
+        </DiscordSectionPart>
     }
 
     {bot_connected && bot.status === 'ok' && roles_checked && settings.member_access &&
-        <form class="[ corp-discord__part ]" {...form_attributes}>
-            <DiscordServerAccess
-                access={settings.member_access}
-                role_sync={role_sync}
-                bot_access={settings.bot_access}
-                connect_url={BOT_CONNECT_URL}
-                reload_url={PARTIAL_URL}
-            />
-        </form>
+        <DiscordSectionPart part="access" class="[ corp-discord__part ]">
+            <form {...form_attributes}>
+                <DiscordServerAccess
+                    access={settings.member_access}
+                    role_sync={role_sync}
+                    bot_access={settings.bot_access}
+                    connect_url={BOT_CONNECT_URL}
+                    reload_url={PARTIAL_URL}
+                />
+            </form>
+        </DiscordSectionPart>
     }
 
     {bot_connected &&

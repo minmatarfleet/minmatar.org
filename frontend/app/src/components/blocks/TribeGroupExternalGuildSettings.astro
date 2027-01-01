@@ -102,7 +102,7 @@ const guild_choices = [
             </SettingsGroup>
         )}
 
-        {show_bot && !binding && <DiscordBotAbilities {...bot_form} variant="secondary" />}
+        {show_bot && !binding && <DiscordBotAbilities {...bot_form} title={t('tribes.external_guild_edit.add_title')} variant="secondary" />}
 
         {data.can_edit && (
             guild_choices.length === 0 ? (
@@ -113,7 +113,7 @@ const guild_choices = [
                     hx-target={`#${ROOT_ID}`}
                     hx-swap="outerHTML"
                 >
-                    <SettingsGroup>
+                    <SettingsGroup title={show_bot && !binding ? t('tribes.external_guild_edit.pick_title') : undefined}>
                         <SettingRow
                             title={t('tribes.external_guild_edit.server')}
                             description={binding && binding.live_seats > 0 ? t('tribes.external_guild_edit.change_hint') : undefined}

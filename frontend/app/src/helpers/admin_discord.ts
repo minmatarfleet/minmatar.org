@@ -33,7 +33,7 @@ export function discord_server_groups(servers: ManageDiscordServerRow[]): Discor
 
 /** What the top of a server's page says. */
 export function discord_server_lead(server: ManageDiscordServer): UiKey {
-    if (!server.answered) return 'discord_bot.unknown'
+    if (!server.answered && server.reason === 'unknown') return 'discord_bot.unknown'
     if (server.reason === 'administrator') return 'admin.discord_lead_administrator'
     if (server.reason === 'unused') return 'admin.discord_lead_unused'
     if (server.extra.length > 0 || server.reason) return 'admin.discord_lead_more'
