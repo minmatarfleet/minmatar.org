@@ -38,14 +38,9 @@ export function parse_not_copied(value:string | null | undefined):NotCopied[] {
     return NOT_COPIED_KEYS.filter(key => given.has(key))
 }
 
-/** The new fleet's page URL with the copy alert's query. */
-export function copied_fleet_path(fleet_id:number, copied_from:number, not_copied:string[]):string {
-    const query = new URLSearchParams({ copied_from: String(copied_from) })
-    const known = parse_not_copied(not_copied.join(','))
-    if (known.length > 0)
-        query.set('not_copied', known.join(','))
-
-    return `/fleets/upcoming/${fleet_id}?${query.toString()}`
+/** The new fleet's page URL, which names the settings left off. */
+export function copied_fleet_path(fleet_id:number, not_copied:NotCopied[]):string {
+    return `/fleets/upcoming/${fleet_id}${not_copied.length ? `?not_copied=${not_copied.join(',')}` : ''}`
 }
 
 type Translate = (key:string) => string

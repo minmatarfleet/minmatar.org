@@ -1,0 +1,17 @@
+---
+/** "!" in a ring: something failed. */
+interface Props {
+    width?:     number;
+    height?:    number;
+}
+
+const {
+    width = 24,
+    height = 24,
+} = Astro.props
+---
+
+<svg width={width} height={height} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="2"/>
+    <path d="M12 6.5V13.5M12 15.5V17.75" stroke="currentColor" stroke-width="2"/>
+</svg>

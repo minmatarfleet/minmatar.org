@@ -8,6 +8,7 @@
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
+import { copied_named } from '@helpers/toast'
 
 import type { FittingItem } from '@dtypes/layout_components'
 import { ACADEMY_CORPORATION_ID } from '@helpers/doctrine_groups'
@@ -65,11 +66,11 @@ import Textarea from '@components/blocks/Textarea.astro'
         type="button"
         class="[ doctrine-ship__copy ]"
         aria-label={t('doctrine.copy_named').replace('{name}', title)}
-        x-data="{ copied: false }"
-        x-on:click={`copyFitToClipboard('${eft_id}', null, 'fitting'); copied = true; setTimeout(() => copied = false, 2000)`}
+        x-data
+        x-on:click={`copyFitToClipboard('${eft_id}', ${JSON.stringify(copied_named(t, title))}, 'fitting')`}
     >
         <ClipboardIcon />
-        <span x-text={`copied ? '${t('copied')}' : '${t('copy')}'`}>{t('copy')}</span>
+        <span>{t('copy')}</span>
     </StylessButton>
     <Textarea class="[ hidden ]" id={eft_id} readonly>{fitting.eft_format}</Textarea>
 </li>

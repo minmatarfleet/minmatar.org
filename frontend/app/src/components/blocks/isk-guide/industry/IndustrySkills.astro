@@ -69,7 +69,7 @@ const first = skills.plans[0].key
                     <div class="[ industry-skills__row ]">
                         <h4>{title}</h4>
                         <p>{plan[tier].days_line}</p>
-                        <ClipboardButton id={`industry-plan-${plan.key}-${tier}`} text={skills.copy} iconed={false} source="isk-guide-industry-skill-plan">{plan[tier].eve_text}</ClipboardButton>
+                        <ClipboardButton id={`industry-plan-${plan.key}-${tier}`} text={skills.copy} copied_text={"Skill plan copied"} iconed={false} source="isk-guide-industry-skill-plan">{plan[tier].eve_text}</ClipboardButton>
                     </div>
                     <div class="[ industry-skills__groups ]">
                         {groups(plan, plan[tier].skills).map((group) => (

@@ -69,23 +69,9 @@ const page_title = 'Icons';
 
 <script is:inline>
     function copyPlayerImage() {
-        var copyText = document.getElementById("player-clipboard");
-
-        copyText.select();
-        copyText.setSelectionRange(0, 99999);
-
-        navigator.clipboard.writeText(copyText.value);
-
-        alert("Icon url copied: " + copyText.value);
+        copyFitToClipboard("player-clipboard", "Icon link copied");
     }
     function copyItemImage() {
-        var copyText = document.getElementById("item-clipboard");
-
-        copyText.select();
-        copyText.setSelectionRange(0, 99999);
-
-        navigator.clipboard.writeText(copyText.value);
-
-        alert("Icon url copied: " + copyText.value);
+        copyFitToClipboard("item-clipboard", "Icon link copied");
     }
 </script>

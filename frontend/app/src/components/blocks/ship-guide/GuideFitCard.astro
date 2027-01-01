@@ -1,6 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
+import { copied_named } from '@helpers/toast'
 
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
@@ -60,6 +61,7 @@ const textarea_id = `${id_prefix}-fit-${fit.id}`
                 id={textarea_id}
                 narrow={true}
                 text={t('copy_fitting')}
+                copied_text={copied_named(t, fit.name)}
             >
                 {fit.resolvedEftFormat}
             </ClipboardButton>

@@ -1,4 +1,7 @@
 ---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
 import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 
 import { get_request_user } from '@helpers/request_user'
@@ -19,12 +22,15 @@ import {
     type MissingSignups,
 } from '@helpers/api.minmatar.org/fleets'
 
+import { counted, toast_trigger } from '@helpers/toast'
+
 let nudge_error:string | false = false
 let queued = 0
 
 if (Astro.request.method === 'POST') {
     try {
         queued = (await nudge_fleet_missing_signups(auth_token as string, fleet_id)).pilots
+        if (queued > 0) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: counted(t, queued, 'fleets.toast.dms_one', 'fleets.toast.dms') }))
     } catch (error) {
         nudge_error = error.message
     }

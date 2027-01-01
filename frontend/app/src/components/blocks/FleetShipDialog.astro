@@ -3,6 +3,7 @@ import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n } from '@helpers/i18n'
 import { fitting_path } from '@helpers/ship_paths'
 const { t, translatePath } = i18n(Astro.url)
+import { copied_named } from '@helpers/toast'
 
 import { get_item_icon } from '@helpers/eve_image'
 import { parse_eft, swappable_cargo } from '@helpers/eft'
@@ -129,10 +130,10 @@ import Textarea from '@components/blocks/Textarea.astro'
                 {entry.eft_format &&
                     <StylessButton
                         type="button"
-                        x-data="{ copied: false }"
-                        x-on:click={`copyFitToClipboard('${eft_id}', null, 'fitting'); copied = true; setTimeout(() => copied = false, 2000)`}
+                        x-data
+                        x-on:click={`copyFitToClipboard('${eft_id}', ${JSON.stringify(copied_named(t, entry.name))}, 'fitting')`}
                     >
-                        <span x-text={`copied ? ${JSON.stringify(t('copied'))} : ${JSON.stringify(t('fleets.ship.copy_fit'))}`}>{t('fleets.ship.copy_fit')}</span>
+                        {t('fleets.ship.copy_fit')}
                     </StylessButton>
                 }
                 {entry.fitting_id && <a href={translatePath(fitting_path(entry.fitting_id, entry.name))}>{t('fleets.ship.view_fit')}</a>}

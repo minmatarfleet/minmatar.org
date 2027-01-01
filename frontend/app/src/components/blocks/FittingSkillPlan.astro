@@ -60,11 +60,10 @@ const levels = ({ have, level }:SkillPlanSkill) => have > 0 ? `${roman(have)} â†
 const swaps = check?.checked && !check.fits ? check.swaps : []
 const swap_count = swaps.reduce((sum, { count }) => sum + count, 0)
 
-const COPIED_MS = 2000
 const Textarea = 'textarea'
 ---
 
-<div id="fitting-skill-plan" class="[ fitting-plan ]" x-data="{ goal: 'ready', copied: false }" hx-swap-oob={oob ? 'true' : undefined}>
+<div id="fitting-skill-plan" class="[ fitting-plan ]" x-data="{ goal: 'ready' }" hx-swap-oob={oob ? 'true' : undefined}>
     <div class="[ fitting-plan__whose ]">
         {pilot ? (
             <>
@@ -105,10 +104,9 @@ const Textarea = 'textarea'
                         <StylessButton
                             type="button"
                             class="[ fitting-link ]"
-                            x-on:click={`copyFitToClipboard('fitting-plan-${id}', null, 'fitting-view-skill-plan'); copied = true; setTimeout(() => copied = false, ${COPIED_MS})`}
+                            x-on:click={`copyFitToClipboard('fitting-plan-${id}', ${JSON.stringify(t('copied_skill_plan'))}, 'fitting-view-skill-plan')`}
                         >
-                            <span x-show="!copied">{t('fitting_view.copy_plan')}</span>
-                            <span x-show="copied" style="display: none" role="status">{t('copied')}</span>
+                            {t('fitting_view.copy_plan')}
                         </StylessButton>
                         <Textarea id={`fitting-plan-${id}`} class="hidden" aria-hidden="true" tabindex="-1" readonly set:text={tier.eve_text} />
                     </span>

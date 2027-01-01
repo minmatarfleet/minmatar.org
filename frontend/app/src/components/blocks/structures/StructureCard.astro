@@ -80,14 +80,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             </h3>
             <StylessButton type="button" class="[ structure-card__copy ]"
                 data-name={card.name}
-                x-data="{ copied: false }"
-                x-on:click="navigator.clipboard.writeText($el.dataset.name).then(() => { copied = true; setTimeout(() => copied = false, 1500) })"
-                x-bind:class="{ 'is-copied': copied }"
+                x-data
+                x-on:click={`copy_text($el.dataset.name, ${JSON.stringify(t('name_copied'))})`}
                 aria-label={`${t('structures.card.copy')}: ${card.name}`}
                 title={card.name}>
-                <svg viewBox="0 0 24 24" aria-hidden="true" x-show="!copied"><rect x="9" y="9" width="12" height="12" /><path d="M5 15V3h12" /></svg>
-                <svg viewBox="0 0 24 24" aria-hidden="true" x-show="copied" x-cloak><path d="m5 12 5 5 9-10" /></svg>
-                <span class="[ structure-card__tip ]" role="status" x-show="copied" x-cloak>{t('structures.card.copied')}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" /><path d="M5 15V3h12" /></svg>
             </StylessButton>
         </div>
         <p class="[ structure-card__sys ]">
@@ -413,17 +410,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             color: var(--highlight);
         }
 
-        &.is-copied {
-            color: var(--background);
-            background-color: var(--green);
-            border-color: var(--green);
-        }
-
-        .structure-card__tip {
-            display: block;
-            inset-inline-start: auto;
-            inset-inline-end: -1px;
-        }
     }
 
     .structure-card__sys {

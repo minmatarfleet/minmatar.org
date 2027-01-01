@@ -11,19 +11,16 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user)
     return HTTP_403_Forbidden()
 
-import type { Alert } from '@dtypes/layout_components'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 import { update_fleet } from '@helpers/api.minmatar.org/fleets'
 import type { FleetPatchRequest } from '@dtypes/api.minmatar.org'
 
-let alert:Alert | false = false
-
 const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') as string)
 const status = Astro.url.searchParams.get('status') as string
+const restoring = status === 'pending'
 let redirect:string | null = null
 
 if (Astro.request.method === "PATCH") {
-    let cancel_fleet_error:string | false = false
-
     try {
         if (isNaN(fleet_id) || !fleet_id)
             throw new Error(t('invalid_fleet_id'))
@@ -38,29 +35,20 @@ if (Astro.request.method === "PATCH") {
         await update_fleet(auth_token as string, fleet_data, fleet_id)
         
         redirect = translatePath(`/fleets/upcoming/${fleet_id}`)
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(restoring ? 'fleets.toast.restored' : 'fleets.toast.cancelled') }))
     } catch (error) {
-        cancel_fleet_error = error.message
-    }
-    
-    if (cancel_fleet_error) {
-        alert = {
-            title: t('cancel_fleet_dialog_title'),
-            content: cancel_fleet_error,
-        }
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t(restoring ? 'fleets.toast.restore_failed' : 'fleets.toast.cancel_failed'), error)))
     }
 }
 
 import CancelFleetButton from '@components/blocks/CancelFleetButton.astro';
-import ShowAlert from '@components/blocks/ShowAlert.astro'
 ---
 
-{/* no-error-refetch: a failed cancel opens the alert dialog */}
+{/* no-error-refetch: a failed cancel or restore says so in a toast */}
 {redirect &&
     <script define:vars={{ redirect }} is:inline>
         if (redirect) navigate(redirect)
     </script>
 }
-
-{alert && <ShowAlert alert={alert} />}
 
 <CancelFleetButton fleet_id={fleet_id} />

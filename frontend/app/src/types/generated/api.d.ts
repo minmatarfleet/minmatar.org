@@ -4012,6 +4012,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/corporations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Corporations this one can add to its Discord setup (CEO and directors) */
+        get: operations["eveonline_endpoints_corporations_get_corporation_discord_corporations_get_corporation_discord_corporations"];
+        put?: never;
+        /** Add another corporation to this one's Discord setup (CEO and directors) */
+        post: operations["eveonline_endpoints_corporations_post_corporation_discord_corporations_post_corporation_discord_corporations"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/corporations/{corporation_id}/discord/fleet-follows": {
         parameters: {
             query?: never;
@@ -4166,6 +4184,23 @@ export interface paths {
         put?: never;
         /** Exempt someone on the pending removal list (CEO and directors) */
         post: operations["eveonline_endpoints_corporations_post_corporation_discord_members_exempt_post_corporation_discord_members_exempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/offers/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept or decline being added to another corporation's Discord (CEO and directors) */
+        post: operations["eveonline_endpoints_corporations_post_corporation_discord_offer_post_corporation_discord_offer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -25038,6 +25073,11 @@ export interface components {
         /** CorporationDiscordSettings */
         CorporationDiscordSettings: {
             /**
+             * Added Corporations
+             * @default []
+             */
+            added_corporations?: components["schemas"]["DiscordAddedCorporation"][];
+            /**
              * @default {
              *       "available": false,
              *       "channel_name": null,
@@ -25080,6 +25120,16 @@ export interface components {
              *     }
              */
             member_access?: components["schemas"]["DiscordMemberAccess"];
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
+            /**
+             * Offers
+             * @default []
+             */
+            offers?: components["schemas"]["DiscordServerOffer"][];
             /** Page Source */
             page_source?: string | null;
             /**
@@ -27207,6 +27257,61 @@ export interface components {
             /** Discord User Id */
             discord_user_id: number;
         };
+        /** DiscordAddableCorporation */
+        DiscordAddableCorporation: {
+            /** Corporation Id */
+            corporation_id: number;
+            /**
+             * Leads
+             * @default false
+             */
+            leads?: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Ticker
+             * @default
+             */
+            ticker?: string;
+        };
+        /** DiscordAddedCorporation */
+        DiscordAddedCorporation: {
+            /**
+             * Accepted
+             * @default false
+             */
+            accepted?: boolean;
+            /** Corporation Id */
+            corporation_id: number;
+            /**
+             * Counts
+             * @default false
+             */
+            counts?: boolean;
+            /** Name */
+            name: string;
+            /** Problem */
+            problem?: string | null;
+            /** Role Id */
+            role_id?: string | null;
+            /**
+             * Ticker
+             * @default
+             */
+            ticker?: string;
+        };
+        /** DiscordAddedCorporationUpdate */
+        DiscordAddedCorporationUpdate: {
+            /** Corporation Id */
+            corporation_id: number;
+            /**
+             * Remove
+             * @default false
+             */
+            remove?: boolean;
+            /** Role Id */
+            role_id?: string | null;
+        };
         /** DiscordBotAbility */
         DiscordBotAbility: {
             /**
@@ -27300,6 +27405,13 @@ export interface components {
         DiscordChiefActionRequest: {
             /** Discord User Id */
             discord_user_id: number;
+        };
+        /** DiscordCorporationAdd */
+        DiscordCorporationAdd: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Role Id */
+            role_id?: string | null;
         };
         /** DiscordDeclineRequest */
         DiscordDeclineRequest: {
@@ -27461,6 +27573,23 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** DiscordOfferAnswer */
+        DiscordOfferAnswer: {
+            /** Accept */
+            accept: boolean;
+        };
+        /** DiscordParty */
+        DiscordParty: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Name */
+            name: string;
+            /**
+             * Ticker
+             * @default
+             */
+            ticker?: string;
+        };
         /** DiscordPendingRemoval */
         DiscordPendingRemoval: {
             /** Discord Id */
@@ -27558,6 +27687,11 @@ export interface components {
         };
         /** DiscordRoleMappingUpdate */
         DiscordRoleMappingUpdate: {
+            /**
+             * Corporations
+             * @default []
+             */
+            corporations?: components["schemas"]["DiscordAddedCorporationUpdate"][];
             /** Mappings */
             mappings: components["schemas"]["DiscordRoleMappingRow"][];
             /** Strip On Leave */
@@ -27681,6 +27815,16 @@ export interface components {
             reason: string;
             /** Used By */
             used_by: string[];
+        };
+        /** DiscordServerOffer */
+        DiscordServerOffer: {
+            from_corporation: components["schemas"]["DiscordParty"];
+            /** Guild Name */
+            guild_name: string;
+            /** Id */
+            id: number;
+            /** Role Name */
+            role_name?: string | null;
         };
         /** DiscordServerPermissionGroup */
         DiscordServerPermissionGroup: {
@@ -63720,6 +63864,108 @@ export interface operations {
             };
         };
     };
+    eveonline_endpoints_corporations_get_corporation_discord_corporations_get_corporation_discord_corporations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordAddableCorporation"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_post_corporation_discord_corporations_post_corporation_discord_corporations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscordCorporationAdd"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationDiscordSettings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     eveonline_endpoints_corporations_get_corporation_fleet_follows_get_corporation_fleet_follows: {
         parameters: {
             query?: never;
@@ -64299,6 +64545,60 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DiscordMemberExemptRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationDiscordSettings"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_post_corporation_discord_offer_post_corporation_discord_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                offer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscordOfferAnswer"];
             };
         };
         responses: {

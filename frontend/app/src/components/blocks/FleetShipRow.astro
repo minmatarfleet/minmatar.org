@@ -5,6 +5,7 @@ import { get_item_icon } from '@helpers/eve_image'
 import { fitting_view_attributes } from '@helpers/fitting_view'
 import { entry_look } from '@helpers/fleet_ships'
 const { t, translatePath } = i18n(Astro.url)
+import { copied_named } from '@helpers/toast'
 
 import type { FleetCompositionEntry } from '@helpers/api.minmatar.org/fleets'
 
@@ -50,7 +51,7 @@ import Textarea from '@components/blocks/Textarea.astro'
             <FleetRowAction
                 title={t('doctrine.copy_named').replace('{name}', name)}
                 x-data
-                x-on:click.stop.prevent={`copyFitToClipboard('${eft_id}', null, 'fitting')`}
+                x-on:click.stop.prevent={`copyFitToClipboard('${eft_id}', ${JSON.stringify(copied_named(t, name))}, 'fitting')`}
             >
                 <ClipboardIcon />
             </FleetRowAction>

@@ -66,18 +66,18 @@ import SourcingItem from '@components/blocks/sourcing/SourcingItem.astro'
                                 <h3>{t('sourcing.step_buy')}</h3>
                                 <dl>
                                     {claim.jita_buy !== null &&
-                                        <div><dt>{t('sourcing.jita_buy')}</dt><dd>{whole(claim.jita_buy)} <ClipboardButton id={`${id}-buy`} variant="tertiary" iconed={false} aria-label={t('sourcing.copy_jita_buy')}>{String(claim.jita_buy)}</ClipboardButton></dd></div>
+                                        <div><dt>{t('sourcing.jita_buy')}</dt><dd>{whole(claim.jita_buy)} <ClipboardButton id={`${id}-buy`} copied_text={t('copied_price')} variant="tertiary" iconed={false} aria-label={t('sourcing.copy_jita_buy')}>{String(claim.jita_buy)}</ClipboardButton></dd></div>
                                     }
                                     <div><dt>{t('sourcing.stay_under')}</dt><dd>{whole(claim.stay_under)}</dd></div>
-                                    <div><dt>{t('sourcing.quantity')}</dt><dd>{left} <ClipboardButton id={`${id}-quantity`} variant="tertiary" iconed={false} aria-label={t('sourcing.copy_quantity')}>{String(left)}</ClipboardButton></dd></div>
+                                    <div><dt>{t('sourcing.quantity')}</dt><dd>{left} <ClipboardButton id={`${id}-quantity`} copied_text={t('copied_quantity')} variant="tertiary" iconed={false} aria-label={t('sourcing.copy_quantity')}>{String(left)}</ClipboardButton></dd></div>
                                 </dl>
                             </div>
                             <div>
                                 <h3>{t('sourcing.step_contract')}</h3>
                                 <dl>
-                                    <div><dt>{t('sourcing.contract_to')}</dt><dd>{claim.contract_to} <ClipboardButton id={`${id}-name`} variant="tertiary" iconed={false} aria-label={t('sourcing.copy_name')}>{claim.contract_to}</ClipboardButton></dd></div>
+                                    <div><dt>{t('sourcing.contract_to')}</dt><dd>{claim.contract_to} <ClipboardButton id={`${id}-name`} copied_text={t('name_copied')} variant="tertiary" iconed={false} aria-label={t('sourcing.copy_name')}>{claim.contract_to}</ClipboardButton></dd></div>
                                     <div><dt>{t('sourcing.from')}</dt><dd>{contract_from}</dd></div>
-                                    <div><dt>{t('sourcing.i_will_receive')}</dt><dd>{whole(claim.unit_price * left)} <ClipboardButton id={`${id}-price`} variant="tertiary" iconed={false} aria-label={t('sourcing.copy_price')}>{String(claim.unit_price * left)}</ClipboardButton></dd></div>
+                                    <div><dt>{t('sourcing.i_will_receive')}</dt><dd>{whole(claim.unit_price * left)} <ClipboardButton id={`${id}-price`} copied_text={t('copied_price')} variant="tertiary" iconed={false} aria-label={t('sourcing.copy_price')}>{String(claim.unit_price * left)}</ClipboardButton></dd></div>
                                     {claim.delivered > 0 &&
                                         <div><dt>{t('sourcing.received')}</dt><dd>{fill(t('sourcing.count_of'), { count: claim.delivered, of: claim.quantity })}</dd></div>
                                     }

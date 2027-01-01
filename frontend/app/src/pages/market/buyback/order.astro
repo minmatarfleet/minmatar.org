@@ -180,12 +180,12 @@ const contract_where = contract_location
                                 </p>
                             </Flexblock>
                             <FlexInline gap="var(--space-2xs)" class="[ flex-wrap ]">
-                                <ClipboardButton id="buyback-purchase-placed-isk">
+                                <ClipboardButton id="buyback-purchase-placed-isk" copied_text={t('copied_amount')}>
                                     {String(placed.contract_total)}
                                 </ClipboardButton>
                                 {placed.janice_tsv &&
                                     <ClipboardButton
-                                        id="buyback-purchase-placed-janice"
+                                        id="buyback-purchase-placed-janice" copied_text={t('copied_janice')}
                                         text={t('buyback.purchase.copy_janice')}
                                     >{placed.janice_tsv}</ClipboardButton>
                                 }
@@ -229,7 +229,7 @@ const contract_where = contract_location
                             <h2>{t('buyback.purchase.hangar_lines')}</h2>
                             {fill.janice_tsv &&
                                 <ClipboardButton
-                                    id="buyback-purchase-janice"
+                                    id="buyback-purchase-janice" copied_text={t('copied_janice')}
                                     text={t('buyback.purchase.copy_janice')}
                                 >{fill.janice_tsv}</ClipboardButton>
                             }
@@ -285,7 +285,7 @@ const contract_where = contract_location
                                 </p>
                             </Flexblock>
                             {can_place &&
-                                <ClipboardButton id="buyback-purchase-isk">
+                                <ClipboardButton id="buyback-purchase-isk" copied_text={t('copied_amount')}>
                                     {String(fill.contract_total)}
                                 </ClipboardButton>
                             }
@@ -334,7 +334,7 @@ const contract_where = contract_location
                             </Flexblock>
                             {fill.shortfall_tsv &&
                                 <ClipboardButton
-                                    id="buyback-purchase-shortfall"
+                                    id="buyback-purchase-shortfall" copied_text={t('copied_multibuy')}
                                     text={t('buyback.purchase.copy_multibuy')}
                                 >{fill.shortfall_tsv}</ClipboardButton>
                             }

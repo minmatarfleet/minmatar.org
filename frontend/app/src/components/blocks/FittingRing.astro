@@ -88,6 +88,7 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
         show(index) {
             this.picked = index
             if (!this.$refs.drawer.open) this.$refs.drawer.showModal()
+            this.$dispatch('dialog:opened')
         },
         step(by) {
             this.picked = (this.picked + by + this.modules.length) % this.modules.length

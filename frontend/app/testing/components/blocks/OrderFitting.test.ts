@@ -46,7 +46,7 @@ test("Review a Jita fitting order fills in a new fitting order to review, withou
 test("the copy button holds the whole EFT", async () => {
   const html = await render();
 
-  expect(html).toContain("copyFitToClipboard('fit-1')");
+  expect(html).toContain("copyFitToClipboard(&quot;fit-1&quot;");
   expect(html).toContain('id="fit-1"');
   expect(html).toContain("Hammerhead II x2");
 });

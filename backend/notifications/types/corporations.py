@@ -12,12 +12,13 @@ DISCORD_MEMBERS_KEY = "corporations.discord_members"
 _MAX_PEOPLE = 15
 
 
-def corporation_settings_url(corporation) -> str:
+def corporation_settings_url(corporation, section: str = "") -> str:
     # pylint: disable-next=import-outside-toplevel
     from eveonline.helpers.corporations.slugs import corporation_slug
 
     slug = corporation_slug(corporation.name)
-    return site_url(f"/alliance/corporations/{slug}/#settings")
+    query = f"?section={section}" if section else ""
+    return site_url(f"/alliance/corporations/{slug}/{query}#settings")
 
 
 def _person_line(person: dict) -> str:
@@ -71,6 +72,47 @@ DISCORD_MEMBERS = register(
             NotificationChannel.WEB: True,
         },
         render=render_discord_members,
+        supports_topic_subscription=False,
+    )
+)
+
+
+DISCORD_ADDED_KEY = "corporations.discord_added"
+
+
+def render_discord_added(ctx: dict) -> dict:
+    """Another corporation added this one to its Discord setup (#4236)."""
+    corporation = ctx.get("corporation") or "your corporation"
+    other = ctx.get("from_corporation") or "Another corporation"
+    server = ctx.get("server") or "its server"
+    return {
+        "title": f"{other} added {corporation} to its Discord",
+        "body": (
+            f"Accept it in {corporation}’s Discord settings, and your "
+            f"pilots can get a role on {server}."
+        ),
+        "url": ctx.get("url") or "",
+    }
+
+
+DISCORD_ADDED = register(
+    NotificationType(
+        key=DISCORD_ADDED_KEY,
+        feature="corporations",
+        label="Another corporation’s Discord",
+        description=(
+            "When another corporation adds yours to its Discord, and a "
+            "leader has to accept."
+        ),
+        channels=(
+            NotificationChannel.DISCORD,
+            NotificationChannel.WEB,
+        ),
+        defaults={
+            NotificationChannel.DISCORD: True,
+            NotificationChannel.WEB: True,
+        },
+        render=render_discord_added,
         supports_topic_subscription=False,
     )
 )

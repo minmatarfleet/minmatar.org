@@ -17,7 +17,8 @@ vi.mock("@helpers/api.minmatar.org/fleets", async (original) => ({
 }));
 // The re-render after the save isn't under test: fail it fast.
 vi.mock("@helpers/fetching/fleets", () => ({
-  fetch_fleet_by_id: () => Promise.reject(new Error("not under test")),
+  // Over, so the page's pieces aren't drawn: only the events are under test.
+  fetch_fleet_by_id: () => Promise.resolve({ tracking: { end_time: "2027-01-01T20:00:00Z" } }),
 }));
 vi.mock("@helpers/sde/ships", async (original) => ({
   ...(await original<typeof import("@helpers/sde/ships")>()),
@@ -76,11 +77,13 @@ test("clearing every pick is saved, and is no sign-up", async () => {
   expect(JSON.parse(response.headers.get("HX-Trigger") ?? "null")).toEqual({ "fleet-ships-saved": {} });
 });
 
-test("a failed save sends no trigger", async () => {
+test("a failed save only says so, with Try again", async () => {
   set_my_ship_volunteers.mockRejectedValue(new Error("Fleet is closed"));
   const response = await save({ ship_123458: "f:7" });
 
-  expect(response.headers.get("HX-Trigger")).toBeNull();
+  expect(JSON.parse(response.headers.get("HX-Trigger") ?? "null")).toEqual({
+    "toast:show": { text: "Your ships weren't saved", tone: "failed", action: { label: "Try again", repeat: true } },
+  });
 });
 
 test("every form that picks ships records fleet_signed_up from the trigger's detail", async () => {

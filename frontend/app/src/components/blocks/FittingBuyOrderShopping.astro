@@ -202,7 +202,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                             hx-post={partial_base}
                             hx-target="#fitting-buy-order"
                             hx-swap="outerHTML"
-                            x-on:submit={`copyFitToClipboard('${multibuy_id}')`}
+                            x-on:submit={`copyFitToClipboard('${multibuy_id}', ${JSON.stringify(t('copied_multibuy'))})`}
                         >
                             <input type="hidden" name="action" value="mark_pending_fitting" />
                             <Textarea class="[ hidden ]" id={multibuy_id} readonly>{order.multibuy}</Textarea>
@@ -217,7 +217,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                 )}
                 {!jita_running && can_copy_multibuy && (!is_owner || !first_multibuy_copy) && (
                         <ClipboardButton
-                            id={multibuy_id}
+                            id={multibuy_id} copied_text={t('copied_multibuy')}
                             size="sm"
                             text={t('fitting_buy.copy_multibuy')}
                         >

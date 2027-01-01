@@ -53,8 +53,8 @@ describe('not copied settings', () => {
     })
 
     it('puts only known keys on the new fleet URL', () => {
-        expect(copied_fleet_path(42, 7, [])).toBe('/fleets/upcoming/42?copied_from=7')
-        expect(copied_fleet_path(42, 7, ['location', 'oops'])).toBe('/fleets/upcoming/42?copied_from=7&not_copied=location')
+        expect(copied_fleet_path(42, [])).toBe('/fleets/upcoming/42')
+        expect(copied_fleet_path(42, ['location'])).toBe('/fleets/upcoming/42?not_copied=location')
     })
 
     it('lists each setting left off', () => {

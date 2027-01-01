@@ -119,9 +119,9 @@ describe('the skill plan', () => {
     test('each copy button says what it copies', async () => {
         api.plan.mockResolvedValue(fit_plan_pilot)
         const html = await open(FittingViewPartial, 'fitting_id=21&view=skills')
-        const labels = [...html.matchAll(/x-text="button_text"[^>]*>([^<]*)</g)].map((match) => match[1])
+        const labels = [...html.matchAll(/>(Copy (?:fit|with swaps))</g)].map((match) => match[1])
         expect(labels).toEqual(['Copy fit', 'Copy with swaps', 'Copy fit', 'Copy with swaps'])
-        expect(html).toContain('>Copy skill plan<')
+        expect(html).toContain('Copy skill plan')
     })
 
     test('another character brings their own plan and ring, and a plan that fails leaves the rest', async () => {

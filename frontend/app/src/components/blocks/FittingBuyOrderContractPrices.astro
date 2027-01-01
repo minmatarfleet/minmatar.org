@@ -238,7 +238,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                 id={`fitting-buy-line-eft-${row.line_id}-${row_index}`}
                                                 size="sm"
                                                 color="transparent"
-                                                text={t('fitting_buy.copy_fitting')}
+                                                text={t('fitting_buy.copy_fitting')} copied_text={t('copied_fit')}
                                             >
                                                 {row.eft}
                                             </ClipboardButton>
@@ -350,21 +350,13 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                             class="[ contract-price__copy ]"
                                             title={`${copy_label}: ${fmt_full(row.contract_price)}`}
                                             aria-label={`${copy_label}: ${fmt_full(row.contract_price)}`}
-                                            x-data="{ copied: false }"
-                                            x-on:click.stop.prevent={`
-                                                copyFitToClipboard('${copy_id}');
-                                                copied = true;
-                                                setTimeout(() => copied = false, 1500)
-                                            `}
-                                            x-bind:data-copied="copied"
+                                            x-data
+                                            x-on:click.stop.prevent={`copyFitToClipboard('${copy_id}', ${JSON.stringify(t('copied_price'))})`}
                                         >
-                                            <span class="[ contract-price__value ]" x-show="!copied">
+                                            <span class="[ contract-price__value ]">
                                                 {fmt_full(row.contract_price)}
                                             </span>
-                                            <span class="[ contract-price__copied ]" x-show="copied" x-cloak>
-                                                {t('copied')}
-                                            </span>
-                                            <span class="[ contract-price__hint ]" x-show="!copied">
+                                            <span class="[ contract-price__hint ]">
                                                 {t('fitting_buy.contract_click_to_copy')}
                                             </span>
                                         </StylessButton>
@@ -750,10 +742,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             outline-offset: 2px;
         }
 
-        &[data-copied='true'] {
-            color: var(--green-text);
-        }
-
         @media (hover: hover) {
             &:hover {
                 border-color: var(--border-color-hover);
@@ -772,8 +760,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         }
     }
 
-    .contract-price__value,
-    .contract-price__copied {
+    .contract-price__value {
         font-family: var(--heading-font);
         font-size: var(--step-2);
         line-height: 1;

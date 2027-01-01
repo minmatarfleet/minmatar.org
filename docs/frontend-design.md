@@ -250,16 +250,28 @@ it for a list.
 
 ### Toasts
 
-`Toast` is the one message that says an action is done ("3 invited", "Invite link copied"; #4198). `Viewport` renders it once: a page never
-does. It stands at the bottom centre above the bottom bar, leaves after five seconds unless it is pointed at or has the focus, and can carry
-up to three portraits and one link (`helpers/toast.ts`).
+`Toast` is the one message that says an action is done ("3 invited", "AC Wolf copied"; #4198, #4243). `Viewport` renders it once: a page never
+does. It stands at the bottom centre above the bottom bar, leaves after five seconds unless it is pointed at or has the focus, and starts
+with a tick or up to three portraits (`helpers/toast.ts`). The rules and the message for every action on the site are in
+`docs/design/toasts/`; the site moves to them area by area.
 
+- **Words:** a few, in the past tense, naming the thing ("Pricing saved"). No full stop and no "successfully".
 - From a partial: `Astro.response.headers.set('HX-Trigger', toast_trigger({ text }))`, or `return only_trigger(toast_trigger({ text }))` when
   nothing is swapped. Use the helper, as headers are ASCII only.
 - From Alpine: `$dispatch('toast:show', { text })`.
 - `tone: 'failed'` is red and stays until it is closed. Use it when there is no form left to say it in: what failed in a form is said in the
   form, and something that needs a decision is a dialog.
-- A dialog that opens closes the toasts that are done, so they never cover its buttons.
+- **One next step:** a `link`, or an `action` button, never both. `action: { label, url, values, failed }` posts (Undo) and says `failed` when
+  that doesn't work; the answer's own toast says what was done. `action: { label, run }` calls a function on the page (Try again).
+- **Copying:** `ClipboardButton` with `copied_text`, or `copy_text(text, said)` on the page (`copy_expression` writes it for Alpine). A new copy
+  takes the place of the last one (`key`), and the button's own words don't change.
+- **It didn't work:** from a partial, `toast_trigger(failed_toast(t, "The fleet wasn't cancelled", error))`. It offers Try again, which sends the
+  same request again; when the backend refused, it says why instead. Answer with the button as it was, or `only_trigger(...)`.
+- **Counting:** `counted(t, n, 'key_one', 'key')`.
+- **Changing page:** send the toast, then open the page (`HX-Redirect`, `HX-Refresh`, `navigate()`). What is still on screen shows there, except
+  what failed. A page that answers a form's POST with a redirect calls `toast_after_redirect(Astro.cookies, text)`.
+- A dialog that opens closes the toasts that are done, so they never cover its buttons. One sent while a dialog is open stands over it, above
+  the buttons of a phone drawer. A component that calls `showModal()` also dispatches `dialog:opened`.
 
 ### Page layouts
 

@@ -2,6 +2,7 @@
 /** Figures side by side; one with `copy` has a button that copies it. */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
+import { copied_named } from '@helpers/toast'
 
 interface Value {
     key:    string;
@@ -27,7 +28,7 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
                 <small>{label}</small>
                 <b>{value}</b>
             </span>
-            {copy && <ClipboardButton id={`copy-${key}`} size="sm" color="transparent" narrow={true} aria-label={t('industry.loyalty.copy_value').replace('{label}', label)}>{copy}</ClipboardButton>}
+            {copy && <ClipboardButton id={`copy-${key}`} copied_text={copied_named(t, label)} size="sm" color="transparent" narrow={true} aria-label={t('industry.loyalty.copy_value').replace('{label}', label)}>{copy}</ClipboardButton>}
         </li>
     )}
 </ul>

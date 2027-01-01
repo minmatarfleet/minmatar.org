@@ -29,6 +29,7 @@ const system = system_name ?
 const LOCATIONS_URL = system && show_characters ? `${translatePath('/partials/fleet_pilot_locations_component')}?${query_string({
     fleet_id: fleet.id,
     staging_id: system.system_id,
+    staging: system.system_name,
 })}` : null
 ---
 
@@ -171,8 +172,7 @@ const LOCATIONS_URL = system && show_characters ? `${translatePath('/partials/fl
             grid-template-columns: auto minmax(0, 1fr) auto;
         }
 
-        .fleet-formup__pilots :global(.fleet-formup__waypoint),
-        .fleet-formup__pilots :global(.fleet-formup__waypoint-result) {
+        .fleet-formup__pilots :global(.fleet-formup__waypoint) {
             grid-column: 2 / -1;
             justify-self: start;
         }

@@ -11,44 +11,31 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user)
     return HTTP_403_Forbidden()
 
-import type { Alert } from '@dtypes/layout_components'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 import { delete_fleet } from '@helpers/api.minmatar.org/fleets'
 import { query_string } from '@helpers/string';
-
-let alert:Alert | false = false
 
 const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') as string)
 let redirect:string | null = null
 
 if (Astro.request.method === "DELETE") {
-    let delete_fleet_error:string | false = false
-
     try {
         await delete_fleet(auth_token as string, fleet_id)
         redirect = translatePath('/fleets/upcoming/')
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('fleets.toast.deleted') }))
     } catch (error) {
-        delete_fleet_error = error.message
-    }
-    
-    if (delete_fleet_error) {
-        alert = {
-            title: t('remove_fleet_dialog_title'),
-            content: delete_fleet_error,
-        }
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('fleets.toast.delete_failed'), error)))
     }
 }
 
 import RemoveFleetButton from '@components/blocks/RemoveFleetButton.astro';
-import ShowAlert from '@components/blocks/ShowAlert.astro'
 ---
 
-{/* no-error-refetch: a failed delete opens the alert dialog */}
+{/* no-error-refetch: a failed delete says so in a toast */}
 {redirect &&
     <script define:vars={{ redirect }} is:inline>
         if (redirect) navigate(redirect)
     </script>
 }
-
-{alert && <ShowAlert alert={alert} />}
 
 <RemoveFleetButton fleet_id={fleet_id} />

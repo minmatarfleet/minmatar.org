@@ -62,7 +62,7 @@ const selected_character = characters.find((c) => c.character_id === selected_ch
         >
             {missing_skills.length > 0 &&
                 <div class="[ flex justify-end ]">
-                    <ClipboardButton id="copy-skills" class="[ relative w-fit ]">{clipboard_text}</ClipboardButton>
+                    <ClipboardButton id="copy-skills" copied_text={t('copied_skill_plan')} class="[ relative w-fit ]">{clipboard_text}</ClipboardButton>
                 </div>
             }
             <Flexblock gap="var(--space-3xs)">

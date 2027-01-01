@@ -18,7 +18,6 @@ interface Props {
     partial_url:    string;
     /** Where each sender without the mail scope signs in again, by character id. */
     add_scope_urls: Record<number, string>;
-    notice?:        string | false;
     send_error?:    string | false;
     /** What the FC typed, kept when the send was refused. */
     draft?:         Partial<FleetMailRequest>;
@@ -29,7 +28,6 @@ const {
     overview,
     partial_url,
     add_scope_urls,
-    notice = false,
     send_error = false,
     draft = {},
 } = Astro.props
@@ -107,7 +105,6 @@ import Wrapper from '@components/compositions/Wrapper.astro'
                         </small>
                     </FlexInline>
 
-                    {notice && <p role="status">{notice}</p>}
                     {send_error && <p role="alert" class="[ fleet-mail__error ]">{send_error}</p>}
 
                     {blocked_senders.length > 0 &&

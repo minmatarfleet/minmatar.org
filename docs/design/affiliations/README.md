@@ -1,6 +1,6 @@
 # Affiliations: what changed, and how it is built up
 
-Status: approved design ([#3875](https://github.com/minmatarfleet/minmatar.org/issues/3875)), built. Agreements have three kinds: non-aggression pact, non-interference and other. The screens are the images in this folder. Sizes are measured on the boards,
+Status: approved design ([#3875](https://github.com/minmatarfleet/minmatar.org/issues/3875)), built. Agreements have three kinds: non-aggression pact, non-interference and other. [Agreements](../agreements/README.md) redraws them (#4253, not built yet). The screens are the images in this folder. Sizes are measured on the boards,
 in pixels: use the nearest token, not the number. The second round is built too: see "Second round" below, which wins over
 the rest where the two differ.
 

@@ -25,6 +25,8 @@ import {
 } from '@helpers/api.minmatar.org/fleets'
 import { as_scout_action, refusal_id, scouting_url, type ScoutAction } from '@helpers/fleet_scouting'
 
+import { toast_trigger } from '@helpers/toast'
+
 const params = Astro.url.searchParams
 const fleet_id = parseInt(params.get('fleet_id') ?? '') || 0
 const request_id = parseInt(params.get('request_id') ?? '') || 0
@@ -56,6 +58,7 @@ let load_error: Error | null = null
 if (posted && action) {
     try {
         scouting = await act(auth_token, action)
+        if (action === 'ask') Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('fleets.toast.recon') }))
     } catch (error) {
         // The API's own words when it refused, else to try again.
         refusal = [400, 403, 404, 409].includes(error.cause) ? error.message : t('fleets.scouting.failed')

@@ -16939,6 +16939,14 @@
       },
       "CorporationDiscordSettings": {
         "properties": {
+          "added_corporations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiscordAddedCorporation"
+            },
+            "title": "Added Corporations",
+            "type": "array"
+          },
           "bot": {
             "allOf": [
               {
@@ -17032,6 +17040,19 @@
               "pending_total": 0,
               "policy": null
             }
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "offers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiscordServerOffer"
+            },
+            "title": "Offers",
+            "type": "array"
           },
           "page_source": {
             "anyOf": [
@@ -22482,6 +22503,118 @@
         "title": "DiscordActionBody",
         "type": "object"
       },
+      "DiscordAddableCorporation": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "leads": {
+            "default": false,
+            "title": "Leads",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "default": "",
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name"
+        ],
+        "title": "DiscordAddableCorporation",
+        "type": "object"
+      },
+      "DiscordAddedCorporation": {
+        "properties": {
+          "accepted": {
+            "default": false,
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "counts": {
+            "default": false,
+            "title": "Counts",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "role_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Id"
+          },
+          "ticker": {
+            "default": "",
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name"
+        ],
+        "title": "DiscordAddedCorporation",
+        "type": "object"
+      },
+      "DiscordAddedCorporationUpdate": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "remove": {
+            "default": false,
+            "title": "Remove",
+            "type": "boolean"
+          },
+          "role_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Id"
+          }
+        },
+        "required": [
+          "corporation_id"
+        ],
+        "title": "DiscordAddedCorporationUpdate",
+        "type": "object"
+      },
       "DiscordBotAbility": {
         "properties": {
           "always": {
@@ -22642,6 +22775,30 @@
           "discord_user_id"
         ],
         "title": "DiscordChiefActionRequest",
+        "type": "object"
+      },
+      "DiscordCorporationAdd": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "role_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Id"
+          }
+        },
+        "required": [
+          "corporation_id"
+        ],
+        "title": "DiscordCorporationAdd",
         "type": "object"
       },
       "DiscordDeclineRequest": {
@@ -23003,6 +23160,42 @@
         "title": "DiscordNpsiActionResponse",
         "type": "object"
       },
+      "DiscordOfferAnswer": {
+        "properties": {
+          "accept": {
+            "title": "Accept",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accept"
+        ],
+        "title": "DiscordOfferAnswer",
+        "type": "object"
+      },
+      "DiscordParty": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "default": "",
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "name"
+        ],
+        "title": "DiscordParty",
+        "type": "object"
+      },
       "DiscordPendingRemoval": {
         "properties": {
           "discord_id": {
@@ -23240,6 +23433,14 @@
       },
       "DiscordRoleMappingUpdate": {
         "properties": {
+          "corporations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiscordAddedCorporationUpdate"
+            },
+            "title": "Corporations",
+            "type": "array"
+          },
           "mappings": {
             "items": {
               "$ref": "#/components/schemas/DiscordRoleMappingRow"
@@ -23539,6 +23740,39 @@
           "extra"
         ],
         "title": "DiscordServerDetail",
+        "type": "object"
+      },
+      "DiscordServerOffer": {
+        "properties": {
+          "from_corporation": {
+            "$ref": "#/components/schemas/DiscordParty"
+          },
+          "guild_name": {
+            "title": "Guild Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "role_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Name"
+          }
+        },
+        "required": [
+          "id",
+          "guild_name",
+          "from_corporation"
+        ],
+        "title": "DiscordServerOffer",
         "type": "object"
       },
       "DiscordServerPermissionGroup": {
@@ -106056,6 +106290,154 @@
         ]
       }
     },
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/corporations": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_corporation_discord_corporations_get_corporation_discord_corporations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DiscordAddableCorporation"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Corporations this one can add to its Discord setup (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      },
+      "post": {
+        "operationId": "eveonline_endpoints_corporations_post_corporation_discord_corporations_post_corporation_discord_corporations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordCorporationAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationDiscordSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Add another corporation to this one's Discord setup (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
     "/api/eveonline/corporations/corporations/{corporation_id}/discord/fleet-follows": {
       "get": {
         "operationId": "eveonline_endpoints_corporations_get_corporation_fleet_follows_get_corporation_fleet_follows",
@@ -106973,6 +107355,93 @@
           }
         ],
         "summary": "Exempt someone on the pending removal list (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/offers/{offer_id}": {
+      "post": {
+        "operationId": "eveonline_endpoints_corporations_post_corporation_discord_offer_post_corporation_discord_offer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "title": "Offer Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordOfferAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationDiscordSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Accept or decline being added to another corporation's Discord (CEO and directors)",
         "tags": [
           "Corporations",
           "Corporations"

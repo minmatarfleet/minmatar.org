@@ -10,34 +10,26 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user) return login_redirect(Astro)
 
 import { preping } from '@helpers/api.minmatar.org/fleets'
-import type { Alert } from '@dtypes/layout_components'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
 const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
-let alert:Alert | null = null
 
 if (Astro.request.method === "POST") {
     try {
         if (!fleet_id)
             throw new Error(t('invalid_fleet_id'))
 
-        const success = await preping(auth_token as string, fleet_id)
+        if (!await preping(auth_token as string, fleet_id))
+            throw new Error('The pre-ping was not accepted')
 
-        alert = {
-            title: t('preping_dialog_title'),
-            content: success ? t('preping_success') : t('preping_unsuccess'),
-        } as Alert
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('fleets.toast.preping') }))
     } catch (error) {
-        alert = {
-            title: t('preping_dialog_title'),
-            content: error.message,
-        } as Alert
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('fleets.toast.preping_failed'), error)))
     }
 }
 
 import PrepingButton from '@components/blocks/PrepingButton.astro';
-import ShowAlert from '@components/blocks/ShowAlert.astro';
 ---
 
-{/* no-error-refetch: the preping result or its error opens in the alert dialog */}
-{alert && <ShowAlert alert={alert} /> }
+{/* no-error-refetch: the result is said in a toast */}
 <PrepingButton fleet_id={fleet_id} />

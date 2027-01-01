@@ -158,13 +158,13 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                         {item.status === 'drafted' &&
                             <Flexblock gap="var(--space-s)">
                                 <p>{item.in_drafts_at && `${t('media.approvals.drafted_since').replace('{date}', drafted_on(item))} `}{t('media.approvals.drafted')}</p>
-                                <Flexblock gap="var(--space-2xs)" x-data={`{ copied: false, labels: ${JSON.stringify([t('media.approvals.copy_caption'), t('media.approvals.copied')])} }`}>
+                                <Flexblock gap="var(--space-2xs)" x-data>
                                     <ManageField label={t('media.approvals.post_caption')} for={`media-${item.id}-post-caption`}>
                                         <Textarea id={`media-${item.id}-post-caption`} rows="5" readonly x-ref="caption">{item.post_caption}</Textarea>
                                     </ManageField>
                                     <FlexInline>
-                                        <Button size="sm" type="button" x-on:click="navigator.clipboard.writeText($refs.caption.value).then(() => copied = true)">
-                                            <span x-text="labels[copied ? 1 : 0]">{t('media.approvals.copy_caption')}</span>
+                                        <Button size="sm" type="button" x-on:click={`copy_text($refs.caption.value, ${JSON.stringify(t('copied_caption'))})`}>
+                                            {t('media.approvals.copy_caption')}
                                         </Button>
                                     </FlexInline>
                                 </Flexblock>

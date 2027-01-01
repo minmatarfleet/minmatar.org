@@ -95,7 +95,7 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
             <FittingShareButton fitting_id={fitting_id} fitting_name={fitting.name} />
         </div>
         <div id="fitting-view-actions" class="[ fitting-view__actions ]" data-fitting-view-part hx-swap-oob="true">
-            <FittingCopy place="header" eft={fitting.eft_format} check={check} />
+            <FittingCopy place="header" name={fitting.name} eft={fitting.eft_format} check={check} />
             <a class="[ fitting-view__open ]" href={page_url} aria-label={t('content_viewer.open_page')} title={t('content_viewer.open_page')}><ExternalPageIcon /></a>
         </div>
 
@@ -122,7 +122,7 @@ import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
             </Fragment>
         </FittingDetails>
         <div class="[ fitting-view-content__bar ]">
-            <FittingCopy place="bar" eft={fitting.eft_format} check={check} />
+            <FittingCopy place="bar" name={fitting.name} eft={fitting.eft_format} check={check} />
         </div>
         </>
     )}

@@ -38,7 +38,7 @@ const skill_plan_text = skills.join('\n')
         >
             <span class="cap-skill-plan__title">{title}</span>
         </CollapsableButton>
-        <ClipboardButton id={skill_plan_id} narrow={true} text={copy_label}>
+        <ClipboardButton id={skill_plan_id} narrow={true} copied_text={"Skill plan copied"} text={copy_label}>
             {skill_plan_text}
         </ClipboardButton>
     </FlexInline>

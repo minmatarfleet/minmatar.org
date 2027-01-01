@@ -131,9 +131,9 @@ A two-step button for destructive or irreversible actions.
 A small button that copies the text of a hidden, readonly `<textarea>` (rendered next to it, id = `id`) through the global `copyFitToClipboard()`.
 
 - Import: `import ClipboardButton from '@components/blocks/ClipboardButton.astro'`
-- Props: `id: string`, `alert_prefix?: string`, `narrow?: boolean = false`, `size?: ButtonSizes = 'sm'`, `text?: string = t('copy')`, `copied_text?: string = t('copied')`, `iconed?: boolean = true`, `x_value?: string`, `source?: string`
+- Props: `id: string`, `narrow?: boolean = false`, `size?: ButtonSizes = 'sm'`, `text?: string = t('copy')`, `copied_text?: string = t('copied')`, `iconed?: boolean = true`, `x_value?: string`, `source?: string`
 - Slots: `default`
-- Stories (7): `frontend/app/rust/stories/components/forms/ClipboardButton.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-clipboardbutton--docs: Default, Without Icon, With icon, Custom Labels, Large, Tagged for analytics (source), Click flips the label to Copied
+- Stories (7): `frontend/app/rust/stories/components/forms/ClipboardButton.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-forms-clipboardbutton--docs: Default, Without Icon, With icon, Custom Labels, Large, Tagged for analytics (source), Click copies and keeps the label
 
 ### Input
 
@@ -263,7 +263,7 @@ Opens the site's alert dialog when the page loads.
 The one message that says an action is done.
 
 - Import: `import Toast from '@components/blocks/Toast.astro'`
-- Stories (3): `frontend/app/rust/stories/components/feedback/Toast.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-toast--docs: Done, With portraits and a link, Failed
+- Stories (6): `frontend/app/rust/stories/components/feedback/Toast.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-toast--docs: Done, With portraits and a link, Failed, With Undo, Failed, with Try again, A new copy takes the last one’s place
 
 ### Progress
 
@@ -1131,6 +1131,9 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Corporations and tribes/CorporationSilhouetteSlide**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationSilhouetteSlide.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Typical, No Tagline, On Trial
 - **Corporations and tribes/CorporationsList**: `frontend/app/rust/stories/features/corporations-and-tribes/CorporationsList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Typical, Busy, Member Of One, Empty
 - **Corporations and tribes/DiscordBotAbilities**: `frontend/app/rust/stories/features/corporations-and-tribes/DiscordBotAbilities.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Add, What the bot can do, Still an administrator, Discord didn't answer, Something else on the server uses it
+- **Corporations and tribes/DiscordCorporationAdd**: `frontend/app/rust/stories/features/corporations-and-tribes/DiscordCorporationAdd.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporation-discord`. Scenarios: Ask Their Ceo, You Lead Both, Nobody Left To Add
+- **Corporations and tribes/DiscordServerAccess**: `frontend/app/rust/stories/features/corporations-and-tribes/DiscordServerAccess.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporation-discord`. Scenarios: Alone, With Other Corporations
+- **Corporations and tribes/DiscordServerOffer**: `frontend/app/rust/stories/features/corporations-and-tribes/DiscordServerOffer.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporation-discord`. Scenarios: With ARole, Without ARole
 - **Corporations and tribes/DualCitizenFlagButton**: `frontend/app/rust/stories/features/corporations-and-tribes/DualCitizenFlagButton.stories.ts`. Scenarios: Flag, Remove, Link
 - **Corporations and tribes/EveStep**: `frontend/app/rust/stories/features/corporations-and-tribes/EveStep.stories.ts`. Scenarios: Numbered, No Menu
 - **Corporations and tribes/ExitSurveyForm**: `frontend/app/rust/stories/features/corporations-and-tribes/ExitSurveyForm.stories.ts`, fixtures `frontend/app/rust/fixtures/features/corporations-and-tribes`. Scenarios: Exit, Alliance Move, Answers refused (a rating missing)

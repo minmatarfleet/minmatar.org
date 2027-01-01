@@ -73,7 +73,7 @@ const m3 = (value: number) => fill(t('exports.m3'), { m3: number_thousand_separa
     }
     {error && <p role="alert">{error}</p>}
     <div class="[ exports-run__foot ]">
-        {sellers.length > 0 && <ClipboardButton id="exports-list" size="sm" color="fleet-red" iconed={false} text={t('exports.copy')}>{jita_list(offer)}</ClipboardButton>}
+        {sellers.length > 0 && <ClipboardButton id="exports-list" copied_text={t('copied_list')} size="sm" color="fleet-red" iconed={false} text={t('exports.copy')}>{jita_list(offer)}</ClipboardButton>}
         {offer.is_open &&
             <DestructiveConfirm
                 action_label={t('exports.stop')}

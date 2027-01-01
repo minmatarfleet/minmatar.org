@@ -43,7 +43,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
 
     <FlexInline slot="actions" gap='var(--space-2xs)'>
         <ClipboardButton
-            text={t('share')}
+            text={t('share')} copied_text={t('copied_link')}
             narrow={true}
             id={log.id.toString()}
         >

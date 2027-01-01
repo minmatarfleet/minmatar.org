@@ -28,7 +28,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
    shows that number, yours must match it.
 6. **Their words:** the live page's names and the pilots' names for things, not new ones. A tab gets the shortest that is clear
    ("Fittings", not "Fitting orders"). Does any button promise that someone else will do the work? Does a word already mean
-   something else on the site, such as "main"?
+   something else on the site, such as "main"? If you renamed anything the live page already names, put the old name back.
 7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. A column
    counts the same thing in every row (a result column can differ by kind, see "Fleets and doctrines"), and doesn't repeat
    what a map or chart beside it already shows. For each
@@ -80,10 +80,25 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   stays the same and draw only the way in, with the tool as it is. List anything else you would change as an idea, off the boards.
   *Why:* fitting orders were to be added to industry orders. The first round also changed freight, pay, contracts and the create form.
   All of it was taken out, and what was approved is one tab.
+- **When a section becomes the main thing to read, give it a tab.** If a round makes one part of an Overview much bigger than its
+  neighbours, draw it as a tab from the start, under the name the section has today.
+  *Why:* agreements grew from one line to a table for each, and stayed on top of Overview, above contacts and stagings. They were also
+  renamed "deals". The one layout comment asked for an agreements tab.
 - **Write out the cases before the screens.** When a setting decides who does the work, list each value of it with who acts and what
   they start from, and give each case its own row on the canvas.
   *Why:* the boards were grouped by screen, and the two cases had to be spelled out in a comment: fittings on, the builder; fittings off,
   the order's owner.
+- **Draw the one without it.** When a feature suits some doctrines, groups or pages, treat it as an add-on that is off. Draw one that
+  doesn't have it, and check that it looks the same as today.
+  *Why:* every doctrine was given a default to set, when most have only one set of ships. It came back after the approval: "this is like an
+  add-on, not something for all of them".
+- **"Very simple" is the spec.** Draw the smallest version first, on the person's own example.
+  *Why:* a "very simple toggle" was drawn as a mark on every ship, and took two more rounds. It was approved once it showed
+  the ships they had named, swapping.
+- **When the site works something out, draw where a person changes it.** A rule gives the starting point. The people who run the thing
+  decide, and that screen is part of the first round.
+  *Why:* the ships of each variant were worked out from their hulls, with no way to choose them. "Some abilities to set up the ships"
+  came after the approval.
 - **When the number of users changes, check every part that needs a crowd.** Pooling, sharing, queues, voting and rankings only
   work with many people. Remove them for a small group, and draw what happens instead.
   *Why:* small ship orders shared a freight run. With a few people ordering, nobody would have joined it, so the page needed a
@@ -940,8 +955,17 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   make and what we promise, with one worked example at real prices.
   *Why:* buying parts slowly was drawn as a list for one buyer. Who does it, and what they earn, was the next question.
 - **Collect real agreements before you draw a form for them.** Ask for two or three, and check that the form can hold each one:
-  several parties, one evening only, or some things allowed and others not. Until you have them, the list of kinds is an open question.
-  *Why:* the form was drawn first, and the first question was whether it fits the agreements we already have.
+  several parties, one evening only, some things allowed and others not, or one side promising more than the other. Until you have
+  them, the list of kinds is an open question.
+  *Why:* the form was drawn first, and the first question was whether it fits the agreements we already have. It didn't: a week after
+  it went live it needed fixed terms, a column for each side and other audiences, and nobody had saved an agreement in it.
+- **When two sides can promise different things, draw one table:** a row for each term, a column for each side. Show it the same way
+  in the form and on the page, and write "No promise" where a side gave nothing.
+  *Why:* uneven deals were the hard part of the ask, and this was approved in the first round.
+- **Look up every audience before you ask who may see something.** For each one, name the role, tribe or setting that decides it, and how many
+  pilots are in it. Put that beside the question.
+  *Why:* "should Diplomats see it?" came back with "I don't think we have a diplomats role". We did, as a tribe group with two pilots.
+- **Don't say "none" to someone who can't see what there is.** Leave the whole tab or section out. An empty one would be wrong, and they might act on it.
 - **Say when the pilot does all the work.** On a tool that only plans, put the steps they do themselves first, and repeat it where they
   act. Name the button after what it makes ("Make purchase list") and the total after who pays ("You pay in Jita").
   *Why:* "Order fittings" read as if someone would buy, move and fit them.
@@ -1006,6 +1030,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Once it is over, drop what was there to help people join.** Who may come and what kind of fleet it is matter before a
   fleet. After it, the list needs when, who led it and how it went.
   *Why:* past fleets still carried "Open to the alliance" and "Members only" tags, and they crowded the title.
+- **Put a switch on the page of the thing it changes.** When a setting swaps what a doctrine, a fit or a group is made of, the toggle sits on
+  its own page and the swap happens there. Forms and fleets then follow it.
+  *Why:* the first boards put the choice in the forms. "Just like a toggle on the doctrine page itself" was the whole correction.
+- **Check if a default depends on the place.** We live in more than one staging, and the same doctrine fights differently in each.
+  *Why:* one default for each doctrine was drawn, and Amamake needed its own.
+- **What a fleet has to know goes in its top card, the ping and the in-game message.** Draw all three in the same round.
+  *Why:* a setting on the form alone doesn't reach a pilot who only reads the ping.
 - **Follow the format they already write in.** For reports, read recent ones, compare them with how the job is done elsewhere,
   and keep their headings. Fill in the times and numbers, and leave the story to the writer.
 

@@ -1,7 +1,7 @@
 ---
 // no-error-refetch: an invite answer; a failure shows on the banner it swaps back.
 import { i18n } from '@helpers/i18n'
-const { translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
@@ -19,6 +19,7 @@ if (!fleet_id || Astro.request.method !== 'POST')
 import { sit_out_fleet } from '@helpers/api.minmatar.org/fleets'
 import { fetch_fleet_access } from '@helpers/fetching/fleets'
 import type { FleetUI } from '@dtypes/layout_components'
+import { toast_trigger } from '@helpers/toast'
 
 // Sitting out reloads the page: it clears the pilot's ships. I'm coming is on the page itself.
 let error:string | false = false
@@ -26,7 +27,10 @@ try {
     await sit_out_fleet(auth_token as string, fleet_id)
     return new Response(null, {
         status: 200,
-        headers: { 'HX-Redirect': translatePath(`/fleets/upcoming/${fleet_id}`) },
+        headers: {
+            'HX-Trigger': toast_trigger({ text: t('fleets.toast.out') }),
+            'HX-Redirect': translatePath(`/fleets/upcoming/${fleet_id}`),
+        },
     })
 } catch (e) {
     error = e.message

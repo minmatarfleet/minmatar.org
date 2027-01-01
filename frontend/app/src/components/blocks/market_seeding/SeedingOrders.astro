@@ -107,7 +107,7 @@ const cancel_confirm = {
                         })}
                     </ul>
                     {order.is_mine && quote &&
-                        <div class="[ seeding-orders__own ]" x-data={`{ haul: '${haul}', copied: false }`}>
+                        <div class="[ seeding-orders__own ]" x-data={`{ haul: '${haul}' }`}>
                             <SeedingTotals
                                 quote={quote}
                                 haul={haul}
@@ -118,10 +118,9 @@ const cancel_confirm = {
                                     type="button"
                                     size="sm"
                                     data-list={quote.jita_list}
-                                    x-on:click="navigator.clipboard.writeText($el.dataset.list).then(() => { copied = true; setTimeout(() => copied = false, 2000) })"
+                                    x-on:click={`copy_text($el.dataset.list, ${JSON.stringify(t('copied_list'))})`}
                                 >
-                                    <span x-show="!copied">{t('seeding.orders.copy_list')}</span>
-                                    <span x-show="copied" style="display: none" role="status">{t('seeding.orders.copied')}</span>
+                                    {t('seeding.orders.copy_list')}
                                 </Button>
                                 <Button
                                     type="button"

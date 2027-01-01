@@ -1,6 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
+import { copy_expression } from '@helpers/toast'
 
 /** Where EVE keeps the files, to paste in the file picker. */
 interface Props {
@@ -12,13 +13,13 @@ const { folder } = Astro.props
 import StylessButton from '@components/blocks/StylessButton.astro'
 ---
 
-<div class="[ share-folder ]" x-data="{ copied: false }">
+<div class="[ share-folder ]" x-data>
     <span>{folder}</span>
     <StylessButton
         type="button"
-        x-on:click={`navigator.clipboard.writeText(${JSON.stringify(folder)}).then(() => { copied = true; setTimeout(() => copied = false, 2000) })`}
+        x-on:click={copy_expression(folder, t('copied_folder'))}
     >
-        <span aria-live="polite" x-text={`copied ? ${JSON.stringify(t('copied'))} : ${JSON.stringify(t('fleets.media.copy_folder'))}`}>{t('fleets.media.copy_folder')}</span>
+        {t('fleets.media.copy_folder')}
     </StylessButton>
 </div>
 

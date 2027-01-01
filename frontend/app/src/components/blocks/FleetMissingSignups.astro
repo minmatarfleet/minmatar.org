@@ -54,7 +54,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         <section class="[ fleet-missing ]" aria-live="polite">
             <span class="[ fleet-missing__text ]">
                 <span set:html={summary} />
-                {queued > 0 && <small>{t('fleets.missing.queued').replace('{count}', queued.toString())}</small>}
                 {!queued && last && <small>{last_text}</small>}
                 {nudge_error && <small class="[ fleet-missing__error ]">{nudge_error}</small>}
             </span>

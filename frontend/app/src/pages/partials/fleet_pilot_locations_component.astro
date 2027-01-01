@@ -13,6 +13,7 @@ if (!user)
 
 const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
 const staging_id = parseInt(Astro.url.searchParams.get('staging_id') ?? '0')
+const staging = Astro.url.searchParams.get('staging') ?? ''
 // `nearest`: only how far the closest character is, for the top card.
 const nearest = Astro.url.searchParams.get('view') === 'nearest'
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
@@ -35,7 +36,7 @@ try {
     fetch_error = error
 }
 
-const SELF_URL = `${translatePath('/partials/fleet_pilot_locations_component')}?${query_string({ fleet_id, staging_id })}`
+const SELF_URL = `${translatePath('/partials/fleet_pilot_locations_component')}?${query_string({ fleet_id, staging_id, staging })}`
 
 const located = locations.filter(location => location.has_location_scope && location.solar_system_id)
 
@@ -70,6 +71,7 @@ const distance = (location:FleetPilotLocation) => {
 const waypoint_url = (character_id:number) => `${translatePath('/partials/fleet_waypoint_component')}?${query_string({
     character_id,
     destination_id: staging_id,
+    destination: staging,
 })}`
 import StylessButton from '@components/blocks/StylessButton.astro'
 ---
@@ -90,7 +92,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         type="button"
                         class="[ fleet-formup__waypoint ]"
                         hx-post={waypoint_url(location.character_id)}
-                        hx-swap="outerHTML"
+                        hx-swap="none"
                     >
                         {t('fleets.formup.set_destination')}
                     </StylessButton>

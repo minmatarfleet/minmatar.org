@@ -89,12 +89,19 @@ test("I can't make it takes the pilot off", async () => {
   expect(api.say_coming).not.toHaveBeenCalled();
 });
 
-test("a refused sign-up says so and sends no event", async () => {
-  api.say_coming.mockRejectedValue(new Error("This fleet is over"));
-  const { events, html } = await press("action=coming");
+test("a refused sign-up says why and sends no other event", async () => {
+  api.say_coming.mockRejectedValue(Object.assign(new Error("This fleet is over"), { cause: 409 }));
+  const { events } = await press("action=coming");
 
-  expect(events).toBeNull();
-  expect(html).toContain("This fleet is over");
+  expect(events).toEqual({ "toast:show": { text: "You weren't added. This fleet is over", tone: "failed" } });
+});
+
+test("an invited pilot who comes is told they're in, as the invite goes away", async () => {
+  api.say_coming.mockResolvedValue(coming_with_one.coming);
+  serve({ ...coming_with_one, fleet: { ...coming_with_one.fleet, my_invite_answer: "in" } });
+  const { events } = await press("action=coming");
+
+  expect(events["toast:show"]).toEqual({ text: "You're in" });
 });
 
 test("a pilot can't set what to bring", async () => {

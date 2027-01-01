@@ -1042,7 +1042,7 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                         <strong>{t('campaigns.timer_api.copy_now')}</strong>
                         <div class="[ timer-api-new__token ]">
                             <code>{minted_token}</code>
-                            <ClipboardButton id="campaign-timer-token-new" size="sm">{minted_token}</ClipboardButton>
+                            <ClipboardButton id="campaign-timer-token-new" copied_text={t('copied_token')} size="sm">{minted_token}</ClipboardButton>
                         </div>
                         <span class="[ manage-muted ]">{t('campaigns.timer_api.send_to')}</span>
                         <code class="[ timer-api-new__url ]">POST {TIMER_API_URL}</code>

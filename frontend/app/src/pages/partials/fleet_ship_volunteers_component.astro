@@ -1,11 +1,11 @@
 ---
-// no-error-refetch: saves a change; a failed one shows an alert and leaves the page as it was.
+// no-error-refetch: saves a change; a failed one says so in a toast and leaves the page as it was.
 /**
  * Every change to a fleet's ships lands here: I'm coming, I can't make it,
  * the ships pilots pick, and what the FC sets, refits or takes off. The
  * answer carries each piece of the page that shows them, swapped out of
  * band, so the button, the roles and who is coming never disagree. Its own
- * target (#fleet-ships-result) only gets the alert of a failed change.
+ * target (#fleet-ships-result) gets nothing: a failed change is a toast.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -25,7 +25,7 @@ const can_manage = params.get('can_manage') === 'true'
 if (!fleet_id || Astro.request.method !== 'POST')
     return HTTP_404_Not_Found()
 
-import type { Alert } from '@dtypes/layout_components'
+import { failed_toast, hx_trigger, TOAST_EVENT, type ToastMessage } from '@helpers/toast'
 import { fetch_fleet_by_id } from '@helpers/fetching/fleets'
 import { fetch_fleet_ships, type FleetShipsView } from '@helpers/fleet_coming'
 import { composition_hulls, wanted_lines } from '@helpers/fleet_wanted'
@@ -54,6 +54,8 @@ import {
 } from '@helpers/api.minmatar.org/fleets'
 
 const token = auth_token as string
+/** What a pilot says about their own ships; the rest is the FC's. */
+const PILOTS_OWN = ['cant_make_it', 'pick_ships', 'take_off']
 const id_param = (name:string):number => {
     const id = parseInt(params.get(name) ?? '')
     if (isNaN(id)) throw new Error(t('fleets.coming.failed'))
@@ -87,7 +89,7 @@ const pick_ships = async (data:FormData):Promise<number> => {
         if (value === 'other') {
             const typed = String(data.get(`other_ship_${character_id}`) ?? '').trim()
             const ship_type_id = hulls.get(typed.toLowerCase())
-            if (!ship_type_id) throw new Error(t('pick_ships_other_ship_unknown').replace('{ship}', typed))
+            if (!ship_type_id) throw new Error(t('pick_ships_other_ship_unknown').replace('{ship}', typed), { cause: 400 })
             selections.push({ character_id, ship_type_id })
             continue
         }
@@ -128,7 +130,7 @@ const bring = async (data:FormData) => {
 /** A swap from the fit's cargo, or one of its saved refits. */
 const refit = async (data:FormData) => {
     const entry = listed_once(await get_fleet_composition(token, fleet_id)).find(({ key }) => key === params.get('key'))
-    if (!entry) throw new Error(t('fitting_not_in_composition'))
+    if (!entry) throw new Error(t('fitting_not_in_composition'), { cause: 400 })
     const refit_id = parseInt(params.get('refit_id') ?? '')
     await create_fleet_refit(token, fleet_id, {
         ...composition_target(entry),
@@ -140,11 +142,10 @@ const add_ship = async (data:FormData) => {
     const role = as_role(data.get('role') as string | null)
     const fitting_id = parseInt(params.get('add_fitting_id') ?? '')
     const eft_format = ((data.get('eft_format') as string | null) ?? '').trim()
-    if (isNaN(fitting_id) && !eft_format) throw new Error(t('eft_required'))
+    if (isNaN(fitting_id) && !eft_format) throw new Error(t('eft_required'), { cause: 400 })
     await create_fleet_fitting(token, fleet_id, isNaN(fitting_id) ? { eft_format, role } : { fitting_id, role })
 }
 
-let alert:Alert | false = false
 // The events a saved change sends: dialogs close on fleet-ships-saved, and
 // fleet-ships-picked records a sign-up. A failed one answers 200 too, so
 // without them the page can't tell.
@@ -172,9 +173,9 @@ try {
     else return HTTP_404_Not_Found()
 
     events[action === 'bring' && data.get('then') === 'add' ? 'fleet-ships-add' : 'fleet-ships-saved'] = {}
-    Astro.response.headers.set('HX-Trigger', JSON.stringify(events))
 } catch (error) {
-    alert = { title: t('fleets.coming.failed'), content: error.message as string }
+    const said = action === 'coming' ? 'fleets.toast.role_failed' : PILOTS_OWN.includes(action) ? 'fleets.toast.ships_failed' : 'fleets.toast.fleet_ships_failed'
+    events[TOAST_EVENT] = failed_toast(t, t(said), error)
 }
 
 let view:FleetShipsView | null = null
@@ -183,8 +184,14 @@ try {
     if (!fleet.tracking?.end_time)
         view = await fetch_fleet_ships(token, fleet, can_manage)
 } catch (error) {
-    alert ||= { title: t('fleet_ships'), content: error.message as string }
+    console.log(`Fleet ships of ${fleet_id}: ${error.message}`)
+    events[TOAST_EVENT] ??= { text: t('fleets.toast.ships_unread'), tone: 'failed' } satisfies ToastMessage
 }
+// An invited pilot's answer takes the invite away, so it is said.
+if (action === 'coming' && view?.fleet.my_invite_answer === 'in')
+    events[TOAST_EVENT] ??= { text: t('fleets.toast.in') } satisfies ToastMessage
+if (Object.keys(events).length)
+    Astro.response.headers.set('HX-Trigger', hx_trigger(events))
 
 import FleetBring from '@components/blocks/FleetBring.astro'
 import FleetComing from '@components/blocks/FleetComing.astro'
@@ -192,10 +199,7 @@ import FleetComingAction from '@components/blocks/FleetComingAction.astro'
 import FleetRoles from '@components/blocks/FleetRoles.astro'
 import FleetVariant from '@components/blocks/FleetVariant.astro'
 import FleetWho from '@components/blocks/FleetWho.astro'
-import ShowAlert from '@components/blocks/ShowAlert.astro'
 ---
-
-{alert && <ShowAlert alert={alert} />}
 
 {view &&
     <>

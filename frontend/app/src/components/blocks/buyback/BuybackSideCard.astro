@@ -39,7 +39,7 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
                     </p>
                 </div>
                 <div class="[ buyback-card__copy ]">
-                    <ClipboardButton id="buyback-price" variant="primary" size="sm" class="[ page-button ]" iconed={false} text={t('buyback.sell.copy_price')}>{offer}</ClipboardButton>
+                    <ClipboardButton id="buyback-price" copied_text={t('copied_price')} variant="primary" size="sm" class="[ page-button ]" iconed={false} text={t('buyback.sell.copy_price')}>{offer}</ClipboardButton>
                 </div>
             </div>
             <div class="[ buyback-card__part ]">
@@ -53,7 +53,7 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
                         <dt>{t('buyback.sell.contract_to')}</dt>
                         <dd>
                             <span>{settings.assignee_name}</span>
-                            <ClipboardButton id="buyback-assignee" iconed={false} aria-label={t('buyback.sell.copy_name')}>{settings.assignee_name}</ClipboardButton>
+                            <ClipboardButton id="buyback-assignee" copied_text={t('name_copied')} iconed={false} aria-label={t('buyback.sell.copy_name')}>{settings.assignee_name}</ClipboardButton>
                         </dd>
                     </div>
                     <div>

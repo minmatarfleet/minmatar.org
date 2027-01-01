@@ -9,6 +9,8 @@ import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import {
     DiscordInviteError,
     DiscordRoleError,
+    add_discord_corporation,
+    answer_discord_offer,
     approve_corporation_discord_members,
     approve_corporation_discord_role_strip,
     check_corporation_discord,
@@ -35,6 +37,7 @@ import {
     discord_server_initials,
     discord_status_key,
     DISCORD_CORPORATION_ROLE_STATES,
+    parse_added_corporations,
     parse_discord_action,
     parse_exemptions,
     parse_keep_member,
@@ -43,12 +46,14 @@ import {
 import { DISCORD_SECTION_SCOPE, discord_bot_flash, with_discord_bot_return } from '@helpers/discord_bot'
 import type { DiscordSettingsFlash } from '@helpers/corporations/discord_settings'
 import { query_string } from '@helpers/string'
+import { toast_trigger } from '@helpers/toast'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'
 import DiscordSectionPart from '@components/blocks/DiscordSectionPart.astro'
 import DiscordBotAbilities from '@components/blocks/DiscordBotAbilities.astro'
+import DiscordServerOffer from '@components/blocks/DiscordServerOffer.astro'
 import DiscordServerAccess from '@components/blocks/DiscordServerAccess.astro'
 import Input from '@components/blocks/Input.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
@@ -71,6 +76,10 @@ const PARTIAL_URL = partial_url()
 const INVITES_URL = translatePath(`/partials/corporation_discord_invites_component/?${query_string({
     corporation_id: String(corporation_id),
 })}`)
+// The pop-up that adds another corporation (#4236). It posts back here.
+const ADD_URL = translatePath(`/partials/corporation_discord_add_component/?${query_string({
+    corporation_id: String(corporation_id),
+})}`)
 // A full page navigation: Discord's install page, then back to Settings.
 const BOT_CONNECT_PATH = translatePath('/redirects/discord_bot_connect_init')
 const BOT_CONNECT_URL = `${BOT_CONNECT_PATH}?${query_string({ corporation_id: String(corporation_id) })}`
@@ -84,6 +93,7 @@ let flash: DiscordSettingsFlash | null = discord_bot_flash(Astro.url.searchParam
 let draft_url: string | null = null
 let preview: CorporationDiscordInvitePreview | null = null
 let editing = false
+let toast = ''
 
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
@@ -94,7 +104,8 @@ if (Astro.request.method === 'POST') {
     // save_roles and save_members come from a page loaded before the one
     // Save; they post the same form.
     const access_save = action === 'save_access' || action === 'save_roles' || action === 'save_members'
-    const member_action = access_save || action === 'approve_members' || action === 'approve_role_strip' || action === 'keep_member'
+    const offer_answer = action === 'accept_offer' || action === 'decline_offer'
+    const member_action = access_save || action === 'add_corporation' || offer_answer || action === 'approve_members' || action === 'approve_role_strip' || action === 'keep_member'
     try {
         if (keep_id) {
             await keep_corporation_discord_member(auth_token, corporation_id, keep_id)
@@ -106,7 +117,7 @@ if (Astro.request.method === 'POST') {
                 await save_corporation_discord_roles(auth_token, corporation_id, DISCORD_CORPORATION_ROLE_STATES.map((state) => ({
                     state,
                     role_id: String(form.get(`role_${state}`) ?? '').trim() || null,
-                })), form.has('role_strip_present') ? form.has('role_strip_on_leave') : undefined)
+                })), form.has('role_strip_present') ? form.has('role_strip_on_leave') : undefined, parse_added_corporations(form))
             if (form.has('member_policy'))
                 await save_corporation_discord_members(auth_token, corporation_id, {
                     policy: String(form.get('member_policy') ?? '') || null,
@@ -116,6 +127,17 @@ if (Astro.request.method === 'POST') {
                     exemptions: parse_exemptions(form.get('member_exemptions')),
                 })
             flash = { kind: 'success', key: 'corporations.discord.access_saved' }
+        } else if (action === 'add_corporation') {
+            const added_id = parseInt(String(form.get('added_corporation_id') ?? '')) || 0
+            const role_id = String(form.get('added_role_id') ?? '').trim() || null
+            const saved = await add_discord_corporation(auth_token, corporation_id, added_id, role_id)
+            const row = saved.added_corporations.find((added) => added.corporation_id === added_id)
+            toast = t(row?.accepted ? 'corporations.discord.add_corporation_added' : 'corporations.discord.add_corporation_asked')
+                .replace('{corporation}', row?.name ?? '')
+        } else if (offer_answer) {
+            const accept = action === 'accept_offer'
+            await answer_discord_offer(auth_token, corporation_id, parseInt(String(form.get('offer_id') ?? '')) || 0, accept)
+            toast = t(accept ? 'corporations.discord.offer_accepted' : 'corporations.discord.offer_declined')
         } else if (action === 'approve_members') {
             await approve_corporation_discord_members(auth_token, corporation_id)
             flash = { kind: 'success', key: 'corporations.discord.members_approved' }
@@ -167,7 +189,10 @@ if (Astro.request.method === 'POST') {
 const settings = await get_corporation_discord(auth_token, corporation_id) as CorporationDiscordSettings | null
 if (!settings) return HTTP_403_Forbidden()
 
+if (toast) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: toast }))
+
 const bot = settings.bot
+const offers = settings.offers ?? []
 // While the bot is linked it is the page's Discord; the pasted link stays
 // stored as the fallback but isn't edited here.
 const bot_connected = bot.connected
@@ -234,8 +259,15 @@ import { safe_href } from '@helpers/safe_html'
 >
     <FlexInline class="[ settings-head ]" justification="space-between" gap="var(--space-2xs) var(--space-s)">
         <h2>{t('corporations.settings.discord_section')}</h2>
-        <small class:list={['[ settings-head__summary ]', { 'is-attention': is_dead || bot_attention }]}>{summary}</small>
+        <small class:list={['[ settings-head__summary ]', { 'is-attention': is_dead || bot_attention || offers.length > 0 }]}>{summary}</small>
     </FlexInline>
+    {offers.map((offer) =>
+        <DiscordSectionPart part="offer" class="[ corp-discord__offer ]">
+            <form {...form_attributes}>
+                <DiscordServerOffer offer={offer} />
+            </form>
+        </DiscordSectionPart>
+    )}
     <form {...form_attributes}>
         <Flexblock gap="var(--space-m)">
             {!settings.exists && !bot_connected &&
@@ -435,7 +467,7 @@ import { safe_href } from '@helpers/safe_html'
             action={BOT_CONNECT_PATH}
             params={{ corporation_id: String(corporation_id) }}
             title={settings.exists ? t('corporations.discord.bot_instead') : undefined}
-            variant={settings.exists ? 'secondary' : 'primary'}
+            variant={settings.exists || offers.length > 0 ? 'secondary' : 'primary'}
         >
             {!settings.exists &&
                 <Button
@@ -471,7 +503,10 @@ import { safe_href } from '@helpers/safe_html'
             <form {...form_attributes}>
                 <DiscordServerAccess
                     access={settings.member_access}
+                    corporation={settings}
                     role_sync={role_sync}
+                    added_corporations={settings.added_corporations ?? []}
+                    add_url={ADD_URL}
                     bot_access={settings.bot_access}
                     connect_url={BOT_CONNECT_URL}
                     reload_url={PARTIAL_URL}
@@ -502,6 +537,10 @@ import { safe_href } from '@helpers/safe_html'
 
     .corp-discord {
         max-width: var(--max-text-width);
+    }
+
+    .corp-discord__offer {
+        margin-block-end: var(--space-l);
     }
 
     .corp-discord__part {
