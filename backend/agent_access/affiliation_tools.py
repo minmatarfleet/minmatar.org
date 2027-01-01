@@ -21,7 +21,7 @@ from datetime import date
 from django.utils import timezone
 from pydantic import ValidationError
 
-from eveuniverse.models import EveSolarSystem
+from eveuniverse.models import EveRegion, EveSolarSystem
 from intel.endpoints.affiliations.post_decision import (
     post_affiliation_decision,
 )
@@ -35,6 +35,7 @@ from intel.endpoints.standings.post_record import post_record
 from intel.endpoints.standings.put_standing import put_standing
 from intel.endpoints.standings.schemas import (
     GroupRef,
+    PromisesRequest,
     RecommendationRequest,
     RecordFields,
     RecordRequest,
@@ -48,8 +49,10 @@ from intel.models import (
 )
 from intel.services.fixtures import system_ids_by_name
 from intel.standings.access import (
+    AGREEMENT_AUDIENCES,
     EDIT_FORBIDDEN,
     FILL_FORBIDDEN,
+    RECORD_AUDIENCES,
     about,
     add_refusal,
     change_refusal,
@@ -64,6 +67,7 @@ from intel.standings.groups import (
     entity_for,
 )
 from intel.standings.page import main_alliance_problem
+from intel.standings.promises import TARGETS
 from intel.standings.recommendations import starting_audience
 from intel.standings.records import RecordError, fill
 from intel.standings.structures import STRUCTURE_TYPES
@@ -73,7 +77,7 @@ from .arguments import choice_of, misfit, need, text, whole_id
 from .models import AgentArea
 from .rules import RIGHT_AWAY, Action, ChangeTool, Plan, one_match
 from .site_calls import SiteRefused
-from .wording import WRITTEN_NOTE, one_line, said, shown
+from .wording import WRITTEN_NOTE, listed, one_line, said, shown
 
 Kind = IntelRecord.Kind
 NOT_LISTED = "not on the list"
@@ -281,7 +285,8 @@ KIND_FIELDS = {
     Kind.STAGING.value: (*PLACE, "purpose"),
     Kind.SHIP_CACHE.value: (*PLACE, "ships"),
     Kind.AGREEMENT.value: (
-        "agreement",
+        "we_promise",
+        "they_promise",
         "blue",
         "until",
         "text",
@@ -291,11 +296,34 @@ KIND_FIELDS = {
     Kind.CONTACT.value: ("pilot", "role", "discord_name", "our_pilot"),
     Kind.NOTE.value: ("text",),
 }
+MAX_REGIONS = 30
 ALL_FIELDS = tuple(dict.fromkeys(f for fs in KIND_FIELDS.values() for f in fs))
 # Text the site stores as typed, which pilots read.
 TYPED = ("place", "text", "agreed_with", "role", "discord_name")
-# From most pilots to fewest.
-AUDIENCES = tuple(IntelRecord.Audience.values)
+NO_WARMONGERING = "no_warmongering"
+PROMISES = (*TARGETS, NO_WARMONGERING)
+
+
+def _audiences(kind: str) -> tuple[str, ...]:
+    """From most pilots to fewest."""
+    return AGREEMENT_AUDIENCES if kind == Kind.AGREEMENT else RECORD_AUDIENCES
+
+
+def _promised(promises: dict | None) -> str:
+    """One side's promises in words."""
+    if not promises:
+        return NONE
+    words = [
+        f"don't shoot {target.replace('_', ' ')}"
+        for target in promises["no_shooting"]
+    ]
+    words += [
+        f"stay out of fights in {region['name']}"
+        for region in promises["regions"]
+    ]
+    if promises["no_warmongering"]:
+        words.append("no warmongering")
+    return ", ".join(words) or NONE
 
 
 def _described(record: IntelRecord, groups: list[IntelEntity]) -> str:
@@ -309,7 +337,6 @@ def _described(record: IntelRecord, groups: list[IntelEntity]) -> str:
         "structure": STRUCTURE_TYPES.get(record.type_id, ""),
         "purpose": record.purpose,
         "ships": ", ".join(f"{s['count']} {s['name']}" for s in record.ships),
-        "agreement": record.agreement,
         "their pilot": record.character_name,
         "role": record.role,
         "Discord": record.discord_name,
@@ -318,6 +345,8 @@ def _described(record: IntelRecord, groups: list[IntelEntity]) -> str:
     if record.kind == Kind.AGREEMENT:
         named = {f"{g.name} ({g.kind} {g.eve_id})" for g in groups}
         parts["groups"] = ", ".join(sorted(named, key=str.lower))
+        parts["we promise"] = _promised(record.we_promised)
+        parts["they promise"] = _promised(record.they_promised)
         parts["blue in EVE"] = "yes" if record.blue else "no"
         parts["last day"] = str(record.until or NONE)
         parts["agreed with"] = record.agreed_with
@@ -344,6 +373,35 @@ def _structure_id(name: str) -> int:
         "structure",
         name,
         {str(i): (label, i) for i, label in STRUCTURE_TYPES.items()},
+    )
+
+
+def _promises(value: str) -> PromisesRequest:
+    """One side as the site's form has it: "drills, Heimatar"."""
+    words = [] if value.strip().lower() == NONE else listed(value)
+    terms, regions = set(), set()
+    for word in words:
+        term = word.lower().replace(" ", "_")
+        if term in PROMISES:
+            terms.add(term)
+            continue
+        region = (
+            EveRegion.objects.filter(name__iexact=word)
+            .values_list("id", flat=True)
+            .first()
+        )
+        if region is None:
+            raise misfit(
+                f"{one_line(word)} isn't something to promise, or a region. "
+                f"It takes {', '.join(PROMISES)}, and regions by full name."
+            )
+        regions.add(region)
+    if len(regions) > MAX_REGIONS:
+        raise misfit(f"A side has at most {MAX_REGIONS} regions.")
+    return PromisesRequest(
+        no_shooting=[t for t in TARGETS if t in terms],
+        region_ids=sorted(regions),
+        no_warmongering=NO_WARMONGERING in terms,
     )
 
 
@@ -381,6 +439,8 @@ FORM = {
     "system": ("system_id", _system_id),
     "structure": ("type_id", _structure_id),
     "until": ("until", _last_day),
+    "we_promise": ("we_promised", _promises),
+    "they_promise": ("they_promised", _promises),
     "groups": ("groups", _group_refs),
 }
 
@@ -401,6 +461,16 @@ def _typed(args: dict, kind: str) -> dict:
     return form
 
 
+def _saved_promises(promises: dict | None) -> dict:
+    if not promises:
+        return {}
+    return {
+        "no_shooting": promises["no_shooting"],
+        "region_ids": [region["id"] for region in promises["regions"]],
+        "no_warmongering": promises["no_warmongering"],
+    }
+
+
 def _saved_form(record: IntelRecord) -> dict:
     """The site's form as it opens for a saved record."""
     return {
@@ -411,7 +481,8 @@ def _saved_form(record: IntelRecord) -> dict:
         "purpose": record.purpose or None,
         "ships": "\n".join(f"{s['count']} {s['name']}" for s in record.ships),
         "text": record.text,
-        "agreement": record.agreement or None,
+        "we_promised": _saved_promises(record.we_promised),
+        "they_promised": _saved_promises(record.they_promised),
         "blue": record.blue,
         "until": record.until,
         "agreed_with": record.agreed_with,
@@ -511,7 +582,11 @@ def _plan_change(user, args: dict, verb: str) -> Plan:
     audience = args.get("audience", record.audience)
     if refusal := change_refusal(viewer, record, audience):
         raise SiteRefused(refusal)
-    if AUDIENCES.index(audience) < AUDIENCES.index(record.audience):
+    order = _audiences(record.kind)
+    # One its kind doesn't have can't be placed: that is for the site too.
+    if record.audience not in order or (
+        order.index(audience) < order.index(record.audience)
+    ):
         raise misfit(
             "An assistant can't show a saved record to more pilots than now. "
             "The pilot can do that on the site."
@@ -536,7 +611,7 @@ def _plan_change(user, args: dict, verb: str) -> Plan:
     record_id = record.pk
     # Nobody but its writer keeps seeing what is saved for others.
     hides = (
-        audience not in viewer.audiences
+        audience not in viewer.reads(record.kind)
         and record.created_by_id != viewer.user_id
     )
     hidden = (
@@ -848,8 +923,14 @@ AFFILIATION_TOOLS = (
             ),
             "audience": choice_of(
                 "Who can see it. Needed for add; change can only make it "
-                "fewer pilots.",
-                AUDIENCES,
+                "fewer pilots. An agreement takes alliance (everyone), "
+                "members (no trials), leaders (CEOs and directors) or "
+                "strategic (Strategic FCs, the executor and Diplomats), each "
+                "included in the ones before it; the rest takes alliance, "
+                "fleet_commanders (and Recon) or diplomats.",
+                tuple(
+                    dict.fromkeys((*RECORD_AUDIENCES, *AGREEMENT_AUDIENCES))
+                ),
             ),
             "system": text("The solar system's full name."),
             "place": text("The station's, structure's or moon's name.", 100),
@@ -858,15 +939,24 @@ AFFILIATION_TOOLS = (
                 "What the staging is for.", IntelRecord.Purpose.values
             ),
             "ships": text("One a line with a count, or a D-scan.", 20_000),
-            "agreement": choice_of(
-                "What was agreed.", IntelRecord.Agreement.values
+            "we_promise": text(
+                "What we promise them, separated by commas, or none: what "
+                f"we don't shoot ({', '.join(TARGETS)}), "
+                f"{NO_WARMONGERING}, and the full name of each region where "
+                "we stay out of their fights.",
+                1000,
+            ),
+            "they_promise": text(
+                "What they promise us, the same way. Ask when the pilot "
+                "named one side only.",
+                1000,
             ),
             "blue": {
                 "type": "boolean",
                 "description": "Do we set each other blue in EVE?",
             },
             "until": text("The last day it holds, 2027-01-31, or none.", 20),
-            "text": text("The note, or what was agreed.", 4000),
+            "text": text("The note, or anything else that was agreed.", 4000),
             "agreed_with": text("Who of theirs agreed.", 100),
             "groups": text(
                 "Every group in the agreement: alliance 99000001, "

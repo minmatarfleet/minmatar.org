@@ -1,9 +1,9 @@
-"""What we agreed with other groups, and whether EVE knows about it.
+"""Agreements with other groups, and whether EVE knows about them.
 
 An agreement is an ``IntelRecord`` with one or more groups. ``entity`` is one
 of them and ``parties`` the others; find it with ``access.about`` so that it
 shows on the page of each. It ends when someone ends it or when its last
-day is over, and is kept.
+day is over, and is kept. What it says is in ``promises``.
 """
 
 from __future__ import annotations

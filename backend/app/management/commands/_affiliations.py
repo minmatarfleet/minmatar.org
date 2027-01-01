@@ -137,6 +137,12 @@ def seed_standings(admin: User, fc: User) -> None:
     _group(TO_ADD, "Tin Weather Alliance")
     _group(TO_ADD_PHONE, "Salt Weather Alliance")
 
+    pact = {
+        "no_shooting": ["everything"],
+        "regions": [],
+        "no_warmongering": True,
+    }
+
     def record(entity, kind, audience, by=fc, **fields):
         IntelRecord.objects.create(
             entity=entity,
@@ -163,9 +169,9 @@ def seed_standings(admin: User, fc: User) -> None:
         friend,
         Kind.AGREEMENT,
         everyone,
-        agreement=IntelRecord.Agreement.NON_AGGRESSION,
+        we_promised=pact,
+        they_promised=pact,
         blue=True,
-        text="We don't shoot them or their structures, anywhere.",
         agreed_with="Wick Harbormaster",
     )
     record(

@@ -21,6 +21,7 @@ from intel.services.ships import hull_list, summarize_dscan, type_info
 from intel.standings.access import Viewer, can_change
 from intel.standings.agreements import ended_on, groups_in
 from intel.standings.groups import EsiUnavailable, entity_for, is_us
+from intel.standings.promises import any_promised, read_promises, together
 from intel.standings.structures import STRUCTURE_TYPES
 
 Kind = IntelRecord.Kind
@@ -179,16 +180,21 @@ def _fill_contact(record: IntelRecord, payload) -> None:
 def _fill_agreement(record: IntelRecord, payload) -> None:
     if ended_on(record):
         raise RecordError("That agreement has ended.")
-    if payload.agreement is None:
-        raise RecordError("Pick what kind of agreement it is.")
+    we, they = (
+        read_promises(payload.we_promised),
+        read_promises(payload.they_promised),
+    )
+    if we is None or they is None:
+        raise RecordError("Pick a region from the list.")
+    if not any_promised(we) and not any_promised(they):
+        raise RecordError("Tick what each side promised.")
     if payload.blue is None:
         raise RecordError("Say if we set each other blue in EVE.")
-    record.text = payload.text.strip()
-    if not record.text:
-        raise RecordError("Write what we agreed.")
     if payload.until and payload.until < timezone.now().date():
         raise RecordError("Pick a last day that isn't over yet.")
-    record.agreement = payload.agreement
+    record.we_promised = we
+    record.they_promised = they
+    record.text = payload.text.strip()
     record.blue = payload.blue
     record.until = payload.until
     record.agreed_with = _line(payload.agreed_with, 100)
@@ -257,6 +263,7 @@ def records_out(records: list[IntelRecord], viewer: Viewer) -> list[dict]:
     for record in records:
         writer = writers.get(record.created_by_id)
         account = accounts.get(record.character_id)
+        agreement = record.kind == Kind.AGREEMENT
         same = account and account[1].lower() == record.discord_name.lower()
         found.append(
             {
@@ -270,7 +277,12 @@ def records_out(records: list[IntelRecord], viewer: Viewer) -> list[dict]:
                 "purpose": record.purpose,
                 "ships": record.ships,
                 "text": record.text,
-                "agreement": record.agreement,
+                "we_promised": (
+                    together([record.we_promised]) if agreement else None
+                ),
+                "they_promised": (
+                    together([record.they_promised]) if agreement else None
+                ),
                 "blue": record.blue,
                 "until": record.until,
                 "ended_on": ended_on(record),
@@ -280,7 +292,7 @@ def records_out(records: list[IntelRecord], viewer: Viewer) -> list[dict]:
                         {"kind": g.kind, "id": g.eve_id, "name": g.name}
                         for g in groups_in(record)
                     ]
-                    if record.kind == Kind.AGREEMENT
+                    if agreement
                     else []
                 ),
                 "character_id": record.character_id,

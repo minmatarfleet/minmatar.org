@@ -12,11 +12,23 @@ from app.limits import MAX_PASTE_CHARS
 
 GroupKind = Literal["alliance", "corporation"]
 Standing = Literal["friend", "frenemy", "developing", "enemy", "neutral"]
-Audience = Literal["alliance", "fleet_commanders", "diplomats"]
+RecordAudience = Literal["alliance", "fleet_commanders", "diplomats"]
+# An agreement has its own, each including the ones after it.
+AgreementAudience = Literal["alliance", "members", "leaders", "strategic"]
+Audience = RecordAudience | AgreementAudience
 RecordKind = Literal[
     "structure", "staging", "ship_cache", "agreement", "contact", "note"
 ]
-AgreementKind = Literal["non_aggression", "non_interference", "other"]
+Target = Literal[
+    "everything",
+    "xl_structures",
+    "l_structures",
+    "m_structures",
+    "drills",
+    "pocos",
+    "miners",
+    "capitals",
+]
 Purpose = Literal["main", "capitals", "militia", "other"]
 
 Verdict = Literal["confirmed", "rejected"]
@@ -40,9 +52,21 @@ class StandingGroupRef(Schema):
     name: str
 
 
-class ListedAgreement(Schema):
-    agreement: AgreementKind
-    until: date | None
+class PromisedRegion(Schema):
+    id: int
+    name: str
+
+
+class Promises(Schema):
+    """What one side promised the other."""
+
+    no_shooting: list[Target] = Field(
+        description="What they don't shoot; everything stands alone."
+    )
+    regions: list[PromisedRegion] = Field(
+        description="Where they stay out of the other's fights."
+    )
+    no_warmongering: bool
 
 
 class StandingGroup(StandingGroupRef):
@@ -50,8 +74,9 @@ class StandingGroup(StandingGroupRef):
         description="None when only something is saved about it."
     )
     talking_about: str = Field(description="Only while developing.")
-    agreements: list[ListedAgreement] = Field(
-        description="Those that hold now."
+    we_promised: Promises = Field(
+        description="What we have to keep to, over every agreement that "
+        "holds now."
     )
     stagings: list[str]
     structures: int
@@ -100,7 +125,8 @@ class RecordOut(Schema):
     purpose: str
     ships: list[ShipCount]
     text: str
-    agreement: str
+    we_promised: Promises | None = Field(description="Agreements only.")
+    they_promised: Promises | None = Field(description="Agreements only.")
     blue: bool = Field(description="We agreed to be blue in EVE.")
     until: date | None = Field(description="The last day it holds.")
     ended_on: date | None = Field(description="None while it holds.")
@@ -135,7 +161,7 @@ class KnownStructure(Schema):
     state: str
     timer: datetime | None
     last_seen: datetime | None
-    audience: Audience
+    audience: RecordAudience
 
 
 class FliesWith(Schema):
@@ -217,8 +243,11 @@ class GroupPageResponse(StandingGroupRef):
     adds: list[RecordKind] = Field(
         description="What this pilot can add here; empty for who only reads."
     )
-    saves_for: list[Audience] = Field(
-        description="Who this pilot can save it for."
+    saves_for: list[RecordAudience] = Field(
+        description="Who this pilot can save it for, agreements aside."
+    )
+    saves_agreements_for: list[AgreementAudience] = Field(
+        description="Who this pilot can save an agreement for."
     )
     reading: bool = Field(description="Its kills are being read for now.")
     main_alliance: str
@@ -256,6 +285,12 @@ class GroupRef(Schema):
     id: int
 
 
+class PromisesRequest(Schema):
+    no_shooting: list[Target] = Field(default=[], max_length=8)
+    region_ids: list[int] = Field(default=[], max_length=30)
+    no_warmongering: bool = False
+
+
 class RecordFields(Schema):
     audience: Audience
     system_id: int | None = None
@@ -264,7 +299,8 @@ class RecordFields(Schema):
     purpose: Purpose | None = None
     ships: str = Field(default="", max_length=MAX_PASTE_CHARS)
     text: str = Field(default="", max_length=4000)
-    agreement: AgreementKind | None = None
+    we_promised: PromisesRequest = PromisesRequest()
+    they_promised: PromisesRequest = PromisesRequest()
     blue: bool | None = None
     until: date | None = None
     agreed_with: str = Field(default="", max_length=100)

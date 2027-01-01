@@ -226,7 +226,7 @@ class WhoChangesTest(AffiliationCase):
     def test_recon_is_refused_the_rest_at_the_preview(self):
         """As on the site: a preview would already say what is saved."""
         self.standing()
-        pact = self.record(kind="agreement", agreement="other")
+        pact = self.record(kind="agreement")
         note = self.record("fleet_commanders", text="Theirs")
         self.as_recon()
         names = self.tool_names(self.key)
@@ -249,7 +249,7 @@ class WhoChangesTest(AffiliationCase):
             ),
             (
                 "save_group_record",
-                {**add, "record": "agreement", "agreement": "other"},
+                {**add, "record": "agreement", "we_promise": "drills"},
             ),
             (
                 "save_group_record",
@@ -444,9 +444,12 @@ class RecordTest(AffiliationCase):
         self.add("ship_cache", system="Amamake", ships="3 Rifter\nWolf")
         self.add("note", text="They wake up\n\nlate.")
         self.add("contact", pilot="their pilot", role="Leads")
+        EveRegion.objects.create(id=10009901, name="Heimatar")
         self.add(
             "agreement",
-            agreement="non_aggression",
+            audience="members",
+            we_promise="XL structures, no warmongering, heimatar",
+            they_promise="everything",
             blue=True,
             text="We stay out",
             until="2100-01-31",
@@ -460,6 +463,15 @@ class RecordTest(AffiliationCase):
         )
         pact = IntelRecord.objects.get(kind="agreement")
         self.assertEqual(pact.parties.get().eve_id, PET)
+        self.assertEqual(
+            pact.we_promised,
+            {
+                "no_shooting": ["xl_structures"],
+                "regions": [{"id": 10009901, "name": "Heimatar"}],
+                "no_warmongering": True,
+            },
+        )
+        self.assertEqual(pact.they_promised["no_shooting"], ["everything"])
         self.assertEqual(
             IntelRecord.objects.get(kind="structure").type_id, FORTIZAR
         )
@@ -483,13 +495,62 @@ class RecordTest(AffiliationCase):
         with mock.patch.object(groups, "group_name", return_value="Twins"):
             done = self.add(
                 "agreement",
-                agreement="other",
+                audience="members",
+                we_promise="drills",
                 blue=False,
                 text="We stay out",
                 groups=f"alliance {PET}, corporation {PET}",
             )
         self.assertIn(f"Twins (alliance {PET})", done["now"])
         self.assertIn(f"Twins (corporation {PET})", done["now"])
+
+    def test_changing_one_side_keeps_the_other(self):
+        EveRegion.objects.create(id=10009901, name="Heimatar")
+        self.add(
+            "agreement",
+            audience="members",
+            we_promise="Heimatar",
+            they_promise="drills, miners",
+            blue=False,
+        )
+        pact = IntelRecord.objects.get()
+        change = {"action": "change", "record_id": pact.pk, **GROUP}
+        done = self.change(
+            "save_group_record", they_promise="no warmongering", **change
+        )
+        self.assertIn("stay out of fights in Heimatar", done["now"])
+        self.assertIn("they promise: no warmongering", done["now"])
+        pact.refresh_from_db()
+        self.assertEqual(pact.we_promised["regions"][0]["name"], "Heimatar")
+        self.assertEqual(pact.they_promised["no_shooting"], [])
+        self.assertIn(
+            "more pilots than now",
+            self.wrong("a value that fits", audience="alliance", **change),
+        )
+        # Fewer pilots is fine, and its writer still sees it.
+        self.change("save_group_record", audience="strategic", **change)
+        pact.refresh_from_db()
+        self.assertEqual(pact.audience, "strategic")
+
+    def test_a_promise_that_is_not_one(self):
+        pact = {"record": "agreement", "blue": False, "audience": "alliance"}
+        fits = "a value that fits"
+        self.assertIn(
+            "Nowhere isn't something to promise",
+            self.wrong(fits, **pact, we_promise="drills, Nowhere"),
+        )
+        self.assertIn(
+            "Tick what each side promised",
+            self.wrong("the site said no", **pact, we_promise="none"),
+        )
+        self.assertIn(
+            "Pick who can see the agreement",
+            self.wrong(
+                "the site said no",
+                **{**pact, "audience": "diplomats"},
+                we_promise="drills",
+            ),
+        )
 
     def test_line_breaks_are_part_of_a_text(self):
         record = self.record("alliance", text="One two")
@@ -518,7 +579,13 @@ class RecordTest(AffiliationCase):
 
     def test_a_saved_value_the_form_cannot_take_is_refused(self):
         record = self.record(
-            "alliance", "agreement", agreement="legacy", text="Old"
+            "alliance",
+            "agreement",
+            we_promised={
+                "no_shooting": ["legacy"],
+                "regions": [],
+                "no_warmongering": False,
+            },
         )
         self.wrong(
             "a value that fits",
@@ -549,7 +616,7 @@ class RecordTest(AffiliationCase):
             self.wrong(
                 "the site said no",
                 **base,
-                agreement="other",
+                we_promise="drills",
                 text="We stay out",
             ),
         )
@@ -564,7 +631,7 @@ class RecordTest(AffiliationCase):
         pact = {
             "record": "agreement",
             "audience": "alliance",
-            "agreement": "other",
+            "we_promise": "drills",
             "text": "We stay out",
             "blue": False,
         }
@@ -660,9 +727,7 @@ class RecordTest(AffiliationCase):
         )
 
     def test_ending_an_agreement(self):
-        pact = self.record(
-            "alliance", "agreement", agreement="other", text="We stay out"
-        )
+        pact = self.record("alliance", "agreement", text="We stay out")
         self.change(
             "save_group_record",
             action="end_agreement",
