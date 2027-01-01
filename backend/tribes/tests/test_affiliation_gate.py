@@ -4,6 +4,7 @@ from django.contrib.auth.models import Group, User
 from django.db.models import signals as django_signals
 from django.test import Client, TestCase, TransactionTestCase
 
+from discord.exceptions import DiscordRoleAssignmentError
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter
 from eveonline.signals import populate_eve_character_public_data
@@ -27,6 +28,7 @@ from tribes.helpers.chief_membership import (
 from tribes.helpers.offboarding import (
     inactivate_tribe_membership,
     offboard_tribe_memberships_without_feature,
+    restore_memberships_after_leave,
 )
 from tribes.models import (
     TribeConfigChange,
@@ -430,6 +432,72 @@ class TribeGroupAffiliationGateTestCase(TestCase):
         self._go_on_leave()
         self._set_status(UserCommunityStatus.STATUS_ACTIVE)
         self._assert_status(member, TribeGroupMembership.STATUS_INACTIVE)
+
+    def _end_through_site(self, membership, user):
+        response = self.client.delete(
+            f"{BASE_URL}/{self.tribe.pk}/groups/{membership.tribe_group_id}"
+            f"/memberships/{membership.pk}",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(user)}",
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_leaving_or_removed_during_leave_stays_ended(self):
+        left = self._membership(self.alliance_only)
+        removed = self._membership(self.open_group)
+        self._go_on_leave()
+        # Both were already ended by the clean-up.
+        self._end_through_site(left, self.user)
+        self._end_through_site(
+            removed, User.objects.create_superuser("aff_leave_admin")
+        )
+        self._set_status(UserCommunityStatus.STATUS_ACTIVE)
+        self._assert_status(left, TribeGroupMembership.STATUS_INACTIVE)
+        self._assert_status(removed, TribeGroupMembership.STATUS_INACTIVE)
+
+    def test_discord_refusing_one_role_is_tried_again(self):
+        refused = self._membership(self.alliance_only)
+        fine = self._membership(self.open_group)
+        self._go_on_leave()
+        UserCommunityStatus.objects.filter(user=self.user).update(
+            status=UserCommunityStatus.STATUS_ACTIVE
+        )
+        user = User.objects.get(pk=self.user.pk)
+
+        def refuse(sender, instance, **kwargs):
+            if instance.pk == refused.pk:
+                raise DiscordRoleAssignmentError("no")
+
+        django_signals.post_save.connect(refuse, sender=TribeGroupMembership)
+        try:
+            with self.assertRaises(DiscordRoleAssignmentError):
+                restore_memberships_after_leave(user)
+        finally:
+            django_signals.post_save.disconnect(
+                refuse, sender=TribeGroupMembership
+            )
+        self._assert_status(refused, TribeGroupMembership.STATUS_INACTIVE)
+        self._assert_status(fine, TribeGroupMembership.STATUS_ACTIVE)
+        self.assertEqual(restore_memberships_after_leave(user), 1)
+        self._assert_status(refused, TribeGroupMembership.STATUS_ACTIVE)
+
+    def test_clean_up_that_read_the_pilot_on_leave_keeps_them(self):
+        """The pilot comes back while the clean-up is working on them."""
+        member = self._membership(self.alliance_only)
+        self._set_status(UserCommunityStatus.STATUS_ON_LEAVE)
+        stale = User.objects.select_related("community_status").get(
+            pk=self.user.pk
+        )
+        self._set_status(UserCommunityStatus.STATUS_ACTIVE)
+        self.assertEqual(offboard_tribe_memberships_without_feature(stale), 0)
+        self._assert_status(member, TribeGroupMembership.STATUS_ACTIVE)
+
+    def test_back_from_leave_while_applications_are_off(self):
+        self.open_group.allowed_affiliations.clear()
+        member = self._membership(self.open_group)
+        self._go_on_leave()
+        self._switch_applications_off()
+        self._set_status(UserCommunityStatus.STATUS_ACTIVE)
+        self._assert_status(member, TribeGroupMembership.STATUS_ACTIVE)
 
     def _switch_applications_off(self):
         feature = PilotFeature.objects.get(code="tribes.apply")

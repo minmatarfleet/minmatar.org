@@ -7,10 +7,12 @@ the pilot is away and come back with them.
 
 import logging
 
+from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from discord.exceptions import DiscordRoleAssignmentError
 from groups.helpers.feature_access import (
     can_use_feature,
     tribe_group_effective_affiliation_ids,
@@ -25,7 +27,6 @@ from tribes.models import (
     TribeGroup,
     TribeGroupChief,
     TribeGroupMembership,
-    TribeGroupMembershipHistory,
 )
 
 logger = logging.getLogger(__name__)
@@ -64,14 +65,36 @@ def offboard_tribe_memberships_without_feature(user) -> int:
     for membership in open_memberships:
         if may_belong_to_group(user, membership.tribe_group):
             continue
+        count += _end_membership(membership)
+    return count
+
+
+def _end_membership(membership: TribeGroupMembership) -> bool:
+    """End it if, read again under a lock, it still should: the pilot may
+    have come back from leave since the clean-up read them."""
+    with transaction.atomic():
+        locked = _locked(membership)
+        if locked is None or locked.status not in _OPEN_STATUSES:
+            return False
+        # A new object, so nothing about the pilot comes from a cache.
+        user = User.objects.get(pk=membership.user_id)
+        if may_belong_to_group(user, membership.tribe_group):
+            return False
         logger.info(
             "User %s lost tribes.apply for %s; inactivating membership",
             user,
             membership.tribe_group,
         )
-        inactivate_tribe_membership(membership)
-        count += 1
-    return count
+        inactivate_tribe_membership(locked)
+    return True
+
+
+def _locked(membership: TribeGroupMembership) -> TribeGroupMembership | None:
+    return (
+        TribeGroupMembership.objects.select_for_update()
+        .filter(pk=membership.pk)
+        .first()
+    )
 
 
 def may_belong_to_group(user, tribe_group: TribeGroup) -> bool:
@@ -87,7 +110,9 @@ def restore_memberships_after_leave(user) -> int:
 
     Those are the ones the clean-up ended by itself since the latest leave
     started. One a chief ended, or the pilot left, stays ended, as does one
-    the pilot may no longer hold.
+    the pilot may no longer hold. Safe to run twice. Raises
+    DiscordRoleAssignmentError, after doing the rest, when Discord refused
+    a role: that membership stays ended until the next try.
     """
     status = user_community_status(user)
     if status in UserCommunityStatus.AWAY_STATUSES:
@@ -114,38 +139,51 @@ def restore_memberships_after_leave(user) -> int:
             tribe_group__is_active=True,
             tribe_group__tribe__is_active=True,
         )
-        .select_related("user", "rank", "tribe_group__tribe")
+        .select_related("tribe_group__tribe")
         .prefetch_related("tribe_group__allowed_affiliations")
     )
     count = 0
+    refused: DiscordRoleAssignmentError | None = None
     for membership in memberships:
-        ended = (
-            TribeGroupMembershipHistory.objects.filter(membership=membership)
-            .order_by("-changed_at", "-pk")
-            .first()
-        )
+        if not may_belong_to_group(user, membership.tribe_group):
+            continue
+        try:
+            count += _restore_membership(membership, leave_started)
+        except DiscordRoleAssignmentError as exc:
+            # Rolled back. Do the rest, then let the task try again.
+            refused = exc
+    if refused is not None:
+        raise refused
+    return count
+
+
+def _restore_membership(
+    membership: TribeGroupMembership, leave_started
+) -> bool:
+    with transaction.atomic():
+        locked = _locked(membership)
+        if (
+            locked is None
+            or locked.status != TribeGroupMembership.STATUS_INACTIVE
+        ):
+            return False
+        ended = locked.history.order_by("-changed_at", "-pk").first()
         if (
             ended is None
             or ended.changed_at < leave_started
             or ended.changed_by_id is not None
             or ended.reason != REASON_REMOVED
             or ended.from_status not in _OPEN_STATUSES
-            or not may_belong_to_group(user, membership.tribe_group)
         ):
-            continue
-        membership.status = ended.from_status
-        membership.left_at = None
-        try:
-            membership.save(update_fields=["status", "left_at"])
-        except Exception:  # pylint: disable=broad-except
-            # The status is saved before the roles are given, so the hourly
-            # ensure_tribe_discord_roles gives what Discord refused here.
-            logger.exception(
-                "Could not fully restore membership %s after leave",
-                membership.pk,
-            )
-        count += 1
-    return count
+            return False
+        # Leaving, or being removed, after the clean-up had already ended it
+        # adds no history, but moves left_at.
+        if locked.left_at is None or locked.left_at > ended.changed_at:
+            return False
+        locked.status = ended.from_status
+        locked.left_at = None
+        locked.save(update_fields=["status", "left_at"])
+    return True
 
 
 def _keeps_group_seat(user, tribe_group: TribeGroup) -> bool:

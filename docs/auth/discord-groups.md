@@ -39,7 +39,7 @@ Writing a **source** (tribe membership inactive, affiliation change, community s
 | Corp groups | Desired-state beat `sync_eve_corporation_groups` (~30m) |
 | Tribe - Chief | Desired-state beat `sync_tribe_chief_group` |
 | Timezone roles (`USTZ`, `EUTZ+`, ...) | Desired-state reconciler `timezones.discord_roles.apply_roles`, run by `assess_timezones` (~6h); see [timezones.md](../timezones.md) |
-| Tribe membership | `TribeGroupMembership.save` is `atomic()` so Discord failure rolls back status; inactive sweep also retries (~2h); `ensure_tribe_discord_roles` (hourly) makes missing tribe and group roles and gives them to active members |
+| Tribe membership | `TribeGroupMembership.save` is `atomic()` so Discord failure rolls back status; inactive sweep also retries (~2h); `ensure_tribe_discord_roles` (hourly) makes missing tribe and group roles and gives them to active members; `restore_tribe_memberships_after_leave` retries a pilot back from leave with backoff (6 retries, about an hour) |
 | Affiliation / community | `UserAffiliation` / `UserCommunityStatus` saves are `atomic()`; beats `update_affiliations` + `sync_community_groups` re-run `sync_user_community_groups` |
 | Tribe rank roles | `tribes.tasks.sync_rank_role` runs after the rank change commits and retries the pilots Discord refused with backoff (6 retries, about an hour), then logs an error |
 

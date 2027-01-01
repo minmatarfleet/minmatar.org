@@ -30,6 +30,7 @@ from django.db import transaction
 from django.utils import timezone
 from discord.client import DiscordClient
 from discord.delivery import delivery_error
+from discord.exceptions import DiscordRoleAssignmentError
 from notifications.models import NotificationChannel, NotificationDelivery
 from notifications.types.tribes import (
     TRIBE_CHIEF_VOLUNTEERED_KEY,
@@ -212,6 +213,11 @@ def remove_tribe_members_without_permission():
 
     for membership in inactive_memberships:
         try:
+            # Approved, or back from leave, since the list was read.
+            if not TribeGroupMembership.objects.filter(
+                pk=membership.pk, status=TribeGroupMembership.STATUS_INACTIVE
+            ).exists():
+                continue
             remove_tribe_auth_groups_for_inactive_membership(membership)
         except Exception as exc:  # pylint: disable=broad-except
             logger.error(
@@ -221,10 +227,17 @@ def remove_tribe_members_without_permission():
             )
 
 
-@app.task(ignore_result=True)
+@app.task(
+    ignore_result=True,
+    autoretry_for=(DiscordRoleAssignmentError,),
+    retry_backoff=60,
+    retry_backoff_max=30 * 60,
+    max_retries=6,
+)
 def restore_tribe_memberships_after_leave(user_id: int):
     """Give a pilot back from leave the tribe places leave ended. Queued when
-    their community status changes from On Leave."""
+    their community status changes from On Leave; tries again for about an
+    hour when Discord refuses a role."""
     user = User.objects.filter(pk=user_id).first()
     if user is not None:
         restore_memberships_after_leave(user)

@@ -43,9 +43,12 @@ class _FeatureSnapshot:
     auth_group_ids: frozenset[int]
 
 
-_feature_cache: dict[str, _FeatureSnapshot] | None = None
-# Features whose switch (is_active) is off, apart so nothing reads them as on.
-_switched_off: dict[str, _FeatureSnapshot] = {}
+# The features that are on, and those switched off (is_active), apart so
+# nothing reads the second as on. One tuple, so a thread never sees halves of
+# two rebuilds.
+_feature_cache: (
+    tuple[dict[str, _FeatureSnapshot], dict[str, _FeatureSnapshot]] | None
+) = None
 _feature_cache_at: float | None = None
 
 # Per-user lookups shared across one get_user_feature_codes() call. Outside
@@ -84,16 +87,21 @@ def feature_batch(user):
 
 def clear_feature_cache() -> None:
     """Clear the in-process feature cache (for tests)."""
-    # pylint: disable-next=global-statement
-    global _feature_cache, _switched_off, _feature_cache_at
+    global _feature_cache, _feature_cache_at  # pylint: disable=global-statement
     _feature_cache = None
-    _switched_off = {}
     _feature_cache_at = None
 
 
 def _load_feature_cache() -> dict[str, _FeatureSnapshot]:
-    # pylint: disable-next=global-statement
-    global _feature_cache, _switched_off, _feature_cache_at
+    """The features that are switched on."""
+    return _load_features()[0]
+
+
+def _load_features() -> (
+    tuple[dict[str, _FeatureSnapshot], dict[str, _FeatureSnapshot]]
+):
+    """(on, switched off)"""
+    global _feature_cache, _feature_cache_at  # pylint: disable=global-statement
     now = time.monotonic()
     if (
         _feature_cache is not None
@@ -131,10 +139,9 @@ def _load_feature_cache() -> dict[str, _FeatureSnapshot]:
                 row.pk for row in feature.auth_groups.all()
             ),
         )
-    _feature_cache = snapshots
-    _switched_off = switched_off
+    _feature_cache = (snapshots, switched_off)
     _feature_cache_at = now
-    return _feature_cache
+    return snapshots, switched_off
 
 
 def _get_feature(
@@ -142,9 +149,10 @@ def _get_feature(
 ) -> _FeatureSnapshot | None:
     """The feature's settings; None while it is switched off (``is_active``),
     unless ``ignore_switch``."""
-    feature = _load_feature_cache().get(code)
+    switched_on, switched_off = _load_features()
+    feature = switched_on.get(code)
     if feature is None and ignore_switch:
-        return _switched_off.get(code)
+        return switched_off.get(code)
     return feature
 
 
