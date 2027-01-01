@@ -71,7 +71,7 @@ describe('the application panel', () => {
         const html = await render(CorporationApplicationPanel, panel(applied('accepted')))
         expect(text(html)).toContain("You're in. Now join in EVE")
         expect(text(html)).toContain('Copy “Rattini Tribe”')
-        expect(html).toContain('data-name="Rattini Tribe"')
+        expect(html.replace(/&#34;|&quot;/g, '"')).toContain('copy_text("Rattini Tribe", "Rattini Tribe copied")')
     })
 
     test('refused: other corporations to apply to, never a reason', async () => {
