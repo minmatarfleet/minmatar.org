@@ -126,7 +126,7 @@ describe('Freight settings', () => {
         ['Runa Sted can carry 2B ISK', { action: 'limit', user_id: '3', name: 'Runa Sted', limit: '2B' }],
         ['Runa Sted removed', { action: 'remove', user_id: '3', name: 'Runa Sted' }],
         ['Haul ended', { action: 'end', booking_id: '8' }],
-    ])('haulers: %s', async (text, form) => {
+    ])('%s', async (text, form) => {
         answers(() => hauling_overview, hauling_overview)
         expect(await said(ShipHaulers, '', form)).toBe(text)
     })

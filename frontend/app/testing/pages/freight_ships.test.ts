@@ -168,7 +168,7 @@ test.each([
     ['Booking cancelled', { action: 'cancel_booking', booking_id: '3' }],
     ['Date changed', { action: 'day', leaves_on: '2027-02-01' }],
     ['Run cancelled', { action: 'cancel' }],
-])('Ships says: %s', async (text, form) => {
+])('%s', async (text, form) => {
     answer(picking)
     const response = await ships('', form)
     expect(JSON.parse(response.headers.get('HX-Trigger') ?? '{}')).toEqual({ 'toast:show': { text } })
