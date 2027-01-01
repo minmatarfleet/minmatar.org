@@ -35,21 +35,24 @@ from fleets.endpoints.private.schemas import (
     WaveSentResponse,
 )
 from fleets.helpers.fc_rights import is_fleet_fc
-from fleets.helpers.private_fleet_discord import thread_url
+from fleets.helpers.private_fleet_discord import (
+    fc_name,
+    fleet_title,
+    thread_url,
+)
 from fleets.helpers.private_fleets import (
     REPING_COOLDOWN,
     PrivateFleetError,
+    invite_blocks,
     invite_totals,
-    is_capped_fleet,
     onboarding_counts,
-    opted_out_user_ids,
     reping_no_answers,
     resolve_invite_names,
+    seats_by_hull,
     send_wave,
     sending_wave,
     target_progress,
     wave_preview,
-    weekly_invites,
 )
 from fleets.helpers.private_visibility import sees_every_private_fleet
 from fleets.models import (
@@ -88,6 +91,13 @@ def can_manage_invites(user, fleet: EveFleet) -> bool:
 def can_reping(user, fleet: EveFleet) -> bool:
     """Re-ping is for private fleets, and only Strategic FCs send it."""
     return fleet.invite_only and sees_every_private_fleet(user)
+
+
+def can_see_owners(user, fleet: EveFleet) -> bool:
+    """Who gets the list of pilots who own a kind of ship, where it is and
+    how likely they are to come. Any alliance pilot can create a fleet, so
+    being its FC isn't enough: Strategic FCs only."""
+    return can_manage_invites(user, fleet) and sees_every_private_fleet(user)
 
 
 def can_choose_timezones(user, fleet: EveFleet) -> bool:
@@ -166,26 +176,28 @@ def _wave_labels(waves) -> dict[int, list[str]]:
     return labels
 
 
-def _ships_by_user(fleet, user_ids, mains) -> dict[int, list[str]]:
-    """Each player's signed-up hulls. A hull flown by an alt names the alt."""
+def _ships_by_user(fleet, user_ids, mains) -> dict[int, list[tuple[str, int]]]:
+    """Each player's signed-up ships, with their hull. A ship flown by an alt names the alt."""
     main_ids = {main.character_id for main in mains.values()}
     owners = dict(
         EveCharacter.objects.filter(user_id__in=user_ids).values_list(
             "character_id", "user_id"
         )
     )
-    ships: dict[int, list[str]] = defaultdict(list)
+    ships: dict[int, list[tuple[str, int]]] = defaultdict(list)
     for volunteer in EveFleetShipVolunteer.objects.filter(
         eve_fleet=fleet, character_id__in=list(owners)
     ).select_related("fitting", "fleet_fitting"):
-        ship = volunteer.ship_name
+        ship, hull = volunteer.ship_name, volunteer.ship_type_id
         if volunteer.fitting_id:
             ship = volunteer.fitting.name
+            hull = hull or volunteer.fitting.ship_id
         elif volunteer.fleet_fitting_id:
             ship = volunteer.fleet_fitting.name
+            hull = hull or volunteer.fleet_fitting.ship_id
         if volunteer.character_id not in main_ids:
             ship = f"{ship} ({volunteer.character_name})"
-        ships[owners[volunteer.character_id]].append(ship)
+        ships[owners[volunteer.character_id]].append((ship, hull or 0))
     return ships
 
 
@@ -212,6 +224,7 @@ def get_fleet_invites(request, fleet_id: int):
         ).values_list("corporation_id", "name")
     )
     ships = _ships_by_user(fleet, user_ids, mains)
+    seats = seats_by_hull(fleet, {i.ship_type_id for i in invites})
     labels = _wave_labels(waves)
     by_wave: dict[int, list] = defaultdict(list)
     for invite in invites:
@@ -220,6 +233,8 @@ def get_fleet_invites(request, fleet_id: int):
     pilots = []
     for invite in invites:
         main = mains.get(invite.user_id)
+        bringing = ships.get(invite.user_id, [])
+        seat = seats.get(invite.ship_type_id)
         pilots.append(
             InvitePilot(
                 invite_id=invite.id,
@@ -233,9 +248,11 @@ def get_fleet_invites(request, fleet_id: int):
                 ),
                 wave=invite.wave.number,
                 source_kind=invite.source_kind,
-                source_name=invite.source_name,
+                source_name=seat.name if seat else invite.source_name,
+                seat_id=seat.id if seat else None,
                 answer=invite.answer,
-                ships=ships.get(invite.user_id, []),
+                ships=[name for name, _ in bringing],
+                ship_type_ids=[hull for _, hull in bringing],
                 answered_at=invite.answered_at,
                 first_viewed_at=(
                     invite.first_viewed_at if leak_trace else None
@@ -288,7 +305,16 @@ def get_fleet_invites(request, fleet_id: int):
             max(reminded) + REPING_COOLDOWN if reminded else None
         ),
         can_see_leak_trace=leak_trace,
+        can_see_owners=can_see_owners(request.user, fleet),
         can_reping=can_reping(request.user, fleet),
+        title=fleet_title(fleet),
+        fc_name=fc_name(fleet),
+        start_time=fleet.start_time,
+        formup=(
+            fleet.formup_location.location_name
+            if fleet.formup_location
+            else ""
+        ),
         thread_url=thread_url(fleet),
         invite_only=fleet.invite_only,
         onboarding_first_week=new_pilots.get("first_week", empty)["total"],
@@ -324,7 +350,6 @@ def _preview_response(
         new=len(preview["new_user_ids"]),
         will_dm=preview["will_dm"],
         no_discord=len(preview["no_discord_user_ids"]),
-        helps=preview["helps"],
         opted_out=preview["opted_out"],
         capped=preview["capped"],
         capped_pilots=[CappedPilot(**row) for row in preview["capped_pilots"]],
@@ -370,6 +395,7 @@ def post_wave(request, fleet_id: int, payload: WaveRequest):
             tribe_group_ids=payload.tribe_group_ids,
             corporation_ids=payload.corporation_ids,
             user_ids=payload.user_ids,
+            seats={seat.user_id: seat.ship_type_id for seat in payload.seats},
             onboarding=_onboarding(fleet, payload),
             timezones=chosen_timezones(request.user, fleet, payload.timezones),
             note=payload.note,
@@ -395,27 +421,6 @@ def post_reping(request, fleet_id: int):
     except PrivateFleetError as exc:
         return exc.status_code, ErrorResponse(detail=str(exc))
     return 202, RepingResponse(pilots=pilots)
-
-
-def _pilot_blocks(fleet, user_ids) -> dict[int, tuple[str, dict | None]]:
-    """Pilots who can't be invited now: why, and for the weekly cap, the
-    invite that counts."""
-    user_ids = set(user_ids)
-    invited = set(
-        EveFleetInvite.objects.filter(
-            eve_fleet=fleet, user_id__in=list(user_ids)
-        ).values_list("user_id", flat=True)
-    )
-    if fleet.created_by_id in user_ids:
-        invited.add(fleet.created_by_id)
-    out = {user_id: ("invited", None) for user_id in invited}
-    if is_capped_fleet(fleet):
-        rest = user_ids - invited
-        opted_out = opted_out_user_ids(rest)
-        out.update({user_id: ("opted_out", None) for user_id in opted_out})
-        for user_id, row in weekly_invites(rest - opted_out).items():
-            out[user_id] = ("capped", row)
-    return out
 
 
 def _block_fields(blocks, user_id: int, name: str) -> dict:
@@ -546,7 +551,7 @@ def _pilot_candidates(fleet, q: str) -> List[InviteCandidate]:
             corporation_id__in={c.corporation_id for c in characters}
         ).values_list("corporation_id", "name")
     )
-    blocks = _pilot_blocks(fleet, {c.user_id for c in characters})
+    blocks = invite_blocks(fleet, {c.user_id for c in characters})
     tags = timezone_tags_for({c.user_id for c in characters})
     for character in characters:
         if character.user_id in seen:
@@ -578,7 +583,7 @@ def post_resolve_names(request, fleet_id: int, payload: ResolveNamesRequest):
     except PrivateFleetError as exc:
         return exc.status_code, ErrorResponse(detail=str(exc))
     user_ids = {row["id"] for row in resolved["matched"]}
-    blocks = _pilot_blocks(fleet, user_ids)
+    blocks = invite_blocks(fleet, user_ids)
     tags = timezone_tags_for(user_ids)
     return ResolveNamesResponse(
         matched=[

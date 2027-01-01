@@ -1,0 +1,99 @@
+---
+/**
+ * What a pilot gets in Discord, as the FC writes the invite (backend
+ * fleets/helpers/private_fleet_discord.py). `note` is the Alpine text of the
+ * note, `ship` the Alpine name of the ship they are asked to bring.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { FleetInvites } from '@helpers/api.minmatar.org/fleets'
+import { format_date_time } from '@helpers/date'
+import { fill } from '@helpers/text'
+
+interface Props {
+    fleet:      Pick<FleetInvites, 'title' | 'fc_name' | 'start_time' | 'formup' | 'invite_only'>;
+    note:       string;
+    ship?:      string;
+    /** Alpine: true when it also carries the first fleet guide. */
+    new_pilot?: string;
+}
+
+const { fleet, note, ship, new_pilot } = Astro.props
+
+const when = format_date_time(lang, fleet.start_time)
+const where = fleet.formup ? fill(t('fleets.seats.message_formup'), { when, place: fleet.formup }) : when
+---
+
+<figure class="[ invite-message ]">
+    <figcaption>{t('fleets.private.dm_preview')}</figcaption>
+    <div class="[ invite-message__body ]">
+        <b>{fill(t('fleets.seats.message_title'), { fleet: fleet.title })}</b>
+        <p>
+            <b>{fleet.fc_name}</b>
+            {t(fleet.invite_only ? 'fleets.seats.message_private' : 'fleets.seats.message_text')}{ship && <Fragment> <span>{t('fleets.seats.message_ship')}</span> <b x-text={ship}></b></Fragment>}.
+        </p>
+        <p class="[ invite-message__note ]" x-show={`${note}.trim()`} x-text={note} x-cloak></p>
+        {new_pilot && <p x-show={new_pilot} x-cloak>{t('fleets.invites.dm_new_to_fleets')}</p>}
+        <p>{where}</p>
+        {fleet.invite_only && <p><b>{t('fleets.private.opsec')}</b></p>}
+        <div class="[ invite-message__buttons ]" aria-hidden="true">
+            <span>{t('fleets.invites.dm_available')}</span>
+            <span>{t('fleets.invites.dm_not_available')}</span>
+            {!fleet.invite_only && <span>{t('fleets.invites.dm_stop')}</span>}
+        </div>
+    </div>
+</figure>
+
+<style lang="scss">
+    .invite-message {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+
+        figcaption {
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+        }
+    }
+
+    .invite-message__body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding: var(--space-xs);
+        background-color: var(--discord-surface);
+        border-inline-start: 4px solid var(--fleet-red);
+        color: var(--foreground);
+        font-size: var(--step--1);
+
+        b {
+            color: var(--highlight);
+        }
+
+        p {
+            margin: 0;
+        }
+    }
+
+    .invite-message__note {
+        padding-inline-start: var(--space-2xs);
+        border-inline-start: 3px solid var(--border-color-hover);
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+    .invite-message__buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+
+        > span {
+            padding: var(--space-3xs) var(--space-xs);
+            background-color: var(--border-color-hover);
+            color: var(--highlight);
+        }
+    }
+</style>

@@ -735,6 +735,13 @@ CELERYBEAT_OTHER = [
         },
     ),
     (
+        "[Misc] How likely invited pilots are to come",
+        {
+            "task": "fleets.tasks.refresh_invite_chances",
+            "schedule": crontab(minute=20, hour=9),
+        },
+    ),
+    (
         "[Misc] ESI Cleanup Callback Redirect",
         {
             "task": "esi.tasks.cleanup_callbackredirect",

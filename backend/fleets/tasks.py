@@ -334,6 +334,17 @@ def send_fleet_invite_wave(wave_id: int):
     wave.save(update_fields=["finished_at"])
 
 
+@app.task(exclusive=10 * 60)
+def refresh_invite_chances() -> int:
+    """Daily: how likely pilots are to come when invited, from past
+    invites."""
+    # Imported here: the helper queues this task on a cache miss.
+    # pylint: disable=import-outside-toplevel
+    from fleets.helpers.invite_chance import refresh_chances
+
+    return refresh_chances()
+
+
 @app.task(exclusive=30 * 60)
 def send_fleet_invite_reminders(fleet_id: int, invite_ids: list[int]):
     """Re-ping no answers: one more invite DM each, paced like a wave."""

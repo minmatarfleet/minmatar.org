@@ -8,10 +8,18 @@ from pydantic import BaseModel, Field
 from timezones.schemas import TimezoneTag
 
 
+class SeatPick(BaseModel):
+    """A pilot picked to bring a ship the fleet needs."""
+
+    user_id: int
+    ship_type_id: int
+
+
 class WaveRequest(BaseModel):
     tribe_group_ids: List[int] = []
     corporation_ids: List[int] = []
     user_ids: List[int] = []
+    seats: List[SeatPick] = []
     # Alliance health onboarding buckets: "first_week", "more_fleets".
     onboarding: List[str] = []
     # Bracket codes the group, corporation and new pilot picks must play
@@ -19,12 +27,6 @@ class WaveRequest(BaseModel):
     # only). Null for the fleet's own timezones.
     timezones: Optional[List[str]] = None
     note: str = Field(default="", max_length=300)
-
-
-class TargetHelp(BaseModel):
-    name: str
-    short: int
-    own: int
 
 
 class CappedPilot(BaseModel):
@@ -73,7 +75,6 @@ class WavePreviewResponse(BaseModel):
     new: int
     will_dm: int
     no_discord: int
-    helps: List[TargetHelp]
     # Standard fleets only: skipped for Stop fleet invites / the weekly cap.
     opted_out: int = 0
     capped: int = 0
@@ -88,13 +89,17 @@ class InvitePilot(BaseModel):
     character_name: str
     corporation_name: Optional[str] = None
     wave: int
-    # Why they were invited: first_week, more_fleets, pilot, tribe_group or
-    # corporation (blank for invites made before sources were kept), and
-    # the group or corporation's name.
+    # Why they were invited: first_week, more_fleets, pilot, tribe_group,
+    # corporation or seat (blank for invites made before sources were kept),
+    # and the group, corporation or ship target's name.
     source_kind: str = ""
     source_name: str = ""
+    # The ship target the hull they were asked to bring counts for now.
+    seat_id: Optional[int] = None
     answer: str
     ships: List[str]
+    # The hull of each of ``ships``; 0 when we don't know it.
+    ship_type_ids: List[int] = []
     answered_at: Optional[datetime] = None
     # The leak trace: Strategic FCs only, null for everyone else.
     first_viewed_at: Optional[datetime] = None
@@ -136,6 +141,11 @@ class InviteTotals(BaseModel):
 
 class FleetInvitesResponse(BaseModel):
     fleet_id: int
+    # What the invite says in Discord, for the preview.
+    title: str
+    fc_name: str
+    start_time: datetime
+    formup: str
     totals: InviteTotals
     waves: List[InviteWave]
     invites: List[InvitePilot]
@@ -143,6 +153,8 @@ class FleetInvitesResponse(BaseModel):
     sending: bool
     reping_available_at: Optional[datetime] = None
     can_see_leak_trace: bool
+    # The list of pilots who own a ship the fleet needs.
+    can_see_owners: bool = False
     # Re-ping no answers: private fleets, Strategic FCs only.
     can_reping: bool = False
     thread_url: Optional[str] = None
@@ -276,8 +288,38 @@ class TargetLineOwner(BaseModel):
     character_name: str
     ship_type_id: int
     ship_name: str
+    # The solar system the ship is in, when we know it.
     location_name: str
     at_formup: bool
+    last_flown: Optional[datetime] = None
+    # Of the fleets around this time of day in the 60 days before.
+    fleets_flown: int
+    # How likely they are to come: the share, and as shown ("7 in 10").
+    # Null until past invites tell.
+    chance: Optional[float] = None
+    in_ten: Optional[int] = None
+    # Why they can't be invited now: "signed_up", "opted_out" or "capped",
+    # with when a capped pilot can be again.
+    blocked: Optional[str] = None
+    free_at: Optional[datetime] = None
+
+
+class ChanceGroup(BaseModel):
+    """How likely pilots who flew this many fleets are to come."""
+
+    fleets_from: int
+    # Null for no upper limit.
+    fleets_to: Optional[int] = None
+    in_ten: int
+
+
+class TargetLineOwnersResponse(BaseModel):
+    # The most likely to come first; who can't be invited last.
+    pilots: List[TargetLineOwner]
+    # Fleets around this time of day in the 60 days before.
+    fleets: int
+    formup: str
+    chances: List[ChanceGroup]
 
 
 class ShipLine(BaseModel):

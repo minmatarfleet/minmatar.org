@@ -2,49 +2,45 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import type { FleetInvites } from '@helpers/api.minmatar.org/fleets'
 import { query_string } from '@helpers/string'
 import { TIMEZONE_BRACKETS, timezone_description } from '@helpers/timezones'
 
 /**
- * The Invite pilots button on a fleet's Invites tab and its dialog: new
- * pilots from the alliance health onboarding lists (standard fleets), or
- * tribe groups, corporations and pilots picked by search or a pasted list.
- * The Timezone row limits the group, corporation and new pilot picks to
- * pilots who play at the fleet time; only a Strategic FC on a strategic or
- * private fleet can change it to other timezones. Named pilots always go.
- * The reach panel shows who it reaches and who is skipped; the DM preview
- * shows what they get. Picks and the note are local form state; the reach
- * panel is the preview partial.
+ * The Invite others button on a fleet's Invites tab and its pop-up, for
+ * pilots invited to no ship in particular: new pilots from the alliance
+ * health onboarding lists (standard fleets), or tribe groups, corporations
+ * and pilots picked by search or a pasted list. The timezone limits the
+ * group, corporation and new pilot picks to pilots who play at the fleet
+ * time; only a Strategic FC on a strategic or private fleet can pick others.
+ * Named pilots always go. Picks and the note are local form state; the
+ * preview partial says who will be skipped and counts the invites.
  * See docs/fleets/private-fleets.md.
  */
 interface Props {
-    fleet_id:               number;
-    invite_only:            boolean;
-    first_week:             number;
-    more_fleets:            number;
-    first_week_in_timezone: number;
-    more_fleets_in_timezone: number;
-    fleet_timezones:        string[];
-    timezones_nearest:      boolean;
-    can_choose_timezones:   boolean;
+    /** The button's id: the bottom bar presses it on phones. */
+    id:             string;
+    fleet_id:       number;
+    data:           FleetInvites;
+    /** The tab's partial, which redraws it after the send. */
+    partial_url:    string;
 }
 
+const { id, fleet_id, data, partial_url } = Astro.props
 const {
-    fleet_id,
     invite_only,
-    first_week,
-    more_fleets,
-    first_week_in_timezone,
-    more_fleets_in_timezone,
+    onboarding_first_week: first_week,
+    onboarding_more_fleets: more_fleets,
+    onboarding_first_week_in_timezone: first_week_in_timezone,
+    onboarding_more_fleets_in_timezone: more_fleets_in_timezone,
     fleet_timezones,
     timezones_nearest,
     can_choose_timezones,
-} = Astro.props
+} = data
 
-const PARTIAL_URL = `${translatePath('/partials/fleet_invites_component')}?${query_string({ fleet_id })}`
 const CANDIDATES_URL = `${translatePath('/partials/fleet_invite_candidates_component')}?${query_string({ fleet_id })}`
 const RESOLVE_URL = `${translatePath('/partials/fleet_invite_resolve_component')}?${query_string({ fleet_id })}`
-const title = t('fleets.invites.invite_pilots')
+const title = t('fleets.seats.invite_others')
 // New pilots are a standard fleet's tab; it opens first when there are some.
 const new_pilots = !invite_only
 const start_mode = new_pilots && (first_week_in_timezone + more_fleets_in_timezone) > 0 ? 'new' : 'search'
@@ -60,7 +56,7 @@ const bucket_counts = {
 }
 const of_label = JSON.stringify(t('fleets.invites.of_count'))
 const timezone_note = timezones_nearest ? t('fleets.invites.timezone_nearest') : t('fleets.invites.timezone_fleet_time')
-const timezone_options = TIMEZONE_BRACKETS.map(code => ({ code, description: timezone_description(code, t) }))
+const timezone_options = can_choose_timezones ? TIMEZONE_BRACKETS : fleet_timezones
 const no_tz_label = t('timezones.no_tz_yet')
 const selected_label = JSON.stringify(t('fleets.invites.selected'))
 // The Reach panel reports how many new invites the picks make (`reach`);
@@ -69,283 +65,225 @@ const send_label = `reach === 1 ? ${JSON.stringify(t('fleets.invites.send_one'))
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
-import FluidFixed from '@components/compositions/FluidFixed.astro'
 
 import Button from '@components/blocks/Button.astro'
 import DialogActions from '@components/blocks/DialogActions.astro'
-import Dropdown from '@components/blocks/Dropdown.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
+import FleetInviteMessage from '@components/blocks/FleetInviteMessage.astro'
 import Input from '@components/blocks/Input.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import OptionCard from '@components/blocks/OptionCard.astro'
-import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 ---
 
 <DialogButton
+    id={id}
     variant="secondary"
     size="sm"
-    width="large"
+    width="medium"
 >
     {title}
 
     <form
         slot="dialog"
         class="[ invite-dialog ]"
-        hx-post={`${PARTIAL_URL}&action=wave`}
+        hx-post={`${partial_url}&action=wave`}
         hx-target="#fleet-invites"
         hx-swap="outerHTML"
-        x-data={`{ picks: [], onboarding: [], add_mode: '${start_mode}', query: '', paste_text: '', note: '', reach: null, timezones: ${JSON.stringify(fleet_timezones)}, any_timezone: false, pick_counts: {}, bucket_counts: ${JSON.stringify(bucket_counts)}, refresh() { $nextTick(() => htmx.trigger($refs.preview, 'refresh')) }, plays_now(pick) { return this.any_timezone || !pick.tz || pick.tz.length === 0 || pick.tz.some(code => this.timezones.includes(code)) } }`}
+        x-data={`{ picks: [], onboarding: [], add_mode: '${start_mode}', query: '', paste_text: '', note: '', reach: null, timezones: ${JSON.stringify(fleet_timezones)}, any_timezone: false, pick_counts: {}, bucket_counts: ${JSON.stringify(bucket_counts)}, toggle_timezone(code) {
+            const others = this.any_timezone ? [] : this.timezones.filter(item => item !== code)
+            /* One stays on: an invite always goes to some timezone. */
+            this.timezones = !this.any_timezone && this.timezones.includes(code) && others.length > 0 ? others : [...others, code]
+            this.any_timezone = false
+            this.refresh()
+        }, refresh() { $nextTick(() => htmx.trigger($refs.preview, 'refresh')) }, plays_now(pick) { return this.any_timezone || !pick.tz || pick.tz.length === 0 || pick.tz.some(code => this.timezones.includes(code)) } }`}
         x-on:invite-reach="reach = $event.detail.new; pick_counts = $event.detail.picks || {}; if ($event.detail.onboarding) bucket_counts = $event.detail.onboarding"
         x-on:pick-candidate="query = ''; if (!picks.some(p => p.kind === $event.detail.kind && p.id === $event.detail.id)) { picks.push($event.detail); $nextTick(() => htmx.trigger($refs.preview, 'refresh')) }"
     >
         <Flexblock gap="var(--space-l)">
             <h2>{title}</h2>
 
-            <FluidFixed width="18rem" gap="var(--space-l)" data-mod="no-stretch">
-                <Flexblock gap="var(--space-l)">
-                    <FlexInline gap="var(--space-s)" class="[ invite-dialog__timezone ]">
-                        <h3 class="[ invite-dialog__label ]">{t('fleets.invites.timezone')}</h3>
-                        <template x-for="code in (any_timezone ? ['any'] : timezones)" x-bind:key="code">
-                            <input type="hidden" name="timezones" x-bind:value="code" />
-                        </template>
-                        {can_choose_timezones ?
-                            <Fragment>
-                                <span class="[ invite-dialog__tz is-fixed ]" x-show="any_timezone" x-cloak>{t('fleets.invites.timezone_any')}</span>
-                                <template x-for="code in timezones" x-bind:key="code">
-                                    <span class="[ invite-dialog__tz is-fixed ]" x-show="!any_timezone" x-text="code"></span>
-                                </template>
-                                <Dropdown variant="button" color="transparent" size="sm">
-                                    <Fragment slot="button">{t('fleets.invites.timezone_change')}</Fragment>
-                                    <div class="[ invite-dialog__tz-options ]">
-                                        <RadioCheckInput type="checkbox" x-model="any_timezone" x-on:change="refresh()">
-                                            <span>{t('fleets.invites.timezone_any')}</span>
-                                        </RadioCheckInput>
-                                        {timezone_options.map(option =>
-                                            <RadioCheckInput
-                                                type="checkbox"
-                                                value={option.code}
-                                                x-model="timezones"
-                                                x-bind:disabled={`any_timezone || (timezones.length === 1 && timezones[0] === '${option.code}')`}
-                                                x-on:change="refresh()"
-                                            >
-                                                <span>{option.code}</span>
-                                                <small class="[ text-muted ]">{fleet_timezones.includes(option.code) ? t('fleets.invites.timezone_fleet') : option.description}</small>
-                                            </RadioCheckInput>
-                                        )}
-                                    </div>
-                                </Dropdown>
-                            </Fragment> :
-                            fleet_timezones.length > 1 ?
-                                <div class="[ invite-dialog__tzs ]" role="group" aria-label={t('fleets.invites.timezone')}>
-                                    {fleet_timezones.map(code =>
-                                        <FilterChip
-                                            type="checkbox"
-                                            value={code}
-                                            input_attributes={{
-                                                'x-model': 'timezones',
-                                                'x-bind:disabled': `timezones.length === 1 && timezones[0] === '${code}'`,
-                                                'x-on:change': 'refresh()',
-                                            }}
-                                        >
-                                            <span>{code}</span>
-                                            <small class="[ text-muted ]">{timezone_description(code, t)}</small>
-                                        </FilterChip>
-                                    )}
-                                </div> :
-                                fleet_timezones.map(code =>
-                                    <span class="[ invite-dialog__tz is-fixed ]">
-                                        <span>{code}</span>
-                                        <small class="[ text-muted ]">{timezone_description(code, t)}</small>
-                                    </span>
-                                )
-                        }
-                        <small
-                            class="[ text-muted ]"
-                            x-show={can_choose_timezones ? `!any_timezone && timezones.length === ${fleet_timezones.length} && ${JSON.stringify(fleet_timezones)}.every(code => timezones.includes(code))` : undefined}
-                        >{timezone_note}</small>
-                    </FlexInline>
+            <Flexblock gap="var(--space-xs)">
+                <ChipGroup variant="views" aria_label={t('fleets.private.wave_search')}>
+                    {new_pilots &&
+                        <FilterChip
+                            x-on:click="add_mode = 'new'"
+                            x-bind:class="{ 'is-active': add_mode === 'new' }"
+                            x-bind:aria-pressed="add_mode === 'new'"
+                        >{t('fleets.invites.mode_new_pilots')}</FilterChip>
+                    }
+                    <FilterChip
+                        x-on:click="add_mode = 'search'"
+                        x-bind:class="{ 'is-active': add_mode === 'search' }"
+                        x-bind:aria-pressed="add_mode === 'search'"
+                    >{t('fleets.invites.mode_select')}</FilterChip>
+                    <FilterChip
+                        x-on:click="add_mode = 'paste'"
+                        x-bind:class="{ 'is-active': add_mode === 'paste' }"
+                        x-bind:aria-pressed="add_mode === 'paste'"
+                    >{t('fleets.invites.mode_paste')}</FilterChip>
+                </ChipGroup>
 
-                    <Flexblock gap="var(--space-xs)">
-                        <FlexInline gap="var(--space-s)">
-                            <h3 class="[ invite-dialog__label ]">{t('fleets.private.wave_who')}</h3>
-                            <ChipGroup variant="views" aria_label={t('fleets.private.wave_search')}>
-                                {new_pilots &&
-                                    <FilterChip
-                                        x-on:click="add_mode = 'new'"
-                                        x-bind:class="{ 'is-active': add_mode === 'new' }"
-                                        x-bind:aria-pressed="add_mode === 'new'"
-                                    >{t('fleets.invites.mode_new_pilots')}</FilterChip>
-                                }
-                                <FilterChip
-                                    x-on:click="add_mode = 'search'"
-                                    x-bind:class="{ 'is-active': add_mode === 'search' }"
-                                    x-bind:aria-pressed="add_mode === 'search'"
-                                >{t('fleets.invites.mode_select')}</FilterChip>
-                                <FilterChip
-                                    x-on:click="add_mode = 'paste'"
-                                    x-bind:class="{ 'is-active': add_mode === 'paste' }"
-                                    x-bind:aria-pressed="add_mode === 'paste'"
-                                >{t('fleets.invites.mode_paste')}</FilterChip>
-                            </ChipGroup>
-                        </FlexInline>
-
-                        {new_pilots &&
-                            <Flexblock gap="var(--space-2xs)" x-show="add_mode === 'new'" x-cloak={start_mode !== 'new' ? '' : undefined}>
-                                {BUCKETS.map(bucket =>
-                                    <OptionCard
-                                        type="checkbox"
-                                        name="onboarding"
-                                        value={bucket.key}
-                                        input_attributes={{ 'x-model': 'onboarding', 'x-on:change': 'refresh()' }}
-                                    >
-                                        <span class="[ invite-dialog__bucket-text ]">
-                                            <b>{bucket.label}</b>
-                                            <small class="[ text-muted ]">{bucket.hint}</small>
-                                        </span>
-                                        <span class="[ invite-dialog__bucket-count ]" x-text={`any_timezone || bucket_counts.${bucket.key}[0] === bucket_counts.${bucket.key}[1] ? bucket_counts.${bucket.key}[1] : ${of_label}.replace('{in}', bucket_counts.${bucket.key}[0]).replace('{total}', bucket_counts.${bucket.key}[1])`}>{bucket_counts[bucket.key as keyof typeof bucket_counts][0]}</span>
-                                    </OptionCard>
-                                )}
-                            </Flexblock>
-                        }
-
-                        <Flexblock gap="var(--space-3xs)" x-show="add_mode === 'search'" x-cloak={start_mode !== 'search' ? '' : undefined}>
-                            <label for={`fleet-invite-search-${fleet_id}`} class="[ visually-hidden ]">{t('fleets.private.wave_search')}</label>
-                            <Input
-                                id={`fleet-invite-search-${fleet_id}`}
-                                type="search"
-                                name="q"
-                                autocomplete="off"
-                                placeholder={t('fleets.private.wave_search_placeholder')}
-                                hx-get={CANDIDATES_URL}
-                                hx-trigger="input changed delay:300ms, search"
-                                hx-target="next .invite-dialog__results"
-                                hx-swap="innerHTML"
-                                hx-include="this, closest form [name='timezones']"
-                                x-on:keydown.enter.prevent=""
-                                x-model="query"
-                            />
-                            <div class="[ invite-dialog__results ]" aria-live="polite" x-show="query.trim().length >= 2"></div>
-                        </Flexblock>
-
-                        <Flexblock gap="var(--space-2xs)" x-show="add_mode === 'paste'" x-cloak>
-                            <label for={`fleet-invite-paste-${fleet_id}`} class="[ visually-hidden ]">{t('fleets.private.wave_paste')}</label>
-                            <Textarea
-                                id={`fleet-invite-paste-${fleet_id}`}
-                                name="names"
-                                rows="5"
-                                placeholder={t('fleets.private.wave_paste_placeholder')}
-                                x-model="paste_text"
-                            />
-                            <FlexInline justification="space-between" gap="var(--space-2xs)" class="[ items-start ]">
-                                <div class="[ invite-dialog__resolve ]" aria-live="polite"></div>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    color="transparent"
-                                    disabled
-                                    off_disable={true}
-                                    x-bind:disabled="!paste_text.trim()"
-                                    hx-post={RESOLVE_URL}
-                                    hx-target="previous .invite-dialog__resolve"
-                                    hx-swap="innerHTML"
-                                    hx-include={`#fleet-invite-paste-${fleet_id}`}
-                                    hx-disabled-elt="this"
-                                >
-                                    {t('fleets.private.wave_paste_add')}
-                                </Button>
-                            </FlexInline>
-                        </Flexblock>
-
-                        <FlexInline gap="var(--space-2xs)" class="[ invite-dialog__picks ]" x-show="picks.length > 0" x-cloak>
-                            <small class="[ text-muted ]" x-text={`${selected_label}.replace('{count}', picks.length)`}></small>
-                            <ul aria-label={t('fleets.private.wave_picks')}>
-                                <template x-for="(pick, index) in picks" x-bind:key="pick.kind + pick.id">
-                                    <li x-bind:class="pick.skip && 'is-skipped'" x-bind:title="pick.skip || null">
-                                        <span x-text="pick.name"></span>
-                                        <small
-                                            class="[ text-muted ]"
-                                            x-show="pick.kind !== 'pilot' && pick_counts[pick.kind + ':' + pick.id] && !any_timezone"
-                                            x-text={`pick_counts[pick.kind + ':' + pick.id] ? ${of_label}.replace('{in}', pick_counts[pick.kind + ':' + pick.id][0]).replace('{total}', pick_counts[pick.kind + ':' + pick.id][1]) : ''`}
-                                        ></small>
-                                        <span
-                                            class="[ invite-dialog__pick-tz ]"
-                                            x-show="pick.kind === 'pilot' && pick.tz && !plays_now(pick)"
-                                            x-text="(pick.tz || []).join(' ')"
-                                        ></span>
-                                        <span
-                                            class="[ invite-dialog__pick-tz ]"
-                                            x-show="pick.kind === 'pilot' && pick.tz && pick.tz.length === 0"
-                                        >{no_tz_label}</span>
-                                        <span class="[ invite-dialog__skipped ]" x-show="pick.skip">{t('fleets.invites.skipped')}</span>
-                                        <input type="hidden" x-bind:name="pick.kind + '_ids'" x-bind:value="pick.id" />
-                                        <StylessButton
-                                            type="button"
-                                            x-on:click="picks.splice(index, 1); $nextTick(() => htmx.trigger($refs.preview, 'refresh'))"
-                                            x-bind:aria-label="'Remove ' + pick.name"
-                                        >×</StylessButton>
-                                    </li>
-                                </template>
-                            </ul>
-                        </FlexInline>
+                {new_pilots &&
+                    <Flexblock gap="var(--space-2xs)" x-show="add_mode === 'new'" x-cloak={start_mode !== 'new' ? '' : undefined}>
+                        {BUCKETS.map(bucket =>
+                            <OptionCard
+                                type="checkbox"
+                                name="onboarding"
+                                value={bucket.key}
+                                input_attributes={{ 'x-model': 'onboarding', 'x-on:change': 'refresh()' }}
+                            >
+                                <span class="[ invite-dialog__bucket-text ]">
+                                    <b>{bucket.label}</b>
+                                    <small class="[ text-muted ]">{bucket.hint}</small>
+                                </span>
+                                <span class="[ invite-dialog__bucket-count ]" x-text={`any_timezone || bucket_counts.${bucket.key}[0] === bucket_counts.${bucket.key}[1] ? bucket_counts.${bucket.key}[1] : ${of_label}.replace('{in}', bucket_counts.${bucket.key}[0]).replace('{total}', bucket_counts.${bucket.key}[1])`}>{bucket_counts[bucket.key as keyof typeof bucket_counts][0]}</span>
+                            </OptionCard>
+                        )}
                     </Flexblock>
+                }
 
-                    <Flexblock gap="var(--space-2xs)">
-                        <FlexInline gap="var(--space-xs)" class="[ items-baseline ]">
-                            <label for={`fleet-invite-note-${fleet_id}`} class="[ invite-dialog__label ]">{t('fleets.private.wave_note_label')}</label>
-                            <small class="[ text-muted ]">{t('fleets.private.optional')}</small>
-                            <small class="[ invite-dialog__count text-muted ]" x-text="note.length + ' / 300'">0 / 300</small>
-                        </FlexInline>
-                        <Textarea
-                            id={`fleet-invite-note-${fleet_id}`}
-                            name="note"
-                            rows="2"
-                            maxlength="300"
-                            x-model="note"
-                        />
-                    </Flexblock>
-
-                    <figure class="[ invite-dialog__dm ]">
-                        <figcaption class="[ text-muted ]">{t('fleets.private.dm_preview')}</figcaption>
-                        <div class="[ invite-dialog__message ]">
-                            {invite_only ?
-                                <Fragment>
-                                    <b>{t('fleets.private.dm_preview_title')}</b>
-                                    <p x-show="note.trim()" x-text="note" x-cloak></p>
-                                    <p><b>{t('fleets.private.opsec')}</b></p>
-                                </Fragment> :
-                                <Fragment>
-                                    <b>{t('fleets.invites.dm_title')}</b>
-                                    <p>{t('fleets.invites.dm_text')}</p>
-                                    <p x-show="note.trim()" x-text="note" x-cloak></p>
-                                    <p x-show="onboarding.length > 0" x-cloak>{t('fleets.invites.dm_new_to_fleets')}</p>
-                                </Fragment>
-                            }
-                            <FlexInline gap="var(--space-2xs)" aria-hidden="true">
-                                {/* The DM's own button labels (backend fleets/helpers/private_fleet_discord.py). */}
-                                <span class="[ invite-dialog__fake-button ]">{t('fleets.invites.dm_available')}</span>
-                                <span class="[ invite-dialog__fake-button ]">{t('fleets.invites.dm_not_available')}</span>
-                                {!invite_only && <span class="[ invite-dialog__fake-button ]">{t('fleets.invites.dm_stop')}</span>}
-                            </FlexInline>
-                        </div>
-                    </figure>
+                <Flexblock gap="var(--space-3xs)" x-show="add_mode === 'search'" x-cloak={start_mode !== 'search' ? '' : undefined}>
+                    <label for={`fleet-invite-search-${fleet_id}`} class="[ visually-hidden ]">{t('fleets.private.wave_search')}</label>
+                    <Input
+                        id={`fleet-invite-search-${fleet_id}`}
+                        type="search"
+                        name="q"
+                        autocomplete="off"
+                        placeholder={t('fleets.private.wave_search_placeholder')}
+                        hx-get={CANDIDATES_URL}
+                        hx-trigger="input changed delay:300ms, search"
+                        hx-target="next .invite-dialog__results"
+                        hx-swap="innerHTML"
+                        hx-include="this, closest form [name='timezones']"
+                        x-on:keydown.enter.prevent=""
+                        x-model="query"
+                    />
+                    <div class="[ invite-dialog__results ]" aria-live="polite" x-show="query.trim().length >= 2"></div>
                 </Flexblock>
 
-                <aside
-                    x-ref="preview"
-                    class="[ invite-dialog__preview ]"
-                    aria-live="polite"
-                    hx-post={`${PARTIAL_URL}&action=preview`}
-                    hx-trigger="refresh"
-                    hx-include="closest form"
-                    hx-target="this"
-                    hx-swap="innerHTML"
-                >
-                    <small class="[ text-muted ]">{t('fleets.private.wave_pick_first')}</small>
-                </aside>
-            </FluidFixed>
+                <Flexblock gap="var(--space-2xs)" x-show="add_mode === 'paste'" x-cloak>
+                    <label for={`fleet-invite-paste-${fleet_id}`} class="[ visually-hidden ]">{t('fleets.private.wave_paste')}</label>
+                    <Textarea
+                        id={`fleet-invite-paste-${fleet_id}`}
+                        name="names"
+                        rows="5"
+                        placeholder={t('fleets.private.wave_paste_placeholder')}
+                        x-model="paste_text"
+                    />
+                    <FlexInline justification="space-between" gap="var(--space-2xs)" class="[ items-start ]">
+                        <div class="[ invite-dialog__resolve ]" aria-live="polite"></div>
+                        <Button
+                            type="button"
+                            size="sm"
+                            color="transparent"
+                            disabled
+                            off_disable={true}
+                            x-bind:disabled="!paste_text.trim()"
+                            hx-post={RESOLVE_URL}
+                            hx-target="previous .invite-dialog__resolve"
+                            hx-swap="innerHTML"
+                            hx-include={`#fleet-invite-paste-${fleet_id}`}
+                            hx-disabled-elt="this"
+                        >
+                            {t('fleets.private.wave_paste_add')}
+                        </Button>
+                    </FlexInline>
+                </Flexblock>
+
+                <FlexInline gap="var(--space-2xs)" class="[ invite-dialog__picks ]" x-show="picks.length > 0" x-cloak>
+                    <small class="[ text-muted ]" x-text={`${selected_label}.replace('{count}', picks.length)`}></small>
+                    <ul aria-label={t('fleets.private.wave_picks')}>
+                        <template x-for="(pick, index) in picks" x-bind:key="pick.kind + pick.id">
+                            <li x-bind:class="pick.skip && 'is-skipped'" x-bind:title="pick.skip || null">
+                                <span x-text="pick.name"></span>
+                                <small
+                                    class="[ text-muted ]"
+                                    x-show="pick.kind !== 'pilot' && pick_counts[pick.kind + ':' + pick.id] && !any_timezone"
+                                    x-text={`pick_counts[pick.kind + ':' + pick.id] ? ${of_label}.replace('{in}', pick_counts[pick.kind + ':' + pick.id][0]).replace('{total}', pick_counts[pick.kind + ':' + pick.id][1]) : ''`}
+                                ></small>
+                                <span
+                                    class="[ invite-dialog__pick-tz ]"
+                                    x-show="pick.kind === 'pilot' && pick.tz && !plays_now(pick)"
+                                    x-text="(pick.tz || []).join(' ')"
+                                ></span>
+                                <span
+                                    class="[ invite-dialog__pick-tz ]"
+                                    x-show="pick.kind === 'pilot' && pick.tz && pick.tz.length === 0"
+                                >{no_tz_label}</span>
+                                <span class="[ invite-dialog__skipped ]" x-show="pick.skip">{t('fleets.invites.skipped')}</span>
+                                <input type="hidden" x-bind:name="pick.kind + '_ids'" x-bind:value="pick.id" />
+                                <StylessButton
+                                    type="button"
+                                    x-on:click="picks.splice(index, 1); $nextTick(() => htmx.trigger($refs.preview, 'refresh'))"
+                                    x-bind:aria-label="'Remove ' + pick.name"
+                                >×</StylessButton>
+                            </li>
+                        </template>
+                    </ul>
+                </FlexInline>
+            </Flexblock>
+
+            <aside
+                x-ref="preview"
+                class="[ invite-dialog__preview ]"
+                aria-live="polite"
+                hx-post={`${partial_url}&action=preview`}
+                hx-trigger="refresh"
+                hx-include="closest form"
+                hx-target="this"
+                hx-swap="innerHTML"
+            ></aside>
+
+            <Flexblock gap="var(--space-2xs)" class="[ invite-dialog__timezone ]">
+                <FlexInline gap="var(--space-xs)" class="[ items-baseline ]">
+                    <h3 class="[ invite-dialog__label ]">{t('fleets.invites.timezone')}</h3>
+                    <small class="[ text-muted ]">{timezone_note}</small>
+                </FlexInline>
+                <template x-for="code in (any_timezone ? ['any'] : timezones)" x-bind:key="code">
+                    <input type="hidden" name="timezones" x-bind:value="code" />
+                </template>
+                <ChipGroup wrap aria_label={t('fleets.invites.timezone')}>
+                    {timezone_options.map(code =>
+                        <FilterChip
+                            type="checkbox"
+                            value={code}
+                            checked={fleet_timezones.includes(code)}
+                            title={timezone_description(code, t)}
+                            input_attributes={{
+                                'x-bind:checked': `!any_timezone && timezones.includes('${code}')`,
+                                'x-on:change': `toggle_timezone('${code}')`,
+                            }}
+                        >{code}</FilterChip>
+                    )}
+                    {can_choose_timezones &&
+                        <FilterChip
+                            type="checkbox"
+                            value="any"
+                            input_attributes={{ 'x-model': 'any_timezone', 'x-on:change': 'refresh()' }}
+                        >{t('fleets.seats.any')}</FilterChip>
+                    }
+                </ChipGroup>
+            </Flexblock>
+
+            <Flexblock gap="var(--space-2xs)">
+                <FlexInline gap="var(--space-xs)" class="[ items-baseline ]">
+                    <label for={`fleet-invite-note-${fleet_id}`} class="[ invite-dialog__label ]">{t('fleets.seats.note')}</label>
+                    <small class="[ text-muted ]">{t('fleets.private.optional')}</small>
+                    <small class="[ invite-dialog__count text-muted ]" x-text="note.length + ' / 300'">0 / 300</small>
+                </FlexInline>
+                <Textarea
+                    id={`fleet-invite-note-${fleet_id}`}
+                    name="note"
+                    rows="2"
+                    maxlength="300"
+                    x-model="note"
+                />
+            </Flexblock>
+
+            <FleetInviteMessage fleet={data} note="note" new_pilot="onboarding.length > 0" />
 
             <DialogActions class="[ items-center ]">
                 <small slot="start" class="[ dialog-actions__start text-muted ]" x-show="reach === 0" x-cloak>{t('fleets.invites.nobody_to_invite')}</small>
@@ -367,56 +305,15 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 
 <style lang="scss">
     .invite-dialog__label {
+        color: var(--highlight);
         font-family: var(--default-font);
         font-size: var(--step--1);
         font-weight: 600;
-        color: var(--faded);
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+        text-transform: none;
     }
 
-    .invite-dialog__timezone {
-        align-items: center;
-    }
-
-    .invite-dialog__tzs {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2xs);
-    }
-
-    .invite-dialog__tz {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-2xs);
-        min-height: var(--space-xl);
-        padding: 0 var(--space-xs);
-        border: 1px solid var(--border-color-hover);
-        color: var(--highlight);
-        font-size: var(--step--1);
-        cursor: pointer;
-
-        &:has(input:checked),
-        &.is-fixed {
-            border-color: var(--foreground);
-        }
-
-        &.is-fixed {
-            cursor: default;
-        }
-
-    }
-
-    .invite-dialog__tz-options {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-        min-width: 16rem;
-        padding: var(--space-2xs);
-
-        small {
-            margin-left: var(--space-xs);
-        }
+    .invite-dialog__preview:not(:has(*:not(:global(.visually-hidden)))) {
+        display: none;
     }
 
     .invite-dialog__pick-tz {
@@ -508,49 +405,4 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
         text-transform: uppercase;
     }
 
-    .invite-dialog__dm {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-        margin-inline: 0;
-        margin-bottom: 0;
-
-        figcaption {
-            font-size: var(--step--1);
-        }
-    }
-
-    .invite-dialog__message {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-        padding: var(--space-s);
-        background-color: var(--surface-sunken);
-        border: 1px solid var(--border-color);
-        font-size: var(--step--1);
-
-        > b {
-            color: var(--highlight);
-        }
-
-        p {
-            margin: 0;
-            white-space: pre-line;
-        }
-    }
-
-    .invite-dialog__fake-button {
-        padding: var(--space-3xs) var(--space-xs);
-        background-color: var(--border-color-hover);
-        color: var(--highlight);
-    }
-
-    .invite-dialog__preview {
-        position: sticky;
-        top: 0;
-        align-self: flex-start;
-        padding: var(--space-s);
-        background-color: var(--surface-sunken);
-        border: 1px solid var(--border-color);
-    }
 </style>

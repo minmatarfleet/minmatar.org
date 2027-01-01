@@ -1,0 +1,217 @@
+---
+/**
+ * The Invites tab before the FC has said what ships the fleet needs: a card
+ * per kind of ship in its doctrine with a count to set, the plus card for any
+ * other, or the seats of a past fleet. Saves through
+ * partials/fleet_invites_component.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { TargetSuggestions } from '@helpers/api.minmatar.org/fleets'
+import { eve_day_short } from '@helpers/date'
+import { get_type_render } from '@helpers/eve_image'
+import { fill } from '@helpers/text'
+
+interface Props {
+    suggestions:    TargetSuggestions;
+    hull_names:     Map<number, string>;
+    partial_url:    string;
+}
+
+const { suggestions, hull_names, partial_url } = Astro.props
+const { doctrine, past_fleets } = suggestions
+
+const SWAP = { 'hx-target': '#fleet-invites', 'hx-swap': 'outerHTML' }
+
+import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<section class="[ seats-start ]" aria-labelledby="seats-start-title">
+    <h2 id="seats-start-title">{t('fleets.seats.start_title')}</h2>
+    <form id="fleet-seats-start" hx-post={`${partial_url}&action=start`} {...SWAP}>
+        <input type="hidden" name="rows" value={doctrine.length} />
+        <ul class:list={['[ seat-cards ]', { 'seat-cards--one-row': doctrine.length === 4 }]}>
+            {doctrine.map((line, index) =>
+                <li class="[ seats-start__card ]" x-data="{ count: 0 }">
+                    <div class="[ seats-start__art ]">
+                        <img src={get_type_render(line.ship_type_ids[0], 512)} alt="" width="512" height="512" loading="lazy" />
+                    </div>
+                    <h3>{line.name}</h3>
+                    <p>{line.ship_type_ids.map(type_id => hull_names.get(type_id) ?? type_id).join(', ')}</p>
+                    <input type="hidden" name={`name_${index}`} value={line.name} />
+                    <input type="hidden" name={`ships_${index}`} value={line.ship_type_ids.join(',')} />
+                    <div class="[ seats-start__count ]">
+                        <StylessButton type="button" x-on:click="count = Math.max(0, count - 1)" aria-label={fill(t('fleets.seats.fewer'), { name: line.name })}>−</StylessButton>
+                        <Input
+                            type="number"
+                            name={`target_${index}`}
+                            min="0"
+                            max="999"
+                            value="0"
+                            x-model.number="count"
+                            x-on:focus="$el.select()"
+                            aria-label={fill(t('fleets.targets.how_many_for'), { name: line.name })}
+                        />
+                        <StylessButton type="button" x-on:click="count = Math.min(999, count + 1)" aria-label={fill(t('fleets.seats.more'), { name: line.name })}>+</StylessButton>
+                    </div>
+                </li>
+            )}
+            <slot name="add" />
+        </ul>
+        <div class="[ seats-start__buttons ]">
+            {doctrine.length > 0 && <Button variant="primary" type="submit" size="sm" hx-disabled-elt="this">{t('fleets.seats.save')}</Button>}
+            {past_fleets.length > 0 &&
+                <DialogButton styless width="small" dialog_title={t('fleets.targets.copy_from')} class="[ seats-start__copy ]">
+                    {t('fleets.targets.copy_from')}
+                    <form slot="dialog" class="[ seats-start__past ]" hx-post={`${partial_url}&action=copy`} {...SWAP}>
+                        <label>
+                            <span>{t('fleets.seats.past_fleet')}</span>
+                            <Select name="from_fleet_id" width="100%">
+                                {past_fleets.map(fleet =>
+                                    <option value={fleet.fleet_id}>
+                                        {fill(t('fleets.seats.past_option'), { title: fleet.title, date: eve_day_short(lang, fleet.start_time), seats: fleet.lines.map(line => `${line.target} ${line.name}`).join(', ') })}
+                                    </option>
+                                )}
+                            </Select>
+                        </label>
+                        <DialogActions>
+                            <Button type="submit" size="sm" variant="secondary" data-main hx-disabled-elt="this">{t('fleets.targets.copy')}</Button>
+                        </DialogActions>
+                    </form>
+                </DialogButton>
+            }
+            <slot name="others" />
+        </div>
+    </form>
+</section>
+
+<style lang="scss">
+    .seats-start,
+    .seats-start > form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    h2 {
+        font-size: var(--step-1);
+    }
+
+    .seats-start__card {
+        position: relative;
+        isolation: isolate;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        min-inline-size: 0;
+        min-block-size: 13rem;
+        padding: var(--space-xs);
+        background: var(--neutral-800);
+
+        h3 {
+            margin: 0;
+            color: var(--highlight);
+            font-size: var(--step-0);
+            line-height: 1.15;
+            overflow-wrap: anywhere;
+        }
+
+        p {
+            margin: 0 0 var(--space-2xs);
+            color: var(--fleet-yellow);
+            font-size: var(--step--2);
+        }
+    }
+
+    .seats-start__art {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+
+        > img {
+            inline-size: 100%;
+            block-size: 100%;
+            object-fit: cover;
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, color-mix(in srgb, var(--black) var(--tint-dense), transparent), color-mix(in srgb, var(--black) var(--tint-heavy), transparent) 45%, transparent 85%);
+        }
+    }
+
+    .seats-start__count {
+        display: grid;
+        grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+        align-items: center;
+        border: 1px solid var(--border-color-hover);
+        background-color: var(--surface-sunken);
+
+        :global(button) {
+            min-block-size: 2.75rem;
+            color: var(--highlight);
+            text-align: center;
+        }
+
+        :global(input) {
+            inline-size: 100%;
+            padding-inline: 0;
+            border: 0;
+            background: none;
+            color: var(--highlight);
+            font-weight: 600;
+            text-align: center;
+            appearance: textfield;
+
+            &::-webkit-inner-spin-button {
+                display: none;
+            }
+        }
+    }
+
+    .seats-start__buttons {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+
+        :global(.seats-start__copy) {
+            min-block-size: 2.75rem;
+            color: var(--fleet-yellow);
+            font-weight: 600;
+        }
+    }
+
+    .seats-start__past {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .seats-start__buttons {
+            flex-direction: column;
+            align-items: stretch;
+            text-align: center;
+
+            :global(.flex) {
+                justify-content: center;
+            }
+        }
+    }
+</style>

@@ -1,0 +1,502 @@
+---
+/**
+ * Who could fill one seat: pilots who own a ship for it and can fly it, the
+ * most likely to come first. The quick picks tick the best 10, 20 or as many
+ * as it takes to fill the seat. The picks live in the tab (FleetInvites,
+ * helpers/fleet_seats.ts), which shows, orders and ticks these rows.
+ * Rendered by partials/fleet_seat_pilots_component.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { TargetLineOwner, TargetLineOwners } from '@helpers/api.minmatar.org/fleets'
+import { days_diff, eve_day_short } from '@helpers/date'
+import { get_player_icon, get_type_icon } from '@helpers/eve_image'
+import { SEAT_ROWS } from '@helpers/fleet_seats'
+import { escape_html } from '@helpers/string'
+import { counted, fill } from '@helpers/text'
+
+interface Props {
+    seat_id:    number;
+    owners:     TargetLineOwners;
+    /** "19:00": the fleet's time of day. */
+    time:       string;
+}
+
+const { seat_id, owners, time } = Astro.props
+const { pilots, fleets, formup, chances } = owners
+
+const help_id = `fleet-seat-help-${seat_id}`
+const paint = `paint(${seat_id})`
+const system = formup.split(' - ')[0]
+const pick_shown = `<label><input type="checkbox" class="visually-hidden" autocomplete="off" aria-label="${escape_html(t('fleets.seats.pick_shown'))}" x-bind:checked="heads[${seat_id}]" x-on:change="pick_shown(${seat_id})"><span class="seat-pilots__box" aria-hidden="true"></span></label>`
+const has_chances = chances.length > 0
+
+const last_flown = ({ last_flown }:TargetLineOwner) => {
+    if (!last_flown) return t('fleets.seats.never')
+    const days = Math.max(0, Math.floor(days_diff(new Date(last_flown), new Date())))
+    return days === 0 ? t('fleets.seats.today') : counted(t, 'fleets.seats.days_ago', days)
+}
+const blocked_reason = ({ blocked, free_at }:TargetLineOwner) =>
+    blocked === 'capped' ? fill(t('fleets.seats.capped'), { day: free_at ? eve_day_short(lang, free_at) : '' }) :
+    blocked === 'opted_out' ? t('fleets.invites.blocked_opted_out') :
+    blocked ? t('fleets.seats.signed_up') : undefined
+const in_ten = (count:number) => fill(t('fleets.seats.in_ten'), { count })
+const group_label = ({ fleets_from, fleets_to }:TargetLineOwners['chances'][number]) =>
+    fleets_to === null ? fill(t('fleets.seats.or_more'), { count: fleets_from }) :
+    fleets_to === 0 ? t('fleets.seats.none') :
+    fill(t('fleets.seats.from_to'), { from: fleets_from, to: fleets_to })
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import DataTable from '@components/blocks/DataTable.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import SearchField from '@components/blocks/SearchField.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+{pilots.length === 0 ?
+    <EmptyState title={t('fleets.seats.nobody')} hint={t('fleets.seats.nobody_hint')} /> :
+    <div class="[ seat-pilots ]" x-effect={paint}>
+        <div class="[ seat-pilots__line ]">
+            <SearchField class="[ seat-pilots__search ]" label={t('fleets.seats.find')} x-model="q" />
+            <span class="[ seat-pilots__label ]" x-show={`quick[${seat_id}]?.length`}>{t('fleets.seats.pick_best')}</span>
+            <ChipGroup wrap aria_label={t('fleets.seats.pick_best')} x-show={`quick[${seat_id}]?.length`}>
+                <template x-for={`pick in quick[${seat_id}] ?? []`} x-bind:key="pick.count">
+                    <FilterChip
+                        x-on:click={`pick_best(${seat_id}, pick.count)`}
+                        x-bind:class={`{ 'is-active': best[${seat_id}] === pick.count }`}
+                        x-bind:aria-pressed={`best[${seat_id}] === pick.count`}
+                    ><span class="[ seat-pilots__best ]">{t('fleets.seats.best')}</span><span x-text={`pick.fills ? ${JSON.stringify(t('fleets.seats.to_fill'))}.replace('{count}', pick.count) : pick.count`}></span></FilterChip>
+                </template>
+            </ChipGroup>
+            {formup && pilots.some(({ at_formup }) => at_formup) &&
+                <FilterChip
+                    class="[ seat-pilots__formup ]"
+                    x-on:click="formup_only = !formup_only"
+                    x-bind:class="{ 'is-active': formup_only }"
+                    x-bind:aria-pressed="formup_only"
+                >{fill(t('fleets.seats.ship_in'), { system })}</FilterChip>
+            }
+        </div>
+
+        <DataTable
+            class="[ seat-pilots__table ]"
+            caption={t('fleets.seats.table')}
+            columns={[
+                {
+                    key: 'pick',
+                    label: t('fleets.seats.pick_shown'),
+                    class: 'seat-pilots__tick',
+                    label_html: pick_shown,
+                },
+                { key: 'pilot', label: t('fleets.private.col_pilot') },
+                { key: 'ship', label: t('fleets.seats.ship'), hide_below: '48rem' },
+                { key: 'flown', label: t('fleets.seats.last_flew'), hide_below: '48rem' },
+                { key: 'fleets', label: fill(t('fleets.seats.fleets_at'), { time }), hide_below: '48rem' },
+                {
+                    key: 'chance',
+                    label: t('fleets.seats.likely'),
+                    label_html: `<button type="button" class="seat-pilots__help" x-on:click="document.getElementById('${help_id}').click()">${t('fleets.seats.likely')}</button>`,
+                },
+            ]}
+        >
+            {pilots.map((pilot, index) => {
+                const reason = blocked_reason(pilot)
+                return (
+                    <tr
+                        data-seat-pilot
+                        data-seat={seat_id}
+                        data-order={index}
+                        data-user={pilot.user_id}
+                        data-name={pilot.character_name}
+                        data-face={pilot.character_id}
+                        data-ship={pilot.ship_type_id}
+                        data-ship-name={pilot.ship_name}
+                        data-chance={pilot.chance ?? ''}
+                        data-formup={pilot.at_formup ? '' : undefined}
+                        data-blocked={reason}
+                        class:list={['[ seat-pilots__row ]', { 'is-off': reason }]}
+                        hidden={index >= SEAT_ROWS}
+                        x-on:click="$event.target.closest('label') || toggle($el)"
+                    >
+                        <td class="[ seat-pilots__tick ]">
+                            <RadioCheckInput
+                                type="checkbox"
+                                bare
+                                autocomplete="off"
+                                aria-label={fill(t('fleets.seats.pick_pilot'), { name: pilot.character_name })}
+                                x-on:click.stop="toggle($el.closest('tr'))"
+                                x-bind:disabled="!is_free($el.closest('tr'))"
+                            ><span class="[ seat-pilots__box ]" aria-hidden="true"></span></RadioCheckInput>
+                        </td>
+                        <th scope="row">
+                            <span class="[ seat-pilots__pilot ]">
+                                <img src={get_player_icon(pilot.character_id, 64)} alt="" width="40" height="40" loading="lazy" />
+                                <span>
+                                    <b>{pilot.character_name}</b>
+                                    <small class="[ seat-pilots__ship-text ]">{pilot.location_name ? fill(t('fleets.seats.ship_at'), { ship: pilot.ship_name, place: pilot.location_name }) : pilot.ship_name}</small>
+                                </span>
+                            </span>
+                        </th>
+                        <td>
+                            <span class="[ seat-pilots__ship ]">
+                                <img src={get_type_icon(pilot.ship_type_id, 64)} alt="" width="40" height="40" loading="lazy" />
+                                <span>
+                                    <b>{pilot.ship_name}</b>
+                                    <small class:list={{ 'is-formup': pilot.at_formup }}>{pilot.location_name}</small>
+                                </span>
+                            </span>
+                        </td>
+                        <td>{last_flown(pilot)}</td>
+                        <td class="[ seat-pilots__fleets ]">
+                            <span data-reason>{reason}</span>
+                            <span class="[ seat-pilots__number ]">{fill(t('fleets.invites.of_count'), { in: pilot.fleets_flown, total: fleets })}</span>
+                        </td>
+                        <td class="[ seat-pilots__chance ]">
+                            <span data-reason>{reason}</span>
+                            <span class="[ seat-pilots__number ]">
+                                {pilot.in_ten ?
+                                    <Fragment>
+                                        <span class="[ seat-chance ]" aria-hidden="true"><span style={`width: ${pilot.in_ten * 10}%`}></span></span>
+                                        <b>{in_ten(pilot.in_ten)}</b>
+                                    </Fragment> :
+                                    '—'
+                                }
+                            </span>
+                        </td>
+                    </tr>
+                )
+            })}
+        </DataTable>
+        <div class="[ seat-pilots__foot ]">
+            <EmptyState title={t('fleets.invites.no_pilots')} x-show={`matching(${seat_id}).length === 0`} x-cloak />
+            <StylessButton
+                type="button"
+                class="[ seat-pilots__more ]"
+                x-show={`more[${seat_id}] > 0`}
+                x-cloak
+                x-on:click={`expanded[${seat_id}] = true`}
+                x-text={`${JSON.stringify(t('fleets.targets.show_more'))}.replace('{count}', more[${seat_id}])`}
+            ></StylessButton>
+        </div>
+
+        <div hidden>
+            <DialogButton id={help_id} width="small" dialog_title={t('fleets.seats.likely')} tabindex="-1">
+                {t('fleets.seats.likely')}
+                <div slot="dialog" class="[ seat-help ]">
+                    {has_chances ?
+                        <Fragment>
+                            <p>{t('fleets.seats.help_how')}</p>
+                            <dl>
+                                {chances.map(group =>
+                                    <div>
+                                        <dt>{group_label(group)}</dt>
+                                        <dd><span class="[ seat-chance ]" aria-hidden="true"><span style={`width: ${group.in_ten * 10}%`}></span></span><b>{in_ten(group.in_ten)}</b></dd>
+                                    </div>
+                                )}
+                            </dl>
+                        </Fragment> :
+                        <p>{t('fleets.seats.help_no_chances')}</p>
+                    }
+                    <p>{t('fleets.seats.help_ties')}</p>
+                </div>
+            </DialogButton>
+        </div>
+    </div>
+}
+
+<style lang="scss">
+    @use '../../styles/mixins/tick';
+
+    .seat-pilots {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
+    .seat-pilots__line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-xs);
+    }
+
+    .seat-pilots__label {
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+    }
+
+    .seat-pilots :global(.seat-pilots__search) {
+        flex: 0 1 25%;
+        min-inline-size: 11rem;
+    }
+
+    .seat-pilots__best {
+        display: none;
+    }
+
+    .seat-pilots :global(.seat-pilots__formup) {
+        margin-inline-start: auto;
+    }
+
+    .seat-pilots :global(.seat-pilots__table) {
+        background-color: var(--component-background);
+    }
+
+    .seat-pilots__row > :is(td, th) {
+        padding-block: var(--space-2xs);
+        vertical-align: middle;
+    }
+
+    // Doubled to outrank the shared table's own heading rules.
+    .seat-pilots :global(.seat-pilots__table.seat-pilots__table thead th) {
+        padding-block: 0;
+        vertical-align: middle;
+    }
+
+    .seat-pilots :global(.seat-pilots__help) {
+        padding: 0;
+        background: none;
+        border: 0;
+        color: inherit;
+        font: inherit;
+        text-decoration: underline;
+        text-underline-offset: 0.3em;
+        cursor: pointer;
+        position: relative;
+
+        // Room for a finger without a higher heading.
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -0.75rem 0;
+        }
+    }
+
+    .seat-pilots :global(th.seat-pilots__tick),
+    .seat-pilots__tick {
+        inline-size: var(--space-l);
+    }
+
+    .seat-pilots :global(.seat-pilots__tick label) {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-block-size: 2.75rem;
+    }
+
+    .seat-pilots :global(.seat-pilots__box) {
+        @include tick.box;
+    }
+
+    .seat-pilots :global(:checked ~ .seat-pilots__box) {
+        @include tick.ticked;
+    }
+
+    .seat-pilots :global(:focus-visible ~ .seat-pilots__box) {
+        outline: 2px solid var(--highlight);
+        outline-offset: 2px;
+    }
+
+    .seat-pilots__row {
+        cursor: pointer;
+
+        &[hidden] {
+            display: none;
+        }
+
+        &:global(.is-picked) {
+            background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+        }
+
+        &:global(.is-off) {
+            cursor: default;
+
+            img,
+            th,
+            td {
+                opacity: 0.6;
+            }
+
+            .seat-pilots__tick :global(label),
+            .seat-pilots__number {
+                visibility: hidden;
+            }
+
+            .seat-pilots__number {
+                display: none;
+            }
+        }
+
+        &:not(:global(.is-off)) [data-reason] {
+            display: none;
+        }
+    }
+
+    .seat-pilots__pilot,
+    .seat-pilots__ship {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-inline-size: 0;
+
+        > span {
+            min-inline-size: 0;
+            overflow-wrap: anywhere;
+        }
+
+        small {
+            display: block;
+            color: var(--faded);
+
+            &.is-formup {
+                color: var(--fleet-yellow);
+            }
+        }
+    }
+
+    .seat-pilots__pilot img {
+        border-radius: 50%;
+    }
+
+    .seat-pilots__pilot b,
+    .seat-pilots__ship b {
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    .seat-pilots__ship b {
+        font-weight: 400;
+    }
+
+    .seat-pilots__fleets [data-reason] {
+        white-space: nowrap;
+    }
+
+    .seat-pilots__chance [data-reason],
+    .seat-pilots__pilot .seat-pilots__ship-text {
+        display: none;
+    }
+
+    .seat-pilots__chance .seat-pilots__number,
+    .seat-help dd {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        white-space: nowrap;
+
+        b {
+            color: var(--highlight);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .seat-chance {
+        flex: 1;
+        min-inline-size: var(--space-2xl);
+        block-size: var(--space-3xs);
+        background-color: color-mix(in srgb, var(--highlight) var(--tint-soft), transparent);
+
+        > span {
+            display: block;
+            block-size: 100%;
+            background-color: var(--alliance-blue-text);
+        }
+    }
+
+    .seat-pilots__foot {
+        display: grid;
+        justify-items: center;
+    }
+
+    .seat-pilots__foot :global(.seat-pilots__more) {
+        min-block-size: 2.75rem;
+        color: var(--fleet-yellow);
+    }
+
+    .seat-help {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        p,
+        dl,
+        dd {
+            margin: 0;
+        }
+
+        dl {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+
+            > div {
+                display: grid;
+                grid-template-columns: 6rem 1fr;
+                align-items: center;
+            }
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .seat-pilots :global(.seat-pilots__search) {
+            flex: 1 0 100%;
+            max-inline-size: none;
+        }
+
+        .seat-pilots :global(.seat-pilots__table.seat-pilots__table :is(th, td)) {
+            padding-inline: var(--space-2xs);
+
+            &:last-child {
+                text-align: end;
+            }
+        }
+
+        .seat-pilots__label {
+            display: none;
+        }
+
+        .seat-pilots__best {
+            display: inline;
+        }
+
+        .seat-pilots__line :global(.chip-group) {
+            flex: 1 0 100%;
+        }
+
+        .seat-pilots__line :global(.chip-group > .filter-chip) {
+            flex: 1;
+            justify-content: center;
+            gap: 0.4em;
+        }
+
+        .seat-pilots :global(.seat-pilots__formup) {
+            flex: 1 0 100%;
+            justify-content: center;
+        }
+
+        .seat-pilots__pilot .seat-pilots__ship-text {
+            display: block;
+        }
+
+        .seat-pilots__chance {
+            text-align: end;
+
+            .seat-pilots__number {
+                justify-content: flex-end;
+            }
+
+            .seat-chance {
+                display: none;
+            }
+        }
+
+        .seat-pilots__row:global(.is-off) .seat-pilots__chance [data-reason] {
+            display: inline;
+        }
+    }
+</style>

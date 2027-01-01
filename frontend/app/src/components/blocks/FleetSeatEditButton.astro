@@ -1,0 +1,24 @@
+---
+/** Opens the pop-up that edits or adds a seat; its form is fetched when it opens. The slot is what the button shows. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+
+interface Props {
+    url:                string;
+    /** The pop-up's title and the button's accessible name. */
+    title:              string;
+    [propName: string]: any;
+}
+
+const { url, title, ...attributes } = Astro.props
+---
+
+<DialogButton styless width="medium" dialog_title={title} aria-label={title} {...attributes}>
+    <slot />
+    <LazyPartial slot="dialog" url={url} trigger="reveal" indicator={false}>
+        <p class="[ loading ]">{t('loading')}</p>
+    </LazyPartial>
+</DialogButton>

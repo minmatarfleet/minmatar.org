@@ -1021,13 +1021,12 @@ export async function reping_fleet_invites(access_token:string, fleet_id:number)
 }
 
 /**
- * Groups, corporations and pilots to invite; pilots_only for the one-pilot search.
+ * Groups, corporations and pilots to invite.
  * `timezones` is the dialog's timezone choice, for each group's in-timezone count.
  */
-export async function get_fleet_invite_candidates(access_token:string, fleet_id:number, q:string, pilots_only = false, timezones:string[] = []) {
-    const pilots = pilots_only ? '&pilots_only=true' : ''
+export async function get_fleet_invite_candidates(access_token:string, fleet_id:number, q:string, timezones:string[] = []) {
     const zones = timezones.length > 0 ? `&timezones=${encodeURIComponent(timezones.join(','))}` : ''
-    return await api_request<FleetInviteCandidate[]>(`${API_ENDPOINT}/${fleet_id}/invites/candidates?q=${encodeURIComponent(q)}${pilots}${zones}`, {
+    return await api_request<FleetInviteCandidate[]>(`${API_ENDPOINT}/${fleet_id}/invites/candidates?q=${encodeURIComponent(q)}${zones}`, {
         token: access_token,
     }) ?? []
 }
@@ -1078,6 +1077,7 @@ export type TargetSuggestions = ApiResponse<'TargetSuggestionsResponse'>
 export type PastTargetFleet = ApiResponse<'PastTargetFleet'>
 export type UnmatchedHull = ApiResponse<'UnmatchedHull'>
 export type TargetLineOwner = ApiResponse<'TargetLineOwner'>
+export type TargetLineOwners = ApiResponse<'TargetLineOwnersResponse'>
 export type MyTargetHangar = ApiResponse<'MyTargetHangarResponse'>
 
 /** Lines to start the targets from: the doctrine's EVE groups and your past fleets. */
@@ -1094,12 +1094,12 @@ export async function get_unmatched_hulls(access_token:string, fleet_id:number) 
     }) ?? []
 }
 
-/** Find pilots: players not yet invited who own a hull for this line. */
+/** Who owns a ship for this seat and can fly it, the most likely to come first. Strategic FCs only. */
 export async function get_target_line_owners(access_token:string, fleet_id:number, target_id:number) {
-    return await api_request<TargetLineOwner[]>(`${API_ENDPOINT}/${fleet_id}/targets/${target_id}/owners`, {
+    return await api_request<TargetLineOwners>(`${API_ENDPOINT}/${fleet_id}/targets/${target_id}/owners`, {
         token: access_token,
-        error: 'Error fetching pilots for this line',
-    }) ?? []
+        error: 'Error fetching pilots for this ship',
+    })
 }
 
 /** For the ship picker: which line each doctrine hull counts toward, and what your characters own. */

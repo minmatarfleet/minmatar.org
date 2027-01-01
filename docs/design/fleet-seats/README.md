@@ -1,13 +1,19 @@
 # Fleet seats: what changes, and what it builds on
 
-Status: approved, not built ([#4201](https://github.com/minmatarfleet/minmatar.org/issues/4201)). The screens are the images in this folder.
+Status: approved, built ([#4201](https://github.com/minmatarfleet/minmatar.org/issues/4201)); how it works is in
+[private-fleets.md](../../fleets/private-fleets.md#seats). The screens are the images in this folder.
 The fleet, pilots, places and all figures are made up, so don't use them to check a build.
 
-An FC opens a fleet's Invites tab to get the ships the fleet needs. How invites and ship targets work today is in
-[private-fleets.md](../../fleets/private-fleets.md).
+An FC opens a fleet's Invites tab to get the ships the fleet needs.
 
 It was approved in the first round. The ask began as "lacking some design quality" and misaligned parts. The second message had the real
 one: no way to fill the seats, by who is likely to come and where their ships are.
+
+## Built differently
+
+- The list of who owns which ship, with the picks, is for Strategic FCs only. Other FCs get the cards, the answers and Invite others.
+- The search is on the left and says "Search", as in #4196.
+- A fleet without seats keeps Invite others and its list of invited pilots under the start screen.
 
 ## Where everything went
 
@@ -57,8 +63,7 @@ one: no way to fill the seats, by who is likely to come and where their ships ar
 
 ## What it builds on
 
-- `FleetShipTargets`, `FleetShipTargetLine`, `FleetShipTargetOwners`, `FleetInvites`, `FleetInviteDialog` and `FleetWavePreview` in
-  `frontend/app/src/components/blocks/`.
+- `FleetInvites`, `FleetSeatCard`, `FleetSeatPilots`, `FleetSeatBar` and `FleetInvitedPilots` in `frontend/app/src/components/blocks/`.
 - `line_owners` in `backend/fleets/helpers/ship_targets.py`, and `HullUse` in `backend/idle_assets/`.
 - The bottom bar and pop-ups from [page-layouts](../page-layouts/README.md) and [phone-drawers](../phone-drawers/README.md).
 - The toast from #4198, and search and filters from #4196: search on the left, 44 high. The screens were drawn before both were approved.

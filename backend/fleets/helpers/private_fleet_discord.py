@@ -148,7 +148,7 @@ def _discord_time(value) -> str:
     return f"<t:{int(value.timestamp())}:F>"
 
 
-def _fc_name(fleet) -> str:
+def fc_name(fleet) -> str:
     fc = fleet.fleet_commander
     if fc:
         return fc.character_name
@@ -183,11 +183,22 @@ def reminder_embed(invite) -> dict:
         "title": f"Still coming? {fleet_title(fleet)}",
         "url": fleet_url(fleet.id),
         "description": "You haven't answered yet. **Not this time?** Hit "
-        f"**{NOT_AVAILABLE}** so {_fc_name(fleet)} isn't waiting on you. "
+        f"**{NOT_AVAILABLE}** so {fc_name(fleet)} isn't waiting on you. "
         "It only skips this fleet. Running late? Hit "
         f"**{AVAILABLE}** and join when you can.",
         "color": _COLOR,
     }
+
+
+def _in_your_ship(invite) -> str:
+    """ " in your **Typhoon**", for a pilot asked to bring a ship."""
+    if not invite.ship_type_id:
+        return ""
+    # pylint: disable=import-outside-toplevel
+    from eveuniverse.models import EveType
+
+    hull = EveType.objects.filter(id=invite.ship_type_id).first()
+    return f" in your **{hull.name}**" if hull else ""
 
 
 def invite_embed(invite, *, reminder: bool = False) -> dict:
@@ -230,16 +241,19 @@ def invite_embed(invite, *, reminder: bool = False) -> dict:
     note = invite.wave.note
     if fleet.invite_only:
         description = (
-            f"**{_fc_name(fleet)}** is inviting you to a private "
-            f"{fleet.get_type_display()}."
+            f"**{fc_name(fleet)}** is inviting you to a private "
+            f"{fleet.get_type_display()}{_in_your_ship(invite)}."
         )
     else:
-        description = f"**{_fc_name(fleet)}** would like you on this fleet."
+        description = (
+            f"**{fc_name(fleet)}** would like you on this fleet"
+            f"{_in_your_ship(invite)}."
+        )
     if note:
         description += f"\n> {note}"
     description += (
         f"\n\nTap **{AVAILABLE}** or **{NOT_AVAILABLE}** so "
-        f"{_fc_name(fleet)} can plan. Either answer is fine.\n"
+        f"{fc_name(fleet)} can plan. Either answer is fine.\n"
         f"Running late? Still hit **{AVAILABLE}** and join when you can."
     )
     description += _opsec(fleet)
@@ -283,7 +297,7 @@ def answered_payload(invite) -> dict:
                 {
                     "author": _author(fleet),
                     "title": "This fleet was cancelled",
-                    "description": f"{_fc_name(fleet)} cancelled {title}."
+                    "description": f"{fc_name(fleet)} cancelled {title}."
                     + (
                         " Keep it quiet all the same."
                         if fleet.invite_only
@@ -482,7 +496,7 @@ def summary_payload(fleet) -> dict:
                 "description": (
                     f"{_eve_time(fleet.start_time)} "
                     f"{_discord_time(fleet.start_time)} · {location} · "
-                    f"FC {_fc_name(fleet)}\n"
+                    f"FC {fc_name(fleet)}\n"
                     f"{_count(totals['in'], 'player is', 'players are')} in "
                     f"with {_count(totals['characters_in'], 'character')}."
                     "\n\n"
