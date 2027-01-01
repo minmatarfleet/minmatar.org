@@ -38,7 +38,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
     <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error || new Error(''), delay, target: '#modal-description' }} />
     :
     <DiscordCorporationAdd
-        corporations={corporations}
+        corporations={corporations ?? []}
         roles={discord_free_roles(settings.role_sync, settings.added_corporations)}
         post_url={translatePath(`/partials/corporation_discord_component/?${query}`)}
         target="#corporation-discord"

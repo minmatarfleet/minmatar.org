@@ -1,4 +1,4 @@
-import { expect, screen, userEvent, within } from 'storybook/test'
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 import DiscordServerAccess from '@components/blocks/DiscordServerAccess.astro'
 import { ADDED_CORPORATIONS, corporation_discord_settings } from '../../../fixtures/features/corporation-discord'
 
@@ -41,7 +41,8 @@ export const Alone = {
         await expect(canvas.getByText('Pilots in your corporation')).toBeVisible()
         await expect(canvas.getByRole('combobox', { name: /Cinder Vanguard/ })).toHaveValue('1')
         await userEvent.click(canvas.getByRole('button', { name: '+ Add' }))
-        await expect(await screen.findByText('Any in the alliance or Associates')).toBeVisible()
+        const item = await screen.findByText('Any in the alliance or Associates')
+        await waitFor(() => expect(item).toBeVisible())
     },
 }
 
