@@ -470,6 +470,10 @@ const role_member = (id: number, fields: Partial<CampaignRoleMember>): CampaignR
         on_server: source === 'discord',
         can_invite: signed_in,
         invited_at: null,
+        can_mail: false,
+        mail_sending: false,
+        mailed_at: null,
+        mail_error: null,
         grant_error: null,
         ...fields,
     }
@@ -618,8 +622,22 @@ export const campaign_coordination_members: CampaignRoleSuggestions = {
 export const campaign_coordination_no_server: CampaignRoleSuggestions = { available: false, own_server: false, members: [] }
 
 export const campaign_legacy_coordinators: CampaignCoordinator[] = [
-    { id: 1, character_id: 1532073385, character_name: 'Broseph Rap', corporation_name: 'The Dark Tribe', alliance_name: 'Minmatar Fleet Alliance', signed_in: true, discord_servers: [] },
+    { id: 1, character_id: 1532073385, character_name: 'Broseph Rap', corporation_name: 'The Dark Tribe', alliance_name: 'Minmatar Fleet Alliance', signed_in: true, discord_servers: [], can_mail: false, mail_sending: false, mailed_at: null, mail_error: null },
 ]
+
+/** Nobody on the site owns these characters: never mailed, mailed, and refused by EVE. */
+export const MAIL_ERROR = 'EVE refused the mail: they charge for mail from people they don\'t know.'
+export const campaign_coordinators_not_signed_in: CampaignCoordinator[] = [
+    { id: 2, character_id: 2113754774, character_name: 'Mudaro Rogers', ...COA, signed_in: false, discord_servers: [], can_mail: true, mail_sending: false, mailed_at: null, mail_error: null },
+    { id: 3, character_id: 1177885977, character_name: 'Aiel Bladesire', corporation_name: 'Quafe Commandos', alliance_name: FRONT.alliance_name, signed_in: false, discord_servers: [], can_mail: true, mail_sending: false, mailed_at: '2025-12-24T19:00:00Z', mail_error: null },
+    { id: 4, character_id: 90146672, character_name: 'Khermes', ...FL33T, signed_in: false, discord_servers: [], can_mail: true, mail_sending: true, mailed_at: null, mail_error: null },
+]
+export const campaign_coordinator_roles_mail_failed: CampaignRole[] = campaign_coordinator_roles.map((role) => role.kind !== 'recon' ? role : {
+    ...role,
+    members: [
+        role_member(17, { source: 'site', discord_user_id: null, character_id: 2116316440, character_name: 'Galius Corsonto', signed_in: false, can_mail: true, mail_error: MAIL_ERROR }),
+    ],
+})
 
 // DeploymentUpdate: what /api/structures/locations/stagings answers.
 const forward_station = {

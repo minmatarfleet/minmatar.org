@@ -314,6 +314,8 @@ if (is_post && settings && choices) {
             case 'coordinators':
                 if (op === 'remove') {
                     await change_campaign(slug, auth_token, 'DELETE', `/coordinators/${posted_number('coordinator_id')}`)
+                } else if (op === 'mail') {
+                    await change_campaign(slug, auth_token, 'POST', `/coordinators/${posted_number('coordinator_id')}/invite`)
                 } else if (op === 'scope') {
                     const scope = field('scope')
                     const scopes = new Set(current.coordinator_scopes)

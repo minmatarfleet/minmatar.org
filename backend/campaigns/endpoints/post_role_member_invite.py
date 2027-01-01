@@ -22,7 +22,8 @@ from campaigns.services import roles as role_service
     auth=AuthBearer(),
 )
 def invite_role_member(request, slug: str, kind: str, member_id: int):
-    """Send the role DM again: with a link to join the coordination
+    """Send the invite again. A character nobody on the site owns gets an
+    Eve mail. Everyone else gets the role DM: with a link to join the coordination
     Discord when they aren't on it ("Invite to Discord"), else as a
     reminder ("Re-invite"). A pending holder already on the server with
     Discord linked is given the Discord role first; ``granted`` says

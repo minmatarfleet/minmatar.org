@@ -380,6 +380,13 @@ class CampaignCoordinatorOut(Schema):
     # The character belongs to someone on the site.
     signed_in: bool = False
     discord_servers: list[str] = []
+    # Nobody on the site owns the character: an Eve mail reaches them.
+    can_mail: bool = False
+    # An EVE mail is on its way, or waiting to be tried again.
+    mail_sending: bool = False
+    mailed_at: Optional[datetime] = None
+    # Why the last Eve mail didn't go out. Empty while nothing failed.
+    mail_error: Optional[str] = None
 
 
 class CampaignRoleMemberOut(Schema):
@@ -402,6 +409,13 @@ class CampaignRoleMemberOut(Schema):
     can_invite: bool = False
     # When the invite DM last went out.
     invited_at: Optional[datetime] = None
+    # Nobody on the site owns the character: an Eve mail reaches them.
+    can_mail: bool = False
+    # An EVE mail is on its way, or waiting to be tried again.
+    mail_sending: bool = False
+    mailed_at: Optional[datetime] = None
+    # Why the last Eve mail didn't go out. Empty while nothing failed.
+    mail_error: Optional[str] = None
     # Why Discord refused to give this pending holder the role (the bot's
     # role is below it, no Manage Roles). Empty while nothing failed.
     grant_error: Optional[str] = None

@@ -160,6 +160,14 @@ import LocalTime from '@components/blocks/LocalTime.astro'
                                                         {t(member.on_server ? 'campaigns.roles.reinvite' : 'campaigns.roles.invite_discord')}
                                                     </Button>
                                                 }
+                                                {can_change && member.can_mail && !member.mail_sending &&
+                                                    <Button type="button" size="sm" color="transparent" narrow
+                                                        {...action({ op: 'invite', kind: role.kind, member_id: String(member.id) })}
+                                                        hx-disabled-elt="this"
+                                                        aria-label={t('campaigns.coordinators.mail_label').replace('{name}', member_name(member))}>
+                                                        {t(member.mailed_at ? 'campaigns.coordinators.mail_again' : 'campaigns.coordinators.mail')}
+                                                    </Button>
+                                                }
                                                 {can_change &&
                                                     <Button type="button" size="sm" color="transparent" narrow
                                                         {...action({ op: 'remove', kind: role.kind, member_id: String(member.id) })}

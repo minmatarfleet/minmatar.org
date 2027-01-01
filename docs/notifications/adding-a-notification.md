@@ -60,6 +60,8 @@ Discord DMs are wrapped as embeds with an **author** from the type's `feature`
 
 Audience helpers live in `notifications.audiences`; domain participation queries stay in the feature app.
 
+An EVE mail to someone with no account here: [eve-mail.md](eve-mail.md).
+
 ## 3. Emit after successful writes
 
 Call emit helpers **after** DB commit / success path. Catch and log exceptions so notifications never fail the primary action.

@@ -152,14 +152,6 @@ class RoleInviteTestCase(TestCase):
         join.assert_not_called()
         self.assertEqual(notify.call_args.args[2]["join_url"], "")
 
-    def test_nobody_to_message_is_refused(self):
-        member = self._site_row(character_id=9999, name="Stranger")
-        with patch("notifications.service.notify_user") as notify:
-            response = self._invite(member)
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("sign in", response.json()["detail"])
-        notify.assert_not_called()
-
     def test_no_invite_from_discord_is_refused_and_nothing_sent(self):
         member = self._site_row(user=self.pilot)
         with patch.object(

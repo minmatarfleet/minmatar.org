@@ -137,6 +137,37 @@ class NotificationDelivery(models.Model):
         )
 
 
+class CharacterMailStatus(models.TextChoices):
+    PENDING = "pending", "Pending"
+    SENT = "sent", "Sent"
+    FAILED = "failed", "Failed"
+
+
+class CharacterMail(models.Model):
+    """An EVE mail to a character nobody on the site owns
+    (``notifications.eve_mail``). One row per ``key``: sending it again
+    updates the row."""
+
+    key = models.CharField(max_length=255, unique=True)
+    character_id = models.BigIntegerField(db_index=True)
+    notification_type = models.CharField(max_length=128)
+    context = models.JSONField(default=dict)
+    status = models.CharField(
+        max_length=16,
+        choices=CharacterMailStatus.choices,
+        default=CharacterMailStatus.PENDING,
+    )
+    # Why it didn't go out, as a page may show it.
+    error = models.TextField(blank=True, default="")
+    queued_at = models.DateTimeField()
+    # When it last went out; kept while it is being sent again.
+    sent_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.key} [{self.status}]"
+
+
 class NotificationFeedback(models.Model):
     """A recipient's yes or no on one delivery.
 
