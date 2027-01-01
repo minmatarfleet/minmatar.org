@@ -80,12 +80,13 @@ describe('sign out everywhere', () => {
         expect(result.headers.get('Location')).toBeNull()
     })
 
-    it('sends an htmx request back to the account page when the API fails', async () => {
+    it('stays on the page and says so in an htmx request when the API fails', async () => {
         stub_api(500)
         vi.spyOn(console, 'log').mockImplementation(() => {})
         const { response, set } = post({ auth_token: TOKEN }, { 'HX-Request': 'true' })
         const result = await response
-        expect(result.headers.get('HX-Redirect')).toBe('/account/')
-        expect(set.middleware_error).toBeTruthy()
+        expect(result.headers.get('HX-Redirect')).toBeNull()
+        expect(JSON.parse(result.headers.get('HX-Trigger')!)['toast:show']).toMatchObject({ tone: 'failed', action: { repeat: true } })
+        expect(set.middleware_error).toBeUndefined()
     })
 })

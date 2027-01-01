@@ -320,7 +320,7 @@ const character_lines: CharacterLine[] = [
     </div>
 
     <div class="member-detail__foot">
-        {dual_citizen?.answer && !dual_citizen.linked &&
+        {dual_citizen?.answer &&
             <p class="member-detail__reason"><strong>{t('dual_citizen.says_not').replace('~NAME', name)}</strong> {dual_citizen.answer}</p>
         }
         {error && <p class="is-warn" role="alert">{error}</p>}

@@ -86,7 +86,15 @@ test('linking the character ends the ask and keeps the main (phone)', async ({ v
     await row.getByRole('link', { name: 'Change your dual citizen character' }).filter({ visible: true }).waitFor()
     await no_sideways_scroll(page)
     await page.waitForTimeout(500)
+    const line = page.locator('#dual-citizen-linked')
+    await line.scrollIntoViewIfNeeded()
     await shot(page, 'linked-phone')
+
+    // We may have linked the wrong one: they can still say they aren't one.
+    await line.getByText("I'm not a dual citizen").click()
+    await page.getByLabel('What did we get wrong?').filter({ visible: true }).fill('That is my brother.')
+    await button(page, 'Send to my CEO').click()
+    await line.getByText('Your CEO will check.').waitFor()
 
     // Changing it to one of ours: the box is gone, so the page says it in passing.
     await page.goto(`${ACCOUNT}?error=dual_citizen_ours&character=Rhea%20Solvan`)

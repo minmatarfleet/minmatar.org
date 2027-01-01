@@ -2,20 +2,22 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { i18n } from '@helpers/i18n'
 import {
-    AGREEMENTS,
     AUDIENCES,
-    agreements_line,
     PURPOSES,
     RECORD_KINDS,
     STANDINGS,
     RULES,
     decided_line,
+    AGREEMENT_AUDIENCES,
+    by_groups,
     default_audience,
     LIST_SECTIONS,
     group_lines,
     is_spaced_out,
     other_groups,
     parse_group_ref,
+    PROMISE_TARGETS,
+    promise_lines,
     parse_record_kind,
     parse_standing,
     parse_verdict,
@@ -35,12 +37,14 @@ import {
     why_line,
 } from '@helpers/intel_standings'
 import { ui } from '@i18n/ui'
+import type { IntelPromises } from '@dtypes/api.minmatar.org'
 
 // Days of this year leave the year out, so the year has to stand still.
 beforeAll(() => { vi.setSystemTime(new Date('2026-12-28T12:00:00Z')) })
 afterAll(() => { vi.useRealTimers() })
 
 const { t } = i18n(new URL('https://my.minmatar.org/'))
+const promises = (fields: object = {}): IntelPromises => ({ no_shooting: [], regions: [], no_warmongering: false, ...fields })
 const staged = (...stagings: string[]) => ({ stagings })
 
 describe('intel standings key families', () => {
@@ -49,6 +53,9 @@ describe('intel standings key families', () => {
             ...STANDINGS.flatMap((value) => [`heading.${value}`, `standing.${value}`]),
             ...RECORD_KINDS.map((value) => `kind.${value}`),
             ...AUDIENCES.map((value) => `audience.${value}`),
+            ...AGREEMENT_AUDIENCES.map((value) => `agreement_audience.${value}`),
+            ...PROMISE_TARGETS.map(({ id }) => `target.${id}`),
+            ...['we', 'they'].flatMap((side) => [side, `dont_shoot.${side}`, `dont_shoot_all.${side}`, `stay_out.${side}`]),
             ...['staging', 'ship_cache'].map((value) => `add_kind.${value}`),
             ...['alliance', 'corporation'].map((value) => `group_kind.${value}`),
             ...PURPOSES.map((value) => `purpose.${value}`),
@@ -84,13 +91,23 @@ describe('the lines on a group card', () => {
     })
 
     it('lead with what we talk about, and leave out where they stage', () => {
-        const group = { kind: 'alliance' as const, id: 1, name: 'Quiet Orbit', standing: 'developing' as const, agreements: [], stagings: ['Tama'], structures: 1 }
+        const group = { kind: 'alliance' as const, id: 1, name: 'Quiet Orbit', standing: 'developing' as const, we_promised: promises(), stagings: ['Tama'], structures: 1 }
         const lines = (fields: object) => group_lines({ ...group, talking_about: '', ...fields }, t, 'en')
         expect(lines({})).toEqual(['Stages in Tama', '1 structure'])
         expect(lines({ talking_about: 'fees, $& and docking' })).toEqual(['Talking about fees, $& and docking', '1 structure'])
-        const agreements = [{ agreement: 'non_aggression' as const, until: null }]
-        expect(lines({ agreements })).toEqual(['Non-aggression pact', '1 structure'])
-        expect(lines({ agreements, talking_about: 'docking' })).toEqual(['Talking about docking', 'Non-aggression pact', '1 structure'])
+        const we_promised = promises({ no_shooting: ['everything'] })
+        expect(lines({ we_promised })).toEqual(['Don\'t shoot anything', '1 structure'])
+        expect(lines({ we_promised, talking_about: 'docking' })).toEqual(['Talking about docking', 'Don\'t shoot anything', '1 structure'])
+    })
+
+    it('say what we have to keep to, one line for each kind', () => {
+        const lines = (fields: object) => promise_lines(promises(fields), t, 'en')
+        expect(lines({})).toEqual([])
+        expect(lines({ no_warmongering: true })).toEqual([])
+        expect(lines({ no_shooting: ['xl_structures', 'l_structures', 'm_structures', 'drills'] })).toEqual(['Don\'t shoot structures and drills'])
+        expect(lines({ no_shooting: ['xl_structures', 'pocos'] })).toEqual(['Don\'t shoot XL structures and POCOs'])
+        expect(lines({ no_shooting: ['miners'], regions: [{ id: 1, name: 'Northlight' }, { id: 2, name: 'Eastmark' }] }))
+            .toEqual(['Don\'t shoot miners', 'Stay out of fights in Northlight and Eastmark'])
     })
 
     it('count structures, and say nothing for none', () => {
@@ -201,22 +218,15 @@ describe('agreements', () => {
     beforeEach(() => { vi.useFakeTimers({ now: new Date('2026-12-24T02:00:00Z') }) })
     afterEach(() => { vi.useRealTimers() })
 
-    it('are the line on the card, with the last day of each', () => {
-        expect(agreements_line([], t, 'en')).toBe('')
-        expect(agreements_line([
-            { agreement: 'non_aggression', until: '2026-12-27' },
-            { agreement: 'non_interference', until: null },
-            { agreement: 'other', until: null },
-        ], t, 'en')).toBe('Non-aggression pact until Sun 27 Dec, Non-interference, Agreement')
+    it('say how long they hold', () => {
         expect(until_line(null, t, 'en')).toBe('No end date')
         expect(until_line('2027-01-03', t, 'en')).toBe('Until 3 Jan 2027')
     })
 
-    it('names and explains every kind', () => {
-        for (const kind of AGREEMENTS) {
-            expect(ui.en).toHaveProperty([`intel.standings.agreement.${kind}`])
-            expect(ui.en).toHaveProperty([`intel.standings.end_consequence.${kind}`])
-        }
+    it('share a heading when they are with the same groups, in any order', () => {
+        const [a, b] = [{ kind: 'alliance' as const, id: 1, name: 'A' }, { kind: 'corporation' as const, id: 1, name: 'B' }]
+        const rows = [{ id: 1, groups: [a, b] }, { id: 2, groups: [a] }, { id: 3, groups: [b, a] }]
+        expect(by_groups(rows).map((some) => some.map((row) => row.id))).toEqual([[1, 3], [2]])
     })
 
     it('reads groups from the form and leaves out the one whose page it is', () => {
@@ -228,10 +238,27 @@ describe('agreements', () => {
 
     it('sends no answer about blue in EVE when none was given', () => {
         const form = new FormData()
-        expect(read_record_form(form)).toMatchObject({ blue: null, until: null, agreement: null })
+        expect(read_record_form(form)).toMatchObject({ blue: null, until: null })
         form.set('blue', 'no')
         form.set('until', '2026-12-27')
-        form.set('agreement', 'other')
-        expect(read_record_form(form)).toMatchObject({ blue: false, until: '2026-12-27', agreement: 'other' })
+        expect(read_record_form(form)).toMatchObject({ blue: false, until: '2026-12-27' })
+    })
+
+    it('reads each side\'s own ticks, and only terms there are', () => {
+        const form = new FormData()
+        for (const term of ['drills', 'xl_structures', 'no_warmongering', 'titans']) form.append('we', term)
+        form.append('they_regions', '10000042')
+        form.append('they_regions', 'x')
+        expect(read_record_form(form)).toMatchObject({
+            we_promised: { no_shooting: ['xl_structures', 'drills'], region_ids: [], no_warmongering: true },
+            they_promised: { no_shooting: [], region_ids: [10000042], no_warmongering: false },
+        })
+    })
+
+    it('never opens an agreement up when nobody picked who sees it', () => {
+        const form = new FormData()
+        expect(AGREEMENT_AUDIENCES).not.toContain(read_record_form(form).audience)
+        form.set('audience', 'leaders')
+        expect(read_record_form(form).audience).toBe('leaders')
     })
 })

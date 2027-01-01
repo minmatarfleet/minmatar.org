@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
 const { t, translatePath } = i18n(Astro.url)
 
+import { toast_trigger } from '@helpers/toast'
 import { set_reddit_username } from '@helpers/api.minmatar.org/creators'
 // no-error-refetch: mutation form; a failed save shows inline in the form.
 
@@ -12,7 +13,6 @@ const PARTIAL_URL = translatePath('/partials/link_reddit_modal_component')
 
 let form_error: string | false = false
 let saved_username = ''
-let saved = false
 
 if (Astro.request.method === 'POST') {
     if (!auth_token) {
@@ -25,7 +25,10 @@ if (Astro.request.method === 'POST') {
         } else {
             try {
                 await set_reddit_username(auth_token as string, username)
-                saved = true
+                return new Response('', {
+                    status: 200,
+                    headers: { 'HX-Trigger': toast_trigger({ text: t('account.toast.reddit') }), 'HX-Refresh': 'true' },
+                })
             } catch (error) {
                 form_error = (error as Error).message
                 saved_username = username
@@ -40,69 +43,53 @@ import DialogActions from '@components/blocks/DialogActions.astro'
 import Input from '@components/blocks/Input.astro'
 ---
 
-{saved ?
-    <div
-        class="[ reddit-link-modal ]"
-        data-dialog-width="small"
-        x-data={`{
-            init() {
-                setTimeout(() => { window.location.reload() }, 700)
-            }
-        }`}
+<div class="[ reddit-link-modal ]" data-dialog-width="small">
+    <form
+        method="post"
+        hx-post={PARTIAL_URL}
+        hx-target="closest .reddit-link-modal"
+        hx-swap="outerHTML transition:true"
+        hx-indicator=".loader"
     >
-        <p class="[ reddit-link-modal__success ]" role="status">
-            {t('content.connect.reddit_modal_success')}
-        </p>
-    </div>
-    :
-    <div class="[ reddit-link-modal ]" data-dialog-width="small">
-        <form
-            method="post"
-            hx-post={PARTIAL_URL}
-            hx-target="closest .reddit-link-modal"
-            hx-swap="outerHTML transition:true"
-            hx-indicator=".loader"
-        >
-            <Flexblock gap="var(--space-s)">
-                <Flexblock gap="var(--space-3xs)">
-                    <h3 class="[ reddit-link-modal__title ]">
-                        {t('content.connect.reddit_page_title')}
-                    </h3>
-                    <p class="[ reddit-link-modal__leading ]">
-                        {t('content.connect.reddit_leading')}
-                    </p>
-                </Flexblock>
-
-                {form_error &&
-                    <p class="[ reddit-link-modal__error ]" role="alert">
-                        {form_error}
-                    </p>
-                }
-
-                <Flexblock gap="var(--space-3xs)">
-                    <label class="[ reddit-link-modal__label ]" for="reddit-username-modal">
-                        {t('content.connect.reddit_username_label')}
-                    </label>
-                    <Input
-                        id="reddit-username-modal"
-                        name="username"
-                        type="text"
-                        autocomplete="off"
-                        placeholder={t('content.connect.reddit_placeholder')}
-                        value={saved_username}
-                        required
-                    />
-                </Flexblock>
-
-                <DialogActions phone_cancel={false}>
-                    <Button type="submit" size="sm" color="fleet-red" off_disable={true}>
-                        {t('content.connect.reddit_submit')}
-                    </Button>
-                </DialogActions>
+        <Flexblock gap="var(--space-s)">
+            <Flexblock gap="var(--space-3xs)">
+                <h3 class="[ reddit-link-modal__title ]">
+                    {t('content.connect.reddit_page_title')}
+                </h3>
+                <p class="[ reddit-link-modal__leading ]">
+                    {t('content.connect.reddit_leading')}
+                </p>
             </Flexblock>
-        </form>
-    </div>
-}
+
+            {form_error &&
+                <p class="[ reddit-link-modal__error ]" role="alert">
+                    {form_error}
+                </p>
+            }
+
+            <Flexblock gap="var(--space-3xs)">
+                <label class="[ reddit-link-modal__label ]" for="reddit-username-modal">
+                    {t('content.connect.reddit_username_label')}
+                </label>
+                <Input
+                    id="reddit-username-modal"
+                    name="username"
+                    type="text"
+                    autocomplete="off"
+                    placeholder={t('content.connect.reddit_placeholder')}
+                    value={saved_username}
+                    required
+                />
+            </Flexblock>
+
+            <DialogActions phone_cancel={false}>
+                <Button type="submit" size="sm" color="fleet-red" off_disable={true}>
+                    {t('content.connect.reddit_submit')}
+                </Button>
+            </DialogActions>
+        </Flexblock>
+    </form>
+</div>
 
 <style lang="scss">
     .reddit-link-modal {

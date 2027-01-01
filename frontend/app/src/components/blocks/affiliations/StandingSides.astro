@@ -1,0 +1,52 @@
+---
+/** The We and They headings over an agreement's two columns: our logo, and every group on the other side. */
+import type { IntelRecord } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    groups:     IntelRecord['groups'];
+    /** Logo over word, for the form's narrow columns. */
+    column?:    boolean;
+}
+
+const { groups, column = false } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { intel_entity_image } from '@helpers/intel_affiliations'
+import { FLEET_ALLIANCE } from '@helpers/intel_standings'
+
+const sides = [
+    { label: t('intel.standings.we'), groups: [{ kind: 'alliance' as const, id: FLEET_ALLIANCE, name: '' }] },
+    { label: t('intel.standings.they'), groups },
+]
+---
+
+{sides.map((side) => (
+    <div class:list={['[ standing-side ]', { 'standing-side--column': column }]}>
+        <span>
+            {side.groups.map((group) => (
+                <img src={intel_entity_image(group.kind, group.id, 64)} alt={side.groups.length > 1 ? group.name : ''} title={group.name || undefined} width="24" height="24" loading="lazy" />
+            ))}
+            {side.label}
+        </span>
+    </div>
+))}
+
+<style lang="scss">
+    .standing-side span {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs);
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        text-transform: uppercase;
+    }
+
+    .standing-side--column span {
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+</style>

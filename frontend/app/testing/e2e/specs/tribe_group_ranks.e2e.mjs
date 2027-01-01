@@ -18,7 +18,7 @@ for (const width of ['desktop', 'phone']) {
         await section.waitFor()
         await section.locator('#rank-new-name').fill(`Anchor ${width}`)
         await section.getByRole('button', { name: 'Add rank' }).click()
-        await section.getByText('Rank saved.').waitFor()
+        await page.locator('.toasts__toast').getByText('Rank saved').waitFor()
         assert.match(await section.innerText(), /Role name/)
         const box = await section.boundingBox()
         assert.ok(box && box.x + box.width <= page.viewportSize().width + 1, 'the ranks overflow the page')

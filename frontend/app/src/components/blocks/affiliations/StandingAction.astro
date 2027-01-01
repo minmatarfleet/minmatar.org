@@ -17,15 +17,13 @@ interface Props {
 
 const { group, url, open_at, oob = false } = Astro.props
 
-import { intel_entity_image } from '@helpers/intel_affiliations'
-
 import StandingAdd from '@components/blocks/affiliations/StandingAdd.astro'
 import StandingEdit from '@components/blocks/affiliations/StandingEdit.astro'
 ---
 
 <div id="standing-action" class="[ standing-action ]" hx-swap-oob={oob ? 'true' : undefined}>
     {group.standing || !group.can_edit
-        ? <StandingAdd name={group.name} picture={intel_entity_image(group.kind, group.id, 128)} url={url} standing={group.standing} adds={group.adds} saves_for={group.saves_for} open_at={open_at} />
+        ? <StandingAdd group={group} url={url} open_at={open_at} />
         : <StandingEdit group={group} url={url} />
     }
 </div>

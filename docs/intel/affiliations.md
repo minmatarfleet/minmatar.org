@@ -46,7 +46,7 @@ All code is in `backend/intel/affiliations/`. Thresholds and their reasons are i
 
 ## Standings and what we know
 
-`/intel/affiliations/` is where the alliance keeps where it stands with other groups. Anyone in the alliance reads it. The design is in [docs/design/affiliations](../design/affiliations/README.md). Code: `backend/intel/standings/`, endpoints in `backend/intel/endpoints/standings/` (`/api/intel/standings`).
+`/universe/affiliations/` is where the alliance keeps where it stands with other groups. Anyone in the alliance reads it. It was under `/intel/affiliations/` until January 2027; those links redirect. The design is in [docs/design/affiliations](../design/affiliations/README.md). Code: `backend/intel/standings/`, endpoints in `backend/intel/endpoints/standings/` (`/api/intel/standings`).
 
 - **Standing** (`IntelStanding`): one per alliance or corporation: friend, frenemy, developing, enemy or neutral. A developing one can say what we're talking about (`talking_about`): one line under its name in the list, read by everyone in the alliance. It has no audience of its own, so anything secret goes in a note. Any other standing clears it.
 - **Record** (`IntelRecord`): a structure, staging, ship cache, agreement, contact or note about a group. Every record says who can see it.
@@ -73,7 +73,7 @@ Agreements have audiences of their own ([below](#agreements-and-blue-in-eve)). I
 
 A writer always sees their own records. A pilot who can't see a record gets **no hint that it exists**: read records only through `visible_records()`, and build counts, lines and search from its answer. On an enemy, a neutral group or one with no standing, pilots who can add them get an empty card for missing stagings and ship caches, which opens the form.
 
-The review queue, a group's evidence and the members check moved to `/intel/affiliations/review/`, still for `intel.affiliations` only.
+The review queue, a group's evidence and the members check moved to `/universe/affiliations/review/`, still for `intel.affiliations` only.
 
 ### Agreements, and blue in EVE
 
@@ -97,7 +97,7 @@ An agreement is a record with one or more groups (`IntelRecord.entity` and `part
   A Fleet Commander or the intel team can save one for pilots they aren't one of, and sees it as its writer only. There is no feature of its own
   for this: `Viewer.agreement_audiences` reads the roles above.
 - It holds through its last day (`until`, EVE time) or until someone ends it. Ended ones are kept behind a link and can't be changed.
-- The list has what **we** have to keep to with a group, joined over the active agreements the viewer can see (`we_promised`), and not what they promised.
+- The list has what **we** have to keep to with a group, joined over the active agreements the viewer can see (`we_promised`), and not what they promised. No warmongering is left to the group's page.
 - `intel.tasks.read_alliance_contacts` stores our alliance's contacts (`IntelContactList`) every 15 minutes, but only while an
   agreement says a group should be blue. It uses a pilot of ours who granted `esi-alliances.read_contacts.v1` (Executor), the executor
   corporation's first.

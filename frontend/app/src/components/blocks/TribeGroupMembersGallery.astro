@@ -22,7 +22,6 @@ export interface MemberRankEditor {
     editing?: boolean
     /** The Fleet Commanders Members tab (#3702): the controls stay open and Done reloads the page, so the tiers show the new ranks. */
     reload_on_done?: boolean
-    status?: { kind: 'success' | 'error', message: string } | null
 }
 
 interface Props {
@@ -144,15 +143,6 @@ import Select from '@components/blocks/Select.astro'
                 </Button>
             }
         </FlexInline>
-
-        {rank_editor?.status &&
-            <p
-                class:list={['[ tribe-group-members__status ]', { 'is-error': rank_editor.status.kind === 'error' }]}
-                role={rank_editor.status.kind === 'error' ? 'alert' : 'status'}
-            >
-                {rank_editor.status.message}
-            </p>
-        }
 
         {corp_filters.length > 0 &&
             <ChipGroup wrap={true} aria_label={t('corporation')}>
@@ -365,15 +355,6 @@ import Select from '@components/blocks/Select.astro'
                 width: 45%;
                 opacity: 0.7;
             }
-        }
-    }
-
-    .tribe-group-members__status {
-        margin: 0;
-        color: var(--green-text);
-
-        &.is-error {
-            color: var(--fleet-red-text);
         }
     }
 

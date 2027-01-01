@@ -62,7 +62,7 @@ test('every page outside its own section lights the one it belongs to (#4122)', 
         fleets: ['/campaigns/hek/', '/brs/new/', '/voice/'],
         ships: ['/assets/corporation/'],
         learning: ['/guides/'],
-        universe: ['/structures/1/', '/intel/combatlog/', '/intel/affiliations/', '/dscan/abc/'],
+        universe: ['/structures/1/', '/intel/combatlog/', '/universe/affiliations/', '/dscan/abc/'],
     }
     for (const [section, pages] of Object.entries(belongs))
         for (const page of pages) expect(active(everyone, page), page).toEqual([section])

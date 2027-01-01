@@ -48,10 +48,7 @@ const group_logo = suggested && (suggested.alliance_id ?? suggested.corporation_
 import NoPilotIcon from '@components/icons/NoPilotIcon.astro'
 import Button from '@components/blocks/Button.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
-import DialogActions from '@components/blocks/DialogActions.astro'
-import DialogButton from '@components/blocks/DialogButton.astro'
-import Textarea from '@components/blocks/Textarea.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
+import DualCitizenAnswer from '@components/blocks/DualCitizenAnswer.astro'
 ---
 
 <ComponentBlock class="[ dual-citizen ]" id="dual-citizen">
@@ -95,26 +92,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 
     <div class="[ dual-citizen__links ]">
         {suggested && <a class="[ dual-citizen__link ]" href={login_url}>{t('account.dual_citizen.log_in_other')}</a>}
-        {answered
-            ? <p class="[ dual-citizen__answered ]">{t('account.dual_citizen.answered')}</p>
-            : (
-                <DialogButton styless={true} class="[ dual-citizen__link ]" width="small">
-                    {t('account.dual_citizen.not_one')}
-                    <form slot="dialog" hx-post={`${PARTIAL}?action=answer`} hx-target="#dual-citizen" hx-swap="outerHTML">
-                        <Flexblock gap="var(--space-s)">
-                            <h3>{t('account.dual_citizen.not_one')}</h3>
-                            <label class="[ dual-citizen__field ]">
-                                <span>{t('account.dual_citizen.answer_label')}</span>
-                                <Textarea name="answer" rows="3" maxlength="500" required />
-                            </label>
-                            <DialogActions phone_cancel={false}>
-                                <Button type="submit" size="sm">{t('account.dual_citizen.answer_send')}</Button>
-                            </DialogActions>
-                        </Flexblock>
-                    </form>
-                </DialogButton>
-            )
-        }
+        <DualCitizenAnswer answered={answered} target="#dual-citizen" />
     </div>
 </ComponentBlock>
 
@@ -176,22 +154,10 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         font-size: var(--step--1);
     }
 
-    .dual-citizen__links :global(.dual-citizen__link) {
+    .dual-citizen__link {
         color: var(--fleet-yellow);
         text-decoration: underline;
         text-underline-offset: 0.2em;
-    }
-
-    .dual-citizen__answered {
-        margin: 0;
-        color: var(--faded);
-    }
-
-    .dual-citizen__field {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-        color: var(--highlight);
     }
 
     @media (max-width: 48rem) {

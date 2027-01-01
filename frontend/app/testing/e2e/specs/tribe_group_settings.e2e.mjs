@@ -46,7 +46,10 @@ for (const width of ['desktop', 'phone']) {
             assert.equal(await toggle.isChecked(), !hidden)
             await toggle.setChecked(hidden, { force: true })
             await page_bar(page).getByRole('button', { name: 'Save' }).click()
-            await form.getByText('Saved.').waitFor()
+            const said = page.locator('.toasts__toast').getByText('Rules and switches saved')
+            await said.waitFor()
+            await page.locator('.toasts__toast').getByRole('button', { name: 'Close' }).click()
+            await said.waitFor({ state: 'detached' })
             assert.equal(await form.getByRole('checkbox', { name: 'Hide members' }).isChecked(), hidden)
         }
         await set_hidden(true)
@@ -124,7 +127,7 @@ for (const width of ['desktop', 'phone']) {
         const save = async (form) => {
             const saved = await page.request.post('/partials/tribe_group_settings_component/?section=rules&tribe_id=901&group_id=902', { headers, form })
             assert.equal(saved.status(), 200)
-            return saved.text()
+            return saved.headers()['hx-trigger']
         }
         const usual = { posts_enabled: 'on', fleets_enabled: 'on', events_enabled: 'on', allow_alliance_posts: 'on' }
         // A kept rule would be lost here: the seeded group has none.
@@ -135,7 +138,7 @@ for (const width of ['desktop', 'phone']) {
         assert.equal(await invite.count(), 0)
         assert.equal(await create_event.count(), 1)
         try {
-            assert.match(await save({ invite_only: 'on' }), /Saved\./)
+            assert.match(await save({ invite_only: 'on' }), /Rules and switches saved/)
             await page.reload()
             await invite.waitFor()
             assert.equal(await create_event.count(), 0)

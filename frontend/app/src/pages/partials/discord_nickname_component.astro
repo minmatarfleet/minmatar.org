@@ -12,13 +12,13 @@ const { auth_token, user } = get_request_user(Astro)
 if (!auth_token || !user) return HTTP_403_Forbidden()
 
 import { get_discord_nickname, set_discord_nickname } from '@helpers/api.minmatar.org/authentication'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 import type { DiscordNickname } from '@dtypes/api.minmatar.org'
 
 const PARTIAL_URL = translatePath('/partials/discord_nickname_component/')
 
 let nickname: DiscordNickname | null = null
 let get_error: Error | false = false
-let save_failed = false
 
 try {
     if (Astro.request.method === 'POST') {
@@ -29,10 +29,11 @@ try {
             nickname = await set_discord_nickname(auth_token, {
                 character_id: chosen === '' ? null : parseInt(chosen),
             })
-            save_failed = nickname === null
+            if (nickname === null) throw new Error('No nickname in the answer')
+            Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('account.toast.nickname') }))
         } catch (error) {
             console.log(error)
-            save_failed = true
+            Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('account.toast.nickname_failed'), error)))
         }
     }
 
@@ -81,5 +82,4 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
     {!get_error && nickname && nickname.options.length === 0 &&
         <small>{t('account.add_character_first')}</small>
     }
-    {save_failed && <small role="alert">{t('account.discord_nickname_error')}</small>}
 </div>

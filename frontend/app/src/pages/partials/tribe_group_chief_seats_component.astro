@@ -5,10 +5,11 @@ const { t, translatePath } = i18n(Astro.url)
 // The Members tab's Chiefs section (TribeGroupChiefSeats). POST
 // action=volunteer (note) offers to lead an open seat; POST
 // action=withdraw (offer_id) takes the viewer's offer back. Either way the
-// section renders again with a status line.
+// section renders again and a toast says what happened.
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden, is_htmx_request, login_redirect } from '@helpers/http_responses'
 import { query_string } from '@helpers/string'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
 const { auth_token, user } = get_request_user(Astro)
 if (!auth_token || !user) return login_redirect(Astro)
@@ -23,8 +24,6 @@ if (!Number.isFinite(tribe_id) || !Number.isFinite(group_id)) return HTTP_400_Ba
 import type { TribeGroup } from '@dtypes/api.minmatar.org'
 import { get_tribe_group, volunteer_for_chief, withdraw_chief_volunteer } from '@helpers/api.minmatar.org/tribes'
 
-let status: { text: string; ok: boolean } | null = null
-
 if (Astro.request.method === 'POST') {
     const action = params.get('action')
     try {
@@ -32,17 +31,18 @@ if (Astro.request.method === 'POST') {
             const data = await Astro.request.formData()
             const note = ((data.get('note') as string | null) ?? '').trim()
             await volunteer_for_chief(auth_token, tribe_id, group_id, note)
-            status = { text: t('tribes.chief.seat_sent'), ok: true }
+            Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('tribes.toast.offer_sent') }))
         } else if (action === 'withdraw') {
             const offer_id = parseInt(params.get('offer_id') ?? '')
             if (!Number.isFinite(offer_id)) return HTTP_400_Bad_Request()
             await withdraw_chief_volunteer(auth_token, offer_id)
-            status = { text: t('tribes.chief.seat_withdrawn'), ok: true }
+            Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('tribes.toast.offer_withdrawn') }))
         } else {
             return HTTP_400_Bad_Request()
         }
     } catch (error) {
-        status = { text: error.message, ok: false }
+        const text = t(action === 'withdraw' ? 'tribes.toast.offer_withdraw_failed' : 'tribes.toast.offer_failed')
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, text, error)))
     }
 }
 
@@ -65,9 +65,6 @@ import TribeGroupChiefSeats from '@components/blocks/TribeGroupChiefSeats.astro'
 
 {fetch_error || !group ?
     <div id="tribe-chief-seats">
-        {status &&
-            <p role={status.ok ? 'status' : 'alert'}>{status.text}</p>
-        }
         <ErrorRefetch args={{
             partial: SECTION_URL,
             target: '#tribe-chief-seats',
@@ -76,5 +73,5 @@ import TribeGroupChiefSeats from '@components/blocks/TribeGroupChiefSeats.astro'
         }} />
     </div>
     :
-    <TribeGroupChiefSeats group={group} partial_url={SECTION_URL} status={status} />
+    <TribeGroupChiefSeats group={group} partial_url={SECTION_URL} />
 }

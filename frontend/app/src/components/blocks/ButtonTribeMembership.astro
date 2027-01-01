@@ -105,6 +105,7 @@ import Tag from '@components/blocks/Tag.astro';
                 size='sm'
                 hx-delete={`${TRIBE_GROUP_STATUS_PARTIAL_URL}&${query_string({
                     membership_id: membership_id,
+                    was: membership.status,
                 })}`}
                 hx-target={`#${target_id}`}
                 hx-indicator=".loader"

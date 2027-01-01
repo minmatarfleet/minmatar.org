@@ -1,0 +1,47 @@
+---
+/**
+ * Account › Characters, under the list, for a dual citizen with a linked
+ * character: a leader may have linked it for them, so they can say here that
+ * they aren't one. Changing the character is on its own row.
+ */
+import type { MyDualCitizen } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+interface Props {
+    character:  NonNullable<MyDualCitizen['linked']>;
+    answered:   boolean;
+    /** What the site answered to the button here. */
+    error?:     string | null;
+}
+
+const { character, answered, error = null } = Astro.props
+
+import DualCitizenAnswer from '@components/blocks/DualCitizenAnswer.astro'
+---
+
+<div class="[ dual-citizen-linked ]" id="dual-citizen-linked">
+    {error
+        ? <p class="[ dual-citizen-linked__problem ]" role="alert">{error}</p>
+        : <p>{t('account.dual_citizen.linked_line').replace('~NAME', character.character_name)}</p>
+    }
+    <DualCitizenAnswer answered={answered} target="#dual-citizen-linked" />
+</div>
+
+<style lang="scss">
+    .dual-citizen-linked {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs) var(--space-s);
+        margin-block-start: var(--space-s);
+        font-size: var(--step--1);
+
+        p {
+            margin: 0;
+        }
+    }
+
+    .dual-citizen-linked .dual-citizen-linked__problem {
+        color: var(--fleet-red-text);
+    }
+</style>

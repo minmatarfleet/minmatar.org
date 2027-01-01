@@ -40,11 +40,15 @@ const places = [
     { kind: 'ship_cache', title: t('intel.standings.ship_caches'), records: caches },
 ] as const
 const shown_places = places.filter(({ kind, records }) => records.length > 0 || (shows_gaps && adds.includes(kind)))
-const nothing = !fights_in && [agreements, stagings, caches, contacts, group.flies_with, top].every((rows) => rows.length === 0)
+const nothing = !fights_in && [stagings, caches, contacts, group.flies_with, top].every((rows) => rows.length === 0)
 const shared = { saves_for, standing, url }
+// With nothing else to show, the agreements take Overview's place.
+const overview = agreements.length === 0 || !nothing || group.reading || shown_places.length > 0
 
 const tabs = [
-    { id: 'overview', label: t('intel.standings.tab.overview') },
+    ...(overview ? [{ id: 'overview', label: t('intel.standings.tab.overview') }] : []),
+    // Never "no agreements": there may be one this pilot can't see.
+    ...(agreements.length > 0 ? [{ id: 'agreements', label: t('intel.standings.tab.agreements') }] : []),
     ...(saved ? [
         { id: 'structures', label: t('intel.standings.tab.structures') },
         { id: 'notes', label: t('intel.standings.tab.notes') },
@@ -84,9 +88,8 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
     </div>
 
     <SectionTabs tabs={tabs} aria_label={t('intel.standings.tabs').replace('~GROUP', group.name)} id_prefix="standing">
-        <SectionTabPanel id="overview" id_prefix="standing" is_default={true}>
+        {overview && <SectionTabPanel id="overview" id_prefix="standing" is_default={true}>
             <div class="[ standing-group__sections ]">
-                {agreements.length > 0 && <StandingAgreements records={agreements} group={group} {...shared} />}
                 {contacts.length > 0 && <StandingContacts records={contacts} {...shared} />}
                 {shown_places.length > 0 &&
                     <div class="[ standing-group__places ]">
@@ -109,7 +112,12 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
                     : shown_places.length === 0 && <EmptyState prominent title={t('intel.standings.nothing')} />
                 )}
             </div>
-        </SectionTabPanel>
+        </SectionTabPanel>}
+        {agreements.length > 0 &&
+            <SectionTabPanel id="agreements" id_prefix="standing" is_default={!overview}>
+                <StandingAgreements records={agreements} group={group} saves_for={group.saves_agreements_for} standing={standing} url={url} />
+            </SectionTabPanel>
+        }
         {saved &&
             <SectionTabPanel id="structures" id_prefix="standing">
                 <StandingStructures structures={group.structures} records={of_kind('structure')} {...shared} />

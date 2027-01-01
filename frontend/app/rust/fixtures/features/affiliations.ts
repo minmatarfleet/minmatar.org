@@ -1,9 +1,11 @@
-import type { IntelFliesWith, IntelRecommendation, IntelKnownStructure, IntelRecord, IntelStandingGroup, IntelStandingGroupPage, IntelStandings } from '@dtypes/api.minmatar.org'
+import type { IntelPromises, IntelFliesWith, IntelRecommendation, IntelKnownStructure, IntelRecord, IntelStandingGroup, IntelStandingGroupPage, IntelStandings } from '@dtypes/api.minmatar.org'
 
-// Every group, pilot and place here is invented.
+// Every group, pilot, place and agreement here is invented.
+
+export const promises = (fields: Partial<IntelPromises> = {}): IntelPromises => ({ no_shooting: [], regions: [], no_warmongering: false, ...fields })
 
 const group = (id: number, name: string, standing: IntelStandingGroup['standing'], stagings: string[] = [], structures = 0): IntelStandingGroup => ({
-    kind: 'alliance', id, name, standing, talking_about: '', agreements: [], stagings, structures,
+    kind: 'alliance', id, name, standing, talking_about: '', we_promised: promises(), stagings, structures,
 })
 
 const side = (id: number, name: string, standing: 'friend' | 'enemy') => ({ kind: 'alliance' as const, id, name, standing })
@@ -16,8 +18,8 @@ export const standings: IntelStandings = {
     can_edit: true,
     campaign: null,
     groups: [
-        group(101, 'Harbor Lights', 'friend', ['Amamake']),
-        { ...group(102, 'Paper Wolves', 'frenemy'), agreements: [{ agreement: 'non_interference', until: null }, { agreement: 'non_aggression', until: '2026-12-27' }] },
+        { ...group(101, 'Harbor Lights', 'friend', ['Amamake']), we_promised: promises({ no_shooting: ['everything'], no_warmongering: true }) },
+        { ...group(102, 'Paper Wolves', 'frenemy'), we_promised: promises({ no_shooting: ['xl_structures', 'l_structures', 'm_structures', 'drills'], regions: [{ id: 1, name: 'Northlight' }] }) },
         { ...group(103, 'Quiet Orbit', 'developing', ['Tama']), talking_about: 'docking in Huola' },
         ...enemies.map((name, index) => group(110 + index, name, 'enemy', index === 0 ? ['Huola', 'Lamaa'] : [], index === 0 ? 72 : 0)),
         group(140, 'Paper Kite', null, ['Kamela']),
@@ -43,7 +45,8 @@ const record = (id: number, kind: IntelRecord['kind'], fields: Partial<IntelReco
     purpose: '',
     ships: [],
     text: '',
-    agreement: '',
+    we_promised: null,
+    they_promised: null,
     blue: false,
     until: null,
     ended_on: null,
@@ -105,6 +108,7 @@ export const enemy: IntelStandingGroupPage = {
     can_edit: true,
     adds: ['structure', 'staging', 'ship_cache', 'agreement', 'contact', 'note'],
     saves_for: ['alliance', 'fleet_commanders', 'diplomats'],
+    saves_agreements_for: ['alliance', 'members', 'leaders', 'strategic'],
     reading: false,
     main_alliance: '',
     blue_warning: null,
@@ -135,6 +139,7 @@ export const enemy_for_a_pilot: IntelStandingGroupPage = {
     can_edit: false,
     adds: [],
     saves_for: [],
+    saves_agreements_for: [],
     recommendations: null,
     records: enemy.records.filter((row) => row.audience === 'alliance').map((row) => ({ ...row, can_change: false })),
 }
@@ -145,6 +150,7 @@ export const enemy_for_recon: IntelStandingGroupPage = {
     can_edit: false,
     adds: ['structure', 'staging', 'ship_cache', 'note'],
     saves_for: ['alliance', 'fleet_commanders'],
+    saves_agreements_for: [],
     records: enemy.records.filter((row) => row.kind === 'note').map((row) => ({ ...row, can_change: row.id === 5 })),
 }
 
@@ -161,9 +167,16 @@ export const friend: IntelStandingGroupPage = {
     structures: [],
     flies_with: [],
     records: [
-        record(11, 'agreement', { agreement: 'non_aggression', blue: true, text: 'We don\'t shoot them or their structures, anywhere.', agreed_with: 'Edda Tarn', groups: [harbor] }),
-        record(12, 'agreement', { agreement: 'non_interference', text: 'We stay out of each other\'s fights in Lamaa.', until: '2026-12-27', audience: 'diplomats', groups: [harbor, { kind: 'alliance', id: 102, name: 'Paper Wolves' }] }),
-        record(13, 'agreement', { agreement: 'other', text: 'They could dock at our Fortizar in Huola.', ended_on: '2026-11-30', groups: [harbor] }),
+        record(11, 'agreement', {
+            we_promised: promises({ no_shooting: ['xl_structures', 'l_structures', 'm_structures', 'drills', 'pocos'], regions: [{ id: 1, name: 'Northlight' }], no_warmongering: true }),
+            they_promised: promises({ no_shooting: ['l_structures', 'drills'], regions: [{ id: 2, name: 'Eastmark' }, { id: 3, name: 'Highfell' }] }),
+            blue: true, agreed_with: 'Edda Tarn', until: '2026-12-27', audience: 'members', groups: [harbor],
+        }),
+        record(12, 'agreement', {
+            we_promised: promises({ no_shooting: ['miners'] }), they_promised: promises({ no_shooting: ['miners'] }),
+            text: 'Until the ice runs out.', audience: 'strategic', groups: [harbor, { kind: 'alliance', id: 102, name: 'Paper Wolves' }],
+        }),
+        record(13, 'agreement', { we_promised: promises(), they_promised: promises({ no_warmongering: true }), ended_on: '2026-11-30', groups: [harbor] }),
         record(7, 'contact', { character_id: 202, character_name: 'Edda Tarn', role: 'Their diplomat', our_character_name: 'Wick Tender', discord_name: 'eddatarn', discord_id: '1', audience: 'diplomats' }),
         record(8, 'staging', { system_id: 30002537, system_name: 'Amamake', purpose: 'main' }),
     ],
@@ -180,4 +193,16 @@ export const unread: IntelStandingGroupPage = {
     records: [],
     structures: [],
     flies_with: [],
+}
+
+/** Nothing but a full pact, for a pilot: it takes Overview's place. */
+export const pact_only: IntelStandingGroupPage = {
+    ...friend,
+    can_edit: false,
+    adds: [],
+    blue_warning: null,
+    recommendations: null,
+    records: [
+        record(14, 'agreement', { we_promised: promises({ no_shooting: ['everything'], no_warmongering: true }), they_promised: promises({ no_shooting: ['everything'], no_warmongering: true }), blue: true, groups: [harbor], can_change: false }),
+    ],
 }

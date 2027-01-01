@@ -8,6 +8,7 @@ const { t, translatePath } = i18n(Astro.url)
 import { HTTP_403_Forbidden, HTTP_404_Not_Found, partial_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
+import { toast_trigger } from '@helpers/toast'
 import { parse_structure_action, tribe_page_path } from '@helpers/tribe_structure'
 
 const { auth_token, user } = get_request_user(Astro)
@@ -44,12 +45,18 @@ const digits = (key: string) => {
     return /^\d+$/.test(value) ? value as unknown as number : undefined
 }
 
+const DONE = {
+    new_tribe: 'tribes.toast.created', new_group: 'tribes.toast.created', rename: 'tribes.toast.renamed',
+    archive: 'tribes.toast.archived', restore: 'tribes.toast.restored',
+} as const
+
 // The backend checks the feature and every rule; this only routes the form.
 let error: string = t('tribes.structure.failed')
 try {
     const token = auth_token as string
     const { mode, tribe_id, group_id } = action
     let path: string | null = null
+    let changed = name
     if (mode === 'new_tribe') {
         const tribe = await create_tribe(token, {
             name, slug, description,
@@ -63,13 +70,16 @@ try {
     } else if (tribe_id) {
         const patch = mode === 'rename' ? { name } : { is_active: mode === 'restore' }
         if (group_id)
-            await update_tribe_group(token, tribe_id, group_id, patch)
+            changed = (await update_tribe_group(token, tribe_id, group_id, patch)).name
         else
-            await update_tribe(token, tribe_id, patch)
+            changed = (await update_tribe(token, tribe_id, patch)).name
         path = tribe_page_path(tribe_id, group_id)
     }
-    if (path)
-        return partial_redirect(Astro.request, translatePath(path))
+    if (path) {
+        const response = partial_redirect(Astro.request, translatePath(path))
+        response.headers.set('HX-Trigger', toast_trigger({ text: t(DONE[mode]).replace('{name}', () => changed) }))
+        return response
+    }
 } catch (failure) {
     if (failure instanceof TribeStructureError)
         error = failure.message

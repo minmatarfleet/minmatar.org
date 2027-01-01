@@ -1,5 +1,6 @@
 ---
-import { i18n, query_error_html } from '@helpers/i18n'
+import { page_toast, type ToastMessage } from '@helpers/toast'
+import { character_error_toast, i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
@@ -69,21 +70,14 @@ const to_fix = character_errors.length + (asks_dual_citizen ? 1 : 0)
 const dual_citizen_url = dual_citizen_login_url(auth_token, translatePath('/account/'))
 const dual_citizen_login = dual_citizen_login_answer(Astro.url.searchParams)
 const linked = dual_citizen?.linked ?? null
-const dual_citizen_toast = dual_citizen_login.outcome === 'linked' && linked
+const dual_citizen_toast: ToastMessage | null = dual_citizen_login.outcome === 'linked' && linked
     ? { text: t('account.dual_citizen.linked').replace('~NAME', linked.character_name), portraits: [get_player_icon(linked.character_id, 64)] }
     : dual_citizen_login.outcome === 'off' || dual_citizen_login.outcome === 'public'
-        ? { text: t(`account.dual_citizen.${dual_citizen_login.outcome}`) }
+        ? { text: String(t(`account.dual_citizen.${dual_citizen_login.outcome}`)) }
         // They were changing the character, so there is no box to say it in.
         : dual_citizen_login.error && !asks_dual_citizen
-            ? { text: dual_citizen_login_problem(t, dual_citizen_login.error, dual_citizen_login.character_name) }
+            ? { text: dual_citizen_login_problem(t, dual_citizen_login.error, dual_citizen_login.character_name) ?? '', tone: 'failed' }
             : null
-// Said once: a reload of the page doesn't say it again.
-const dual_citizen_toast_script = `
-    const url = new URL(location.href)
-    for (const param of ['dual_citizen', 'error', 'character']) url.searchParams.delete(param)
-    history.replaceState(history.state, '', url)
-    $nextTick(() => $dispatch('toast:show', ${JSON.stringify(dual_citizen_toast)}))
-`
 
 const main_character = pilots.find((pilot) => pilot.is_primary) ?? null
 const pilot_name = main_character?.character_name ?? user.username
@@ -144,8 +138,7 @@ const TRAINING_PARTIAL_URL = translatePath('/partials/training_component/')
 const TRIAL_PARTIAL_URL = translatePath('/partials/trial_component/')
 
 // The dual citizen box says its own.
-const fix_esi_token_error = dual_citizen_login.error ? null : Astro.url.searchParams.get('error')
-const fix_esi_token_error_html = query_error_html(t, fix_esi_token_error)
+const error_toast = dual_citizen_login.error ? null : character_error_toast(t, Astro.url.searchParams.get('error'))
 
 import Viewport from '@layouts/Viewport.astro';
 
@@ -167,6 +160,7 @@ import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import CharacterErrors from '@components/blocks/CharacterErrors.astro'
 import DualCitizenBlock from '@components/blocks/DualCitizenBlock.astro'
+import DualCitizenLinked from '@components/blocks/DualCitizenLinked.astro'
 import EsiReaddBlock from '@components/blocks/EsiReaddBlock.astro'
 
 import RifterIcon from '@components/icons/RifterIcon.astro';
@@ -194,11 +188,7 @@ const cover = pilot_cover(achievements)
         }}
         x-init={`typeof set_character_errors_count === 'function' && set_character_errors_count(${to_fix})`}
     >
-        {fix_esi_token_error &&
-            (fix_esi_token_error_html
-                ? <div class="[ toast ][ animate-fade-in-up ]" set:html={fix_esi_token_error_html} x-on:click="$el.remove()"></div>
-                : <div class="[ toast ][ animate-fade-in-up ]" x-on:click="$el.remove()">{fix_esi_token_error}</div>)
-        }
+        {error_toast && <div hidden x-data x-init={page_toast(error_toast, ['error'])}></div>}
 
         <Fragment slot="media">
             {main_character && <CharacterPicture character_id={main_character.character_id} character_name={pilot_name} size={32} />}
@@ -212,7 +202,7 @@ const cover = pilot_cover(achievements)
             >
                 <SectionTabPanel id="characters" id_prefix="account" is_default={true}>
                     <Context gap='var(--space-l)'>
-                        {dual_citizen_toast && <div hidden x-data x-init={dual_citizen_toast_script}></div>}
+                        {dual_citizen_toast && <div hidden x-data x-init={page_toast(dual_citizen_toast, ['dual_citizen', 'error', 'character'])}></div>}
                         {dual_citizen && asks_dual_citizen &&
                             <DualCitizenBlock
                                 dual_citizen={dual_citizen}
@@ -259,6 +249,9 @@ const cover = pilot_cover(achievements)
                                     pilots={pilots}
                                     readonly={readonly}
                                 />
+                            }
+                            {dual_citizen && linked &&
+                                <DualCitizenLinked character={linked} answered={dual_citizen.answered} />
                             }
                         </ComponentBlock>
                     </Context>

@@ -5,12 +5,12 @@
 
 import { assert, test } from '../harness.mjs'
 
-const ENEMY = '/intel/affiliations/alliance/99000924/'
+const ENEMY = '/universe/affiliations/alliance/99000924/'
 // Picking a system reads the SDE.
 const SDE = { needs_sde: true }
-const FRIEND = '/intel/affiliations/alliance/99000921/'
-const FRENEMY = '/intel/affiliations/alliance/99000922/'
-const UNSAVED = '/intel/affiliations/alliance/99000926/'
+const FRIEND = '/universe/affiliations/alliance/99000921/'
+const FRENEMY = '/universe/affiliations/alliance/99000922/'
+const UNSAVED = '/universe/affiliations/alliance/99000926/'
 const shot = (name) => `${process.env.E2E_SHOTS ?? '/tmp'}/affiliations-${name}.png`
 
 // The tab row measures itself just after the page or a change is drawn.
@@ -42,7 +42,7 @@ const confirm = async (page, target, action) => {
 
 for (const width of ['desktop', 'phone']) {
     test(`a pilot reads the standings and finds a group @${width}`, async ({ visit }) => {
-        const { page } = await visit('member', '/intel/affiliations/', { width, expect_status: 200 })
+        const { page } = await visit('member', '/universe/affiliations/', { width, expect_status: 200 })
         const main = page.locator('main')
         for (const name of ['Harbor Lights', 'Copper Wake', 'Quiet Orbit', 'Glass Lantern'])
             await main.getByText(name).first().waitFor()
@@ -129,11 +129,20 @@ for (const width of ['desktop', 'phone']) {
     test(`an FC saves an agreement with two groups, changes it and ends it @${width}`, async ({ visit }) => {
         const { page } = await visit('fc', FRENEMY, { width, expect_status: 200 })
         const group = page.locator('#standing-group')
+        assert.equal(await group.getByRole('tab', { name: 'Agreements' }).count(), 0)
         await page.locator('#standing-action').getByRole('button', { name: 'Add', exact: true }).click()
         const dialog = page.getByRole('dialog').filter({ visible: true })
         await dialog.getByRole('button', { name: 'Agreement' }).click()
-        await dialog.getByRole('radio', { name: 'Non-interference' }).check()
-        await dialog.getByRole('textbox', { name: 'What we agreed' }).fill('We stay out of each other\'s fights in Huola.')
+        // A term's name ticks both sides; a box ticks one. Its drawn box covers the input: force.
+        await dialog.getByRole('button', { name: 'Drills' }).click()
+        assert.ok(await dialog.getByRole('checkbox', { name: 'They: Drills' }).isChecked())
+        await dialog.getByRole('checkbox', { name: 'We: Miners' }).check({ force: true })
+        const region = dialog.getByRole('combobox', { name: 'Add a region' })
+        await region.fill('metrop')
+        await dialog.getByRole('option', { name: 'Metropolis' }).waitFor()
+        assert.equal(await region.evaluate((field) => field.validationMessage), 'Pick the region from the list, or clear this.')
+        await dialog.getByRole('option', { name: 'Metropolis' }).click()
+        await dialog.getByRole('checkbox', { name: 'We: Metropolis' }).uncheck({ force: true })
         await dialog.getByRole('combobox', { name: 'Other groups in it' }).fill('Harbor')
         const option = dialog.getByRole('option', { name: 'Harbor Lights' })
         await option.waitFor()
@@ -144,37 +153,58 @@ for (const width of ['desktop', 'phone']) {
         await dialog.getByRole('radio', { name: 'No', exact: true }).check()
         await page.waitForTimeout(500)
         await page.screenshot({ path: shot(`agreement-form-${width}`) })
+        // Nobody is picked beforehand, and it isn't saved without.
         await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+        assert.equal(await dialog.getByRole('radio', { name: 'Everyone', exact: true }).evaluate((field) => field.validity.valueMissing), true)
+        await dialog.getByRole('radio', { name: 'Alliance, no trials' }).check()
+        await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+        await dialog.waitFor({ state: 'hidden' })
 
-        await group.getByText('We stay out of each other\'s fights in Huola.').waitFor()
+        await open_tab(group, 'Agreements')
+        await group.getByText('Stay out of our fights in').waitFor()
+        assert.match(await group.locator('.standing-agreement__row', { hasText: 'Non-interference pact' }).textContent(), /No promise.*Stay out of our fights in\s*Metropolis/s)
         await group.getByAltText('Harbor Lights').waitFor()
         await fits(page)
         await page.screenshot({ path: shot(`agreement-${width}`), fullPage: true })
 
-        // The other group has it too, next to its own.
-        const { page: other } = await visit('member', FRIEND, { width, expect_status: 200 })
-        await other.getByText('We stay out of each other\'s fights in Huola.').waitFor()
-        await other.getByText('Non-aggression pact').waitFor()
-        assert.equal(await other.getByRole('button', { name: /^Change/ }).count(), 0)
-        await other.screenshot({ path: shot(`agreements-member-${width}`), fullPage: true })
+        // "member" isn't a full member yet: nothing tells them there is one.
+        const { page: hidden } = await visit('member', FRENEMY, { width, expect_status: 200 })
+        assert.doesNotMatch(await hidden.locator('main').innerHTML(), /agreement|Metropolis|no trials/i)
 
-        await group.getByRole('button', { name: 'Change Non-interference' }).click()
+        const change = group.getByRole('button', { name: 'Change Agreement with Copper Wake' })
+        await change.click()
         await dialog.getByRole('textbox', { name: 'Agreed with' }).fill('Wick Harbormaster')
+        assert.ok(await dialog.getByRole('checkbox', { name: 'They: Metropolis' }).isChecked())
+        await dialog.getByRole('radio', { name: 'Everyone', exact: true }).check()
         await dialog.getByRole('button', { name: 'Save', exact: true }).click()
         await dialog.waitFor({ state: 'hidden' })
-        await group.getByAltText('Harbor Lights').waitFor()
+        await group.getByText('Agreed with Wick Harbormaster').waitFor()
 
-        await group.getByRole('button', { name: 'Change Non-interference' }).click()
+        // The other group has it too, next to its own.
+        const { page: other } = await visit('member', FRIEND, { width, expect_status: 200 })
+        await open_tab(other.locator('#standing-group'), 'Agreements')
+        await other.getByText('Don\'t shoot anything of theirs').waitFor()
+        await other.getByText('Stay out of our fights in').waitFor()
+        assert.equal(await other.getByRole('button', { name: /^Change/ }).count(), 0)
+        await fits(other)
+        await other.screenshot({ path: shot(`agreements-member-${width}`), fullPage: true })
+
+        // The list says what we have to keep to, and nothing of what they do.
+        const { page: list } = await visit('member', '/universe/affiliations/', { width, expect_status: 200 })
+        await list.getByText('Don\'t shoot drills and miners').first().waitFor()
+        assert.doesNotMatch(await list.locator('main').textContent(), /Metropolis/)
+        await list.screenshot({ path: shot(`agreements-list-${width}`), fullPage: true })
+
+        await change.click()
         await dialog.getByRole('button', { name: 'End agreement' }).click()
-        await confirm(page, 'Non-interference', 'End agreement')
-        await group.getByRole('button', { name: '1 ended' }).click()
-        await dialog.getByText(/^Ended \w+ \d/).waitFor()
+        await confirm(page, 'Agreement with Copper Wake', 'End agreement')
+        await group.getByText(/^Ended \w+ \d/).waitFor()
         await page.waitForTimeout(500)
         await page.screenshot({ path: shot(`agreements-ended-${width}`) })
-        await dialog.getByRole('button', { name: 'Remove Non-interference' }).click()
-        await confirm(page, 'Non-interference', 'Remove')
-        await group.getByRole('button', { name: '1 ended' }).waitFor({ state: 'detached' })
-    })
+        await group.getByRole('button', { name: 'Remove Agreement with Copper Wake' }).click()
+        await confirm(page, 'Agreement with Copper Wake', 'Remove')
+        await group.getByRole('tab', { name: 'Agreements' }).waitFor({ state: 'detached' })
+    }, SDE)
 }
 
 test('an FC adds stagings one after another, changes one and removes it', async ({ visit }) => {
@@ -255,7 +285,7 @@ test('an FC sets a standing, writes a note and takes the group off the list', as
     await group.getByRole('button', { name: 'Edit group' }).click()
     await dialog.getByRole('button', { name: 'Remove standing' }).click()
     await confirm(page, /Lantern Choir/, 'Remove standing')
-    await page.waitForURL('**/intel/affiliations/')
+    await page.waitForURL('**/universe/affiliations/')
     // The note is kept, so the group is still there, without a standing.
     const left = page.locator('#standing-list section').filter({ has: page.getByRole('heading', { name: 'No standing yet' }) })
     await left.getByRole('link', { name: /Lantern Choir/ }).waitFor()
@@ -263,16 +293,16 @@ test('an FC sets a standing, writes a note and takes the group off the list', as
 
 // The second round (#4191). "scout" is in Recon and no Fleet Commander. A group for each
 // width, so that neither run finds what the other saved.
-const NO_STANDING = '/intel/affiliations/alliance/99000929/'
-const BARE = { desktop: '/intel/affiliations/alliance/99000927/', phone: '/intel/affiliations/alliance/99000928/' }
+const NO_STANDING = '/universe/affiliations/alliance/99000929/'
+const BARE = { desktop: '/universe/affiliations/alliance/99000927/', phone: '/universe/affiliations/alliance/99000928/' }
 const TO_ADD = {
-    desktop: { name: 'Tin Weather Alliance', path: '/intel/affiliations/alliance/99000931/' },
-    phone: { name: 'Salt Weather Alliance', path: '/intel/affiliations/alliance/99000932/' },
+    desktop: { name: 'Tin Weather Alliance', path: '/universe/affiliations/alliance/99000931/' },
+    phone: { name: 'Salt Weather Alliance', path: '/universe/affiliations/alliance/99000932/' },
 }
 
 for (const width of ['desktop', 'phone']) {
     test(`an FC adds a group from the list @${width}`, async ({ visit }) => {
-        const { page } = await visit('fc', '/intel/affiliations/', { width, expect_status: 200 })
+        const { page } = await visit('fc', '/universe/affiliations/', { width, expect_status: 200 })
         const main = page.locator('main')
         await main.getByRole('heading', { name: 'No standing yet' }).waitFor()
         await main.getByRole('link', { name: /Order of the Paper Kite/ }).waitFor()
@@ -333,7 +363,7 @@ for (const width of ['desktop', 'phone']) {
         await fits(page)
         await page.screenshot({ path: shot(`recon-saved-${width}`), fullPage: true })
 
-        const { page: list } = await visit('scout', '/intel/affiliations/', { width, expect_status: 200 })
+        const { page: list } = await visit('scout', '/universe/affiliations/', { width, expect_status: 200 })
         await list.locator('main').getByText('Harbor Lights').waitFor()
         assert.equal(await list.getByRole('button', { name: 'Add group' }).count(), 0)
     }, SDE)
@@ -347,7 +377,15 @@ test('Recon can fill in a group without a standing, and a pilot sees no gap', as
     const { page: member } = await visit('member', BARE.desktop, { expect_status: 200 })
     await member.locator('#standing-group').waitFor()
     assert.equal(await member.getByRole('button', { name: /^Add/ }).count(), 0)
-    const { page: list } = await visit('member', '/intel/affiliations/', { expect_status: 200 })
+    const { page: list } = await visit('member', '/universe/affiliations/', { expect_status: 200 })
     await list.locator('main').getByText('Harbor Lights').waitFor()
     assert.doesNotMatch(await list.locator('main').textContent(), /No standing yet|Paper Kite/)
 })
+
+test('a link shared before Affiliations moved to Universe opens the same group (#4246)', async ({ visit }) => {
+    const { page } = await visit('member', ENEMY.replace('/universe/', '/intel/'), { expect_status: 200 })
+    assert.equal(new URL(page.url()).pathname, ENEMY)
+    const crumbs = await page.locator('ol.crumbs > li').evaluateAll((items) =>
+        items.map((item) => (item.querySelector('button, a') ?? item).textContent.trim()))
+    assert.deepEqual(crumbs.slice(0, 2), ['Universe', 'Affiliations'])
+}, { read_only: true })

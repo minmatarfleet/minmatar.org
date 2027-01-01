@@ -11,6 +11,7 @@ import {
 } from '@helpers/api.minmatar.org/tribes'
 import { fleet_follow_status_key, group_follow_decision } from '@helpers/corporations/fleet_follows_settings'
 import { query_string } from '@helpers/string'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
 // Chiefs tab: corporations that asked for the group's fleet posts in their own
 // Discord (docs/tribes/group-fleet-roundup.md). POST approves or revokes one,
@@ -33,7 +34,6 @@ const PARTIAL_URL = translatePath(`/partials/tribe_group_corporation_follows_com
 const ROOT_ID = `tribe-group-follows-${group_id}`
 
 let follows: GroupCorporationFollow[] | null = null
-let save_error: string | null = null
 let load_error: Error | false = false
 
 if (Astro.request.method === 'POST') {
@@ -43,8 +43,10 @@ if (Astro.request.method === 'POST') {
     if (!decision || !Number.isFinite(follow_id)) return HTTP_400_Bad_Request()
     try {
         follows = await decide_group_corporation_follow(auth_token, group_id, follow_id, { decision })
+        const name = follows.find((follow) => follow.follow_id === follow_id)?.corporation_name ?? t('tribes.toast.corporation')
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(decision === 'approve' ? 'tribes.invite.approved' : 'tribes.toast.revoked').replace('{name}', () => name) }))
     } catch (error) {
-        save_error = t('tribes.settings.follows.error').replace('{error}', (error as Error).message)
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('tribes.toast.follow_failed'), error)))
     }
 }
 
@@ -83,8 +85,6 @@ const STATUS_COLOR: Record<string, string> = {
                 <h2 id={`${ROOT_ID}-title`}>{t('tribes.settings.follows.title')}</h2>
                 <small class="[ text-[var(--faded)] ]">{t('tribes.settings.follows.lead').replace('{group}', group_name)}</small>
             </Flexblock>
-
-            {save_error && <p class="[ tribe-group-follows__error ]" role="alert">{save_error}</p>}
 
             <SettingsGroup>
                 {follows.length === 0 ?
@@ -128,9 +128,3 @@ const STATUS_COLOR: Record<string, string> = {
         </Flexblock>
     </section>
 }
-
-<style lang="scss">
-    .tribe-group-follows__error {
-        color: var(--fleet-red-text);
-    }
-</style>

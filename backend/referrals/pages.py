@@ -230,7 +230,8 @@ PAGE_KINDS = [
         ("structure", r"/structures/(?P<key>\d{1,18})/", _structures),
         (
             "standing",
-            r"/intel/affiliations/(?P<key>(?:alliance|corporation)/\d{1,18})/",
+            # Affiliations was under /intel/ until January 2027.
+            r"/(?:universe|intel)/affiliations/(?P<key>(?:alliance|corporation)/\d{1,18})/",
             _standings,
         ),
         ("capitals", r"/intel/capitals/(?P<key>\d{1,18})/", _capitals),

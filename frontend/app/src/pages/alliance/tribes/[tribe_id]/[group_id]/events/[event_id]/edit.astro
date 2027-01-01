@@ -2,6 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { toast_after_redirect } from '@helpers/toast'
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 
@@ -52,6 +53,7 @@ if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
     try {
         await update_tribe_event(auth_token, event_id, event_patch_body(form))
+        toast_after_redirect(Astro.cookies, t('tribes.toast.event_updated'))
         return Astro.redirect(`${group_url}#events`)
     } catch (error) {
         values = { ...event_form_values_from_form(form), announce: event.announce }

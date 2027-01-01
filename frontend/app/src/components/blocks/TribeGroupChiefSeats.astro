@@ -13,21 +13,18 @@ import type { TribeGroup } from '@dtypes/api.minmatar.org'
  * managers appoint any member. A member short of 30 days sees when they can
  * volunteer; a volunteer sees their waiting offer and can withdraw it.
  * Volunteering and withdrawing post to `partial_url`, which renders the
- * section again with `status`.
+ * section again.
  */
 interface Props {
     group:              TribeGroup;
     /** tribe_group_chief_seats_component for this group. */
     partial_url:        string;
-    /** A line after an action: sent, withdrawn, or the API's refusal. */
-    status?:            { text: string; ok: boolean } | null;
     [propName: string]: any;
 }
 
 const {
     group,
     partial_url,
-    status = null,
     ...attributes
 } = Astro.props
 
@@ -69,15 +66,6 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
                 <h2 id="tribe-chief-seats-title">{t('tribes.chief.seats_title')}</h2>
                 {lead && <small>{lead}</small>}
             </FlexInline>
-
-            {status &&
-                <p
-                    class:list={['[ tribe-chief-seats__status ]', { 'tribe-chief-seats__status--error': !status.ok }]}
-                    role={status.ok ? 'status' : 'alert'}
-                >
-                    {status.text}
-                </p>
-            }
 
             <Grid min_item_width="14rem" class="[ tribe-chief-seats__grid ]">
                 {cards.map((card) => {
@@ -230,18 +218,6 @@ import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
         small {
             color: var(--faded);
         }
-    }
-
-    .tribe-chief-seats__status {
-        margin: 0;
-        padding: var(--space-2xs) var(--space-s);
-        border-inline-start: solid 3px var(--green);
-        background-color: var(--surface-sunken);
-        color: var(--highlight);
-    }
-
-    .tribe-chief-seats__status--error {
-        border-inline-start-color: var(--fleet-red);
     }
 
     .tribe-chief-seat {

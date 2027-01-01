@@ -194,6 +194,21 @@ class FlagTest(DualCitizenToolCase):
         self.assertTrue(flag.assistant)
         self.assertEqual("", current_assistant())
 
+    def test_a_known_character_is_linked_and_the_preview_says_which(self):
+        other = self.elsewhere(self.wing, "Ivo Marr")
+        args = self.named(how_they_know=self.WHY)
+        self.assertIn(
+            "We link Ivo Marr", self.preview(FLAG, **args)["message"]
+        )
+        with mock.patch(
+            "agent_access.corporation_people_tools.can_view_member_characters",
+            return_value=False,
+        ):
+            hidden = self.preview(FLAG, **args)["message"]
+        self.assertIn("We link their character", hidden)
+        self.change(FLAG, **args)
+        self.assertEqual(other, active_flag(self.wing).linked_character)
+
     def test_it_says_how_the_pilot_knows(self):
         for more in ({}, {"how_they_know": "  "}):
             self.refused(FITTING_VALUE, FLAG, **self.named(**more))

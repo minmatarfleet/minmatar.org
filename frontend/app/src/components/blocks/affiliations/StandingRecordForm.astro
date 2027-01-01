@@ -5,7 +5,7 @@
  * typed; anything saved redraws the group's page. Only a save or
  * a removal closes the dialog: the system search inside sends requests too.
  */
-import type { IntelRecord, IntelRecordAudience, IntelRecordKind, IntelStandingValue } from '@dtypes/api.minmatar.org'
+import type { IntelAgreementAudience, IntelRecord, IntelRecordAudience, IntelRecordKind, IntelStandingGroupPage, IntelStandingValue } from '@dtypes/api.minmatar.org'
 import { date_box } from '@helpers/date_box'
 
 interface Props {
@@ -13,20 +13,22 @@ interface Props {
     url:        string;
     standing:   IntelStandingValue | null;
     saves_for:  IntelRecordAudience[];
+    /** An agreement has its own audiences, and none is picked beforehand. */
+    saves_agreements_for?: IntelAgreementAudience[];
     /** Told apart from the same form elsewhere on the page. */
     from?:      string;
     record?:    IntelRecord;
-    /** The group whose page this is, for an agreement's other groups. */
-    group?:     { kind: string, id: number };
+    /** The group whose page this is: an agreement needs it. */
+    group?:     Pick<IntelStandingGroupPage, 'kind' | 'id' | 'name'>;
 }
 
-const { kind, url, standing, saves_for, from = 'new', record, group } = Astro.props
+const { kind, url, standing, saves_for, saves_agreements_for = [], from = 'new', record, group } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
-import { AGREEMENTS, PURPOSES, STRUCTURE_TYPES, default_audience, other_groups, ships_text } from '@helpers/intel_standings'
+import { AGREEMENT_AUDIENCES, PURPOSES, STRUCTURE_TYPES, default_audience, other_groups, ships_text } from '@helpers/intel_standings'
 
 // EVE's day, not the browser's: a last day of today must stay in the field.
 const eve_today = new Date().toISOString().slice(0, 10)
@@ -44,6 +46,7 @@ import SolarSystemSearch from '@components/blocks/sde/SolarSystemSearch.astro'
 import StandingAudience from '@components/blocks/affiliations/StandingAudience.astro'
 import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro'
 import StandingGroupPicker from '@components/blocks/affiliations/StandingGroupPicker.astro'
+import StandingTermsForm from '@components/blocks/affiliations/StandingTermsForm.astro'
 ---
 
 <form
@@ -109,36 +112,37 @@ import StandingGroupPicker from '@components/blocks/affiliations/StandingGroupPi
         </label>
     }
 
-    {kind === 'agreement' &&
-        <Fragment>
-        <StandingChoice
-            name="agreement"
-            label={t('intel.standings.field.agreement')}
-            value={record?.agreement || null}
-            options={AGREEMENTS.map((agreement) => ({ value: agreement, label: t(t_key('intel.standings.agreement.', agreement)) }))}
-        />
-        <label>
-            <span>{t('intel.standings.field.agreed')}</span>
-            <Textarea name="text" rows="3" maxlength="4000" required>{record?.text ?? ''}</Textarea>
-        </label>
-        <StandingGroupPicker id={`${id}-groups`} groups={record && group ? other_groups(record, group) : []} />
-        <StandingChoice
-            name="blue"
-            label={t('intel.standings.field.blue')}
-            value={record ? (record.blue ? 'yes' : 'no') : null}
-            options={(['yes', 'no'] as const).map((value) => ({ value, label: t(t_key('intel.standings.blue.', value)) }))}
-        />
-        <div class="[ standing-form__pair ]">
-            <label>
-                <span>{t('intel.standings.field.until')}</span>
-                <FlatPicker name="until" autocomplete="off" value={record?.until ?? ''} placeholder={t('intel.standings.no_end')} options={date_box(eve_today)} />
-            </label>
-            <label>
-                <span>{t('intel.standings.field.agreed_with')}</span>
-                <Input size="sm" name="agreed_with" maxlength="100" autocomplete="off" value={record?.agreed_with ?? ''} />
-            </label>
+    {kind === 'agreement' && group &&
+        <div class="[ standing-form__agreement ]">
+            <StandingTermsForm id={id} group={group} we={record?.we_promised} they={record?.they_promised} />
+            <div>
+                <StandingGroupPicker id={`${id}-groups`} groups={record ? other_groups(record, group) : []} />
+                <StandingChoice
+                    name="blue"
+                    label={t('intel.standings.field.blue')}
+                    value={record ? (record.blue ? 'yes' : 'no') : null}
+                    options={(['yes', 'no'] as const).map((value) => ({ value, label: t(t_key('intel.standings.blue.', value)) }))}
+                />
+                <label>
+                    <span>{t('intel.standings.field.until')}</span>
+                    <FlatPicker name="until" autocomplete="off" value={record?.until ?? ''} placeholder={t('intel.standings.no_end')} options={date_box(eve_today)} />
+                </label>
+                <label>
+                    <span>{t('intel.standings.field.agreed_with')}</span>
+                    <Input size="sm" name="agreed_with" maxlength="100" autocomplete="off" value={record?.agreed_with ?? ''} />
+                </label>
+                <label>
+                    <span>{t('intel.standings.field.anything_else')}</span>
+                    <Textarea name="text" rows="3" maxlength="4000">{record?.text ?? ''}</Textarea>
+                </label>
+                <StandingChoice
+                    name="audience"
+                    label={t('intel.standings.audience')}
+                    value={record?.audience ?? null}
+                    options={AGREEMENT_AUDIENCES.filter((audience) => saves_agreements_for.includes(audience)).map((audience) => ({ value: audience, label: t(t_key('intel.standings.agreement_audience.', audience)) }))}
+                />
+            </div>
         </div>
-        </Fragment>
     }
 
     {kind === 'contact' &&
@@ -169,7 +173,7 @@ import StandingGroupPicker from '@components/blocks/affiliations/StandingGroupPi
         </label>
     }
 
-    <StandingAudience audiences={saves_for} value={record?.audience ?? default_audience(kind, standing)} />
+    {kind !== 'agreement' && <StandingAudience audiences={saves_for} value={record?.audience ?? default_audience(kind, standing)} />}
 
     <p id={`${id}-error`} class="[ standing-form__error ]" role="alert"></p>
 
@@ -188,8 +192,8 @@ import StandingGroupPicker from '@components/blocks/affiliations/StandingGroupPi
                 hx-disabled-elt="this"
                 {...destructive_confirm_attributes({
                     action_label: t('intel.standings.end'),
-                    target: t(t_key('intel.standings.agreement.', record.agreement)),
-                    consequence: t(t_key('intel.standings.end_consequence.', record.agreement)),
+                    target: t('intel.standings.agreement_with').replace('~GROUP', () => group?.name ?? ''),
+                    consequence: t('intel.standings.end_consequence'),
                     cancel_label: t('intel.standings.keep'),
                 })}
             >
@@ -247,6 +251,24 @@ import StandingGroupPicker from '@components/blocks/affiliations/StandingGroupPi
         gap: var(--space-s);
 
         // The date field at the size of its neighbour.
+        :global(.input-group input) { padding: var(--space-2xs) var(--space-xs); }
+    }
+
+    // The ticks beside everything else, or above it on a phone.
+    .standing-form__agreement {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+        gap: var(--space-m);
+
+        @media (max-width: 48rem) { grid-template-columns: minmax(0, 1fr); }
+
+        > div {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-s);
+            min-width: 0;
+        }
+
         :global(.input-group input) { padding: var(--space-2xs) var(--space-xs); }
     }
 

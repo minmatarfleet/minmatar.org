@@ -6,8 +6,10 @@ from unittest.mock import patch
 
 import factory
 from django.contrib.auth.models import Permission
+from django.db import connection
 from django.db.models import signals
 from django.test import override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from esi.models import Scope, Token
@@ -301,6 +303,18 @@ class AudienceTests(AgreementsTestCase):
             alliance=alliance, **fields
         )
         return corporation
+
+    def test_the_list_asks_no_more_for_more_agreements(self):
+        def queries():
+            with CaptureQueriesContext(connection) as found:
+                self.call("get", "", self.diplomat)
+            return len(found)
+
+        queries()  # Warms the feature cache.
+        before = queries()
+        for audience in self.ALL:
+            self.saved(user=self.diplomat, audience=audience)
+        self.assertEqual(queries(), before)
 
     def test_a_trial_reads_only_what_is_for_everyone(self):
         self.status(self.pilot, "trial")
