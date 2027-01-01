@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2027-01-01 — Hourly triage: two corporations, one Discord server
+
+**Category:** pulse.technology (one new ticket; tickets already answered or handled by a person skipped)
+**Verdict:** feature request (issue)
+**Discord:** one reply with the cause, a role setting that works today, the issue link and the auto-close line
+**PR:** skill only
+**Symptom vs cause:** A leader of two corporations runs both from one server. The bot kept taking the corp role off the second corporation's pilots, and connecting that corporation was refused. A server belongs to one corporation, and its members role counts only that corporation's pilots. The server's member policy was off, so it was roles and not kicks. Filed as #4236.
+**Durable rule:** when the bot "removes" people on a corp server, read the server's member policy and role mappings first: they separate a kick from a role sync.
+**Skill update:** added the shared server row.
+
 ## 2026-12-30 — Hourly triage: LP in a corporation wallet, and how to ask the bot
 
 **Category:** pulse.technology (two new tickets; tickets already answered or handled by a person skipped)
