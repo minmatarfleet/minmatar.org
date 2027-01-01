@@ -68,11 +68,17 @@ def join_url(campaign: Campaign) -> str | None:
     """A link to join the coordination server, or None when the bot
     could not make one there."""
     # pylint: disable=import-outside-toplevel
+    from discord import bot_permissions
     from discord.client import DiscordClient
+    from discord.models import DiscordGuild
     from eveonline.helpers.corporations.discord_bot import landing_channels
 
     server = _server(campaign)
     if not server:
+        return None
+    guild = DiscordGuild.objects.filter(guild_id=server).first()
+    if guild and bot_permissions.lacks(guild, bot_permissions.INVITE):
+        # Turned off for the server: nobody is invited.
         return None
     cached = cache.get(_cache_key(server))
     if cached:

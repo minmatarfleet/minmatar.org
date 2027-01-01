@@ -94,6 +94,7 @@ const rows = RULE_EVENTS.map((event) => {
 })
 
 import Button from '@components/blocks/Button.astro'
+import DiscordBotMissing from '@components/blocks/DiscordBotMissing.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import LocalTime from '@components/blocks/LocalTime.astro'
 import Select from '@components/blocks/Select.astro'
@@ -129,6 +130,10 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                 class:list={['[ corp-channel-posts__flash ]', { 'is-error': flash.kind === 'error' }]}
                 role={flash.kind === 'error' ? 'alert' : 'status'}
             >{flash.message}</p>
+        }
+
+        {registered.some((rule) => rule.warnings.includes('no_here')) &&
+            <DiscordBotMissing auth_token={auth_token} corporation_id={corporation_id} ability="ping" />
         }
 
         {rows.map(({ event, current, channels }) =>

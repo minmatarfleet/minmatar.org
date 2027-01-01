@@ -12,6 +12,8 @@ class DiscordBotAbility(Schema):
     key: str
     # Needed for this use: no switch.
     always: bool = False
+    # Something else on this server uses it: no switch either.
+    elsewhere: bool = False
     on: bool = False
 
 

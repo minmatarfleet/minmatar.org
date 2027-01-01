@@ -40,7 +40,7 @@ import {
     parse_keep_member,
     parse_member_action,
 } from '@helpers/corporations/discord_settings'
-import { DISCORD_SECTION_SCOPE, discord_bot_flash } from '@helpers/discord_bot'
+import { DISCORD_SECTION_SCOPE, discord_bot_flash, with_discord_bot_return } from '@helpers/discord_bot'
 import type { DiscordSettingsFlash } from '@helpers/corporations/discord_settings'
 import { query_string } from '@helpers/string'
 
@@ -79,7 +79,7 @@ const poll = parseInt(Astro.url.searchParams.get('poll') ?? '0') || 0
 let role_since = Astro.url.searchParams.get('since')
 
 // Set when Discord sends the CEO back from the bot install page.
-let flash: DiscordSettingsFlash | null = poll ? null : discord_bot_flash(Astro.url.searchParams)
+let flash: DiscordSettingsFlash | null = discord_bot_flash(Astro.url.searchParams)
 // The typed link survives a failed check or save.
 let draft_url: string | null = null
 let preview: CorporationDiscordInvitePreview | null = null
@@ -187,10 +187,11 @@ const refresh_poll = discord_roles_next_poll(refresh_pending, poll)
 const next_poll = status_poll ?? refresh_poll ?? (role_waiting && poll < DISCORD_BOT_POLL_LIMIT ? poll + 1 : null)
 if (role_since && !refresh_pending && !flash)
     flash = { kind: 'success', key: 'corporations.discord.roles_refreshed' }
-const poll_query = next_poll === null ? undefined : partial_url({
+// What Discord sent them back with stays on the page while it checks.
+const poll_query = next_poll === null ? undefined : with_discord_bot_return(partial_url({
     poll: String(next_poll),
     ...(refresh_pending && role_since ? { since: role_since } : {}),
-})
+}), Astro.url.searchParams)
 const bot_slow = bot_connected && bot.status === 'pending' && next_poll === null
 
 const is_dead = !bot_connected && settings.exists && settings.status === 'dead'
@@ -202,6 +203,7 @@ const show_link_card = !bot_connected && settings.exists
 const offer_bot = !bot_connected && bot.available && !editing
 // Not while the section re-fetches itself: that would undo a switch someone is turning.
 const show_bot_access = bot_connected && bot.status !== 'removed' && next_poll === null
+if (flash?.key === 'discord_bot.done' && !show_bot_access) flash = { kind: 'success', key: 'discord_bot.updated' }
 const form_attributes = {
     method: 'post',
     action: PARTIAL_URL,

@@ -139,7 +139,7 @@ class WhatALinkAsksForTestCase(BotPermissionsFixture):
             bot.install_bits(
                 self.guild, bot.CAMPAIGN_ALLY, link.campaign_id, ""
             ),
-            VIEW | POST | PING | INVITE | ROLES | KICK,
+            VIEW | POST | INVITE | ROLES | KICK,
         )
         # The corporation turning everything off leaves the campaign's.
         self.assertEqual(
@@ -159,6 +159,25 @@ class WhatALinkAsksForTestCase(BotPermissionsFixture):
             ),
             VIEW | bot.KICK_MEMBERS,
         )
+
+    def test_pings_go_off_where_the_other_use_never_pings(self):
+        corporation = self.corporation()
+        link = self.ally_link()
+        self.holds(VIEW | INVITE | POST | PING)
+        access = bot.access_out(
+            bot.CAMPAIGN_ALLY, link.campaign_id, self.guild
+        )
+        rows = {row["key"]: row for row in access["abilities"]}
+        self.assertTrue(rows["ping"]["on"])
+        self.assertFalse(rows["ping"]["elsewhere"])
+        # The campaign pings there: the corporation's list says so.
+        access = bot.access_out(
+            bot.CORPORATION, corporation.corporation_id, self.guild
+        )
+        rows = {row["key"]: row for row in access["abilities"]}
+        self.assertTrue(rows["ping"]["elsewhere"])
+        self.assertFalse(rows["invite"]["elsewhere"])
+        self.assertFalse(rows["view"]["elsewhere"])
 
     def test_reducing_an_administrator_keeps_what_others_are_set_up_for(self):
         self.corporation()
@@ -386,6 +405,21 @@ class AdminServersTestCase(BotPermissionsFixture):
             found = self.get(f"/{GUILD}").json()
             self.assertEqual(found["extra"], [name])
             self.assertNotIn(key, [group["key"] for group in found["groups"]])
+
+    def test_anything_else_it_holds_is_named_too(self):
+        self.corporation()
+        self.holds(VIEW | INVITE | 1 << 29 | 1 << 60)
+        found = self.get(f"/{GUILD}").json()
+        self.assertEqual(found["reason"], "other")
+        self.assertEqual(
+            found["extra"], ["Manage Webhooks", "Other permissions"]
+        )
+
+    def test_a_tribes_new_server_is_fine_before_a_role_is_picked(self):
+        Tribe.objects.create(
+            name="Supply", slug="supply", discord_guild=self.guild
+        )
+        self.assertEqual(self.reason(VIEW | ROLES), "")
 
     def test_the_list_takes_as_many_queries_for_more_servers(self):
         self.corporation()

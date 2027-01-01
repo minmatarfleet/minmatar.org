@@ -38,6 +38,11 @@ export function discord_bot_allow_query(access: DiscordBotAccess, ability: strin
     return params.toString()
 }
 
+/** Whether the bot's role is known not to allow this. */
+export function discord_bot_missing(access: DiscordBotAccess, ability: string): boolean {
+    return access.known && !access.administrator && access.abilities.some((row) => row.key === ability && !row.on)
+}
+
 /** What the bot does, in the words of the page it is on. */
 export function discord_bot_ability_key(use: string, ability: string): UiKey {
     return `discord_bot.${use}.${ability}` as UiKey

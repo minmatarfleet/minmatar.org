@@ -633,6 +633,7 @@ export function discord_bot_access(use: string, on: string[], extra: Partial<Dis
         known: true,
         abilities: DISCORD_BOT_ABILITIES[use].map((key) => ({
             key,
+            elsewhere: false,
             always: key === 'view' || (key === 'post' && use.startsWith('campaign')),
             on: on.includes(key),
         })),

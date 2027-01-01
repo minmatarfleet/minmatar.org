@@ -426,10 +426,11 @@ def _mint(client: DiscordClient, corporation: EveCorporation, now) -> str:
     if bot_permissions.lacks(
         corporation.discord_guild, bot_permissions.INVITE
     ):
-        # Turned off: the page falls back to the pasted link.
+        # Turned off in the list: the page falls back to the pasted link, and
+        # the rest of what the bot does there goes on.
         corporation.discord_bot_invite_code = ""
         corporation.discord_bot_invite_expires_at = None
-        return EveCorporation.DISCORD_BOT_NO_PERMISSION
+        return EveCorporation.DISCORD_BOT_OK
     tried = None
     if corporation.discord_bot_channel_id:
         tried = corporation.discord_bot_channel_id
@@ -604,13 +605,6 @@ def corporation_discord_settings(corporation: EveCorporation) -> dict:
         bot_permissions.CORPORATION, corporation.corporation_id, guild
     )
     bot = bot_settings(corporation)
-    if bot[
-        "status"
-    ] == EveCorporation.DISCORD_BOT_NO_PERMISSION and bot_permissions.lacks(
-        guild, bot_permissions.INVITE
-    ):
-        # Invites are turned off in the list, which says so: nothing to fix.
-        bot["status"] = EveCorporation.DISCORD_BOT_OK
     if bot_invite_url(corporation):
         page_source = "bot"
     elif public_invite_url(corporation):

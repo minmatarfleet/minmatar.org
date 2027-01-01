@@ -35,6 +35,37 @@ PERMISSION_NAMES = {
     1 << 38: "Send Messages in Threads",
     1 << 44: "Create Events",
     1 << 51: "Pin Messages",
+    # Nothing on the site uses the rest. Named so they can be turned off.
+    1 << 2: "Ban Members",
+    1 << 5: "Manage Server",
+    1 << 7: "View Audit Log",
+    1 << 8: "Priority Speaker",
+    1 << 9: "Video",
+    1 << 12: "Send Text-to-Speech Messages",
+    1 << 13: "Manage Messages",
+    1 << 18: "Use External Emoji",
+    1 << 19: "View Server Insights",
+    1 << 20: "Connect",
+    1 << 21: "Speak",
+    1 << 22: "Mute Members",
+    1 << 23: "Deafen Members",
+    1 << 24: "Move Members",
+    1 << 25: "Use Voice Activity",
+    1 << 26: "Change Nickname",
+    1 << 29: "Manage Webhooks",
+    1 << 30: "Manage Expressions",
+    1 << 31: "Use Application Commands",
+    1 << 32: "Request to Speak",
+    1 << 33: "Manage Events",
+    1 << 37: "Use External Stickers",
+    1 << 39: "Use Activities",
+    1 << 40: "Timeout Members",
+    1 << 42: "Use Soundboard",
+    1 << 43: "Create Expressions",
+    1 << 45: "Use External Sounds",
+    1 << 46: "Send Voice Messages",
+    1 << 49: "Create Polls",
+    1 << 50: "Use External Apps",
 }
 _BITS = {name: bit for bit, name in PERMISSION_NAMES.items()}
 
@@ -94,6 +125,14 @@ def _names(bits: int) -> tuple[str, ...]:
     )
 
 
+def _extra(bits: int) -> list[str]:
+    """Everything to turn off, also what Discord added since."""
+    unnamed = bits
+    for bit in PERMISSION_NAMES:
+        unnamed &= ~bit
+    return [*_names(bits), *(["Other permissions"] if unnamed else [])]
+
+
 def _needs(guild: DiscordGuild, uses: list[bot.Use]) -> Needs:
     if guild.is_primary or guild.guild_id == int(
         settings.DISCORD_GUILD_ID or 0
@@ -102,7 +141,8 @@ def _needs(guild: DiscordGuild, uses: list[bot.Use]) -> Needs:
     on, in_use = set(), set()
     for use in uses:
         on |= bot.starts_on(use.kind, guild, use.in_use)
-        in_use |= use.in_use
+        # What starts on is there to be used, once someone sets it up.
+        in_use |= use.in_use | bot.always_or_on(use.kind)
     if guild.bot_permissions is not None and not guild.bot_is_administrator:
         # Held, but nothing there uses it: something to turn off.
         on -= {bot.KICK, bot.ROLES} - in_use
@@ -191,5 +231,5 @@ def server(guild_id: int) -> dict | None:
             }
             for key, names in needs.groups.items()
         ],
-        "extra": ([] if administrator else list(_names(held & ~needs.bits))),
+        "extra": ([] if administrator else _extra(held & ~needs.bits)),
     }

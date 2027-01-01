@@ -1,0 +1,47 @@
+---
+/**
+ * On a corporation's Fleet pings: the bot's role doesn't allow what these posts
+ * need, with "Allow in Discord". Nothing where it does, or where nobody knows; a
+ * channel that shuts the bot out says so on its own row.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { DiscordBotAccess } from '@dtypes/api.minmatar.org'
+import { get_corporation_discord } from '@helpers/api.minmatar.org/corporations'
+import { discord_bot_allow_query, discord_bot_missing } from '@helpers/discord_bot'
+
+interface Props {
+    auth_token:     string;
+    corporation_id: number;
+    ability:        'post' | 'ping';
+}
+
+const { auth_token, corporation_id, ability } = Astro.props
+
+let access: DiscordBotAccess | null = null
+try {
+    access = (await get_corporation_discord(auth_token, corporation_id)).bot_access
+} catch (error) {
+    console.log(`DiscordBotMissing: ${error instanceof Error ? error.message : error}`)
+}
+const href = access && discord_bot_missing(access, ability)
+    ? `${translatePath('/redirects/discord_bot_connect_init')}?corporation_id=${corporation_id}&${discord_bot_allow_query(access, ability)}`
+    : null
+
+import FlexInline from '@components/compositions/FlexInline.astro'
+import DiscordBotAllow from '@components/blocks/DiscordBotAllow.astro'
+---
+
+{href &&
+    <FlexInline gap="var(--space-xs) var(--space-s)" class="[ discord-bot-missing ]">
+        <p>{t(ability === 'post' ? 'discord_bot.needs_post' : 'discord_bot.needs_ping')}</p>
+        <DiscordBotAllow href={href} />
+    </FlexInline>
+}
+
+<style lang="scss">
+    .discord-bot-missing p {
+        color: var(--fleet-yellow);
+    }
+</style>

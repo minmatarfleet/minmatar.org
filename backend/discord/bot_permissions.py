@@ -400,17 +400,47 @@ def picked(kind: str, allow: str) -> set[str]:
     return on
 
 
+def always_or_on(kind: str) -> set[str]:
+    """What a use has on before anyone picks."""
+    return {
+        key
+        for key, start in (OFFERED.get(kind) or FIXED[kind]).items()
+        if start != OFF
+    }
+
+
+def used_by_others(
+    guild: DiscordGuild | None, kind: str, owner_pk: int
+) -> set[str]:
+    """Abilities a link for this use keeps for the server's other uses.
+
+    Where both can pick an ability and the other isn't set up for it, this
+    use's own pick decides; else neither could ever turn it off.
+    """
+    if guild is None:
+        return set()
+    unread = guild.bot_permissions is None or guild.bot_is_administrator
+    kept = set()
+    for use in guild_uses(guild):
+        if (use.kind, use.pk) == (kind, owner_pk):
+            continue
+        offered = OFFERED.get(use.kind) or FIXED[use.kind]
+        kept |= {
+            key
+            for key in starts_on(use.kind, guild, use.in_use)
+            if unread
+            or key in use.in_use
+            or offered[key] == ALWAYS
+            or key not in OFFERED[kind]
+        }
+    return kept
+
+
 def needed_by_others(
     guild: DiscordGuild | None, kind: str, owner_pk: int
 ) -> int:
     """What the server's other uses need, so a link keeps it."""
-    if guild is None:
-        return 0
-    bits = 0
-    for use in guild_uses(guild):
-        if (use.kind, use.pk) != (kind, owner_pk):
-            bits |= bits_of(starts_on(use.kind, guild, use.in_use))
-    return bits
+    return bits_of(used_by_others(guild, kind, owner_pk))
 
 
 def install_bits(
@@ -724,15 +754,16 @@ def access_out(
         on = starts_on(kind, None)
         return _access(kind, on)
     bot = refresh(guild)
-    on = _own_start(guild, kind, owner_pk)
+    others = used_by_others(guild, kind, owner_pk)
+    on = _own_start(guild, kind, owner_pk) | (others & set(OFFERED[kind]))
     administrator = bool(guild.bot_is_administrator)
     lost = []
     if administrator and bot is not None:
-        bits = bits_of(on) | needed_by_others(guild, kind, owner_pk)
-        lost = _lost_kept(guild, bot, bits)
+        lost = _lost_kept(guild, bot, bits_of(on | others))
     return _access(
         kind,
         on,
+        elsewhere=others,
         administrator=administrator,
         # Discord answered: what this shows is how it is now.
         known=bot is not None and lost is not None,
@@ -744,6 +775,7 @@ def _access(
     kind: str,
     on: set[str],
     *,
+    elsewhere: set | frozenset = frozenset(),
     administrator: bool = False,
     known: bool = True,
     lost: list | None = None,
@@ -753,7 +785,12 @@ def _access(
         "administrator": administrator,
         "known": known,
         "abilities": [
-            {"key": key, "always": start == ALWAYS, "on": key in on}
+            {
+                "key": key,
+                "always": start == ALWAYS,
+                "elsewhere": start != ALWAYS and key in elsewhere,
+                "on": key in on,
+            }
             for key, start in OFFERED[kind].items()
         ],
         "lost_channels": lost or [],

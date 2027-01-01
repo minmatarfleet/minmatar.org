@@ -22388,6 +22388,11 @@
             "title": "Always",
             "type": "boolean"
           },
+          "elsewhere": {
+            "default": false,
+            "title": "Elsewhere",
+            "type": "boolean"
+          },
           "key": {
             "title": "Key",
             "type": "string"

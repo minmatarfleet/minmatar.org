@@ -88,3 +88,20 @@ export const OutOfDate = {
         await expect(within(canvasElement).getByText('Discord didn’t answer, so this may be out of date.')).toBeVisible()
     },
 }
+
+export const InUseElsewhere = {
+    name: 'Something else on the server uses it',
+    args: {
+        access: (() => {
+            const access = discord_bot_access('corporation', ['view', 'invite', 'post', 'ping'])
+            return { ...access, abilities: access.abilities.map((row) => ({ ...row, elsewhere: row.key === 'post' || row.key === 'ping' })) }
+        })(),
+        connected: true,
+    },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getAllByText('In use elsewhere')).toHaveLength(2)
+        await expect(canvas.queryByRole('checkbox', { name: /Ping @here/ })).toBeNull()
+        await expect(canvas.getByRole('checkbox', { name: /Keep a working invite/ })).toBeChecked()
+    },
+}

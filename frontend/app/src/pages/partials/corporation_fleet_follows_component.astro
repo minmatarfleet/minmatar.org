@@ -84,6 +84,7 @@ const STATUS_COLOR: Record<string, string> = {
 }
 
 import Button from '@components/blocks/Button.astro'
+import DiscordBotMissing from '@components/blocks/DiscordBotMissing.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import LoadingBlock from '@components/blocks/LoadingBlock.astro'
@@ -117,6 +118,10 @@ import FlexInline from '@components/compositions/FlexInline.astro'
             <EmptyState title={t('corporations.fleet_pings.empty')} hint={t('corporations.fleet_pings.not_connected')} />
             :
             <>
+                <DiscordBotMissing auth_token={auth_token} corporation_id={corporation_id} ability="post" />
+                {data.follows.some((follow) => follow.warnings.includes('no_here')) &&
+                    <DiscordBotMissing auth_token={auth_token} corporation_id={corporation_id} ability="ping" />
+                }
                 <SettingsGroup>
                     {data.follows.length === 0 &&
                         <EmptyState title={t('corporations.fleet_pings.empty')} />

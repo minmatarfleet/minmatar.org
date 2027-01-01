@@ -3,6 +3,7 @@ import {
     discord_bot_ability_key,
     discord_bot_allow_query,
     discord_bot_flash,
+    discord_bot_missing,
     discord_bot_permission_key,
     discord_bot_pick,
     discord_bot_pick_query,
@@ -33,6 +34,16 @@ describe('the picks a connect link carries', () => {
     it('adds one ability to what is on', () => {
         const access = discord_bot_access('corporation', ['view', 'invite', 'roles'])
         expect(discord_bot_allow_query(access, 'kick')).toBe('picked=1&allow=invite&allow=roles&allow=kick')
+    })
+})
+
+describe('discord_bot_missing', () => {
+    it('only says so when the role is known to lack it', () => {
+        const access = discord_bot_access('corporation', ['view', 'invite'])
+        expect(discord_bot_missing(access, 'post')).toBe(true)
+        expect(discord_bot_missing(access, 'invite')).toBe(false)
+        expect(discord_bot_missing({ ...access, known: false }, 'post')).toBe(false)
+        expect(discord_bot_missing({ ...access, administrator: true }, 'post')).toBe(false)
     })
 })
 

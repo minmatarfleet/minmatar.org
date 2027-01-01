@@ -26986,6 +26986,11 @@ export interface components {
              * @default false
              */
             always?: boolean;
+            /**
+             * Elsewhere
+             * @default false
+             */
+            elsewhere?: boolean;
             /** Key */
             key: string;
             /**

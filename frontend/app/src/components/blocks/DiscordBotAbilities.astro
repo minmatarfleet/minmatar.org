@@ -96,10 +96,10 @@ import Switch from '@components/blocks/Switch.astro'
                 <SettingRow
                     title={words(row.key)}
                     description={t(discord_bot_permission_key(row.key))}
-                    for={row.always ? undefined : `discord-bot-${access.use}-${row.key}`}
+                    for={row.always || row.elsewhere ? undefined : `discord-bot-${access.use}-${row.key}`}
                 >
-                    {row.always ?
-                        <small class="[ discord-bot-abilities__always ]">{t('discord_bot.always')}</small>
+                    {row.always || row.elsewhere ?
+                        <small class="[ discord-bot-abilities__always ]">{t(row.always ? 'discord_bot.always' : 'discord_bot.elsewhere')}</small>
                         :
                         <Switch id={`discord-bot-${access.use}-${row.key}`} name="allow" value={row.key} checked={row.on} autocomplete="off" />
                     }

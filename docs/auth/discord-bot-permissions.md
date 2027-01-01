@@ -14,6 +14,8 @@ Nothing asks for Administrator. What each use offers and how its switches start 
   permissions away.
 - The server is only known once Discord sends the person back. When it needs more than the link asked for, the callback
   doesn't finish the install but sends them round once more (`bot_install.ask_for_more`).
+- What another use is set up for shows as "In use elsewhere", without a switch. Where both could pick something and the other
+  isn't set up for it, this list decides, or neither could turn it off.
 - A change names its server (`guild_id`, `disable_guild_select`), and the callback refuses any other.
 - A manager changing an ally's server doesn't take over its link: it still stops with the coordinator who made it.
 - **Our main server is refused** before the install finishes: adding the bot there again would reset its role.
@@ -27,7 +29,7 @@ answer the page shows the stored copy and says so. `lacks()` is false while noth
 before; an install that can't be read back is stored as unread.
 
 The site follows it: no invite, nickname or kick is tried where that is off (`discord_bot.py`, `guild_roles.py`,
-`external_guild.py`).
+`external_guild.py`, `role_invites.py`). Turning the invite off leaves a corporation's fleet posts on.
 
 ## Administrator
 

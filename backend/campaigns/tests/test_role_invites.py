@@ -15,7 +15,7 @@ from campaigns.models import CampaignRoleMember, CampaignStatus
 from campaigns.services import role_invites
 from campaigns.services import roles as role_service
 from campaigns.tests.helpers import auth_headers, grant, make_campaign
-from discord.models import DiscordUser
+from discord.models import DiscordGuild, DiscordUser
 from eveonline.models import EveCharacter, EvePlayer
 from notifications.types.campaigns import render_coordinator_invited
 
@@ -287,6 +287,14 @@ class JoinUrlTestCase(TestCase):
             client.get_user.side_effect = _not_found()
             self.assertFalse(role_invites.is_on_server(self.campaign, 111))
             self.assertFalse(role_invites.is_on_server(self.campaign, None))
+
+    def test_invites_turned_off_make_none(self):
+        DiscordGuild.objects.create(
+            guild_id=SERVER, name="Ours", bot_permissions=1 << 10
+        )
+        with patch("discord.client.DiscordClient") as client:
+            self.assertIsNone(role_invites.join_url(self.campaign))
+        client.assert_not_called()
 
 
 class InviteDmTestCase(TestCase):
