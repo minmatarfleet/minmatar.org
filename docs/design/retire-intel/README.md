@@ -56,7 +56,7 @@ groups, systems, pilots and numbers, so don't use their figures to check a build
 
 - **Keep every count.** A scouting result for capitals has to be stored with its fleet, group, system, time and the pilots found. Today's Local check keeps nothing.
 - **Redirects:** `/intel/` to `/universe/`, `/intel/affiliations/…` and `/intel/capitals/<id>` to the group's page, and `/intel/combatlog/<id>` to the fleet's tab.
-  A log with no fleet needs an answer for its owner's old link.
+  A log with no fleet can't be opened any more, by anyone: its old link gives the site's usual "not found" page. Nothing is deleted.
 - **Pages that aren't on the cards** keep working and need an address: timer history and its manage page, and the affiliations review queue.
 - **Links to change:** `pages/structures/[id].astro`, `helpers/page_tabs.ts`, `helpers/share_pages.ts`, `data/link_previews.ts`, `json/sitemap.json`,
   `json/manage_screens.json`, `SRPItem`, `FleetSrpClaim`, `FleetCombatLogCard`, `backend/referrals/pages.py` and `backend/app/admin_standards.py`.
