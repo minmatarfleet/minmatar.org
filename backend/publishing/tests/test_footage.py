@@ -507,7 +507,8 @@ class SendPartTests(SimpleTestCase):
 
     def test_a_part_arrives_whole_with_its_size(self):
         self.assertTrue(self.send_it())
-        ((headers, body),) = self.got
+        self.assertEqual(len(self.got), 1)
+        headers, body = self.got[0]
         self.assertEqual(body, self.data)
         # Storage refuses a part sent without its size up front.
         self.assertNotIn("Transfer-Encoding", headers)
