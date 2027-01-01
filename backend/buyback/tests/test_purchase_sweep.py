@@ -88,10 +88,9 @@ class PurchaseSweepTestCase(TestCase):
         return BuybackPurchaseOrder.objects.get(pk=order.pk)
 
     def _sweep(self, discord_mock, client_cls, unused_close, active_ids=()):
-        channel = MagicMock()
-        channel.json.return_value = {"available_tags": [], "flags": 0}
+        channel = {"available_tags": [], "flags": 0}
         discord_mock.get_channel.return_value = channel
-        client_cls.return_value.get_active_threads.return_value.json.return_value = {
+        client_cls.return_value.get_active_threads.return_value = {
             "threads": [
                 {"id": str(thread_id), "parent_id": str(CHANNEL_ID)}
                 for thread_id in active_ids

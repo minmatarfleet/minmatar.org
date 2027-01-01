@@ -64,7 +64,7 @@ class ForumThreadMirror:
         Forums with REQUIRE_TAG reject threads without one.
         """
         try:
-            channel = self.client().get_channel(channel_id).json()
+            channel = self.client().get_channel(channel_id)
         except Exception as exc:  # pylint: disable=broad-exception-caught
             logger.warning(
                 "Could not fetch %s forum channel %s for tags: %s",

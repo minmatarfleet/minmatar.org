@@ -127,8 +127,7 @@ class PurchaseDiscordTestCase(TestCase):
         response = MagicMock()
         response.json.return_value = {"id": "555666777"}
         discord_mock.create_forum_thread.return_value = response
-        channel_response = MagicMock()
-        channel_response.json.return_value = {
+        channel_response = {
             "available_tags": [
                 {"id": "111", "name": "misc"},
                 {"id": "222", "name": "Open"},

@@ -1572,8 +1572,7 @@ class LoyaltyBuybackDiscordTestCase(AppTestCase):
         response = MagicMock()
         response.json.return_value = {"id": "555666777"}
         discord_mock.create_forum_thread.return_value = response
-        channel_response = MagicMock()
-        channel_response.json.return_value = {
+        channel_response = {
             "available_tags": [
                 {"id": "111", "name": "misc"},
                 {"id": "222", "name": "Open"},
@@ -1599,8 +1598,7 @@ class LoyaltyBuybackDiscordTestCase(AppTestCase):
         response = MagicMock()
         response.json.return_value = {"id": "555666778"}
         discord_mock.create_forum_thread.return_value = response
-        channel_response = MagicMock()
-        channel_response.json.return_value = {"available_tags": [], "flags": 0}
+        channel_response = {"available_tags": [], "flags": 0}
         discord_mock.get_channel.return_value = channel_response
 
         notify_order_created(self.order)
@@ -1668,8 +1666,7 @@ class LoyaltyBuybackDiscordTestCase(AppTestCase):
         response = MagicMock()
         response.json.return_value = {"id": thread_id}
         discord_mock.create_forum_thread.return_value = response
-        channel_response = MagicMock()
-        channel_response.json.return_value = {"available_tags": [], "flags": 0}
+        channel_response = {"available_tags": [], "flags": 0}
         discord_mock.get_channel.return_value = channel_response
 
 

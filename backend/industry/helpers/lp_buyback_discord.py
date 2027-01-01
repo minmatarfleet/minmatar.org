@@ -153,7 +153,6 @@ def active_lp_buyback_thread_ids() -> set[int] | None:
         threads = (
             DiscordClient(guild_id=guild_id)
             .get_active_threads()
-            .json()
             .get("threads", [])
         )
     except Exception as exc:

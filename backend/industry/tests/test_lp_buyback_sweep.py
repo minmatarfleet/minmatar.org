@@ -134,7 +134,7 @@ class LpBuybackSweepTestCase(AppTestCase):
         return IndustryLoyaltyPointMarketOrder.objects.get(pk=order.pk)
 
     def _sweep(self, discord_mock, client_cls, active_ids=()):
-        client_cls.return_value.get_active_threads.return_value.json.return_value = {
+        client_cls.return_value.get_active_threads.return_value = {
             "threads": [
                 {"id": str(thread_id), "parent_id": str(CHANNEL_ID)}
                 for thread_id in active_ids
