@@ -9864,6 +9864,11 @@
             "title": "Alliance Name",
             "type": "string"
           },
+          "can_mail": {
+            "default": false,
+            "title": "Can Mail",
+            "type": "boolean"
+          },
           "character_id": {
             "title": "Character Id",
             "type": "integer"
@@ -9888,6 +9893,29 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "mail_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mail Error"
+          },
+          "mailed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mailed At"
           },
           "signed_in": {
             "default": false,
@@ -11910,6 +11938,11 @@
             "title": "Can Invite",
             "type": "boolean"
           },
+          "can_mail": {
+            "default": false,
+            "title": "Can Mail",
+            "type": "boolean"
+          },
           "character_id": {
             "anyOf": [
               {
@@ -11973,6 +12006,29 @@
               }
             ],
             "title": "Invited At"
+          },
+          "mail_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mail Error"
+          },
+          "mailed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mailed At"
           },
           "on_server": {
             "default": false,
@@ -96053,6 +96109,80 @@
         ]
       }
     },
+    "/api/campaigns/{slug}/coordinators/{coordinator_id}/invite": {
+      "post": {
+        "description": "Eve mail an invited coordinator who isn't on the site yet: what they\nwere added to, and how to sign in.",
+        "operationId": "campaigns_endpoints_post_coordinator_invite_mail_coordinator",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "coordinator_id",
+            "required": true,
+            "schema": {
+              "title": "Coordinator Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignCoordinatorOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Mail Coordinator",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
     "/api/campaigns/{slug}/destruction": {
       "get": {
         "description": "The Destruction tab: this week's ISK, structures killed, the biggest\nkill, and the kills themselves, newest first.",
@@ -97779,7 +97909,7 @@
     },
     "/api/campaigns/{slug}/roles/{kind}/members/{member_id}/invite": {
       "post": {
-        "description": "Send the role DM again: with a link to join the coordination\nDiscord when they aren't on it (\"Invite to Discord\"), else as a\nreminder (\"Re-invite\"). A pending holder already on the server with\nDiscord linked is given the Discord role first; ``granted`` says\nwhether that happened.",
+        "description": "Send the invite again. A character nobody on the site owns gets an\nEve mail. Everyone else gets the role DM: with a link to join the coordination\nDiscord when they aren't on it (\"Invite to Discord\"), else as a\nreminder (\"Re-invite\"). A pending holder already on the server with\nDiscord linked is given the Discord role first; ``granted`` says\nwhether that happened.",
         "operationId": "campaigns_endpoints_post_role_member_invite_invite_role_member",
         "parameters": [
           {

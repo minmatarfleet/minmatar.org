@@ -5,8 +5,11 @@ import {
     campaign_coordination_no_server,
     campaign_coordinator_roles,
     campaign_coordinator_roles_grant_failed,
+    campaign_coordinator_roles_mail_failed,
+    campaign_coordinators_not_signed_in,
     campaign_legacy_coordinators,
     GRANT_ERROR,
+    MAIL_ERROR,
 } from '../../../fixtures/features/campaigns'
 
 type Ctx = { canvasElement: HTMLElement }
@@ -119,6 +122,25 @@ export const WithInvitedCoordinators = {
         await expect(canvas.getAllByText('Invited coordinator')).toHaveLength(2)
         await expect(canvas.getByRole('radio', { name: /^Invited coordinator/ })).toBeInTheDocument()
         await expect(canvas.getByRole('group', { name: 'Invited coordinators see' })).toBeVisible()
+    },
+}
+
+export const NotSignedIn = {
+    args: {
+        roles: campaign_coordinator_roles_mail_failed,
+        coordinators: campaign_coordinators_not_signed_in,
+        coordinator_scopes: ['sides', 'timers'],
+    },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        // Invited before invites were mailed: one press sends it.
+        await expect(canvas.getByRole('button', { name: 'Send Mudaro Rogers an EVE mail on how to sign in' })).toHaveTextContent('Send EVE mail')
+        // Already mailed: when, and a way to send it again.
+        await expect(canvas.getByText('Mailed 24 Dec 2025')).toBeVisible()
+        await expect(canvas.getByRole('button', { name: 'Send Aiel Bladesire an EVE mail on how to sign in' })).toHaveTextContent('Mail again')
+        // EVE refused it: the reason is written out, not only in the tooltip.
+        await expect(canvas.getByText('Mail not sent')).toBeVisible()
+        await expect(canvas.getByText(MAIL_ERROR)).toBeVisible()
     },
 }
 

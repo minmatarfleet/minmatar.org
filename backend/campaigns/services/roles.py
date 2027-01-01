@@ -669,21 +669,23 @@ def _holder_discord_id(member: CampaignRoleMember, user) -> int | None:
 def notify(
     member: CampaignRoleMember, *, again: bool = False, link: str | None = None
 ) -> bool:
-    """DM the character's owner that they hold the role, with a link to
-    join the coordination server when they aren't on it. Nobody to tell
-    until someone on the site owns the character (the character signal
-    tries again then).
+    """Tell the character's owner that they hold the role, with a link to
+    join the coordination server when they aren't on it. When nobody on the
+    site owns the character, the character gets an Eve mail
+    (``invite_mail``), and the character signal tells the owner once they
+    sign in.
 
     ``again`` is "Invite to Discord" / "Re-invite": it sends even if an
     invite went out before. ``link`` is a join link already made.
     """
     # pylint: disable=import-outside-toplevel
-    from campaigns.services import role_invites
+    from campaigns.services import invite_mail, role_invites
     from campaigns.services.coordinators import _inviter_name
     from campaigns.services.discord_posts import (
         POSTING_STATUSES,
         campaign_url,
     )
+    from notifications.models import NotificationChannel
     from notifications.service import notify_user
     from notifications.types.campaigns import (
         CAMPAIGN_COORDINATOR_INVITED_KEY,
@@ -691,7 +693,10 @@ def notify(
 
     campaign = member.role.campaign
     user = member.user or _owner(member.character_id)
-    if user is None or campaign.status not in POSTING_STATUSES:
+    if campaign.status not in POSTING_STATUSES:
+        return False
+    if user is None:
+        invite_mail.queue(member, again=again)
         return False
     if link is None and member.source != CampaignRoleMember.Source.DISCORD:
         if not role_invites.is_on_server(
@@ -718,6 +723,12 @@ def notify(
             "join_url": link or "",
         },
         idempotency_key=key,
+        # They signed in from the mail: don't mail them again.
+        skip_channels=(
+            (NotificationChannel.EVE_MAIL,)
+            if member.mailed_at and not again
+            else ()
+        ),
     )
     member.invited_at = now
     fields = ["invited_at"]
@@ -734,14 +745,15 @@ def notify(
 
 
 def invite(member: CampaignRoleMember) -> dict:
-    """Send the role DM again, from "Invite to Discord" / "Re-invite".
+    """Send the invite again, from "Invite to Discord" / "Re-invite", or
+    as an Eve mail when nobody on the site owns the character.
 
     A pending holder already on the server, with Discord linked, is given
     the Discord role first (the sync would, up to 15 minutes later).
     Returns ``{"link": bool, "granted": bool}``: whether the DM carried a
     join link, and whether the role was given now."""
     # pylint: disable=import-outside-toplevel
-    from campaigns.services import role_invites
+    from campaigns.services import invite_mail, role_invites
     from campaigns.services.discord_posts import POSTING_STATUSES
 
     campaign = member.role.campaign
@@ -749,10 +761,15 @@ def invite(member: CampaignRoleMember) -> dict:
         raise RoleError("The campaign is over.")
     user = member.user or _owner(member.character_id)
     if user is None:
-        raise RoleError(
-            "Nobody on the site owns that character yet, so there's no one "
-            "to message. They get the invite when they sign in."
-        )
+        if not member.character_id:
+            raise RoleError(
+                "We don't know their character, so there's no one to "
+                "message. They get the invite when they sign in."
+            )
+        if invite_mail.recently_mailed(member):
+            raise RoleError("They were mailed less than an hour ago.")
+        invite_mail.queue(member, again=True)
+        return {"link": False, "granted": False}
     link = ""
     granted = False
     if member.source != CampaignRoleMember.Source.DISCORD:

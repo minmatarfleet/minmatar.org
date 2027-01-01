@@ -66,9 +66,25 @@ grant (`DISCORD_CAMPAIGN_BOT_REDIRECT_URL`), for our server and theirs, and
 asks only for what was picked first
 ([discord-bot-permissions.md](../../docs/auth/discord-bot-permissions.md)).
 Inviting a coordinator DMs the character's owner (notification type
-`campaigns.coordinator_invited`) with a link to the campaign page; a
-character nobody owns yet gets it when someone signs in with it
-(`CampaignCoordinator.invite_notified_at`).
+`campaigns.coordinator_invited`, on Discord, web push and Eve mail) with a
+link to the campaign page; a character nobody owns yet gets it when someone
+signs in with it (`CampaignCoordinator.invite_notified_at`).
+
+### Eve mail to people not on the site
+
+An invite to a character nobody on the site owns, by role or as a
+coordinator, is mailed to that character at once
+(`services/invite_mail.py`, `tasks.mail_campaign_invite`), from the
+notifications mail character: who added them, to which campaign, what it
+lets them do, a link that signs them in (Discord, then EVE's login for that
+character, then the campaign) and, for a role holder not on it, a link to
+the coordination Discord. The row keeps `mailed_at`, or the reason in
+`mail_error` when EVE refused it (they charge strangers for mail) or it
+failed eight times. Settings → Coordinators shows either, with "Send EVE
+mail" or "Mail again" (at most once an hour):
+`POST /{slug}/coordinators/{id}/invite`, or the role's own
+`POST /{slug}/roles/{kind}/members/{id}/invite`. Once they sign in they get
+the notification, without a second mail.
 
 ## Deployment
 
@@ -126,8 +142,8 @@ Removing someone takes the Discord role away too. The owner of an added characte
 the role; when they aren't on the coordination server it carries a link to
 join it (`services/role_invites.py`: one week-long invite per server, made
 by the bot in the system channel or the first channel @everyone sees, and
-shared for six days). A character nobody owns yet gets the DM when its owner
-signs in (the `EveCharacter` signal, rows with no `invited_at`). Each holder
+shared for six days). A character nobody owns yet gets an Eve mail at once
+(above), and the DM when its owner signs in (the `EveCharacter` signal, rows with no `invited_at`). Each holder
 row has an "Invite to Discord" button when they aren't on the server and
 "Re-invite" when they are (`POST /{slug}/roles/{kind}/members/{id}/invite`):
 both send the DM again, the first with a fresh join link. "Re-invite" on a

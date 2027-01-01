@@ -7,7 +7,9 @@ import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
  *
  * - People with access: role holders (role tag, status: "Couldn't give
  *   role" with Discord's reason when the grant failed) and coordinators
- *   invited the old way, without a role. Invite anyone by character with a
+ *   invited the old way, without a role. Someone not on the site was told by
+ *   EVE mail: the row says when, or why it failed, and can send it again.
+ *   Invite anyone by character with a
  *   role picker, filter by role; what each role sees and changes opens
  *   on demand.
  * - On the coordination Discord: every member, grouped by the tag in their
@@ -20,8 +22,9 @@ import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
  * action posts that form to `part_url` with an `op`.
  */
 import { i18n, t_key } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, lang } = i18n(Astro.url)
 
+import { eve_day_short } from '@helpers/date'
 import { get_player_icon } from '@helpers/eve_image'
 import type {
     CampaignCoordinator,
@@ -84,7 +87,22 @@ const meta = (...parts: (string | null | undefined | false)[]) => parts.filter(B
 const holders = roles.flatMap((role) => role.members.map((member) => ({ role, member })))
 const people = holders.length + coordinators.length
 
+/** Someone not on the site yet: when they were mailed, or why that failed. */
+function mail_status(row: Pick<CampaignCoordinator, 'mailed_at' | 'mail_error'>): Status {
+    if (row.mail_error)
+        return { text: t('campaigns.coordinators.mail_failed'), hint: row.mail_error, color: ERROR }
+    return row.mailed_at
+        ? { text: t('campaigns.coordinators.mailed').replace('{day}', eve_day_short(lang, row.mailed_at)), hint: t('campaigns.coordinators.mailed_hint'), color: QUIET }
+        : { text: t('campaigns.coordinators.status_invited'), hint: t('campaigns.coordinators.invited'), color: QUIET }
+}
+
+const coordinator_status = (row: CampaignCoordinator): Status => row.can_mail
+    ? mail_status(row)
+    : { text: t('campaigns.coordinators.signed_in'), hint: t('campaigns.coordinators.signed_in_hint'), color: GOOD }
+
 function holder_status(role: CampaignRole, member: CampaignRole['members'][number]): Status {
+    if (member.can_mail && (member.source === 'site' || member.mailed_at || member.mail_error))
+        return mail_status(member)
     if (member.source !== 'site') {
         return member.signed_in
             ? { text: t('campaigns.coordinators.signed_in'), hint: t('campaigns.coordinators.signed_in_hint'), color: GOOD }
@@ -212,6 +230,13 @@ import Tag from '@components/blocks/Tag.astro'
                                         aria-label={t(member.on_server ? 'campaigns.roles.reinvite_label' : 'campaigns.roles.invite_discord_label').replace('{name}', name)}
                                     >{t(member.on_server ? 'campaigns.roles.reinvite' : 'campaigns.roles.invite_discord')}</Button>
                                 }
+                                {member.can_mail &&
+                                    <Button type="button" size="sm" color="transparent" narrow
+                                        {...remove({ op: 'invite_role', kind: role.kind, member_id: String(member.id) })}
+                                        hx-disabled-elt="this"
+                                        aria-label={t('campaigns.coordinators.mail_label').replace('{name}', name)}
+                                    >{t(member.mailed_at ? 'campaigns.coordinators.mail_again' : 'campaigns.coordinators.mail')}</Button>
+                                }
                                 <Button type="button" size="sm" color="transparent" narrow
                                     {...remove({ op: 'remove_role', kind: role.kind, member_id: String(member.id) })}
                                     {...destructive_confirm_attributes({ action_label: t('campaigns.roles.remove_action'), target: name, consequence: t('campaigns.roles.remove_confirm') })}
@@ -221,34 +246,45 @@ import Tag from '@components/blocks/Tag.astro'
                         </div>
                     )
                 })}
-                {coordinators.map((row) => (
+                {coordinators.map((row) => {
+                    const status = coordinator_status(row)
+                    return (
                     <div role="listitem" class="[ campaign-coordinators__row campaign-coordinators__row--access ]" data-role="invited" x-show={ROLE_FILTER}>
                         <PilotBadge character_id={row.character_id} character_name={row.character_name} size={32} icon_quality={64}>
                             <small class="[ campaign-coordinators__meta ]">{meta(row.corporation_name, row.alliance_name)}</small>
+                            {status.color === ERROR && <small class="[ campaign-coordinators__grant-error ]">{status.hint}</small>}
                         </PilotBadge>
                         <span class="[ campaign-coordinators__tags ]">
                             <Tag text={t('campaigns.coordinators.invited_coordinator')} color="faded" text_color="var(--highlight)" variant="outline" narrow />
                         </span>
                         <span class="[ campaign-coordinators__status ]">
                             <Tag
-                                text={row.signed_in ? t('campaigns.coordinators.signed_in') : t('campaigns.coordinators.status_invited')}
-                                title={row.signed_in ? t('campaigns.coordinators.signed_in_hint') : t('campaigns.coordinators.invited')}
-                                color={row.signed_in ? GOOD : QUIET}
+                                text={status.text}
+                                title={status.hint}
+                                color={status.color}
                                 text_color="var(--highlight)"
                                 variant="outline"
                                 narrow
                             >
-                                <span slot="icon" class="[ campaign-coordinators__dot ]" style={`color: var(--${row.signed_in ? GOOD : QUIET})`} aria-hidden="true"></span>
+                                <span slot="icon" class="[ campaign-coordinators__dot ]" style={`color: var(--${status.color})`} aria-hidden="true"></span>
                             </Tag>
                         </span>
                         <span class="[ campaign-coordinators__action ]">
+                            {row.can_mail &&
+                                <Button type="button" size="sm" color="transparent" narrow
+                                    {...remove({ op: 'mail', coordinator_id: String(row.id) })}
+                                    hx-disabled-elt="this"
+                                    aria-label={t('campaigns.coordinators.mail_label').replace('{name}', row.character_name)}
+                                >{t(row.mailed_at ? 'campaigns.coordinators.mail_again' : 'campaigns.coordinators.mail')}</Button>
+                            }
                             <Button type="button" size="sm" color="transparent" narrow
                                 {...remove({ op: 'remove', coordinator_id: String(row.id) })}
                                 aria-label={t('campaigns.coordinators.remove').replace('{name}', row.character_name)}
                             >{t('campaigns.roles.remove_short')}</Button>
                         </span>
                     </div>
-                ))}
+                    )
+                })}
             </BlockList>
         }
 

@@ -44,6 +44,7 @@ from campaigns.endpoints import get_coordination  # noqa: F401
 from campaigns.endpoints import put_coordination  # noqa: F401
 from campaigns.endpoints import post_coordinator  # noqa: F401
 from campaigns.endpoints import delete_coordinator  # noqa: F401
+from campaigns.endpoints import post_coordinator_invite  # noqa: F401
 from campaigns.endpoints import post_doctrine  # noqa: F401
 from campaigns.endpoints import delete_doctrine  # noqa: F401
 from campaigns.endpoints import patch_fitting  # noqa: F401

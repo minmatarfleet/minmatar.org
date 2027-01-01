@@ -52,6 +52,9 @@ def coordinators_out(campaign: Campaign) -> list[dict]:
             "alliance_name": row.alliance_name,
             "signed_in": row.character_id in owners,
             "discord_servers": servers.get(owners.get(row.character_id), []),
+            "can_mail": row.character_id not in owners,
+            "mailed_at": row.mailed_at,
+            "mail_error": row.mail_error,
         }
         for row in rows
     ]

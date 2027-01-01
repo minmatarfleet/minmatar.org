@@ -27,6 +27,10 @@ class NotFound(Exception):
     """No character has exactly that name."""
 
 
+class NotMailed(Exception):
+    """Why an invite can't be mailed now, as the caller should show it."""
+
+
 def _names(corporation_id, alliance_id) -> tuple[str, str]:
     corporation = (
         EveCorporation.objects.filter(corporation_id=corporation_id)
@@ -151,16 +155,19 @@ def _inviter_name(user) -> str:
 
 
 def notify(coordinator: CampaignCoordinator) -> bool:
-    """DM the character's owner that they coordinate the campaign, once.
+    """Tell the character's owner that they coordinate the campaign, once.
 
-    Nobody to tell until someone owns the character on the site; the
-    character signal (``campaigns.signals``) tries again then.
+    When nobody on the site owns the character, the character gets an Eve
+    mail (``invite_mail``), and the character signal
+    (``campaigns.signals``) tells the owner once they sign in.
     """
     # pylint: disable=import-outside-toplevel
+    from campaigns.services import invite_mail
     from campaigns.services.discord_posts import (
         POSTING_STATUSES,
         campaign_url,
     )
+    from notifications.models import NotificationChannel
     from notifications.service import notify_user
     from notifications.types.campaigns import (
         CAMPAIGN_COORDINATOR_INVITED_KEY,
@@ -173,6 +180,7 @@ def notify(coordinator: CampaignCoordinator) -> bool:
         return False
     user = _owner(coordinator.character_id)
     if user is None:
+        invite_mail.queue(coordinator)
         return False
     notify_user(
         user,
@@ -182,14 +190,32 @@ def notify(coordinator: CampaignCoordinator) -> bool:
             "character_name": coordinator.character_name,
             "inviter": _inviter_name(coordinator.invited_by),
             "url": campaign_url(campaign),
+            "scopes": campaign.coordinator_scopes,
         },
         idempotency_key=(
             f"{CAMPAIGN_COORDINATOR_INVITED_KEY}:{coordinator.id}"
+        ),
+        # They signed in from the mail: don't mail them again.
+        skip_channels=(
+            (NotificationChannel.EVE_MAIL,) if coordinator.mailed_at else ()
         ),
     )
     coordinator.invite_notified_at = timezone.now()
     coordinator.save(update_fields=["invite_notified_at"])
     return True
+
+
+def mail_again(coordinator: CampaignCoordinator) -> None:
+    """Eve mail the invite to a coordinator who hasn't signed in."""
+    # pylint: disable-next=import-outside-toplevel
+    from campaigns.services import invite_mail
+
+    if _owner(coordinator.character_id):
+        raise NotMailed("They have signed in, so they know.")
+    if invite_mail.recently_mailed(coordinator):
+        raise NotMailed("They were mailed less than an hour ago.")
+    if not invite_mail.queue(coordinator, again=True):
+        raise NotMailed("The campaign is over.")
 
 
 def notify_pending(character) -> int:
