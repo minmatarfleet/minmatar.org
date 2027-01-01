@@ -21,8 +21,8 @@ def render_flagged(ctx: dict) -> dict:
         title = f"{linked} is now your dual citizen character"
         body = (
             "It's the character you fly in your other group. Your main here "
-            "stays the same. If it's another character, change it on your "
-            "account page. If you aren't a dual citizen, tell your CEO."
+            "stays the same. If that's wrong, change it on your account page, "
+            "or say there that you aren't a dual citizen."
         )
     url = ctx.get("url") or ""
     return {

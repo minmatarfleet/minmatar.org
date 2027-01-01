@@ -26,7 +26,7 @@ def notify_flagged(flag: DualCitizenFlag) -> None:
         "url": account_url(),
         "linked": linked.character_name if linked else "",
     }
-    _send(flag.user, types.FLAGGED_KEY, context, flag)
+    _send(flag.user, types.FLAGGED_KEY, context, str(flag.pk))
 
 
 def notify_ceo(flag: DualCitizenFlag) -> None:
@@ -45,7 +45,9 @@ def notify_ceo(flag: DualCitizenFlag) -> None:
         "answer": flag.answer,
         "url": url,
     }
-    _send(ceo, types.NOT_ONE_KEY, context, flag)
+    # They may answer again after linking a character.
+    once = f"{flag.pk}-{flag.answered_at}"
+    _send(ceo, types.NOT_ONE_KEY, context, once)
 
 
 def _where_decided(user: User) -> tuple[EveCorporation | None, str]:
@@ -81,8 +83,8 @@ def _where_decided(user: User) -> tuple[EveCorporation | None, str]:
     )
 
 
-def _send(user: User, key: str, context: dict, flag: DualCitizenFlag) -> None:
+def _send(user: User, key: str, context: dict, once: str) -> None:
     try:
-        notify_user(user, key, context, idempotency_key=f"{key}-{flag.pk}")
+        notify_user(user, key, context, idempotency_key=f"{key}-{once}")
     except Exception:  # pylint: disable=broad-exception-caught
-        logger.exception("Dual citizen notice failed for flag %s", flag.pk)
+        logger.exception("Dual citizen notice failed for flag %s", once)

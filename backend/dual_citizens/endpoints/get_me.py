@@ -29,5 +29,5 @@ def my_dual_citizen(user) -> MyDualCitizenResponse:
         suggested=(
             None if linked else character_view(suggested_character(user))
         ),
-        answered=flag.answered_at is not None,
+        answered=bool(flag.open_answer),
     )

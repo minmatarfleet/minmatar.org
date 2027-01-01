@@ -237,7 +237,7 @@ def answer_not_one(user: User, answer: str) -> DualCitizenFlag:
         raise DualCitizenError("Write what we got wrong.")
     with transaction.atomic():
         flag = _locked_flag(user)
-        if flag.answered_at is not None:
+        if flag.open_answer:
             raise DualCitizenError("Your CEO already has your answer.")
         flag.answer = answer
         flag.answered_at = timezone.now()

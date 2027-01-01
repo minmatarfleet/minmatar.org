@@ -14,10 +14,11 @@ The flag only asks. Nothing is locked, no role or tag changes, and their main st
 
 `helpers.flag_pilot` turns it on and sends one DM (`dual_citizens.flagged`). There are no reminders.
 
-When a leader or recruiter flags someone who has a character in another alliance on their account, that character is
+When someone flags a member who has a character in another alliance on their account, that character is
 linked right away (`helpers.known_character`) and the DM says which, so there is nothing left to ask. The pilot can change
 it. A character in a corporation without an alliance is only suggested, because it is often their own small corporation.
-An applicant's own yes links nothing: their characters may be about to move.
+With characters in several alliances, the first by name is linked. An applicant's character is never linked for them,
+whoever flags them: it may be about to move.
 
 ## The ask
 
@@ -32,7 +33,8 @@ one thing to fix. `GET /api/dual-citizens/me` is what it reads. It never include
   address: `error=dual_citizen_ours`, `error=dual_citizen_main` (the main of someone with nobody else with us), `error=dual_citizen_not_checked`, or `dual_citizen=linked`.
 - **I'm not a dual citizen** sends the pilot's words to their CEO (`dual_citizens.not_one`), once for each flag; a CEO's own go to whoever flagged
   them. The ask
-  stays until a leader removes the flag.
+  stays until a leader removes the flag. Under the characters, a linked pilot can say it too (`DualCitizenLinked`), for
+  when we linked the wrong character. Linking a character after answering settles the answer.
 
 The linked character keeps public scopes. A wider login that still works is kept, because the callback never swaps a
 login for a narrower one, and a main still needs its full login. The character doesn't
