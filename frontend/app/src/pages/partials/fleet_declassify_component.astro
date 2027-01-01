@@ -1,5 +1,5 @@
 ---
-// no-error-refetch: an action; a refusal shows in an alert.
+// no-error-refetch: an action; the answer is a toast.
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -16,22 +16,20 @@ const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
 if (!fleet_id || Astro.request.method !== 'POST')
     return HTTP_404_Not_Found()
 
-import type { Alert } from '@dtypes/layout_components'
 import { declassify_fleet } from '@helpers/api.minmatar.org/fleets'
+import { failed_toast, only_trigger, toast_trigger } from '@helpers/toast'
 
-// On success the page reloads as a normal fleet; a refusal shows as an alert.
-let alert:Alert | false = false
+// On success the page reloads as a normal fleet.
 try {
     await declassify_fleet(auth_token as string, fleet_id)
-    return new Response(null, {
-        status: 200,
-        headers: { 'HX-Redirect': translatePath(`/fleets/upcoming/${fleet_id}`) },
-    })
-} catch (e) {
-    alert = { title: t('fleets.private.declassify_confirm_title'), content: e.message }
+} catch (error) {
+    return only_trigger(toast_trigger(failed_toast(t, t('fleets.toast.open_failed'), error)))
 }
-
-import ShowAlert from '@components/blocks/ShowAlert.astro'
+return new Response(null, {
+    status: 200,
+    headers: {
+        'HX-Trigger': toast_trigger({ text: t('fleets.toast.opened') }),
+        'HX-Redirect': translatePath(`/fleets/upcoming/${fleet_id}`),
+    },
+})
 ---
-
-{alert && <ShowAlert alert={alert} />}

@@ -6,15 +6,13 @@ import { get_request_user } from '@helpers/request_user'
 
 const { auth_token, user } = get_request_user(Astro)
 
-import type { Alert } from '@dtypes/layout_components'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 import type { Fitting, SavedCombatLog } from '@dtypes/api.minmatar.org'
 import { get_saved_logs, delete_log } from '@helpers/api.minmatar.org/combatlog'
 
 let saved_logs:SavedCombatLog[] = []
 let fittings:Fitting[] = []
 let combatlog_selects_error: Error | false = false
-let alert:Alert | false = false
-let delete_log_error:string | false = false
 
 if (Astro.request.method === "DELETE") {
     try {
@@ -28,12 +26,7 @@ if (Astro.request.method === "DELETE") {
 
         await delete_log(auth_token, log_id)
     } catch (error) {
-        delete_log_error = error.message
-
-        alert = {
-            title: t('remove_log_dialog_title'),
-            content: delete_log_error as string,
-        }
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('fleets.toast.log_remove_failed'), error)))
     }
 }
 
@@ -52,7 +45,6 @@ import CombatLogItem from '@components/blocks/CombatLogItem.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import { sneak_picture } from '@helpers/sneak'
 import EmptyState from '@components/blocks/EmptyState.astro';
-import ShowAlert from '@components/blocks/ShowAlert.astro';
 ---
 
 <div id="combatlog">
@@ -95,5 +87,3 @@ import ShowAlert from '@components/blocks/ShowAlert.astro';
         
     }
 </div>
-
-{alert && <ShowAlert alert={alert} /> }

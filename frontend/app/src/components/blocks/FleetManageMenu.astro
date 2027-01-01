@@ -51,7 +51,7 @@ import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
         </ActionMenuItem>
     }
     {tracking_active &&
-        <form method="post" action={translatePath(`/fleets/upcoming/${fleet.id}/refresh-motd`)}>
+        <form hx-post={translatePath(`/fleets/upcoming/${fleet.id}/refresh-motd`)} hx-swap="none">
             <ActionMenuItem type="submit">{t('refresh_motd')}</ActionMenuItem>
         </form>
     }

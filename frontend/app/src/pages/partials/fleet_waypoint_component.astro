@@ -1,5 +1,5 @@
 ---
-// no-error-refetch: a one-click action; the result (or failure) shows in place of the button.
+// no-error-refetch: a one-click action, answered with a toast.
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
@@ -21,6 +21,7 @@ const destination_id = parseInt(Astro.url.searchParams.get('destination_id') ?? 
 if (!character_id || !destination_id)
     return HTTP_404_Not_Found()
 
+import { failed_toast, only_trigger, toast_trigger } from '@helpers/toast'
 import { set_character_waypoint } from '@helpers/api.minmatar.org/characters'
 
 // One click, one request; the backend owns the rate limit and the token check.
@@ -31,10 +32,12 @@ try {
     console.log(`Waypoint failed: ${error.message}`)
 }
 
-const text =
-    status === 204 ? t('fleets.formup.destination_set') :
-    status === 409 ? t('fleets.formup.destination_scope') :
-    t('fleets.formup.destination_failed')
----
+const system = Astro.url.searchParams.get('destination') ?? ''
 
-<small class:list={['[ fleet-formup__waypoint-result ]', { 'text-green': status === 204 }]} role="status">{text}</small>
+// The button stays: the same pilot may ask again from another character.
+return only_trigger(toast_trigger(
+    status === 204 ? { text: t('fleets.toast.waypoint').replace('{system}', () => system) } :
+    status === 409 ? { text: t('fleets.toast.waypoint_scope'), tone: 'failed' } :
+    failed_toast(t, t('fleets.toast.waypoint_failed'))
+))
+---

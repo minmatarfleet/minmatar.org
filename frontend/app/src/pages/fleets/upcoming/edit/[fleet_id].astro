@@ -53,6 +53,7 @@ import { update_fleet, get_audiences, get_locations, start_fleet } from '@helper
 import { fetch_voice_options, posted_voice_option, posted_voice_fields } from '@helpers/fetching/voice_options'
 import type { FleetVoiceOption } from '@dtypes/api.minmatar.org'
 import type { FleetPatchRequest, FleetTypes, Audience, Location, CampaignListItem } from '@dtypes/api.minmatar.org'
+import { toast_after_redirect } from '@helpers/toast'
 import type { DoctrineType, CharacterBasic, Alert } from '@dtypes/layout_components'
 import { send_active_fleet_notification } from '@helpers/notifications'
 import { ALLIANCE_HOST, campaign_host_value, fleet_host_fields, parse_campaign_host, ping_preview_request } from '@helpers/fleet_hosts'
@@ -128,6 +129,7 @@ if (Astro.request.method === "POST") {
             }
 
             Astro.cookies.set(FLEET_SAVED_COOKIE, '1', { path: '/' })
+            toast_after_redirect(Astro.cookies, t('fleets.toast.updated'))
             return Astro.redirect(translatePath(`/fleets/upcoming/${updated_fleet?.id}`))
         }
     } catch (error) {

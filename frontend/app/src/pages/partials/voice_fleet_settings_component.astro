@@ -15,6 +15,7 @@ import {
     post_fleet_wings,
     post_voice_ban,
 } from '@helpers/api.minmatar.org/voice'
+import { toast_trigger } from '@helpers/toast'
 import type { VoiceFleet } from '@dtypes/api.minmatar.org'
 
 const { auth_token, user } = get_request_user(Astro)
@@ -44,7 +45,8 @@ if (Astro.request.method === 'POST') {
     } catch (error) {
         console.log(`Fleet voice ${action} failed: ${error.message}`)
     }
-    notice = ok ? t('fleets.voice.saved') : t('fleets.voice.failed')
+    if (ok) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('fleets.toast.voice') }))
+    else notice = t('fleets.voice.failed')
 }
 
 let voice: VoiceFleet | null = null
@@ -77,7 +79,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         <Flexblock gap="var(--space-l)">
                 <h2>{t('fleets.voice.settings_title')}</h2>
                 {(notice || !voice.uses_mumble) && <Flexblock gap="var(--space-2xs)">
-                    {notice && <p role="status">{notice}</p>}
+                    {notice && <p role="alert">{notice}</p>}
                     {!voice.uses_mumble && <p>{t('fleets.voice.not_mumble')}</p>}
                 </Flexblock>}
                 <SettingsGroup>

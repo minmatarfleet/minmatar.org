@@ -52,6 +52,7 @@ import { ALLIANCE_HOST, campaign_host_value, fleet_host_fields, parse_campaign_h
 import { fetch_fleet_ping_preview, type FleetPingPreviewUI } from '@helpers/fetching/fleet_ping_preview'
 import { staging_location } from '@helpers/fleet_form_up'
 import { posted_voice_option, posted_voice_fields } from '@helpers/fetching/voice_options'
+import { toast_after_redirect } from '@helpers/toast'
 import type { DoctrineType, CharacterBasic, Alert } from '@dtypes/layout_components'
 import { send_active_fleet_notification } from '@helpers/notifications'
 import { FLEET_SAVED_COOKIE, fleet_form_error, fleet_save_error_message, posted_fleet_values, type PostedFleetValues } from '@helpers/fleet_form_values'
@@ -139,6 +140,7 @@ if (Astro.request.method === "POST") {
             }
 
             Astro.cookies.set(FLEET_SAVED_COOKIE, '1', { path: '/' })
+            toast_after_redirect(Astro.cookies, t('fleets.toast.scheduled'))
             return Astro.redirect(translatePath(`/fleets/upcoming/${new_fleet?.id}`))
         }
     } catch (error) {

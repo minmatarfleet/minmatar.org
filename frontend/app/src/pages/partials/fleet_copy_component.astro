@@ -21,7 +21,8 @@ if (!fleet_id)
     return HTTP_404_Not_Found()
 
 import { copy_fleet } from '@helpers/api.minmatar.org/fleets'
-import { copied_fleet_path, copy_start_iso } from '@helpers/fleet_copy'
+import { copied_fleet_path, copy_start_iso, parse_not_copied } from '@helpers/fleet_copy'
+import { toast_trigger } from '@helpers/toast'
 
 const data = await Astro.request.formData()
 const start_time = copy_start_iso(String(data.get('eve_date') ?? ''), String(data.get('eve_time') ?? ''))
@@ -31,8 +32,13 @@ let error:string = t('fleets.copy.failed')
 if (start_time) {
     try {
         const copy = await copy_fleet(auth_token as string, fleet_id, start_time)
-        if (copy)
-            return partial_redirect(Astro.request, translatePath(copied_fleet_path(copy.id, copy.copied_from, copy.not_copied ?? [])))
+        if (copy) {
+            const not_copied = parse_not_copied((copy.not_copied ?? []).join(','))
+            const response = partial_redirect(Astro.request, translatePath(copied_fleet_path(copy.id, not_copied)))
+            // With settings left off, the new fleet's page names them.
+            if (!not_copied.length) response.headers.set('HX-Trigger', toast_trigger({ text: t('fleets.copy.copied_title') }))
+            return response
+        }
     } catch (failure) {
         console.log(`Copying fleet ${fleet_id} failed: ${(failure as Error).message}`)
         error = (failure as Error).message || error

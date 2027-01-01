@@ -6,6 +6,10 @@
  * the form, and something that needs a decision is a dialog
  * (docs/frontend-design.md, "Toasts").
  */
+import type { AstroCookies } from 'astro'
+
+import { number_thousand_separator } from '@helpers/numbers'
+
 export const TOAST_EVENT = 'toast:show'
 /** Sent once the last toast has gone, for what waits for the same place on the screen. */
 export const TOASTS_GONE_EVENT = 'toast:gone'
@@ -20,6 +24,8 @@ export type ToastAction = { label: string } & (
     | { run: () => unknown }
     /** What is posted: Undo. `failed` is what the toast says when that doesn't work. Its answer says what was done. */
     | { url: string; values?: Record<string, string>; failed: string }
+    /** From a partial: sends the request it answers again. */
+    | { repeat: true }
 )
 
 export type ToastMessage = {
@@ -63,6 +69,55 @@ export function hx_trigger(events: Record<string, unknown>): string {
         .replace(/[\u007f-\uffff]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`)
 }
 
+/** The backend understood and said no: asking again gives the same answer. */
+const REFUSED = [400, 403, 404, 409, 422]
+
+/** Why the backend refused, in its own words, when it gave any. */
+function refusal(error: unknown): string | null {
+    if (!(error instanceof Error) || !REFUSED.includes(Number(error.cause))) return null
+    const reason = error.message.replace(/^Error [^:]*: /, '').trim()
+    return !reason || reason.startsWith('HTTP error!') ? null : reason
+}
+
+/**
+ * A partial's answer when what was asked didn't work: "The fleet wasn't cancelled", with Try again. When the backend
+ * refused (`error`), it says why instead, as trying again can't help.
+ */
+export function failed_toast(t: (key: 'try_again') => string, text: string, error?: unknown): ToastMessage {
+    const reason = refusal(error)
+    return reason ?
+        { text: `${text}. ${reason}`, tone: 'failed' } :
+        { text, tone: 'failed', action: { label: t('try_again'), repeat: true } }
+}
+
+interface Htmx { ajax(verb: string, path: string, context: Record<string, unknown>): Promise<void> }
+
+/** What htmx says about a request it has the answer to. */
+export interface AnsweredRequest {
+    target:        HTMLElement;
+    requestConfig: { verb: string; path: string; parameters: Record<string, unknown>; elt?: HTMLElement };
+    etc?:          { swapOverride?: string };
+}
+
+/**
+ * Sends a request again as it was, and swaps its answer in the same place. `elt` is what sent it. Both may have been
+ * swapped since; then the element with the same id takes the answer.
+ */
+export function repeat_request({ target, requestConfig, etc }: AnsweredRequest, elt: HTMLElement) {
+    const { verb, path, parameters } = requestConfig
+    // Read now: a confirm dialog's button loses its attributes once the dialog is closed.
+    const swap = etc?.swapOverride ?? elt.closest('[hx-swap]')?.getAttribute('hx-swap') ?? 'innerHTML'
+    return () => {
+        const into = target.isConnected ? target : target.id ? document.getElementById(target.id) : null
+        return (window as unknown as { htmx: Htmx }).htmx.ajax(verb, path, {
+            source: elt.isConnected ? elt : undefined,
+            target: into ?? document.body,
+            swap: into ? swap : 'none',
+            values: parameters,
+        })
+    }
+}
+
 /** A partial's answer that swaps nothing: the page only hears the events. */
 export const only_trigger = (trigger: string) =>
     new Response('', { status: 200, headers: { 'HX-Trigger': trigger, 'HX-Reswap': 'none' } })
@@ -91,8 +146,27 @@ export function carry_toasts(shown: ShownToast[], now = Date.now()) {
     } catch { /* No storage: the next page opens without them. */ }
 }
 
-/** What the page before this one still had on screen. Given once. */
-export function carried_toasts(now = Date.now()): CarriedToasts['toasts'] {
+const COOKIE = 'toast'
+
+/** Shows `text` on the page a form's POST redirects to. */
+export function toast_after_redirect(cookies: AstroCookies, text: string) {
+    cookies.set(COOKIE, text, { path: '/', maxAge: CARRIED_FOR_MS / 1000, sameSite: 'lax' })
+}
+
+/** What the server said before it redirected here. Given once. */
+function redirected_toast(): CarriedToasts['toasts'] {
+    const value = document.cookie.split('; ').find((cookie) => cookie.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1)
+    if (!value) return []
+    document.cookie = `${COOKIE}=; path=/; max-age=0`
+    try {
+        return [{ message: { text: decodeURIComponent(value) }, left: TOAST_SECONDS * 1000 }]
+    } catch { return [] }
+}
+
+/** What the page before this one still had on screen, and what the server said on the way. Given once. */
+export const carried_toasts = (now = Date.now()) => [...stored_toasts(now), ...redirected_toast()]
+
+function stored_toasts(now: number): CarriedToasts['toasts'] {
     try {
         const carried: CarriedToasts | null = JSON.parse(sessionStorage.getItem(CARRIED_KEY) ?? 'null')
         sessionStorage.removeItem(CARRIED_KEY)
@@ -124,6 +198,10 @@ export function toast_place(home: Element): { parent: Element; lift: number } {
         .map(({ top }) => top)
     return { parent, lift: tops.length ? Math.round(window.innerHeight - Math.min(...tops)) : 0 }
 }
+
+/** "1 pilot added", "6 pilots added": `many` takes the number at `{n}`. */
+export const counted = <Key extends string>(t: (key: Key) => string, n: number, one: Key, many: Key) =>
+    n === 1 ? t(one) : t(many).replace('{n}', number_thousand_separator(n))
 
 /** "AC Wolf copied". */
 export const copied_named = (t: (key: string) => string, name: string) => t('copied_named').replace('{name}', () => name)

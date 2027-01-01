@@ -10,7 +10,7 @@ export const refit_from_swaps = (target:FleetCompositionEntry, data:FormData, t:
         const swap_in = ((data.get(`swap_${module.index}`) as string | null) ?? '').trim()
         if (swap_in) swaps.push({ out: module.name, in: swap_in })
     }
-    if (swaps.length === 0) throw new Error(t('refit_no_swaps'))
+    if (swaps.length === 0) throw new Error(t('refit_no_swaps'), { cause: 400 })
 
     // A spare module can only fill as many slots as the cargohold carries.
     const stock = Object.fromEntries(parsed.cargo.map(item => [ item.name, item.quantity ]))
@@ -18,7 +18,7 @@ export const refit_from_swaps = (target:FleetCompositionEntry, data:FormData, t:
     for (const swap of swaps) {
         used[swap.in] = (used[swap.in] ?? 0) + 1
         if (used[swap.in] > (stock[swap.in] ?? 0))
-            throw new Error(t('refit_not_enough_in_cargo').replace('{module}', swap.in).replace('{count}', String(stock[swap.in] ?? 0)))
+            throw new Error(t('refit_not_enough_in_cargo').replace('{module}', swap.in).replace('{count}', String(stock[swap.in] ?? 0)), { cause: 400 })
     }
 
     // The backend derives name/cargo/notes from the swaps, builds the refit

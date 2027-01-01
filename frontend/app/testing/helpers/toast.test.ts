@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-    add_toast, carried_toasts, carry_toasts, copied_named, copy_text, only_trigger, TOAST_EVENT, toast_place, toast_trigger,
+    add_toast, carried_toasts, carry_toasts, copied_named, copy_text, counted, failed_toast, only_trigger, repeat_request, toast_after_redirect,
+    TOAST_EVENT, toast_place, toast_trigger,
     type ShownToast, type ToastMessage,
 } from '@helpers/toast'
 
@@ -118,4 +119,69 @@ describe('toast_trigger', () => {
         expect(response.headers.get('HX-Reswap')).toBe('none')
         expect(await response.text()).toBe('')
     })
+})
+
+describe('after a redirect', () => {
+    it('shows what the server said, once', () => {
+        const cookies = { set: (name: string, value: string) => { document.cookie = `${name}=${encodeURIComponent(value)}; path=/` } }
+        toast_after_redirect(cookies as any, 'Zoé’s fleet; scheduled')
+        expect(carried_toasts()).toEqual([{ message: { text: 'Zoé’s fleet; scheduled' }, left: 5_000 }])
+        expect(carried_toasts()).toEqual([])
+    })
+
+    it('says nothing when the cookie is broken', () => {
+        document.cookie = 'toast=%E0%A4%A; path=/'
+        expect(carried_toasts()).toEqual([])
+    })
+})
+
+describe('failed_toast', () => {
+    const t = () => 'Try again'
+    const error = (message: string, cause?: number) => Object.assign(new Error(message), { cause })
+
+    it('offers Try again when that can work', () => {
+        const again = { text: 'The link wasn’t saved', tone: 'failed', action: { label: 'Try again', repeat: true } }
+        for (const failure of [undefined, error('fetch failed'), error('Down', 500), error('Slow down', 429), error('HTTP error! Status — 403', 403), error('Error updating fleet: HTTP error! Status — 404', 404)])
+            expect(failed_toast(t, 'The link wasn’t saved', failure)).toEqual(again)
+    })
+
+    it('says why when it was refused, without what the code calls it', () => {
+        expect(failed_toast(t, 'The link wasn’t saved', error('Error updating fleet: Only its FC can.', 403)))
+            .toEqual({ text: 'The link wasn’t saved. Only its FC can.', tone: 'failed' })
+    })
+})
+
+describe('repeat_request', () => {
+    const ajax = vi.fn()
+    const answered = (target: HTMLElement) => ({ target, requestConfig: { verb: 'patch', path: '/partials/x?a=1', parameters: { b: '2' } } })
+    beforeEach(() => { ajax.mockReset(); (window as any).htmx = { ajax }; document.body.innerHTML = '<div hx-swap="outerHTML"><button id="go"></button></div><p id="into"></p>' })
+    const button = () => document.getElementById('go')!
+    const into = () => document.getElementById('into')!
+
+    it('asks the same thing, into the same place, also once a confirm dialog has dropped its attributes', () => {
+        const again = repeat_request(answered(into()), button())
+        button().parentElement!.removeAttribute('hx-swap')
+        again()
+        expect(ajax).toHaveBeenCalledWith('patch', '/partials/x?a=1', { source: button(), target: into(), swap: 'outerHTML', values: { b: '2' } })
+    })
+
+    it('finds what replaced them', () => {
+        const again = repeat_request(answered(into()), button())
+        document.body.innerHTML = '<p id="into">new</p>'
+        again()
+        expect(ajax.mock.calls[0][2]).toMatchObject({ source: undefined, target: into(), swap: 'outerHTML' })
+    })
+
+    it('swaps nothing when the place is gone', () => {
+        const again = repeat_request(answered(into()), button())
+        document.body.innerHTML = ''
+        again()
+        expect(ajax.mock.calls[0][2]).toMatchObject({ target: document.body, swap: 'none' })
+    })
+})
+
+it('counts in words', () => {
+    const t = (key: string) => ({ one: '1 pilot added', many: '{n} pilots added' })[key]!
+    expect(counted(t, 1, 'one', 'many')).toBe('1 pilot added')
+    expect(counted(t, 1200, 'one', 'many')).toBe('1,200 pilots added')
 })

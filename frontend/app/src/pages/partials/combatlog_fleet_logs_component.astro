@@ -10,10 +10,8 @@ import { b64_to_Uint8Array } from '@helpers/string'
 
 import { fetch_combatlog_analysis } from '@helpers/fetching/combatlog'
 import { forwarded_for } from '@helpers/forwarded_for'
-import type { CombatLogAnalysis, Alert } from '@dtypes/layout_components'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
-let combatlog_analysis_error:string | false = false
-let alert:Alert | false = false
 let fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
 
 if (Astro.request.method === "POST") {
@@ -29,12 +27,7 @@ if (Astro.request.method === "POST") {
             fleet_id: fleet_id
         }, forwarded_for(Astro.request)) : await fetch_combatlog_analysis(gziped_combatlog, true, undefined, forwarded_for(Astro.request))
     } catch (error) {
-        combatlog_analysis_error = error.message
-
-        alert = {
-            title: t('add_fleet_combatlog_dialog_title'),
-            content: combatlog_analysis_error as string,
-        }
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('fleets.toast.log_failed'), error)))
     }
 }
 
@@ -56,7 +49,6 @@ try {
 }
 
 import FleetCombatLogTable from '@components/blocks/FleetCombatLogTable.astro'
-import ShowAlert from '@components/blocks/ShowAlert.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 ---
 
@@ -72,5 +64,3 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
     :
     <FleetCombatLogTable saved_logs={saved_logs} fleet_id={fleet_id} />
 }
-
-{alert && <ShowAlert alert={alert} /> }
