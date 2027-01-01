@@ -739,6 +739,8 @@ class Footage(models.Model):
     object_key = models.CharField(max_length=200, unique=True)
     # Backblaze's id for the upload in parts, until it is finished.
     upload_id = models.CharField(max_length=300, blank=True)
+    # The checksum of each part of the stored file.
+    part_md5s = models.JSONField(default=list, blank=True)
     file_name = models.CharField(
         max_length=300, help_text="Its path on the computer it came from."
     )
@@ -771,4 +773,4 @@ class Footage(models.Model):
         verbose_name_plural = "Footage"
 
     def __str__(self):
-        return self.file_name
+        return str(self.file_name)

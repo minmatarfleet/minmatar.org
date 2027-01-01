@@ -135,15 +135,14 @@ class B2Storage:
         )
 
     def size(self, key: str) -> int | None:
-        # pylint: disable=import-outside-toplevel
-        from botocore.exceptions import ClientError
-
         try:
-            head = self.client.head_object(Bucket=self.bucket, Key=key)
-        except ClientError as e:
-            if e.response.get("Error", {}).get("Code") in ("404", "NoSuchKey"):
+            head = self._wrap(
+                self.client.head_object, Bucket=self.bucket, Key=key
+            )
+        except StorageError as e:
+            if e.code in ("404", "NoSuchKey"):
                 return None
-            raise StorageError(f"B2 refused: {e}") from e
+            raise
         return int(head["ContentLength"])
 
     def etag(self, key: str) -> str | None:

@@ -215,6 +215,9 @@ def start_upload(files, *, user, agent_key, details: dict) -> tuple[str, list]:
     if len({f["name"] for f in checked}) != len(checked):
         raise FootageError("Each file is listed once")
     batch = uuid.uuid4()
+    # One request at a time for each person, so a file never gets two rows.
+    owner = user or agent_key
+    type(owner).objects.select_for_update().get(pk=owner.pk)
     mine = (
         {"added_by": user}
         if user
@@ -222,11 +225,11 @@ def start_upload(files, *, user, agent_key, details: dict) -> tuple[str, list]:
     )
     rows = []
     for f, given in zip(checked, files):
-        row = (
-            Footage.objects.select_for_update()
-            .filter(file_name=f["name"], size_bytes=f["size"], **mine)
-            .first()
+        # MariaDB ignores case here; a computer may not.
+        same = Footage.objects.filter(
+            file_name=f["name"], size_bytes=f["size"], **mine
         )
+        row = next((r for r in same if r.file_name == f["name"]), None)
         if row is None:
             row = Footage(
                 object_key=storage.new_key("footage", f["extension"]),
@@ -304,67 +307,93 @@ def _held(store, row: Footage) -> dict[int, Part] | None:
         raise
 
 
-def _settle_if_whole(store, row: Footage) -> bool:
-    """A finish whose answer was lost: the file is there, whole."""
-    if store.size(row.object_key) != row.size_bytes:
-        return False
+def _is_whole(store, row: Footage) -> bool:
+    return store.size(row.object_key) == row.size_bytes
+
+
+def _settle(row: Footage, md5s: list[str]) -> None:
     row.status = FootageStatus.READY
     row.upload_id = ""
+    row.part_md5s = md5s
     row.uploaded_at = timezone.now()
-    row.save(update_fields=["status", "upload_id", "uploaded_at"])
-    return True
+    row.save(update_fields=["status", "upload_id", "part_md5s", "uploaded_at"])
+
+
+def _ready(row: Footage) -> dict:
+    return {
+        "status": row.status,
+        "held": [
+            {"number": n, "md5": checksum}
+            for n, checksum in enumerate(row.part_md5s, 1)
+        ],
+        "send": [],
+    }
 
 
 def links(row_id: int, batch: uuid.UUID, redo: list[int]) -> dict:
     """What B2 has of a file, and links for the next parts it lacks.
 
     `redo` names parts whose checksum differs from the file's, to send again.
+    A stored file is looked for again each time: one that someone deleted in
+    the storage console is sent anew, never called stored.
     """
+    # Locked, so two uploaders of one file share one upload.
     with transaction.atomic(), _errors():
-        row = _locked(row_id, batch)
-        if row.status == FootageStatus.READY:
-            return {"status": row.status, "held": [], "send": []}
+        row = _row(row_id, batch, lock=True)
         store = bucket()
+        if row.status == FootageStatus.READY:
+            if _is_whole(store, row):
+                return _ready(row)
+            row.status = FootageStatus.UPLOADING
+            row.upload_id = ""
+            row.part_md5s = []
+            row.uploaded_at = None
         held = _held(store, row)
         if held is None:
-            if _settle_if_whole(store, row):
-                return {"status": row.status, "held": [], "send": []}
+            if _is_whole(store, row):
+                _settle(row, [])
+                return _ready(row)
             row.upload_id = store.start_parts(row.object_key, row.content_type)
-            row.save(update_fields=["upload_id"])
+            row.save()
             held = {}
-        wanted = expected_parts(row.size_bytes)
-        fine = {
-            p.number
+    wanted = expected_parts(row.size_bytes)
+    fine = {
+        p.number
+        for p in wanted
+        if p.number in held
+        and held[p.number].size == p.size
+        and p.number not in redo
+    }
+    return {
+        "status": row.status,
+        "held": [{"number": n, "md5": held[n].etag} for n in sorted(fine)],
+        "send": [
+            {
+                "number": p.number,
+                "size": p.size,
+                "url": store.presign_part(
+                    row.object_key, row.upload_id, p.number, p.size
+                ),
+            }
             for p in wanted
-            if p.number in held
-            and held[p.number].size == p.size
-            and p.number not in redo
-        }
-        return {
-            "status": row.status,
-            "held": [{"number": n, "md5": held[n].etag} for n in sorted(fine)],
-            "send": [
-                {
-                    "number": p.number,
-                    "size": p.size,
-                    "url": store.presign_part(
-                        row.object_key, row.upload_id, p.number, p.size
-                    ),
-                }
-                for p in wanted
-                if p.number not in fine
-            ][:LINKS_AT_ONCE],
-        }
+            if p.number not in fine
+        ][:LINKS_AT_ONCE],
+    }
 
 
 def finish(row_id: int, batch: uuid.UUID, md5s: list[str]) -> dict:
     """Put the file together, once every part matches the original's
-    checksum. Answers the parts to send again when some don't."""
-    with transaction.atomic(), _errors():
-        row = _locked(row_id, batch)
+    checksum. Answers the parts to send again when some don't.
+
+    Joining can be slow, so no row is locked meanwhile. A second finish, or
+    one whose answer was lost, finds the whole file there and settles it.
+    """
+    with _errors():
+        row = _row(row_id, batch)
         if row.status == FootageStatus.READY:
             return {"status": row.status, "redo": []}
         store = bucket()
+        md5s = [checksum.lower() for checksum in md5s]
         wanted = expected_parts(row.size_bytes)
         if len(md5s) != len(wanted):
             raise FootageError(
@@ -372,32 +401,34 @@ def finish(row_id: int, batch: uuid.UUID, md5s: list[str]) -> dict:
             )
         held = _held(store, row)
         if held is None:
-            if _settle_if_whole(store, row):
-                return {"status": row.status, "redo": []}
-            return {"status": row.status, "redo": [p.number for p in wanted]}
+            if not _is_whole(store, row):
+                return {
+                    "status": row.status,
+                    "redo": [p.number for p in wanted],
+                }
+            _settle(row, md5s)
+            return {"status": row.status, "redo": []}
         redo = [
             p.number
             for p, checksum in zip(wanted, md5s)
             if p.number not in held
             or held[p.number].size != p.size
-            or held[p.number].etag != checksum.lower()
+            or held[p.number].etag != checksum
         ]
         if redo:
             return {"status": row.status, "redo": redo}
         store.finish_parts(
             row.object_key, row.upload_id, [held[p.number] for p in wanted]
         )
-        if not _settle_if_whole(store, row):
+        if not _is_whole(store, row):
             raise FootageError("The finished file has the wrong size", 502)
+        _settle(row, md5s)
         return {"status": row.status, "redo": []}
 
 
-def _locked(row_id: int, batch: uuid.UUID) -> Footage:
-    row = (
-        Footage.objects.select_for_update()
-        .filter(pk=row_id, batch=batch)
-        .first()
-    )
+def _row(row_id: int, batch: uuid.UUID, lock: bool = False) -> Footage:
+    rows = Footage.objects.filter(pk=row_id, batch=batch)
+    row = (rows.select_for_update() if lock else rows).first()
     if row is None:
         raise FootageError("Not a file of this upload", 404)
     return row

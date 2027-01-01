@@ -19,6 +19,7 @@ import argparse
 import concurrent.futures
 import datetime
 import hashlib
+import http.client
 import json
 import os
 import pathlib
@@ -29,6 +30,10 @@ import urllib.request
 
 API = "https://api.minmatar.org/api/publishing/footage/upload"
 VIDEOS = {".mp4", ".mov", ".mkv"}
+# Not stored, but worth saying so.
+OTHER_VIDEOS = {".avi", ".flv", ".m4v", ".ts", ".webm", ".wmv"}
+# A connection that failed, in every way Python reports it.
+NETWORK = (OSError, http.client.HTTPException)
 TRIES = 6
 AT_ONCE = 3
 
@@ -83,7 +88,7 @@ def call(api, code, path="", body=None):
             if e.code < 500 and e.code != 429:
                 raise Stopped(f"The site refused: {e.read().decode()}") from e
             problem = e
-        except (OSError, ValueError) as e:
+        except (*NETWORK, ValueError) as e:
             problem = e
         time.sleep(min(60, 2**attempt))
     raise Stopped(f"The site can't be reached: {problem}")
@@ -110,19 +115,35 @@ def send_part(path, part, part_bytes):
             urllib.request.Request(part["url"], data=data, method="PUT"), 900
         )
         return True
-    except OSError as e:
+    except NETWORK as e:
         print(f"    part {part['number']} will be sent again ({e})")
         return False
 
 
+def same_file(path, held, part_bytes):
+    """Is a stored file this one? The first, middle and last parts tell: its
+    checksums were all compared when it was sent."""
+    some = {0, len(held) // 2, len(held) - 1} if held else set()
+    return all(
+        md5(read_part(path, held[i]["number"], part_bytes)) == held[i]["md5"]
+        for i in some
+    )
+
+
 def send_file(api, code, path, item, part_bytes):
+    """Returns once the file is stored; what to say about it."""
     count = -(-item["size"] // part_bytes)
     checked = {}  # part number -> the checksum of this computer's copy
-    redo, failures = [], 0
+    redo, refused, differed, sent_any = [], 0, 0, False
     while True:
         plan = call(api, code, f"/{item['id']}/links", {"redo": redo})
         if plan["status"] == "ready":
-            return
+            if not sent_any and not same_file(path, plan["held"], part_bytes):
+                raise Stopped(
+                    "A different file with this name and size is already "
+                    "stored. Rename this one and ask for a new code"
+                )
+            return "stored and checked" if sent_any else "already stored"
         redo = []
         for held in plan["held"]:
             number = held["number"]
@@ -130,6 +151,7 @@ def send_file(api, code, path, item, part_bytes):
                 checked[number] = md5(read_part(path, number, part_bytes))
             if checked[number] != held["md5"]:
                 redo.append(number)
+                del checked[number]
         if plan["send"]:
             with concurrent.futures.ThreadPoolExecutor(AT_ONCE) as pool:
                 sent = list(
@@ -138,28 +160,35 @@ def send_file(api, code, path, item, part_bytes):
                         plan["send"],
                     )
                 )
-            print(
-                f"    {min(len(plan['held']) + sum(sent), count)}"
-                f" of {count} parts"
-            )
-            if any(sent):
-                failures = 0
-        if redo or (plan["send"] and not any(sent)):
-            failures += 1
-            if failures >= TRIES:
-                raise Stopped("Storage keeps refusing parts. Try again later.")
-            time.sleep(min(60, 2**failures))
-            continue
-        if plan["send"]:
-            continue
-        md5s = [checked[n] for n in range(1, count + 1)]
-        reply = call(api, code, f"/{item['id']}/finish", {"md5s": md5s})
-        if reply["status"] == "ready":
-            return
-        redo = reply["redo"]
-        failures += 1
-        if failures >= TRIES:
-            raise Stopped("The stored parts keep differing from the file")
+            sent_any = sent_any or any(sent)
+            print(f"    {len(plan['held']) + sum(sent)} of {count} parts")
+            refused = 0 if any(sent) else refused + 1
+        elif not redo:
+            md5s = [checked[n] for n in range(1, count + 1)]
+            reply = call(api, code, f"/{item['id']}/finish", {"md5s": md5s})
+            if reply["status"] == "ready":
+                return "stored and checked"
+            redo = reply["redo"]
+        # Parts that differ are counted for the whole file: sending others
+        # meanwhile must not keep a hopeless one going for ever.
+        differed += bool(redo)
+        if refused >= TRIES:
+            raise Stopped("Storage keeps refusing parts. Try again later")
+        if differed >= TRIES:
+            raise Stopped("The stored parts keep differing from this file")
+        if refused or redo:
+            time.sleep(min(60, 2 ** max(refused, differed)))
+
+
+def not_in_upload(folder, names):
+    """Videos in the folder that this upload code doesn't cover."""
+    return [
+        path.relative_to(folder).as_posix()
+        for path in sorted(folder.rglob("*"))
+        if path.suffix.lower() in VIDEOS | OTHER_VIDEOS
+        and path.is_file()
+        and path.relative_to(folder).as_posix() not in names
+    ]
 
 
 def run(api, code, folder):
@@ -169,25 +198,32 @@ def run(api, code, folder):
     for item in batch["files"]:
         path = folder / item["name"]
         print(f"{item['name']} ({item['size'] / 1e9:.2f} GB)")
-        if item["status"] == "ready":
-            print("    already stored")
-            continue
         try:
             if not path.is_file():
                 raise Stopped("It isn't in this folder")
             if path.stat().st_size != item["size"]:
                 raise Stopped("Its size changed since the code was made")
-            send_file(api, code, path, item, batch["part_bytes"])
-            print("    stored and checked")
-        except (Stopped, OSError) as e:
+            said = send_file(api, code, path, item, batch["part_bytes"])
+            print(f"    {said}")
+        except (Stopped, *NETWORK) as e:
             missing += 1
             print(f"    NOT stored: {e}")
     total = len(batch["files"])
     if missing:
         print(f"\n{missing} of {total} files are NOT stored. Run it again.")
     else:
-        print(f"\nAll {total} files are stored and checked.")
-    return missing
+        print(f"\nAll {total} files of this upload are stored.")
+    left = not_in_upload(folder, {item["name"] for item in batch["files"]})
+    if left:
+        print(
+            f"\n{len(left)} other videos in the folder are NOT in this "
+            "upload, so they are NOT stored by it:"
+        )
+        for name in left:
+            print(f"    {name}")
+        if any(pathlib.Path(n).suffix.lower() in OTHER_VIDEOS for n in left):
+            print("Only MP4, MOV and MKV files can be stored.")
+    return missing + len(left)
 
 
 def main():
@@ -196,7 +232,8 @@ def main():
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--api", default=API, help=argparse.SUPPRESS)
     args = parser.parse_args()
-    sys.stdout.reconfigure(line_buffering=True)  # progress as it happens
+    # Progress as it happens, and no name a console can't show stops it.
+    sys.stdout.reconfigure(line_buffering=True, errors="replace")
     if not args.folder.is_dir():
         sys.exit(f"No such folder: {args.folder}")
     if args.list:

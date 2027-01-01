@@ -17,9 +17,10 @@ Ask Claude, on the computer that has the files, to store a folder in the footage
 
 The files go straight from the computer to storage in parts of 100 MB, three at a time. They don't pass through the site or
 through Claude, and the computer holds no storage key. After a stop, run the script again: it sends only the missing
-parts. Files are up to 200 GB each and 200 a call.
+parts. Storage drops an unfinished file 7 days after it began, and that file then starts over. Files are up to 200 GB each and 200 a call.
 
-**Keep the originals until the script says every file is stored and checked.** It compares the checksum of every part
+**Keep the originals until the script says every file of the upload is stored**, and lists no other videos. It names the videos in
+the folder that the code didn't cover (more than 200, added later, or a type we don't keep). It compares the checksum of every part
 with the file on the computer, and the site refuses to join a file with a part that differs. It never changes, moves or
 deletes a file.
 
@@ -37,7 +38,9 @@ maker is credited on screen), the system, the date, what happens, whether the ga
 - **Upload code:** a signed name of the batch, for a week. It opens only that batch's files at
   `/api/publishing/footage/upload`, and works only while the sign-in or key that asked for it does, and while the **Agent
   media settings** switches are on. Each call checks that again. A link already given lasts an hour.
-- **The same file again** (name and size, by the same person) is the same row: it resumes, or is already stored.
+- **The same file again** (name and size, by the same person) is the same row: it resumes, or is already stored. Before
+  the script says "already stored", the site checks that storage still has the file, and the script compares its first,
+  middle and last parts, so a different recording with the same name and size isn't skipped.
 - **Lost answers:** when storage has the whole file but the site never heard so, the next call finds it and settles it.
 
 ## Setting it up
@@ -49,4 +52,5 @@ maker is credited on screen), the system, the date, what happens, whether the ga
    `FOOTAGE_B2_REGION` are publishing's unless set.
 4. Check the storage account's daily caps: reaching one stops uploads, and the backups share the account.
 
-To delete a recording, a person deletes the file in the storage console. Its row then points at nothing.
+To delete a recording, a person deletes the file in the storage console. Its row stays; uploading
+the recording again fills it.

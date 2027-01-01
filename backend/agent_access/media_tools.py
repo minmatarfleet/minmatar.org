@@ -428,7 +428,7 @@ def find_footage(ctx: Context, args: dict):  # pylint: disable=unused-argument
     # pylint: disable=import-outside-toplevel
     from django.db.models import Q
 
-    from publishing import footage
+    from publishing import footage, storage
     from publishing.models import Footage, FootageStatus
 
     if args.get("footage_id") is not None:
@@ -436,11 +436,16 @@ def find_footage(ctx: Context, args: dict):  # pylint: disable=unused-argument
         out = footage.summary(row)
         if row.status == FootageStatus.READY:
             try:
-                out["link"] = footage.bucket().presign_get(
+                store = footage.bucket()
+                if store.size(row.object_key) is None:
+                    raise ToolRefused("Its file was deleted from storage")
+                out["link"] = store.presign_get(
                     row.object_key, footage.WATCH_SECONDS
                 )
             except footage.FootageError as e:
                 raise ToolRefused(e.message) from e
+            except storage.StorageError as e:
+                raise ToolRefused(str(e)) from e
             out["link_lasts_seconds"] = footage.WATCH_SECONDS
         return {"footage": [out], "count": 1}
     rows = Footage.objects.all()

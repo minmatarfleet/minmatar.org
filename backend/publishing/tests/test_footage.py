@@ -3,8 +3,10 @@
 import importlib.util
 import io
 import json
+import shutil
 import tempfile
 import urllib.error
+from contextlib import ExitStack
 from datetime import timedelta
 from pathlib import Path
 from unittest import mock
@@ -34,9 +36,9 @@ def load_uploader():
 class FootageTestCase(TestCase):
     def setUp(self):
         self.bucket = footage.FakeFootageStorage()
-        context = footage.use_storage(self.bucket)
-        context.__enter__()
-        self.addCleanup(context.__exit__, None, None, None)
+        stack = ExitStack()
+        stack.enter_context(footage.use_storage(self.bucket))
+        self.addCleanup(stack.close)
         parts = mock.patch.object(footage, "PART_BYTES", 10)
         parts.start()
         self.addCleanup(parts.stop)
@@ -139,13 +141,34 @@ class UploadTests(FootageTestCase):
         reply = self.post(code, f"/{row.pk}/links", {}).json()
         self.assertEqual(reply["status"], "ready")
 
+    def store(self, name="fight.mp4", data=DATA):
+        code, (row,) = self.start((name, len(data)))
+        self.send_all(code, row, data)
+        self.post(code, f"/{row.pk}/finish", {"md5s": self.md5s(data)})
+        return row
+
     def test_a_stored_file_is_not_sent_twice(self):
-        _, (row,) = self.start(("fight.mp4", 23))
-        Footage.objects.filter(pk=row.pk).update(status=FootageStatus.READY)
+        row = self.store()
         code, (again,) = self.start(("fight.mp4", 23))
         self.assertEqual(again.pk, row.pk)
         plan = self.post(code, f"/{row.pk}/links", {}).json()
-        self.assertEqual(plan, {"status": "ready", "held": [], "send": []})
+        self.assertEqual((plan["status"], plan["send"]), ("ready", []))
+        self.assertEqual(
+            [p["md5"] for p in plan["held"]], self.md5s(self.DATA)
+        )
+
+    def test_a_file_deleted_from_storage_is_sent_again(self):
+        row = self.store()
+        self.bucket.objects.clear()
+        code, _ = self.start(("fight.mp4", 23))
+        plan = self.post(code, f"/{row.pk}/links", {}).json()
+        self.assertEqual((plan["status"], len(plan["send"])), ("uploading", 3))
+        row.refresh_from_db()
+        self.assertEqual(row.status, FootageStatus.UPLOADING)
+
+    def test_names_that_differ_only_in_case_are_two_files(self):
+        _, rows = self.start(("a.mp4", 23), ("A.mp4", 23))
+        self.assertNotEqual(rows[0].pk, rows[1].pk)
 
     def test_many_parts_come_a_page_at_a_time(self):
         code, (row,) = self.start(("long.mov", 1000))
@@ -262,6 +285,9 @@ class FootageToolTests(FootageTestCase):
         output, _ = self.call("find_footage", footage_id=row.pk)
         self.assertNotIn("link", output["footage"][0])
         Footage.objects.update(status=FootageStatus.READY)
+        _, error = self.call("find_footage", footage_id=row.pk)
+        self.assertIn("deleted", error)
+        self.bucket.objects[row.object_key] = b"12345"
         output, _ = self.call("find_footage", footage_id=row.pk)
         self.assertIn(row.object_key, output["footage"][0]["link"])
 
@@ -314,9 +340,8 @@ class UploaderScriptTests(FootageTestCase):
         self.fail_puts = 0
         self.puts = []
         self.said = []
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
+        self.folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.folder)
         (self.folder / "Dec").mkdir()
         (self.folder / "Dec" / "fight.MKV").write_bytes(self.DATA)
         (self.folder / "notes.txt").write_text("not a video")
@@ -397,6 +422,30 @@ class UploaderScriptTests(FootageTestCase):
         self.fail_puts = 10_000
         self.assertEqual(self.run_it(code), 1)
         self.assertEqual(self.bucket.objects, {})
+
+    def test_a_different_file_with_a_stored_name_and_size_is_not_skipped(self):
+        code, _ = self.begin()
+        self.assertEqual(self.run_it(code), 0, self.said)
+        (self.folder / "Dec" / "fight.MKV").write_bytes(self.DATA[::-1])
+        code, _ = self.begin()
+        self.assertEqual(self.run_it(code), 1)
+        self.assertTrue(any("different file" in s for s in self.said))
+
+    def test_it_stops_when_stored_parts_never_match(self):
+        code, _ = self.begin()
+        with mock.patch.object(footage, "md5", lambda data: "never"):
+            self.assertEqual(self.run_it(code), 1)
+        self.assertLess(len(self.puts), 30)
+        self.assertEqual(self.bucket.objects, {})
+
+    def test_it_names_the_videos_the_code_does_not_cover(self):
+        code, _ = self.begin()
+        (self.folder / "later.mp4").write_bytes(b"new")
+        (self.folder / "old.avi").write_bytes(b"old")
+        self.assertEqual(self.run_it(code), 2)
+        said = "\n".join(self.said)
+        self.assertIn("later.mp4", said)
+        self.assertIn("old.avi", said)
 
     def test_a_file_that_changed_is_not_sent(self):
         code, _ = self.begin()
