@@ -12,6 +12,7 @@ from campaigns.models import (
     CampaignSystem,
     CampaignWeekTarget,
 )
+from campaigns.services import invite_mail
 from eveonline.models import EveCharacter
 
 
@@ -38,6 +39,7 @@ def coordinators_out(campaign: Campaign) -> list[dict]:
             user__isnull=False,
         ).values_list("character_id", "user_id")
     )
+    mails = invite_mail.states(rows)
     servers: dict[int, list[str]] = {}
     for link in campaign.discord_links.all():
         servers.setdefault(link.linked_by_id, []).append(
@@ -52,6 +54,10 @@ def coordinators_out(campaign: Campaign) -> list[dict]:
             "alliance_name": row.alliance_name,
             "signed_in": row.character_id in owners,
             "discord_servers": servers.get(owners.get(row.character_id), []),
+            "can_mail": row.character_id not in owners,
+            "mail_sending": mails[row.id].sending,
+            "mailed_at": mails[row.id].mailed_at,
+            "mail_error": mails[row.id].error,
         }
         for row in rows
     ]

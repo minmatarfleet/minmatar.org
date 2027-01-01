@@ -1698,6 +1698,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{slug}/coordinators/{coordinator_id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mail Coordinator
+         * @description Eve mail an invited coordinator who isn't on the site yet: what they
+         *     were added to, and how to sign in.
+         */
+        post: operations["campaigns_endpoints_post_coordinator_invite_mail_coordinator"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/destruction": {
         parameters: {
             query?: never;
@@ -2189,7 +2210,8 @@ export interface paths {
         put?: never;
         /**
          * Invite Role Member
-         * @description Send the role DM again: with a link to join the coordination
+         * @description Send the invite again. A character nobody on the site owns gets an
+         *     Eve mail. Everyone else gets the role DM: with a link to join the coordination
          *     Discord when they aren't on it ("Invite to Discord"), else as a
          *     reminder ("Re-invite"). A pending holder already on the server with
          *     Discord linked is given the Discord role first; ``granted`` says
@@ -21607,6 +21629,11 @@ export interface components {
              * @default
              */
             alliance_name?: string;
+            /**
+             * Can Mail
+             * @default false
+             */
+            can_mail?: boolean;
             /** Character Id */
             character_id: number;
             /** Character Name */
@@ -21623,6 +21650,15 @@ export interface components {
             discord_servers?: string[];
             /** Id */
             id: number;
+            /** Mail Error */
+            mail_error?: string | null;
+            /**
+             * Mail Sending
+             * @default false
+             */
+            mail_sending?: boolean;
+            /** Mailed At */
+            mailed_at?: string | null;
             /**
              * Signed In
              * @default false
@@ -22635,6 +22671,11 @@ export interface components {
              * @default false
              */
             can_invite?: boolean;
+            /**
+             * Can Mail
+             * @default false
+             */
+            can_mail?: boolean;
             /** Character Id */
             character_id?: number | null;
             /**
@@ -22660,6 +22701,15 @@ export interface components {
             id: number;
             /** Invited At */
             invited_at?: string | null;
+            /** Mail Error */
+            mail_error?: string | null;
+            /**
+             * Mail Sending
+             * @default false
+             */
+            mail_sending?: boolean;
+            /** Mailed At */
+            mailed_at?: string | null;
             /**
              * On Server
              * @default false
@@ -57258,6 +57308,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampaignCoordinatorOut"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_post_coordinator_invite_mail_coordinator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                coordinator_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignCoordinatorOut"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */

@@ -871,7 +871,10 @@ def _plan_coordinator(user, args: dict, row: dict) -> Plan:
                 {"character_name": name},
             ]
         )
-        effect = "The character's owner is told, once they are on the site."
+        effect = (
+            "They are told on Discord and by EVE mail, or by EVE mail alone "
+            "when they aren't on the site."
+        )
 
         def save() -> None:
             site_calls.call(
@@ -942,7 +945,7 @@ def _plan_role(user, args: dict, row: dict) -> Plan:
         after = named(there if found else [*there, {"character_name": name}])
         effect = (
             "They get the Discord role once their Discord is linked, and "
-            "are told."
+            "are told, by EVE mail when they aren't on the site."
         )
 
         def save() -> None:

@@ -157,6 +157,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [page-progress/frontend.md](page-progress/frontend.md) | current | Wiring page progress into a page |
 | [notifications/README.md](notifications/README.md) | current | The notifications system |
 | [notifications/adding-a-notification.md](notifications/adding-a-notification.md) | current | Adding a notification type |
+| [notifications/eve-mail.md](notifications/eve-mail.md) | current | EVE mail to any character, on the site or not: which call to use, and adding a mail |
 | [notifications/industry-orders.md](notifications/industry-orders.md) | current | Industry order notifications |
 
 ## Auth
