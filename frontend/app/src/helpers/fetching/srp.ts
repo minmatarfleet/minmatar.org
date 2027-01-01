@@ -53,6 +53,8 @@ export async function fetch_srps(access_token:string, status:SRPStatus = 'pendin
             killmail_time: api_srp.killmail_time ?? null,
             solar_system_name: api_srp.solar_system_name ?? '',
             fit_check: api_srp.fit_check ?? null,
+            paid_at: api_srp.paid_at,
+            paid_by_name: api_srp.paid_by_name,
             } as SRPUI
         })
 
@@ -100,6 +102,8 @@ export async function fetch_fleet_srps(access_token:string, fleet_id?: number, s
             killmail_time: api_srp.killmail_time ?? null,
             solar_system_name: api_srp.solar_system_name ?? '',
             fit_check: api_srp.fit_check ?? null,
+            paid_at: api_srp.paid_at,
+            paid_by_name: api_srp.paid_by_name,
         } as SRPUI
     })
 }

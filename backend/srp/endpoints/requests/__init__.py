@@ -20,6 +20,12 @@ from srp.endpoints.requests.patch_request import (
     patch_srp_request,
     METHOD as patch_method,
 )
+from srp.endpoints.requests.patch_request_paid import (
+    PATH as paid_path,
+    ROUTE_SPEC as paid_spec,
+    patch_srp_request_paid,
+    METHOD as paid_method,
+)
 from srp.endpoints.requests.post_request import (
     PATH as post_path,
     ROUTE_SPEC as post_spec,
@@ -34,6 +40,7 @@ _ROUTES = (
     (list_method, list_path, list_spec, list_srp_requests),
     (get_request_method, get_request_path, get_request_spec, get_srp_request),
     (patch_method, patch_path, patch_spec, patch_srp_request),
+    (paid_method, paid_path, paid_spec, patch_srp_request_paid),
 )
 
 for method, path, spec, view in _ROUTES:

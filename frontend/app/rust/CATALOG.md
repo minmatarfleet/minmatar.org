@@ -1196,7 +1196,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Fleets/FleetShareVideo**: `frontend/app/rust/stories/features/fleets/FleetShareVideo.stories.ts`. Scenarios: Default, After APrivate Video
 - **Fleets/FleetShareVideoCheck**: `frontend/app/rust/stories/features/fleets/FleetShareVideoCheck.stories.ts`. Scenarios: Found, Private Video, Refused
 - **Fleets/FleetShipDialog**: `frontend/app/rust/stories/features/fleets/FleetShipDialog.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Pilot, Already Flying It, Fleet Commander
-- **Fleets/FleetSrpClaim**: `frontend/app/rust/stories/features/fleets/FleetSrpClaim.stories.ts`, fixtures `frontend/app/rust/fixtures/features/srp_claims`. Scenarios: Srp Team, Fleet Commander, Rejected
+- **Fleets/FleetSrpClaim**: `frontend/app/rust/stories/features/fleets/FleetSrpClaim.stories.ts`, fixtures `frontend/app/rust/fixtures/features/srp_claims`. Scenarios: Srp Team, Fleet Commander, Approved Not Paid, Paid, Approved Before Payments Were Recorded, Rejected
 - **Fleets/FleetSrpLosses**: `frontend/app/rust/stories/features/fleets/FleetSrpLosses.stories.ts`, fixtures `frontend/app/rust/fixtures/features/srp_claims`. Scenarios: One Loss, Several Losses, Every Answer
 - **Fleets/FleetSrpReview**: `frontend/app/rust/stories/features/fleets/FleetSrpReview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/srp_claims`. Scenarios: Waiting, Empty
 - **Fleets/FleetStatus**: `frontend/app/rust/stories/features/fleets/FleetStatus.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Upcoming As Pilot, Fc Within Thirty Minutes, Fc On Time, Fc Too Early, Active As Fc, Active As Pilot, Just Started On An Alt, Completed, Cancelled

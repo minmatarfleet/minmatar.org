@@ -30,7 +30,11 @@ A pilot who lost a ship on a fleet submits the killmail from that fleet's page o
 
 ## What the SRP team sees
 
-The fleet's SRP tab lists its claims, waiting ones first with their total. A claim opens with the checks, what the pilot wrote, the killmail and combat log, and buttons to copy the pilot's name and the amount for the payment. The SRP team (`srp.process`) approves or rejects; the FC who created the fleet can only reject. Rejecting needs a reason of at least 10 characters, which goes in the pilot's mail and beside the loss. When EVE's spam limit blocks that mail (many decisions in a row), it is sent again over the next hour and a half (`backend/srp/tasks.py`). A rejected claim can still be approved, unless the pilot submitted the loss again: then only the new claim can (`backend/srp/endpoints/requests/patch_request.py`), so one ship is never paid twice. The Queue tab of `/ships/srp/` keeps the team's queue of every fleet.
+The fleet's SRP tab lists its claims, waiting ones first with their total. A claim opens with the checks, what the pilot wrote, the killmail and combat log, and buttons to copy the pilot's name and the amount for the payment. The SRP team (`srp.process`) approves or rejects; the FC who created the fleet can only reject. Rejecting needs a reason of at least 10 characters, which goes in the pilot's mail and beside the loss. When EVE's spam limit blocks that mail (many decisions in a row), it is sent again over the next hour and a half (`backend/srp/tasks.py`). A rejected claim can still be approved, unless the pilot submitted the loss again: then only the new claim can (`backend/srp/endpoints/requests/patch_request.py`), so one ship is never paid twice.
+
+Who approved a claim is kept (`approved_by`), and so is who sent the ISK (`paid_by`, `paid_at`): **Mark as paid** on the claim, before or after approving, and **Not paid** to take it back (`PATCH /api/srp/v2/requests/{id}/paid`, issue #4222). Only the SRP team sees the names; the FC and the pilot see the day. Approving, rejecting or paying what somebody already did is refused with their name ("Already approved by Ayla Ren"), and the pilot gets no second mail. A paid claim can't be rejected or withdrawn, and its amount no longer follows SRP amounts. Claims approved before January 2027 have no approver and may well be paid, so they say to check the wallet first.
+
+The Queue tab of `/ships/srp/` keeps the team's queue of every fleet.
 
 ## The numbers on the page
 

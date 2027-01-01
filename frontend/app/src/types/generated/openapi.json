@@ -79132,6 +79132,19 @@
         "title": "SrpFleetRole",
         "type": "string"
       },
+      "SrpPaidRequest": {
+        "properties": {
+          "paid": {
+            "title": "Paid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "paid"
+        ],
+        "title": "SrpPaidRequest",
+        "type": "object"
+      },
       "SrpPatchResult": {
         "properties": {
           "database_update_status": {
@@ -79239,6 +79252,29 @@
           "amount": {
             "title": "Amount",
             "type": "integer"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By Name"
           },
           "can_deny": {
             "default": false,
@@ -79418,6 +79454,29 @@
             "default": false,
             "title": "Not Tracked In Fleet",
             "type": "boolean"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "paid_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid By Name"
           },
           "primary_character_id": {
             "title": "Primary Character Id",
@@ -143591,7 +143650,7 @@
         ]
       },
       "patch": {
-        "description": "Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail. The FC of a fleet (srp.fleet_deny, and the fleet is one they created) may only reject a pending request, with a reason of 10 to 500 characters; they can never approve.",
+        "description": "Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail. The FC of a fleet (srp.fleet_deny, and the fleet is one they created) may only reject a pending request, with a reason of 10 to 500 characters; they can never approve. Approving or rejecting again, or turning down a paid request, answers 400 with who did it.",
         "operationId": "srp_endpoints_requests_patch_request_patch_srp_request",
         "parameters": [
           {
@@ -143662,6 +143721,85 @@
           }
         ],
         "summary": "Patch Srp Request",
+        "tags": [
+          "SRP",
+          "SRP - Requests v2"
+        ]
+      }
+    },
+    "/api/srp/v2/requests/{request_id}/paid": {
+      "patch": {
+        "description": "Record that the ISK for an SRP request was sent in game, or take that back. SRP processors only (srp.process), never on their own request. A request someone already paid answers 400 with their name.",
+        "operationId": "srp_endpoints_requests_patch_request_paid_patch_srp_request_paid",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SrpPaidRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SrpRequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Patch Srp Request Paid",
         "tags": [
           "SRP",
           "SRP - Requests v2"

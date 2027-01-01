@@ -912,6 +912,9 @@ export interface SRPUI {
     killmail_time?:             string | null;
     solar_system_name?:         string;
     fit_check?:                 SrpFitCheck | null;
+    /** When the SRP team marked it paid, and who did (only they are told). */
+    paid_at?:                   string | null;
+    paid_by_name?:              string | null;
 }
 
 export interface FleetSRPUI {
