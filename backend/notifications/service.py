@@ -53,14 +53,9 @@ def notify_user(
     context: dict | None = None,
     *,
     idempotency_key: str | None = None,
-    skip_channels: Iterable[str] = (),
 ) -> list[NotificationDelivery]:
     return notify_users(
-        [user],
-        type_key,
-        context or {},
-        idempotency_key=idempotency_key,
-        skip_channels=skip_channels,
+        [user], type_key, context or {}, idempotency_key=idempotency_key
     )
 
 
@@ -72,7 +67,6 @@ def notify_users(
     idempotency_key: str | None = None,
     stagger_rate_limited_channels: bool = False,
     user_contexts: dict | None = None,
-    skip_channels: Iterable[str] = (),
 ) -> list[NotificationDelivery]:
     """
     Create pending deliveries for each user × enabled channel and enqueue send.
@@ -86,9 +80,6 @@ def notify_users(
 
     user_contexts maps a user id to extra context merged over context for
     that recipient only (e.g. their own list in a one-time DM).
-
-    skip_channels are left out whatever the preferences say, e.g. Eve mail
-    for someone already mailed the same news another way.
     """
     ntype = get_type(type_key)
     context = context or {}
@@ -119,7 +110,7 @@ def notify_users(
             payload = _render_payload(
                 ntype, {**context, **user_contexts[user.id]}
             )
-        for channel in _channels(ntype, skip_channels):
+        for channel in ntype.allowed_channels():
             key = (user.id, channel)
             if key in pref_map:
                 enabled = pref_map[key]
@@ -177,10 +168,6 @@ def notify_users(
             created.append(delivery)
 
     return created
-
-
-def _channels(ntype, skip: Iterable[str]) -> list[str]:
-    return [c for c in ntype.allowed_channels() if c not in skip]
 
 
 def _web_push_configured() -> bool:

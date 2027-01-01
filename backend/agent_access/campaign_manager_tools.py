@@ -872,8 +872,8 @@ def _plan_coordinator(user, args: dict, row: dict) -> Plan:
             ]
         )
         effect = (
-            "They are told on Discord and by EVE mail, or by EVE mail alone "
-            "when they aren't on the site."
+            "They are told on Discord, or by EVE mail when they aren't on "
+            "the site."
         )
 
         def save() -> None:

@@ -29,6 +29,8 @@ interface Props {
     /** Combobox search for characters (`?q=`). */
     search_url:         string;
     error_message?:     string;
+    /** Whether the open role's EVE mail switch is on. */
+    send_mail?:         boolean;
     /** The role to show open, after an action on it. */
     open_kind?:         string;
     [propName: string]: any;
@@ -42,6 +44,7 @@ const {
     part_url,
     search_url,
     error_message = '',
+    send_mail = true,
     open_kind = '',
     ...attributes
 } = Astro.props
@@ -70,6 +73,7 @@ import BlockList from '@components/compositions/BlockList.astro'
 
 import Button from '@components/blocks/Button.astro'
 import Select from '@components/blocks/Select.astro'
+import Switch from '@components/blocks/Switch.astro'
 import Combobox from '@components/blocks/Combobox.astro'
 import Badge from '@components/blocks/Badge.astro'
 import Tag from '@components/blocks/Tag.astro'
@@ -200,6 +204,7 @@ import LocalTime from '@components/blocks/LocalTime.astro'
                                         />
                                     </div>
                                     <Button type="submit" size="sm" color="fleet-red" hx-disabled-elt="this">{t('campaigns.roles.add')}</Button>
+                                    <Switch name="send_mail" checked={open_kind === role.kind ? send_mail : true} label={t('campaigns.coordinators.mail_switch')} />
                                 </form>
                             }
 

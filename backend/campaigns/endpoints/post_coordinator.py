@@ -31,7 +31,10 @@ def invite_coordinator(
         return denied
     try:
         coordinator_service.invite(
-            campaign, payload.character_name, request.user
+            campaign,
+            payload.character_name,
+            request.user,
+            send_mail=payload.send_mail,
         )
     except coordinator_service.NotFound:
         return 400, {"detail": "No character has that exact name."}

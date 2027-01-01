@@ -5,6 +5,7 @@ from django.db import transaction
 from django.db.models import signals
 from django.dispatch import receiver
 
+from discord.outbox import on_commit_enqueue
 from groups.helpers import (
     reconcile_community_status_for_affiliation,
     sync_user_community_groups,
@@ -120,6 +121,23 @@ def user_community_status_post_save(sender, instance, created, **kwargs):
         )
     logger.info("User community status saved, syncing user community groups")
     sync_user_community_groups(instance.user)
+    if (
+        previous == UserCommunityStatus.STATUS_ON_LEAVE
+        and instance.status not in UserCommunityStatus.AWAY_STATUSES
+    ):
+        _queue_restore_after_leave(instance.user_id)
+
+
+def _queue_restore_after_leave(user_id: int) -> None:
+    """Queued: giving tribe roles back calls Discord for each of them."""
+    # pylint: disable-next=import-outside-toplevel
+    from tribes.tasks import restore_tribe_memberships_after_leave
+
+    on_commit_enqueue(
+        restore_tribe_memberships_after_leave,
+        (user_id,),
+        f"tribe memberships after leave for user {user_id}",
+    )
 
 
 @receiver(

@@ -86,7 +86,6 @@ class CharacterMailTestCase(TestCase):
         )
         self.assertIsNotNone(self._state().mailed_at)
         self.assertFalse(self._state().sending)
-        self.assertTrue(eve_mail.was_mailed(KEY))
         self._age(days=30)
         self.assertFalse(self._mail())
         self.send.assert_called_once()
@@ -136,7 +135,7 @@ class CharacterMailTestCase(TestCase):
         self.send.side_effect = EveMailRefused("CSPA")
         self._mail()
         self.assertEqual(self._state().error, eve_mail.REFUSED)
-        self.assertFalse(eve_mail.was_mailed(KEY))
+        self.assertIsNone(self._state().mailed_at)
         self.send.side_effect = None
         self.assertTrue(self._mail())
         self.assertIsNone(self._state().error)

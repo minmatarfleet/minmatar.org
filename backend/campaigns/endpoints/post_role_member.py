@@ -27,7 +27,8 @@ def add_role_member(
     """Add a role holder: a member of the coordination server
     (``discord_user_id``, from the suggestions; they get the Discord role at
     once), or anyone by exact character name (they get it on the next sync
-    once they have linked Discord). The owner of the character is told."""
+    once they have linked Discord). The owner of the character is told; a
+    character nobody on the site owns is EVE mailed if ``send_mail``."""
     campaign, manager, denied = _campaign(request, slug)
     if denied:
         return denied
@@ -44,11 +45,18 @@ def add_role_member(
                 int(payload.discord_user_id),
                 request.user,
                 character_name=name,
+                send_mail=payload.send_mail,
             )
         elif len(name) < 3:
             return 400, {"detail": "No character has that exact name."}
         else:
-            role_service.add_character(campaign, kind, name, request.user)
+            role_service.add_character(
+                campaign,
+                kind,
+                name,
+                request.user,
+                send_mail=payload.send_mail,
+            )
     except role_service.RoleError as error:
         return 400, {"detail": str(error)}
     # pylint: disable-next=import-outside-toplevel

@@ -108,7 +108,9 @@ def lookup(name: str) -> dict:
     }
 
 
-def invite(campaign: Campaign, name: str, user) -> CampaignCoordinator:
+def invite(
+    campaign: Campaign, name: str, user, *, send_mail: bool = True
+) -> CampaignCoordinator:
     found = lookup(name)
     coordinator = CampaignCoordinator.objects.update_or_create(
         campaign=campaign,
@@ -126,7 +128,7 @@ def invite(campaign: Campaign, name: str, user) -> CampaignCoordinator:
         getattr(user, "id", None),
         found["character_id"],
     )
-    notify(coordinator)
+    notify(coordinator, send_mail=send_mail)
     return coordinator
 
 
@@ -154,11 +156,13 @@ def _inviter_name(user) -> str:
     return user.username
 
 
-def notify(coordinator: CampaignCoordinator) -> bool:
+def notify(
+    coordinator: CampaignCoordinator, *, send_mail: bool = True
+) -> bool:
     """Tell the character's owner that they coordinate the campaign, once.
 
     When nobody on the site owns the character, the character gets an Eve
-    mail (``invite_mail``), and the character signal
+    mail (``invite_mail``) unless ``send_mail`` is off, and the character signal
     (``campaigns.signals``) tells the owner once they sign in.
     """
     # pylint: disable=import-outside-toplevel
@@ -167,8 +171,6 @@ def notify(coordinator: CampaignCoordinator) -> bool:
         POSTING_STATUSES,
         campaign_url,
     )
-    from notifications import eve_mail
-    from notifications.models import NotificationChannel
     from notifications.service import notify_user
     from notifications.types.campaigns import (
         CAMPAIGN_COORDINATOR_INVITED_KEY,
@@ -181,7 +183,8 @@ def notify(coordinator: CampaignCoordinator) -> bool:
         return False
     user = _owner(coordinator.character_id)
     if user is None:
-        invite_mail.queue(coordinator)
+        if send_mail:
+            invite_mail.queue(coordinator)
         return False
     notify_user(
         user,
@@ -195,12 +198,6 @@ def notify(coordinator: CampaignCoordinator) -> bool:
         },
         idempotency_key=(
             f"{CAMPAIGN_COORDINATOR_INVITED_KEY}:{coordinator.id}"
-        ),
-        # They signed in from the mail: don't mail them again.
-        skip_channels=(
-            (NotificationChannel.EVE_MAIL,)
-            if eve_mail.was_mailed(invite_mail.key(coordinator))
-            else ()
         ),
     )
     coordinator.invite_notified_at = timezone.now()
