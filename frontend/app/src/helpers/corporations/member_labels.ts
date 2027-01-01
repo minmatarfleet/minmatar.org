@@ -62,26 +62,6 @@ export function member_labels(t: Translate, now: Date = new Date()) {
         }
     }
 
-    /** What High to low means for a sort: dates run from the newest, names from A. */
-    function directions(metric: MemberSortMetric): { desc: string, asc: string } {
-        switch (metric) {
-            case 'name':
-                return { asc: t('corporations.members.dir_a_to_z'), desc: t('corporations.members.dir_z_to_a') }
-            case 'status':
-                return { asc: t('corporations.members.dir_trials_first'), desc: t('corporations.members.dir_trials_last') }
-            case 'timezone':
-                return { asc: t('corporations.members.dir_us_to_au'), desc: t('corporations.members.dir_au_to_us') }
-            case 'joined':
-                return { desc: t('corporations.members.dir_longest'), asc: t('corporations.members.dir_shortest') }
-            case 'last':
-            case 'last_mined':
-            case 'last_active':
-                return { desc: t('corporations.members.dir_newest'), asc: t('corporations.members.dir_oldest') }
-            default:
-                return { desc: t('corporations.members.dir_high'), asc: t('corporations.members.dir_low') }
-        }
-    }
-
     function column(metric: MemberSortMetric): string {
         switch (metric) {
             case 'fleets': return t('corporations.members.fleets_90')
@@ -241,7 +221,7 @@ export function member_labels(t: Translate, now: Date = new Date()) {
         }
     }
 
-    return { status, sort, directions, column, tenure, days_ago, figure, note, attention_group, problem }
+    return { status, sort, column, tenure, days_ago, figure, note, attention_group, problem }
 }
 
 export type MemberLabels = ReturnType<typeof member_labels>

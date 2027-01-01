@@ -41,6 +41,10 @@ describe('filter_line', () => {
         expect(clear_sets([view, rigs, size])).toBe('view = "all"; rigs = []')
     })
 
+    it('tells a list that filters itself once, however many sets were cleared', () => {
+        expect(clear_sets([{ ...view, change: 'reload()' }, { ...rigs, change: 'reload()' }])).toBe('view = "all"; rigs = []; reload()')
+    })
+
     it('opens with what the address picked', () => {
         expect(picked_on_load({ ...rigs, picked: ['b'] })).toEqual(['b'])
         expect(picked_on_load({ ...view, picked: 'staging' })).toEqual(['staging'])

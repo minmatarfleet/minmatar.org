@@ -128,6 +128,21 @@ $apart: 0.5rem;
     margin-inline-start: auto;
 }
 
+.filter-line__end {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: $apart;
+
+    .button {
+        white-space: nowrap;
+    }
+
+    &:not(.filter-line__menus ~ *) {
+        margin-inline-start: auto;
+    }
+}
+
 .filter-line__phone {
     display: none;
 }
@@ -152,6 +167,17 @@ $apart: 0.5rem;
     .filter-line__phone {
         display: block;
         flex: none;
+    }
+
+    .filter-line:has(> .filter-line__end) {
+        flex-wrap: wrap;
+    }
+
+    .filter-line .filter-line__end {
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+        order: 1;
+        margin-inline-start: 0;
     }
 }
 

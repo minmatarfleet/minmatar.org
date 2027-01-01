@@ -36,13 +36,19 @@ for (const width of ['desktop', 'phone'])
         await no_sideways_scroll(page)
         await shot(page, `list-${width}`)
 
-        await page.getByLabel('Size').selectOption({ label: '10 to 49 members' })
+        // A menu each beside the search, or both in the phone's drawer.
+        const pick = async (menu, option) => {
+            await page.locator(width === 'phone' ? '.filter-line__button:visible' : '.filter-menu__button:visible', width === 'phone' ? {} : { hasText: menu }).click()
+            await page.locator('.filter-option:visible').getByText(option, { exact: true }).click()
+            if (width === 'phone') await page.getByRole('button', { name: 'Show the list' }).click()
+        }
+        await pick('Size', '10 to 49 members')
         await expect_shown(['Amber Gas Works'])
-        await page.getByLabel('Which corporations').selectOption({ label: 'New this month' })
+        await pick('Joined', 'New this month')
         await page.getByText('No corporations match.').waitFor()
         await page.getByRole('button', { name: 'Clear filters' }).click()
         await expect_shown(['Harbour Freight Union', 'Amber Gas Works', 'Two Rifters'])
-        await page.getByLabel('Search').fill('  rift ')
+        await page.getByRole('searchbox', { name: 'Search' }).fill('  rift ')
         await expect_shown(['Two Rifters'])
         assert.equal(await page.getByRole('link', { name: 'Bring your corporation' }).filter({ visible: true }).first().getAttribute('href'), BRING)
     })

@@ -48,14 +48,13 @@ import PageLayout from '@components/page/PageLayout.astro';
 import { orders_tabs } from '@helpers/page_tabs';
 
 
-import Input from '@components/blocks/Input.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import OrdersTable from '@components/blocks/OrdersTable.astro'
 
 import { sneak_picture } from '@helpers/sneak'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Button from '@components/blocks/Button.astro'
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
+import FilterLine from '@components/blocks/FilterLine.astro'
 
 const page_title = t('industry.orders.history.page_title');
 const breadcrumbs = [
@@ -116,17 +115,16 @@ const breadcrumbs = [
         <span slot="count" x-show="orders_count > 0" style={orders_count === 0 ? 'display: none' : undefined} x-text="(orders_count != 1 ? orders_plural : orders_singular).replace('{count}', String(orders_count))">{orders_count_text}</span>
 
         {(orders_count > 0 || fetching_error !== false) &&
-            <Input type="text"
+            <FilterLine
                 slot="toolbar"
-                placeholder={t('search')}
-                x-model="item_name_filter"
-                x-on:keyup="setTimeout(function () { orders_count = countVisibleElements('.order-item') })"
-                x-init="$el.focus()"
-                size="sm"
-                width='250px'
-            >
-                <MagnifierIcon slot="icon" />
-            </Input>
+                id="orders-line"
+                search={{
+                    label: t('search'),
+                    'x-model': 'item_name_filter',
+                    'x-on:input': "setTimeout(function () { orders_count = countVisibleElements('.order-item') })",
+                    'x-init': '$el.focus()',
+                }}
+            />
         }
 
         {fetching_error !== false ?

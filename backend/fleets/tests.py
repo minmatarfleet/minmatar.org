@@ -757,14 +757,16 @@ class FleetRouterTestCase(TestCase):
             player.primary_character = char
             player.save(update_fields=["primary_character"])
 
-        make_test_fleet("A", self.user)
-        make_test_fleet("B", self.user)
+        # Now, not the default hour ahead: that is next month in the last hour of one.
+        now = timezone.now()
+        make_test_fleet("A", self.user, start=now)
+        make_test_fleet("B", self.user, start=now)
         make_test_fleet(
             "Old",
             self.user,
-            start=timezone.now() - timedelta(days=40),
+            start=now - timedelta(days=40),
         )
-        cancelled = make_test_fleet("X", self.user)
+        cancelled = make_test_fleet("X", self.user, start=now)
         cancelled.status = "cancelled"
         cancelled.save()
 

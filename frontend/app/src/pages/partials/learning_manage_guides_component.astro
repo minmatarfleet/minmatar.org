@@ -27,7 +27,6 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import HtmxPager from '@components/blocks/HtmxPager.astro'
 import ViewChips from '@components/blocks/manage/ViewChips.astro'
-import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import RowSwapFrame from '@components/blocks/manage/RowSwapFrame.astro'
 import LearningGuideRow from '@components/blocks/learning_manage/LearningGuideRow.astro'
@@ -132,18 +131,14 @@ const row_guide = saved_guide ?? (posted_original ? guides.find((guide) => guide
                     url={partial_url({ part: 'list' })}
                     target="guides-list"
                     selected={view}
-                    search_id="guides-search"
+                    search={{ id: 'guides-search', value: params.get('q') ?? '', label: t('learning_admin.guide_search') }}
                     legend={t('learning_admin.guide_views')}
                     views={[
                         { value: 'all', label: t('learning_admin.view_all'), count: searched.length },
                         { value: 'published', label: t('learning_manage.published'), count: searched.filter((guide) => guide.published).length },
                         { value: 'drafts', label: t('learning_admin.drafts'), count: searched.filter((guide) => !guide.published).length },
                     ]}
-                >
-                    <div class="[ manage-toolbar ]">
-                        <ManageSearch id="guides-search" value={params.get('q') ?? ''} label={t('learning_admin.guide_search')} placeholder={t('learning_admin.guide_search')} />
-                    </div>
-                </ViewChips>
+                />
                 <div id="guides-list" class="[ manage-list ]" aria-live="polite">
                     {page_rows.length === 0 && !show_new
                         ? <EmptyState title={t('learning_admin.no_guides')} />

@@ -16,7 +16,9 @@ import DialogButton from '@components/blocks/DialogButton.astro'
 import Input from '@components/blocks/Input.astro'
 import LoyaltyOffersFilters from '@components/blocks/LoyaltyOffersFilters.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import SearchField from '@components/blocks/SearchField.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
 ---
 
 <form
@@ -78,22 +80,20 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     </div>
 
     <div
-        class="[ loyalty-controls__find ]"
+        class="[ filter-line ]"
         x-show="tab === 'advanced'"
         style="display: none"
     >
-        <Input
-            id="loyalty-search"
-            type="search"
-            name="q"
-            aria-label={t('industry.loyalty.offers.search')}
-            placeholder={t('industry.loyalty.offers.search')}
-        />
-        <DialogButton variant="secondary" narrow>
-            {t('industry.loyalty.offers.filters')}
-            <StylessButton slot="bar" type="reset" form="loyalty-filters">{t('industry.loyalty.offers.filters.reset_short')}</StylessButton>
-            <LoyaltyOffersFilters slot="dialog" />
-        </DialogButton>
+        <SearchField id="loyalty-search" name="q" label={t('industry.loyalty.offers.search')} />
+        {/* The prices to count with are in the same drawer: they change every row, and are set once. */}
+        <div class="[ filter-line__menus ]">
+            <DialogButton styless narrow class="[ filter-line__button ]" aria-haspopup="dialog">
+                {t('industry.loyalty.offers.filters')}
+                <CaretIcon aria-hidden="true" />
+                <StylessButton slot="bar" type="reset" form="loyalty-filters">{t('industry.loyalty.offers.filters.reset_short')}</StylessButton>
+                <LoyaltyOffersFilters slot="dialog" />
+            </DialogButton>
+        </div>
     </div>
 </form>
 
@@ -178,22 +178,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         }
     }
 
-    .loyalty-controls__find {
-        display: flex;
-        align-items: stretch;
-        gap: var(--space-2xs);
-        margin-inline-start: auto;
-
-        :global(input),
-        :global(button) {
-            height: var(--control_size);
-            padding-block: 0;
-        }
-    }
-
     @media (max-width: 48rem) {
-        .loyalty-controls__field,
-        .loyalty-controls__find {
+        .loyalty-controls__field {
             width: 100%;
         }
 
@@ -203,10 +189,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
         .loyalty-controls__logo {
             width: var(--space-l);
-        }
-
-        .loyalty-controls__find > :global(.input-group) {
-            flex: 1 1 auto;
         }
     }
 </style>

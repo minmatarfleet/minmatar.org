@@ -30,7 +30,7 @@ interface Props {
 const { id, sets, sort, show_text, matching } = Astro.props
 
 const only = sets.length === 1 && !sort ? sets[0] : undefined
-const title = only ? only.label : t('filters.title')
+const title = only ? only.label : t(sets.length === 0 ? 'filters.sort' : 'filters.title')
 const clear = clear_sets(sets)
 const total = sets.map(picked_count).join(' + ') || '0'
 const active = only ? is_picked(only) : `${total} > 0`

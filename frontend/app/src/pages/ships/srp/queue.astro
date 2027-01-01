@@ -66,12 +66,10 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import Button from '@components/blocks/Button.astro'
 import SrpPage from '@components/blocks/SrpPage.astro'
 import SRPTable from '@components/blocks/SRPTable.astro';
-import FilterChip from '@components/blocks/FilterChip.astro'
-import Input from '@components/blocks/Input.astro'
 import NumberNameTooltip from '@components/blocks/NumberNameTooltip.astro'
 import ButtonSRPLearnMore from '@components/blocks/ButtonSRPLearnMore.astro'
 
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
+import SrpQueueLine from '@components/blocks/SrpQueueLine.astro'
 ---
 
 <SrpPage
@@ -87,28 +85,9 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
         }
     }`}
 >
-    <Fragment slot="toolbar">
-        {can_view_all_srp && (srps_count > 0 || fetch_srp_error !== false) &&
-            <Input
-                type="text"
-                placeholder={t('search')}
-                x-model="name_filter"
-                x-init="$el.focus()"
-                size="sm"
-                width='250px'
-            >
-                <MagnifierIcon slot="icon" />
-            </Input>
-        }
-        {/* The partial swaps the ship filters in again after a refetch. */}
-        {can_view_all_srp &&
-            <FlexInline id="srp-filters-oob" gap="var(--space-3xs)" class="[ srp-filters ]">
-                {ship_types.map(type =>
-                    <FilterChip type="checkbox" name="srp_ship_type_filter" value={type} input_attributes={{ 'x-model': 'srp_ship_type_filter' }}>{type}</FilterChip>
-                )}
-            </FlexInline>
-        }
-    </Fragment>
+    {can_view_all_srp &&
+        <SrpQueueLine slot="toolbar" ship_types={ship_types} searchable={srps_count > 0 || fetch_srp_error !== false} />
+    }
 
     <FlexInline gap="var(--space-xs)" class="[ items-center! ]">
         <span id="killmails-text-oob" x-show="srps_count > 0" style={srps_count === 0 ? 'display: none' : undefined}>

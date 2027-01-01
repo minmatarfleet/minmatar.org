@@ -42,7 +42,6 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import ViewChips from '@components/blocks/manage/ViewChips.astro'
-import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import HtmxPager from '@components/blocks/HtmxPager.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import RowSwapFrame from '@components/blocks/manage/RowSwapFrame.astro'
@@ -250,7 +249,7 @@ const columns = [
                     url={partial_url({ part: 'items' })}
                     target="bb-items-list"
                     selected={selected_view}
-                    search_id="bb-items-search"
+                    search={{ id: 'bb-items-search', value: params.get('q') ?? '', label: t('manage.buyback.search') }}
                     legend={t('manage.buyback.views')}
                     views={[
                         { value: 'all', label: t('manage.buyback.view_all'), count: searched.length },
@@ -258,11 +257,7 @@ const columns = [
                             .filter((category) => items.some((candidate) => candidate.category === category))
                             .map((category) => ({ value: category, label: category_label(category), count: searched.filter((candidate) => candidate.category === category).length })),
                     ]}
-                >
-                    <div class="[ manage-toolbar ]">
-                        <ManageSearch id="bb-items-search" value={params.get('q') ?? ''} label={t('manage.buyback.search')} placeholder={t('manage.buyback.search_placeholder')} />
-                    </div>
-                </ViewChips>
+                />
                 <div id="bb-items-list" class="[ manage-list ]" aria-live="polite">
                     {rows.length === 0
                         ? <EmptyState title={items.length === 0 ? t('buyback.settings.no_items') : t('manage.buyback.none_in_view')} />

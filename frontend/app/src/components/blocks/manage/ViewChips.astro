@@ -1,47 +1,42 @@
 ---
 /**
- * The filter form above a manage list, as the corp Members table draws it:
- * view chips with counts, then a "Needs attention" group in the warn (or
- * good) colour, then the default slot for the toolbar (a ManageSearch and
- * any selects, inside <div class="manage-toolbar">).
+ * The line above a manage list (a FilterLine): the search, the views as one
+ * row of chips, then the default slot at the right end (a switch, a button).
  *
- * The chips are radios named `name` (default `view`). Any change reloads
- * the list from `url` (the partial that renders this form and the list)
- * and swaps only the list element `#${target}` and the two chip groups
- * (their counts change); the search box is never replaced, so it keeps
- * focus. With `search_id` the search runs as you type (300 ms debounce).
+ * Any change reloads the list from `url` (the partial that renders this form
+ * and the list) and swaps only the list element `#${target}` and the chips'
+ * numbers (`#${id}-counts`); the search is never replaced, so it keeps focus.
+ * The search runs as you type (300 ms debounce).
  *
  * Render the list as <div id={target} class="manage-list">...</div> in the
- * same partial. Counts should respect the search and the selects, so each
- * chip shows what picking it yields.
+ * same partial. Counts should respect the search, so each chip shows what
+ * picking it yields.
  *
  *   <ViewChips
  *       id="timers-filters" url={partial_url} target="timers-body"
- *       selected={view} search_id="timers-search" legend={t('...views')}
+ *       search={{ id: 'timers-search', value: q, label: t('...search') }}
+ *       selected={view} legend={t('...views')}
  *       views={[{ value: 'upcoming', label: t('...upcoming'), count: 2 }]}
- *       attention={[{ value: 'failing', label: t('...failing'), count: 1, tone: 'warn' }]}
- *   >
- *       <div class="manage-toolbar">
- *           <ManageSearch id="timers-search" value={q} label={t('...search')} />
- *       </div>
- *   </ViewChips>
+ *       attention={[{ value: 'failing', label: t('...failing'), count: 1 }]}
+ *   />
  */
-import type { ManageAttentionChip, ManageViewChip } from '@dtypes/layout_components'
+import type { FilterSet, ManageViewChip } from '@dtypes/layout_components'
 
 interface Props {
-    /** Form id; the chip groups are `${id}-views` and `${id}-attention`. */
+    /** Form id; the numbers are `${id}-counts`. */
     id:             string;
     url:            string;
     /** Id (no #) of the list element the partial re-renders. */
     target:         string;
     selected:       string;
     views:          ManageViewChip[];
-    attention?:     ManageAttentionChip[];
+    /** The views that need attention: the last chips of the row. */
+    attention?:     ManageViewChip[];
+    /** The query parameter the view is sent as. */
     name?:          string;
-    /** Visually hidden legend of the main chips. */
+    /** What the chips choose, for screen readers and the menu on a phone. */
     legend:         string;
-    /** Id of a search input in the slot: searches while typing. */
-    search_id?:     string;
+    search?:        { id: string, value: string, label: string };
     /** More ids (no #) the partial re-renders out of band, e.g. sort inputs. */
     oob_ids?:       string[];
     [propName: string]: any;
@@ -56,7 +51,7 @@ const {
     attention = [],
     name = 'view',
     legend,
-    search_id,
+    search,
     oob_ids = [],
     ...attributes
 } = Astro.props
@@ -66,27 +61,47 @@ delete attributes.class
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import ChipGroup from '@components/blocks/ChipGroup.astro'
-import FilterChip from '@components/blocks/FilterChip.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
 
-const views_id = `${id}-views`
-const attention_id = `${id}-attention`
-const oob = [views_id, ...(attention.length > 0 ? [attention_id] : []), ...oob_ids]
-    .map((oob_id) => `#${oob_id}`)
-    .join(',')
+const counts_id = `${id}-counts`
+const options = [...views, ...attention]
+// Numbers that aren't known aren't shown.
+const counted = options.every(({ count }) => count !== undefined)
+const counts = JSON.stringify(Object.fromEntries(options.map(({ value, count }) => [value, count ?? 0])))
+const filters: FilterSet | undefined = options.length === 0 ? undefined : {
+    label: legend,
+    model: 'view',
+    picked: selected,
+    counts: counted ? 'view_counts' : undefined,
+    options: options.map(({ value, label, count }) => ({ value, label, count })),
+    change: 'pick()',
+}
+const oob = [counts_id, ...oob_ids].map((oob_id) => `#${oob_id}`).join(',')
 
-// A search's blur `change` is skipped: keyup already searched, and a second
+// The chips belong to no form (`target.form` is null): `pick` sends their request.
+// The search's blur `change` is skipped: typing already searched, and a second
 // reload would close the row the blurring click just opened.
-const trigger = search_id
-    ? `input changed delay:300ms from:#${search_id}, search from:#${search_id}, change[target.id!='${search_id}'], submit`
-    : 'change, submit'
+const trigger = [
+    ...(search ? [`input changed delay:300ms from:#${search.id}`, `search from:#${search.id}`] : []),
+    `change[target.form && target.id !== '${search?.id ?? ''}']`,
+    'pick',
+    'submit',
+].join(', ')
 ---
 
 <form
     id={id}
-    class:list={['[ manage-filters ]', Astro.props.class]}
+    class={Astro.props.class}
     role="search"
+    x-data={`{
+        view: ${JSON.stringify(selected)},
+        view_counts: ${counts},
+        pick() {
+            const form = document.getElementById(${JSON.stringify(id)})
+            form.querySelector('[data-picked-view]').value = this.view
+            htmx.trigger(form, 'pick')
+        },
+    }`}
     hx-get={url}
     hx-trigger={trigger}
     hx-sync="this:replace"
@@ -96,32 +111,15 @@ const trigger = search_id
     hx-swap="outerHTML"
     {...attributes}
 >
-    <FlexInline gap="var(--space-2xs) var(--space-s)">
-        <fieldset id={views_id}>
-            <legend class="[ visually-hidden ]">{legend}</legend>
-            <ChipGroup wrap={true} role="none">
-                {views.map((view) => (
-                    <FilterChip type="radio" name={name} value={view.value} checked={selected === view.value} count={view.count}>{view.label}</FilterChip>
-                ))}
-            </ChipGroup>
-        </fieldset>
-        {attention.length > 0 &&
-            <fieldset id={attention_id} class="[ manage-attention ]">
-                <legend class="[ manage-eyebrow ]">{t('manage.kit.needs_attention')}</legend>
-                <ChipGroup wrap={true} role="none">
-                    {attention.map((view) => (
-                        <FilterChip
-                            type="radio"
-                            name={name}
-                            value={view.value}
-                            checked={selected === view.value}
-                            count={view.count}
-                            tone={view.tone === 'good' ? 'green' : 'yellow'}
-                        >{view.label}</FilterChip>
-                    ))}
-                </ChipGroup>
-            </fieldset>
-        }
-    </FlexInline>
-    <slot />
+    <input type="hidden" data-picked-view name={name} value={selected} />
+    <span id={counts_id} hidden x-init={`view_counts = ${counts}`}></span>
+    <FilterLine
+        id={`${id}-line`}
+        search={search && { name: 'q', ...search }}
+        filters={filters}
+        show_text={counted ? `${JSON.stringify(t('filters.show'))}.replace('{count}', view_counts[view] ?? 0)` : undefined}
+        matching={counted ? '(view_counts[view] ?? 0)' : undefined}
+    >
+        {Astro.slots.has('default') && <Fragment slot="end"><slot /></Fragment>}
+    </FilterLine>
 </form>

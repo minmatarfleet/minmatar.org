@@ -2,6 +2,8 @@
 import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
+import type { FilterSet } from '@dtypes/layout_components'
+
 import { get_request_user } from '@helpers/request_user'
 
 const { auth_token, user } = get_request_user(Astro)
@@ -39,11 +41,30 @@ import CorporationsList from '@components/blocks/CorporationsList.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import { sneak_picture } from '@helpers/sneak'
 import Button from '@components/blocks/Button.astro';
+import FilterLine from '@components/blocks/FilterLine.astro';
 import EmptyState from '@components/blocks/EmptyState.astro';
-import Input from '@components/blocks/Input.astro';
-import Select from '@components/blocks/Select.astro';
 
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
+
+const menus: FilterSet[] = [
+    {
+        label: t('associates.filter.size'),
+        model: 'size',
+        none: '',
+        options: [
+            { value: '', label: t('associates.filter.any_size') },
+            ...(Object.keys(SIZES) as SizeKey[]).map((key) => ({ value: key, label: t(t_key('associates.filter.size_', key)) })),
+        ],
+    },
+    {
+        label: t('associates.filter.which'),
+        model: 'only_new',
+        none: '',
+        options: [
+            { value: '', label: t('associates.filter.all') },
+            { value: 'new', label: t('associates.filter.new') },
+        ],
+    },
+]
 
 const page_title = t('corporations.associates.page_title');
 const page_description = t('corporations.associates.leading_text');
@@ -100,21 +121,12 @@ const page_description = t('corporations.associates.leading_text');
 
         <BlockList gap="var(--space-2xs)">
             {corporations.length > 0 &&
-                <div class="[ associates-filters ]">
-                    <Input type="text" placeholder={t('search')} aria-label={t('search')} x-model="corporation_name" width="100%">
-                        <MagnifierIcon slot="icon" />
-                    </Input>
-                    <Select aria-label={t('associates.filter.size')} x-model="size">
-                        <option value="">{t('associates.filter.any_size')}</option>
-                        {(Object.keys(SIZES) as SizeKey[]).map((key) =>
-                            <option value={key}>{t(t_key('associates.filter.size_', key))}</option>
-                        )}
-                    </Select>
-                    <Select aria-label={t('associates.filter.which')} x-model="only_new">
-                        <option value="">{t('associates.filter.all')}</option>
-                        <option value="new">{t('associates.filter.new')}</option>
-                    </Select>
-                </div>
+                <FilterLine
+                    id="associates-line"
+                    role="search"
+                    search={{ label: t('search'), 'x-model': 'corporation_name' }}
+                    menus={menus}
+                />
             }
             {data_fetching_error ?
                 <ErrorRefetch
@@ -148,21 +160,3 @@ const page_description = t('corporations.associates.leading_text');
         </BlockList>
 	</PageLayout>
 </Viewport>
-
-<style lang="scss">
-    .associates-filters {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 13rem) minmax(0, 13rem);
-        gap: var(--space-3xs);
-    }
-
-    @media (max-width: 48rem) {
-        .associates-filters {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-
-            > :global(:first-child) {
-                grid-column: 1 / -1;
-            }
-        }
-    }
-</style>

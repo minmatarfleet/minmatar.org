@@ -46,12 +46,11 @@ export const Typical = {
         await expect(canvas.getAllByText('MINMATAR').length).toBeGreaterThan(0)
         await expect(canvas.getAllByText('SNUFF').length).toBeGreaterThan(0)
         await expect(canvas.getByText('18:00')).toBeVisible()
-        // The toolbar: search, the three filters and the quick-filter chips.
+        // The line: search, the statuses and the three menus.
         await expect(canvas.getByRole('searchbox', { name: 'Search structures' })).toBeVisible()
-        await expect(canvas.getByRole('combobox', { name: 'Status' })).toBeVisible()
-        await expect(canvas.getByRole('combobox', { name: 'Owner' })).toBeVisible()
-        await expect(canvas.getByRole('combobox', { name: 'System' })).toBeVisible()
-        await expect(canvas.getByText('Fitting recorded')).toBeVisible()
+        const menus = within(canvasElement.querySelector('.filter-line__menus') as HTMLElement)
+        await expect(menus.getAllByRole('button')).toHaveLength(3)
+        await expect(menus.getByRole('button', { name: /^Recorded/ })).toBeVisible()
         // Timers live on the Timers tab: no Next timer column, no Add timer button.
         await expect(canvas.queryByText('Next timer')).toBeNull()
         await expect(canvas.queryByRole('button', { name: 'Add timer' })).toBeNull()

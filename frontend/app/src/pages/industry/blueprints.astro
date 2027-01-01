@@ -1,4 +1,5 @@
 ---
+import type { FilterSet } from '@dtypes/layout_components'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -46,13 +47,19 @@ import BlockList from '@components/compositions/BlockList.astro';
 import BlueprintTableAlpine from '@components/blocks/BlueprintTableAlpine.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import { sneak_picture } from '@helpers/sneak'
-import Input from '@components/blocks/Input.astro'
-import Select from '@components/blocks/Select.astro'
 import Form from '@components/blocks/Form.astro'
 import Button from '@components/blocks/Button.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
+import SearchField from '@components/blocks/SearchField.astro'
 
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
+const sort: FilterSet = {
+    label: t('filters.sort'),
+    model: 'sorting',
+    picked: 'best_efficiency',
+    options: (['best_efficiency', 'material_efficiency', 'time_efficiency'] as const).map((value) => ({ value, label: t(value) })),
+    change: 'filter()',
+}
 
 const page_title = t('industry.blueprints.page_title');
 ---
@@ -115,20 +122,16 @@ const page_title = t('industry.blueprints.page_title');
             hx-indicator=".loader"
             block_submit={true}
         >
-            <FlexInline gap="var(--space-2xs)" class="[ blueprint-search ][ flex-nowrap! ]">
-                <Input
-                    type="text"
-                    placeholder={t('find_blueprints_placeholder')}
-                    aria-label={t('find_blueprints_placeholder')}
+            <FilterLine id="blueprints-line" sort={sort}>
+                <SearchField
+                    slot="search"
+                    label={t('find_blueprints_placeholder')}
                     name="blueprint_query"
                     x-model="blueprint_query"
                     x-init="$el.focus()"
-                    size="sm"
-                    width='320px'
-                >
-                    <MagnifierIcon slot="icon" />
-                </Input>
+                />
                 <Button
+                    slot="search"
                     type="submit"
                     size="sm"
                     off_disable={true}
@@ -137,20 +140,8 @@ const page_title = t('industry.blueprints.page_title');
                 >
                     {t('search')}
                 </Button>
-            </FlexInline>
+            </FilterLine>
         </Form>
-
-        <Select
-            slot="toolbar"
-            size="sm"
-            aria-label={t('sort_by')}
-            x-model="sorting"
-            x-on:change="filter()"
-        >
-            <option value="best_efficiency" selected>{t('sort_by')} {t('best_efficiency')}</option>
-            <option value="material_efficiency">{t('sort_by')} {t('material_efficiency')}</option>
-            <option value="time_efficiency">{t('sort_by')} {t('time_efficiency')}</option>
-        </Select>
 
         
         <BlockList>
@@ -281,8 +272,4 @@ const page_title = t('industry.blueprints.page_title');
 
 <style lang="scss">
     /* The search field takes the room; Search keeps its width beside it. */
-    :global(.blueprint-search > .input-group) {
-        flex: 1 1 auto;
-        min-width: 0;
-    }
 </style>

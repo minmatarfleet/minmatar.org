@@ -248,6 +248,18 @@ const has_actions = Boolean(primary || secondary)
     .page-heading__toolbar {
         flex: 1 1 auto;
         flex-wrap: wrap;
+
+        /* A FilterLine takes the width the count leaves. */
+        &:has(:global(.filter-line)) {
+            flex-basis: 0;
+            min-width: 60%;
+
+            /* A form around the line is as wide as the line. */
+            > :global(form) {
+                flex: 1 1 100%;
+                min-width: 0;
+            }
+        }
     }
 
     .page-heading__count {
@@ -280,6 +292,10 @@ const has_actions = Boolean(primary || secondary)
 
         .page-heading__buttons > :global(:not(.button) > .button) {
             flex: 1 1 auto;
+        }
+
+        .page-heading__toolbar:has(:global(.filter-line)) {
+            min-width: 100%;
         }
 
         .page-heading__toolbar > :global(*) {

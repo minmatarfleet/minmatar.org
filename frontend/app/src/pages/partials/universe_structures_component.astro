@@ -9,6 +9,8 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import type { FilterSet } from '@dtypes/layout_components'
+
 import type { UniverseStructure, UniverseStructureCondition } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
@@ -98,6 +100,12 @@ const counts = {
     targets: structures.filter((row) => row.is_target).length,
 }
 const views = ['all', 'ours', 'reported', 'reinforced', ...(can_observe ? ['targets' as const] : [])] as const
+const view_filter: FilterSet = {
+    label: t('universe.tab.structures'),
+    model: 'view',
+    picked: 'all',
+    options: views.map((name) => ({ value: name, label: name === 'all' ? t('universe.view_all') : t(`universe.structures.view_${name}`), count: counts[name] })),
+}
 const manages = structures.some((row) => row.can_change_visibility)
 const columns = [
     { label: t('universe.structures.col.structure') },
@@ -117,8 +125,6 @@ const VISIBILITY_VARIANT = { alliance: 'fill', corporation: 'fill', private: 'ou
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
-import ChipGroup from '@components/blocks/ChipGroup.astro'
-import FilterChip from '@components/blocks/FilterChip.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import { sneak_picture } from '@helpers/sneak'
@@ -127,7 +133,6 @@ import Button from '@components/blocks/Button.astro'
 import Tag from '@components/blocks/Tag.astro'
 import LocalTime from '@components/blocks/LocalTime.astro'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
-import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import ExpandRow from '@components/blocks/manage/ExpandRow.astro'
 import StructureReportDialog from '@components/blocks/structures/StructureReportDialog.astro'
@@ -136,6 +141,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
 import Input from '@components/blocks/Input.astro'
 import ManageField from '@components/blocks/manage/ManageField.astro'
 import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
 ---
 
 <div id="universe-structures" class="[ universe-structures ]" x-data="{ view: 'all', q: '' }">
@@ -143,24 +149,14 @@ import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
         <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error, delay: 0, target: '#universe-structures' }} />
         :
         <Flexblock gap="var(--space-s)">
-            <div class="[ manage-filters ]">
-                <ChipGroup wrap={true} role="radiogroup" aria_label={t('universe.tab.structures')}>
-                    {views.map((name) => (
-                        <FilterChip
-                            type="radio"
-                            name="universe-structures-view"
-                            value={name}
-                            checked={name === 'all'}
-                            count={counts[name]}
-                            input_attributes={{ 'x-model': 'view' }}
-                        >{name === 'all' ? t('universe.view_all') : t(`universe.structures.view_${name}`)}</FilterChip>
-                    ))}
-                </ChipGroup>
-                <FlexInline gap="var(--space-s)" class="[ universe-toolbar ]">
-                    <ManageSearch id="universe-structures-search" label={t('universe.structures.search')} placeholder={t('universe.structures.search')} x-model="q" />
-                    <StructureReportDialog />
-                </FlexInline>
-            </div>
+            <FilterLine
+                id="universe-structures-line"
+                role="search"
+                search={{ label: t('universe.structures.search'), id: 'universe-structures-search', 'x-model': 'q' }}
+                filters={view_filter}
+            >
+                <StructureReportDialog slot="end" />
+            </FilterLine>
 
             {action_error && <p class="[ manage-field__error ]" role="alert">{action_error}</p>}
 
@@ -352,13 +348,6 @@ import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
 </div>
 
 <style lang="scss">
-    .universe-toolbar {
-        flex-wrap: nowrap;
-
-        > :global(:first-child) {
-            flex: 1 1 auto;
-        }
-    }
 
     .universe-small {
         display: block;
