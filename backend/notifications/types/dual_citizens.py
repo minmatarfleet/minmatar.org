@@ -11,13 +11,22 @@ NOT_ONE_KEY = "dual_citizens.not_one"
 
 
 def render_flagged(ctx: dict) -> dict:
+    title = "Link your dual citizen character"
     body = (
         "Log in with the character you fly in your other group. Public "
         "scopes only. Your main here stays the same."
     )
+    if ctx.get("linked"):
+        linked = escape_markdown(ctx["linked"])
+        title = f"{linked} is now your dual citizen character"
+        body = (
+            "It's the character you fly in your other group. Your main here "
+            "stays the same. If it's another character, change it on your "
+            "account page. If you aren't a dual citizen, tell your CEO."
+        )
     url = ctx.get("url") or ""
     return {
-        "title": "Link your dual citizen character",
+        "title": title,
         "body": body,
         "url": url,
         "discord_message": body,
@@ -49,8 +58,8 @@ FLAGGED = register(
         feature="community",
         label="Link your dual citizen character",
         description=(
-            "When your account asks for the character you fly in your other "
-            "group."
+            "When we link the character you fly in your other group, or your "
+            "account asks for it."
         ),
         channels=(NotificationChannel.DISCORD,),
         defaults={NotificationChannel.DISCORD: True},

@@ -21,7 +21,12 @@ logger = logging.getLogger(__name__)
 
 
 def notify_flagged(flag: DualCitizenFlag) -> None:
-    _send(flag.user, types.FLAGGED_KEY, {"url": account_url()}, flag)
+    linked = flag.linked_character
+    context = {
+        "url": account_url(),
+        "linked": linked.character_name if linked else "",
+    }
+    _send(flag.user, types.FLAGGED_KEY, context, flag)
 
 
 def notify_ceo(flag: DualCitizenFlag) -> None:

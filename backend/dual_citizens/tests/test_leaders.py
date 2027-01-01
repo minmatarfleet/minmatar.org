@@ -101,6 +101,27 @@ class MemberFlagTestCase(LeadersTestCase):
         self.assertFalse(self.roster(self.ceo)["Member Pilot"]["linked"])
         self.assertIsNone(self.roster(self.ceo)["Edda Karst"])
 
+    def told(self):
+        return NotificationDelivery.objects.get(
+            notification_type=FLAGGED_KEY
+        ).payload["discord_message"]
+
+    def test_a_character_in_another_alliance_is_linked_and_they_are_told(self):
+        other = self.make_other()
+        self.call(self.ceo, "post", self.member(), reason=REASON)
+        flag = active_flag(self.user)
+        self.assertEqual(other, flag.linked_character)
+        self.assertIsNotNone(flag.linked_at)
+        self.assertIn("change it on your account page", self.told())
+        self.assertTrue(self.roster(self.ceo)["Member Pilot"]["linked"])
+
+    def test_one_without_an_alliance_is_only_asked_about(self):
+        """Often a small corporation of their own."""
+        self.make_pilot(self.user, 2, "Kell Varo", OTHER_CORP)
+        self.call(self.ceo, "post", self.member(), reason=REASON)
+        self.assertIsNone(active_flag(self.user).linked_character)
+        self.assertIn("Log in with the character", self.told())
+
     def test_a_reason_is_required_and_a_second_flag_refused(self):
         for reason in ("  ", "x" * 501):
             response = self.call(

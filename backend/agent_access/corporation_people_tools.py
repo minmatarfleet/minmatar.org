@@ -35,7 +35,7 @@ from applications.router import (
 from applications.viewer import takes_applications
 from dual_citizens.endpoints.delete_member import delete_member
 from dual_citizens.endpoints.post_member import post_member
-from dual_citizens.helpers import active_flag
+from dual_citizens.helpers import active_flag, known_character
 from dual_citizens.leaders import (
     FlagDualCitizenRequest,
     may_change,
@@ -467,6 +467,7 @@ DUAL_CITIZEN = {
 
 
 _FLAGGED = "flagged as a dual citizen, "
+_LINKED = "character linked"
 _NOT_LINKED = "no character linked yet"
 
 
@@ -475,9 +476,7 @@ def _flag_words(user) -> str:
     flag = active_flag(user)
     if flag is None:
         return "not flagged"
-    return _FLAGGED + (
-        "character linked" if flag.linked_character else _NOT_LINKED
-    )
+    return _FLAGGED + (_LINKED if flag.linked_character else _NOT_LINKED)
 
 
 def _flag_details(viewer, corporation, pilot) -> dict:
@@ -495,6 +494,20 @@ def _flag_details(viewer, corporation, pilot) -> dict:
     if flag.character:
         details["linked_character"] = flag.character.character_name
     return details
+
+
+def _told_when_flagged(viewer, corporation, known) -> str:
+    if known is None:
+        return (
+            "Discord asks the member for the character they fly in their "
+            "other group."
+        )
+    name = (
+        known.character_name
+        if can_view_member_characters(viewer, corporation)
+        else "their character in another alliance"
+    )
+    return f"We link {name}, and Discord tells the member."
 
 
 def _plan_dual_citizen(user, args: dict) -> Plan:
@@ -518,11 +531,9 @@ def _plan_dual_citizen(user, args: dict) -> Plan:
             raise misfit(f"{name} is already flagged as a dual citizen.")
         if not how:
             raise misfit("how_they_know is empty: how does the pilot know?")
-        after = _FLAGGED + _NOT_LINKED
-        told = (
-            "Discord asks the member for the character they fly in their "
-            "other group."
-        )
+        known = known_character(member.user)
+        after = _FLAGGED + (_LINKED if known else _NOT_LINKED)
+        told = _told_when_flagged(user, corporation, known)
         save = partial(
             site_calls.call,
             user,
@@ -788,8 +799,9 @@ PEOPLE_TOOLS = (
         "flag_dual_citizen",
         AgentArea.CORPORATIONS,
         "For CEOs and directors: flag one member as a dual citizen, who also "
-        "flies in another alliance or corporation, or remove the flag. They "
-        "are asked for that character. corp_likely_dual_citizens finds them.",
+        "flies in another alliance or corporation, or remove the flag. We "
+        "link that character if we know it, or ask them for it. "
+        "corp_likely_dual_citizens finds them.",
         {
             "corporation_id": CORPORATION_ID,
             "member": _MEMBER,

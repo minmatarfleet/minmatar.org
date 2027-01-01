@@ -161,6 +161,7 @@ def flag_with_reason(actor: User, pilot: User, reason: str) -> DualCitizenFlag:
         reason=reason,
         by=actor,
         assistant=current_assistant(),
+        link_known=True,
     )
     if flag is None:
         raise DualCitizenError("They're already flagged as a dual citizen.")

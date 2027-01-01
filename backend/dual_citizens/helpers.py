@@ -161,6 +161,13 @@ def suggested_characters(user_ids: Iterable[int]) -> dict[int, EveCharacter]:
     }
 
 
+def known_character(user: User) -> EveCharacter | None:
+    """The suggested character, when it is sure enough to link without
+    asking: one in an alliance. A small corporation of their own isn't."""
+    character = suggested_character(user)
+    return character if character and character.alliance_id else None
+
+
 def flag_pilot(
     user: User,
     source: str,
@@ -168,18 +175,25 @@ def flag_pilot(
     reason: str = "",
     by: User | None = None,
     assistant: str = "",
+    link_known: bool = False,
 ) -> DualCitizenFlag | None:
-    """Turn the flag on and tell the pilot. None when it was already on."""
+    """Turn the flag on and tell the pilot. None when it was already on.
+
+    ``link_known``: link their character in another alliance right away, if
+    they have one on their account. The message then says which."""
     with transaction.atomic():
         User.objects.select_for_update().get(pk=user.pk)
         if active_flag(user) is not None:
             return None
+        known = known_character(user) if link_known else None
         flag = DualCitizenFlag.objects.create(
             user=user,
             source=source,
             reason=reason,
             flagged_by=by,
             assistant=assistant,
+            character=known,
+            linked_at=timezone.now() if known else None,
         )
     notify_flagged(flag)
     return flag
