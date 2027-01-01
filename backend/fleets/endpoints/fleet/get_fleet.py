@@ -89,6 +89,7 @@ def get_fleet(request, fleet_id: int):
         **fleet_commander_alt_fields(
             fleet, instance.boss_id if instance else None
         ),
+        "location_id": fleet.location_id,
         "location": (
             fleet.formup_location.location_name
             if fleet.formup_location

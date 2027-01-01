@@ -26,7 +26,11 @@ const placed_items = (fittings: PlacedFitting[] | undefined) =>
         doctrine_role: fitting.doctrine_role ?? null,
         capital_class: fitting.capital_class ?? null,
         capital_order: fitting.capital_order ?? null,
+        variants: fitting.variants ?? [],
     })))
+
+const variant_fields = ({ navy_variant = false, default_variant = null, staging_variants = [] }: Doctrine) =>
+    ({ navy_variant, default_variant, staging_variants })
 
 const doctrine_option = (doctrine: Doctrine): DoctrineType => ({
     id: doctrine.id,
@@ -42,11 +46,12 @@ const doctrine_option = (doctrine: Doctrine): DoctrineType => ({
     alts_fittings: [],
     capitals_fittings: [],
     location_ids: doctrine.location_ids ?? [],
+    ...variant_fields(doctrine),
 })
 
-/** Id/name only — fleet schedule form dropdown. Does not hydrate fittings or SDE. */
-export async function fetch_doctrine_options(): Promise<DoctrineType[]> {
-    return (await get_doctrines()).map(doctrine_option)
+/** For the fleet form: no fittings, no SDE. With a token, the default variant of stagings only this pilot may see too. */
+export async function fetch_doctrine_options(token?: ApiToken): Promise<DoctrineType[]> {
+    return (await get_doctrines(token)).map(doctrine_option)
 }
 
 /** Every doctrine with only the ship its card shows, for moving between doctrines. */
@@ -98,6 +103,7 @@ export async function fetch_doctrine_by_id(id:number) {
         alts_fittings: await placed_items(doctrine.alts_fittings),
         capitals_fittings: await placed_items(doctrine.capitals_fittings),
         location_ids: doctrine.location_ids ?? [],
+        ...variant_fields(doctrine),
         retired: doctrine.retired ?? false,
     } as DoctrineType
 }

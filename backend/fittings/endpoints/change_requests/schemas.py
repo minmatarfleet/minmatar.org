@@ -117,6 +117,10 @@ class DoctrineChangeRequestBody(BaseModel):
     # Whether it has a Navy and an Open variant. None keeps it as it is.
     navy_variant: bool | None = None
     default_variants: DefaultVariantChoices = None
+    # Its Navy ships, when it has a Navy variant; composition is Open's then.
+    # None keeps them, or starts them from composition when it is turned on.
+    navy_composition: DoctrineCompositionRequest | None = None
+    navy_fleet_roles: FleetRoleChoices = None
     # None keeps the doctrine's current state (older clients send nothing).
     retired: bool | None = None
     note: str = Field(default="", max_length=MAX_NOTE_CHARS)

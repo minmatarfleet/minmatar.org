@@ -20,4 +20,15 @@ class Migration(migrations.Migration):
             name="navy_variant",
             field=models.BooleanField(db_default=False, default=False),
         ),
+        migrations.AddField(
+            model_name="evedoctrinefitting",
+            name="variant",
+            field=models.CharField(
+                blank=True,
+                choices=[("navy", "Navy"), ("open", "Open")],
+                db_default="",
+                default="",
+                max_length=16,
+            ),
+        ),
     ]

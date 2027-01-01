@@ -16,11 +16,13 @@ from fittings.helpers.doctrine_changes import (
     doctrine_state_changed,
     pending_doctrine_request_exists,
     submit_doctrine_change_request,
+    with_navy_ships,
 )
 from fittings.helpers.doctrine_specs import (
     clean_capital_order,
     clean_default_variants,
     clean_fleet_roles,
+    clean_navy_ships,
 )
 from fittings.helpers.proposals import submit_doctrine_request
 from fittings.helpers.fitting_specs import SpecError
@@ -71,6 +73,7 @@ def _doctrine_payload(doctrine: EveDoctrine, body: DoctrineChangeRequestBody):
         )
     if body.navy_variant is not None:
         proposed["navy_variant"] = body.navy_variant
+    proposed.update(clean_navy_ships(body))
     if body.default_variants is not None:
         # Kept where the person named none: they may not know every staging.
         proposed["default_variants"] = {
@@ -79,7 +82,7 @@ def _doctrine_payload(doctrine: EveDoctrine, body: DoctrineChangeRequestBody):
                 body.default_variants, proposed["location_ids"]
             ),
         }
-    return proposed
+    return with_navy_ships(doctrine, proposed)
 
 
 def _validation_problem(doctrine: EveDoctrine, proposed: dict) -> str | None:

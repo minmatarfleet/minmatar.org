@@ -195,6 +195,7 @@ class Command(BaseCommand):
                             role=df.role,
                             fleet_role=df.fleet_role,
                             capital_order=df.capital_order,
+                            variant=df.variant,
                         )
                         for df in doctrine_fittings
                     ]

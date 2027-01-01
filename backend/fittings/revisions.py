@@ -42,6 +42,7 @@ from fittings.models import (
     RevisionKind,
     RevisionSource,
 )
+from fittings.variant import DoctrineVariant
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +57,9 @@ LEGACY_MATCH = timedelta(seconds=10)
 # The note of a direct change made through an assistant: how, not why.
 ASSISTANT_NOTE = "With an AI assistant"
 
+
+NAVY = DoctrineVariant.NAVY
+OPEN = DoctrineVariant.OPEN
 
 # Snapshots ----------------------------------------------------------------
 
@@ -143,7 +147,22 @@ def _fitting_snapshot(fitting: EveFitting) -> dict:
 def _doctrine_snapshot(doctrine: EveDoctrine) -> dict:
     composition = {role: [] for role in DOCTRINE_FITTING_ROLES}
     fleet_roles, capital_order = [], []
+    navy_composition, navy_fleet_roles = {}, []
     for placement in doctrine.evedoctrinefitting_set.all():
+        if doctrine.navy_variant and placement.variant != OPEN:
+            navy_composition.setdefault(placement.role, []).append(
+                placement.fitting_id
+            )
+            if placement.fleet_role:
+                navy_fleet_roles.append(
+                    {
+                        "fitting_id": placement.fitting_id,
+                        "list": placement.role,
+                        "fleet_role": placement.fleet_role,
+                    }
+                )
+        if placement.variant == NAVY:
+            continue
         composition.setdefault(placement.role, []).append(placement.fitting_id)
         if placement.fleet_role:
             fleet_roles.append(
@@ -175,6 +194,10 @@ def _doctrine_snapshot(doctrine: EveDoctrine) -> dict:
         ),
         "navy_variant": doctrine.navy_variant,
         "default_variants": dict(doctrine.default_variants or {}),
+        "navy_composition": {
+            role: sorted(ids) for role, ids in navy_composition.items()
+        },
+        "navy_fleet_roles": _sorted(navy_fleet_roles),
     }
 
 

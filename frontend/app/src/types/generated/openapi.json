@@ -20203,6 +20203,16 @@
             ],
             "title": "Doctrine Id"
           },
+          "doctrine_variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoctrineVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "hide_volunteers": {
             "default": true,
             "title": "Hide Volunteers",
@@ -24274,6 +24284,20 @@
               "utility": []
             }
           },
+          "default_variants": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/DoctrineVariant"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Variants"
+          },
           "description": {
             "default": "",
             "maxLength": 5000,
@@ -24298,6 +24322,41 @@
             "maxLength": 120,
             "title": "Name",
             "type": "string"
+          },
+          "navy_composition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoctrineCompositionRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "navy_fleet_roles": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FleetRole"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Navy Fleet Roles"
+          },
+          "navy_variant": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Navy Variant"
           },
           "type": {
             "maxLength": 32,
@@ -24391,6 +24450,20 @@
           "composition": {
             "$ref": "#/components/schemas/DoctrineCompositionRequest"
           },
+          "default_variants": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/DoctrineVariant"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Variants"
+          },
           "description": {
             "maxLength": 50000,
             "title": "Description",
@@ -24414,6 +24487,41 @@
             "maxLength": 255,
             "title": "Name",
             "type": "string"
+          },
+          "navy_composition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoctrineCompositionRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "navy_fleet_roles": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FleetRole"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Navy Fleet Roles"
+          },
+          "navy_variant": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Navy Variant"
           },
           "note": {
             "default": "",
@@ -24676,6 +24784,20 @@
               "utility": []
             }
           },
+          "default_variants": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/DoctrineVariant"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Variants"
+          },
           "description": {
             "default": "",
             "maxLength": 5000,
@@ -24700,6 +24822,41 @@
             "maxLength": 120,
             "title": "Name",
             "type": "string"
+          },
+          "navy_composition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoctrineCompositionRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "navy_fleet_roles": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FleetRole"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Navy Fleet Roles"
+          },
+          "navy_variant": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Navy Variant"
           },
           "note": {
             "default": "",
@@ -24825,6 +24982,16 @@
             "title": "Created At",
             "type": "string"
           },
+          "default_variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoctrineVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -24843,6 +25010,11 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "navy_variant": {
+            "default": false,
+            "title": "Navy Variant",
+            "type": "boolean"
           },
           "primary_fittings": {
             "items": {
@@ -24868,6 +25040,14 @@
               "type": "integer"
             },
             "title": "Sig Ids",
+            "type": "array"
+          },
+          "staging_variants": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StagingVariantResponse"
+            },
+            "title": "Staging Variants",
             "type": "array"
           },
           "support_fittings": {
@@ -25062,6 +25242,14 @@
         ],
         "title": "DoctrineSkillPlans",
         "type": "object"
+      },
+      "DoctrineVariant": {
+        "enum": [
+          "navy",
+          "open"
+        ],
+        "title": "DoctrineVariant",
+        "type": "string"
       },
       "DoneOut": {
         "properties": {
@@ -26100,6 +26288,16 @@
             ],
             "title": "Doctrine Name"
           },
+          "doctrine_variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoctrineVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "fleet_commander": {
             "title": "Fleet Commander",
             "type": "integer"
@@ -26451,6 +26649,16 @@
             ],
             "title": "Doctrine Name"
           },
+          "doctrine_variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoctrineVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "fleet_commander": {
             "title": "Fleet Commander",
             "type": "integer"
@@ -26526,6 +26734,17 @@
           "location": {
             "title": "Location",
             "type": "string"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
           },
           "mumble_open": {
             "default": false,
@@ -27581,6 +27800,16 @@
             ],
             "title": "Doctrine Name"
           },
+          "doctrine_variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoctrineVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "fleet_commander": {
             "title": "Fleet Commander",
             "type": "integer"
@@ -28188,6 +28417,11 @@
           "off_doctrine": {
             "default": false,
             "title": "Off Doctrine",
+            "type": "boolean"
+          },
+          "pick_again": {
+            "default": false,
+            "title": "Pick Again",
             "type": "boolean"
           },
           "ship_id": {
@@ -37241,6 +37475,27 @@
             "default": "",
             "title": "Description",
             "type": "string"
+          },
+          "doctrine_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doctrine Id"
+          },
+          "doctrine_variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoctrineVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "host_campaign_id": {
             "anyOf": [
@@ -62357,6 +62612,14 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "variants": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DoctrineVariant"
+            },
+            "title": "Variants",
+            "type": "array"
           }
         },
         "required": [
@@ -80035,6 +80298,29 @@
         "title": "StagingLocationSchema",
         "type": "object"
       },
+      "StagingVariantResponse": {
+        "description": "What a fleet from one of the doctrine's stagings starts on.",
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "variant": {
+            "$ref": "#/components/schemas/DoctrineVariant"
+          }
+        },
+        "required": [
+          "location_id",
+          "name",
+          "variant"
+        ],
+        "title": "StagingVariantResponse",
+        "type": "object"
+      },
       "Stagings": {
         "properties": {
           "campaigns": {
@@ -88180,6 +88466,16 @@
               }
             ],
             "title": "Doctrine Id"
+          },
+          "doctrine_variant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DoctrineVariant"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "hide_volunteers": {
             "anyOf": [

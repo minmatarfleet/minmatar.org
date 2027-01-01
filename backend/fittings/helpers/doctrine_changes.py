@@ -18,6 +18,13 @@ from fittings.models import (
     fleet_roles_for_doctrine,
     default_variants_for_doctrine,
     location_ids_for_doctrine,
+    navy_composition_for_doctrine,
+    navy_fleet_roles_for_doctrine,
+)
+from fittings.helpers.doctrine_variants import (
+    NAVY,
+    OPEN,
+    starting_navy_composition,
 )
 from fittings.helpers.permissions import (
     can_propose_doctrine_change,
@@ -97,6 +104,52 @@ def _payload_default_variants(payload: dict) -> dict | None:
     }
 
 
+def _payload_navy(doctrine: EveDoctrine, payload: dict) -> tuple[dict, dict]:
+    """(the Navy list, its fleet roles) once the payload is applied. Empty
+    without a Navy variant."""
+    on = payload.get("navy_variant")
+    if not (doctrine.navy_variant if on is None else on):
+        return {}, {}
+    composition = payload.get("navy_composition")
+    if composition is None and doctrine.navy_variant:
+        # Changing the doctrine's own ships leaves the Navy ones alone.
+        return (
+            navy_composition_for_doctrine(doctrine),
+            navy_fleet_roles_for_doctrine(doctrine),
+        )
+    if composition is None:
+        composition = starting_navy_composition(
+            _normalized_composition(payload.get("composition") or {})
+        )
+    composition = _normalized_composition(composition)
+    fleet_roles = payload.get("navy_fleet_roles")
+    if fleet_roles is None:
+        own = _payload_fleet_roles(payload)
+        fleet_roles = {
+            **(fleet_roles_for_doctrine(doctrine) if own is None else own),
+            **navy_fleet_roles_for_doctrine(doctrine),
+        }
+    listed = {str(i) for ids in composition.values() for i in ids}
+    return composition, {
+        fitting_id: role
+        for fitting_id, role in fleet_roles.items()
+        if role and fitting_id in listed
+    }
+
+
+def with_navy_ships(doctrine: EveDoctrine, payload: dict) -> dict:
+    """The payload with its Navy list spelled out, so reviewers see the ships
+    a new Navy variant starts with."""
+    composition, fleet_roles = _payload_navy(doctrine, payload)
+    if not composition:
+        return payload
+    return {
+        **payload,
+        "navy_composition": composition,
+        "navy_fleet_roles": fleet_roles,
+    }
+
+
 def doctrine_state_changed(doctrine: EveDoctrine, payload: dict) -> bool:
     if (doctrine.name, doctrine.type, doctrine.description) != (
         payload["name"],
@@ -122,6 +175,11 @@ def doctrine_state_changed(doctrine: EveDoctrine, payload: dict) -> bool:
     ):
         return True
     if payload.get("navy_variant") not in (None, doctrine.navy_variant):
+        return True
+    if _payload_navy(doctrine, payload) != (
+        navy_composition_for_doctrine(doctrine),
+        navy_fleet_roles_for_doctrine(doctrine),
+    ):
         return True
     default_variants = _payload_default_variants(payload)
     if (
@@ -197,43 +255,85 @@ def _require_pending_change_request(change_request) -> None:
         )
 
 
-def _place_fittings(doctrine: EveDoctrine, payload: dict) -> None:
-    """The payload's fits in their lists, with what reviewers set on them."""
-    # Read before the placements change, so a fit moved to another list keeps
-    # its role.
+def _rows_for(composition: dict, fleet_roles: dict, capital_order=None):
+    """{(list, fitting id): (fleet role, capital order)}."""
+    return {
+        (role, fitting_id): (
+            fleet_roles.get(str(fitting_id), ""),
+            (
+                (capital_order or {}).get(str(fitting_id), "")
+                if role == "capitals"
+                else ""
+            ),
+        )
+        for role, fitting_ids in composition.items()
+        for fitting_id in fitting_ids
+    }
+
+
+def wanted_placements(doctrine: EveDoctrine, payload: dict):
+    """[(list, fitting id, variant, fleet role, capital order)]. A ship both
+    variants have in the same list and role is one row."""
     fleet_roles = _payload_fleet_roles(payload)
     if fleet_roles is None:
         fleet_roles = fleet_roles_for_doctrine(doctrine)
     capital_order = _payload_capital_order(payload)
     if capital_order is None:
         capital_order = capital_order_for_doctrine(doctrine)
-    composition = _normalized_composition(payload.get("composition") or {})
-    for role, fitting_ids in composition.items():
-        for fitting_id in fitting_ids:
-            EveDoctrineFitting.objects.get_or_create(
+    own = _rows_for(
+        _normalized_composition(payload.get("composition") or {}),
+        fleet_roles,
+        capital_order,
+    )
+    navy_composition, navy_fleet_roles = _payload_navy(doctrine, payload)
+    navy = _rows_for(navy_composition, navy_fleet_roles)
+    wanted = []
+    for key, (fleet_role, order) in own.items():
+        shared = key in navy and navy[key][0] == fleet_role
+        if shared:
+            del navy[key]
+        variant = "" if shared or not navy_composition else OPEN
+        wanted.append((*key, variant, fleet_role, order))
+    for key, (fleet_role, order) in navy.items():
+        wanted.append((*key, NAVY, fleet_role, order))
+    return wanted
+
+
+def place_fittings(doctrine: EveDoctrine, wanted) -> None:
+    """Make the doctrine's placements these, keeping the rows that stay."""
+    existing = {}
+    for link in EveDoctrineFitting.objects.filter(doctrine=doctrine).order_by(
+        "pk"
+    ):
+        existing.setdefault((link.role, link.fitting_id), []).append(link)
+    for role, fitting_id, *chosen in wanted:
+        links = existing.get((role, fitting_id))
+        link = (
+            links.pop(0)
+            if links
+            else EveDoctrineFitting(
                 doctrine=doctrine, fitting_id=fitting_id, role=role
             )
-
-    for role in DOCTRINE_FITTING_ROLES:
-        existing = EveDoctrineFitting.objects.filter(
-            doctrine=doctrine, role=role
         )
-        allowed = set(composition.get(role) or [])
-        for link in existing:
-            if link.fitting_id not in allowed:
-                link.delete()
-                continue
-            key = str(link.fitting_id)
-            place = capital_order.get(key, "") if role == "capitals" else ""
-            chosen = (fleet_roles.get(key, ""), place)
-            if (link.fleet_role, link.capital_order) != chosen:
-                link.fleet_role, link.capital_order = chosen
-                link.save(update_fields=["fleet_role", "capital_order"])
+        if link.pk and chosen == [
+            link.variant,
+            link.fleet_role,
+            link.capital_order,
+        ]:
+            continue
+        link.variant, link.fleet_role, link.capital_order = chosen
+        link.save()
+    for links in existing.values():
+        for link in links:
+            link.delete()
 
 
 @transaction.atomic
 def apply_doctrine_payload(doctrine: EveDoctrine, payload: dict):
     _write_doctrine_history_if_needed(doctrine, payload)
+    # Read before the switch and the placements change: what the payload
+    # leaves out stays as it is now.
+    wanted = wanted_placements(_stored_doctrine(doctrine) or doctrine, payload)
 
     doctrine.name = payload["name"]
     doctrine.type = payload["type"]
@@ -255,7 +355,7 @@ def apply_doctrine_payload(doctrine: EveDoctrine, payload: dict):
         elif doctrine.deleted is not None:
             doctrine.undelete()
 
-    _place_fittings(doctrine, payload)
+    place_fittings(doctrine, wanted)
     doctrine.locations.set(payload.get("location_ids") or [])
 
 

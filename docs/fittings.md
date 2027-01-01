@@ -47,6 +47,30 @@ is ready for are marked. A fleet's ships are faded when they aren't the viewer's
 and for academy pilots the ships none of their characters can fly yet. A ship nobody has been rated for stays open
 (`viewer_fit` in the fleet's composition, from `backend/fleets/helpers/viewer_fit.py`).
 
+## Navy and Open
+
+The same doctrine needs different ships behind a navy gate than on open grid. A doctrine can have a **Navy variant**
+(`EveDoctrine.navy_variant`, off until an editor turns it on). Design: [#4255](https://github.com/minmatarfleet/minmatar.org/issues/4255).
+Without one nothing on the site says Navy or Open.
+
+- **Each variant has its own ships**, with their own placement and fleet role. The doctrine's `composition` is its Open
+  list; `navy_composition` and `navy_fleet_roles` are the Navy one. A ship both have in the same way is one
+  `EveDoctrineFitting` row with a blank `variant`; otherwise the row names its variant, so a fit can have two rows.
+  Code that wants one list asks `placements_of(doctrine, variant)`; code that wants every ship of a doctrine (market,
+  skills, readiness) reads all rows and must not count a fit twice.
+- **Turning it on**: Open keeps the doctrine's ships. Navy starts as a copy without the hulls a navy gate refuses
+  (`hulls_through_navy_gate`: tech 2, tech 3, pirate, capital), unless the change names its Navy ships. Editors change both
+  from there. A change that doesn't name them leaves the Navy ships alone. **Turning it off** keeps the Open ships.
+- **Defaults**: `default_variants` holds the editor's choice by location id. A staging without one, or no staging, is
+  Open. The doctrine page opens on the home staging's default, and `?variant=` keeps what the pilot picked.
+- **A fleet keeps its own** (`EveFleet.doctrine_variant`), so a new default never changes a scheduled fleet. A fleet from
+  before the doctrine had variants stays blank and flies the Open ships. See
+  [fleet-ships-and-refits.md](fleet-ships-and-refits.md#navy-or-open).
+- The switch, the defaults and both lists are part of change requests, the change history and restoring.
+
+The rules are in `fittings/helpers/doctrine_variants.py` and `fittings/helpers/doctrine_changes.py`; the site's side is
+`frontend/app/src/helpers/doctrine_variants.ts`.
+
 ## Where a doctrine is flown, and who is ready
 
 `GET /api/doctrines/board` groups the doctrines by place for the list and the row at the foot of a doctrine's page:

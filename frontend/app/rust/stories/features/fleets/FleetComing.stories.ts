@@ -1,13 +1,13 @@
 import { expect, within } from 'storybook/test'
 import FleetComing from '@components/blocks/FleetComing.astro'
-import { coming_before_ships, coming_with_one, coming_with_three, fleet_ships_view } from '../../../fixtures/features/fleets'
+import { coming_before_ships, coming_with_one, coming_with_three, pick_another_ship, fleet_ships_view } from '../../../fixtures/features/fleets'
 
 type PlayArgs = { canvasElement: HTMLElement }
 
 export default {
     title: 'Features/Fleets/FleetComing',
     component: FleetComing,
-    parameters: { docs: { description: { component: 'What the viewer brings, under the fleet\'s facts once they pressed I\'m coming: the ship with its art for one character, a tile each for several, or a promise of a message while the FC hasn\'t picked ships. Picking or changing the ship is the button beside the title (FleetComingAction). The scenarios show each of those and a pilot who hasn\'t answered (nothing).' } } },
+    parameters: { docs: { description: { component: 'What the viewer brings, under the fleet\'s facts once they pressed I\'m coming: the ship with its art for one character, a tile each for several, or a promise of a message while the FC hasn\'t picked ships. Picking or changing the ship is the button beside the title (FleetComingAction). When the fleet switches between Navy and Open and their ship is gone, it asks for another and says why. The scenarios show each of those and a pilot who hasn\'t answered (nothing).' } } },
     argTypes: {
         view: { control: 'object', description: 'The fleet\'s ships, who is coming in them and what the viewer brings (`FleetShipsView`).' },
     },
@@ -59,5 +59,15 @@ export const NotAnswered = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(canvas.queryByRole('heading')).toBeNull()
+    },
+}
+
+export const PickAnotherShip = {
+    args: { view: pick_another_ship },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('heading', { name: 'Pick another ship' })).toBeVisible()
+        await expect(canvas.getByText('This fleet switched to Open.')).toBeVisible()
+        await expect(canvas.getByRole('button', { name: "I can't make it" })).toBeVisible()
     },
 }

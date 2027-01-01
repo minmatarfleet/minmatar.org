@@ -52,6 +52,7 @@ import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
+import Switch from '@components/blocks/Switch.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 
 const page_title = t('doctrine_changes.propose_doctrine_title')
@@ -89,6 +90,8 @@ const page_title = t('doctrine_changes.propose_doctrine_title')
                             <label for="description">{t('doctrine_changes.description')}</label>
                             <Textarea id="description" name="description" rows="4" maxlength="5000" />
                         </Flexblock>
+                        {/* A new doctrine is at no staging yet: its defaults are picked on Edit doctrine once it is. */}
+                        <Switch name="navy_variant" value="true">{t('doctrine_changes.navy_variant')}</Switch>
                         {DOCTRINE_ROLES.map((role) =>
                             <Flexblock gap="var(--space-3xs)">
                                 <label for={`role-${role}`}>{ROLE_LABELS[role]}</label>

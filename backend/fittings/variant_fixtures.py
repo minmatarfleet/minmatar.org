@@ -59,7 +59,11 @@ def make_hull(name: str) -> EveType:
 
 
 def place(
-    doctrine: EveDoctrine, name: str, role="primary", fleet_role=""
+    doctrine: EveDoctrine,
+    name: str,
+    role="primary",
+    fleet_role="",
+    variant="",
 ) -> EveFitting:
     """A fit of this hull in the doctrine."""
     hull = make_hull(name)
@@ -72,7 +76,11 @@ def place(
         },
     )
     EveDoctrineFitting.objects.create(
-        doctrine=doctrine, fitting=fitting, role=role, fleet_role=fleet_role
+        doctrine=doctrine,
+        fitting=fitting,
+        role=role,
+        fleet_role=fleet_role,
+        variant=variant,
     )
     return fitting
 
@@ -89,15 +97,20 @@ def make_typhoons(**fields) -> tuple[EveDoctrine, dict[str, EveFitting]]:
         }
     )
     logi = FleetRole.REMOTE_REPAIR
+    navy, open_ = ("navy", "open") if doctrine.navy_variant else ("", "")
     return doctrine, {
         "Typhoon": place(doctrine, "Typhoon", fleet_role=FleetRole.DAMAGE),
         "Typhoon Fleet Issue": place(
             doctrine, "Typhoon Fleet Issue", fleet_role=FleetRole.DAMAGE
         ),
-        "Nestor": place(doctrine, "Nestor", "support", logi),
-        "Augoror": place(doctrine, "Augoror", "support", logi),
+        "Nestor": place(doctrine, "Nestor", "support", logi, open_),
+        "Augoror": place(doctrine, "Augoror", "support", logi, navy),
         "Exequror": place(doctrine, "Exequror", "secondary", logi),
-        "Guardian": place(doctrine, "Guardian", "support", logi),
-        "Devoter": place(doctrine, "Devoter", "utility", FleetRole.FLEET_DISRUPTION),
-        "Maller": place(doctrine, "Maller", "utility", FleetRole.FLEET_DISRUPTION),
+        "Guardian": place(doctrine, "Guardian", "support", logi, open_),
+        "Devoter": place(
+            doctrine, "Devoter", "utility", FleetRole.FLEET_DISRUPTION, open_
+        ),
+        "Maller": place(
+            doctrine, "Maller", "utility", FleetRole.FLEET_DISRUPTION
+        ),
     }

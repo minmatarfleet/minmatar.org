@@ -1,4 +1,5 @@
 import type { FleetRoleSlug } from '@/data/fleet-roles/types'
+import type { DoctrineVariant } from '@helpers/doctrine_variants'
 import type { CapitalClass, CapitalOrder } from '@helpers/doctrine_groups'
 
 export type Locales = 'en'
@@ -67,6 +68,8 @@ export interface FittingItem {
     /** In a doctrine: one of the fits academy pilots fly, and whether nobody else does. */
     academy?:       boolean;
     academy_only?:  boolean;
+    /** In a doctrine with a Navy variant: the variants it is in. */
+    variants?:      DoctrineVariant[];
 }
 
 export interface Fit {
@@ -565,6 +568,10 @@ export interface DoctrineType {
     alts_fittings?:         FittingItem[];
     capitals_fittings:      FittingItem[];
     location_ids:           number[];
+    /** Navy and Open (@helpers/doctrine_variants). */
+    navy_variant?:          boolean;
+    default_variant?:       DoctrineVariant | null;
+    staging_variants?:      Doctrine['staging_variants'];
     retired?:               boolean;
 }
 
@@ -635,6 +642,9 @@ export interface FleetUI {
     doctrine:               DoctrineType;
     /** The fleet's doctrine id, set even when its doctrine failed to load. */
     doctrine_id?:           number | null;
+    /** Navy or Open; null when its doctrine has no Navy variant. */
+    doctrine_variant?:      DoctrineVariant | null;
+    location_id?:           number | null;
     tracking:               Tracking;
     audience:               string;
     disable_motd:           boolean;

@@ -31,6 +31,7 @@ import { fetch_fleet_ships, type FleetShipsView } from '@helpers/fleet_coming'
 import { composition_hulls, wanted_lines } from '@helpers/fleet_wanted'
 import { BURST_KINDS, bursts_from_counts } from '@helpers/fleet_roles'
 import { listed_once } from '@helpers/fleet_ships'
+import { as_variant } from '@helpers/doctrine_variants'
 import { refit_from_swaps } from '@helpers/fleet_refit'
 import { get_ship_hulls } from '@helpers/sde/ships'
 import {
@@ -108,11 +109,15 @@ const pick_ships = async (data:FormData):Promise<number> => {
     return selections.filter((pick) => pick.ship_type_id || pick.fitting_id || pick.fleet_fitting_id).length
 }
 
-/** The doctrine and how many of each ship. A new doctrine is saved first: its ships are the ones counted. */
+/** The doctrine, its variant and how many of each ship. A new doctrine or variant is saved first: its ships are the ones counted. */
 const bring = async (data:FormData) => {
     const [fleet, targets] = await Promise.all([fetch_fleet_by_id(token, fleet_id), get_fleet_targets(token, fleet_id)])
     const doctrine_id = parseInt(String(data.get('doctrine_id') ?? ''))
-    if (doctrine_id && doctrine_id !== fleet.doctrine?.id && !(await update_fleet(token, { doctrine_id }, fleet_id)))
+    const doctrine_variant = as_variant(data.get('doctrine_variant'))
+    const other_doctrine = Boolean(doctrine_id) && doctrine_id !== fleet.doctrine?.id
+    const other_variant = doctrine_variant !== null && doctrine_variant !== fleet.doctrine_variant
+    const change = { ...(other_doctrine && { doctrine_id }), ...(doctrine_variant && { doctrine_variant }) }
+    if ((other_doctrine || other_variant) && !(await update_fleet(token, change, fleet_id)))
         throw new Error(t('fleets.coming.failed'))
     const hulls = composition_hulls(listed_once(await get_fleet_composition(token, fleet_id)))
     const lines = wanted_lines(data, hulls, targets)
@@ -185,6 +190,7 @@ import FleetBring from '@components/blocks/FleetBring.astro'
 import FleetComing from '@components/blocks/FleetComing.astro'
 import FleetComingAction from '@components/blocks/FleetComingAction.astro'
 import FleetRoles from '@components/blocks/FleetRoles.astro'
+import FleetVariant from '@components/blocks/FleetVariant.astro'
 import FleetWho from '@components/blocks/FleetWho.astro'
 import ShowAlert from '@components/blocks/ShowAlert.astro'
 ---
@@ -194,6 +200,7 @@ import ShowAlert from '@components/blocks/ShowAlert.astro'
 {view &&
     <>
         <FleetComingAction view={view} hx-swap-oob="true" />
+        <FleetVariant fleet={view.fleet} hx-swap-oob="true" />
         <FleetComing view={view} hx-swap-oob="true" />
         <FleetBring view={view} hx-swap-oob="true" />
         <FleetWho view={view} hx-swap-oob="true" />

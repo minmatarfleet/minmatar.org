@@ -14,9 +14,8 @@ from fittings.helpers.doctrine_places import place_name
 from fittings.helpers.doctrine_specs import never_approved
 from fittings.helpers.doctrine_variants import (
     default_variant,
-    fitting_variants,
-    hulls_for,
     suggested_variant,
+    variants_of,
 )
 from fittings.helpers.fleet_roles import doctrine_role, is_main_ship
 from fittings.models import (
@@ -94,15 +93,8 @@ def make_doctrine_responses(doctrines, user) -> list[DoctrineResponse]:
         for placement in doctrine.evedoctrinefitting_set.all()
         if placement.role == CAPITALS_ROLE
     )
-    hulls = hulls_for(
-        placement.fitting.ship_id
-        for doctrine in doctrines
-        if doctrine.navy_variant
-        for placement in doctrine.evedoctrinefitting_set.all()
-    )
     return [
-        _doctrine_response(doctrine, classes, known, hulls)
-        for doctrine in doctrines
+        _doctrine_response(doctrine, classes, known) for doctrine in doctrines
     ]
 
 
@@ -137,12 +129,9 @@ def _variant_fields(doctrine: EveDoctrine, locations) -> dict:
 
 
 def _doctrine_response(
-    doctrine: EveDoctrine, classes: dict, known: set[int], hulls: dict
+    doctrine: EveDoctrine, classes: dict, known: set[int]
 ) -> DoctrineResponse:
     placements = list(doctrine.evedoctrinefitting_set.all())
-    variants = (
-        fitting_variants(placements, hulls) if doctrine.navy_variant else {}
-    )
     locations = [
         location
         for location in doctrine.locations.all()
@@ -155,7 +144,7 @@ def _doctrine_response(
                 _placed_fitting(
                     placement,
                     classes,
-                    variants.get(placement.pk, []),
+                    variants_of(placement) if doctrine.navy_variant else [],
                 )
             )
     return DoctrineResponse(

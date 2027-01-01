@@ -105,6 +105,7 @@ class EveFleetResponse(BaseModel):
 class EveFleetDetailResponse(EveFleetResponse):
     """One fleet, with what the viewer may do with it."""
 
+    location_id: Optional[int] = None
     # The viewer may copy this fleet to a new date (POST /{id}/copy).
     can_copy: bool = False
     # The viewer may edit and cancel it (PATCH, DELETE): its FC, a Strategic

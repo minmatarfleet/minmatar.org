@@ -74,9 +74,7 @@ class FleetVariantTestBase(TestCase):
             {
                 "type": "non_strategic",
                 "description": "",
-                "start_time": (
-                    timezone.now() + timedelta(days=1)
-                ).isoformat(),
+                "start_time": (timezone.now() + timedelta(days=1)).isoformat(),
                 "doctrine_id": self.doctrine.pk,
                 "audience_id": self.audience.pk,
                 "location_id": HOME,
@@ -182,14 +180,14 @@ class ShipsToPickTests(FleetVariantTestBase):
         self.assertIsNone(fleet.variant)
         self.assertEqual(8, len(self.hulls(fleet)))
 
-    def test_switching_the_navy_variant_off_brings_every_ship_back(self):
+    def test_switching_the_navy_variant_off_leaves_the_open_ships(self):
         fleet, _ = self.schedule()
         EveDoctrine.objects.filter(pk=self.doctrine.pk).update(
             navy_variant=False
         )
         fleet = EveFleet.objects.get(pk=fleet.pk)
         self.assertIsNone(fleet.variant)
-        self.assertEqual(8, len(self.hulls(fleet)))
+        self.assertEqual(7, len(self.hulls(fleet)))
 
 
 class SwitchingTests(FleetVariantTestBase):
@@ -311,4 +309,6 @@ class SayingItTests(FleetVariantTestBase):
         self.assertEqual(
             "navy", self.send("get", f"/{fleet.pk}")["doctrine_variant"]
         )
-        self.assertEqual("navy", make_fleet_response(fleet)["doctrine_variant"])
+        self.assertEqual(
+            "navy", make_fleet_response(fleet)["doctrine_variant"]
+        )

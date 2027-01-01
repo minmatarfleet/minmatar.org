@@ -4,6 +4,7 @@ import type { DoctrineType } from '@dtypes/layout_components'
 import { get_doctrine_board, get_doctrine_readiness } from '@helpers/api.minmatar.org/doctrines'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
 import { doctrine_places, type DoctrinePlace } from '@helpers/doctrine_board'
+import { in_variant, shown_variant, type DoctrineVariant } from '@helpers/doctrine_variants'
 import { fetch_doctrine_by_id, fetch_doctrine_covers, fetch_doctrines } from '@helpers/fetching/doctrines'
 
 const READINESS_WAIT_MS = 3000
@@ -35,10 +36,20 @@ export async function fetch_doctrine_switcher(auth_token:ApiToken):Promise<Doctr
     return doctrines ? doctrine_places(doctrines, board) : []
 }
 
-export async function fetch_doctrine_page(id:number, auth_token:ApiToken):Promise<{ doctrine:DoctrineType, readiness:DoctrineReadiness | null }> {
+export interface DoctrinePage {
+    /** With only the ships of the variant shown. */
+    doctrine:   DoctrineType
+    readiness:  DoctrineReadiness | null
+    /** Null for a doctrine without a Navy variant. */
+    variant:    DoctrineVariant | null
+}
+
+/** `asked` is the variant in the address, if any. */
+export async function fetch_doctrine_page(id:number, auth_token:ApiToken, asked:string | null = null):Promise<DoctrinePage> {
     const [doctrine, readiness] = await Promise.all([
         fetch_doctrine_by_id(id),
         auth_token ? unless_it_fails(get_doctrine_readiness(auth_token, id, AbortSignal.timeout(READINESS_WAIT_MS))) : null,
     ])
-    return { doctrine, readiness }
+    const variant = shown_variant(doctrine, asked)
+    return { doctrine: in_variant(doctrine, variant), readiness, variant }
 }

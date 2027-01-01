@@ -147,7 +147,7 @@ describe('ping_preview_request', () => {
             location_id: '60003760', audience_id: '2',
         }))).toEqual({
             type: 'strategic', description: 'Form up', objective: 'Timer',
-            location_id: 60003760, audience_id: 2, host_group_id: null, host_campaign_id: null, campaign_id: null,
+            doctrine_id: null, doctrine_variant: null, location_id: 60003760, audience_id: 2, host_group_id: null, host_campaign_id: null, campaign_id: null,
             voice_option_id: null, voice_channel_id: null, mumble_open: false,
             open_to_alliance: false,
         })
@@ -156,7 +156,7 @@ describe('ping_preview_request', () => {
     it('builds a group preview without an audience and never as Strategic', () => {
         expect(ping_preview_request(form({ host: '1', fleet_type: 'strategic', audience_id: '2' }))).toEqual({
             type: 'non_strategic', description: '', objective: null,
-            location_id: null, audience_id: null, host_group_id: 1, host_campaign_id: null, campaign_id: null,
+            doctrine_id: null, doctrine_variant: null, location_id: null, audience_id: null, host_group_id: 1, host_campaign_id: null, campaign_id: null,
             voice_option_id: null, voice_channel_id: null, mumble_open: false,
             open_to_alliance: false,
         })

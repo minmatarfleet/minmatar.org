@@ -24,6 +24,10 @@ class DoctrineAdminBody(BaseModel):
     capital_order: CapitalOrderChoices = None
     navy_variant: bool | None = None
     default_variants: DefaultVariantChoices = None
+    # Its Navy ships, when it has a Navy variant; composition is Open's then.
+    # None keeps them, or starts them from composition when it is turned on.
+    navy_composition: DoctrineCompositionRequest | None = None
+    navy_fleet_roles: FleetRoleChoices = None
 
 
 class DoctrineProposalBody(DoctrineAdminBody):

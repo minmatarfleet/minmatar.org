@@ -31,6 +31,7 @@ const is_admin = can_admin_fittings(gates)
 if (!is_admin && !await can_edit_doctrines(gates))
     return HTTP_403_Forbidden()
 
+import { variant_choices, variant_name } from '@helpers/doctrine_variants'
 import type { Doctrine, Fitting } from '@dtypes/api.minmatar.org'
 import { FLEET_ROLE_SLUGS, get_fleet_role } from '@/data/fleet-roles'
 import type { CapitalOrder } from '@helpers/doctrine_groups'
@@ -92,6 +93,7 @@ if (Astro.request.method === 'POST') {
             description: String(form.get('description') ?? ''),
             // Absent (an older page) keeps the doctrine's current state.
             ...(form.has('retired') ? { retired: form.get('retired') === 'true' } : {}),
+            ...variant_choices(form),
             composition,
             // Absent (an older page) keeps the headings and the capitals' order as they are.
             ...(form.has('page_roles') ? { fleet_roles, capital_order } : {}),
@@ -107,6 +109,7 @@ if (Astro.request.method === 'POST') {
                 type: body.type,
                 description: body.description,
                 composition,
+                ...variant_choices(form),
                 ...('fleet_roles' in body ? { fleet_roles: body.fleet_roles, capital_order: body.capital_order } : {}),
             })
             return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true' } })
@@ -120,7 +123,7 @@ if (Astro.request.method === 'POST') {
 
         // Review: the API validates the edit, then the dialog lists it per ship.
         await submit_doctrine_change(auth_token as string, doctrine_id, { ...body, preview: true })
-        const [live, fittings] = await Promise.all([get_doctrine_by_id(doctrine_id), get_fittings()])
+        const [live, fittings] = await Promise.all([get_doctrine_by_id(doctrine_id, auth_token as string), get_fittings()])
         doctrine = live
         const by_id = new Map<number, Fitting>(fittings.map((fitting) => [fitting.id, fitting]))
         const current:DoctrineComposition = {
@@ -138,6 +141,24 @@ if (Astro.request.method === 'POST') {
             rows.push({ ship_id: null, name: t('doctrine_changes.description'), what: t('doctrine_changes.edited'), kind: 'detail' })
         if (body.type !== live.type)
             rows.push({ ship_id: null, name: t('doctrine_changes.category'), what: TYPE_LABELS[body.type] ?? body.type, kind: 'detail' })
+        if (body.navy_variant !== undefined && body.navy_variant !== live.navy_variant)
+            rows.push({
+                ship_id: null,
+                name: t('doctrine_changes.navy_variant'),
+                what: body.navy_variant ? t('doctrine_changes.navy_variant_add') : t('doctrine_changes.navy_variant_remove'),
+                kind: 'detail',
+            })
+        for (const { location_id, name, variant } of body.navy_variant ? live.staging_variants ?? [] : []) {
+            const chosen = body.default_variants?.[location_id]
+            // Newly on, each staging's default is part of the change.
+            if (chosen && (chosen !== variant || !live.navy_variant))
+                rows.push({
+                    ship_id: null,
+                    name: t('doctrine_changes.variant_default_at').replace('{place}', name),
+                    what: variant_name(chosen, t),
+                    kind: 'detail',
+                })
+        }
         if ('retired' in body && body.retired !== live.retired)
             rows.push({
                 ship_id: null,

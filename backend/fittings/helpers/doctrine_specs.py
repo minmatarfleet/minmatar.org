@@ -71,6 +71,19 @@ def clean_capital_order(capital_order: dict, composition: dict) -> dict:
     return result
 
 
+def clean_navy_ships(body) -> dict:
+    """The Navy list a create or edit body names, if any."""
+    if body.navy_composition is None:
+        return {}
+    composition = clean_composition(body.navy_composition)
+    payload = {"navy_composition": composition}
+    if body.navy_fleet_roles is not None:
+        payload["navy_fleet_roles"] = clean_fleet_roles(
+            body.navy_fleet_roles, composition
+        )
+    return payload
+
+
 def clean_default_variants(default_variants: dict, location_ids) -> dict:
     """``{location id: variant}`` for the places the doctrine is flown from."""
     return _clean_choices(
@@ -131,6 +144,7 @@ def validate_doctrine_values(
         )
     if body.navy_variant is not None:
         payload["navy_variant"] = body.navy_variant
+    payload.update(clean_navy_ships(body))
     if body.default_variants is not None:
         payload["default_variants"] = clean_default_variants(
             body.default_variants, location_ids

@@ -4,8 +4,8 @@ import difflib
 
 from eveuniverse.models import EveType
 
-from fittings.eft import item_quantities, parse_eft_header
 from eveonline.models import EveLocation
+from fittings.eft import item_quantities, parse_eft_header
 from fittings.capital_order import CapitalOrder
 from fittings.fleet_role import FleetRole
 from fittings.variant import DoctrineVariant
@@ -25,6 +25,8 @@ from fittings.models import (
     capital_order_for_doctrine,
     default_variants_for_doctrine,
     fleet_roles_for_doctrine,
+    navy_composition_for_doctrine,
+    navy_fleet_roles_for_doctrine,
 )
 from groups.helpers.feature_access import can_use_feature
 
@@ -44,6 +46,7 @@ TIER_PERMISSIONS = (
 PLACEMENT_CHOICES = {
     "fleet_roles": ("fleet role", FleetRole),
     "capital_order": ("capital order", CapitalOrder),
+    "navy_fleet_roles": ("Navy fleet role", FleetRole),
 }
 
 REQUEST_MODELS = {
@@ -189,6 +192,67 @@ def _default_variants_diff(doctrine: EveDoctrine, after: dict) -> dict | None:
     )
 
 
+def composition_label(field: str, role: str) -> str:
+    """ "Core", or "Navy: Core" for a list of the Navy variant."""
+    label = DOCTRINE_FITTING_ROLE_LABELS[role]
+    return f"Navy: {label}" if field == "navy_composition" else label
+
+
+def _composition_diffs(field: str, before: dict, after: dict) -> list[dict]:
+    names = dict(
+        EveFitting.all_objects.filter(
+            pk__in={
+                i
+                for side in (before, after)
+                for ids in side.values()
+                for i in ids or []
+            }
+        ).values_list("pk", "name")
+    )
+    rows = [
+        field_diff(
+            f"{field}.{role}",
+            composition_label(field, role),
+            *(
+                _as_text(
+                    sorted(names.get(i, str(i)) for i in side.get(role) or [])
+                )
+                for side in (before, after)
+            ),
+        )
+        for role in DOCTRINE_FITTING_ROLES
+    ]
+    return [row for row in rows if row]
+
+
+def navy_ships_after(doctrine: EveDoctrine, payload: dict) -> tuple:
+    """(Navy list, its fleet roles) the payload leaves the doctrine with."""
+    if payload.get("navy_variant") is False:
+        return {}, {}
+    before = (
+        navy_composition_for_doctrine(doctrine),
+        navy_fleet_roles_for_doctrine(doctrine),
+    )
+    return tuple(
+        before[index] if payload.get(field) is None else payload[field]
+        for index, field in enumerate(("navy_composition", "navy_fleet_roles"))
+    )
+
+
+def _navy_ships_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
+    composition, fleet_roles = navy_ships_after(doctrine, payload)
+    row = _placement_choices_diff(
+        "navy_fleet_roles",
+        navy_fleet_roles_for_doctrine(doctrine),
+        fleet_roles,
+    )
+    return _composition_diffs(
+        "navy_composition",
+        navy_composition_for_doctrine(doctrine),
+        composition,
+    ) + ([row] if row else [])
+
+
 def doctrine_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
     diffs = []
     for field in ("name", "type", "description"):
@@ -208,27 +272,11 @@ def doctrine_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
         )
         if row:
             diffs.append(row)
-    current = composition_snapshot_for_doctrine(doctrine)
-    proposed = payload.get("composition") or {}
-    ids = set()
-    for role in DOCTRINE_FITTING_ROLES:
-        ids |= set(current.get(role) or []) | set(proposed.get(role) or [])
-    names = dict(
-        EveFitting.all_objects.filter(pk__in=ids).values_list("pk", "name")
+    diffs += _composition_diffs(
+        "composition",
+        composition_snapshot_for_doctrine(doctrine),
+        payload.get("composition") or {},
     )
-    for role in DOCTRINE_FITTING_ROLES:
-        row = field_diff(
-            f"composition.{role}",
-            DOCTRINE_FITTING_ROLE_LABELS[role],
-            _as_text(
-                sorted(names.get(i, str(i)) for i in current.get(role) or [])
-            ),
-            _as_text(
-                sorted(names.get(i, str(i)) for i in proposed.get(role) or [])
-            ),
-        )
-        if row:
-            diffs.append(row)
     for field, current in (
         ("fleet_roles", fleet_roles_for_doctrine),
         ("capital_order", capital_order_for_doctrine),
@@ -251,7 +299,7 @@ def doctrine_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
         row = _default_variants_diff(doctrine, payload["default_variants"])
         if row:
             diffs.append(row)
-    return diffs
+    return diffs + _navy_ships_diffs(doctrine, payload)
 
 
 def _name(user) -> str | None:

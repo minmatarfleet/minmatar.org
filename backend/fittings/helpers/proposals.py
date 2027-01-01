@@ -17,6 +17,7 @@ from fittings.helpers.doctrine_changes import (
     cancel_doctrine_change_request,
     change_tier_for,
     pending_doctrine_request_exists,
+    with_navy_ships,
 )
 from fittings.helpers.doctrine_specs import validate_doctrine_values
 from fittings.helpers.fitting_changes import (
@@ -46,6 +47,8 @@ from fittings.models import (
     capital_order_for_doctrine,
     fleet_roles_for_doctrine,
     default_variants_for_doctrine,
+    navy_composition_for_doctrine,
+    navy_fleet_roles_for_doctrine,
     location_ids_for_doctrine,
 )
 from fittings.revisions import changes_directly
@@ -193,6 +196,8 @@ def doctrine_payload_from_instance(doctrine: EveDoctrine) -> dict:
         "location_ids": location_ids_for_doctrine(doctrine),
         "navy_variant": doctrine.navy_variant,
         "default_variants": default_variants_for_doctrine(doctrine),
+        "navy_composition": navy_composition_for_doctrine(doctrine),
+        "navy_fleet_roles": navy_fleet_roles_for_doctrine(doctrine),
     }
 
 
@@ -228,7 +233,10 @@ def submit_doctrine_request(
 @changes_directly
 def propose_new_doctrine(user, body):
     """Returns (payload, change request or None for a preview)."""
-    payload = validate_doctrine_values(body, retired=False, location_ids=[])
+    payload = with_navy_ships(
+        EveDoctrine(),
+        validate_doctrine_values(body, retired=False, location_ids=[]),
+    )
     if body.preview:
         return payload, None
     with transaction.atomic():

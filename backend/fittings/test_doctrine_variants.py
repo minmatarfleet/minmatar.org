@@ -6,12 +6,13 @@ from django.test import Client
 from app.testing import auth_headers
 from eveonline.models import EveLocation
 from fittings.endpoints.doctrines.get_doctrine import make_doctrine_response
-from fittings.fleet_role import FleetRole
 from fittings.helpers.change_request_display import (
     format_doctrine_change_request_html,
 )
+from fittings.helpers.doctrine_changes import apply_doctrine_payload
 from fittings.helpers.doctrine_variants import (
     default_variant,
+    hulls_through_navy_gate,
     variant_for_fleet,
 )
 from fittings.helpers.history import doctrine_payload_from_revision
@@ -21,9 +22,10 @@ from fittings.models import (
     EveDoctrine,
     EveDoctrineChangeRequest,
     EveDoctrineFitting,
+    placements_of,
 )
 from fittings.tests_change_request_api import ChangeRequestApiBase
-from fittings.variant_fixtures import make_typhoons, place
+from fittings.variant_fixtures import HULLS, make_hull, make_typhoons
 
 HOME = 1022167642188
 AWAY = 60015176
@@ -69,7 +71,7 @@ class VariantTestBase(ChangeRequestApiBase):
 
 
 class ShipsInEachVariantTests(VariantTestBase):
-    def test_navy_has_what_the_gate_lets_in_and_open_tech_2_logi(self):
+    def test_each_ship_says_the_variants_it_is_in(self):
         both, navy, open_ = ["navy", "open"], ["navy"], ["open"]
         self.assertEqual(
             {
@@ -77,30 +79,29 @@ class ShipsInEachVariantTests(VariantTestBase):
                 "Typhoon Fleet Issue": both,
                 "Nestor": open_,
                 "Augoror": navy,
-                # The Academy's own logistics stay in both.
                 "Exequror": both,
                 "Guardian": open_,
                 "Devoter": open_,
-                # A tech 1 cruiser that isn't logistics.
                 "Maller": both,
             },
             self.ships_of(),
         )
 
-    def test_open_keeps_tech_1_logi_when_there_is_no_tech_2(self):
-        EveDoctrineFitting.objects.filter(
-            fitting=self.fits["Guardian"]
-        ).delete()
-        self.assertEqual(["navy", "open"], self.ships_of()["Augoror"])
-
-    def test_tech_3_is_left_out_of_navy(self):
-        place(self.doctrine, "Loki", "utility", FleetRole.FLEET_DISRUPTION)
-        self.assertEqual(["open"], self.ships_of()["Loki"])
-
-    def test_a_ship_the_universe_data_lacks_stays_in_open(self):
-        self.fits["Maller"].ship_id = 999999
-        self.fits["Maller"].save()
-        self.assertEqual(["open"], self.ships_of()["Maller"])
+    def test_a_navy_gate_refuses_tech_2_tech_3_pirate_and_unknown_hulls(self):
+        ids = {name: HULLS[name][0] for name in HULLS}
+        for name in HULLS:
+            make_hull(name)
+        allowed = hulls_through_navy_gate([*ids.values(), 999999])
+        self.assertEqual(
+            {
+                "Typhoon",
+                "Typhoon Fleet Issue",
+                "Augoror",
+                "Exequror",
+                "Maller",
+            },
+            {name for name, pk in ids.items() if pk in allowed},
+        )
 
     def test_without_a_navy_variant_no_ship_has_one(self):
         self.doctrine.navy_variant = False
@@ -164,11 +165,14 @@ class DefaultVariantTests(VariantTestBase):
         self.assertEqual("", variant_for_fleet(None, self.home, "navy"))
 
 
-class ChangingTheVariantTests(VariantTestBase):
-    """It goes through the same review and history as any other change."""
+class ChangeTestBase(VariantTestBase):
+    """A doctrine whose Navy variant is off, and editors to change it."""
 
     def setUp(self):
         super().setUp()
+        EveDoctrineFitting.objects.filter(doctrine=self.doctrine).update(
+            variant=""
+        )
         self.doctrine.navy_variant = False
         self.doctrine.save()
         self._grant("change_doctrine_non_strategic")
@@ -218,7 +222,13 @@ class ChangingTheVariantTests(VariantTestBase):
         # pylint: disable-next=import-outside-toplevel
         from django.contrib.auth.models import User
 
-        return User.objects.create_superuser(name)
+        return User.objects.filter(
+            username=name
+        ).first() or User.objects.create_superuser(name)
+
+
+class ChangingTheVariantTests(ChangeTestBase):
+    """It goes through the same review and history as any other change."""
 
     def test_turning_it_on_is_reviewed_and_says_what_changes(self):
         change, body = self.turn_on()
@@ -302,3 +312,135 @@ class ProposingADoctrineTests(ChangeRequestApiBase):
         self.assertEqual(200, response.status_code, response.content)
         change = EveDoctrineChangeRequest.objects.get()
         self.assertTrue(change.payload["navy_variant"])
+
+
+class ShipsOfEachVariantTests(ChangeTestBase):
+    """Each variant's own list: turning it on, editing one, turning it off."""
+
+    def names(self, variant):
+        """{list: the hulls in it}."""
+        found = {}
+        for role, name in (
+            placements_of(self.doctrine, variant)
+            .order_by("fitting__name")
+            .values_list("role", "fitting__name")
+        ):
+            found.setdefault(role, []).append(name.removeprefix("[FL33T] "))
+        return found
+
+    def switched_on(self):
+        change, body = self.turn_on()
+        self.approve(change)
+        return change, body
+
+    def ids(self, **lists):
+        return {
+            role: [self.fits[name].pk for name in names]
+            for role, names in lists.items()
+        }
+
+    def change(self, **overrides):
+        response = self.propose(**overrides)
+        self.assertEqual(200, response.status_code, response.content)
+        self.approve(EveDoctrineChangeRequest.objects.latest("pk"))
+        return response.json()
+
+    def test_navy_starts_without_what_the_gate_refuses_and_open_keeps_all(
+        self,
+    ):
+        before = self.names("open")
+        _, body = self.switched_on()
+        self.assertEqual(before, self.names("open"))
+        self.assertEqual(
+            {
+                "primary": ["Typhoon", "Typhoon Fleet Issue"],
+                "secondary": ["Exequror"],
+                "support": ["Augoror"],
+                "utility": ["Maller"],
+            },
+            self.names("navy"),
+        )
+        # The reviewer sees the ships it starts with.
+        labels = [row["label"] for row in body["request"]["diffs"]]
+        self.assertIn("Navy: Support", labels)
+
+    def test_changing_the_navy_ships_leaves_open_alone(self):
+        self.switched_on()
+        before = self.names("open")
+        self.change(
+            composition=self.ids(**before),
+            navy_composition=self.ids(
+                primary=["Typhoon"], support=["Exequror", "Augoror"]
+            ),
+        )
+        self.assertEqual(before, self.names("open"))
+        self.assertEqual(
+            {"primary": ["Typhoon"], "support": ["Augoror", "Exequror"]},
+            self.names("navy"),
+        )
+
+    def test_changing_the_open_ships_leaves_navy_alone(self):
+        self.switched_on()
+        before = self.names("navy")
+        # An app that doesn't know the Navy list sends none.
+        self.change(composition=self.ids(primary=["Nestor"]))
+        self.assertEqual({"primary": ["Nestor"]}, self.names("open"))
+        self.assertEqual(before, self.names("navy"))
+
+    def test_a_ship_has_its_own_role_in_each(self):
+        self.switched_on()
+        typhoon = str(self.fits["Typhoon"].pk)
+        lists = self.names("navy")
+        self.change(
+            composition=self.ids(**self.names("open")),
+            navy_composition=self.ids(**lists),
+            navy_fleet_roles={typhoon: "fleet-support"},
+        )
+        roles = {
+            variant: placements_of(self.doctrine, variant)
+            .get(fitting=self.fits["Typhoon"])
+            .fleet_role
+            for variant in ("navy", "open")
+        }
+        self.assertEqual({"navy": "fleet-support", "open": "damage"}, roles)
+
+    def test_turning_it_off_keeps_the_open_ships(self):
+        self.switched_on()
+        before = self.names("open")
+        self.change(
+            composition=self.ids(**before),
+            navy_composition=self.ids(primary=["Maller"]),
+        )
+        body = self.change(composition=self.ids(**before), navy_variant=False)
+        self.assertEqual(before, self.names("open"))
+        self.assertEqual(
+            {""},
+            set(
+                EveDoctrineFitting.objects.filter(
+                    doctrine=self.doctrine
+                ).values_list("variant", flat=True)
+            ),
+        )
+        self.assertIn(
+            "Navy: Core", [row["label"] for row in body["request"]["diffs"]]
+        )
+
+    def test_an_unknown_navy_fitting_is_refused(self):
+        response = self.propose(
+            navy_variant=True, navy_composition={"primary": [987654]}
+        )
+        self.assertEqual(400, response.status_code, response.content)
+
+    def test_restoring_a_version_brings_its_navy_ships_back(self):
+        self.switched_on()
+        before = self.names("navy")
+        version = ChangeRevision.objects.filter(
+            kind="doctrine", object_id=self.doctrine.pk
+        ).latest("number")
+        self.change(
+            composition=self.ids(**self.names("open")),
+            navy_composition=self.ids(primary=["Maller"]),
+        )
+        payload = doctrine_payload_from_revision(self.doctrine, version)
+        apply_doctrine_payload(self.doctrine, payload)
+        self.assertEqual(before, self.names("navy"))
