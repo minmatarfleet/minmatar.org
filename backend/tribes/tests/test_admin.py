@@ -33,6 +33,18 @@ class TribesAdminCustomizationsTestCase(TestCase):
             name="Dreads",
         )
 
+    def test_the_tribe_pages_open_with_their_groups(self):
+        self.client.force_login(
+            get_user_model().objects.create_superuser("tribes-owner")
+        )
+        for url in (
+            reverse("admin:tribes_tribe_add"),
+            reverse("admin:tribes_tribe_change", args=[self.tribe.pk]),
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(200, self.client.get(url).status_code)
+        self.assertContains(self.client.get(url), "Dreads")
+
     def test_tribes_view_requires_permission(self):
         request = self.factory.get(reverse("admin:tribes_home"))
         request.user = self.staff

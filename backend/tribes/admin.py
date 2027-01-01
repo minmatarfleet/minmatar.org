@@ -38,7 +38,6 @@ class TribeGroupInline(ChannelForSuperusers, admin.TabularInline):
     extra = 0
     fields = (
         "name",
-        "chief",
         "is_active",
         "required_token_type",
         "require_off_trial",
