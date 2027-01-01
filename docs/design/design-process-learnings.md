@@ -27,7 +27,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 5. **Every number changes a decision.** Give it its context ("12 of 48 seats"), or remove it. If the live site already
    shows that number, yours must match it.
 6. **Their words:** the live page's names and the pilots' names for things, not new ones. A tab gets the shortest that is clear
-   ("Fittings", not "Fitting orders"). Does any button promise that someone else will do the work?
+   ("Fittings", not "Fitting orders"). Does any button promise that someone else will do the work? Does a word already mean
+   something else on the site, such as "main"?
 7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. A column
    counts the same thing in every row (a result column can differ by kind, see "Fleets and doctrines"), and doesn't repeat
    what a map or chart beside it already shows. For each
@@ -127,6 +128,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   first, without the pay. Rates, caps, balances and review queues come after someone has decided the reward is needed.
   *Why:* a full round went into SRP credit for sharing videos (rules, a balance, a review queue). The reward was then dropped,
   and a card on every fleet that simply asks was what got approved.
+- **A hard requirement is still an ask.** Draw it first as a request on the page it belongs on, with the site's own "to fix" mark, and
+  let everything else keep working. Locking pages or blocking a form is a choice for the person: offer it in words, and draw it only
+  after a yes.
+  *Why:* "a hard requirement on their account" was drawn as a website that locks until it is done. What was wanted was a box on the
+  account page, and a whole row of boards was drawn again.
+- **Don't reuse a word the site has given a meaning.** Look up what it does on the live page first. When the person uses it for something
+  else, pick another name on the screens, and say what doesn't change.
+  *Why:* the character a pilot flies in another group was called their "dual citizen main". It read as if linking it would change their
+  main here, and every screen had to be reworded.
 - **Ask what to keep before you redraw.** Low numbers show that a page has a problem, not that people dislike it. Ask
   what the person is proud of, then add to that page before you think of replacing it.
   *Why:* a slideshow was replaced with a list because half its visitors went no further. The slides were the
