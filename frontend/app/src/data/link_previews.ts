@@ -63,6 +63,7 @@ export const LINK_PREVIEWS: readonly LinkPreview[] = [
     { path: '/industry/orders/', key: 'industry_orders', art: 'industry-cover.jpg' },
 
     { path: '/universe/', key: 'universe', art: 'home-auga-cover.jpg' },
+    { path: '/universe/locations/', key: 'universe', art: 'home-auga-cover.jpg' },
     { path: '/intel/combatlog/', key: 'combat_log', art: 'combatlog-cover.jpg' },
     { path: '/amamake-market/', key: 'amamake', art: 'home-amamake-cover-eve.jpg', issues: true },
     { path: '/warzone/', key: 'warzone', art: 'warzone-cover.jpg', issues: true },

@@ -1,8 +1,10 @@
-/** The cards on the Market, Ships, Industry, Alliance and Tools landing pages (#3762). */
+/** The cards on the Market, Ships, Industry, Alliance, Universe and Tools landing pages (#3762, #4246). */
 import type { LandingCardData } from '@dtypes/layout_components'
 import type { RestockCount } from '@dtypes/api.minmatar.org'
 import { BUILD_PLANNER_PATH } from '@helpers/build_profit'
+import { JUMP_PLANNER_PATH } from '@helpers/jump_planner'
 import { counted, fill } from '@helpers/text'
+import type { UniverseAccess } from '@helpers/universe_pages'
 
 type Translate = (key: any) => string
 type TranslatePath = (path: string) => string
@@ -58,6 +60,26 @@ export const alliance_cards = (t: Translate, path: TranslatePath): LandingCardDa
     { title: t('alliance.story.page_title'), line: t('landing.story.line'), href: path('/alliance/story/'), picture: '/images/readiness-cover.jpg', brightness: 0.85 },
 ]
 
+/** A card shows only to who can open its page. Everyone may open Locations. */
+export const universe_cards = (t: Translate, path: TranslatePath, access: UniverseAccess = {}): LandingCardData[] => [
+    { title: t('universe.locations.page_title'), line: t('landing.locations.line'), href: path('/universe/locations/'), picture: '/images/locations-card.webp', brightness: 0.9 },
+    ...(access.structures ? [
+        { title: t('universe.structures.page_title'), line: t('landing.structures.line'), href: path('/universe/structures/'), picture: '/images/structures-cover.webp', brightness: 0.6 },
+    ] : []),
+    ...(access.timers ? [
+        { title: t('universe.timers.page_title'), line: t('landing.timers.line'), href: path('/universe/timers/'), picture: '/images/timers-tile-background.webp', brightness: 0.9 },
+    ] : []),
+    ...(access.moons ? [
+        { title: t('universe.moons.page_title'), line: t('landing.moons.line'), href: path('/universe/moons/'), picture: '/images/moon-tracking-tile-background.webp', brightness: 0.7 },
+    ] : []),
+    ...(access.structures ? [
+        { title: t('jump_planner.page_title'), line: t('landing.jump_planner.line'), href: path(JUMP_PLANNER_PATH), picture: '/images/capitals-tribe-cover.webp', brightness: 0.6 },
+    ] : []),
+    ...(access.affiliations ? [
+        { title: t('intel.affiliations.page_title'), line: t('landing.affiliations.line'), href: path('/universe/affiliations/'), picture: '/images/diplomacy-cover.webp', brightness: 0.7 },
+    ] : []),
+]
+
 /** A card shows only to who can open its page. */
 export const tools_cards = (
     t: Translate,
@@ -65,7 +87,7 @@ export const tools_cards = (
     { can_view_timers = false, can_view_moons = false, can_view_capitals = false, can_view_affiliations = false } = {},
 ): LandingCardData[] => [
     ...(can_view_timers ? [
-        { title: t('structure_timers'), line: t('landing.timers.line'), href: path('/universe/#timers'), picture: '/images/timers-tile-background.webp', brightness: 0.9 },
+        { title: t('structure_timers'), line: t('landing.timers.line'), href: path('/universe/timers/'), picture: '/images/timers-tile-background.webp', brightness: 0.9 },
     ] : []),
     ...(can_view_moons ? [
         { title: t('intel.moon_tracking.page_title'), line: t('landing.moons.line'), href: path('/intel/moons/'), picture: '/images/moon-tracking-tile-background.webp', brightness: 0.7 },

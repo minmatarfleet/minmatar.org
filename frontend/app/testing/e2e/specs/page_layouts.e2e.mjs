@@ -5,7 +5,7 @@ import { test } from '../harness.mjs'
 // The shared layouts, the one header and the one bottom bar (docs/design/page-layouts/).
 // Data: the deployment without a campaign that seed_e2e stages at station 60015176.
 
-const TIMERS = '/universe/#timers'
+const TIMERS = '/universe/timers/'
 const REPORT = '/brs/new/'
 
 const bar = (page) => page.getByRole('region', { name: 'Page actions' })
@@ -71,7 +71,7 @@ test('on desktop the bar appears once the button beside the title has scrolled a
 
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
     await bar(page).getByRole('button', { name: 'Add timer' }).waitFor()
-    await bar(page).getByText('Universe').waitFor()
+    await bar(page).getByText('Timers').waitFor()
     assert.equal(await visible_buttons(page, 'Add timer').count(), 1)
 
     // The same button, so it still opens the same dialog.
@@ -117,7 +117,7 @@ test('moving to another page leaves no button of the last one behind @phone', as
     const { page } = await visit('admin', TIMERS, { width: 'phone', expect_status: 200 })
     await bar(page).getByRole('button', { name: 'Add timer' }).waitFor()
     await page.getByRole('link', { name: 'Past timers', exact: true }).filter({ visible: true }).first().click()
-    await page.waitForURL('**/intel/timers/history/')
+    await page.waitForURL('**/universe/timers/history/')
     await page.getByRole('heading', { level: 1 }).waitFor()
     assert.ok(await visible_buttons(page, 'Add timer').count() <= 1)
     await page.goBack()

@@ -101,7 +101,7 @@ const counts = {
 }
 const views = ['all', 'ours', 'reported', 'reinforced', ...(can_observe ? ['targets' as const] : [])] as const
 const view_filter: FilterSet = {
-    label: t('universe.tab.structures'),
+    label: t('universe.structures.page_title'),
     model: 'view',
     picked: 'all',
     options: views.map((name) => ({ value: name, label: name === 'all' ? t('universe.view_all') : t(`universe.structures.view_${name}`), count: counts[name] })),
@@ -165,7 +165,7 @@ import FilterLine from '@components/blocks/FilterLine.astro'
                     <img slot="picture" {...sneak_picture('lens')} />
                 </EmptyState>
                 : (
-                    <ManageTable caption={t('universe.tab.structures')} columns={columns} expandable={true} min_width="48rem">
+                    <ManageTable caption={t('universe.structures.page_title')} columns={columns} expandable={true} min_width="48rem">
                         {structures.map((row) => (
                             <ExpandRow
                                 colspan={columns.length + 1}

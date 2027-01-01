@@ -10,7 +10,7 @@ const rows = (page) => page.locator('.account-referrals__row[role=listitem]')
 
 for (const width of ['desktop', 'phone']) {
     test(`the icon at the end of a title copies the page's link with the pilot's code @${width}`, async ({ visit, stack }) => {
-        const { page } = await visit('member', '/universe/?view=staging', { width, expect_status: 200 })
+        const { page } = await visit('member', '/universe/locations/?view=staging', { width, expect_status: 200 })
         await copies(page)
         // Playwright's Chromium has no share sheet, so phones copy too.
         await page.evaluate(() => { navigator.share = undefined })
@@ -19,7 +19,7 @@ for (const width of ['desktop', 'phone']) {
         await share(page).click()
         await page.getByText('Link copied').waitFor()
         const link = new URL(await copied(page))
-        assert.equal(link.pathname, '/universe/')
+        assert.equal(link.pathname, '/universe/locations/')
         assert.equal(link.searchParams.get('view'), 'staging')
         assert.equal(link.searchParams.get('ref'), String(pilot_id(stack.personas.member.token)))
         await page.getByText('Link copied').waitFor({ state: 'hidden' })
@@ -37,7 +37,7 @@ test('on a phone the icon opens the share sheet @phone', async ({ visit }) => {
 
 test('a title that ends at the edge of a phone never makes the page scroll sideways @phone', async ({ visit }) => {
     // One page in the old layout and one in PageLayout: their edges differ.
-    for (const path of ['/alliance/corporations/cinder-vanguard/', '/universe/']) {
+    for (const path of ['/alliance/corporations/cinder-vanguard/', '/universe/locations/']) {
         const { page } = await visit('member', path, { width: 'phone', expect_status: 200 })
         await share(page).waitFor()
         // Longer a hair at a time, so the icon passes every place on the line.
@@ -76,12 +76,12 @@ test('each page opened from a link counts under its own name in Referrals', asyn
     const { page: visitor } = await visit('anonymous', '/market/', { expect_status: 200 })
     await visitor.context().setExtraHTTPHeaders({ 'x-forwarded-for': '203.0.113.79' })
     // The second visit to a page doesn't count again.
-    for (const path of ['/universe/', '/brs/', '/brs/']) await visitor.goto(`${path}?ref=${ref}`, { waitUntil: 'networkidle' })
+    for (const path of ['/universe/locations/', '/brs/', '/brs/']) await visitor.goto(`${path}?ref=${ref}`, { waitUntil: 'networkidle' })
 
     const { page } = await visit('leader', '/account/#referrals', { expect_status: 200 })
     await rows(page).first().waitFor()
     const listed = (await rows(page).allInnerTexts()).map((row) => row.replace(/\s+/g, ' ').trim()).sort()
-    assert.deepEqual(listed, ['Battle reports Page Views: 1', 'Universe Page Views: 1'])
+    assert.deepEqual(listed, ['Battle reports Page Views: 1', 'Locations Page Views: 1'])
     await page.getByText('Everyone who opens your link counts as yours.').waitFor()
 
     await page.setViewportSize({ width: 390, height: 844 })
@@ -89,27 +89,13 @@ test('each page opened from a link counts under its own name in Referrals', asyn
     assert.ok(type > name, 'on phones the type goes under the page\'s name')
 })
 
-test('Universe: Submit structure is beside the title on Locations, Manage structures at the foot', async ({ visit }) => {
-    const { page } = await visit('admin', '/universe/', { expect_status: 200 })
+test('Locations: Submit structure is beside the title, Manage structures at the foot', async ({ visit }) => {
+    const { page } = await visit('admin', '/universe/locations/', { expect_status: 200 })
     const add = page.locator('.page-heading').getByRole('button', { name: 'Submit structure' })
     await add.waitFor()
     await page.locator('.page-foot').getByRole('link', { name: 'Manage structures' }).waitFor()
-
-    await page.getByRole('tab', { name: 'Timers' }).click()
-    await add.waitFor({ state: 'hidden' })
-    await page.getByRole('tab', { name: 'Locations' }).click()
     await add.click()
     await page.getByRole('dialog').getByRole('heading', { name: 'Submit structure' }).waitFor()
-})
-
-test('Universe on a phone: the bar goes with its button on the other tabs @phone', async ({ visit }) => {
-    const { page } = await visit('admin', '/universe/', { width: 'phone', expect_status: 200 })
-    const bar = page.getByRole('region', { name: 'Page actions' })
-    await bar.getByRole('button', { name: 'Submit structure' }).waitFor()
-    await page.getByRole('tab', { name: 'Structures' }).click()
-    await bar.waitFor({ state: 'hidden' })
-    await page.getByRole('tab', { name: 'Locations' }).click()
-    await bar.getByRole('button', { name: 'Submit structure' }).waitFor()
 })
 
 const ADMIN_REPORT = '/brs/e2ebradm/'

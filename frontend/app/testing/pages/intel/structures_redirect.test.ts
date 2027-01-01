@@ -17,7 +17,7 @@ describe("old intel structure pages", () => {
       request: new Request("http://localhost/intel/structures/"),
     });
     expect(response.status).toBe(301);
-    expect(response.headers.get("location")).toBe("/universe/#structures");
+    expect(response.headers.get("location")).toBe("/universe/structures/");
   });
 
   test("/intel/structures/<id>/ redirects permanently to the Universe structures tab", async () => {
@@ -27,6 +27,6 @@ describe("old intel structure pages", () => {
       params: { id: "y9_mdg_blaster" },
     });
     expect(response.status).toBe(301);
-    expect(response.headers.get("location")).toBe("/universe/#structures");
+    expect(response.headers.get("location")).toBe("/universe/structures/");
   });
 });

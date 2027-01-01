@@ -9,7 +9,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The Profit tab of a moon row on Universe › Moons (`/universe/#moons`): a month of Metenox drill output, a month of fuel (200 Magmatic Gas and 5 of the cheapest fuel block an hour), then net. Prices are Jita guide prices from the last price run, and the footer says when that was.',
+                    'The Profit tab of a moon row on Universe › Moons (`/universe/moons/`): a month of Metenox drill output, a month of fuel (200 Magmatic Gas and 5 of the cheapest fuel block an hour), then net. Prices are Jita guide prices from the last price run, and the footer says when that was.',
                     'The scenarios show a moon that pays, a moon whose fuel costs more than it makes (net in the warning colour), and a moon not priced yet.',
                 ].join('\n\n'),
             },

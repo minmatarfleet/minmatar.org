@@ -84,7 +84,7 @@ const reported_url = !already_reported
     : campaign_required && state.campaign_slug
         ? translatePath(`/campaigns/${encodeURIComponent(state.campaign_slug)}/#${already_reported.id !== null ? `timer-${already_reported.id}` : 'timers'}`)
         : already_reported.id !== null
-            ? translatePath(`/universe/#timer-${already_reported.id}`)
+            ? translatePath(`/universe/timers/#timer-${already_reported.id}`)
             : ''
 
 import Button from '@components/blocks/Button.astro'

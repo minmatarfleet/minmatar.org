@@ -1,0 +1,48 @@
+---
+/** Universe, Timers: what comes out next. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+if (!get_request_user(Astro).auth_token) return login_redirect(Astro)
+const gates = await get_gates(Astro)
+if (!can(gates, 'structures.timers.view')) return HTTP_403_Forbidden()
+
+const page_title = t('universe.timers.page_title')
+const url = translatePath('/partials/universe_timers_component/')
+
+import Viewport from '@layouts/Viewport.astro'
+import PageLayout from '@components/page/PageLayout.astro'
+import PageFoot from '@components/page/PageFoot.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro'
+import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
+---
+
+<Viewport title={page_title} meta_description={t('page_finder.universe.timers.description')} components={{ modal: true, confirm_dialog: true }}>
+    <PageLayout
+        layout="list"
+        title={page_title}
+        cover={{
+            image: '/images/intel-cover.jpg',
+            image_990: '/images/intel-cover.jpg',
+            scrollable: true,
+            overlay: true,
+        }}
+    >
+        <Fragment slot="primary">
+            {can(gates, 'structures.timers.manage') && <TimerAddDialog label={t('universe.timers.add')} />}
+        </Fragment>
+
+        <LazyPartial url={url} swap="outerHTML">
+            <UniverseSkeleton variant="table" />
+        </LazyPartial>
+        <PageFoot label={t('page_foot.more')} label_hidden={true}>
+            <a href={translatePath('/universe/timers/history/')}>{t('timers.board.past')}</a>
+            {can(gates, 'structures.timers.correct') && <a href={translatePath('/universe/timers/manage/')}>{t('structure_timers_manage.link')}</a>}
+        </PageFoot>
+    </PageLayout>
+</Viewport>

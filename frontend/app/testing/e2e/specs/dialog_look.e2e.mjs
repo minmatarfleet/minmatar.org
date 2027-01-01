@@ -95,7 +95,7 @@ test('on desktop every pop-up has one title size and one of three widths', async
     sizes.add(seen.title.size)
     assert_actions(seen, 'Cancel', 'Create task')
 
-    const large = (await visit('admin', '/universe/', { expect_status: 200 })).page
+    const large = (await visit('admin', '/universe/locations/', { expect_status: 200 })).page
     await open(large, 'Submit structure')
     seen = await assert_shared(large, 'Submit structure', 'large')
     sizes.add(seen.title.size)

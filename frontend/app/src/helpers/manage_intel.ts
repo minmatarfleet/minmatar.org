@@ -1,6 +1,6 @@
 /**
  * Small formatting and filtering helpers for the intel manage screens:
- * structure timers (/intel/timers/manage/) and NPSI calendar feeds
+ * structure timers (/universe/timers/manage/) and NPSI calendar feeds
  * (/fleets/npsi-sources/).
  */
 import { eve_day, eve_time_text, format_date_time } from '@helpers/date'

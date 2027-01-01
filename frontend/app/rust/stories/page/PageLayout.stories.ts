@@ -6,7 +6,7 @@ import Input from '@components/blocks/Input.astro'
 type Ctx = { canvasElement: HTMLElement }
 
 const TABS = [
-    { id: 'active', label: 'Active', href: '/universe/#timers' },
+    { id: 'active', label: 'Active', href: '/universe/timers/' },
     { id: 'history', label: 'History', href: '/intel/timers/history/' },
 ]
 const button = (label: string) => ({ component: Button, props: { variant: 'primary', size: 'sm' }, slots: { default: label } })

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import { i18n } from '@helpers/i18n'
-import { alliance_cards, industry_cards, market_cards, restock_line, ships_cards, tools_cards } from '@helpers/landing_cards'
+import { alliance_cards, industry_cards, market_cards, restock_line, ships_cards, tools_cards, universe_cards } from '@helpers/landing_cards'
 
 const { t, translatePath } = i18n(new URL('https://my.minmatar.org/market/'))
 const count = (items: number, ships: number) => ({ location_id: 1, location_name: 'Amamake', items, ships })
@@ -61,6 +61,14 @@ test('Tools shows only the cards of pages the pilot can open', () => {
     const hrefs = (gates = {}) => tools_cards(t, translatePath, gates).map((card) => card.href)
     expect(hrefs()).toEqual(['/intel/combatlog/', '/market/fitting_orders/'])
     expect(hrefs({ can_view_timers: true, can_view_moons: true, can_view_capitals: true, can_view_affiliations: true })).toEqual([
-        '/universe/#timers', '/intel/moons/', '/intel/capitals/', '/universe/affiliations/', '/intel/combatlog/', '/market/fitting_orders/',
+        '/universe/timers/', '/intel/moons/', '/intel/capitals/', '/universe/affiliations/', '/intel/combatlog/', '/market/fitting_orders/',
     ])
+})
+
+test('Universe has six cards in order, and only the ones the pilot can open (#4246)', () => {
+    const titles = (access = {}) => universe_cards(t, translatePath, access).map((card) => card.title)
+    expect(titles({ structures: true, timers: true, moons: true, affiliations: true }))
+        .toEqual(['Locations', 'Structures', 'Timers', 'Moons', 'Jump planner', 'Affiliations'])
+    expect(titles({ timers: true })).toEqual(['Locations', 'Timers'])
+    expect(titles()).toEqual(['Locations'])
 })

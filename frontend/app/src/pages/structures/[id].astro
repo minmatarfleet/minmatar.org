@@ -43,7 +43,7 @@ const tabs = [
 const page_title = detail.is_structure ? (detail.short_name || detail.name) : detail.name
 // /structures/ redirects to Universe > Locations, so the crumb names that page.
 const breadcrumbs = [
-    { page_title: t('universe.page_title'), accumulated_path: translatePath('/universe/#locations') },
+    { page_title: t('universe.page_title'), accumulated_path: translatePath('/universe/locations/') },
     { page_title, accumulated_path: translatePath(`/structures/${detail.location_id}/`) },
 ]
 const paid = (index: number | null) => (index === null || !detail.index_discount

@@ -197,7 +197,7 @@ import UniverseMoonViewerMetenox from '@components/blocks/universe/UniverseMoonV
                         }
                     </EmptyState>
                     : (
-                        <ManageTable caption={t('universe.tab.moons')} columns={columns} expandable={contents || any_own_contents} min_width="40rem">
+                        <ManageTable caption={t('universe.moons.page_title')} columns={columns} expandable={contents || any_own_contents} min_width="40rem">
                             {moons.map((moon) => {
                                 const own_contents = !contents && (
                                     (moon.ores?.length ?? 0) > 0 || (moon.scans?.length ?? 0) > 0

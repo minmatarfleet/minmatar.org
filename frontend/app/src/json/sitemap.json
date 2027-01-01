@@ -752,9 +752,47 @@
     {
         "slug": "universe",
         "path": "/universe/",
+        "sitemap": false,
         "publish": true,
         "description": "page_finder.universe.description",
         "keywords": ["universe", "map", "structures", "locations", "timers", "moons", "wormholes"]
+    },
+    {
+        "slug": "universe.locations",
+        "path": "/universe/locations/",
+        "publish": true,
+        "description": "page_finder.universe.locations.description",
+        "keywords": ["structures", "stations", "staging", "clones", "rigs"]
+    },
+    {
+        "slug": "universe.structures",
+        "path": "/universe/structures/",
+        "publish": true,
+        "description": "page_finder.universe.structures.description",
+        "keywords": ["fortizar", "keepstar", "targets", "reported"],
+        "permissions": {
+            "gate": "universe.structures"
+        }
+    },
+    {
+        "slug": "universe.timers",
+        "path": "/universe/timers/",
+        "publish": true,
+        "description": "page_finder.universe.timers.description",
+        "keywords": ["structure timers", "reinforced", "defend"],
+        "permissions": {
+            "gate": "structures.timers.view"
+        }
+    },
+    {
+        "slug": "universe.moons",
+        "path": "/universe/moons/",
+        "publish": true,
+        "description": "page_finder.universe.moons.description",
+        "keywords": ["metenox", "drill", "scan", "goo"],
+        "permissions": {
+            "gate": "moons.view"
+        }
     },
     {
         "slug": "universe.jump-planner",
@@ -765,6 +803,25 @@
             "gate": "universe.structures"
         },
         "keywords": ["jump", "capital", "dreadnought", "carrier", "freighter", "cyno", "fatigue", "route", "dotlan", "fuel"]
+    },
+    {
+        "slug": "intel.affiliations",
+        "alt": "icon.intel.alt",
+        "path": "/universe/affiliations/",
+        "publish": true,
+        "icon": "/images/icons/48px-Satellite.png",
+        "description": "page_finder.intel.affiliations.description",
+        "keywords": [
+            "intel",
+            "standings",
+            "diplomacy",
+            "friends",
+            "enemies",
+            "blocs"
+        ],
+        "permissions": {
+            "gate": "intel.standings"
+        }
     },
     {
         "slug": "structures",
@@ -787,7 +844,7 @@
     {
         "slug": "intel.timers.manage",
         "share": false,
-        "path": "/intel/timers/manage/",
+        "path": "/universe/timers/manage/",
         "publish": true,
         "description": "page_finder.intel.timers.manage.description",
         "permissions": {
@@ -1234,19 +1291,8 @@
         }
     },
     {
-        "slug": "intel.timers",
-        "alt": "icon.timers.alt",
-        "path": "/universe/#timers",
-        "publish": true,
-        "icon": "/images/icons/48px-Calendaricon.png",
-        "description": "page_finder.intel.timers.active.description",
-        "permissions": {
-            "gate": "structures.timers.view"
-        }
-    },
-    {
         "slug": "intel.timers.history",
-        "path": "/intel/timers/history/",
+        "path": "/universe/timers/history/",
         "publish": true,
         "description": "page_finder.intel.timers.history.description",
         "permissions": {
@@ -1290,25 +1336,6 @@
         ],
         "permissions": {
             "gate": "intel.capitals"
-        }
-    },
-    {
-        "slug": "intel.affiliations",
-        "alt": "icon.intel.alt",
-        "path": "/universe/affiliations/",
-        "publish": true,
-        "icon": "/images/icons/48px-Satellite.png",
-        "description": "page_finder.intel.affiliations.description",
-        "keywords": [
-            "intel",
-            "standings",
-            "diplomacy",
-            "friends",
-            "enemies",
-            "blocs"
-        ],
-        "permissions": {
-            "gate": "intel.standings"
         }
     },
     {

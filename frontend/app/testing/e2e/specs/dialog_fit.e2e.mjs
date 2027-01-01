@@ -86,7 +86,7 @@ for (const width of ['desktop', 'phone']) {
 }
 
 test('on a phone the step names of a structure report do not overlap', async ({ visit }) => {
-    const { page } = await visit('admin', '/universe/', { width: 'phone', expect_status: 200 })
+    const { page } = await visit('admin', '/universe/locations/', { width: 'phone', expect_status: 200 })
     await page.getByRole('button', { name: 'Submit structure' }).filter({ visible: true }).first().click()
     await settled(page)
     const steps = open_dialog(page).locator('.structure-steps')
@@ -157,7 +157,7 @@ test('on a phone applying to a tribe group has full width buttons', async ({ vis
 
 for (const width of ['desktop', 'phone']) {
     test(`the open Rigs menu holds its options and stays on the page @${width}`, async ({ visit }) => {
-        const { page } = await visit('member', '/universe/', { width, expect_status: 200 })
+        const { page } = await visit('member', '/universe/locations/', { width, expect_status: 200 })
         // On a phone the rigs are in the Filters drawer.
         await page.getByRole('button', { name: width === 'phone' ? 'Filters' : 'Rigs', exact: true }).click()
         const panel = page.locator(width === 'phone' ? '.dialog.open' : '.filter-panel').filter({ visible: true })
