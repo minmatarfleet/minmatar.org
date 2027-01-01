@@ -6,6 +6,8 @@ It only suggests: a leader decides (docs/dual-citizens.md).
 import re
 from dataclasses import dataclass
 
+from django.db.models import Max
+
 from applications.models import EveCorporationApplication
 from dual_citizens.helpers import active_flags, suggested_characters
 from dual_citizens.models import DualCitizenFlag
@@ -16,8 +18,9 @@ from eveonline.models import EveAlliance, EveCharacter, EveCorporation
 
 # What the application asked before it had its own question. People can have
 # answered it long before the flag existed.
-_ASKED = "Member of another alliance:"
-_SAID_YES = re.compile(r"^- Member of another alliance: Yes(?: \((.*)\))?$")
+_SAID_YES = re.compile(
+    r"^- Member of another alliance: Yes(?: \((.*)\))?\s*$", re.MULTILINE
+)
 
 
 @dataclass
@@ -72,7 +75,7 @@ def likely_dual_citizens(
     )
     open_ids = set(members) - decided
     others = suggested_characters(open_ids)
-    answers = _said_yes(open_ids)
+    answers = _said_yes(open_ids, corporation)
     groups = _group_names(others.values())
     mains = primary_characters_for_users(open_ids)
     found = []
@@ -95,23 +98,36 @@ def likely_dual_citizens(
     return sorted(found, key=lambda pilot: pilot.character_name.lower())
 
 
-def _said_yes(user_ids: set[int]) -> dict[int, str]:
-    """Pilots whose last answer was yes, and the alliance they wrote."""
-    last = {}
-    for user_id, description in (
-        EveCorporationApplication.objects.filter(
-            user_id__in=user_ids, description__contains=_ASKED
+def _said_yes(
+    user_ids: set[int], corporation: EveCorporation
+) -> dict[int, str]:
+    """Pilots whose last application says yes, and the alliance they wrote,
+    if they wrote it to this corporation: others don't read it on the site.
+
+    Today's form asks its own question, and a yes there flags them. So only
+    the last application counts, and not one older than a flag that ended."""
+    last = {
+        application.user_id: application
+        for application in EveCorporationApplication.objects.filter(
+            user_id__in=user_ids
+        ).order_by("created_at", "pk")
+    }
+    settled = dict(
+        DualCitizenFlag.objects.filter(
+            user_id__in=user_ids, ended_at__isnull=False
         )
-        .order_by("created_at", "pk")
-        .values_list("user_id", "description")
-    ):
-        last[user_id] = description
+        .values("user_id")
+        .annotate(at=Max("ended_at"))
+        .values_list("user_id", "at")
+    )
     answers = {}
-    for user_id, description in last.items():
-        for line in description.splitlines():
-            match = _SAID_YES.match(line.strip())
-            if match:
-                answers[user_id] = match.group(1) or ""
+    for user_id, application in last.items():
+        if user_id in settled and application.created_at < settled[user_id]:
+            continue
+        match = _SAID_YES.search(application.description)
+        if match:
+            ours = application.corporation_id == corporation.corporation_id
+            answers[user_id] = (match.group(1) or "") if ours else ""
     return answers
 
 

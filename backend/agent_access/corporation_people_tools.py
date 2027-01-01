@@ -36,7 +36,11 @@ from applications.viewer import takes_applications
 from dual_citizens.endpoints.delete_member import delete_member
 from dual_citizens.endpoints.post_member import post_member
 from dual_citizens.helpers import active_flag
-from dual_citizens.leaders import FlagDualCitizenRequest, may_change
+from dual_citizens.leaders import (
+    FlagDualCitizenRequest,
+    may_change,
+    state,
+)
 from dual_citizens.models import DualCitizenFlag
 from eveonline.endpoints.corporations.post_corp_member_promote import (
     post_corp_member_promote,
@@ -55,6 +59,7 @@ from eveonline.helpers.corporations.applications import (
 from eveonline.helpers.corporations.permissions import (
     can_manage_corporation,
     can_promote_corporation_trials,
+    can_view_member_characters,
     led_member_corporations,
     promotes_alliance_wide,
     user_is_tracked_ceo,
@@ -461,19 +466,35 @@ DUAL_CITIZEN = {
 }
 
 
+_FLAGGED = "flagged as a dual citizen, "
+_NOT_LINKED = "no character linked yet"
+
+
 def _flag_words(user) -> str:
+    """Without the reason or the character: not everyone may read those."""
     flag = active_flag(user)
     if flag is None:
         return "not flagged"
-    return _flagged_words(flag.reason, flag.linked_character)
+    return _FLAGGED + (
+        "character linked" if flag.linked_character else _NOT_LINKED
+    )
 
 
-def _flagged_words(how: str, linked) -> str:
-    words = "flagged as a dual citizen"
-    words += f": {how}" if how else ", said yes on their application"
-    if linked:
-        words += f". Linked {linked.character_name}"
-    return words
+def _flag_details(viewer, corporation, pilot) -> dict:
+    """The reason and the character, for who reads them on the site."""
+    flag = state(
+        viewer,
+        pilot,
+        reveal_characters=can_view_member_characters(viewer, corporation),
+    ).flag
+    if flag is None:
+        return {}
+    details = {}
+    if flag.reason:
+        details["reason_now"] = {site_calls.WRITTEN: flag.reason}
+    if flag.character:
+        details["linked_character"] = flag.character.character_name
+    return details
 
 
 def _plan_dual_citizen(user, args: dict) -> Plan:
@@ -497,7 +518,7 @@ def _plan_dual_citizen(user, args: dict) -> Plan:
             raise misfit(f"{name} is already flagged as a dual citizen.")
         if not how:
             raise misfit("how_they_know is empty: how does the pilot know?")
-        after = _flagged_words(how, None)
+        after = _FLAGGED + _NOT_LINKED
         told = (
             "Discord asks the member for the character they fly in their "
             "other group."
@@ -515,7 +536,11 @@ def _plan_dual_citizen(user, args: dict) -> Plan:
         after=after,
         save=save,
         now=lambda: _flag_words(member.user),
-        about={"message": told},
+        about={
+            "message": told,
+            **({"how_they_know": how} if how else {}),
+            **_flag_details(user, corporation, member.user),
+        },
         text=how,
     )
 

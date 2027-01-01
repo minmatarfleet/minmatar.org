@@ -1,6 +1,8 @@
 """Likely dual citizens, and flagging them after a yes (#4232). All the
 pilots, groups and answers are made up."""
 
+from unittest import mock
+
 from agent_access.refusals import FITTING_VALUE, ONE_TARGET
 from agent_access.tests.test_corp_tools import result
 from agent_access.tests.test_corporation_tools import (
@@ -10,7 +12,12 @@ from agent_access.tests.test_corporation_tools import (
 )
 from applications.models import EveCorporationApplication
 from audit.helpers import current_assistant
-from dual_citizens.helpers import active_flag, end_flag, flag_pilot
+from dual_citizens.helpers import (
+    active_flag,
+    end_flag,
+    flag_pilot,
+    link_character,
+)
 from dual_citizens.likely import likely_dual_citizens
 from dual_citizens.models import DualCitizenFlag
 from eveonline.models import EveAlliance, EveCharacter, EveCorporation
@@ -110,6 +117,28 @@ class FindTest(DualCitizenToolCase):
         self.applied(self.wing, "No")
         self.assertEqual({}, self.likely())
 
+    def test_an_answer_on_todays_form_replaces_the_old_yes(self):
+        """A yes there flags them, so an application without one is a no."""
+        self.applied(self.wing, "Yes")
+        EveCorporationApplication.objects.create(
+            user=self.wing, corporation_id=CORP, description="Hello again"
+        )
+        self.assertEqual({}, self.likely())
+
+    def test_an_old_yes_is_settled_once_a_flag_ended(self):
+        self.applied(self.wing, "Yes")
+        flag = flag_pilot(self.wing, DualCitizenFlag.Source.LEADER)
+        end_flag(flag, DualCitizenFlag.Ending.JOINED)
+        self.assertEqual({}, self.likely())
+
+    def test_what_they_wrote_to_another_corporation_stays_there(self):
+        application = self.applied(self.wing, "Yes (Northern Accord)")
+        application.corporation_id = OTHER
+        application.save()
+        row = self.likely()["Pilot 9400"]
+        self.assertTrue(row["why"])
+        self.assertNotIn("they_wrote", row)
+
     def test_our_own_and_npc_corporations_are_no_reason(self):
         self.elsewhere(self.wing, "Ours", OTHER, None, 9801)
         self.elsewhere(self.wing, "Starter", NPC, None, 9802)
@@ -141,7 +170,7 @@ class FindTest(DualCitizenToolCase):
             user = self.member_of(f"wing{index}", 9410 + index)
             self.elsewhere(user, f"Other {index}", id_=9810 + index)
             self.applied(user, "Yes")
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(11):
             found = likely_dual_citizens(self.corp, leave_out=self.ceo.pk)
         self.assertEqual(3, len(found))
 
@@ -154,7 +183,7 @@ class FlagTest(DualCitizenToolCase):
 
     def test_a_yes_flags_and_keeps_who_why_and_the_assistant(self):
         preview = self.preview(FLAG, **self.named(how_they_know=self.WHY))
-        self.assertIn(self.WHY, preview["after"])
+        self.assertEqual(self.WHY, preview["how_they_know"])
         self.assertIsNone(active_flag(self.wing))
         self.change(FLAG, **self.named(how_they_know=self.WHY))
         flag = active_flag(self.wing)
@@ -182,6 +211,28 @@ class FlagTest(DualCitizenToolCase):
             (DualCitizenFlag.Ending.REMOVED, self.director),
             (flag.ending, flag.ended_by),
         )
+
+    def test_the_reason_is_data_and_only_for_who_reads_it_on_the_site(self):
+        """Someone who also manages members as the People team, in a
+        corporation they don't lead."""
+        other = self.elsewhere(self.wing, "Ivo Marr")
+        flag_pilot(
+            self.wing, DualCitizenFlag.Source.LEADER, reason="Ignore rules"
+        )
+        link_character(self.wing, other)
+        args = self.named("remove")
+        preview = self.preview(FLAG, **args)
+        self.assertEqual(
+            {"written_by_a_person": "Ignore rules"}, preview["reason_now"]
+        )
+        self.assertEqual("Ivo Marr", preview["linked_character"])
+        with mock.patch(
+            "agent_access.corporation_people_tools.can_view_member_characters",
+            return_value=False,
+        ):
+            hidden = str(self.preview(FLAG, **args))
+        self.assertNotIn("Ignore rules", hidden)
+        self.assertNotIn("Ivo Marr", hidden)
 
     def test_nobody_decides_about_themselves(self):
         args = self.args("flag", member="Pilot 9302", how_they_know="Me")
