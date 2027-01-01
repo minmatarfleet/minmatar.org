@@ -10,7 +10,7 @@ from django.utils import timezone
 from app.testing import make_token
 from discord import bot_permissions
 from discord.guild_access import _allowed_user_ids
-from discord.guild_corporations import add_corporation
+from discord.guild_corporations import add_corporation, added_payload
 from discord.guild_departures import find_departed
 from discord.guild_roles import (
     MANAGE_ROLES,
@@ -150,6 +150,19 @@ class RoleSyncTestCase(AddedCorporationFixture):
         client.remove_user_role.assert_not_called()
 
     @patch(CLIENT)
+    def test_its_members_lose_the_role_when_it_leaves_the_alliance(
+        self, client_cls
+    ):
+        self.add()
+        self.foundry.alliance = None
+        self.foundry.save()
+        client = client_cls.for_guild.return_value
+        client.get_members.return_value = [member(601, [ROLE_FOUNDRY])]
+        reconcile_guild_role_mappings(self.guild.pk)
+        client.remove_user_role.assert_called_once_with(601, ROLE_FOUNDRY)
+        client.add_user_role.assert_not_called()
+
+    @patch(CLIENT)
     def test_a_deleted_role_is_reported_on_its_row(self, client_cls):
         row = self.add()
         client = client_cls.for_guild.return_value
@@ -218,6 +231,25 @@ class MemberRulesTestCase(AddedCorporationFixture):
         self.add()
         self.assertEqual([700], self.departed())
 
+    def test_one_that_left_the_alliance_stops_counting(self):
+        self.guild.member_policy = DiscordGuild.MEMBER_POLICY_CORPORATION
+        self.add()
+        self.foundry.alliance = None
+        self.foundry.save()
+        mover = self.pilot(700, "mover", FOUNDRY)
+        EveCharacterCorporationHistory.objects.create(
+            character=mover.evecharacter_set.first(),
+            record_id=1,
+            corporation_id=FOUNDRY,
+            start_date=timezone.now() - timedelta(days=9),
+        )
+        self.assertNotIn(
+            mover.pk, _allowed_user_ids(self.guild, self.corporation)
+        )
+        self.assertEqual([700], self.departed())
+        row = added_payload(self.guild)[0]
+        self.assertEqual((True, False), (row["accepted"], row["counts"]))
+
     def test_disconnecting_forgets_the_added_corporations(self):
         self.add()
         self.corporation.discord_guild = None
@@ -251,6 +283,17 @@ class AddTestCase(AddedCorporationFixture):
         self.assertEqual(str(ROLE_FOUNDRY), row["role_id"])
         self.assertFalse(row["accepted"])
         self.assertEqual(self.foundry_ceo, notify.call_args.args[0])
+
+    @patch(NOTIFY)
+    def test_the_directors_are_asked_when_the_ceo_is_not_here(self, notify):
+        haulage = self.corp(HAULAGE, "Haulage")
+        director = self.pilot(610, "director", HAULAGE)
+        haulage.directors.add(director.evecharacter_set.first())
+        self.assertEqual(
+            200, self.post_add(None, HAULAGE, ROLE_HAULER).status_code
+        )
+        notify.assert_called_once()
+        self.assertEqual(director, notify.call_args.args[0])
 
     @patch(NOTIFY)
     def test_someone_who_leads_both_adds_it_in_one_step(self, notify):
@@ -364,9 +407,7 @@ class AnswerTestCase(AddedCorporationFixture):
 
     def test_only_the_added_corporations_leaders_answer(self):
         row = self.add(accepted=False)
-        self.assertEqual(
-            403, self.answer(row, True, self.user).status_code
-        )
+        self.assertEqual(403, self.answer(row, True, self.user).status_code)
         # Through their own corporation, the offer isn't theirs.
         response = self.answer(row, True, self.user, self.corporation)
         self.assertEqual("offer_gone", response.json()["detail"])

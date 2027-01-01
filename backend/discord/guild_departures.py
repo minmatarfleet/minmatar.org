@@ -200,8 +200,8 @@ def find_departed(
         candidates.append((user_id, discord_id, user, member, held, strip))
 
     former = former_member_user_ids(
-        member_corporations_here(guild, corporation),
-        {row[0] for row in candidates}
+        member_corporations_here(guild, corporation, left=True),
+        {row[0] for row in candidates},
     )
     departed = [
         {

@@ -527,6 +527,8 @@ class DiscordAddedCorporation(DiscordParty):
     problem: Optional[str] = None
     # False while its leaders haven't answered: nothing counts yet.
     accepted: bool = False
+    # Accepted, and still in the alliance or Associates.
+    counts: bool = False
 
 
 class DiscordServerOffer(Schema):

@@ -27168,6 +27168,11 @@ export interface components {
             accepted?: boolean;
             /** Corporation Id */
             corporation_id: number;
+            /**
+             * Counts
+             * @default false
+             */
+            counts?: boolean;
             /** Name */
             name: string;
             /** Problem */

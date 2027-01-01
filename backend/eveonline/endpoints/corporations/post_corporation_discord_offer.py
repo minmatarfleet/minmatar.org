@@ -45,9 +45,7 @@ def post_corporation_discord_offer(
     if not can_edit_corporation_settings(request.user, corporation):
         return 403, ErrorResponse(detail="Not authorised")
     try:
-        row = answer_offer(
-            corporation, offer_id, payload.accept, request.user
-        )
+        row = answer_offer(corporation, offer_id, payload.accept, request.user)
     except MappingError as error:
         return 400, ErrorResponse(detail=error.code)
     answer = "accepted" if payload.accept else "declined"

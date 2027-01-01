@@ -5,8 +5,8 @@ import { discord_bot_access } from './corporations-and-tribes'
 export const DISCORD_ROLES = ['Vanguard', 'Foundry', 'Hauler', 'Command'].map((name, index) => ({ id: String(index + 1), name }))
 
 export const ADDED_CORPORATIONS: DiscordAddedCorporation[] = [
-    { corporation_id: 98000002, name: 'Cinder Foundry', ticker: 'FNDRY', role_id: '2', problem: null, accepted: true },
-    { corporation_id: 98000003, name: 'Cinder Haulage', ticker: 'HAUL', role_id: '3', problem: null, accepted: false },
+    { corporation_id: 98000002, name: 'Cinder Foundry', ticker: 'FNDRY', role_id: '2', problem: null, accepted: true, counts: true },
+    { corporation_id: 98000003, name: 'Cinder Haulage', ticker: 'HAUL', role_id: '3', problem: null, accepted: false, counts: false },
 ]
 
 /** Its own server with the bot working, members and directors with a role. */

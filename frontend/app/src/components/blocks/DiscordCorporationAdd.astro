@@ -56,6 +56,7 @@ import Select from '@components/blocks/Select.astro'
                         src={get_corporation_logo(picked?.corporation_id ?? 1, 64)}
                         x-bind:src="picked ? get_corporation_logo(picked, 64) : $el.src"
                         x-show="picked"
+                        x-cloak={!picked ? true : undefined}
                         alt=""
                         width="28"
                         height="28"
@@ -84,6 +85,10 @@ import Select from '@components/blocks/Select.astro'
 </div>
 
 <style lang="scss">
+    [x-cloak] {
+        display: none !important;
+    }
+
     form {
         display: flex;
         flex-direction: column;

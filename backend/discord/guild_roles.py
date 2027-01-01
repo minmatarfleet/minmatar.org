@@ -453,6 +453,12 @@ def pick_role(guild: DiscordGuild, role_id) -> int | None:
     return parsed
 
 
+def lock_setup(guild: DiscordGuild) -> None:
+    """One change to a server's roles and corporations at a time, so two
+    rows can't end up with one role. Held until the transaction ends."""
+    DiscordGuild.objects.select_for_update().get(pk=guild.pk)
+
+
 def _save_added_roles(guild: DiscordGuild, rows: list, taken: set) -> None:
     """The form's changes to the added corporations, inside its save.
     ``taken`` are the roles the other rows use. A corporation the form
@@ -516,6 +522,7 @@ def replace_role_mappings(
         chosen[state] = parsed
 
     with transaction.atomic():
+        lock_setup(guild)
         _save_added_roles(guild, added or [], set(chosen.values()))
         guild.role_mappings.all().delete()
         DiscordRoleMapping.objects.bulk_create(
@@ -715,15 +722,33 @@ def _character_user_ids(**filters) -> set[int]:
     )
 
 
+def still_counts(corporation: EveCorporation) -> bool:
+    """An added corporation counts while it is in the alliance or the
+    Associates. Its row stays when it leaves, so its pilots lose the role."""
+    alliance = corporation.alliance
+    return (
+        alliance is not None
+        and alliance.alliance_id in FL33T_MEMBER_ALLIANCE_IDS
+    )
+
+
 def member_corporations_here(
-    guild: DiscordGuild, corporation: EveCorporation
+    guild: DiscordGuild, corporation: EveCorporation, *, left: bool = False
 ) -> list[EveCorporation]:
     """Whose members are "corporation members" on this server: the server's
-    corporation and the added ones that accepted."""
+    corporation and the added ones that accepted. With ``left``, also those
+    that left the alliance since."""
     added = guild.added_corporations.filter(
         accepted_at__isnull=False
-    ).select_related("corporation")
-    return [corporation, *(row.corporation for row in added)]
+    ).select_related("corporation__alliance")
+    return [
+        corporation,
+        *(
+            row.corporation
+            for row in added
+            if left or still_counts(row.corporation)
+        ),
+    ]
 
 
 def allowed_user_ids(
@@ -992,7 +1017,7 @@ def reconcile_guild(guild: DiscordGuild) -> None:
     added = list(
         guild.added_corporations.filter(
             role_id__isnull=False, accepted_at__isnull=False
-        ).select_related("corporation")
+        ).select_related("corporation__alliance")
     )
     if not mappings and not added:
         return
@@ -1008,8 +1033,10 @@ def reconcile_guild(guild: DiscordGuild) -> None:
         kind, owner, {mapping.state for mapping in mappings}
     )
     for row in added:
-        qualifying[row.state] = _character_user_ids(
-            corporation_id=row.corporation.corporation_id
+        qualifying[row.state] = (
+            _character_user_ids(corporation_id=row.corporation.corporation_id)
+            if still_counts(row.corporation)
+            else set()
         )
     mappings += added
     client = DiscordClient.for_guild(guild.guild_id)

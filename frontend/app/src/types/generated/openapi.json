@@ -22517,6 +22517,11 @@
             "title": "Corporation Id",
             "type": "integer"
           },
+          "counts": {
+            "default": false,
+            "title": "Counts",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"

@@ -68,8 +68,15 @@ test('an added corporation is a row, and the rules name them all', async () => {
 })
 
 test('one still waiting does not change who can join', async () => {
-    get_settings.mockResolvedValue(corporation_discord_settings({ added_corporations: [{ ...FOUNDRY, accepted: false }] }))
+    get_settings.mockResolvedValue(corporation_discord_settings({ added_corporations: [{ ...FOUNDRY, accepted: false, counts: false }] }))
     expect((await section()).html).toContain('Pilots in your corporation')
+})
+
+test('one that left the alliance says so and no longer counts', async () => {
+    get_settings.mockResolvedValue(corporation_discord_settings({ added_corporations: [{ ...FOUNDRY, counts: false }] }))
+    const { html } = await section()
+    expect(html).toContain('Left the alliance, so they don’t count')
+    expect(html).toContain('Pilots in your corporation')
 })
 
 test('saving posts each row, and only a dropped one is removed', async () => {
@@ -81,7 +88,7 @@ test('saving posts each row, and only a dropped one is removed', async () => {
 
 test('adding says whether the other corporation was asked', async () => {
     const form = { action: 'add_corporation', added_corporation_id: '98000002', added_role_id: '3' }
-    add.mockResolvedValue({ added_corporations: [{ ...FOUNDRY, accepted: false }] })
+    add.mockResolvedValue({ added_corporations: [{ ...FOUNDRY, accepted: false, counts: false }] })
     expect((await section(form)).trigger).toContain('Cinder Foundry asked to accept')
     expect(add).toHaveBeenCalledWith(AUTH_TOKEN, 98000001, 98000002, '3')
     add.mockResolvedValue({ added_corporations: [FOUNDRY] })

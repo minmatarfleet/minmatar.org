@@ -77,5 +77,7 @@ test('the added corporation accepts above its own settings', async ({ visit }) =
     await section.getByText('E2E Channel Server').first().waitFor()
 
     await page.goto(new URL(SHARED, page.url()).href)
-    await page.locator('#corporation-discord').getByText('Pilots in the corporations below').waitFor()
+    // The seeded one isn't in the alliance, so its row says it doesn't count.
+    await page.locator('#corporation-discord').getByText('Left the alliance').waitFor()
+    assert.equal(await page.locator('#corporation-discord').getByText('Waiting for them to accept').count(), 0)
 })

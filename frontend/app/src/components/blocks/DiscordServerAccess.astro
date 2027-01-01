@@ -53,8 +53,8 @@ const { access, corporation, role_sync, added_corporations = [], add_url, bot_ac
 
 const allow_url = (ability: string) => `${connect_url}&${discord_bot_allow_query(bot_access, ability)}`
 
-// One that hasn't accepted yet doesn't count.
-const shared = added_corporations.some((row) => row.accepted)
+// One that hasn't accepted yet, or left the alliance, doesn't count.
+const shared = added_corporations.some((row) => row.counts)
 
 type Option = { value: string, title: UiKey, sub: UiKey, default?: boolean }
 const POLICIES: Option[] = [
@@ -142,13 +142,13 @@ const corporation_rows = added_corporations.map((row) => ({
         key: `corporation-${row.corporation_id}`,
         name: `corporation_role_${row.corporation_id}`,
         title: row.name,
-        sub: t(row.accepted ? 'corporations.discord.role_member_sub_added' : 'corporations.discord.role_member_waiting'),
+        sub: t(row.counts ? 'corporations.discord.role_member_sub_added' : row.accepted ? 'corporations.discord.role_member_left' : 'corporations.discord.role_member_waiting'),
         logo: row.corporation_id,
         drop_label: t('corporations.discord.corporation_drop').replace('{corporation}', row.name),
         selected: row.role_id ?? '',
         problem: row.problem ?? '',
     }),
-    waiting: !row.accepted,
+    waiting: !row.counts,
     added_id: row.corporation_id,
 }))
 // The corporation's own members, the added corporations, then the rest.

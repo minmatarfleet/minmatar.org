@@ -11,17 +11,20 @@ the alliance or the Associates, each with the role its members get:
 - only its members: its directors and recruiters get no role of their own.
 
 The server's corporation keeps every setting. The added one's own Discord
-settings don't change, and it can have its own server.
+settings don't change, and it can have its own server. One that leaves the
+alliance or the Associates stops counting, and its pilots lose the role.
 """
 
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.utils import timezone
 
 from discord.guild_roles import (
     MappingError,
     guild_owner,
+    lock_setup,
     pick_role,
     queue_reconcile,
+    still_counts,
 )
 from discord.models import DiscordGuild, DiscordGuildCorporation
 from eveonline.models import EveCorporation
@@ -87,8 +90,6 @@ def add_corporation(
     person adding it leads it too."""
     if not guild.can_manage_roles or guild.roles_checked_at is None:
         raise MappingError("cannot_manage_roles")
-    if guild.added_corporations.count() >= MAX_ADDED:
-        raise MappingError("too_many_corporations")
     added = (
         _addable(guild, corporation)
         .select_related("alliance", "ceo__user", "ceo__token__user")
@@ -98,25 +99,27 @@ def add_corporation(
     if added is None:
         raise MappingError("corporation_not_available")
     role = pick_role(guild, role_id)
-    if role is not None and (
-        guild.role_mappings.filter(role_id=role).exists()
-        or guild.added_corporations.filter(role_id=role).exists()
-    ):
-        raise MappingError("duplicate_role")
     leads = _leads(user, added)
-    try:
-        with transaction.atomic():
-            row = DiscordGuildCorporation.objects.create(
-                guild=guild,
-                corporation=added,
-                role_id=role,
-                added_by=user,
-                accepted_by=user if leads else None,
-                accepted_at=timezone.now() if leads else None,
-            )
-    except IntegrityError as error:
-        # Two people added it at the same moment.
-        raise MappingError("corporation_not_available") from error
+    with transaction.atomic():
+        lock_setup(guild)
+        if guild.added_corporations.filter(corporation=added).exists():
+            # Two people added it at the same moment.
+            raise MappingError("corporation_not_available")
+        if guild.added_corporations.count() >= MAX_ADDED:
+            raise MappingError("too_many_corporations")
+        if role is not None and (
+            guild.role_mappings.filter(role_id=role).exists()
+            or guild.added_corporations.filter(role_id=role).exists()
+        ):
+            raise MappingError("duplicate_role")
+        row = DiscordGuildCorporation.objects.create(
+            guild=guild,
+            corporation=added,
+            role_id=role,
+            added_by=user,
+            accepted_by=user if leads else None,
+            accepted_at=timezone.now() if leads else None,
+        )
     if leads:
         transaction.on_commit(lambda: queue_reconcile(guild.pk))
     else:
@@ -124,7 +127,16 @@ def add_corporation(
     return row
 
 
+def _director_users(corporation: EveCorporation) -> set:
+    return {
+        character.user
+        for character in corporation.directors.select_related("user")
+        if character.user_id
+    }
+
+
 def _ask_ceo(row: DiscordGuildCorporation, server_corporation) -> None:
+    """Message the CEO, or the directors when the CEO isn't on the site."""
     # pylint: disable-next=import-outside-toplevel
     from eveonline.helpers.corporations.permissions import ceo_user
 
@@ -137,39 +149,40 @@ def _ask_ceo(row: DiscordGuildCorporation, server_corporation) -> None:
         corporation_settings_url,
     )
 
-    user = ceo_user(row.corporation)
-    if user is None:
-        # Any of its directors can still accept in Settings.
-        return
-    notify_user(
-        user,
-        DISCORD_ADDED_KEY,
-        {
-            "corporation": row.corporation.name,
-            "from_corporation": server_corporation.name,
-            "server": row.guild.name,
-            "url": corporation_settings_url(row.corporation),
-        },
-        # Once a day at most, however often it is added and taken off.
-        idempotency_key=(
-            f"discord-added:{row.guild_id}:{row.corporation_id}"
-            f":{timezone.now():%Y%m%d}:{user.pk}"
-        ),
-    )
+    ceo = ceo_user(row.corporation)
+    leaders = {ceo} if ceo else _director_users(row.corporation)
+    for user in leaders:
+        notify_user(
+            user,
+            DISCORD_ADDED_KEY,
+            {
+                "corporation": row.corporation.name,
+                "from_corporation": server_corporation.name,
+                "server": row.guild.name,
+                "url": corporation_settings_url(row.corporation),
+            },
+            # Once a day at most, however often it is added and taken off.
+            idempotency_key=(
+                f"discord-added:{row.guild_id}:{row.corporation_id}"
+                f":{timezone.now():%Y%m%d}:{user.pk}"
+            ),
+        )
 
 
 def answer_offer(
     corporation: EveCorporation, offer_id: int, accept: bool, user
 ) -> DiscordGuildCorporation:
     """A leader of the added corporation accepts, or takes it off."""
+    offer = DiscordGuildCorporation.objects.filter(
+        pk=offer_id, corporation=corporation, accepted_at__isnull=True
+    ).select_related("guild")
     with transaction.atomic():
-        row = (
-            DiscordGuildCorporation.objects.select_for_update()
-            .filter(
-                pk=offer_id, corporation=corporation, accepted_at__isnull=True
-            )
-            .first()
-        )
+        row = offer.first()
+        if row is None:
+            raise MappingError("offer_gone")
+        lock_setup(row.guild)
+        # Again under the lock: someone may have answered or removed it.
+        row = offer.first()
         if row is None:
             raise MappingError("offer_gone")
         if not accept:
@@ -201,8 +214,12 @@ def added_payload(guild: DiscordGuild | None) -> list[dict]:
             "role_id": str(row.role_id) if row.role_id else None,
             "problem": row.problem or None,
             "accepted": row.accepted_at is not None,
+            "counts": row.accepted_at is not None
+            and still_counts(row.corporation),
         }
-        for row in guild.added_corporations.select_related("corporation")
+        for row in guild.added_corporations.select_related(
+            "corporation__alliance"
+        )
     ]
 
 

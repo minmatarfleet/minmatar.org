@@ -146,12 +146,15 @@ A corporation's Discord can take in other corporations from the alliance or
 the Associates (`discord/guild_corporations.py`, `DiscordGuildCorporation`;
 screens in `docs/design/shared-corporation-discord/`). Each is a row in
 Roles with the one role its members get; its directors and recruiters get
-none of their own. The added corporation's CEO gets a Discord message, and a
+none of their own. The added corporation's CEO gets a Discord message (its directors, when
+the CEO isn't on the site), and a
 leader of it accepts or declines in its own Settings. Someone who leads both
 adds it in one step. Until it is accepted nothing counts. After that its
 members get the role, and count as corporation members for the member policy
 and for "Remove all roles from pilots who leave" below. Its own Discord
-settings don't change. Taking a row off stops the bot from setting that role:
+settings don't change. A corporation that leaves the alliance or the
+Associates stops counting, and its members lose the role. Once it accepted,
+only the server's leaders can take it off. Taking a row off stops the bot from setting that role:
 pilots who have it keep it, as with any other row, unless the policy or the
 role removal takes it. A server takes up to 20 added corporations.
 
