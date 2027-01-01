@@ -9,7 +9,7 @@ def drop_capitals(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("fleets", "0083_invite_ship"),
+        ("fleets", "0084_doctrine_variants"),
     ]
 
     operations = [
