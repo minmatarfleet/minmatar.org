@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2027-01-01 — Hourly triage: stuck on the wrong Discord account when refreshing a character
+
+**Category:** pulse.technology (one new ticket; tickets already answered or handled by a person skipped)
+**Verdict:** bug, filed for a go-ahead because the fix changes login sessions
+**Discord:** one reply with the private window workaround and the issue link, maintainer tagged, no auto-close line
+**PR:** skill only
+**Symptom vs cause:** A pilot followed the earlier log-out, switch-Discord, log-in steps and still got the wrong-account error on every refresh. Adding a character signs in to a separate session on the API host. It is cleared once, then marked ready, so a wrong account authorized after that stays and each retry is refused. The website's logout does not touch it. Filed as #4263.
+**Durable rule:** the website login and the add-character login are two sessions. Ask which step fails before giving the log-out steps.
+**Skill update:** extended the wrong-Discord-at-login row.
+
 ## 2027-01-01 — Hourly triage: two corporations, one Discord server
 
 **Category:** pulse.technology (one new ticket; tickets already answered or handled by a person skipped)
