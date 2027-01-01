@@ -6,6 +6,7 @@
 import { assert, test } from '../harness.mjs'
 
 const PATH = '/campaigns/e2e-push/'
+const PORTRAIT = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="gray"/></svg>'
 
 // The tab bar is upper-cased by CSS; read the labels as written.
 const tab_labels = async (page) =>
@@ -49,3 +50,28 @@ test('an invited coordinator opens the Activity tab on a phone', async ({ visit 
     const { page } = await visit('coordinator', `${PATH}#battles`, { width: 'phone', expect_status: 200 })
     await page.locator('#campaign-battles').waitFor({ timeout: 30_000 })
 })
+
+// Settings > Coordinators: the rows are as wide as the panel beside the
+// settings menu, not as the window, and the name was squeezed under its picture.
+for (const [label, window_width] of [['desktop', 1440], ['small desktop', 1100], ['phone', 390]]) {
+    test(`a coordinator's name fits beside their picture on ${label}`, async ({ visit }) => {
+        const { page } = await visit('admin', `${PATH}?section=coordinators#settings`, { width: window_width < 500 ? 'phone' : 'desktop', expect_status: 200 })
+        await page.setViewportSize({ width: window_width, height: 900 })
+        // Portraits aren't loaded here, and a missing picture takes the size of its alt text.
+        await page.route('https://images.evetech.net/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: PORTRAIT }))
+        await page.reload()
+        const row = page.locator('.campaign-coordinators [role=listitem][data-role]').filter({ hasText: 'Front Coordinator' }).first()
+        await row.waitFor()
+        await row.scrollIntoViewIfNeeded()
+        const at = await row.evaluate((el) => {
+            const box = (node) => node.getBoundingClientRect().toJSON()
+            const who = el.firstElementChild
+            return { row: box(el), who: box(who), picture: box(who.firstElementChild), text: box(who.lastElementChild), actions: box(el.lastElementChild) }
+        })
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/coordinators-${window_width}.png` })
+        assert.ok(at.text.left >= at.picture.right - 1, `the name is beside the picture: ${JSON.stringify(at)}`)
+        assert.ok(at.text.width >= 180, `the name has room: ${at.text.width}px`)
+        assert.ok(at.picture.width <= 40, `the picture keeps its size: ${at.picture.width}px`)
+        assert.ok(at.actions.right <= at.row.right + 1, 'the actions stay inside the row')
+    })
+}
