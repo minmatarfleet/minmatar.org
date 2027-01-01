@@ -1,0 +1,309 @@
+---
+/**
+ * Who is invited to a fleet and what they answered, with the seat each invite
+ * was for. Filters by answer; the row of an invite Discord didn't deliver
+ * copies the fleet's link. On private fleets a Strategic FC also re-pings and
+ * sees when each pilot first opened the page. While invites go out it reads
+ * itself again, without touching the picks beside it.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import type { FilterSet } from '@dtypes/layout_components'
+import type { FleetInvitePilot, FleetInvites } from '@helpers/api.minmatar.org/fleets'
+import { eve_clock, eve_time_text } from '@helpers/date'
+import { get_player_icon, get_type_icon } from '@helpers/eve_image'
+import { INVITE_STATUSES, invite_status, type InviteStatus } from '@helpers/fleet_seats'
+import { fill } from '@helpers/text'
+
+interface Props {
+    fleet_id:   number;
+    data:       FleetInvites;
+    partial_url: string;
+}
+
+const { fleet_id, data, partial_url } = Astro.props
+
+const label_of:Record<InviteStatus, string> = {
+    in: t('fleets.private.answer_in'),
+    out: t('fleets.private.answer_out'),
+    pending: t('fleets.private.answer_pending'),
+    failed: t('fleets.private.status_failed'),
+}
+const count_of = (status:InviteStatus) => data.invites.filter(invite => invite_status(invite) === status).length
+const statuses:FilterSet = {
+    label: t('fleets.seats.answers'),
+    menu_label: t('fleets.seats.all'),
+    model: 'status',
+    none: '',
+    picked: '',
+    options: [
+        { value: '', label: t('fleets.seats.all'), count: data.invites.length },
+        ...INVITE_STATUSES.map(status => ({ value: status, label: label_of[status], count: count_of(status) })),
+    ],
+}
+
+// Answered first, newest first; then who still owes an answer, by name.
+const answered = ({ answered_at }:FleetInvitePilot) => answered_at ? new Date(answered_at).getTime() : 0
+const invites = [...data.invites].sort((a, b) =>
+    answered(b) - answered(a) ||
+    INVITE_STATUSES.indexOf(invite_status(a)) - INVITE_STATUSES.indexOf(invite_status(b)) ||
+    a.character_name.localeCompare(b.character_name))
+
+// "Sat 01:28": table cells stay one short line.
+const when_short = (value:string | null) =>
+    value ? `${new Date(value).toLocaleDateString(lang, { weekday: 'short', timeZone: 'UTC' })} ${eve_clock(value)}` : '—'
+
+// An invite for no seat says why it was sent: a new pilot list, by name, or the group picked.
+const seat_names = new Map(data.targets.map(target => [target.id, target.name]))
+const invited_as = (invite:FleetInvitePilot) =>
+    ['first_week', 'more_fleets', 'pilot'].includes(invite.source_kind) ?
+        t(t_key('fleets.invites.source_', invite.source_kind)) :
+        invite.source_name
+
+// Bulk sends go out a DM a second; show the one in progress.
+const sending = data.waves.filter(wave => !wave.finished_at && wave.invited > 1)
+const sent = sending.reduce((sum, wave) => sum + wave.sent, 0)
+const to_send = sending.reduce((sum, wave) => sum + wave.invited, 0)
+
+const reping_at = data.reping_available_at ? new Date(data.reping_available_at) : null
+const waiting = data.invites.filter(invite => invite.answer === 'pending' && invite.dm_delivered).length
+const fleet_link = new URL(translatePath(`/fleets/upcoming/${fleet_id}`), Astro.url).toString()
+
+import Button from '@components/blocks/Button.astro'
+import DataTable from '@components/blocks/DataTable.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<div
+    id="fleet-invited"
+    class="[ invited-pilots ]"
+    {...(sending.length > 0 ? {
+        'hx-get': partial_url,
+        'hx-trigger': 'every 5s',
+        'hx-select': '#fleet-invited',
+        'hx-target': 'this',
+        'hx-swap': 'outerHTML',
+    } : {})}
+    x-data={`{
+        copied: 0,
+        found(el) {
+            return el.dataset.name.includes(this.search.trim().toLowerCase()) && (!this.status || el.dataset.status === this.status)
+        },
+        get matching() { return Array.from(this.$refs.invited.querySelectorAll('[data-invite]')).filter((el) => this.found(el)).length },
+        copy_link(id) {
+            navigator.clipboard.writeText(${JSON.stringify(fleet_link)})
+            this.copied = id
+            setTimeout(() => this.copied = 0, 2000)
+        },
+    }`}
+    x-ref="invited"
+>
+    {sending.length > 0 &&
+        <p class="[ invited-pilots__sending ]" role="status">
+            {t('fleets.invites.sending')} <b>{fill(t('fleets.private.sent_of'), { sent, total: to_send })}</b>
+        </p>
+    }
+    {invites.length === 0 ?
+        <EmptyState
+            title={t(data.invite_only ? 'fleets.private.no_waves' : 'fleets.invites.empty_title')}
+            hint={data.invite_only ? t('fleets.private.no_waves_hint') :
+                data.onboarding_first_week > 0 ? fill(t('fleets.invites.empty_new_pilots'), { count: data.onboarding_first_week }) :
+                undefined}
+        /> :
+        <Fragment>
+            <FilterLine
+                id="fleet-invited-filters"
+                search={{ label: t('fleets.seats.find'), 'x-model': 'search' }}
+                filters={statuses}
+                show_text={`${JSON.stringify(t('fleets.seats.show_pilots'))}.replace('{count}', matching)`}
+            >
+                <div slot="end" class="[ invited-pilots__reping ]">
+                    {data.can_reping && (reping_at && reping_at > new Date() ?
+                        <Button type="button" size="sm" disabled>{fill(t('fleets.private.reping_wait'), { time: eve_time_text(reping_at) })}</Button> :
+                        waiting > 0 &&
+                            <Button
+                                type="button"
+                                size="sm"
+                                title={t('fleets.private.reping_hint')}
+                                hx-post={`${partial_url}&action=reping`}
+                                hx-target="#fleet-invites"
+                                hx-swap="outerHTML"
+                                hx-disabled-elt="this"
+                            >{fill(t('fleets.private.reping_short'), { count: waiting })}</Button>
+                    )}
+                </div>
+            </FilterLine>
+
+            <DataTable
+                class="[ invited-pilots__table ]"
+                caption={t('fleets.private.pilots_title')}
+                columns={[
+                    { key: 'pilot', label: t('fleets.private.col_pilot') },
+                    { key: 'seat', label: t('fleets.seats.seat'), hide_below: '48rem' },
+                    { key: 'answer', label: t('fleets.seats.answer') },
+                    { key: 'bringing', label: t('fleets.private.col_bringing'), hide_below: '48rem' },
+                    { key: 'answered', label: t('fleets.private.col_answered'), hide_below: '48rem' },
+                    ...(data.can_see_leak_trace ? [{ key: 'opened', label: t('fleets.private.col_opened'), title: t('fleets.private.leak_trace_hint'), hide_below: '48rem' }] : []),
+                ]}
+            >
+                {invites.map(invite => {
+                    const status = invite_status(invite)
+                    const seat = invite.seat_id ? seat_names.get(invite.seat_id) : undefined
+                    return (
+                        <tr data-invite data-status={status} data-name={invite.character_name.toLowerCase()} x-show="found($el)">
+                            <th scope="row" title={invite.corporation_name ?? undefined}>
+                                <span class="[ invited-pilots__pilot ]">
+                                    <img src={get_player_icon(invite.character_id ?? 1, 64)} alt="" width="40" height="40" loading="lazy" />
+                                    <span>
+                                        <b>{invite.character_name}</b>
+                                        <small class="[ invited-pilots__on-phone ]">{invite.ships.join(', ') || seat || invited_as(invite)}</small>
+                                    </span>
+                                </span>
+                            </th>
+                            <td class:list={{ 'is-muted': !seat }}>{seat ?? invited_as(invite)}</td>
+                            <td>
+                                <span class="[ invited-pilots__answer ]" data-answer={status}>
+                                    <i aria-hidden="true"></i>{label_of[status]}
+                                    {status === 'failed' &&
+                                        <StylessButton type="button" class="[ invited-pilots__copy ]" title={t('fleets.private.copy_fleet_link_hint')} x-on:click={`copy_link(${invite.invite_id})`}>
+                                            <span x-show={`copied !== ${invite.invite_id}`}>{t('fleets.seats.copy_link')}</span>
+                                            <span x-show={`copied === ${invite.invite_id}`} x-cloak role="status">{t('fleets.private.copied')}</span>
+                                        </StylessButton>
+                                    }
+                                </span>
+                            </td>
+                            <td>
+                                {invite.ships.map((ship, index) =>
+                                    <span class="[ invited-pilots__ship ]">
+                                        {Boolean(invite.ship_type_ids[index]) && <img src={get_type_icon(invite.ship_type_ids[index], 64)} alt="" width="40" height="40" loading="lazy" />}
+                                        {ship}
+                                    </span>
+                                )}
+                                {status === 'in' && invite.ships.length === 0 && <span class="[ is-muted ]">{t('fleets.invites.no_ship_yet')}</span>}
+                            </td>
+                            <td class:list={{ 'is-muted': !invite.answered_at }}>{when_short(invite.answered_at)}</td>
+                            {data.can_see_leak_trace && <td class:list={{ 'is-muted': !invite.first_viewed_at }}>{when_short(invite.first_viewed_at)}</td>}
+                        </tr>
+                    )
+                })}
+            </DataTable>
+            <EmptyState title={t('fleets.private.no_matches')} x-show="matching === 0" x-cloak />
+        </Fragment>
+    }
+</div>
+
+<style lang="scss">
+    .invited-pilots {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
+    .invited-pilots__sending {
+        margin: 0;
+        font-size: var(--step--1);
+
+        b {
+            color: var(--highlight);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .invited-pilots__reping {
+        margin-inline-start: auto;
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .invited-pilots :global(.invited-pilots__table) {
+        background-color: var(--component-background);
+    }
+
+    // Doubled to outrank the shared table's own cell rules.
+    .invited-pilots :global(.invited-pilots__table.invited-pilots__table :is(th, td)) {
+        padding-block: var(--space-2xs);
+        vertical-align: middle;
+    }
+
+    .invited-pilots__pilot,
+    .invited-pilots__ship,
+    .invited-pilots__answer {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-inline-size: 0;
+    }
+
+    .invited-pilots__pilot {
+        min-block-size: 2.75rem;
+        overflow-wrap: anywhere;
+
+        img {
+            border-radius: 50%;
+        }
+
+        b {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .invited-pilots__on-phone {
+        display: none;
+    }
+
+    .invited-pilots__answer {
+        color: var(--highlight);
+
+        i {
+            flex: none;
+            inline-size: var(--space-2xs);
+            block-size: var(--space-2xs);
+            border: 1px solid var(--faded);
+            border-radius: 50%;
+        }
+
+        &[data-answer="in"] i {
+            border-color: var(--alliance-blue-text);
+            background-color: var(--alliance-blue-text);
+        }
+
+        &[data-answer="out"] i {
+            background-color: var(--faded);
+        }
+
+        &[data-answer="failed"] i {
+            border-color: var(--fleet-red);
+            background-color: var(--fleet-red);
+        }
+    }
+
+    .invited-pilots__answer :global(.invited-pilots__copy) {
+        min-block-size: 2.75rem;
+        color: var(--fleet-yellow);
+    }
+
+    .is-muted {
+        color: var(--faded);
+    }
+
+    @media (max-width: 48rem) {
+        .invited-pilots__on-phone {
+            display: block;
+        }
+
+        .invited-pilots__answer {
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+    }
+</style>

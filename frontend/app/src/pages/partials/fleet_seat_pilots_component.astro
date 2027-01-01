@@ -1,0 +1,38 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user)
+    return HTTP_403_Forbidden()
+
+const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
+const target_id = parseInt(Astro.url.searchParams.get('target_id') ?? '0')
+const time = Astro.url.searchParams.get('time') ?? ''
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+if (!fleet_id || !target_id)
+    return HTTP_404_Not_Found()
+
+import { get_target_line_owners, type TargetLineOwners } from '@helpers/api.minmatar.org/fleets'
+
+let owners:TargetLineOwners | null = null
+let error:Error | null = null
+try {
+    owners = await get_target_line_owners(auth_token as string, fleet_id, target_id)
+} catch (e) {
+    error = e
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FleetSeatPilots from '@components/blocks/FleetSeatPilots.astro'
+---
+
+{owners ?
+    <FleetSeatPilots seat_id={target_id} owners={owners} time={time} /> :
+    <ErrorRefetch args={{ partial: Astro.url.toString(), error: error ?? new Error(t('fleets.seats.load_failed')), delay }} />
+}

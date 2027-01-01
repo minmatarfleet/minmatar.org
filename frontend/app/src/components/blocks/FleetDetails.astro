@@ -143,7 +143,6 @@ const invites_tab = show_invites ? [{ id: 'invites', label: t('fleets.tabs.invit
 // The API still checks it is this fleet's FC; others see a short note.
 const show_mail = Boolean(fleet.can_manage && !cancelled && can(gates, 'fleets.mail'))
 const MAIL_URL = `${translatePath('/partials/fleet_mail_component')}?${new URLSearchParams({ fleet_id: String(fleet.id), back: Astro.url.pathname })}`
-const INVITES_URL = `${translatePath('/partials/fleet_invites_component')}?fleet_id=${fleet.id}`
 const VOICE_SETTINGS_URL = translatePath(`/partials/voice_fleet_settings_component/?fleet_id=${fleet.id}`)
 // What Recon watches for this fleet, for its FC, Strategic FCs and Recon
 // (docs/fleets/scouting.md).
@@ -199,7 +198,7 @@ const history_tabs = [
 const tab_aliases = {
     'participants-': 'participants',
     // Overview says what to bring, and what a finished fleet did.
-    ...(history ? { 'ships': 'participants', 'fights': 'overview', 'scouting': 'overview', 'kills': 'overview', 'aar': 'overview' } : { 'ships': 'overview', 'fleet-ship-targets': 'invites' }),
+    ...(history ? { 'ships': 'participants', 'fights': 'overview', 'scouting': 'overview', 'kills': 'overview', 'aar': 'overview' } : { 'ships': 'overview', 'fleet-invites': 'invites' }),
     'your-pilots': 'overview',
     // Mail moved under the gear (Settings, ?section=mail).
     'mail': 'settings',
@@ -232,10 +231,10 @@ const fleet_settings_active = fleet_settings_items.find((item) => item.id === As
     ?? fleet_settings_items[0]
 
 import { query_string } from '@helpers/string'
-const TARGETS_URL = `${translatePath('/partials/fleet_ship_targets_component')}?${query_string({
+const INVITES_URL = `${translatePath('/partials/fleet_invites_component')}?${query_string({
     fleet_id: fleet.id,
     can_manage: Boolean(can_manage && !cancelled),
-    // Find pilots sends invites: fleets that haven't ended.
+    // Seats and invites are for fleets that haven't ended.
     can_invite: Boolean((still_private || !fleet.invite_only) && show_invites && !cancelled && !history),
 })}`
 const [ system_name ] = fleet.location?.split(' - ') ?? []
@@ -478,12 +477,9 @@ const staging_id = !history && system_name ?
 
             {show_invites &&
                 <SectionTabPanel id="invites" id_prefix="fleet">
-                    <BlockList gap="var(--space-xl)">
-                        <LazyPartial url={TARGETS_URL} trigger="reveal" indicator={false} />
-                        <LazyPartial url={INVITES_URL} trigger="reveal">
-                            <p class="[ loading ]">{t('fleets.tabs.invites')}</p>
-                        </LazyPartial>
-                    </BlockList>
+                    <LazyPartial url={INVITES_URL} trigger="reveal">
+                        <p class="[ loading ]">{t('fleets.tabs.invites')}</p>
+                    </LazyPartial>
                 </SectionTabPanel>
             }
 

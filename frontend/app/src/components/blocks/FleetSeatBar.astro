@@ -1,0 +1,168 @@
+---
+/**
+ * The bottom bar of the Invites tab. With picks: how many, how many will probably come and Invite. On phones it is
+ * always there and holds Invite others until something is picked. Inside the
+ * scope of FleetInvites (`picks`, `seats`, `view`, `open`).
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { FleetInvites } from '@helpers/api.minmatar.org/fleets'
+import { seat_coming_text } from '@helpers/fleet_seats'
+import { PAGE_BAR_PHONE, PAGE_BAR_WORK, page_bar_members } from '@helpers/page_bar'
+import { fill } from '@helpers/text'
+
+interface Props {
+    fleet_id:       number;
+    data:           FleetInvites;
+    partial_url:    string;
+    /** The button that opens Invite others. */
+    others_id:      string;
+}
+
+const { fleet_id, data, partial_url, others_id } = Astro.props
+
+const confirm_id = `fleet-seats-send-${fleet_id}`
+const js = (value:unknown) => JSON.stringify(value)
+const have = data.targets.reduce((sum, seat) => sum + seat.have, 0)
+const wanted = data.targets.reduce((sum, seat) => sum + seat.target, 0)
+const coming = seat_coming_text(t)
+
+import Button from '@components/blocks/Button.astro'
+import FleetSeatSend from '@components/blocks/FleetSeatSend.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<div
+    hidden
+    x-data={`{
+        ${page_bar_members}
+        phone: false,
+        on_screen: false,
+        init() {
+            const phones = window.matchMedia(${js(PAGE_BAR_PHONE)})
+            const read = () => this.phone = phones.matches
+            read()
+            phones.addEventListener('change', read)
+            /* The tab is hidden without a size: another tab keeps its own bar. */
+            const seen = new ResizeObserver(() => this.on_screen = this.root.offsetWidth > 0)
+            seen.observe(this.root)
+            this.stop = () => { phones.removeEventListener('change', read); seen.disconnect() }
+        },
+        destroy() { this.stop?.(); this.bar_release() },
+    }`}
+    x-effect="on_screen && (phone || picks.length > 0) ? bar_send('work', { own: true }) : bar_release()"
+></div>
+
+<template x-teleport={PAGE_BAR_WORK}>
+    <div class="[ seat-bar ]">
+        <p class="[ seat-bar__title ]" role="status" x-show="picks.length > 0" x-text={`${js(t('fleets.seats.picked'))}.replace('{count}', picks.length)`}></p>
+        <p
+            class="[ seat-bar__fact ]"
+            x-show="picks.length > 0"
+            x-text={`picked_seats().length === 1 ? picked_seats().map((seat) => ${coming})[0] : picked_seats().map((seat) => picked_for(seat).length + ' ' + seats[seat].name).join(', ')`}
+        ></p>
+        <p class="[ seat-bar__title ]" x-show="picks.length === 0">
+            {wanted > 0 &&
+                <Fragment>
+                    <span x-show="view === 'to_invite'"><span x-text="seats[open]?.name"></span> <small x-text={`${js(t('fleets.targets.of'))}.replace('{have}', seats[open]?.have).replace('{target}', seats[open]?.target)`}></small></span>
+                    <span x-show="view !== 'to_invite'">{fill(t('fleets.seats.seats_filled'), { have, target: wanted })}</span>
+                </Fragment>
+            }
+        </p>
+        <div class="[ seat-bar__buttons ]">
+            <StylessButton type="button" class="[ seat-bar__clear ]" x-show="picks.length > 0" x-on:click="clear_picks()">{t('fleets.seats.clear')}</StylessButton>
+            <Button type="button" size="sm" x-show="picks.length === 0" x-on:click={`document.getElementById(${js(others_id)}).click()`}>{t('fleets.seats.invite_others')}</Button>
+            <Button type="button" size="sm" variant="primary" x-show="picks.length > 0" x-on:click={`document.getElementById(${js(confirm_id)}).click()`}>
+                <span x-text={`${js(t('fleets.seats.invite'))}.replace('{count}', picks.length)`}></span>
+            </Button>
+        </div>
+    </div>
+</template>
+
+<FleetSeatSend id={confirm_id} data={data} partial_url={partial_url} />
+
+<style lang="scss">
+    .seat-bar {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+        min-inline-size: 0;
+    }
+
+    .seat-bar__title,
+    .seat-bar__fact {
+        margin: 0;
+    }
+
+    .seat-bar__title {
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        text-transform: uppercase;
+
+        small {
+            font-family: var(--default-font);
+            font-size: var(--step--1);
+            text-transform: none;
+        }
+    }
+
+    .seat-bar__fact {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .seat-bar__buttons {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--space-s);
+        margin-inline-start: auto;
+
+        :global(.button) {
+            min-block-size: var(--page-button-height);
+            white-space: nowrap;
+        }
+
+        :global(.seat-bar__clear) {
+            min-block-size: 2.75rem;
+            color: var(--highlight);
+            font-weight: 600;
+        }
+    }
+
+    @media (max-width: 890px) {
+        .seat-bar {
+            flex-wrap: wrap;
+        }
+
+        .seat-bar__title {
+            font-size: var(--step-0);
+        }
+
+        .seat-bar__fact {
+            flex: 1;
+            font-size: var(--step--1);
+            text-align: end;
+        }
+
+        .seat-bar__fact:not([style*="none"]) ~ .seat-bar__buttons {
+            flex: 1 0 100%;
+
+            :global(.seat-bar__clear) {
+                flex: 1;
+                min-block-size: var(--page-button-height);
+                border: 1px solid var(--border-color);
+                text-align: center;
+            }
+
+            :global(.button) {
+                flex: 2;
+            }
+        }
+    }
+</style>

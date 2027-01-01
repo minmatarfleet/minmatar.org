@@ -1,579 +1,274 @@
 ---
-import { i18n } from '@helpers/i18n'
-const { t, translatePath, lang } = i18n(Astro.url)
-
-import type { FleetInvites, FleetInvitePilot } from '@helpers/api.minmatar.org/fleets'
-import { t_key } from '@helpers/i18n'
-import { query_string } from '@helpers/string'
-import { eve_clock } from '@helpers/date'
-
 /**
- * A fleet's Invites tab, for its FC (and Strategic FCs on a private
- * fleet): progress against the ship targets, then every invited pilot. The
- * header invites one pilot from a search or opens Invite pilots for a bulk
- * send. The status tiles split the pilots once (in, sitting out, no answer,
- * not delivered), filter the list and carry the follow-up actions. The
- * Opened column (leak trace) shows only on a private fleet, to Strategic FCs.
- * Rendered and refreshed by partials/fleet_invites_component.
- * See docs/fleets/private-fleets.md.
+ * A fleet's Invites tab: the ships it needs as a row of cards, the pilots who
+ * could fill the open one, and who is invited. Picks stay when another card
+ * opens and go out in one send. Only Strategic FCs get the list of pilots;
+ * another FC sees the cards, the invited pilots and Invite others.
+ * Rendered and redrawn by partials/fleet_invites_component; the picks are
+ * helpers/fleet_seats.ts. See docs/fleets/private-fleets.md, "Seats".
  */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { FleetInvites, ShipTargetProgress, TargetSuggestions, UnmatchedHull } from '@helpers/api.minmatar.org/fleets'
+import { eve_clock } from '@helpers/date'
+import { first_seat, seat_hull, seat_picks_members, waiting_for } from '@helpers/fleet_seats'
+import { query_string } from '@helpers/string'
+import { fill } from '@helpers/text'
+
 interface Props {
     fleet_id:       number;
     data:           FleetInvites;
-    notice?:        string | false;
+    /** The FC of a fleet that isn't cancelled: edits the seats. */
+    can_manage:     boolean;
+    /** The fleet isn't over: pilots can still be invited. */
+    can_invite:     boolean;
+    hull_groups?:   Map<number, number>;
+    hull_names?:    Map<number, string>;
+    unmatched?:     UnmatchedHull[];
+    suggestions?:   TargetSuggestions | null;
+    /** The seat to open; the one that misses the most without. */
+    seat_id?:       number;
+    /** Invites just went out: show who is invited. */
+    sent?:          boolean;
+    /** The picks were what was sent: forget them. */
+    picks_sent?:    boolean;
     error?:         string | false;
 }
 
 const {
     fleet_id,
     data,
-    notice = false,
+    can_manage,
+    can_invite,
+    hull_groups = new Map(),
+    hull_names = new Map(),
+    unmatched = [],
+    suggestions = null,
+    seat_id = 0,
+    sent = false,
+    picks_sent = false,
     error = false,
 } = Astro.props
 
-const PARTIAL_URL = `${translatePath('/partials/fleet_invites_component')}?${query_string({ fleet_id })}`
-const SEARCH_URL = `${translatePath('/partials/fleet_invite_candidates_component')}?${query_string({ fleet_id, mode: 'single' })}`
+const params = { fleet_id, can_manage, can_invite }
+const PARTIAL_URL = `${translatePath('/partials/fleet_invites_component')}?${query_string(params)}`
+const ADD_URL = `${translatePath('/partials/fleet_seat_edit_component')}?${query_string({ fleet_id })}`
+const time = eve_clock(data.start_time)
+const pilots_url = (target_id:number) => `${translatePath('/partials/fleet_seat_pilots_component')}?${query_string({ fleet_id, target_id, time })}`
 
-// "Sat 01:28": table cells stay one short line.
-const when_short = (value:string | null | undefined) =>
-    value ? `${new Date(value).toLocaleDateString(lang, { weekday: 'short', timeZone: 'UTC' })} ${eve_clock(value)}` : ''
+const { targets } = data
+const has_seats = targets.length > 0
+const can_pick = can_invite && has_seats && data.can_see_owners
+const starting = can_manage && can_invite && !has_seats
+const others_id = `fleet-invite-others-${fleet_id}`
+const hulls_of = ({ ship_type_ids, group_ids }:ShipTargetProgress) =>
+    [...ship_type_ids, ...[...hull_groups].filter(([, group_id]) => group_ids.includes(group_id)).map(([hull]) => hull)]
+const seats = Object.fromEntries(targets.map(seat => [seat.id, { name: seat.name, needed: seat.short, have: seat.have, target: seat.target, hulls: hulls_of(seat) }]))
+const also = unmatched.map(hull => `${hull.characters} ${hull.ship_name}`).join(', ')
 
-type InviteStatus = 'in' | 'out' | 'pending' | 'failed'
+const x_data = `{
+    root: null,
+    seats: ${JSON.stringify(seats)},
+    words: ${JSON.stringify({ picked_for: t('fleets.seats.picked_for') })},
+    invited: ${JSON.stringify(data.invites.map(({ user_id }) => user_id))},
+    store_key: 'fleet-seat-picks-${fleet_id}',
+    open: ${first_seat(targets, seat_id)},
+    view: '${can_pick && !sent ? 'to_invite' : 'invited'}',
+    search: '',
+    status: '',
+    ${seat_picks_members}
+    init() {
+        this.root = this.$el
+        ${picks_sent ? 'sessionStorage.removeItem(this.store_key)' : ''}
+        ${can_pick ? 'this.load_picks()' : ''}
+    },
+    open_seat(seat) { this.open = seat; this.view = 'to_invite'; this.formup_only = false },
+}`
 
-const status_of = (invite:FleetInvitePilot):InviteStatus =>
-    invite.answer === 'in' ? 'in' :
-    invite.answer === 'out' ? 'out' :
-    invite.dm_delivered === false ? 'failed' : 'pending'
-
-const STATUSES:{ status:InviteStatus, label:string }[] = [
-    { status: 'in', label: t('fleets.private.answer_in') },
-    { status: 'out', label: t('fleets.private.answer_out') },
-    { status: 'pending', label: t('fleets.private.answer_pending') },
-    { status: 'failed', label: t('fleets.private.status_failed') },
-]
-const label_of = Object.fromEntries(STATUSES.map(row => [row.status, row.label])) as Record<InviteStatus, string>
-
-const counts = Object.fromEntries(STATUSES.map(row => [row.status, 0])) as Record<InviteStatus, number>
-data.invites.forEach(invite => counts[status_of(invite)]++)
-
-// Answered first, newest first; then who still owes an answer, by name.
-const UNANSWERED_ORDER:Record<InviteStatus, number> = { in: 0, out: 0, pending: 1, failed: 2 }
-const invites = [...data.invites].sort((a, b) => {
-    if (a.answered_at && b.answered_at)
-        return b.answered_at.localeCompare(a.answered_at)
-    if (a.answered_at || b.answered_at)
-        return a.answered_at ? -1 : 1
-    return UNANSWERED_ORDER[status_of(a)] - UNANSWERED_ORDER[status_of(b)] ||
-        a.character_name.localeCompare(b.character_name)
-})
-
-const pending_delivered = data.invites.filter(invite => invite.answer === 'pending' && invite.dm_delivered).length
-const reping_at = data.reping_available_at ? new Date(data.reping_available_at) : null
-const reping_waiting = Boolean(reping_at && reping_at > new Date())
-// Bulk sends still go out a DM a second; show the one in progress.
-const sending = data.waves.filter(wave => !wave.finished_at && wave.invited > 1)
-const sending_sent = sending.reduce((sum, wave) => sum + wave.sent, 0)
-const sending_total = sending.reduce((sum, wave) => sum + wave.invited, 0)
-
-// "Invited as": a new pilot list, by name, or the group or corp picked.
-const invited_as = (invite:FleetInvitePilot) =>
-    ['first_week', 'more_fleets', 'pilot'].includes(invite.source_kind) ?
-        t(t_key('fleets.invites.source_', invite.source_kind)) :
-        invite.source_name
-const show_invited_as = data.invites.some(invite => invited_as(invite))
-const new_pilots = data.onboarding_first_week
-
-const fleet_link = new URL(translatePath(`/fleets/upcoming/${fleet_id}`), Astro.url).toString()
-
-import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
-import DataTable from '@components/blocks/DataTable.astro'
-
-import Button from '@components/blocks/Button.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
-import EmptyState from '@components/blocks/EmptyState.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
 import FleetInviteDialog from '@components/blocks/FleetInviteDialog.astro'
-import Input from '@components/blocks/Input.astro'
-import ShipTargetMeter from '@components/blocks/ShipTargetMeter.astro'
-import StylessButton from '@components/blocks/StylessButton.astro'
-const invite_columns = [
-    { key: 'pilot', label: t('fleets.private.col_pilot') },
-    ...(show_invited_as ? [{ key: 'invited_as', label: t('fleets.invites.col_invited_as'), class: 'fleet-invites__source' }] : []),
-    { key: 'status', label: t('fleets.private.col_status') },
-    { key: 'bringing', label: t('fleets.private.col_bringing') },
-    { key: 'answered', label: t('fleets.private.col_answered'), numeric: true },
-    ...(data.can_see_leak_trace ? [{
-        key: 'opened',
-        label: t('fleets.private.col_opened'),
-        numeric: true,
-        title: t('fleets.private.leak_trace_hint'),
-        label_html: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" style="margin-right: var(--space-3xs)"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>${t('fleets.private.col_opened')}`,
-    }] : []),
-]
+import FleetInvitedPilots from '@components/blocks/FleetInvitedPilots.astro'
+import FleetSeatBar from '@components/blocks/FleetSeatBar.astro'
+import FleetSeatCard from '@components/blocks/FleetSeatCard.astro'
+import FleetSeatEditButton from '@components/blocks/FleetSeatEditButton.astro'
+import FleetSeatsStart from '@components/blocks/FleetSeatsStart.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
 ---
 
-<div
-    id="fleet-invites"
-    class="[ fleet-invites ]"
-    hx-get={sending.length > 0 ? PARTIAL_URL : undefined}
-    hx-trigger={sending.length > 0 ? 'every 5s' : undefined}
-    hx-swap="outerHTML"
-    x-data={`{
-        status: '',
-        q: '',
-        copied: false,
-        toggle(status) { this.status = this.status === status ? '' : status },
-        shown(el) {
-            return !this.status || el.dataset.status === this.status
-        },
-        get none() {
-            return [...this.$root.querySelectorAll('[data-invite]')].every(el => !this.shown(el))
-        },
-        copy_link() {
-            navigator.clipboard.writeText(${JSON.stringify(fleet_link)})
-            this.copied = true
-            setTimeout(() => this.copied = false, 2000)
-        },
-    }`}
->
-    <ComponentBlock>
-        {data.targets.length > 0 &&
-            <section class="[ fleet-invites__section ]" aria-labelledby="fleet-invites-targets">
-                <Flexblock gap="var(--space-m)">
-                    <FlexInline gap="var(--space-xs)" class="[ fleet-invites__head ]">
-                        <h2 id="fleet-invites-targets">{t('fleets.private.targets_title')}</h2>
-                        <small class="[ text-muted ]">{t('fleets.private.targets_signed_up').replace('{count}', data.totals.characters_in.toString())}</small>
-                        <a href="#fleet-ship-targets" class="[ fleet-invites__push ]">{t('fleets.private.edit_targets')}</a>
-                    </FlexInline>
-                    <ul class="[ fleet-invites__targets ]">
-                        {data.targets.map(target =>
-                            <li><ShipTargetMeter name={target.name} have={target.have} target={target.target} /></li>
-                        )}
-                    </ul>
-                </Flexblock>
-            </section>
-        }
+<div id="fleet-invites" class="[ fleet-invites ]" x-data={x_data}>
+    {error && <p class="[ fleet-invites__error ]" role="alert">{error}</p>}
 
-        <section class="[ fleet-invites__section ]" aria-labelledby="fleet-invites-pilots">
-            <Flexblock gap="var(--space-m)">
-                <FlexInline gap="var(--space-xs)" class="[ fleet-invites__head ]">
-                    <h2 id="fleet-invites-pilots">{t('fleets.private.pilots_title')}</h2>
-                    {data.totals.invited > 0 && <small class="[ text-muted ]">{t('fleets.invites.invited_count').replace('{count}', data.totals.invited.toString())}</small>}
-                    <FlexInline gap="var(--space-xs)" class="[ fleet-invites__push fleet-invites__actions ]">
-                        <div class="[ fleet-invites__find ]" x-data="{ open: false }" x-on:click.outside="open = false">
-                            <label for={`fleet-invites-one-${fleet_id}`} class="[ visually-hidden ]">{t('fleets.invites.invite_a_pilot')}</label>
-                            <Input
-                                id={`fleet-invites-one-${fleet_id}`}
-                                type="search"
-                                name="q"
-                                autocomplete="off"
-                                placeholder={t('fleets.invites.invite_a_pilot')}
-                                hx-get={SEARCH_URL}
-                                hx-trigger="input changed delay:300ms, search"
-                                hx-target="next .fleet-invites__results"
-                                hx-swap="innerHTML"
-                                x-model="q"
-                                x-on:focus="open = true"
-                                x-on:input="open = true"
-                                x-on:keydown.escape="open = false"
-                                x-on:keydown.enter.prevent=""
-                                width="18rem"
-                            />
-                            <div class="[ fleet-invites__results ]" aria-live="polite" x-show="open && q.trim().length >= 2" x-cloak></div>
-                        </div>
-                        {sending.length > 0 ?
-                            <div class="[ fleet-invites__sending ]" role="status">
-                                <span>
-                                    <b>{t('fleets.invites.sending')}</b>
-                                    <span>{t('fleets.private.sent_of').replace('{sent}', sending_sent.toString()).replace('{total}', sending_total.toString())}</span>
-                                </span>
-                                <span
-                                    class="[ fleet-invites__bar ]"
-                                    role="progressbar"
-                                    aria-valuenow={sending_sent}
-                                    aria-valuemin="0"
-                                    aria-valuemax={sending_total}
-                                >
-                                    <span style={`width: ${Math.round(100 * sending_sent / Math.max(sending_total, 1))}%`}></span>
-                                </span>
-                            </div> :
-                            <FleetInviteDialog
-                                fleet_id={fleet_id}
-                                invite_only={data.invite_only}
-                                first_week={data.onboarding_first_week}
-                                more_fleets={data.onboarding_more_fleets}
-                                first_week_in_timezone={data.onboarding_first_week_in_timezone}
-                                more_fleets_in_timezone={data.onboarding_more_fleets_in_timezone}
-                                fleet_timezones={data.fleet_timezones}
-                                timezones_nearest={data.timezones_nearest}
-                                can_choose_timezones={data.can_choose_timezones}
-                            />
-                        }
-                    </FlexInline>
-                </FlexInline>
-
-                {notice && <small role="status">{notice}</small>}
-                {error && <small class="[ fleet-invites__error ]" role="alert">{error}</small>}
-
-                {data.invites.length === 0 ?
-                    data.invite_only ?
-                        <EmptyState title={t('fleets.private.no_waves')} hint={t('fleets.private.no_waves_hint')} /> :
-                        <EmptyState
-                            title={t('fleets.invites.empty_title')}
-                            hint={new_pilots > 0 ? t('fleets.invites.empty_new_pilots').replace('{count}', new_pilots.toString()) : undefined}
-                        /> :
-                    <Fragment>
-                        <span
-                            class="[ fleet-invites__split ]"
-                            role="img"
-                            aria-label={STATUSES.map(row => `${counts[row.status]} ${row.label}`).join(', ')}
-                        >
-                            {STATUSES.map(row => <span class={`is-${row.status}`} style={`flex-grow: ${counts[row.status]}`}></span>)}
-                        </span>
-
-                        <div class="[ fleet-invites__tiles ]" role="group" aria-label={t('fleets.private.filter_label')}>
-                            {STATUSES.map(row =>
-                                <StylessButton
-                                    type="button"
-                                    class={`[ fleet-invites__tile ] [ is-${row.status} ]`}
-                                    style={`grid-area: ${row.status}`}
-                                    x-on:click={`toggle('${row.status}')`}
-                                    x-bind:aria-pressed={`status === '${row.status}'`}
-                                >
-                                    <span><i class={`[ fleet-invites__dot is-${row.status} ]`}></i>{row.label}</span>
-                                    <b>{counts[row.status]}</b>
-                                </StylessButton>
-                            )}
-                            <div style="grid-area: reping">
-                                {data.can_reping && (reping_waiting ?
-                                    <Button type="button" size="sm" color="transparent" disabled class="[ w-full fleet-invites__secondary ]">
-                                        {t('fleets.private.reping_wait').replace('{time}', `${eve_clock(reping_at!)} EVE`)}
-                                    </Button> :
-                                    pending_delivered > 0 &&
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            color="transparent"
-                                            class="[ w-full fleet-invites__secondary ]"
-                                            title={t('fleets.private.reping_hint')}
-                                            hx-post={`${PARTIAL_URL}&action=reping`}
-                                            hx-target="#fleet-invites"
-                                            hx-swap="outerHTML"
-                                            hx-disabled-elt="this"
-                                        >
-                                            {t('fleets.private.reping_short').replace('{count}', pending_delivered.toString())}
-                                        </Button>
-                                )}
-                            </div>
-                            <div style="grid-area: copy">
-                                {counts.failed > 0 &&
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        color="transparent"
-                                        class="[ w-full fleet-invites__secondary ]"
-                                        title={t('fleets.private.copy_fleet_link_hint')}
-                                        x-on:click="copy_link()"
-                                    >
-                                        <span x-show="!copied">{t('fleets.private.copy_fleet_link')}</span>
-                                        <span x-show="copied" x-cloak>{t('fleets.private.copied')}</span>
-                                    </Button>
-                                }
-                            </div>
-                        </div>
-
-                        <DataTable variant="cards" class="[ fleet-invites__table ]" columns={invite_columns}>
-                                    {invites.map(invite =>
-                                        <tr
-                                            data-invite
-                                            data-status={status_of(invite)}
-                                            x-show="shown($el)"
-                                        >
-                                            <th scope="row" title={invite.corporation_name ?? undefined}>{invite.character_name}</th>
-                                            {show_invited_as && <td class="[ fleet-invites__source ]">{invited_as(invite)}</td>}
-                                            <td class={`[ fleet-invites__status is-${status_of(invite)} ]`}>
-                                                <i class={`[ fleet-invites__dot is-${status_of(invite)} ]`}></i>{label_of[status_of(invite)]}
-                                            </td>
-                                            {invite.answer === 'in' && invite.ships.length === 0 ?
-                                                <td class="[ fleet-invites__ships is-no-ship ]">{t('fleets.invites.no_ship_yet')}</td> :
-                                                <td class="[ fleet-invites__ships ]">{invite.ships.join(', ')}</td>
-                                            }
-                                            <td class:list={['[ is-number fleet-invites__answered ]', { 'is-empty': !invite.answered_at }]}>{when_short(invite.answered_at) || '—'}</td>
-                                            {data.can_see_leak_trace &&
-                                                <td class:list={['[ is-number fleet-invites__opened ]', { 'is-empty': !invite.first_viewed_at }]}>{when_short(invite.first_viewed_at) || '—'}</td>
-                                            }
-                                        </tr>
-                                    )}
-                        </DataTable>
-                        <EmptyState title={t('fleets.private.no_matches')} x-show="none" x-cloak />
-                    </Fragment>
+    {starting ?
+        <FleetSeatsStart suggestions={suggestions ?? { doctrine: [], past_fleets: [] }} hull_names={hull_names} partial_url={PARTIAL_URL}>
+            <li slot="add" class="[ seat-add ]">
+                <FleetSeatEditButton url={ADD_URL} title={t('fleets.seats.add')} class="[ seat-add__button ]">
+                    <span aria-hidden="true">+</span><span class="[ seat-add__label ]">{t('fleets.seats.add')}</span>
+                </FleetSeatEditButton>
+            </li>
+        </FleetSeatsStart> :
+        has_seats &&
+            <ul class:list={['[ seat-cards ]', { 'seat-cards--one-row': targets.length === 4 }]} aria-label={t('fleets.seats.title')}>
+                {targets.map(seat =>
+                    <FleetSeatCard
+                        fleet_id={fleet_id}
+                        seat={seat}
+                        hull={seat_hull(seat, hull_groups)}
+                        waiting={waiting_for(data.invites, seat.id)}
+                        can_open={can_pick}
+                        can_manage={can_manage && can_invite}
+                    />
+                )}
+                {can_manage && can_invite &&
+                    <li class="[ seat-add ]">
+                        <FleetSeatEditButton url={ADD_URL} title={t('fleets.seats.add')} class="[ seat-add__button ]">
+                            <span aria-hidden="true">+</span><span class="[ seat-add__label ]">{t('fleets.seats.add')}</span>
+                        </FleetSeatEditButton>
+                    </li>
                 }
-            </Flexblock>
-        </section>
-    </ComponentBlock>
+            </ul>
+    }
+
+    {also && <p class="[ fleet-invites__also ]">{t('fleets.seats.also')} <b>{also}</b></p>}
+
+    <div class:list={['[ fleet-invites__views ]', { 'has-bar': !starting }]}>
+        {can_pick ?
+            <ChipGroup variant="views" aria_label={t('fleets.seats.views')}>
+                <FilterChip x-on:click="view = 'to_invite'" x-bind:class="{ 'is-active': view === 'to_invite' }" x-bind:aria-pressed="view === 'to_invite'">
+                    {t('fleets.seats.to_invite')} <small x-text="totals[open] ?? ''"></small>
+                </FilterChip>
+                <FilterChip x-on:click="view = 'invited'" x-bind:class="{ 'is-active': view === 'invited' }" x-bind:aria-pressed="view === 'invited'">
+                    {t('fleets.seats.invited')} <small>{data.totals.invited}</small>
+                </FilterChip>
+            </ChipGroup> :
+            <h2>{t('fleets.seats.invited')} <small>{data.totals.invited}</small></h2>
+        }
+        {can_invite &&
+            <FleetInviteDialog id={others_id} fleet_id={fleet_id} data={data} partial_url={PARTIAL_URL} />
+        }
+    </div>
+
+    {can_pick &&
+        <div x-show="view === 'to_invite'">
+            {targets.map(({ id }) =>
+                <div x-show={`open === ${id}`}>
+                    <LazyPartial url={pilots_url(id)} trigger="reveal" indicator={false}>
+                        <p class="[ loading ]">{t('fleets.seats.loading')}</p>
+                    </LazyPartial>
+                </div>
+            )}
+        </div>
+    }
+
+    <div x-show="view === 'invited'">
+        <FleetInvitedPilots fleet_id={fleet_id} data={data} partial_url={PARTIAL_URL} />
+    </div>
+
+    {can_invite && !starting && <FleetSeatBar fleet_id={fleet_id} data={data} partial_url={PARTIAL_URL} others_id={others_id} />}
 </div>
 
 <style lang="scss">
     .fleet-invites {
-        max-width: var(--max-col-width);
-
-        h2 {
-            font-size: var(--step-1);
-        }
-    }
-
-    .fleet-invites__head {
-        align-items: center;
-    }
-
-    .fleet-invites__section + .fleet-invites__section {
-        margin-top: var(--space-l);
-        padding-top: var(--space-l);
-        border-top: 1px solid var(--border-color);
-    }
-
-    .fleet-invites__tiles > div {
         display: flex;
-    }
-
-    .fleet-invites__tiles :global(.fleet-invites__secondary) {
-        flex: 1;
-        border: 1px solid var(--border-color-hover);
-    }
-
-    .fleet-invites__push {
-        margin-left: auto;
-    }
-
-    .fleet-invites__actions {
-        align-items: center;
-    }
-
-    .fleet-invites__find {
-        position: relative;
-    }
-
-    .fleet-invites__results {
-        position: absolute;
-        z-index: 1;
-        top: 100%;
-        right: 0;
-        width: max(100%, 24rem);
-        max-height: 20rem;
-        overflow-y: auto;
-        background-color: var(--background);
-    }
-
-    .fleet-invites__source {
-        color: var(--foreground);
+        flex-direction: column;
+        gap: var(--space-s);
+        max-inline-size: var(--max-col-width);
     }
 
     .fleet-invites__error {
+        margin: 0;
         color: var(--fleet-red-text);
     }
 
-    .fleet-invites__targets {
-        display: flex;
-        flex-direction: column;
+    .fleet-invites :global(.seat-cards) {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: var(--space-xs);
-        margin-inline: 0;
-        margin-bottom: 0;
+        margin: 0;
         padding: 0;
         list-style: none;
     }
 
-    .fleet-invites__bar {
-        display: block;
-        height: var(--space-3xs);
-        background-color: var(--border-color);
-
-        > span {
-            display: block;
-            height: 100%;
-            background-color: var(--foreground);
-        }
+    .fleet-invites :global(.seat-cards--one-row) {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) var(--space-2xl);
     }
 
-    .fleet-invites__sending {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        min-width: 14rem;
-        font-size: var(--step--1);
-
-        > span:first-child {
-            display: flex;
-            justify-content: space-between;
-            gap: var(--space-xs);
-        }
-
-        b {
-            color: var(--highlight);
-        }
-
-        .fleet-invites__bar > span {
-            background-color: var(--alliance-blue);
-        }
-    }
-
-    .fleet-invites__split {
-        display: flex;
-        gap: var(--space-3xs);
-        height: var(--space-2xs);
-
-        > span {
-            flex-basis: 0;
-        }
-    }
-
-    .fleet-invites__split > .is-in,
-    .fleet-invites__dot.is-in {
-        background-color: var(--green);
-    }
-
-    .fleet-invites__split > .is-out,
-    .fleet-invites__dot.is-out {
-        background-color: var(--faded);
-    }
-
-    .fleet-invites__split > .is-pending {
-        background-color: var(--border-color-hover);
-    }
-
-    .fleet-invites__dot.is-pending {
-        box-shadow: inset 0 0 0 2px var(--faded);
-    }
-
-    .fleet-invites__split > .is-failed,
-    .fleet-invites__dot.is-failed {
-        background-color: var(--fleet-red);
-    }
-
-    .fleet-invites__dot {
-        display: inline-block;
-        flex: none;
-        width: var(--space-2xs);
-        height: var(--space-2xs);
-        margin-right: var(--space-2xs);
-        border-radius: 50%;
-    }
-
-    .fleet-invites__tiles {
+    .seat-add {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        grid-template-areas:
-            "in out pending failed"
-            ". . reping copy";
-        gap: var(--space-xs);
+        min-block-size: 2.75rem;
 
-        @media (max-width: 48rem) {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-template-areas:
-                "in out"
-                "pending failed"
-                "reping copy";
+        > :global(.flex) {
+            display: grid;
         }
-    }
 
-    .fleet-invites__tile {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--space-3xs);
-        padding: var(--space-xs) var(--space-s);
-        background: transparent;
-        border: 1px solid var(--border-color);
-        color: var(--foreground);
-        font: inherit;
-        font-size: var(--step--1);
-        text-align: left;
-        cursor: pointer;
-        transition: border-color var(--fast-transition);
-
-        > span {
+        :global(.seat-add__button) {
             display: flex;
             align-items: center;
-            white-space: nowrap;
+            justify-content: center;
+            gap: var(--space-2xs);
+            border: 1px solid var(--border-color);
+            background-color: var(--component-background);
+            color: var(--fleet-yellow);
+            font-weight: 600;
+
+            &:focus-visible {
+                outline: 2px solid var(--fleet-yellow);
+                outline-offset: -2px;
+            }
         }
+    }
+
+    // The narrow plus beside a row of cards has no room for its words.
+    @media (min-width: 48.01rem) {
+        .fleet-invites :global(.seat-cards--one-row) .seat-add__label {
+            display: none;
+        }
+    }
+
+    .fleet-invites__also {
+        margin: 0;
+        font-size: var(--step--1);
 
         b {
-            font-family: var(--heading-font);
-            font-size: var(--step-3);
+            color: var(--highlight);
             font-weight: 400;
-            line-height: 1;
-            color: var(--highlight);
+        }
+    }
+
+    .fleet-invites__views {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2xs) var(--space-s);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+
+        small {
+            color: var(--faded);
             font-variant-numeric: tabular-nums;
-        }
-
-        &[aria-pressed="true"] {
-            border-color: var(--fleet-yellow);
-            background-color: var(--fleet-yellow);
-
-            &,
-            b {
-                color: var(--background);
-            }
-        }
-
-        @media (hover: hover) {
-            &:hover {
-                border-color: var(--border-color-hover);
-            }
-        }
-    }
-
-    :global(.fleet-invites__table) {
-        .is-empty {
-            color: var(--faded);
-        }
-    }
-
-    .fleet-invites__status {
-        &.is-in,
-        &.is-failed {
-            color: var(--highlight);
-        }
-
-        &.is-out {
-            color: var(--faded);
-        }
-    }
-
-    :global(.fleet-invites__table) .fleet-invites__ships {
-        width: 100%;
-        color: var(--highlight);
-        white-space: normal;
-
-        &.is-no-ship {
-            /* A yellow tag with dark text, as on SectionTabs. */
-            padding-inline: var(--space-3xs);
-            background-color: var(--fleet-yellow);
-            color: var(--background);
-            font-weight: 600;
         }
     }
 
     @media (max-width: 48rem) {
-        :global(.fleet-invites__table) {
-            --data-table-card-columns: 2;
+        .fleet-invites :global(.seat-cards) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--space-2xs);
+        }
 
-            tr {
-                grid-template-columns: minmax(0, 1fr) auto;
-                gap: 0 var(--space-s);
-                padding: var(--space-2xs) 0;
-            }
+        // Seven cards leave a place; an even number doesn't.
+        .seat-add:nth-child(odd) {
+            grid-column: 1 / -1;
+        }
+    }
 
-            .fleet-invites__ships {
-                grid-column: 1 / -1;
-                color: var(--faded);
-                font-size: var(--step--1);
-            }
-
-            .fleet-invites__source,
-            .fleet-invites__answered,
-            .fleet-invites__opened {
-                display: none;
-            }
+    // Where the bottom bar always has it.
+    @media (max-width: 890px) {
+        .fleet-invites__views.has-bar > :global(.flex) {
+            display: none;
         }
     }
 </style>

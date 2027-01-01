@@ -2023,6 +2023,9 @@ class EveFleetInvite(models.Model):
     SOURCE_PILOT = "pilot"
     SOURCE_TRIBE_GROUP = "tribe_group"
     SOURCE_CORPORATION = "corporation"
+    # Picked to bring one of the ships the fleet needs; source_name is the
+    # ship target's name.
+    SOURCE_SEAT = "seat"
 
     eve_fleet = models.ForeignKey(
         EveFleet, on_delete=models.CASCADE, related_name="invites"
@@ -2053,6 +2056,8 @@ class EveFleetInvite(models.Model):
     source_kind = models.CharField(max_length=16, blank=True, default="")
     # The group or corporation's name for those kinds, else blank.
     source_name = models.CharField(max_length=128, blank=True, default="")
+    # The hull they were asked to bring, for a "seat" invite.
+    ship_type_id = models.IntegerField(null=True, blank=True)
     # The leak trace: when the pilot first opened the fleet page.
     first_viewed_at = models.DateTimeField(null=True, blank=True)
     sent_at = models.DateTimeField(null=True, blank=True)

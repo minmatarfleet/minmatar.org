@@ -5,12 +5,12 @@ from typing import List
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from fleets.endpoints.helpers import _fleet_authorized, _fleet_manager
-from fleets.endpoints.private.invites import can_manage_invites
+from fleets.endpoints.private.invites import can_see_owners
 from fleets.endpoints.private.schemas import (
     MyTargetHangarResponse,
     ShipTargetProgress,
     ShipTargetsRequest,
-    TargetLineOwner,
+    TargetLineOwnersResponse,
     TargetSuggestionsResponse,
     UnmatchedHull,
 )
@@ -76,18 +76,16 @@ def get_unmatched_hulls(request, fleet_id: int):
 
 
 def get_line_owners(request, fleet_id: int, target_id: int):
-    fleet = EveFleet.objects.filter(
-        id=fleet_id, invite_only=True, declassified_at__isnull=True
-    ).first()
+    fleet = EveFleet.objects.filter(id=fleet_id).first()
     # Same rule as the Invites tab: don't confirm a private fleet exists.
-    if fleet is None or not can_manage_invites(request.user, fleet):
+    if fleet is None or not can_see_owners(request.user, fleet):
         return 404, None
     target = EveFleetShipTarget.objects.filter(
         id=target_id, eve_fleet=fleet
     ).first()
     if target is None:
         return 404, None
-    return 200, [TargetLineOwner(**row) for row in line_owners(fleet, target)]
+    return 200, TargetLineOwnersResponse(**line_owners(fleet, target))
 
 
 def get_my_target_hangar(request, fleet_id: int):
@@ -161,11 +159,11 @@ ROUTES = (
         "/{fleet_id}/targets/{target_id}/owners",
         {
             "auth": AuthBearer(),
-            "response": {200: List[TargetLineOwner], 404: None},
+            "response": {200: TargetLineOwnersResponse, 404: None},
             "description": (
-                "Private fleets: alliance players not yet invited who own "
-                "a hull this line counts, from ESI assets. The fleet's "
-                "creator and Strategic FCs only."
+                "Alliance players not yet invited who own a hull this "
+                "line counts and can fly it, the most likely to come "
+                "first. Strategic FCs who can send this fleet's invites."
             ),
         },
         get_line_owners,

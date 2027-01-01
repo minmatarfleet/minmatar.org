@@ -1,0 +1,152 @@
+---
+/**
+ * The pop-up that sends the picks of the Invites tab: how many pilots per ship
+ * and how many will probably come, a note, and the message they get. Inside
+ * the scope of FleetInvites (`picks`, `seats`, `open`); FleetSeatBar opens it.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { FleetInvites } from '@helpers/api.minmatar.org/fleets'
+import { get_player_icon, get_type_icon } from '@helpers/eve_image'
+import { seat_coming_text } from '@helpers/fleet_seats'
+
+interface Props {
+    /** The hidden button that opens it. */
+    id:             string;
+    data:           FleetInvites;
+    partial_url:    string;
+}
+
+const { id, data, partial_url } = Astro.props
+
+const js = (value:unknown) => JSON.stringify(value)
+const coming = seat_coming_text(t)
+const portrait = js(get_player_icon(0, 64))
+const hull = js(get_type_icon(0, 64))
+const invite_count = `(picks.length === 1 ? ${js(t('fleets.seats.invite_one'))} : ${js(t('fleets.seats.invite_count'))}).replace('{count}', picks.length)`
+const FACES = 3
+
+import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import FleetInviteMessage from '@components/blocks/FleetInviteMessage.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+---
+
+<div hidden>
+    <DialogButton id={id} width="medium" tabindex="-1">
+        <span x-text={invite_count}></span>
+        <h3 slot="header" x-text={invite_count}></h3>
+        <form
+            slot="dialog"
+            class="[ seat-send ]"
+            hx-post={`${partial_url}&action=seats`}
+            hx-target="#fleet-invites"
+            hx-swap="outerHTML"
+            x-data="{ note: '' }"
+        >
+            <input type="hidden" name="seat_id" x-bind:value="open" />
+            <template x-for="pick in picks" x-bind:key="pick.user">
+                <input type="hidden" name="seats" x-bind:value="pick.user + ':' + pick.ship" />
+            </template>
+            <ul>
+                <template x-for="seat in picked_seats()" x-bind:key="seat">
+                    <li>
+                        <img x-bind:src={`${hull}.replace('/0/', '/' + picked_for(seat)[0]?.ship + '/')`} alt="" width="56" height="56" />
+                        <span>
+                            <b x-text={`${js(t('fleets.seats.count_for'))}.replace('{count}', picked_for(seat).length).replace('{name}', seats[seat].name)`}></b>
+                            <small x-text={coming}></small>
+                        </span>
+                        <span class="[ seat-send__faces ]" aria-hidden="true">
+                            <template x-for={`pick in picked_for(seat).slice(0, ${FACES})`} x-bind:key="pick.user">
+                                <img x-bind:src={`${portrait}.replace('/0/', '/' + pick.face + '/')`} alt="" width="40" height="40" />
+                            </template>
+                            <span x-show={`picked_for(seat).length > ${FACES}`} x-text={`'+' + (picked_for(seat).length - ${FACES})`}></span>
+                        </span>
+                    </li>
+                </template>
+            </ul>
+            <label>
+                <span><b>{t('fleets.seats.note')}</b> <small>{t('fleets.private.optional')}</small></span>
+                <Textarea name="note" rows="2" maxlength="300" x-model="note" />
+            </label>
+            <FleetInviteMessage fleet={data} note="note" ship="picks[0]?.ship_name" />
+            {!data.invite_only && <small class="[ seat-send__once ]">{t('fleets.seats.once_a_week')}</small>}
+            <DialogActions>
+                <Button type="submit" size="sm" variant="primary" hx-disabled-elt="this">
+                    <span x-text={`(picks.length === 1 ? ${js(t('fleets.invites.send_one'))} : ${js(t('fleets.invites.send_count'))}).replace('{count}', picks.length)`}></span>
+                </Button>
+            </DialogActions>
+        </form>
+    </DialogButton>
+</div>
+
+<style lang="scss">
+    .seat-send {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        ul {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-xs);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+
+            > span:not([class]) {
+                display: flex;
+                flex-direction: column;
+                min-inline-size: 0;
+            }
+        }
+
+        b {
+            color: var(--highlight);
+        }
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+        }
+    }
+
+    .seat-send__faces {
+        display: flex;
+        align-items: center;
+        margin-inline-start: auto;
+
+        img {
+            border-radius: 50%;
+
+            & + img {
+                margin-inline-start: calc(-1 * var(--space-xs));
+            }
+        }
+
+        span {
+            margin-inline-start: var(--space-2xs);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .seat-send__once {
+        color: var(--faded);
+        text-align: end;
+    }
+
+    @media (max-width: 48rem) {
+        .seat-send__once {
+            text-align: center;
+        }
+    }
+</style>

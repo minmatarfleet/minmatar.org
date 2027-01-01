@@ -1,0 +1,47 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user)
+    return HTTP_403_Forbidden()
+
+const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
+// Without one the form adds a seat.
+const target_id = parseInt(Astro.url.searchParams.get('target_id') ?? '0')
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+if (!fleet_id)
+    return HTTP_404_Not_Found()
+
+import { get_fleet_targets, type ShipTargetProgress } from '@helpers/api.minmatar.org/fleets'
+import { get_ship_groups, get_ship_hull_group_ids, get_ship_hulls } from '@helpers/sde/ships'
+
+let targets:ShipTargetProgress[] | null = null
+let error:Error | null = null
+try {
+    targets = await get_fleet_targets(auth_token as string, fleet_id)
+} catch (e) {
+    error = e
+}
+const [hulls, groups, hull_groups] = await Promise.all([get_ship_hulls(), get_ship_groups(), get_ship_hull_group_ids()])
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FleetSeatEdit from '@components/blocks/FleetSeatEdit.astro'
+---
+
+{targets ?
+    <FleetSeatEdit
+        fleet_id={fleet_id}
+        target={targets.find(({ id }) => id === target_id) ?? null}
+        others={targets.filter(({ id }) => id !== target_id)}
+        hulls={hulls}
+        groups={groups}
+        hull_groups={hull_groups}
+    /> :
+    <ErrorRefetch args={{ partial: Astro.url.toString(), error: error ?? new Error(t('fleets.seats.load_failed')), delay }} />
+}

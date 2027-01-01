@@ -7156,7 +7156,7 @@ export interface paths {
         };
         /**
          * Get Line Owners
-         * @description Private fleets: alliance players not yet invited who own a hull this line counts, from ESI assets. The fleet's creator and Strategic FCs only.
+         * @description Alliance players not yet invited who own a hull this line counts and can fly it, the most likely to come first. Strategic FCs who can send this fleet's invites.
          */
         get: operations["fleets_endpoints_private_targets_get_line_owners"];
         put?: never;
@@ -23536,6 +23536,18 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * ChanceGroup
+         * @description How likely pilots who flew this many fleets are to come.
+         */
+        ChanceGroup: {
+            /** Fleets From */
+            fleets_from: number;
+            /** Fleets To */
+            fleets_to?: number | null;
+            /** In Ten */
+            in_ten: number;
+        };
         /** ChangeLogQuery */
         ChangeLogQuery: {
             /**
@@ -31722,6 +31734,13 @@ export interface components {
             can_reping?: boolean;
             /** Can See Leak Trace */
             can_see_leak_trace: boolean;
+            /**
+             * Can See Owners
+             * @default false
+             */
+            can_see_owners?: boolean;
+            /** Fc Name */
+            fc_name: string;
             /** Fleet Id */
             fleet_id: number;
             /**
@@ -31729,6 +31748,8 @@ export interface components {
              * @default []
              */
             fleet_timezones?: string[];
+            /** Formup */
+            formup: string;
             /**
              * Invite Only
              * @default false
@@ -31760,6 +31781,11 @@ export interface components {
             reping_available_at?: string | null;
             /** Sending */
             sending: boolean;
+            /**
+             * Start Time
+             * Format: date-time
+             */
+            start_time: string;
             /** Targets */
             targets: components["schemas"]["ShipTargetProgress"][];
             /** Thread Url */
@@ -31769,6 +31795,8 @@ export interface components {
              * @default false
              */
             timezones_nearest?: boolean;
+            /** Title */
+            title: string;
             totals: components["schemas"]["InviteTotals"];
             /** Waves */
             waves: components["schemas"]["InviteWave"][];
@@ -35240,8 +35268,15 @@ export interface components {
             first_viewed_at?: string | null;
             /** Invite Id */
             invite_id: number;
+            /** Seat Id */
+            seat_id?: number | null;
             /** Sent At */
             sent_at?: string | null;
+            /**
+             * Ship Type Ids
+             * @default []
+             */
+            ship_type_ids?: number[];
             /** Ships */
             ships: string[];
             /**
@@ -47167,6 +47202,16 @@ export interface components {
             /** Standing */
             standing?: ("hostile" | "neutral" | "friendly") | null;
         };
+        /**
+         * SeatPick
+         * @description A pilot picked to bring a ship the fleet needs.
+         */
+        SeatPick: {
+            /** Ship Type Id */
+            ship_type_id: number;
+            /** User Id */
+            user_id: number;
+        };
         /** SeedingFit */
         SeedingFit: {
             /** Days Left */
@@ -49970,23 +50015,26 @@ export interface components {
             /** System Name */
             system_name: string;
         };
-        /** TargetHelp */
-        TargetHelp: {
-            /** Name */
-            name: string;
-            /** Own */
-            own: number;
-            /** Short */
-            short: number;
-        };
         /** TargetLineOwner */
         TargetLineOwner: {
             /** At Formup */
             at_formup: boolean;
+            /** Blocked */
+            blocked?: string | null;
+            /** Chance */
+            chance?: number | null;
             /** Character Id */
             character_id: number;
             /** Character Name */
             character_name: string;
+            /** Fleets Flown */
+            fleets_flown: number;
+            /** Free At */
+            free_at?: string | null;
+            /** In Ten */
+            in_ten?: number | null;
+            /** Last Flown */
+            last_flown?: string | null;
             /** Location Name */
             location_name: string;
             /** Ship Name */
@@ -49995,6 +50043,17 @@ export interface components {
             ship_type_id: number;
             /** User Id */
             user_id: number;
+        };
+        /** TargetLineOwnersResponse */
+        TargetLineOwnersResponse: {
+            /** Chances */
+            chances: components["schemas"]["ChanceGroup"][];
+            /** Fleets */
+            fleets: number;
+            /** Formup */
+            formup: string;
+            /** Pilots */
+            pilots: components["schemas"]["TargetLineOwner"][];
         };
         /** TargetListResponse */
         TargetListResponse: {
@@ -52638,8 +52697,6 @@ export interface components {
              * @default []
              */
             capped_pilots?: components["schemas"]["CappedPilot"][];
-            /** Helps */
-            helps: components["schemas"]["TargetHelp"][];
             /** New */
             new: number;
             /** No Discord */
@@ -52691,6 +52748,11 @@ export interface components {
              * @default []
              */
             onboarding?: string[];
+            /**
+             * Seats
+             * @default []
+             */
+            seats?: components["schemas"]["SeatPick"][];
             /** Timezones */
             timezones?: string[] | null;
             /**
@@ -70796,7 +70858,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TargetLineOwner"][];
+                    "application/json": components["schemas"]["TargetLineOwnersResponse"];
                 };
             };
             /** @description Not Found */

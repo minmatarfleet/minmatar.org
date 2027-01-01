@@ -125,6 +125,7 @@ from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
 from ._fleet_media import seed_fleet_media
 from ._fleet_schedule import seed_fleet_schedule
+from ._fleet_seats import seed_fleet_seats
 from ._quiz_links import seed_quiz_links
 from ._recruits import seed_recruits
 from ._site_posts import seed_site_posts
@@ -459,6 +460,7 @@ class Command(BaseCommand):
         joiner = seed_corporation_applying(
             EveAlliance.objects.get(alliance_id=ALLIANCE_ID)
         )
+        seed_fleet_seats(admin)
         seed_battle_reports(admin, member)
         seed_quiz_links()
         leader = seed_admin_leader(corp, TRIBE_ID)

@@ -532,7 +532,6 @@ const RULE_DEFINITIONS: ConventionRule[] = [
         exempt: {
             'src/components/blocks/ActionMenuItem.astro': 'two-step confirm inside an action menu: cancels the confirm state on click-away, it is not a popover',
             'src/components/blocks/affiliations/StandingFind.astro': 'closes the typeahead result list of a search input; not a click-away popup',
-            'src/components/blocks/FleetInvites.astro': 'closes the typeahead result list of a search input; not a click-away popup',
             'src/pages/partials/fleet_pick_ships_modal_component.astro': 'ship picker listbox inside a modal row with a rich trigger; Dropdown cannot host the trigger',
             'src/pages/ships/doctrines/edit/[doctrine_id].astro': 'closes the typeahead result list of the fitting search; not a click-away popup',
         },
@@ -555,7 +554,6 @@ const RULE_DEFINITIONS: ConventionRule[] = [
             'src/components/blocks/FittingBuyOrderContractPrices.astro': 'number field nested inside a segmented radio chip ("custom %"); Input is a block shell and would break the chip',
             'src/components/blocks/fleet_rsvp/FleetRsvpForm.astro': 'visually hidden checkbox of a whole-row pilot card with a drawn tick; the card, not the input, is the control',
             'src/components/blocks/FleetFightsEdit.astro': 'leading checkbox of a table-like fight row grid (label sits in the row grid, not beside the box)',
-            'src/components/blocks/FleetShipTargetOwners.astro': 'leading checkbox of a four-column owner row; the label owns the grid',
             'src/components/blocks/loyalty/AmountStepper.astro': 'number typed between − and + inside one shared border; Input would add a second shell',
             'src/components/blocks/manage/KitGrid.astro': 'amount cell with dirty-state styling (.manage-amount) inside a composite grid; Input shell breaks the cell',
             'src/pages/partials/srp_programs_component.astro': 'amount cell with dirty-state styling (.manage-amount) inside a table row; Input shell breaks the cell',
@@ -585,6 +583,7 @@ const RULE_DEFINITIONS: ConventionRule[] = [
         why: 'Buttons are <Button> (variants, sizes, loading and focus states), <StylessButton> for a bare control, or <ButtonConfirm>/<ClipboardButton>/<CollapsableButton>; a raw <button> skips the styling.',
         exempt: {
             'src/components/blocks/SectionTabs.astro': 'the tab strip primitive itself: its tabs are the role=tab buttons that SectionTabs exists to render',
+            'src/components/blocks/FleetSeatPilots.astro': 'the title of a DataTable column that opens its explanation: the table takes headings as HTML text, so no component fits there',
         },
         find: (file) => {
             if (!is_astro(file)) return []
