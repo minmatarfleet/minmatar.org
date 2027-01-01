@@ -11,6 +11,7 @@ const { t, translatePath } = i18n(Astro.url)
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden, is_htmx_request, partial_redirect } from '@helpers/http_responses'
 import { delete_account, get_account_deletion_summary } from '@helpers/api.minmatar.org/authentication'
+import { toast_trigger } from '@helpers/toast'
 import type { AccountDeletionSummary } from '@dtypes/api.minmatar.org'
 
 const { auth_token, user } = get_request_user(Astro)
@@ -37,7 +38,9 @@ if (Astro.request.method === 'POST') {
         Astro.cookies.delete('auth_token', { path: '/' })
         Astro.cookies.delete('avatar', { path: '/' })
         Astro.cookies.delete('primary_pilot', { path: '/' })
-        return partial_redirect(Astro.request, translatePath('/'))
+        const home = partial_redirect(Astro.request, translatePath('/'))
+        home.headers.set('HX-Trigger', toast_trigger({ text: t('account.toast.deleted') }))
+        return home
     }
 }
 

@@ -19,8 +19,6 @@ interface Props {
     group_name:         string;
     cover_url:          string;
     voice_channels?:    DiscordChannelUI[];
-    /** A failed cancel, shown above the list. */
-    error?:             string | null;
     [propName: string]: any;
 }
 
@@ -31,7 +29,6 @@ const {
     group_name,
     cover_url,
     voice_channels = [],
-    error = null,
     ...attributes
 } = Astro.props
 
@@ -80,12 +77,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
 <div id={TRIBE_GROUP_EVENTS_ID} class:list={['[ tribe-group-events ]', Astro.props.class]} {...attributes}>
     <Flexblock gap="var(--space-l)">
-        {error &&
-            <p class="[ tribe-group-events__error ]" role="alert">
-                {t('tribes.group.events.cancel_error').replace('{error}', error)}
-            </p>
-        }
-
         {!next && rows.length === 0 &&
             <EmptyState title={fill(t('tribes.group.events.empty'))}>
                 <img slot="picture" {...sneak_picture('flag')} />
@@ -158,13 +149,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 </div>
 
 <style lang="scss">
-    .tribe-group-events__error {
-        margin: 0;
-        padding: var(--space-2xs) var(--space-s);
-        border: 1px solid var(--fleet-red);
-        color: var(--highlight);
-    }
-
     .tribe-event-hero {
         display: grid;
         grid-template-columns: minmax(0, 18rem) minmax(0, 1fr) auto;

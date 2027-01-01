@@ -67,19 +67,20 @@ beforeEach(() => {
 })
 
 test('a change sends the chosen rank, and none for the empty option', async () => {
-    expect((await post('membership=9', { rank_id: '2' })).status?.kind).toBe('success')
+    api.get_tribe_group_roster.mockResolvedValue([{ membership_id: 9, primary_character_name: 'Runa Sted' }])
+    expect((await post('membership=9', { rank_id: '2' })).toast).toEqual({ text: 'tribes.toast.ranked' })
     expect(api.set_member_rank).toHaveBeenCalledWith('token', 7, 9, 2)
 
     await post('membership=9', { rank_id: '' })
     expect(api.set_member_rank).toHaveBeenLastCalledWith('token', 7, 9, null)
 })
 
-test('the API reason shows as an error', async () => {
+test('the API reason shows in a red toast', async () => {
     api.set_member_rank.mockResolvedValue({ data: null, error: 'Only the People Team can give a rank with a Discord role.' })
 
     const result = await post('membership=9', { rank_id: '1' })
 
-    expect(result.status).toEqual({ kind: 'error', message: 'Only the People Team can give a rank with a Discord role.' })
+    expect(result.toast).toEqual({ text: 'tribes.toast.rank_failed. Only the People Team can give a rank with a Discord role.', tone: 'failed' })
     expect(result.ranks).not.toBeNull()
 })
 

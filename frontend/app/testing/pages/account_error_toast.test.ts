@@ -3,7 +3,7 @@
 //
 // /account/ and /industry/industrialists/ show the `?error=` code from an SSO redirect in a toast.
 // An untranslated code went into set:html as it came, so markup in the URL reached the page.
-// Only a translation is rendered as HTML now; any other code is escaped text.
+// Only our own words are shown now, as text.
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
@@ -48,11 +48,12 @@ async function render(page: any, path: string, error: string) {
     return response.text()
 }
 
-async function expect_escaped(page: any, path: string) {
+async function expect_own_words(page: any, path: string) {
     const html = await render(page, path, MARKUP)
 
-    expect(html).not.toContain(MARKUP)
-    expect(html).toContain('&lt;b class=&quot;injected&quot;&gt;x&lt;/b&gt;')
+    // Encoded in the address a login comes back to, never as words.
+    expect(html).not.toMatch(/class=("|&quot;|&#34;|\\")injected/)
+    expect(html).toMatch(/The character wasn(&#39;|')t added/)
 }
 
 async function expect_translated(page: any, path: string) {
@@ -61,10 +62,10 @@ async function expect_translated(page: any, path: string) {
     expect(html).toContain('You authorized Discord as a different Minmatar account')
 }
 
-test('account page shows an untranslated error code as text, not HTML', () => expect_escaped(AccountPage, '/account/'))
+test('account page does not show an error code it has no words for', () => expect_own_words(AccountPage, '/account/'))
 
-test('industrialists page shows an untranslated error code as text, not HTML', () =>
-    expect_escaped(IndustrialistsPage, '/industry/industrialists/'))
+test('industrialists page does not show an error code it has no words for', () =>
+    expect_own_words(IndustrialistsPage, '/industry/industrialists/'))
 
 test('account page still renders a translated error code as its message', () =>
     expect_translated(AccountPage, '/account/'))

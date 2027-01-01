@@ -16,13 +16,13 @@ if (isNaN(tribe_id) || isNaN(group_id))
     return HTTP_400_Bad_Request()
 
 import { apply_to_group, leave_group, add_character_to_membership, delete_membership_character } from '@helpers/api.minmatar.org/tribes'
-import type { Alert } from '@dtypes/layout_components'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
-let apply_to_group_error:string | false = false
-let leave_group_error:string | false = false
-let alert:Alert | false = false
+const say = (text: string, error?: unknown) =>
+    Astro.response.headers.set('HX-Trigger', toast_trigger(error ? failed_toast(t, text, error) : { text }))
 
 if (Astro.request.method === "POST") {
+    const adds_character = Astro.url.searchParams.has('character_id')
     try {
         const data = await Astro.request.formData()
         const character_ids = JSON.parse(data.get('character_ids') as string) as number[]
@@ -49,21 +49,16 @@ if (Astro.request.method === "POST") {
                 character_ids
             )
         }
+        say(t(adds_character ? 'tribes.toast.character_added' : 'tribes.toast.applied'))
     } catch (error) {
-        apply_to_group_error = error.message
-    }
-
-    if (apply_to_group_error) {
-        alert = {
-            title: t('tribes.detail.apply'),
-            content: apply_to_group_error,
-        }
+        say(t(adds_character ? 'tribes.toast.character_add_failed' : 'tribes.toast.apply_failed'), error)
     }
 }
 
 if (Astro.request.method === "DELETE") {
+    const character_id = parseInt(Astro.url.searchParams.get('character_id') ?? '')
+    const was_pending = Astro.url.searchParams.get('was') === 'pending'
     try {
-        const character_id = parseInt(Astro.url.searchParams.get('character_id') ?? '')
         const membership_id = parseInt(Astro.url.searchParams.get('membership_id') ?? '')
 
         if (isNaN(membership_id))
@@ -85,15 +80,9 @@ if (Astro.request.method === "DELETE") {
                 membership_id,
             )
         }
+        say(t(character_id > 0 ? 'tribes.toast.character_removed' : was_pending ? 'tribes.toast.withdrawn' : 'tribes.toast.left'))
     } catch (error) {
-        leave_group_error = error.message
-    }
-
-    if (leave_group_error) {
-        alert = {
-            title: t('tribes.detail.withdraw'),
-            content: leave_group_error,
-        }
+        say(t(character_id > 0 ? 'tribes.toast.character_remove_failed' : was_pending ? 'tribes.toast.withdraw_failed' : 'tribes.toast.leave_failed'), error)
     }
 }
 
@@ -156,15 +145,12 @@ const TRIBE_GROUP_STATUS_PARTIAL_URL = translatePath(
 
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '5')
 
-import ShowAlert from '@components/blocks/ShowAlert.astro'
 import TribeStatus from '@components/blocks/TribeStatus.astro'
 import TribeGroupActions from '@components/blocks/TribeGroupActions.astro'
 import TribeGroupApplyHint from '@components/blocks/TribeGroupApplyHint.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import DebugTag from '@components/blocks/DebugTag.astro'
 ---
-
-{alert && <ShowAlert alert={alert} /> }
 
 {fetch_group_error ?
     <ErrorRefetch

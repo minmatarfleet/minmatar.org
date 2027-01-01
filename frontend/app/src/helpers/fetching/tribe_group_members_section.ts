@@ -6,6 +6,7 @@
  * The API refuses ranks the viewer may not give (one with a Discord role,
  * unless they're the People Team) and says why.
  */
+import { failed_toast, type ToastMessage } from '@helpers/toast'
 import {
     get_group_ranks,
     get_tribe_group,
@@ -18,7 +19,8 @@ export interface MembersSection {
     group:       TribeGroup | null
     roster:      TribeGroupRosterEntry[] | null
     ranks:       TribeGroupRanks | null
-    status:      { kind: 'success' | 'error', message: string } | null
+    /** What a rank change says. */
+    toast:       ToastMessage | null
     error:       any
     /** A POST without a valid membership or rank: the partial returns 400. */
     bad_request: boolean
@@ -27,7 +29,7 @@ export interface MembersSection {
 }
 
 const EMPTY: MembersSection = {
-    group: null, roster: null, ranks: null, status: null, error: null, bad_request: false, forbidden: false,
+    group: null, roster: null, ranks: null, toast: null, error: null, bad_request: false, forbidden: false,
 }
 
 const positive_int = (value: string | null | undefined) => {
@@ -43,7 +45,8 @@ export async function members_section(
     params: URLSearchParams,
     t: (key: any) => string,
 ): Promise<MembersSection> {
-    let status: MembersSection['status'] = null
+    let changed: { membership_id: number, rank: string | null } | null = null
+    let toast: MembersSection['toast'] = null
     try {
         if (request.method === 'POST') {
             const membership_id = positive_int(params.get('membership'))
@@ -52,9 +55,8 @@ export async function members_section(
             const rank_id = raw === '' ? null : positive_int(raw)
             if (raw !== '' && rank_id === null) return { ...EMPTY, bad_request: true }
             const result = await set_member_rank(auth_token, group_id, membership_id, rank_id)
-            status = result.error
-                ? { kind: 'error', message: result.error }
-                : { kind: 'success', message: t('tribes.member_rank.saved') }
+            if (result.error) toast = failed_toast(t, t('tribes.toast.rank_failed'), new Error(result.error, { cause: 400 }))
+            else changed = { membership_id, rank: result.data?.rank_name ?? null }
         }
         const [group, roster, ranks] = await Promise.all([
             get_tribe_group(tribe_id, group_id, auth_token),
@@ -62,8 +64,13 @@ export async function members_section(
             get_group_ranks(auth_token, group_id),
         ])
         if (!ranks) return { ...EMPTY, forbidden: true }
-        return { ...EMPTY, group, roster, ranks, status }
+        if (changed) {
+            const name = roster.find((entry) => entry.membership_id === changed!.membership_id)?.primary_character_name
+            toast = { text: (!name ? t('tribes.toast.rank') : t(changed.rank ? 'tribes.toast.ranked' : 'tribes.toast.unranked'))
+                .replace('{name}', () => name ?? '').replace('{rank}', () => changed!.rank ?? '') }
+        }
+        return { ...EMPTY, group, roster, ranks, toast }
     } catch (error) {
-        return { ...EMPTY, status, error }
+        return { ...EMPTY, toast, error }
     }
 }

@@ -45,32 +45,31 @@ test('a pilot who already set a timezone sees it selected and can change it', as
     expect(html).not.toContain('which time zone you’re most active in')
 })
 
-test('saving shows Saved and keeps the row layout', async () => {
+test('saving says so and keeps the row layout', async () => {
     get_current_player.mockResolvedValue({ id: 1, nickname: 'Rat Pilot', prime_time: 'US' })
     update_prime_time.mockResolvedValue(true)
 
-    const html = await (await render(
+    const response = await render(
         'http://localhost/partials/prime_timezone_component/?nickname=Rat+Pilot&row=1',
         {
             method: 'PATCH',
             body: new URLSearchParams({ 'prime-time': 'US' }),
             headers: { 'content-type': 'application/x-www-form-urlencoded' },
         },
-    )).text()
+    )
+    const html = await response.text()
 
     expect(update_prime_time).toHaveBeenCalledWith(expect.any(String), 'US', 'Rat Pilot')
-    expect(html).toContain('role="status"')
-    expect(html).toContain('Saved')
+    expect(response.headers.get('HX-Trigger')).toContain('Active time saved')
     expect(html).toMatch(/<option value="US" selected/)
 })
 
-test('the task card keeps its description and shows no Saved before a save', async () => {
+test('the task card keeps its description', async () => {
     get_current_player.mockResolvedValue({ id: 1, nickname: 'Rat Pilot', prime_time: null })
 
     const html = await (await render('http://localhost/partials/prime_timezone_component/?nickname=Rat+Pilot')).text()
 
     expect(html).toContain('which time zone you’re most active in')
-    expect(html).not.toContain('role="status"')
 })
 
 test('Account → Settings → Discord offers the timezone row', () => {

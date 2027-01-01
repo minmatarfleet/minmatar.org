@@ -1,3 +1,4 @@
+import type { ToastMessage } from '@helpers/toast'
 import { getLangFromUrl, useTranslations, useTranslatedPath, type TranslationKey } from '@i18n/utils';
 
 export type { TranslationKey };
@@ -55,6 +56,13 @@ export function query_error_html(t: (key: TranslationKey) => string | undefined,
     if (!code) return null
     const message = t(dynamic_key(code))
     return typeof message === 'string' && message !== '' ? message : null
+}
+
+/** What the page says when adding a character sent the pilot back with `?error=`. A code we have no words for isn't shown. */
+export function character_error_toast(t: (key: TranslationKey) => string | undefined, code: string | null): ToastMessage | null {
+    if (!code) return null
+    const words = query_error_html(t, code)?.replace(/<[^>]*>/g, '')
+    return { text: words ?? String(t('account.toast.add_failed')), tone: 'failed' }
 }
 
 const plain_error_id = (id: string | null) => id && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : null

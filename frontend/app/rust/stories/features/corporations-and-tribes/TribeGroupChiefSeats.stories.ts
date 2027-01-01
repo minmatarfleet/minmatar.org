@@ -12,19 +12,17 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The Members tab\'s Chiefs section: a card per chief with their timezones, then an open seat for each chief the group still wants. Open seats show only to the group\'s members and to whoever seats chiefs, with a + when the viewer can act: members of 30 days or more **Volunteer**, the tribe chief and structure managers **Appoint** any member. A newer member sees when they can volunteer; a volunteer sees their waiting offer and can **Withdraw** it. Volunteering and withdrawing post to `tribe_group_chief_seats_component`, which renders the section again with a status line.',
+                component: 'The Members tab\'s Chiefs section: a card per chief with their timezones, then an open seat for each chief the group still wants. Open seats show only to the group\'s members and to whoever seats chiefs, with a + when the viewer can act: members of 30 days or more **Volunteer**, the tribe chief and structure managers **Appoint** any member. A newer member sees when they can volunteer; a volunteer sees their waiting offer and can **Withdraw** it. Volunteering and withdrawing post to `tribe_group_chief_seats_component`, which renders the section again and says what happened in a toast.',
             },
         },
     },
     argTypes: {
         group: { control: 'object', description: 'GET /api/tribes/{tribe_id}/groups/{id}, with the viewer\'s chief flags.' },
         partial_url: { control: 'text' },
-        status: { control: 'object', description: 'The line after an action; null for none.' },
     },
     args: {
         group: tribe_group_chief_seats,
         partial_url: PARTIAL,
-        status: null,
     },
 }
 
@@ -60,11 +58,9 @@ export const Waiting = {
             chief_offer_id: 5,
             chiefs: [seats[0], { ...seats[1], has_volunteered: true }],
         },
-        status: { text: 'Offer sent. The alliance executor answers by Discord DM.', ok: true },
     },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('status')).toHaveTextContent('Offer sent.')
         await expect(canvas.getByText('Your offer is waiting')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Withdraw' })).toHaveAttribute('hx-post', `${PARTIAL}&action=withdraw&offer_id=5`)
     },

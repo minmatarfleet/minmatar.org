@@ -3,7 +3,7 @@
 //
 // Account → Discord: a pilot with no characters is told to add one instead of
 // seeing an empty row, and a Discord outage during Refresh Discord roles says
-// so instead of "HTTP error! Status — 500" (#3453).
+// they weren't updated instead of "HTTP error! Status — 500" (#3453).
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { beforeEach, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
@@ -50,19 +50,20 @@ test('with characters: the picker shows and no hint', async () => {
     expect(html).not.toContain('Add a character first.')
 })
 
-test("a Discord outage shows the backend's message, not the status code", async () => {
+test("a Discord outage says the roles weren't updated, not the status code", async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(
         JSON.stringify({ detail: "Discord didn't answer, try again in a minute." }),
         { status: 502 },
     )))
 
-    const html = await render(
-        RefreshRolesPartial,
-        'http://localhost/partials/refresh_discord_roles_component/?is_friend=false',
-        'POST',
-    )
+    const container = await AstroContainer.create()
+    const response = await container.renderToResponse(RefreshRolesPartial as any, {
+        request: new Request('http://localhost/partials/refresh_discord_roles_component/?is_friend=false', { method: 'POST', headers: { cookie: AUTH } }),
+    })
+    const said = response.headers.get('HX-Trigger')
     vi.unstubAllGlobals()
 
-    expect(html).toContain('try again in a minute.')
-    expect(html).not.toContain('Status')
+    expect(said).toContain("Your roles weren't updated")
+    expect(said).toContain('Try again')
+    expect(said).not.toContain('Status')
 })

@@ -20,8 +20,6 @@ interface Props {
     data:       MembershipWorkspaceData;
     tribe_id:   number;
     group_id:   number;
-    /** The confirmation after a decision, e.g. "Declined. Your reason goes to them on Discord." */
-    done_text?: string | null;
     [propName: string]: any;
 }
 
@@ -29,7 +27,6 @@ const {
     data,
     tribe_id,
     group_id,
-    done_text = null,
     ...attributes
 } = Astro.props
 
@@ -129,7 +126,6 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
             if (rows.length === 0) return (
                 <SectionTabPanel id={view} id_prefix="membership" is_default={open}>
                     <div class="[ membership-page__clear ]">
-                        {open && done_text && <p class="[ membership-workspace__done ]" role="status">{done_text}</p>}
                         <EmptyState
                             title={t(t_key('tribes.membership.empty.', view))}
                             hint={view === 'requests' ? t('tribes.membership.empty.requests_hint') : undefined}
@@ -156,7 +152,6 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
                         />
                         <div id={target} class="[ membership-page__review ]">
                             {/* Above the next pilot, where the chief is looking, at every width. */}
-                            {open && done_text && <p class="[ membership-workspace__done ]" role="status">{done_text}</p>}
                             {selected === null ?
                                 <EmptyState title={t('tribes.membership.empty.review')} />
                                 : open && data.first_invitation ?
@@ -192,12 +187,6 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
 </div>
 
 <style lang="scss" is:global>
-    .viewport-layout .membership-workspace__done {
-        margin: 0 0 var(--space-s);
-        font-size: var(--step--1);
-        color: var(--highlight);
-    }
-
     .membership-page__layout {
         display: flex;
         flex-wrap: wrap;

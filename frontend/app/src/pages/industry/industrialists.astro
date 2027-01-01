@@ -1,5 +1,6 @@
 ---
-import { i18n, query_error_html } from '@helpers/i18n'
+import { page_toast } from '@helpers/toast'
+import { character_error_toast, i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
@@ -40,8 +41,7 @@ try {
     fetching_error = error
 }
 
-const fix_esi_token_error = Astro.url.searchParams.get('error')
-const fix_esi_token_error_html = query_error_html(t, fix_esi_token_error)
+const error_toast = character_error_toast(t, Astro.url.searchParams.get('error'))
 
 const INDUSTRIALISTS_PARTIAL_URL = translatePath('/partials/industrialists_component')
 
@@ -72,12 +72,8 @@ const page_title = t('industry.industrialists.page_title');
             scrollable: true,
         }}
     >
-        {fix_esi_token_error &&
-            (fix_esi_token_error_html
-                ? <div class="[ toast ][ animate-fade-in-up ]" set:html={fix_esi_token_error_html} x-on:click="$el.remove()"></div>
-                : <div class="[ toast ][ animate-fade-in-up ]" x-on:click="$el.remove()">{fix_esi_token_error}</div>)
-        }
-        
+        {error_toast && <div hidden x-data x-init={page_toast(error_toast, ['error'])}></div>}
+
         <Flexblock gap='var(--space-xl)'>
             {fetching_error !== false ?
                 <ErrorRefetch
