@@ -33305,6 +33305,17 @@
             "title": "Name",
             "type": "string"
           },
+          "navy_gate": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Navy Gate"
+          },
           "recommended_pod": {
             "title": "Recommended Pod",
             "type": "string"
@@ -62809,6 +62820,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "navy_gate": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Navy Gate"
           },
           "recommended_pod": {
             "title": "Recommended Pod",

@@ -1,5 +1,7 @@
 /** Navy and Open, the two line-ups of a doctrine with a Navy variant (docs/fittings.md). The API says which ships are in which. */
 import type { FleetShipVolunteer } from '@helpers/api.minmatar.org/fleets'
+import { form_composition, form_fleet_roles, type DoctrineComposition } from '@helpers/doctrine_editor'
+import type { FleetRoleSlug } from '@/data/fleet-roles/types'
 import { t_key, type i18n } from '@helpers/i18n'
 
 type Translate = ReturnType<typeof i18n>['t']
@@ -45,6 +47,19 @@ export function variant_choices(form:FormData):{ navy_variant?:boolean, default_
         return location_id && variant ? [[location_id, variant] as const] : []
     })
     return { navy_variant: true, default_variants: Object.fromEntries(chosen) }
+}
+
+/**
+ * The Navy ships from a doctrine form, whose fields are the Open ones with
+ * `navy_` in front. Nothing while the switch is off, or when the form doesn't
+ * say (`navy_ships`): the API then keeps them, or starts them from the Open ones.
+ */
+export function navy_ships(form:FormData):{ navy_composition?:DoctrineComposition, navy_fleet_roles?:Record<string, FleetRoleSlug> } {
+    if (!variant_choices(form).navy_variant || form.get('navy_ships') !== 'true') return {}
+    return {
+        navy_composition: form_composition(form, 'navy_'),
+        ...(form.has('page_roles') ? { navy_fleet_roles: form_fleet_roles(form, 'navy_') } : {}),
+    }
 }
 
 const FITTING_LISTS = ['primary_fittings', 'secondary_fittings', 'support_fittings', 'utility_fittings', 'alts_fittings', 'capitals_fittings'] as const

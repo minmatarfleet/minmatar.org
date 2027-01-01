@@ -18,6 +18,8 @@ import {
     can_edit_doctrines,
     composition_changes,
     DOCTRINE_ROLES,
+    form_composition,
+    form_fleet_roles,
     is_capital_order,
     type CompositionChange,
     type DoctrineComposition,
@@ -31,9 +33,9 @@ const is_admin = can_admin_fittings(gates)
 if (!is_admin && !await can_edit_doctrines(gates))
     return HTTP_403_Forbidden()
 
-import { variant_choices, variant_name } from '@helpers/doctrine_variants'
+import { in_variant, navy_ships, variant_choices, variant_name, type DoctrineVariant } from '@helpers/doctrine_variants'
 import type { Doctrine, Fitting } from '@dtypes/api.minmatar.org'
-import { FLEET_ROLE_SLUGS, get_fleet_role } from '@/data/fleet-roles'
+import { get_fleet_role } from '@/data/fleet-roles'
 import type { CapitalOrder } from '@helpers/doctrine_groups'
 import type { FleetRoleSlug } from '@/data/fleet-roles/types'
 import { get_doctrine_by_id } from '@helpers/api.minmatar.org/doctrines'
@@ -63,6 +65,61 @@ interface ChangeRow {
     kind:    CompositionChange['kind'] | 'detail'
 }
 
+const NO_SHIPS = Object.fromEntries(DOCTRINE_ROLES.map((role) => [role, []])) as unknown as DoctrineComposition
+const placed_ships = (doctrine:Doctrine) => ({
+    primary: doctrine.primary_fittings.map((fitting) => fitting.id),
+    secondary: doctrine.secondary_fittings.map((fitting) => fitting.id),
+    support: doctrine.support_fittings.map((fitting) => fitting.id),
+    utility: (doctrine.utility_fittings ?? []).map((fitting) => fitting.id),
+    alts: (doctrine.alts_fittings ?? []).map((fitting) => fitting.id),
+    capitals: (doctrine.capitals_fittings ?? []).map((fitting) => fitting.id),
+}) satisfies DoctrineComposition
+const chosen_headings = (doctrine:Doctrine) => new Map(
+    [doctrine.primary_fittings, doctrine.secondary_fittings, doctrine.support_fittings, doctrine.utility_fittings ?? []].flat()
+        .filter((fitting) => fitting.doctrine_role_set)
+        .map((fitting) => [fitting.id, fitting.doctrine_role]))
+
+/** One variant's ships that change, then its headings. `variant` is named only on a doctrine that has both. */
+function ship_rows(
+    before:DoctrineComposition,
+    after:DoctrineComposition,
+    { variant, chosen, headings, by_id }:{
+        variant:  DoctrineVariant | null
+        chosen:   ReturnType<typeof chosen_headings>
+        headings: Record<string, FleetRoleSlug> | undefined
+        by_id:    Map<number, Fitting>
+    },
+):ChangeRow[] {
+    const row = (id:number, what:string, kind:ChangeRow['kind']):ChangeRow => ({
+        ship_id: by_id.get(id)?.ship_id ?? null,
+        name: by_id.get(id)?.name ?? `#${id}`,
+        what: variant
+            ? t('doctrine_changes.in_variant').replace('{variant}', variant_name(variant, t)).replace('{change}', what)
+            : what,
+        kind,
+    })
+    const ships = composition_changes(before, after).map(({ fitting_id, kind, from, to }) => row(
+        fitting_id,
+        kind === 'added'
+            ? t('doctrine_changes.added_to').replace('{role}', ROLE_LABELS[to!])
+            : kind === 'moved'
+            ? t('doctrine_changes.moved_to').replace('{role}', ROLE_LABELS[to!])
+            : t('doctrine_changes.removed_from').replace('{role}', ROLE_LABELS[from!]),
+        kind,
+    ))
+    if (!headings) return ships
+    const listed = [...new Set(DOCTRINE_ROLES.flatMap((role) => after[role]))]
+    return [...ships, ...listed
+        .filter((id) => headings[id] !== (chosen.get(id) ?? undefined))
+        .map((id) => row(
+            id,
+            headings[id]
+                ? t('doctrine_changes.page_role_set').replace('{role}', get_fleet_role(headings[id])?.name ?? headings[id])
+                : t('doctrine_changes.page_role_cleared'),
+            'detail',
+        ))]
+}
+
 let error_message:string | false = false
 let rows:ChangeRow[] = []
 let doctrine:Doctrine | null = null
@@ -78,12 +135,8 @@ if (Astro.request.method === 'POST') {
         }
 
         const form = await Astro.request.formData()
-        const ids = (key:string) => form.getAll(key).map((value) => parseInt(String(value))).filter((id) => !isNaN(id))
-        const composition = Object.fromEntries(DOCTRINE_ROLES.map((role) => [role, ids(role)])) as DoctrineComposition
-        // Only the fits whose heading a reviewer chose; the rest follow their modules.
-        const fleet_roles = Object.fromEntries([...form.entries()]
-            .filter(([key, value]) => /^page_role_\d+$/.test(key) && FLEET_ROLE_SLUGS.includes(value as FleetRoleSlug))
-            .map(([key, value]) => [key.replace('page_role_', ''), value as FleetRoleSlug]))
+        const composition = form_composition(form)
+        const fleet_roles = form_fleet_roles(form)
         const capital_order = Object.fromEntries([...form.entries()]
             .filter(([key, value]) => /^capital_order_\d+$/.test(key) && is_capital_order(value))
             .map(([key, value]) => [key.replace('capital_order_', ''), value as CapitalOrder]))
@@ -94,6 +147,7 @@ if (Astro.request.method === 'POST') {
             // Absent (an older page) keeps the doctrine's current state.
             ...(form.has('retired') ? { retired: form.get('retired') === 'true' } : {}),
             ...variant_choices(form),
+            ...navy_ships(form),
             composition,
             // Absent (an older page) keeps the headings and the capitals' order as they are.
             ...(form.has('page_roles') ? { fleet_roles, capital_order } : {}),
@@ -110,6 +164,7 @@ if (Astro.request.method === 'POST') {
                 description: body.description,
                 composition,
                 ...variant_choices(form),
+                ...navy_ships(form),
                 ...('fleet_roles' in body ? { fleet_roles: body.fleet_roles, capital_order: body.capital_order } : {}),
             })
             return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true' } })
@@ -126,15 +181,6 @@ if (Astro.request.method === 'POST') {
         const [live, fittings] = await Promise.all([get_doctrine_by_id(doctrine_id, auth_token as string), get_fittings()])
         doctrine = live
         const by_id = new Map<number, Fitting>(fittings.map((fitting) => [fitting.id, fitting]))
-        const current:DoctrineComposition = {
-            primary: live.primary_fittings.map((fitting) => fitting.id),
-            secondary: live.secondary_fittings.map((fitting) => fitting.id),
-            support: live.support_fittings.map((fitting) => fitting.id),
-            utility: (live.utility_fittings ?? []).map((fitting) => fitting.id),
-            alts: (live.alts_fittings ?? []).map((fitting) => fitting.id),
-            capitals: (live.capitals_fittings ?? []).map((fitting) => fitting.id),
-        }
-
         if (body.name.trim() !== live.name)
             rows.push({ ship_id: null, name: t('doctrine_changes.name'), what: body.name.trim(), kind: 'detail' })
         if (body.description !== live.description)
@@ -167,33 +213,26 @@ if (Astro.request.method === 'POST') {
                 kind: 'detail',
             })
 
-        for (const change of composition_changes(current, composition)) {
-            const fitting = by_id.get(change.fitting_id)
-            const what = change.kind === 'added'
-                ? t('doctrine_changes.added_to').replace('{role}', ROLE_LABELS[change.to!])
-                : change.kind === 'moved'
-                ? t('doctrine_changes.moved_to').replace('{role}', ROLE_LABELS[change.to!])
-                : t('doctrine_changes.removed_from').replace('{role}', ROLE_LABELS[change.from!])
-            rows.push({ ship_id: fitting?.ship_id ?? null, name: fitting?.name ?? `#${change.fitting_id}`, what, kind: change.kind })
-        }
+        // Each variant has its own ships. Turning Navy on adds its list, and
+        // turning it off removes it: the Open ships are the doctrine's own.
+        const open = live.navy_variant ? in_variant(live, 'open') : live
+        const navy = live.navy_variant ? in_variant(live, 'navy') : null
+        rows.push(...ship_rows(placed_ships(open), composition, {
+            variant: body.navy_variant ? 'open' : null,
+            chosen: chosen_headings(open),
+            headings: body.fleet_roles,
+            by_id,
+        }))
+        const navy_after = body.navy_variant === false ? NO_SHIPS : body.navy_composition
+        if (navy_after)
+            rows.push(...ship_rows(navy ? placed_ships(navy) : NO_SHIPS, navy_after, {
+                variant: 'navy',
+                // A new Navy list starts with the doctrine's own headings.
+                chosen: chosen_headings(navy ?? open),
+                headings: body.navy_fleet_roles,
+                by_id,
+            }))
 
-        if (body.fleet_roles) {
-            const placed = [live.primary_fittings, live.secondary_fittings, live.support_fittings, live.utility_fittings ?? []].flat()
-            const chosen = new Map(placed.filter((fitting) => fitting.doctrine_role_set).map((fitting) => [fitting.id, fitting.doctrine_role]))
-            const listed = new Set(DOCTRINE_ROLES.flatMap((role) => composition[role]))
-            for (const id of listed) {
-                const role = body.fleet_roles[id]
-                if (role === (chosen.get(id) ?? undefined)) continue
-                rows.push({
-                    ship_id: by_id.get(id)?.ship_id ?? null,
-                    name: by_id.get(id)?.name ?? `#${id}`,
-                    what: role
-                        ? t('doctrine_changes.page_role_set').replace('{role}', get_fleet_role(role)?.name ?? role)
-                        : t('doctrine_changes.page_role_cleared'),
-                    kind: 'detail',
-                })
-            }
-        }
         if (body.capital_order) {
             const orders = new Map((live.capitals_fittings ?? []).map((fitting) => [fitting.id, fitting.capital_order ?? undefined]))
             for (const id of composition.capitals) {

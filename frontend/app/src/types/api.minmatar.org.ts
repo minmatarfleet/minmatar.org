@@ -865,6 +865,8 @@ export interface Fitting {
     recommended_pod:    string;
     latest_version:     string;
     known_key:          KnownFittingKey | null;
+    /** Whether a Navy gate lets the hull in. Only the list of fittings says. */
+    navy_gate?:         boolean | null;
     /** The Fleet Roles guide whose ship card for this hull opens this fit. */
     fleet_role:         ApiResponse<'FittingResponse'>['fleet_role'];
     refits:             Refit[];

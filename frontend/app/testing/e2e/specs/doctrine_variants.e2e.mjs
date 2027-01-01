@@ -11,9 +11,9 @@ const shot = async (page, name) => {
     if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${name}.png` })
 }
 
-const open_doctrine = async (visit, path, as = 'member', width = 'desktop') => {
+const open_doctrine = async (visit, path, as = 'member', width = 'desktop', doctrine = 'Warzone Phoons') => {
     const { page } = await visit(as, '/ships/doctrines/', { width, expect_status: 200 })
-    const href = await page.locator('.doctrine-tile', { hasText: 'Warzone Phoons' }).getByRole('link').first().getAttribute('href')
+    const href = await page.locator('.doctrine-tile', { hasText: doctrine }).getByRole('link').first().getAttribute('href')
     const id = href.match(/doctrines\/(\d+)/)[1]
     return (await visit(as, path(id), { width, expect_status: 200 })).page
 }
@@ -53,6 +53,111 @@ for (const width of ['desktop', 'phone']) {
         await shot(page, `editor-${width}`)
         await page.getByText('Navy variant', { exact: true }).click()
         await defaults.waitFor({ state: 'hidden' })
+    }, SDE)
+
+    test(`the editor changes one variant's ships and leaves the other's @${width}`, async ({ visit }) => {
+        const page = await open_doctrine(visit, (id) => `/ships/doctrines/edit/${id}/`, 'admin', width)
+        const row = (name) => page.locator('.doctrine-row').filter({ hasText: name })
+        const ships = page.getByRole('radiogroup', { name: 'Variant', exact: true })
+        const show = (name) => ships.getByText(name, { exact: true }).click()
+        const count = async () => parseInt((await page.getByRole('heading', { name: /^Ships/ }).innerText()).match(/\d+/)[0])
+        const bar = page.locator('.doctrine-bar')
+        await row('Augoror').waitFor()
+        assert.equal(await row('Guardian').count(), 0, 'Navy is shown first')
+        assert.equal(await count(), 5)
+        await ships.scrollIntoViewIfNeeded()
+        await shot(page, `editor-navy-${width}`)
+
+        // A hull a Navy gate refuses can't be added while Navy is shown.
+        const search = page.locator('#doctrine-add-fit')
+        const result = (name) => page.locator('#doctrine-add-results li').filter({ hasText: name }).filter({ visible: true })
+        await search.fill('guardian')
+        assert.equal(await result('Guardian').count(), 0)
+        await page.getByRole('heading', { name: /^Ships/ }).click()
+        await row('Maller').getByRole('button', { name: /^Remove/ }).click()
+        await row('Maller').getByText('Removed', { exact: true }).waitFor()
+        assert.match(await bar.innerText(), /: 1\b/)
+
+        await show('Open')
+        await row('Guardian').waitFor()
+        assert.equal(await count(), 7)
+        assert.equal(await row('Augoror').count(), 0)
+        await row('Maller').getByRole('button', { name: /^Remove/ }).waitFor()
+        await search.fill('guardian')
+        await result('Guardian').first().waitFor()
+        await page.getByRole('heading', { name: /^Ships/ }).click()
+        assert.ok(await fits_page(page), 'the page scrolls sideways')
+        await shot(page, `editor-open-${width}`)
+
+        const review = page.locator('#doctrine-review')
+        await bar.getByRole('button', { name: 'Review and send' }).click()
+        await review.locator('.doctrine-review__row').first().waitFor()
+        assert.deepEqual(await review.locator('.doctrine-review__what').allInnerTexts(), ['Navy: Removed from Utility'])
+        await review.getByRole('button', { name: 'Keep editing' }).click()
+        await bar.getByRole('button', { name: 'Discard' }).click()
+
+        // Off: the doctrine keeps its Open ships, and the review says what goes.
+        await page.getByText('Navy variant', { exact: true }).click()
+        await ships.waitFor({ state: 'hidden' })
+        assert.equal(await count(), 7)
+        await bar.getByRole('button', { name: 'Review and send' }).click()
+        await review.getByText('Navy variant').waitFor()
+        assert.equal(await review.locator('.doctrine-review__row').count(), 6)
+        assert.match(await bar.innerText(), /: 6\b/)
+        await shot(page, `editor-off-${width}`)
+    }, SDE)
+
+    test(`turning Navy on copies the ships a Navy gate lets in @${width}`, async ({ visit }) => {
+        const page = await open_doctrine(visit, (id) => `/ships/doctrines/edit/${id}/`, 'admin', width, 'Typhoons')
+        const rows = (name) => page.locator('.doctrine-row').filter({ hasText: name })
+        const count = async () => parseInt((await page.getByRole('heading', { name: /^Ships/ }).innerText()).match(/\d+/)[0])
+        const ships = page.getByRole('radiogroup', { name: 'Variant', exact: true })
+        const before = await count()
+        assert.equal(await ships.isVisible(), false)
+        await page.locator('#doctrine-add-fit').fill('guardian')
+        await page.locator('#doctrine-add-results').getByRole('option', { name: /Guardian/ }).first().click()
+        await page.getByRole('heading', { name: /^Ships/ }).click()
+        await rows('Guardian').waitFor()
+
+        await page.getByText('Navy variant', { exact: true }).click()
+        await ships.waitFor()
+        await rows('Guardian').waitFor({ state: 'detached' })
+        assert.equal(await count(), before)
+        // What it starts with isn't marked as new.
+        assert.equal(await page.getByText('New', { exact: true }).filter({ visible: true }).count(), 0)
+        await ships.getByText('Open', { exact: true }).click()
+        await rows('Guardian').waitFor()
+        assert.equal(await count(), before + 1)
+
+        await page.locator('.doctrine-bar').getByRole('button', { name: 'Review and send' }).click()
+        const review = page.locator('#doctrine-review')
+        await review.getByText('Open: Added to Core').waitFor()
+        assert.equal(await review.getByText(/^Navy: Added to/).count(), before)
+        const changes = (await page.locator('.doctrine-bar').innerText()).match(/: (\d+)/)[1]
+        assert.equal(await review.locator('.doctrine-review__row').count(), Number(changes))
+    }, SDE)
+
+    test(`a proposed doctrine starts its Navy ships from the ones picked @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', '/ships/doctrines/propose/', { width, expect_status: 200 })
+        const toggle = page.getByRole('radiogroup', { name: 'Variant' })
+        assert.equal(await toggle.isVisible(), false)
+        await page.locator('#role-primary').selectOption([{ label: '[FL33T] Augoror' }, { label: '[FL33T] Guardian' }])
+        await page.getByText('Navy variant', { exact: true }).click()
+        await toggle.getByText('Navy', { exact: true }).click()
+        const navy = page.locator('#navy-role-primary')
+        await navy.waitFor()
+        const picked = () => navy.evaluate((select) => [...select.selectedOptions].map((option) => option.text))
+        assert.deepEqual(await picked(), ['[FL33T] Augoror'])
+        assert.equal(await navy.locator('option', { hasText: 'Guardian' }).count(), 0)
+        assert.ok(await fits_page(page), 'the page scrolls sideways')
+        await shot(page, `propose-${width}`)
+        await page.locator('[name="name"]').fill('Proposed Phoons')
+        const sent = page.waitForRequest(/doctrine_proposal_form_component/)
+        await page.getByRole('button', { name: 'Show changes' }).click()
+        const form = new URLSearchParams((await sent).postData())
+        assert.equal(form.getAll('primary').length, 2)
+        assert.equal(form.getAll('navy_primary').length, 1)
+        await page.locator('#doctrine-proposal-result').getByText('Changes against the current version').waitFor()
     }, SDE)
 
     test(`a fleet keeps its variant, and switching asks the pilots it drops to pick again @${width}`, async ({ visit, allow }) => {

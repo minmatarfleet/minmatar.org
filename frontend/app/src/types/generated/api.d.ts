@@ -31455,6 +31455,8 @@ export interface components {
             minimum_pod: string;
             /** Name */
             name: string;
+            /** Navy Gate */
+            navy_gate?: boolean | null;
             /** Recommended Pod */
             recommended_pod: string;
             /** Refits */
@@ -42797,6 +42799,8 @@ export interface components {
             minimum_pod: string;
             /** Name */
             name: string;
+            /** Navy Gate */
+            navy_gate?: boolean | null;
             /** Recommended Pod */
             recommended_pod: string;
             /** Refits */

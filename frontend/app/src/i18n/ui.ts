@@ -1005,6 +1005,7 @@ export const ui = {
         'doctrine_changes.added_to': 'Added to {role}',
         'doctrine_changes.moved_to': 'Moved to {role}',
         'doctrine_changes.removed_from': 'Removed from {role}',
+        'doctrine_changes.in_variant': '{variant}: {change}',
         'doctrine_changes.pending_title': 'Changes waiting for review',
         'doctrine_changes.pending_by': 'Sent by {name}. Pilots keep seeing the current doctrine until a reviewer approves it.',
         'doctrine_changes.open_request': 'Open request',

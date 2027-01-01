@@ -40,6 +40,26 @@ const ROLE_LABELS:Record<string, string> = {
     capitals: t('doctrine_changes.role_capitals'),
 }
 
+const NAVY_ROLES = DOCTRINE_ROLES.filter((role) => role !== 'capitals')
+const navy_fittings = fittings.filter((fitting) => fitting.navy_gate)
+// The Navy ships start as the picked ones a Navy gate lets in, the first time
+// they are shown. Never shown, the API starts them the same way.
+const x_data = `{
+    navy_variant: false,
+    variant: 'open',
+    navy_started: false,
+    init() {
+        this.$watch('variant', (variant) => {
+            if (variant !== 'navy' || this.navy_started) return
+            for (const role of ${JSON.stringify(NAVY_ROLES)}) {
+                const picked = [...this.$root.querySelector('#role-' + role).selectedOptions].map(({ value }) => value)
+                for (const option of this.$root.querySelector('#navy-role-' + role).options) option.selected = picked.includes(option.value)
+            }
+            this.navy_started = true
+        })
+    },
+}`
+
 import Viewport from '@layouts/Viewport.astro'
 
 import PageLayout from '@components/page/PageLayout.astro'
@@ -54,6 +74,7 @@ import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
 import Switch from '@components/blocks/Switch.astro'
 import Textarea from '@components/blocks/Textarea.astro'
+import VariantToggle from '@components/blocks/VariantToggle.astro'
 
 const page_title = t('doctrine_changes.propose_doctrine_title')
 ---
@@ -74,7 +95,7 @@ const page_title = t('doctrine_changes.propose_doctrine_title')
             <ErrorRefetch args={{ partial: translatePath('/ships/doctrines/propose/'), error: fetch_error, delay: 0 }} />
             :
             <ComponentBlock>
-                <form hx-post={FORM_PARTIAL_URL} hx-target="#doctrine-proposal-result" hx-swap="innerHTML" hx-indicator=".loader">
+                <form x-data={x_data} hx-post={FORM_PARTIAL_URL} hx-target="#doctrine-proposal-result" hx-swap="innerHTML" hx-indicator=".loader">
                     <Flexblock gap="var(--space-m)">
                         <Flexblock gap="var(--space-3xs)">
                             <label for="name">{t('doctrine_changes.name')}</label>
@@ -91,15 +112,36 @@ const page_title = t('doctrine_changes.propose_doctrine_title')
                             <Textarea id="description" name="description" rows="4" maxlength="5000" />
                         </Flexblock>
                         {/* A new doctrine is at no staging yet: its defaults are picked on Edit doctrine once it is. */}
-                        <Switch name="navy_variant" value="true">{t('doctrine_changes.navy_variant')}</Switch>
-                        {DOCTRINE_ROLES.map((role) =>
-                            <Flexblock gap="var(--space-3xs)">
-                                <label for={`role-${role}`}>{ROLE_LABELS[role]}</label>
-                                <Select id={`role-${role}`} name={role} multiple>
-                                    {fittings.map((fitting) => <option value={fitting.id}>{fitting.name}</option>)}
-                                </Select>
+                        <Switch name="navy_variant" value="true" x-model="navy_variant">{t('doctrine_changes.navy_variant')}</Switch>
+                        <input type="hidden" name="navy_ships" x-bind:value="navy_started ? 'true' : 'false'" />
+                        <div x-show="navy_variant" x-cloak>
+                            <VariantToggle value="open" name="ships_variant" input_attributes={{ 'x-model': 'variant' }} />
+                        </div>
+                        <div x-show="!navy_variant || variant === 'open'">
+                            <Flexblock gap="var(--space-m)">
+                                {DOCTRINE_ROLES.map((role) =>
+                                    <Flexblock gap="var(--space-3xs)">
+                                        <label for={`role-${role}`}>{ROLE_LABELS[role]}</label>
+                                        <Select id={`role-${role}`} name={role} multiple>
+                                            {fittings.map((fitting) => <option value={fitting.id}>{fitting.name}</option>)}
+                                        </Select>
+                                    </Flexblock>
+                                )}
                             </Flexblock>
-                        )}
+                        </div>
+                        {/* Only the hulls a Navy gate lets in, so no capitals. */}
+                        <div x-show="navy_variant && variant === 'navy'" x-cloak>
+                            <Flexblock gap="var(--space-m)">
+                                {NAVY_ROLES.map((role) =>
+                                    <Flexblock gap="var(--space-3xs)">
+                                        <label for={`navy-role-${role}`}>{ROLE_LABELS[role]}</label>
+                                        <Select id={`navy-role-${role}`} name={`navy_${role}`} multiple>
+                                            {navy_fittings.map((fitting) => <option value={fitting.id}>{fitting.name}</option>)}
+                                        </Select>
+                                    </Flexblock>
+                                )}
+                            </Flexblock>
+                        </div>
                         <Flexblock gap="var(--space-3xs)">
                             <label for="note">{t('doctrine_changes.proposal_note')}</label>
                             <Input id="note" type="text" name="note" maxlength="1000" />
@@ -124,3 +166,9 @@ const page_title = t('doctrine_changes.propose_doctrine_title')
         </Fragment>
     </PageLayout>
 </Viewport>
+
+<style lang="scss">
+    [x-cloak] {
+        display: none;
+    }
+</style>

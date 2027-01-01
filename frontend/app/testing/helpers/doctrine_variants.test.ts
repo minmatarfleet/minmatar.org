@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { in_variant, pick_again_hulls, pick_again_text, shown_variant, variant_at, variant_choices, type DoctrineVariant } from '@helpers/doctrine_variants'
+import { in_variant, navy_ships, pick_again_hulls, pick_again_text, shown_variant, variant_at, variant_choices, type DoctrineVariant } from '@helpers/doctrine_variants'
 import { useTranslations } from '@i18n/utils'
 
 const t = useTranslations('en')
@@ -85,5 +85,30 @@ describe('variant_choices', () => {
     it('sends no defaults while it is off, and nothing from a form without the switch', () => {
         expect(variant_choices(form({ navy_variant: 'false', [`default_variant_${HOME}`]: 'navy' }))).toEqual({ navy_variant: false })
         expect(variant_choices(form({ name: 'Typhoons' }))).toEqual({})
+    })
+})
+
+describe('navy_ships', () => {
+    const form = (...fields:[string, string][]) => {
+        const data = new FormData()
+        for (const [name, value] of fields) data.append(name, value)
+        return data
+    }
+    const ships:[string, string][] = [['primary', '1'], ['navy_primary', '1'], ['navy_primary', '2'], ['navy_page_role_2', 'damage'], ['navy_page_role_1', ''], ['page_role_1', 'tackle']]
+
+    it('reads the Navy list apart from the Open one, each with its headings', () => {
+        const found = navy_ships(form(['navy_variant', 'true'], ['navy_ships', 'true'], ['page_roles', 'true'], ...ships))
+        expect(found.navy_composition).toEqual({ primary: [1, 2], secondary: [], support: [], utility: [], alts: [], capitals: [] })
+        expect(found.navy_fleet_roles).toEqual({ 2: 'damage' })
+    })
+
+    it('says nothing while the switch is off or the list was never opened, so the API decides', () => {
+        expect(navy_ships(form(['navy_variant', 'false'], ['navy_ships', 'true'], ...ships))).toEqual({})
+        expect(navy_ships(form(['navy_variant', 'true'], ['navy_ships', 'false'], ...ships))).toEqual({})
+        expect(navy_ships(form(['navy_variant', 'true'], ...ships))).toEqual({})
+    })
+
+    it('leaves the headings out when the form has none', () => {
+        expect(navy_ships(form(['navy_variant', 'true'], ['navy_ships', 'true'], ...ships))).not.toHaveProperty('navy_fleet_roles')
     })
 })

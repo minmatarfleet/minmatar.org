@@ -42,6 +42,7 @@ import { is_capital_group } from '@helpers/ship_groups'
 import type { CapitalClass } from '@helpers/doctrine_groups'
 import { fleet_role_guides, get_fleet_role } from '@/data/fleet-roles'
 import { doctrine_types } from '@dtypes/layout_components'
+import { DOCTRINE_VARIANTS, in_variant, type DoctrineVariant } from '@helpers/doctrine_variants'
 
 const doctrine_id = parseInt(Astro.params.doctrine_id ?? '0')
 
@@ -80,6 +81,7 @@ interface EditorFitting {
     hull:    string
     search:  string
     filters: string
+    navy_gate: boolean
     capital_class: CapitalClass | null
 }
 
@@ -93,6 +95,7 @@ const editor_fittings:EditorFitting[] = fittings.map((fitting) => {
         hull,
         search: `${fitting.name} ${hull}`.toLowerCase(),
         filters: hull_filters_for(group, is_capital_group).join(' '),
+        navy_gate: fitting.navy_gate === true,
         capital_class: capital_class_of(group),
     }
 })
@@ -138,21 +141,35 @@ const FILTER_LABELS:Record<string, string> = {
     recon: t('doctrine_changes.filter_recon'),
 }
 
-const role_ids = (role:DoctrineRole) =>
-    ((doctrine?.[ROLE_FIELDS[role]] as Fitting[] | undefined) ?? []).map((fitting) => fitting.id)
-const initial = Object.fromEntries(DOCTRINE_ROLES.map((role) => [role, role_ids(role)])) as DoctrineComposition
+// Navy and Open have their own ships. Without a Navy variant they are all in
+// Open, and the editor fills Navy when it is turned on.
+const ships_of:Record<DoctrineVariant, Doctrine | null> = {
+    navy: doctrine?.navy_variant ? in_variant(doctrine, 'navy') : null,
+    open: doctrine?.navy_variant ? in_variant(doctrine, 'open') : doctrine,
+}
+const placed_in = (variant:DoctrineVariant, role:DoctrineRole) =>
+    (ships_of[variant]?.[ROLE_FIELDS[role]] as PlacedFitting[] | undefined) ?? []
 const fitting_by_id = new Map(editor_fittings.map((fitting) => [fitting.id, fitting]))
 // The heading a fit is under on the doctrine page. '' leaves it to the fit's
 // modules; Capitals and Alts are headings of their own.
 const has_page_role = (role:DoctrineRole) => role !== 'capitals' && role !== 'alts'
-const placed = new Map(DOCTRINE_ROLES.filter(has_page_role).flatMap((role) =>
-    ((doctrine?.[ROLE_FIELDS[role]] as PlacedFitting[] | undefined) ?? []).map((fitting) => [fitting.id, fitting] as const)))
-const page_roles0 = Object.fromEntries(fittings.map(({ id }) => {
-    const fitting = placed.get(id)
-    return [id, fitting?.doctrine_role_set ? fitting.doctrine_role ?? '' : '']
-}))
+const with_page_role = (variant:DoctrineVariant) => new Map(DOCTRINE_ROLES.filter(has_page_role)
+    .flatMap((role) => placed_in(variant, role).map((fitting) => [fitting.id, fitting] as const)))
+const placed = new Map([...with_page_role('navy'), ...with_page_role('open')])
+const ship_list = (variant:DoctrineVariant) => {
+    const placed = with_page_role(variant)
+    const initial = Object.fromEntries(DOCTRINE_ROLES.map((role) =>
+        [role, placed_in(variant, role).map(({ id }) => id)])) as DoctrineComposition
+    const page_roles0 = Object.fromEntries(fittings.map(({ id }) => {
+        const fitting = placed.get(id)
+        return [id, fitting?.doctrine_role_set ? fitting.doctrine_role ?? '' : '']
+    }))
+    return { initial, picks: structuredClone(initial), page_roles0, page_roles: { ...page_roles0 } }
+}
+const lists = { navy: ship_list('navy'), open: ship_list('open') }
+const live_variants:DoctrineVariant[] = doctrine?.navy_variant ? [...DOCTRINE_VARIANTS] : ['open']
 // Which capital of its class to bring first. '' is no order.
-const orders0 = Object.fromEntries(((doctrine?.capitals_fittings as PlacedFitting[] | undefined) ?? [])
+const orders0 = Object.fromEntries(placed_in('open', 'capitals')
     .map(({ id, capital_order }) => [id, capital_order ?? '']))
 const automatic_label = (id:number) => {
     const fitting = placed.get(id)
@@ -160,7 +177,7 @@ const automatic_label = (id:number) => {
     return role ? t('doctrine_changes.page_role_auto_now').replace('{role}', role.name) : t('doctrine_changes.page_role_auto')
 }
 // Live fittings in each role, for the read-only view while a request waits.
-const live_rows = (section:EditorSection) => initial[section.role]
+const live_rows = (section:EditorSection, variant:DoctrineVariant) => lists[variant].initial[section.role]
     .map((id) => fitting_by_id.get(id))
     .filter((fitting):fitting is EditorFitting => !!fitting && in_section(section)(fitting))
 
@@ -176,10 +193,10 @@ const default_variants = Object.fromEntries(stagings.map(({ location_id, variant
 const editor_state = {
     roles: DOCTRINE_ROLES,
     labels: ROLE_LABELS,
-    initial,
-    picks: structuredClone(initial),
-    page_roles0,
-    page_roles: { ...page_roles0 },
+    lists,
+    variant: live_variants[0],
+    navy_started: doctrine?.navy_variant ?? false,
+    navy_gate: editor_fittings.filter(({ navy_gate }) => navy_gate).map(({ id }) => id),
     capital_class: Object.fromEntries(editor_fittings.filter(({ capital_class }) => capital_class).map(({ id, capital_class }) => [id, capital_class])),
     orders0,
     orders: { ...orders0 },
@@ -205,6 +222,25 @@ const editor_state = {
 // Local form state only: which role each fitting is in before the editor
 // sends the form. The review step and saving go through the htmx partial.
 const editor_methods = `
+    // The list on screen: Navy's or Open's, each with its own roles and headings.
+    get shown_variant() { return this.navy_variant ? this.variant : 'open' },
+    get initial() { return this.lists[this.shown_variant].initial },
+    get picks() { return this.lists[this.shown_variant].picks },
+    get page_roles0() { return this.lists[this.shown_variant].page_roles0 },
+    get page_roles() { return this.lists[this.shown_variant].page_roles },
+    init() { this.$watch('navy_variant', (on) => { if (on) this.start_navy() }) },
+    // A new Navy list is the doctrine's own without the hulls a Navy gate refuses.
+    start_navy() {
+        this.variant = 'navy'
+        if (this.navy_started) return
+        const { picks, page_roles } = this.lists.open
+        const start = Object.fromEntries(this.roles.map((role) => [role, picks[role].filter((id) => this.navy_gate.includes(id))]))
+        this.lists.navy = {
+            initial: start, picks: JSON.parse(JSON.stringify(start)),
+            page_roles0: { ...page_roles }, page_roles: { ...page_roles },
+        }
+        this.navy_started = true
+    },
     has(role, id) { return this.picks[role].includes(id) },
     was(role, id) { return this.initial[role].includes(id) },
     anywhere(id) { return this.roles.some((role) => this.picks[role].includes(id)) },
@@ -236,7 +272,6 @@ const editor_methods = `
                     this.orders[other] = 'secondary'
         this.orders[id] = order
     },
-    order_changed(id) { return this.has('capitals', id) && (this.orders[id] ?? '') !== (this.orders0[id] ?? '') },
     set_role(role, id, to) {
         this.picks[role] = this.picks[role].filter((other) => other !== id)
         if (!this.picks[to].includes(id)) this.picks[to].push(id)
@@ -254,27 +289,41 @@ const editor_methods = `
     matches(el) {
         const query = this.query.trim().toLowerCase()
         if (query && !el.dataset.search.includes(query)) return false
+        if (this.shown_variant === 'navy' && !('navyGate' in el.dataset)) return false
         return this.filter === 'all' || el.dataset.filters.split(' ').includes(this.filter)
     },
-    page_role_changed(id) { return this.anywhere(id) && this.page_roles[id] !== this.page_roles0[id] },
-    ship_count() { return new Set(this.roles.flatMap((role) => this.picks[role])).size },
+    listed(variant) { return [...new Set(this.roles.flatMap((role) => this.lists[variant].picks[role]))] },
+    ship_count() { return this.listed(this.shown_variant).length },
+    // Turning the Navy variant on adds each of its ships; turning it off removes them.
+    ship_changes(variant) {
+        const { initial, picks, page_roles0, page_roles } = this.lists[variant]
+        const before = (role, id) => (variant === 'open' || this.navy_variant0) && initial[role].includes(id)
+        const after = (role, id) => (variant === 'open' || this.navy_variant) && picks[role].includes(id)
+        const ids = new Set(this.roles.flatMap((role) => [...picks[role], ...initial[role]]))
+        return [...ids].filter((id) =>
+            this.roles.some((role) => before(role, id) !== after(role, id))
+            || (this.roles.some((role) => after(role, id)) && page_roles[id] !== page_roles0[id])
+            || (variant === 'open' && after('capitals', id) && (this.orders[id] ?? '') !== (this.orders0[id] ?? ''))
+        ).length
+    },
     change_count() {
-        const ids = new Set(this.roles.flatMap((role) => [...this.picks[role], ...this.initial[role]]))
-        let count = 0
-        for (const id of ids)
-            if (this.roles.some((role) => this.has(role, id) !== this.was(role, id)) || this.page_role_changed(id) || this.order_changed(id)) count += 1
+        let count = this.ship_changes('open') + this.ship_changes('navy')
         if (this.name.trim() !== this.name0) count += 1
         if (this.description !== this.description0) count += 1
         if (this.type !== this.type0) count += 1
         if (this.navy_variant !== this.navy_variant0) count += 1
-        else if (this.navy_variant)
-            count += Object.keys(this.variants).filter((id) => this.variants[id] !== this.variants0[id]).length
+        // Newly on, each staging's default is part of the change.
+        if (this.navy_variant)
+            count += Object.keys(this.variants).filter((id) => !this.navy_variant0 || this.variants[id] !== this.variants0[id]).length
         if (this.retired !== this.retired0) count += 1
         return count
     },
     discard() {
-        this.picks = JSON.parse(JSON.stringify(this.initial))
-        this.page_roles = { ...this.page_roles0 }
+        for (const list of Object.values(this.lists)) {
+            list.picks = JSON.parse(JSON.stringify(list.initial))
+            list.page_roles = { ...list.page_roles0 }
+        }
+        this.navy_started = this.navy_variant0
         this.orders = { ...this.orders0 }
         this.name = this.name0
         this.description = this.description0
@@ -373,28 +422,35 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     </Flexblock>
                 </ComponentBlock>
 
-                <ComponentBlock class="[ doctrine-box ]">
+                <ComponentBlock class="[ doctrine-box ]" x-data={`{ variant: '${live_variants[0]}' }`}>
                     <Flexblock gap="var(--space-xs)">
                         <h2>{t('doctrine_changes.ships_live')}</h2>
-                        {EDITOR_SECTIONS.filter((section) => section.capital_class !== null || live_rows(section).length > 0).map((section) =>
-                            <Flexblock gap="0">
-                                <h3 class="[ doctrine-role ]">{section_title(section)} <span>{live_rows(section).length}</span></h3>
-                                {live_rows(section).length === 0 ?
-                                    <EmptyState title={section_empty(section)} />
-                                    :
-                                    <ul class="[ doctrine-rows ]">
-                                        {live_rows(section).map((fitting) =>
-                                            <li class="[ doctrine-row ]">
-                                                <img src={icon(fitting.ship_id)} alt="" width="36" height="36" loading="lazy" />
-                                                <span class="[ doctrine-row__text ]">
-                                                    <span>{fitting.name}</span>
-                                                    <small>{fitting.hull}</small>
-                                                </span>
-                                            </li>
-                                        )}
-                                    </ul>
-                                }
-                            </Flexblock>
+                        {doctrine.navy_variant && <VariantToggle value={live_variants[0]} name="ships_variant" input_attributes={{ 'x-model': 'variant' }} />}
+                        {live_variants.map((variant) =>
+                            <div x-show={`variant === '${variant}'`} x-cloak={variant !== live_variants[0]}>
+                                <Flexblock gap="var(--space-xs)">
+                                {EDITOR_SECTIONS.filter((section) => section.capital_class !== null || live_rows(section, variant).length > 0).map((section) =>
+                                    <Flexblock gap="0">
+                                        <h3 class="[ doctrine-role ]">{section_title(section)} <span>{live_rows(section, variant).length}</span></h3>
+                                        {live_rows(section, variant).length === 0 ?
+                                            <EmptyState title={section_empty(section)} />
+                                            :
+                                            <ul class="[ doctrine-rows ]">
+                                                {live_rows(section, variant).map((fitting) =>
+                                                    <li class="[ doctrine-row ]">
+                                                        <img src={icon(fitting.ship_id)} alt="" width="36" height="36" loading="lazy" />
+                                                        <span class="[ doctrine-row__text ]">
+                                                            <span>{fitting.name}</span>
+                                                            <small>{fitting.hull}</small>
+                                                        </span>
+                                                    </li>
+                                                )}
+                                            </ul>
+                                        }
+                                    </Flexblock>
+                                )}
+                                </Flexblock>
+                            </div>
                         )}
                     </Flexblock>
                 </ComponentBlock>
@@ -404,6 +460,21 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 <Flexblock gap="var(--space-m)">
                     <input type="hidden" name="page_roles" value="true" />
                     <input type="hidden" name="navy_variant" x-bind:value="navy_variant ? 'true' : 'false'" />
+                    <input type="hidden" name="navy_ships" x-bind:value="navy_variant && navy_started ? 'true' : 'false'" />
+                    {/* Both variants' ships go along, whichever is on screen. */}
+                    {([['open', ''], ['navy', 'navy_']] as const).map(([variant, prefix]) => <>
+                        {DOCTRINE_ROLES.map((role) =>
+                            <template x-for={`id in lists.${variant}.picks.${role}`}>
+                                <input type="hidden" name={`${prefix}${role}`} x-bind:value="id" />
+                            </template>
+                        )}
+                        <template x-for={`id in listed('${variant}')`}>
+                            <input type="hidden" x-bind:name={`'${prefix}page_role_' + id`} x-bind:value={`lists.${variant}.page_roles[id]`} />
+                        </template>
+                    </>)}
+                    <template x-for="id in lists.open.picks.capitals">
+                        <input type="hidden" x-bind:name="'capital_order_' + id" x-bind:value="orders[id] ?? ''" />
+                    </template>
                     <input type="hidden" name="retired" x-bind:value="retired ? 'true' : 'false'" />
 
                     <ComponentBlock class="[ doctrine-box ]">
@@ -429,7 +500,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             <Switch x-model="navy_variant" aria-controls="doctrine-variants">{t('doctrine_changes.navy_variant')}</Switch>
                             {stagings.length > 0 &&
                                 <div id="doctrine-variants" class="[ doctrine-variants ]" x-show="navy_variant" x-cloak>
-                                    <span>{t('doctrine_changes.variant_default')}</span>
+                                    <span class="[ doctrine-variants__title ]">{t('doctrine_changes.variant_default')}</span>
                                     {stagings.map(({ location_id, name, variant }) =>
                                         <div class="[ doctrine-variants__row ]">
                                             <span>{name}</span>
@@ -503,6 +574,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                 <li
                                                     data-search={fitting.search}
                                                     data-filters={fitting.filters}
+                                                    data-navy-gate={fitting.navy_gate ? '' : undefined}
                                                     x-show="matches($el)"
                                                 >
                                                     <StylessButton
@@ -528,18 +600,21 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 </div>
                             </FlexInline>
 
+                            <div x-show="navy_variant" x-cloak>
+                                <VariantToggle value={live_variants[0]} name="ships_variant" input_attributes={{ 'x-model': 'variant' }} />
+                            </div>
+
                             {EDITOR_SECTIONS.map((section) => ({ section, role: section.role, args: `'${section.role}', ${js_string(section.capital_class)}` })).map(({ section, role, args }) =>
                                 <div x-show={section.capital_class === null ? `!is_empty(${args})` : undefined}>
                                     <h3 class="[ doctrine-role ]">
                                         {role === 'secondary' && <img src={get_corporation_logo(ACADEMY_CORPORATION_ID, 64)} alt="" width="24" height="24" />}
-                                        {section_title(section)} <span x-text={`section_count(${args})`}>{live_rows(section).length}</span>
+                                        {section_title(section)} <span x-text={`section_count(${args})`}>{live_rows(section, live_variants[0]).length}</span>
                                         {ROLE_HINTS[role] && <small>{ROLE_HINTS[role]}</small>}
                                     </h3>
                                     <ul class="[ doctrine-rows ]">
                                         {editor_fittings.filter(in_section(section)).map((fitting) =>
                                             <template x-if={`shown('${role}', ${fitting.id})`}>
                                                 <li class="[ doctrine-row ]" x-bind:class={`{ 'doctrine-row--removed': removed('${role}', ${fitting.id}) }`}>
-                                                    <input type="hidden" name={role} value={fitting.id} x-bind:disabled={`!has('${role}', ${fitting.id})`} />
                                                     <img src={icon(fitting.ship_id)} alt="" width="36" height="36" loading="lazy" />
                                                     <span class="[ doctrine-row__text ]">
                                                         <span>{fitting.name}</span>
@@ -564,14 +639,13 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                                     <label class="[ visually-hidden ]" for={`page-role-${role}-${fitting.id}`}>{t('doctrine_changes.page_role_for').replace('{name}', fitting.name)}</label>
                                                                     <Select
                                                                         id={`page-role-${role}-${fitting.id}`}
-                                                                        name={`page_role_${fitting.id}`}
                                                                         size="sm"
                                                                         width="100%"
                                                                         x-model={`page_roles[${fitting.id}]`}
                                                                     >
                                                                         <option value="">{automatic_label(fitting.id)}</option>
                                                                         {fleet_role_guides.map((guide) =>
-                                                                            <option value={guide.slug} selected={guide.slug === page_roles0[fitting.id]}>{guide.name}</option>
+                                                                            <option value={guide.slug} selected={guide.slug === lists[live_variants[0]].page_roles0[fitting.id]}>{guide.name}</option>
                                                                         )}
                                                                     </Select>
                                                                 </span>
@@ -581,7 +655,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                                     <label class="[ visually-hidden ]" for={`capital-order-${fitting.id}`}>{t('doctrine_changes.order_for').replace('{name}', fitting.name)}</label>
                                                                     <Select
                                                                         id={`capital-order-${fitting.id}`}
-                                                                        name={`capital_order_${fitting.id}`}
                                                                         size="sm"
                                                                         width="100%"
                                                                         x-bind:value={`orders[${fitting.id}] ?? ''`}
@@ -679,6 +752,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         display: flex;
         flex-direction: column;
         gap: var(--space-3xs);
+
+        &__title {
+            color: var(--highlight);
+        }
 
         &__row {
             display: flex;

@@ -61,6 +61,10 @@ Without one nothing on the site says Navy or Open.
 - **Turning it on**: Open keeps the doctrine's ships. Navy starts as a copy without the hulls a navy gate refuses
   (`hulls_through_navy_gate`: tech 2, tech 3, pirate, capital), unless the change names its Navy ships. Editors change both
   from there. A change that doesn't name them leaves the Navy ships alone. **Turning it off** keeps the Open ships.
+- **On Edit doctrine** a Navy / Open toggle under "Ships" picks the list being edited, and "Add a fitting" leaves out the
+  hulls a navy gate refuses while Navy is shown (`navy_gate` on `GET /api/fittings`). Turning the variant on adds
+  each Navy ship to the review, and turning it off lists each one that goes. Propose a doctrine has the same toggle; its
+  Navy ships start from the Open ones picked when it is first opened.
 - **Defaults**: `default_variants` holds the editor's choice by location id. A staging without one, or no staging, is
   Open. The doctrine page opens on the home staging's default, and `?variant=` keeps what the pilot picked.
 - **A fleet keeps its own** (`EveFleet.doctrine_variant`), so a new default never changes a scheduled fleet. A fleet from

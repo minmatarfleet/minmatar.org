@@ -103,6 +103,14 @@ class ShipsInEachVariantTests(VariantTestBase):
             {name for name, pk in ids.items() if pk in allowed},
         )
 
+    def test_the_list_of_fittings_says_which_hulls_pass_a_navy_gate(self):
+        response = self.client.get("/api/fittings/")
+        self.assertEqual(200, response.status_code)
+        passes = {row["name"]: row["navy_gate"] for row in response.json()}
+        self.assertIs(True, passes["[FL33T] Augoror"])
+        self.assertIs(False, passes["[FL33T] Guardian"])
+        self.assertIs(False, passes["[FL33T] Nestor"])
+
     def test_without_a_navy_variant_no_ship_has_one(self):
         self.doctrine.navy_variant = False
         self.doctrine.save()

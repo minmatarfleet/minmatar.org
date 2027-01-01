@@ -69,7 +69,7 @@ const ACADEMY = { id: 15, name: '[FL33T] Exequror', ship_id: 634, doctrine_role:
 const DOCTRINE = {
     id: 5, name: 'Rifters', type: 'non_strategic', description: 'Go fast.', created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z',
     primary_fittings: [FIT], secondary_fittings: [ACADEMY], support_fittings: [LOGI], utility_fittings: [], alts_fittings: [], capitals_fittings: [NAVY_DREAD, DREAD],
-    sig_ids: [], location_ids: [], retired: false,
+    sig_ids: [], location_ids: [], retired: false, navy_variant: false,
 }
 const OTHER = { ...DOCTRINE, id: 6, name: 'Napocs', type: 'strategic', location_ids: [1234567] }
 const BOARD = { places: [
@@ -333,5 +333,68 @@ describe('the doctrine editor page', () => {
         expect(state.change_count()).toBe(1)
         expect(state.section_count('capitals', 'dread')).toBe(1)
         expect(state.is_empty('capitals', 'carrier')).toBe(true)
+    })
+})
+
+describe("the doctrine editor's Navy and Open ships", () => {
+    const both = ['navy', 'open']
+    const VARIANTS = {
+        ...DOCTRINE,
+        navy_variant: true,
+        staging_variants: [],
+        primary_fittings: [{ ...FIT, variants: both }],
+        secondary_fittings: [],
+        support_fittings: [{ ...LOGI, variants: ['open'] }, { ...ACADEMY, variants: ['navy'] }],
+        capitals_fittings: [],
+    }
+    const FORM = {
+        name: 'Rifters', type: 'non_strategic', description: 'Go fast.', page_roles: 'true', navy_variant: 'true', navy_ships: 'true',
+        primary: '11', support: '12', page_role_12: 'fleet-support',
+        navy_primary: '11', navy_support: '15',
+    }
+    const path = (intent: string) => `doctrine_change_form_component/?doctrine_id=5&intent=${intent}`
+    const review = async (form: Record<string, string | string[]>) => {
+        const { html } = await render(ChangeForm, path('review'), { form })
+        const { document } = new Window()
+        document.body.innerHTML = html
+        return text(document, '.doctrine-review__row')
+    }
+
+    test('unchanged lists have nothing to review', async () => {
+        api.doctrine.mockResolvedValue(VARIANTS)
+        expect(await review(FORM)).toEqual([])
+    })
+
+    test('a ship that leaves one variant says which, and the other keeps it', async () => {
+        api.doctrine.mockResolvedValue(VARIANTS)
+        expect(await review({ ...FORM, navy_primary: [] })).toEqual(['Rifter Navy: Removed from Core'])
+        expect(await review({ ...FORM, primary: [], utility: '11' })).toEqual(['Rifter Open: Moved to Utility'])
+    })
+
+    test('turning Navy off lists each Navy ship that goes, and no Open one', async () => {
+        api.doctrine.mockResolvedValue(VARIANTS)
+        expect(await review({ ...FORM, navy_variant: 'false' })).toEqual([
+            'Navy variant Removed', 'Rifter Navy: Removed from Core', '[FL33T] Exequror Navy: Removed from Support',
+        ])
+    })
+
+    test('turning Navy on lists the ships it starts with', async () => {
+        const form = { ...FORM, secondary: '15', capitals: ['13', '14'], capital_order_13: 'primary', navy_support: [] }
+        expect(await review(form)).toEqual(['Navy variant Added', 'Rifter Navy: Added to Core'])
+    })
+
+    test('without a Navy variant no change names one', async () => {
+        const form = { ...FORM, navy_variant: 'false', navy_ships: 'false', secondary: '15', capitals: ['13', '14'], capital_order_13: 'primary', primary: [] }
+        expect(await review(form)).toEqual(['Rifter Removed from Core'])
+    })
+
+    test('both lists are sent, for review and by a fitting admin', async () => {
+        const navy_composition = expect.objectContaining({ primary: [11], support: [15] })
+        const composition = expect.objectContaining({ primary: [11], support: [12] })
+        await render(ChangeForm, path('submit'), { form: FORM })
+        expect(api.submit).toHaveBeenLastCalledWith(AUTH_TOKEN, 5, expect.objectContaining({ composition, navy_composition, navy_fleet_roles: {} }))
+        api.admin.value = true
+        await render(ChangeForm, path('apply_now'), { form: FORM })
+        expect(api.update).toHaveBeenLastCalledWith(AUTH_TOKEN, 5, expect.objectContaining({ composition, navy_composition, navy_fleet_roles: {} }))
     })
 })
