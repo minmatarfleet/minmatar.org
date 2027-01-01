@@ -3,19 +3,16 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import Input from '@components/blocks/Input.astro'
+import SearchField from '@components/blocks/SearchField.astro'
 import StandingFindResults from '@components/blocks/affiliations/StandingFindResults.astro'
 ---
 
 <search class="[ standing-find ]" x-data="{ found: true }" x-on:click.outside="found = false" x-on:keydown.escape="found = false" x-on:focusin="found = true">
-    <Input
-        type="search"
-        size="sm"
+    <SearchField
         name="q"
         minlength="3"
         maxlength="100"
-        autocomplete="off"
-        aria-label={t('intel.standings.find')}
+        label={t('intel.standings.find')}
         placeholder={t('intel.standings.find')}
         hx-get={translatePath('/partials/affiliation_find_component')}
         hx-trigger="input changed delay:300ms, search"

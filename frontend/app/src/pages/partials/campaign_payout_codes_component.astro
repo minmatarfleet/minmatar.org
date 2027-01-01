@@ -179,7 +179,7 @@ import CodeRowView from '@components/blocks/CampaignPayoutCodeRow.astro'
                     { value: 'scoring', label: t('campaigns.manage.codes_scoring'), count: all_rows.filter((row) => in_view(row, 'scoring')).length },
                 ]}
                 attention={[
-                    { value: 'unmapped', label: t('campaigns.manage.codes_unmapped'), count: all_rows.filter((row) => in_view(row, 'unmapped')).length, tone: 'warn' },
+                    { value: 'unmapped', label: t('campaigns.manage.codes_unmapped'), count: all_rows.filter((row) => in_view(row, 'unmapped')).length },
                 ]}
             />
             <div id="payout-codes-list" class="[ manage-list ]" aria-live="polite">

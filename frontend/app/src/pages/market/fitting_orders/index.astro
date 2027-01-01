@@ -2,6 +2,8 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import type { FilterSet } from '@dtypes/layout_components'
+
 import { fitting_orders_tabs } from '@helpers/page_tabs'
 import { get_request_user } from '@helpers/request_user'
 
@@ -48,15 +50,29 @@ import PageLayout from '@components/page/PageLayout.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import BlockList from '@components/compositions/BlockList.astro'
 import Button from '@components/blocks/Button.astro'
-import Input from '@components/blocks/Input.astro'
-import ChipGroup from '@components/blocks/ChipGroup.astro'
-import FilterChip from '@components/blocks/FilterChip.astro'
 import RowList from '@components/blocks/RowList.astro'
 import FittingBuyOrderItem from '@components/blocks/FittingBuyOrderItem.astro'
 import { sneak_picture } from '@helpers/sneak'
 import EmptyState from '@components/blocks/EmptyState.astro'
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
 
+const SHOWN_PAGES = {
+    open: translatePath('/market/fitting_orders/'),
+    mine: translatePath('/market/fitting_orders/?mine=1'),
+    all: translatePath('/market/fitting_orders/?all=1'),
+}
+const shown = include_all ? 'all' : mine ? 'mine' : 'open'
+const shown_filter: FilterSet = {
+    label: t('fitting_buy.shown'),
+    model: 'shown',
+    picked: shown,
+    options: [
+        { value: 'open', label: t('fitting_buy.all_orders') },
+        { value: 'mine', label: t('fitting_buy.mine_only') },
+        { value: 'all', label: t('fitting_buy.show_all') },
+    ],
+    change: 'window.location.assign(show_pages[shown])',
+}
 const page_title = t('fitting_buy.page_title')
 const breadcrumbs = [
     { page_title: t('market.page_title'), accumulated_path: '/market/' },
@@ -82,6 +98,8 @@ const breadcrumbs = [
         x-data={`{
             orders_count: ${orders_count},
             item_name_filter: '',
+            shown: '${shown}',
+            show_pages: ${JSON.stringify(SHOWN_PAGES)},
             orders_plural: '${t('fitting_buy.showing_plural')}',
             orders_singular: '${t('fitting_buy.showing_singular')}',
             countVisibleElements(selector, parent = document) {
@@ -108,39 +126,16 @@ const breadcrumbs = [
         )}
 
         {is_logged_in && !fetch_error && (
-            <ChipGroup slot="toolbar" wrap={true}>
-                <FilterChip
-                    href={translatePath('/market/fitting_orders/')}
-                    active={!mine && !include_all}
-                >
-                    {t('fitting_buy.all_orders')}
-                </FilterChip>
-                <FilterChip
-                    href={translatePath('/market/fitting_orders/?mine=1')}
-                    active={mine && !include_all}
-                >
-                    {t('fitting_buy.mine_only')}
-                </FilterChip>
-                <FilterChip
-                    href={translatePath('/market/fitting_orders/?all=1')}
-                    active={include_all}
-                >
-                    {t('fitting_buy.show_all')}
-                </FilterChip>
-            </ChipGroup>
-        )}
-        {orders.length > 0 && (
-            <div slot="toolbar" class="[ fitting-buy-orders__search ]">
-                <Input
-                    type="search"
-                    size="sm"
-                    placeholder={t('search')}
-                    x-model="item_name_filter"
-                    x-on:keyup="setTimeout(function () { orders_count = countVisibleElements('.fitting-buy-order-item') })"
-                >
-                    <MagnifierIcon slot="icon" />
-                </Input>
-            </div>
+            <FilterLine
+                slot="toolbar"
+                id="fitting-orders-line"
+                search={orders.length > 0 ? {
+                    label: t('search'),
+                    'x-model': 'item_name_filter',
+                    'x-on:input': "setTimeout(function () { orders_count = countVisibleElements('.fitting-buy-order-item') })",
+                } : undefined}
+                filters={shown_filter}
+            />
         )}
 
         <BlockList gap="var(--space-xl)">
@@ -191,12 +186,4 @@ const breadcrumbs = [
         max-width: 100%;
     }
 
-    .fitting-buy-orders__search {
-        flex: 0 1 16rem;
-        min-width: 0;
-
-        @media (max-width: 48rem) {
-            flex: 1 1 100%;
-        }
-    }
 </style>

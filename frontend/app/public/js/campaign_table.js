@@ -6,7 +6,7 @@ if (!window.campaign_table) {
         return {
             q: '',
             filters: Object.assign({}, settings.filters || {}),
-            chips: Object.assign({}, settings.chips || {}),
+            chips: [...(settings.chips || [])],
             sort: settings.sort || '',
             dir: settings.dir || 1,
             page: 1,
@@ -31,13 +31,13 @@ if (!window.campaign_table) {
             },
 
             filtered() {
-                return this.q !== '' || Object.values(this.filters).some((value) => value) || Object.values(this.chips).some((on) => on)
+                return this.q !== '' || Object.values(this.filters).some((value) => value) || this.chips.length > 0
             },
 
             clear() {
                 this.q = ''
                 Object.keys(this.filters).forEach((name) => { this.filters[name] = '' })
-                Object.keys(this.chips).forEach((name) => { this.chips[name] = false })
+                this.chips = []
             },
 
             sort_by(key) {
@@ -78,7 +78,7 @@ if (!window.campaign_table) {
                 const matches = rows.filter((row) =>
                     (!query || (row.dataset.search || '').includes(query))
                     && Object.entries(this.filters).every(([name, value]) => !value || data(row, 'f', name) === value)
-                    && Object.entries(this.chips).every(([name, on]) => !on || data(row, 'c', name) === '1'))
+                    && this.chips.every((name) => data(row, 'c', name) === '1'))
 
                 if (this.sort) {
                     const key = this.sort

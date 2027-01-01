@@ -16,6 +16,8 @@
 import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
+import type { FilterSet } from '@dtypes/layout_components'
+
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 
@@ -155,16 +157,13 @@ const roles = SRP_ROLE_IDS
 const stale_hulls = programs.filter((program) => (program.stale_requests ?? 0) > 0)
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import ChipGroup from '@components/blocks/ChipGroup.astro'
-import FilterChip from '@components/blocks/FilterChip.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import { sneak_picture } from '@helpers/sneak'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
-import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import ExpandRow from '@components/blocks/manage/ExpandRow.astro'
 import Select from '@components/blocks/Select.astro'
 import SaveBar from '@components/blocks/manage/SaveBar.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
 
 const COLUMNS = [
     { label: t('admin_srp.hull') },
@@ -173,7 +172,18 @@ const COLUMNS = [
     { label: t('admin_srp.pays'), align: 'num' as const },
 ]
 
-/** The Alpine filter test for a row: fleet role chip or Needs attention, then the search. */
+const classes: FilterSet = {
+    label: t('admin_srp.classes'),
+    model: 'view',
+    picked: stale_hulls.length > 0 && is_post && part === 'save' ? 'stale' : 'all',
+    options: [
+        { value: 'all', label: t('admin_srp.all'), count: programs.length },
+        ...roles.map(({ role, count }) => ({ value: role, label: t(SRP_ROLES[role].label), count })),
+        ...(stale_hulls.length > 0 ? [{ value: 'stale', label: t('admin_srp.filed_old'), count: stale_hulls.length }] : []),
+    ],
+}
+
+/** The Alpine filter test for a row: fleet role or "filed at the old amount", then the search. */
 const row_filter = (program: HullRow) => {
     const view_match = `view === 'all' || view === ${JSON.stringify(program.fleet_role)}${(program.stale_requests ?? 0) > 0 ? ` || view === 'stale'` : ''}`
     return `(${view_match}) && (!q || ${JSON.stringify(program.eve_type.name.toLowerCase())}.includes(q.trim().toLowerCase()))`
@@ -193,36 +203,12 @@ const row_filter = (program: HullRow) => {
     </div>
     :
     <div id={ROOT_ID} class="[ manage-list srp-amounts ]" x-data={`{ view: ${JSON.stringify(stale_hulls.length > 0 && is_post && part === 'save' ? 'stale' : 'all')}, q: '' }`}>
-        <div class="[ manage-filters ]" role="search">
-            <FlexInline gap="var(--space-2xs) var(--space-s)">
-                <fieldset>
-                    <legend class="[ visually-hidden ]">{t('admin_srp.classes')}</legend>
-                    <ChipGroup wrap={true} role="none">
-                        <FilterChip type="radio" name="srp_view" value="all" count={programs.length} input_attributes={{ 'x-model': 'view' }}>{t('admin_srp.all')}</FilterChip>
-                        {roles.map(({ role, count }) => (
-                            <FilterChip
-                                type="radio"
-                                name="srp_view"
-                                value={role}
-                                count={count}
-                                input_attributes={{ 'x-model': 'view' }}
-                            >{t(SRP_ROLES[role].label)}</FilterChip>
-                        ))}
-                    </ChipGroup>
-                </fieldset>
-                {stale_hulls.length > 0 &&
-                    <fieldset class="[ manage-attention ]">
-                        <legend class="[ manage-eyebrow ]">{t('manage.kit.needs_attention')}</legend>
-                        <ChipGroup wrap={true} role="none">
-                            <FilterChip type="radio" name="srp_view" value="stale" count={stale_hulls.length} input_attributes={{ 'x-model': 'view' }}>{t('admin_srp.filed_old')}</FilterChip>
-                        </ChipGroup>
-                    </fieldset>
-                }
-            </FlexInline>
-            <div class="[ manage-toolbar ]">
-                <ManageSearch id="srp-search" name="srp_q" label={t('admin_srp.search')} x-model="q" />
-            </div>
-        </div>
+        <FilterLine
+            id="srp-amounts-line"
+            role="search"
+            search={{ label: t('admin_srp.search'), id: 'srp-search', 'x-model': 'q' }}
+            filters={classes}
+        />
 
         {error_message && <p class="[ manage-field__error ]" role="alert">{error_message}</p>}
 

@@ -8,12 +8,11 @@ import Viewport from '@layouts/Viewport.astro';
 
 import PageLayout from '@components/page/PageLayout.astro';
 
-import Input from '@components/blocks/Input.astro'
 import Button from '@components/blocks/Button.astro'
 import FreightContractsSkeleton from '@components/blocks/FreightContractsSkeleton.astro'
 
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
 
 import { freight_contracts_history_csv_url } from '@helpers/api.minmatar.org/freights'
 import { get_request_user } from '@helpers/request_user'
@@ -56,25 +55,22 @@ const can_download_csv = Boolean(auth_token && user) && (can(gates, 'freight.con
         }}
         breadcrumbs={breadcrumbs}
     >
-        <Input type="search"
+        <FilterLine
             slot="toolbar"
-            placeholder={t('search')}
-            aria-label={t('search')}
-            id="freight-history-search"
-            name="q"
-            maxlength="100"
-            autocomplete="off"
-            hx-get={HISTORY_PARTIAL_URL}
-            hx-trigger="input changed delay:300ms, search"
-            hx-target="#freight-history"
-            hx-swap="innerHTML"
-            hx-sync="#freight-history:replace"
-            hx-indicator=".loader"
-            size="sm"
-            width='250px'
-        >
-            <MagnifierIcon slot="icon" />
-        </Input>
+            id="freight-history-line"
+            search={{
+                label: t('search'),
+                id: 'freight-history-search',
+                name: 'q',
+                maxlength: '100',
+                'hx-get': HISTORY_PARTIAL_URL,
+                'hx-trigger': 'input changed delay:300ms, search',
+                'hx-target': '#freight-history',
+                'hx-swap': 'innerHTML',
+                'hx-sync': '#freight-history:replace',
+                'hx-indicator': '.loader',
+            }}
+        />
 
         <LazyPartial
             id="freight-history"

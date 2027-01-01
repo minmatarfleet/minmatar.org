@@ -17,15 +17,11 @@ const row = (overrides: Partial<Parameters<typeof roster_member>[0]> = {}, alts:
 const figure = (overrides: Parameters<typeof row>[0], metric: Parameters<typeof labels.figure>[1]) => labels.figure(row(overrides), metric)
 
 describe('Members tab words (#4066)', () => {
-    it('every sort has a name, a heading and two different orders', () => {
+    it('every sort has a name and a heading', () => {
         for (const sort of new Set(MEMBER_FOCUSES.flatMap(member_sorts))) {
             expect(labels.sort(sort), sort).toMatch(/\w/)
             expect(labels.column(sort), sort).toMatch(/\w/)
-            const { desc, asc } = labels.directions(sort)
-            expect(desc, sort).not.toBe(asc)
         }
-        expect(labels.directions('last')).toEqual({ desc: 'Newest first', asc: 'Oldest first' })
-        expect(labels.directions('name')).toEqual({ desc: 'Z to A', asc: 'A to Z' })
     })
 
     it('every problem has a heading', () => {

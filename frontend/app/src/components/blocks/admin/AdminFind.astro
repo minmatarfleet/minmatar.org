@@ -8,20 +8,15 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import Input from '@components/blocks/Input.astro'
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
+import SearchField from '@components/blocks/SearchField.astro'
 ---
 
 <div class="[ admin-find ]" role="search">
-    <Input
-        type="search"
-        size="sm"
+    <SearchField
         name="q"
-        autocomplete="off"
-        enterkeyhint="search"
         minlength="2"
         maxlength="80"
-        aria-label={t('admin.find')}
+        label={t('admin.find')}
         placeholder={t('admin.find')}
         x-model="finding"
         x-on:keydown.escape="finding = ''"
@@ -32,9 +27,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
         hx-swap="innerHTML"
         hx-indicator="#admin-found"
         hx-sync="this:replace"
-    >
-        <MagnifierIcon slot="icon" />
-    </Input>
+    />
 </div>
 
 <style lang="scss" is:global>

@@ -73,3 +73,14 @@ export const SearchOnly = {
         await expect(canvasElement.querySelector('.filter-line__button')).toBeNull()
     },
 }
+
+export const WithAButton = {
+    name: 'With a button',
+    args: { menus: [], sort: undefined, slots: { end: '<button type="button">Add a location</button>' } },
+    play: async ({ canvasElement }: Ctx) => {
+        // What isn't a filter is at the end of the line, under it on a phone.
+        const button = within(canvasElement).getByRole('button', { name: 'Add a location' })
+        const search = within(canvasElement).getByRole('searchbox')
+        await waitFor(() => expect(button.closest('.filter-line')).toBe(search.closest('.filter-line')))
+    },
+}

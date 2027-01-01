@@ -105,14 +105,14 @@ describe('nothing on the page', () => {
 
 describe('the search over the applications', () => {
     afterEach(() => { Object.assign(applications, { total: 0, fails: false }) })
-    const searches = async () => (await render(ApplicationsPage)).querySelectorAll('input[x-model="character_name"], select[x-model="corporation_filter"]').length
+    const searches = async () => (await render(ApplicationsPage)).querySelectorAll('input[x-model="character_name"]').length
 
     test('is hidden with nothing to search, and kept when there is or a load failed', async () => {
         expect(await searches()).toBe(0)
         applications.total = 1
-        expect(await searches()).toBe(2)
+        expect(await searches()).toBe(1)
         Object.assign(applications, { total: 0, fails: true })
-        expect(await searches()).toBe(2)
+        expect(await searches()).toBe(1)
     })
 })
 

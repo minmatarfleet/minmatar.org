@@ -2,14 +2,16 @@
 import { i18n, dynamic_key, t_key } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
+import type { FilterSet } from '@dtypes/layout_components'
+
 import type { CampaignStructure, CampaignParty } from '@dtypes/api.minmatar.org'
 import { get_item_icon, get_alliance_logo, get_corporation_logo } from '@helpers/eve_image'
 import { get_structure_id } from '@helpers/eve'
 import { sort_campaign_structures } from '@helpers/campaign_features'
 
 /**
- * A campaign's structures: search, Status / Owner / System filters, chips
- * for a known reinforcement hour and a recorded fitting, sortable columns
+ * A campaign's structures: search, statuses as filters, and menus for the
+ * owner, the system and what is recorded, sortable columns
  * and pages of 15 (campaign_table over the rendered rows). Each row's
  * Actions menu opens its details or its fitting in the site modal. Timers
  * live on the Timers tab; managers add structures here.
@@ -87,6 +89,36 @@ const rows = sort_campaign_structures(structures)
 const owners = [...new Set(rows.map(owner_of).filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const systems = [...new Set(rows.map((row) => row.system_name))].sort((a, b) => a.localeCompare(b))
 
+const status_filter: FilterSet = {
+    label: t('campaigns.structures.col.status'),
+    model: 'filters.status',
+    none: '',
+    options: [
+        { value: '', label: t('campaigns.structures.all_statuses') },
+        ...STATUS_FILTER.map((status) => ({ value: status, label: status_label(status) })),
+    ],
+}
+const one_of = (model: string, label: string, all: string, values: string[]): FilterSet => ({
+    label,
+    model,
+    none: '',
+    options: [{ value: '', label: all }, ...values.map((value) => ({ value, label: value }))],
+    drawer_select: true,
+})
+const menus: FilterSet[] = [
+    one_of('filters.owner', t('campaigns.structures.col.owner'), t('campaigns.structures.all_owners'), owners),
+    one_of('filters.system', t('campaigns.structures.col.system'), t('campaigns.structures.all_systems'), systems),
+    {
+        label: t('campaigns.structures.recorded'),
+        model: 'chips',
+        multiple: true,
+        options: [
+            { value: 'rh', label: t('campaigns.structures.chip_rh') },
+            { value: 'fit', label: t('campaigns.structures.chip_fit') },
+        ],
+    },
+]
+
 const COLUMNS = [
     { key: 'name', label: t('campaigns.structures.col.structure') },
     { key: 'system', label: t('campaigns.structures.col.system') },
@@ -105,25 +137,22 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import StructureReportDialog from '@components/blocks/structures/StructureReportDialog.astro'
 import Tag from '@components/blocks/Tag.astro'
-import Select from '@components/blocks/Select.astro'
 import Button from '@components/blocks/Button.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import DataGrid from '@components/blocks/DataGrid.astro'
-import ChipGroup from '@components/blocks/ChipGroup.astro'
-import FilterChip from '@components/blocks/FilterChip.astro'
 import ActionMenu from '@components/blocks/ActionMenu.astro'
 import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import { sneak_picture } from '@helpers/sneak'
-import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import ExternalLink from '@components/blocks/ExternalLink.astro'
 import CampaignTablePager from '@components/blocks/CampaignTablePager.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
 ---
 
 <Flexblock
     gap='var(--space-s)'
     class:list={['[ campaign-structures ]', Astro.props.class]}
-    x-data={`campaign_table({ sort: 'status', page_size: 15, filters: { status: '', owner: '', system: '' }, chips: { rh: false, fit: false } })`}
+    x-data={`campaign_table({ sort: 'status', page_size: 15, filters: { status: '', owner: '', system: '' }, chips: [] })`}
     {...attributes}
 >
     <FlexInline gap='var(--space-s)' justification='space-between' class="[ items-center ]">
@@ -142,37 +171,15 @@ import CampaignTablePager from '@components/blocks/CampaignTablePager.astro'
         </EmptyState>
         :
         <Fragment>
-            <div class="[ campaign-table-toolbar ]">
-                <ManageSearch
-                    id={`campaign-structures-search-${slug}`}
-                    label={t('campaigns.structures.search')}
-                    placeholder={t('campaigns.structures.search_placeholder')}
-                    x-model="q"
-                    class="[ campaign-table-toolbar__search ]"
-                />
-                <Select size="sm" aria-label={t('campaigns.structures.col.status')} x-model="filters.status">
-                    <option value="">{t('campaigns.structures.all_statuses')}</option>
-                    {STATUS_FILTER.map((status) => <option value={status}>{status_label(status)}</option>)}
-                </Select>
-                <Select size="sm" aria-label={t('campaigns.structures.col.owner')} x-model="filters.owner">
-                    <option value="">{t('campaigns.structures.all_owners')}</option>
-                    {owners.map((owner) => <option value={owner}>{owner}</option>)}
-                </Select>
-                <Select size="sm" aria-label={t('campaigns.structures.col.system')} x-model="filters.system">
-                    <option value="">{t('campaigns.structures.all_systems')}</option>
-                    {systems.map((system) => <option value={system}>{system}</option>)}
-                </Select>
-            </div>
-
-            <FlexInline gap='var(--space-s)' justification='space-between' class="[ items-center ]">
-                <ChipGroup wrap={true} variant="default" aria_label={t('campaigns.structures.quick_filters')}>
-                    <FilterChip type="checkbox" input_attributes={{ 'x-model': 'chips.rh' }}>{t('campaigns.structures.chip_rh')}</FilterChip>
-                    <FilterChip type="checkbox" input_attributes={{ 'x-model': 'chips.fit' }}>{t('campaigns.structures.chip_fit')}</FilterChip>
-                </ChipGroup>
-                <StylessButton type="button" class="[ campaign-table-clear ]" x-show="filtered()" x-cloak x-on:click="clear()">
-                    {t('campaigns.structures.clear_filters')}
-                </StylessButton>
-            </FlexInline>
+            <FilterLine
+                id={`campaign-structures-line-${slug}`}
+                role="search"
+                search={{ label: t('campaigns.structures.search'), id: `campaign-structures-search-${slug}`, 'x-model': 'q' }}
+                filters={status_filter}
+                menus={menus}
+                show_text={`${JSON.stringify(t('filters.show'))}.replace('{count}', matched)`}
+                matching="matched"
+            />
 
             <DataGrid
                 class="[ campaign-structures-table ]"
@@ -302,27 +309,6 @@ import CampaignTablePager from '@components/blocks/CampaignTablePager.astro'
         flex-shrink: 0;
     }
 
-    .campaign-table-toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2xs);
-
-        > :global(*) {
-            flex: 1 1 10rem;
-            min-width: 0;
-        }
-
-        > :global(.campaign-table-toolbar__search) {
-            flex: 2 1 18rem;
-        }
-    }
-
-    :global(.campaign-table-clear) {
-        color: var(--highlight);
-        text-decoration: underline;
-        font-size: var(--step--1);
-        min-height: 2.75rem;
-    }
 
     :global(.campaign-structures-table .data-grid-head) {
         gap: var(--space-xs);

@@ -77,16 +77,15 @@ import CharacterPicture from '@components/blocks/CharacterPicture.astro';
 
 
 import AssetsListAlpine from '@components/blocks/AssetsListAlpine.astro';
-import Input from '@components/blocks/Input.astro';
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import SelectFinder from '@components/blocks/SelectFinder.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import LoadingBlock from '@components/blocks/LoadingBlock.astro';
 
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 import ListIcon from '@components/icons/buttons/ListIcon.astro';
 import IconList from '@components/icons/buttons/IconList.astro';
+import FilterLine from '@components/blocks/FilterLine.astro'
 
 const page_title = `${character_info.character_name} ${t('assets').toLowerCase()}`
 ---
@@ -167,47 +166,40 @@ const page_title = `${character_info.character_name} ${t('assets').toLowerCase()
             {total_assets_count} {total_assets_count != 1 ? t('assets').toLowerCase() : t('asset').toLowerCase()} {t('in_inventory').toLowerCase()}
         </span>
 
-        <Input
+        <FilterLine
             slot="toolbar"
-            type="text"
-            placeholder={t('search')}
-            x-model="asset_name"
-            x-on:keyup="filter()"
-            size="sm"
-            width='250px'
+            id="assets-line"
+            search={{ label: t('search'), 'x-model': 'asset_name', 'x-on:input': 'filter()' }}
         >
-            <MagnifierIcon slot="icon" />
-        </Input>
-
-        <div slot="toolbar">
-            <SelectFinder
-                placeholder={t('accessible_stations')}
-                options="locations_options"
-                model="asset_station"
-                width='280px'
-            />
-        </div>
-
-        <ChipGroup slot="toolbar" variant="views" aria_label={t('page_tabs.view_mode')}>
-            <FilterChip
-                aria-label={t('list_view_mode')}
-                data-tippy-content={t('list_view_mode')}
-                x-bind:class="{ 'is-active': assets_style === 'list' }"
-                x-bind:aria-pressed="assets_style === 'list' ? 'true' : 'false'"
-                x-on:click="assets_style = 'list'; filter()"
-            >
-                <ListIcon />
-            </FilterChip>
-            <FilterChip
-                aria-label={t('icons_view_mode')}
-                data-tippy-content={t('icons_view_mode')}
-                x-bind:class="{ 'is-active': assets_style === 'icons' }"
-                x-bind:aria-pressed="assets_style === 'icons' ? 'true' : 'false'"
-                x-on:click="assets_style = 'icons'; filter()"
-            >
-                <IconList />
-            </FilterChip>
-        </ChipGroup>
+            <Fragment slot="end">
+                <SelectFinder
+                    placeholder={t('accessible_stations')}
+                    options="locations_options"
+                    model="asset_station"
+                    width='280px'
+                />
+                <ChipGroup variant="views" aria_label={t('page_tabs.view_mode')}>
+                    <FilterChip
+                        aria-label={t('list_view_mode')}
+                        data-tippy-content={t('list_view_mode')}
+                        x-bind:class="{ 'is-active': assets_style === 'list' }"
+                        x-bind:aria-pressed="assets_style === 'list' ? 'true' : 'false'"
+                        x-on:click="assets_style = 'list'; filter()"
+                    >
+                        <ListIcon />
+                    </FilterChip>
+                    <FilterChip
+                        aria-label={t('icons_view_mode')}
+                        data-tippy-content={t('icons_view_mode')}
+                        x-bind:class="{ 'is-active': assets_style === 'icons' }"
+                        x-bind:aria-pressed="assets_style === 'icons' ? 'true' : 'false'"
+                        x-on:click="assets_style = 'icons'; filter()"
+                    >
+                        <IconList />
+                    </FilterChip>
+                </ChipGroup>
+            </Fragment>
+        </FilterLine>
         <div x-ref="server_side_render">
             {!get_character_assets_error &&
                 <LoadingBlock message={t('loading_assets')} />

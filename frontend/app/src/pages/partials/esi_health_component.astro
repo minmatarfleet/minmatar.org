@@ -43,7 +43,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import ViewChips from '@components/blocks/manage/ViewChips.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
-import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import ExpandRow from '@components/blocks/manage/ExpandRow.astro'
 import RowSwapFrame from '@components/blocks/manage/RowSwapFrame.astro'
@@ -169,18 +168,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     url={partial_url({ part })}
                     target="esi-corp-list"
                     selected={corp_view}
-                    search_id="esi-corp-search"
+                    search={{ id: 'esi-corp-search', value: params.get('q') ?? '', label: t('esi_health.corp_search') }}
                     legend={t('esi_health.corp_views')}
                     views={[{ value: 'all', label: t('esi_health.view_all'), count: corps_searched.length }]}
                     attention={[
-                        { value: 'readd', label: t('esi_health.view_readd'), count: corps_searched.filter((c) => c.needs_readd > 0).length, tone: 'warn' },
-                        { value: 'director', label: t('esi_health.view_director'), count: corps_searched.filter((c) => c.director_state !== 'ok').length, tone: 'warn' },
+                        { value: 'readd', label: t('esi_health.view_readd'), count: corps_searched.filter((c) => c.needs_readd > 0).length },
+                        { value: 'director', label: t('esi_health.view_director'), count: corps_searched.filter((c) => c.director_state !== 'ok').length },
                     ]}
-                >
-                    <div class="[ manage-toolbar ]">
-                        <ManageSearch id="esi-corp-search" value={params.get('q') ?? ''} label={t('esi_health.corp_search')} placeholder={t('esi_health.corp_search')} />
-                    </div>
-                </ViewChips>
+                />
                 <div id="esi-corp-list" class="[ manage-list ]" aria-live="polite">
                     {corp_rows.length === 0
                         ? <EmptyState title={t('esi_health.no_corporations')} />
@@ -281,18 +276,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     url={partial_url({ part })}
                     target="esi-pilot-list"
                     selected={pilot_view}
-                    search_id="esi-pilot-search"
+                    search={{ id: 'esi-pilot-search', value: params.get('q') ?? '', label: t('esi_health.pilot_search') }}
                     legend={t('esi_health.pilot_views')}
                     views={[
                         { value: 'active', label: t('esi_health.view_active'), count: pilots_searched.filter((p) => !p.on_leave).length },
                         { value: 'on_leave', label: t('esi_health.view_on_leave'), count: pilots_searched.filter((p) => p.on_leave).length },
                         { value: 'all', label: t('esi_health.view_all'), count: pilots_searched.length },
                     ]}
-                >
-                    <div class="[ manage-toolbar ]">
-                        <ManageSearch id="esi-pilot-search" value={params.get('q') ?? ''} label={t('esi_health.pilot_search')} placeholder={t('esi_health.pilot_search')} />
-                    </div>
-                </ViewChips>
+                />
                 <div id="esi-pilot-list" class="[ manage-list ]" aria-live="polite">
                     {pilot_rows.length === 0
                         ? <EmptyState title={t('esi_health.no_pilots')} />

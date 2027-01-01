@@ -60,7 +60,7 @@ test('the list fits the page, opens a pilot in place and follows the sort', asyn
     await panel.locator('.member__name').first().click()
     await panel.locator('.member-detail').first().waitFor()
 
-    await panel.getByRole('button', { name: /^Filters/ }).locator('visible=true').first().click()
-    await page.locator('.cm-menu select[aria-label="Sort"]').selectOption('voice')
+    await panel.locator('.filter-line__menus button').last().click()
+    await page.locator('.filter-options:visible').getByText('Most voice', { exact: true }).click()
     await panel.locator('thead', { hasText: 'Voice' }).waitFor()
 })

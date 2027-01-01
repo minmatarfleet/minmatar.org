@@ -39,7 +39,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import HtmxPager from '@components/blocks/HtmxPager.astro'
 import Button from '@components/blocks/Button.astro'
 import ViewChips from '@components/blocks/manage/ViewChips.astro'
-import ManageSearch from '@components/blocks/manage/ManageSearch.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import RowSwapFrame from '@components/blocks/manage/RowSwapFrame.astro'
 import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
@@ -172,18 +171,14 @@ const first_page = part === 'item' || (part === 'items' && offset === 0)
                     url={partial_url({ part: 'list' })}
                     target="creators-list"
                     selected={view}
-                    search_id="creators-search"
+                    search={{ id: 'creators-search', value: query, label: t('creators_manage.search') }}
                     legend={t('creators_manage.views')}
                     views={[
                         { value: 'all', label: t('creators_manage.view_all'), count: searched.length },
                         { value: 'approved', label: t('creators_moderation.status_approved'), count: searched.filter((a) => a.status === 'approved').length },
                         { value: 'suspended', label: t('creators_moderation.status_suspended'), count: searched.filter((a) => a.status === 'suspended').length },
                     ]}
-                >
-                    <div class="[ manage-toolbar ]">
-                        <ManageSearch id="creators-search" value={query} label={t('creators_manage.search')} placeholder={t('creators_manage.search')} />
-                    </div>
-                </ViewChips>
+                />
                 <div id="creators-list" class="[ manage-list ]" aria-live="polite">
                     {page_rows.length === 0
                         ? <EmptyState title={accounts.length === 0 ? t('creators_moderation.none') : t('creators_manage.no_match')} />
@@ -226,7 +221,7 @@ const first_page = part === 'item' || (part === 'items' && offset === 0)
             url={items_url}
             target={ids.list}
             selected={item_view}
-            search_id={ids.search}
+            search={{ id: ids.search, value: item_query, label: t('creators_manage.item_search') }}
             oob_ids={[ids.more]}
             legend={t('creators_manage.item_views')}
             views={ITEM_VIEWS.map((value) => ({
@@ -235,12 +230,9 @@ const first_page = part === 'item' || (part === 'items' && offset === 0)
                 count: counts[value],
             }))}
         >
-            <div class="[ manage-toolbar ]">
-                <ManageSearch id={ids.search} value={item_query} label={t('creators_manage.item_search')} placeholder={t('creators_manage.item_search')} />
                 <span id={ids.saved} class="[ creator-items__saved ]" aria-live="polite">
                     {part === 'item' && <span class="[ manage-saved ]">{t('creators_manage.saved')}</span>}
                 </span>
-            </div>
         </ViewChips>
 
         {part === 'item' && <span id={`creator-${account.id}-featured-count`}>{counts.featured}</span>}
