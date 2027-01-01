@@ -15,6 +15,7 @@ import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden, partial_redirect } from '@helpers/http_responses'
 import { error_text, form_int } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
+import { toast_trigger } from '@helpers/toast'
 import { read_ship_picks } from '@helpers/ship_orders'
 
 const { auth_token } = get_request_user(Astro)
@@ -35,7 +36,9 @@ if (Astro.request.method === 'POST') {
     const ships = Object.entries(picks).map(([fitting_id, quantity]) => ({ fitting_id: Number(fitting_id), quantity }))
     try {
         await order_ships(auth_token, destination_id ?? 0, ships, form_int(form, 'price') ?? 0)
-        return partial_redirect(Astro.request, translatePath('/market/ship-orders/yours/'))
+        const yours = partial_redirect(Astro.request, translatePath('/market/ship-orders/yours/'))
+        yours.headers.set('HX-Trigger', toast_trigger({ text: t('ship_orders.toast.placed') }))
+        return yours
     } catch (caught) {
         error = error_text(caught, t('manage.kit.confirm_failed'))
     }

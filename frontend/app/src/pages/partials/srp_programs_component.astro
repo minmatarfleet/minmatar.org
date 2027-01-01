@@ -45,6 +45,7 @@ import { format_isk_shorthand, parse_isk_shorthand } from '@helpers/isk_shorthan
 import { get_item_icon } from '@helpers/eve_image'
 import { is_srp_role, SRP_ROLES, SRP_ROLE_IDS } from '@helpers/srp_roles'
 import { query_string } from '@helpers/string'
+import { counted, toast_trigger } from '@helpers/toast'
 
 // open_requests and stale_requests are new on the API; the generated types
 // catch up when the schema is regenerated.
@@ -67,8 +68,8 @@ async function load_programs() {
     programs = (await get_srp_programs(auth_token as string)) ?? []
 }
 
-let saved_text: string | false = false
 let error_message: string | false = false
+const say = (text: string) => Astro.response.headers.set('HX-Trigger', toast_trigger({ text }))
 
 if (is_post) {
     const form = await Astro.request.formData()
@@ -86,7 +87,7 @@ if (is_post) {
             await add_srp_program(auth_token, eve_type_id, amount, fleet_role)
             await load_programs()
             const added = programs.find((program) => program.eve_type.id === eve_type_id)
-            saved_text = t('admin_srp.added').replace('~NAME', added?.eve_type.name ?? '').replace('~AMOUNT', shorthand(amount))
+            say(t('admin_srp.added').replace('~NAME', added?.eve_type.name ?? '').replace('~AMOUNT', shorthand(amount)))
         } else if (part === 'pay' || part === 'keep') {
             const ship_type_id = parseInt(params.get('ship_type_id') ?? '0') || 0
             const result = part === 'pay'
@@ -95,10 +96,10 @@ if (is_post) {
             await load_programs()
             const hull = programs.find((program) => program.eve_type.id === ship_type_id)
             const amount = hull?.current_amount?.srp_value ?? 0
-            saved_text = (part === 'pay' ? t('admin_srp.paid') : t('admin_srp.kept'))
-                .replace('~COUNT', String(result?.updated ?? 0))
+            const moved = result?.updated ?? 0
+            say(counted(t, moved, part === 'pay' ? 'admin_srp.paid_one' : 'admin_srp.kept_one', part === 'pay' ? 'admin_srp.paid' : 'admin_srp.kept')
                 .replace('~NAME', hull?.eve_type.name ?? '')
-                .replace('~AMOUNT', shorthand(amount))
+                .replace('~AMOUNT', shorthand(amount)))
         } else {
             await load_programs()
             const changes: { program: HullRow, amount?: number, role?: SrpFleetRole }[] = []
@@ -134,9 +135,9 @@ if (is_post) {
                 if (changes.length > 0)
                     await load_programs()
             }
-            saved_text = changes.length === 0
-                ? t('admin_srp.nothing_changed')
-                : t('admin_srp.saved').replace('~LIST', changes.map(({ program, amount, role }) => [program.eve_type.name, amount !== undefined && shorthand(amount), role && t(SRP_ROLES[role].label)].filter(Boolean).join(' ')).join(', '))
+            say(changes.length === 0 ? t('admin_srp.nothing_changed')
+                : changes.every(({ role }) => !role) ? counted(t, changes.length, 'admin_srp.saved_one', 'admin_srp.saved')
+                : counted(t, changes.length, 'admin_srp.saved_hulls_one', 'admin_srp.saved_hulls'))
         }
     } catch (error) {
         error_message = error_text(error)
@@ -302,7 +303,6 @@ const row_filter = (program: HullRow) => {
             </form>
         }
 
-        {saved_text && <p class="[ manage-good ]" role="status">{saved_text}</p>}
     </div>
 }
 

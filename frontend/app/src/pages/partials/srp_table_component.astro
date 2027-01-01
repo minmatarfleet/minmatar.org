@@ -21,10 +21,12 @@ const can_process_srp =
 import { should_redirect_to_srp_onboarding } from '@helpers/onboarding/srpRedirect'
 
 import { fetch_fleet_srps } from '@helpers/fetching/srp'
+import { decision_toast, payment_failed_toast } from '@helpers/srp_claim'
+import { toast_trigger, type ToastMessage } from '@helpers/toast'
 import { decision_mail_error, set_srp_paid, update_fleet_srp } from '@helpers/api.minmatar.org/srp'
 import type { SRPStatus, EveCharacterProfile } from '@dtypes/api.minmatar.org'
 import { srp_status } from '@dtypes/api.minmatar.org'
-import type { SRPUI, Alert, FleetUI } from '@dtypes/layout_components'
+import type { SRPUI, FleetUI } from '@dtypes/layout_components'
 import { fetch_fleet_by_id } from '@helpers/fetching/fleets'
 import { get_user_character } from '@helpers/fetching/characters'
 
@@ -50,62 +52,43 @@ if (
 }
 
 let data_fetching_error: Error | false = false
-let update_fleet_srp_error:string | false = false
 let fleet_srps:SRPUI[] | null = []
-let alert:Alert | false = false
 let user_character:EveCharacterProfile | null = null
 let fleet:FleetUI | false = false
 
 const reimbursement_id = parseInt(Astro.url.searchParams.get('reimbursement_id') ?? '0')
+const say = (toast: ToastMessage) => Astro.response.headers.set('HX-Trigger', toast_trigger(toast))
 const paid = Astro.request.method === 'PATCH' ? Astro.url.searchParams.get('paid') : null
 
 if (paid !== null) {
     try {
         await set_srp_paid(auth_token as string, reimbursement_id, paid === 'true')
     } catch (error) {
-        alert = {
-            title: t('srp.fleet_review.payment_failed_title'),
-            content: error instanceof Error ? error.message : String(error),
-        }
+        say(payment_failed_toast(t, error))
     }
 } else if (Astro.request.method === "PATCH") {
     const status = Astro.url.searchParams.get('status') as SRPStatus
 
     try {
         if (!(reimbursement_id > 0))
-            throw new Error(t('invalid_reimbursement_id'))
+            throw new Error(t('invalid_reimbursement_id'), { cause: 400 })
 
         if (!srp_status.includes(status))
-            throw new Error(t('invalid_reimbursement_status'))
+            throw new Error(t('invalid_reimbursement_status'), { cause: 400 })
 
         // The reject button sends the dialog's reason field (hx-include).
         const form = await Astro.request.formData().catch(() => null)
         const reason = String(form?.get('reason') ?? '').trim()
         if (status === 'rejected' && !reason)
-            throw new Error(t('srp.reject_reason_required'))
+            throw new Error(t('srp.reject_reason_required'), { cause: 400 })
 
         const result = await update_fleet_srp(auth_token as string, status, reimbursement_id, status === 'rejected' ? reason : undefined)
-        // The decision saved but the pilot's mail didn't go: say so, or the reviewer thinks they were told.
-        const mail_error = decision_mail_error(result)
-        if (mail_error) {
-            alert = {
-                title: t('srp.decision_mail_failed_title'),
-                content: t('srp.decision_mail_failed').replace('{error}', mail_error),
-            }
-        }
+        say(decision_toast(t, status, {
+            name: String(form?.get('pilot') ?? '') || undefined,
+            mail_failed: decision_mail_error(result) !== null,
+        }))
     } catch (error) {
-        const TRANSLATE_ACTION = {
-            'approved': t('approving'),
-            'rejected': t('rejecting'),
-            'withdrawn': t('canceling'),
-        }
-
-        update_fleet_srp_error = error.message
-
-        alert = {
-            title: status !== 'withdrawn' ? t('process_srp_dialog_title') : t('cancel_srp_dialog_title'),
-            content: update_fleet_srp_error as string,
-        }
+        say(decision_toast(t, status, { error }))
     }
 }
 
@@ -156,11 +139,8 @@ import { number_thousand_separator } from '@helpers/numbers'
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import SRPTable from '@components/blocks/SRPTable.astro';
-import ShowAlert from '@components/blocks/ShowAlert.astro';
 import NumberNameTooltip from '@components/blocks/NumberNameTooltip.astro'
 ---
-
-{alert && <ShowAlert alert={alert} /> }
 
 {data_fetching_error ?
     <ErrorRefetch

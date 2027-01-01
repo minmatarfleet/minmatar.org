@@ -2,6 +2,7 @@
  * What the SRP claim screens say and where they open: the pilot's losses on a
  * fleet and on the SRP page, the claim dialog and the SRP team's list.
  */
+import { failed_toast, type ToastMessage } from '@helpers/toast'
 import type { TranslationKey } from '@helpers/i18n'
 import type { FleetSrpLoss, KillmailResolve, SRP, SrpFitCheck } from '@dtypes/api.minmatar.org'
 import { eve_clock, eve_day_short } from '@helpers/date'
@@ -143,3 +144,20 @@ export function claim_error(t:Translate, error:unknown):string {
     const message = error instanceof Error ? error.message : String(error)
     return message.includes(NOT_YOUR_CHARACTER) ? t('srp.claim.not_your_character') : message
 }
+
+/**
+ * The toast for a decision on a claim. `mail_failed`: it is saved, but the pilot's EVE mail didn't go, so the reviewer
+ * doesn't think they were told. `error`: it isn't saved.
+ */
+export function decision_toast(t: (key: TranslationKey) => string, status: string, { name, mail_failed = false, error }: { name?: string, mail_failed?: boolean, error?: unknown }): ToastMessage {
+    const [done, failed]: [TranslationKey, TranslationKey] = status === 'approved' ? ['srp.toast.approved', 'srp.toast.not_approved']
+        : status === 'withdrawn' ? ['srp.toast.withdrawn', 'srp.toast.not_withdrawn']
+        : ['srp.toast.rejected', 'srp.toast.not_rejected']
+    if (error) return failed_toast(t, t(failed), error)
+    if (!mail_failed) return { text: t(done) }
+    return { text: t('srp.toast.not_told').replace('{decision}', () => t(done)).replace('{name}', () => name ?? t('srp.toast.the_pilot')), tone: 'failed' }
+}
+
+/** Only when it failed: once saved, the open claim says who paid it where the button was. */
+export const payment_failed_toast = (t: (key: TranslationKey) => string, error: unknown): ToastMessage =>
+    failed_toast(t, t('srp.toast.payment_failed'), error)

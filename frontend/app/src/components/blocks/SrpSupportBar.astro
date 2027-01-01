@@ -1,4 +1,5 @@
 ---
+import { copied_named, copy_expression } from '@helpers/toast'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -28,10 +29,10 @@ import ClipboardIcon from '@components/icons/buttons/ClipboardIcon.astro'
         type="button"
         class="[ srp-bar__code ]"
         aria-label={t('srp.bar.copy').replace('{code}', CODE)}
-        x-data="{ copied: false }"
-        x-on:click={`navigator.clipboard.writeText(${JSON.stringify(CODE)}).then(() => { copied = true; setTimeout(() => copied = false, 2000) })`}
+        x-data
+        x-on:click={copy_expression(CODE, copied_named(t, CODE))}
     >
-        <span x-text={`copied ? ${JSON.stringify(t('copied'))} : ${JSON.stringify(t('srp.bar.code'))}`} aria-live="polite">{t('srp.bar.code')}</span>
+        <span>{t('srp.bar.code')}</span>
         <span class="[ srp-bar__value ]"><b>{CODE}</b> <ClipboardIcon width={16} height={16} /></span>
     </StylessButton>
     <Button href={translatePath('/markee/')} new_tab={true} size="sm">

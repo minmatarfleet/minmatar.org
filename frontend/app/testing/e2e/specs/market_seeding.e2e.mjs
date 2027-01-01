@@ -147,6 +147,8 @@ test('a pilot picks items and a fit, makes one order, and marks it as listed', a
 
     const own = page.locator('.seeding-orders__detail--own')
     await own.getByText('Gyrostabilizer II').waitFor()
+    const saved = page.getByRole('status').filter({ hasText: 'Order saved' })
+    assert.equal(await saved.getByRole('link', { name: 'View' }).getAttribute('href'), '#seeding-orders')
     // The dark layer behind the form takes the presses until it has faded.
     await page.waitForFunction(() => ![...document.querySelectorAll('.dialog-dim')].some((layer) => getComputedStyle(layer).visibility === 'visible'))
     await own.getByRole('radio', { name: /Haul it yourself/ }).check({ force: true })
@@ -399,7 +401,7 @@ test('a manager sets how many of an item to keep @phone', async ({ visit }) => {
     const amount = page.getByRole('textbox', { name: 'How many Navy Cap Booster 3200 to keep' })
     await amount.fill('12,000')
     await amount.press('Tab')
-    await page.getByRole('status').getByText('Saved').first().waitFor()
+    await page.getByRole('status').getByText(/^Assah saved$/).waitFor()
     assert.equal(await amount.inputValue(), '12,000')
     await amount.fill('lots')
     await amount.press('Tab')
@@ -407,5 +409,5 @@ test('a manager sets how many of an item to keep @phone', async ({ visit }) => {
     assert.equal(await amount.inputValue(), '12,000')
     await amount.fill('10,000')
     await amount.press('Tab')
-    await page.getByRole('status').getByText('Saved').first().waitFor()
+    await page.getByRole('status').getByText(/^Assah saved$/).waitFor()
 })

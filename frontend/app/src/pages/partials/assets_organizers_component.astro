@@ -9,6 +9,7 @@ import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { error_text, form_text } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
+import { named, toast_trigger } from '@helpers/toast'
 
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 const { auth_token } = get_request_user(Astro)
@@ -20,13 +21,15 @@ let typed = ''
 let error: string | undefined
 if (Astro.request.method === 'POST') {
     const remove = Number(params.get('remove'))
+    const pilot_name = form_text(await Astro.request.formData(), 'pilot_name')
     try {
         if (remove) await remove_asset_organizer(auth_token, remove)
         else {
-            typed = form_text(await Astro.request.formData(), 'pilot_name')
+            typed = pilot_name
             await add_asset_organizer(auth_token, typed)
             typed = ''
         }
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: named(t, remove ? 'removed_named' : 'added_named', pilot_name) }))
     } catch (caught) {
         error = error_text(caught, t('assets_page.organizer.failed'))
     }

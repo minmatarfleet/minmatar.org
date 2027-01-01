@@ -124,8 +124,8 @@ test('on a phone a pilot opens their purchase and cancels it', async ({ visit })
     assert.equal(await order.getByRole('button', { name: /complete/i }).filter({ visible: true }).count(), 0)
     await order.getByRole('button', { name: 'Cancel order' }).filter({ visible: true }).click()
     await order.getByRole('button', { name: /^Yes, cancel order #\d+$/ }).filter({ visible: true }).click()
-    await page.waitForURL(/done=cancel/)
-    await page.getByText(/cancelled/i).first().waitFor()
+    await page.waitForURL(/order=\d+$/)
+    await page.getByRole('status').getByText('Order cancelled').waitFor()
 })
 
 test('the old addresses lead to the tabs and keep the order they name', async ({ visit }) => {

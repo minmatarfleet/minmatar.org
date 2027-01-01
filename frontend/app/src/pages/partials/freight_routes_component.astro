@@ -42,6 +42,7 @@ import {
     read_freight_pricing,
 } from '@helpers/market_settings'
 import { query_string } from '@helpers/string'
+import { failed_toast, named, toast_trigger, type ToastMessage } from '@helpers/toast'
 
 import StylessButton from '@components/blocks/StylessButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -128,6 +129,12 @@ if (!is_preview) {
 const capacity = () => (pricing as FreightPricingSettings | null)?.capacity_m3 ?? 0
 const alliance_price = (route_type: string, value: number | null) => route_type === 'fixed' ? null : value
 
+const say = (toast: ToastMessage) => Astro.response.headers.set('HX-Trigger', toast_trigger(toast))
+/** "Jita to Amamake". */
+const lane_name = ({ origin, destination }: Pick<FreightManageRoute, 'origin' | 'destination'>) => t('manage.freight.toast.route')
+    .replace('{from}', () => origin?.short_name ?? '?')
+    .replace('{to}', () => destination?.short_name ?? '?')
+
 if (is_post && fetching_error === false) {
     try {
         if (part === 'list' && (form_text(form, 'action') === 'add_route' || requested === 'add')) {
@@ -150,13 +157,17 @@ if (is_post && fetching_error === false) {
                 is_core: true,
             })
             await load()
+            const added = routes.find((route) => route.origin?.location_id === origin && route.destination?.location_id === destination)
+            say({ text: added ? named(t, 'added_named', lane_name(added)) : t('manage.freight.toast.route_added') })
         } else if (part === 'switch' && id) {
             await patch_freight_route(auth_token, id, { active: form_flag(form, 'active') })
             await load()
         } else if (part === 'delete' && id) {
+            const deleted = routes.find((route) => route.route_id === id)
             try {
                 await delete_freight_route(auth_token, id)
                 removed = true
+                if (deleted) say({ text: named(t, 'removed_named', lane_name(deleted)) })
             } catch (caught) {
                 // The reason (still live, or used by contracts) shows in the editor.
                 error = error_text(caught, failed)
@@ -182,10 +193,16 @@ if (is_post && fetching_error === false) {
                 }
                 await load()
                 saved = true
+                say({ text: named(t, 'saved_named', lane_name(found.route)) })
             }
         }
     } catch (caught) {
-        if (part === 'list' || part === 'switch')
+        if (part === 'switch') {
+            // The switch goes back by itself (FreightRouteLanes).
+            const toast = failed_toast(t, t(form_flag(form, 'active') ? 'manage.freight.toast.not_on' : 'manage.freight.toast.not_off'), caught)
+            return new Response('', { status: 400, headers: { 'HX-Trigger': toast_trigger(toast) } })
+        }
+        if (part === 'list')
             return new Response(error_text(caught, failed), { status: 400 })
         error = error_text(caught, failed)
     }

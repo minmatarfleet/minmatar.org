@@ -25,21 +25,25 @@ test('a tester orders ships and cancels them', async ({ visit }) => {
     await page.locator('main').getByRole('button', { name: 'Order 2 ships' }).click()
 
     await page.waitForURL(/\/yours\//)
+    await page.getByRole('status').getByText('Order placed').waitFor()
     const order = page.getByRole('region', { name: /2 ships to/ }).filter({ hasText: 'Exequror' })
     await order.getByText('Buying parts').waitFor()
     await order.getByRole('button', { name: 'Cancel order' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel order' }).click()
     await order.waitFor({ state: 'detached' })
+    await page.getByRole('status').getByText('Order cancelled').waitFor()
 })
 
 test('a tester supplies an order step by step', async ({ visit }) => {
     const { page } = await visit('member', '/market/ship-orders/supply/', { expect_status: 200 })
     await page.getByRole('button', { name: 'Take this order' }).click()
     await page.getByRole('heading', { name: /^Supplying/ }).waitFor()
+    await page.getByRole('status').getByText('Order taken').waitFor()
     await page.getByRole('link', { name: 'Open fitting order' }).waitFor()
     await page.getByRole('button', { name: 'Mark as bought' }).click()
     await page.getByRole('link', { name: 'Open freight calculator' }).waitFor()
     await page.getByRole('button', { name: 'Mark as sent' }).click()
+    await page.getByRole('status').getByText('Order marked as sent').waitFor()
     await page.getByText('Private to').waitFor()
     await page.getByRole('button', { name: 'Copy price' }).waitFor()
 

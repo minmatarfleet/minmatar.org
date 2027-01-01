@@ -73,21 +73,21 @@ it("approves for the SRP team and closes the dialog", async () => {
   viewer.processes = true;
   const { response } = await decide("approved");
   expect(update_fleet_srp).toHaveBeenCalledWith("token", "approved", 1, undefined);
-  expect(response.headers.get("HX-Trigger")).toBe("srp-decided");
+  expect(JSON.parse(response.headers.get("HX-Trigger") ?? "")).toEqual({ "srp-decided": {}, "toast:show": { text: "Claim approved" } });
 });
 
 it.each([["Error sending mail: ESI 520", true], ["Queued", false]])("warns about a decision mail that is %s: %s", async (evemail_status, warns) => {
   viewer.processes = true;
   vi.mocked(update_fleet_srp).mockResolvedValue({ database_update_status: "Success", evemail_status } as never);
-  const { html } = await decide("approved");
-  expect(html.includes("the EVE mail to the pilot failed")).toBe(warns);
+  const { response } = await decide("approved");
+  expect(response.headers.get("HX-Trigger")?.includes("but Rens Runner wasn't told. Write to them yourself")).toBe(warns);
 });
 
 it("keeps the dialog open and says so when the decision isn't saved", async () => {
-  vi.mocked(update_fleet_srp).mockRejectedValue(new Error("Already paid"));
-  const { response, html } = await decide("rejected", "A long enough reason");
-  expect(response.headers.get("HX-Trigger")).toBeNull();
-  expect(html).toContain("Already paid");
+  vi.mocked(update_fleet_srp).mockRejectedValue(new Error("Already paid", { cause: 409 }));
+  const { response } = await decide("rejected", "A long enough reason");
+  expect(response.headers.get("HX-Trigger")).not.toContain("srp-decided");
+  expect(response.headers.get("HX-Trigger")).toContain("The claim wasn't rejected. Already paid");
 });
 
 it("says the claim is gone when the pilot withdrew it meanwhile", async () => {
@@ -163,6 +163,7 @@ it("marks a claim paid, keeps the dialog open and refreshes the list", async () 
   const { response, html } = await mark("true");
   expect(set_srp_paid).toHaveBeenCalledWith("token", 1, true);
   expect(update_fleet_srp).not.toHaveBeenCalled();
+  // The claim itself says who paid it; a toast would stand over "Not paid".
   expect(response.headers.get("HX-Trigger")).toBeNull();
   expect(html).toContain("Approve 300M");
   expect(html).toMatch(/id="fleet-srp-review"[^>]*hx-swap-oob="true"/);
@@ -174,8 +175,7 @@ it("marks a claim paid, keeps the dialog open and refreshes the list", async () 
 it("says who paid it when someone else got there first", async () => {
   viewer.processes = true;
   shows(paid_claim);
-  vi.mocked(set_srp_paid).mockRejectedValue(new Error("Already paid by Brin Oko"));
-  const { html } = await mark("true");
-  expect(html).toContain("Already paid by Brin Oko");
-  expect(html).toContain("The payment wasn");
+  vi.mocked(set_srp_paid).mockRejectedValue(new Error("Already paid by Brin Oko", { cause: 409 }));
+  const { response } = await mark("true");
+  expect(response.headers.get("HX-Trigger")).toContain("The payment wasn't saved. Already paid by Brin Oko");
 });

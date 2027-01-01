@@ -163,3 +163,20 @@ describe('Ship haulers in Freight settings', () => {
         expect(calls()).toEqual([['GET', '/manage/ships', undefined]])
     })
 })
+
+test.each([
+    ['Booking cancelled', { action: 'cancel_booking', booking_id: '3' }],
+    ['Date changed', { action: 'day', leaves_on: '2027-02-01' }],
+    ['Run cancelled', { action: 'cancel' }],
+])('Ships says: %s', async (text, form) => {
+    answer(picking)
+    const response = await ships('', form)
+    expect(JSON.parse(response.headers.get('HX-Trigger') ?? '{}')).toEqual({ 'toast:show': { text } })
+})
+
+test('booking opens the contract steps, which say it', async () => {
+    answer({ ...picking, bookings: [booked] })
+    const response = await ships('', { action: 'book', run_id: '1', item_id: '2' })
+    expect(response.headers.get('HX-Trigger')).toBeNull()
+    expect(await response.text()).toContain('Send your contract')
+})

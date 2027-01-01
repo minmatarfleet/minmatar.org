@@ -31,6 +31,7 @@ interface Props {
     picker:     { kind: ManageEntityKind, name: string, label: string, placeholder: string };
     summary:    string;
     portraits?: boolean;
+    /** A change was just saved: the keyboard starts again at the top, and the section's summary follows. */
     saved?:     boolean;
     error?:     string;
 }
@@ -100,7 +101,6 @@ const answered = saved || Boolean(error)
         <EntityPicker id={`${id}-add`} {...picker} />
     </form>
     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
-    {saved && <p class="[ manage-saved ]" role="status">{t('manage.kit.saved')}</p>}
     {answered && <SectionSummary section_id={id} text={summary} />}
 </div>
 

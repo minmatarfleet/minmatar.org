@@ -47,6 +47,8 @@ const marks = (is_paid:boolean) => ({
 const WrapperElement = readonly ? 'div' : StylessButton
 // Rejecting needs a reason; it goes in the pilot's mail.
 const reason_id = `srp-reject-reason-${srp.id}`
+// Named in the toast when the pilot's EVE mail fails.
+const pilot_vals = JSON.stringify({ pilot: srp.primary_character_name })
 
 import FlexInline from '@components/compositions/FlexInline.astro';
 
@@ -195,7 +197,7 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                                 </picture>
                                 <p class="[ highlight ]"><span data-tippy-content={number_name(srp.amount, lang)}>{srp.amount.toLocaleString()}</span> {t('isk')}</p>
                             </FlexInline>
-                            <ClipboardButton id={`srp-dialog-copy-amount-${srp.id}`}>{srp.amount}</ClipboardButton>
+                            <ClipboardButton id={`srp-dialog-copy-amount-${srp.id}`} copied_text={t('copied_amount')}>{srp.amount}</ClipboardButton>
                         </FlexInline>
                         <Wrapper
                             padding_block='0'
@@ -215,7 +217,7 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                                 character_id={srp.primary_character_id}
                                 character_name={srp.primary_character_name}
                             />
-                            <ClipboardButton id={`srp-dialog-copy-name-${srp.id}`}>{srp.primary_character_name}</ClipboardButton>
+                            <ClipboardButton id={`srp-dialog-copy-name-${srp.id}`} copied_text={t('name_copied')}>{srp.primary_character_name}</ClipboardButton>
                         </FlexInline>
                     </Flexblock>
                     
@@ -267,12 +269,13 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                 </Flexblock>}
 
                 <DialogActions phone_cancel={false}>
-                    <span slot="start" class="[ dialog-actions__start ]"><ClipboardButton text={t('copy_all')} id={`srp-dialog-copy-${srp.id}`}>{`${srp.primary_character_name} ${srp.amount}`}</ClipboardButton></span>
+                    <span slot="start" class="[ dialog-actions__start ]"><ClipboardButton text={t('copy_all')} copied_text={t('srp.toast.copied')} id={`srp-dialog-copy-${srp.id}`}>{`${srp.primary_character_name} ${srp.amount}`}</ClipboardButton></span>
                     {!paid && <Button
                         variant="danger"
                         type="button"
                         size='sm'
                         x-on:click="close_dialog()"
+                        hx-vals={pilot_vals}
                         x-on:mouseenter="action = 'reject'"
                         x-bind:disabled="!reject_reason.trim()"
                         hx-include={`#${reason_id}`}
@@ -295,6 +298,7 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                         size='sm'
                         variant="primary"
                         x-on:click="close_dialog()"
+                        hx-vals={pilot_vals}
                         x-on:mouseenter="action = 'approve'"
                         hx-patch={`${SRP_TABLE_PARTIAL_URL}?${query_string({
                             fleet_id : JSON.stringify(srp.fleet_id ?? 0),

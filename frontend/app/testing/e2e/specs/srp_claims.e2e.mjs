@@ -121,7 +121,8 @@ test('SRP: the team reads a claim, approves one and rejects one with a reason', 
     await shot(page, 'team-reject')
     await dialog(page).getByRole('button', { name: 'Reject' }).locator('visible=true').click()
     // The e2e stack has no EVE sign-in to send the pilot's mail with, and says so.
-    await page.locator('.alert-dialog').getByRole('button', { name: 'Close' }).click()
+    const not_told = page.getByRole('alert').filter({ hasText: "Claim rejected, but Fleet Commander wasn't told" })
+    await not_told.getByRole('button', { name: 'Close' }).click()
     await claims.getByText('Different fit · Rejected').waitFor()
     await claims.getByRole('button', { name: /Fleet Commander.*Rejected/ }).click()
     await dialog(page).getByText('Wrong refit for this fleet.').waitFor()

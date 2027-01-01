@@ -5,7 +5,7 @@
  *
  * POST  action=take, bought, sent or give_back, with order_id. Answers with the whole tab.
  */
-import { i18n } from '@helpers/i18n'
+import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { ShipOrderSupply } from '@dtypes/api.minmatar.org'
@@ -14,6 +14,7 @@ import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { error_text, form_int, form_text } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
+import { toast_trigger } from '@helpers/toast'
 import { sneak_picture } from '@helpers/sneak'
 
 const { auth_token } = get_request_user(Astro)
@@ -28,8 +29,10 @@ if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
     const action = form_text(form, 'action') as SupplierAction
     try {
-        if (SUPPLIER_ACTIONS.includes(action))
+        if (SUPPLIER_ACTIONS.includes(action)) {
             state = await move_ship_order(auth_token, form_int(form, 'order_id') ?? 0, action)
+            Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(t_key('ship_orders.toast.', action)) }))
+        }
     } catch (caught) {
         error = error_text(caught, t('manage.kit.confirm_failed'))
     }

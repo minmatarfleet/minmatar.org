@@ -28,6 +28,7 @@ import {
     delete_fitting_buy_order,
     type FittingBuyOrderDetail,
 } from '@helpers/api.minmatar.org/fitting_buy_orders'
+import { counted, toast_trigger } from '@helpers/toast'
 import { is_fitting_buy_complete } from '@helpers/fitting_buy_status'
 
 let order: FittingBuyOrderDetail | null = null
@@ -165,6 +166,8 @@ async function handle_post_action(action: string, form: FormData): Promise<Respo
             )
             order = result.order
             landed_saved = result.updated
+            if (result.updated)
+                Astro.response.headers.set('HX-Trigger', toast_trigger({ text: counted(t, result.updated, 'fitting_buy.landed_saved_one', 'fitting_buy.landed_saved') }))
             landed_unresolved = result.unresolved ?? []
             if (result.updated > 0)
                 landed_paste = ''

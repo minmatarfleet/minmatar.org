@@ -65,6 +65,7 @@ const settings_fields = [
                         {t('ship_haulers.check')}
                         <form slot="dialog" class="[ ship-haulers__dialog ]" {...swap} hx-disabled-elt="find button[type='submit']">
                             <input type="hidden" name="user_id" value={check.user_id} />
+                            <input type="hidden" name="name" value={check.character_name} />
                             <div>
                                 <h2>{check.character_name}</h2>
                                 <p>{t('ship_haulers.check_line').replace('~SHIP', check.ship_name).replace('~DAY', haul_day(check.leaves_on, lang))}</p>
@@ -117,6 +118,7 @@ const settings_fields = [
                                 <form {...swap} hx-disabled-elt="find button[type='submit']">
                                     <input type="hidden" name="action" value="limit" />
                                     <input type="hidden" name="user_id" value={hauler.user_id} />
+                                    <input type="hidden" name="name" value={hauler.character_name} />
                                     <label for={`ship-hauler-limit-${hauler.user_id}`}>{t('ship_haulers.can_carry')}</label>
                                     <div>
                                         <span class="[ market-unit-field ]">
@@ -130,7 +132,7 @@ const settings_fields = [
                                     type="button"
                                     class="[ ship-hauls__link ]"
                                     {...swap}
-                                    hx-vals={JSON.stringify({ action: 'remove', user_id: hauler.user_id })}
+                                    hx-vals={JSON.stringify({ action: 'remove', user_id: hauler.user_id, name: hauler.character_name })}
                                     {...destructive_confirm_attributes({
                                         action_label: t('ship_haulers.remove'),
                                         target: hauler.character_name,

@@ -21,7 +21,6 @@ export default {
         url: { control: 'text', description: 'The settings partial for this section.' },
         values: { control: 'object', description: 'What was typed, kept after a refused code.' },
         error: { control: 'text', description: 'Why the last change failed.' },
-        created: { control: 'text', description: 'The code just made.' },
         today: { control: 'text', description: 'Earliest last day.' },
     },
     args: {

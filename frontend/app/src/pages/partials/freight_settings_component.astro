@@ -86,6 +86,7 @@ import {
 import { format_isk_full, number_thousand_separator } from '@helpers/numbers'
 import { get_request_user } from '@helpers/request_user'
 import { query_string } from '@helpers/string'
+import { counted, toast_trigger } from '@helpers/toast'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -218,6 +219,14 @@ if (is_post) {
         error = error_text(caught, failed)
     }
 }
+
+const SAVED = { pricing: 'manage.freight.pricing_saved', addons: 'manage.freight.addons_saved', collateral: 'manage.freight.collateral_saved', service: 'manage.freight.service_saved' } as const
+const done = saved ? t(SAVED[part as keyof typeof SAVED])
+    : created_code ? t('manage.freight.discount_created').replace('~CODE', () => created_code as string)
+    // What was there already, and what isn't a system, is said in the form.
+    : add_result?.added.length ? counted(t, add_result.added.length, 'manage.freight.toast.system_added', 'manage.freight.toast.systems_added')
+    : null
+if (done) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: done }))
 
 let pricing: FreightPricingSettings | null = null
 let systems: FreightManageSystem[] = []
@@ -375,7 +384,7 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
         : <EmptyState title={t('manage.freight.discount_missing')} />
     )
     : part === 'discounts'
-    ? <FreightDiscountCodes codes={discount_codes} routes={discount_routes} url={self_url()} values={created_code ? undefined : is_post && action === 'create' ? new_code_values : undefined} error={error} created={created_code} today={eve_today()} />
+    ? <FreightDiscountCodes codes={discount_codes} routes={discount_routes} url={self_url()} values={created_code ? undefined : is_post && action === 'create' ? new_code_values : undefined} error={error} today={eve_today()} />
     : part === 'service'
     ? (
         service_settings === null
@@ -386,7 +395,7 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                         <h2>{t('manage.freight.section_service')}</h2>
                         <p class="[ manage-muted ]">{t('manage.freight.service_lead')}</p>
                     </div>
-                    <FreightServiceSettings settings={service_settings} url={self_url()} saved={saved} error={error} values={service_values} />
+                    <FreightServiceSettings settings={service_settings} url={self_url()} error={error} values={service_values} />
                 </div>
             )
     )
@@ -485,7 +494,6 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                         </SettingRow>
                     </SettingsGroup>
 
-                    {saved && <p class="[ manage-saved ]" role="status">{t('manage.freight.pricing_saved')}</p>}
                     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
                     <SaveBar shown={!!error} save_label={t('manage.freight.save_pricing')} />
                 </form>
@@ -643,7 +651,6 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                         </LazyPartial>
                     </SettingsGroup>
 
-                    {saved && <p class="[ manage-saved ]" role="status">{t('manage.freight.addons_saved')}</p>}
                     {error && action === '' && <p class="[ manage-field__error ]" role="alert">{error}</p>}
                     <SaveBar shown={!!error && action === ''} save_label={t('manage.freight.save_addons')} />
                 </form>
@@ -783,7 +790,6 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                         </fieldset>
                     </SettingsGroup>
 
-                    {saved && <p class="[ manage-saved ]" role="status">{t('manage.freight.collateral_saved')}</p>}
                     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
                     <SaveBar shown={!!error} save_label={t('manage.freight.save_collateral')} />
                 </form>
@@ -823,7 +829,6 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
                         <div class="[ freight-settings__results ]" role="status">
                             {add_result &&
                                 <Fragment>
-                                    {add_result.added.length > 0 && <Tag variant="outline" color="green" text={t('manage.freight.added').replace('~NAMES', names(add_result.added))} />}
                                     {add_result.already.length > 0 && <Tag variant="outline" text={t('manage.freight.already').replace('~NAMES', names(add_result.already))} />}
                                     {add_result.unknown.length > 0 && <Tag variant="outline" color="fleet-red" text={t('manage.freight.unknown').replace('~NAMES', add_result.unknown.join(', '))} />}
                                 </Fragment>

@@ -16,7 +16,6 @@ interface Props {
     values?:    { code: string, percent: string, last_day: string, scope: string, route_ids: number[] };
     error?:     string;
     /** The code just made. */
-    created?:   string | null;
     /** Earliest last day, "YYYY-MM-DD" in EVE time. */
     today:      string;
 }
@@ -27,7 +26,6 @@ const {
     url,
     values = { code: '', percent: '', last_day: '', scope: 'all', route_ids: [] },
     error,
-    created = null,
     today,
 } = Astro.props
 
@@ -97,7 +95,6 @@ const switch_label = (code: FreightDiscountCode) => code.active ? t('manage.frei
                 </div>
             </fieldset>
             <p class="[ manage-field__hint ]">{t('manage.freight.discount_fixed')}</p>
-            {created && <p class="[ manage-saved ]" role="status">{t('manage.freight.discount_created').replace('~CODE', created)}</p>}
             {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
             <div>
                 <Button variant="primary" type="submit" size="sm">{t('manage.freight.discount_create')}</Button>

@@ -108,7 +108,7 @@ import Textarea from '@components/blocks/Textarea.astro'
             <div class="[ srp-review__pay ]">
                 <span>{t('srp.fleet_review.pay').replace('{name}', request.primary_character_name)}</span>
                 <ClipboardButton id="srp-review-name" type="button" iconed={false} narrow={true} text={t('copy_name')} copied_text={t('name_copied')}>{request.primary_character_name}</ClipboardButton>
-                <ClipboardButton id="srp-review-amount" type="button" iconed={false} narrow={true} text={t('srp.fleet_review.copy_amount')}>{request.amount}</ClipboardButton>
+                <ClipboardButton id="srp-review-amount" type="button" iconed={false} narrow={true} text={t('srp.fleet_review.copy_amount')} copied_text={t('copied_amount')}>{request.amount}</ClipboardButton>
                 {['pending', 'approved'].includes(request.status) && <Button type="button" size="sm" narrow={true} {...marks(true)}>{t('srp.fleet_review.mark_paid')}</Button>}
             </div>
         }

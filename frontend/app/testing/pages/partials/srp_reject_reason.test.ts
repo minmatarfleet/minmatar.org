@@ -40,7 +40,7 @@ const reject = async (reason: string | null) => {
       },
     ),
   });
-  return response.text();
+  return response.headers.get("HX-Trigger");
 };
 
 beforeEach(() => {
@@ -52,9 +52,9 @@ beforeEach(() => {
 });
 
 test("a rejection without a reason is not sent", async () => {
-  const html = await reject("   ");
+  const said = await reject("   ");
   expect(update_fleet_srp).not.toHaveBeenCalled();
-  expect(html).toContain("Enter a reason to reject this request.");
+  expect(said).toContain("Enter a reason to reject this request.");
 });
 
 test("a rejection sends its reason to the API", async () => {
@@ -107,12 +107,12 @@ test("a pilot can't remove a claim that is paid", async () => {
 });
 
 test("marking paid in the queue sends no decision, and says who got there first", async () => {
-  vi.mocked(set_srp_paid).mockRejectedValue(new Error("Already paid by Brin Oko"));
+  vi.mocked(set_srp_paid).mockRejectedValue(new Error("Already paid by Brin Oko", { cause: 409 }));
   const container = await AstroContainer.create();
   const response = await container.renderToResponse(Partial, {
     request: new Request("http://localhost/partials/srp_table_component/?fleet_id=0&reimbursement_id=5&paid=true", { method: "PATCH" }),
   });
-  expect(await response.text()).toContain("Already paid by Brin Oko");
+  expect(response.headers.get("HX-Trigger")).toContain("The payment wasn't saved. Already paid by Brin Oko");
   expect(set_srp_paid).toHaveBeenCalledWith("token", 5, true);
   expect(update_fleet_srp).not.toHaveBeenCalled();
 });

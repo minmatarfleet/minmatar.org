@@ -29,10 +29,10 @@ const patch = async () => {
   const response = await container.renderToResponse(Partial, {
     request: new Request(
       "http://localhost/partials/srp_table_component/?fleet_id=0&reimbursement_id=5&status=approved",
-      { method: "PATCH" },
+      { method: "PATCH", body: new URLSearchParams({ pilot: "Runa Sted" }) },
     ),
   });
-  return response.text();
+  return JSON.parse(response.headers.get("HX-Trigger") ?? "{}")["toast:show"];
 };
 
 beforeEach(() => {
@@ -44,15 +44,21 @@ test("a failed decision mail warns the reviewer", async () => {
     database_update_status: "Success",
     evemail_status: "Error sending mail: ESI 520",
   });
-  const html = await patch();
-  expect(html).toContain("the EVE mail to the pilot failed (Error sending mail: ESI 520)");
+  expect(await patch()).toEqual({ text: "Claim approved, but Runa Sted wasn't told. Write to them yourself", tone: "failed" });
 });
 
 const no_warning = async (evemail_status: string) => {
   vi.mocked(update_fleet_srp).mockResolvedValue({ database_update_status: "Success", evemail_status });
-  expect(await patch()).not.toContain("the EVE mail to the pilot failed");
+  expect(await patch()).toEqual({ text: "Claim approved" });
 };
 
 test("a sent decision mail shows no warning", () => no_warning("Success"));
 
 test("a decision mail queued for later shows no warning", () => no_warning("Queued"));
+
+test("a decision that isn't saved offers Try again, or says why", async () => {
+  vi.mocked(update_fleet_srp).mockRejectedValue(new Error("fetch failed"));
+  expect(await patch()).toEqual({ text: "The claim wasn't approved", tone: "failed", action: { label: "Try again", repeat: true } });
+  vi.mocked(update_fleet_srp).mockRejectedValue(new Error("It is already paid", { cause: 409 }));
+  expect(await patch()).toEqual({ text: "The claim wasn't approved. It is already paid", tone: "failed" });
+});

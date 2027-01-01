@@ -25,7 +25,7 @@ if (!can_manage) return HTTP_404_Not_Found()
 import type { MarketHub } from '@dtypes/api.minmatar.org'
 import { get_market_hubs } from '@helpers/api.minmatar.org/market_hubs'
 import { query_string } from '@helpers/string'
-import { hub_stock_summary } from '@helpers/market_hub_settings'
+import { hub_stock_summary, market_hub_title } from '@helpers/market_hub_settings'
 
 let hubs: MarketHub[] = []
 let fetching_error = false
@@ -45,8 +45,7 @@ const hub_url = (id: number) => `${PAGE_URL}?${query_string({ location_id: Strin
 const part_url = (part: string, values: Record<string, string> = {}) =>
     translatePath(`/partials/market_hubs_component/?${query_string({ part, ...values })}`)
 
-const hub_title = (row: MarketHub) => row.solar_system_name || row.short_name || row.location_name
-const page_title = hub ? hub_title(hub) : t('market.hubs.page_title')
+const page_title = hub ? market_hub_title(hub) : t('market.hubs.page_title')
 
 const stock_summary = (row: MarketHub) =>
     hub_stock_summary(t, row.contract_expectations, row.fitting_expectations, row.item_expectations)
@@ -121,7 +120,7 @@ const adding = !fetching_error && active_hubs.length === 0
                         href={hub_url(row.location_id)}
                         class="[ hub-switch__tab ]"
                         aria-current={row.location_id === hub?.location_id ? 'page' : undefined}
-                    >{hub_title(row)}</a>
+                    >{market_hub_title(row)}</a>
                 ))}
             </nav>
         }
@@ -139,7 +138,7 @@ const adding = !fetching_error && active_hubs.length === 0
                         name="enabled"
                         label={t('market.hubs.order_book_sync')}
                         checked={hub.prices_active}
-                        hx-post={part_url('sync', { location_id: String(hub.location_id) })}
+                        hx-post={part_url('sync', { location_id: String(hub.location_id), name: market_hub_title(hub) })}
                         hx-trigger="change"
                         hx-swap="none"
                     />
@@ -149,7 +148,7 @@ const adding = !fetching_error && active_hubs.length === 0
                     id="hub-stock"
                     title={t('admin_hubs.stock_title')}
                     summary={stock_summary(hub)}
-                    url={part_url('stock', { location_id: String(hub.location_id) })}
+                    url={part_url('stock', { location_id: String(hub.location_id), name: market_hub_title(hub) })}
                     expanded={true}
                 />
 
@@ -163,13 +162,13 @@ const adding = !fetching_error && active_hubs.length === 0
                         <div>
                             <ConfirmAction
                                 label={t('admin_hubs.remove_button')}
-                                title={t('admin_hubs.remove_confirm_title').replace('~NAME', hub_title(hub))}
+                                title={t('admin_hubs.remove_confirm_title').replace('~NAME', market_hub_title(hub))}
                                 consequence={[
                                     hub.price_baseline ? t('admin_hubs.remove_keeps_baseline') : t('admin_hubs.remove_stops_sync'),
                                     t('admin_hubs.remove_targets').replace('~COUNT', String(tracked_total)),
                                 ].join(' ')}
                                 confirm_label={t('admin_hubs.remove_confirm')}
-                                url={part_url('remove', { location_id: String(hub.location_id) })}
+                                url={part_url('remove', { location_id: String(hub.location_id), name: market_hub_title(hub) })}
                                 target="#hub-remove-result"
                                 swap="innerHTML"
                                 color="fleet-red"

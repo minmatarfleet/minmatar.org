@@ -1,3 +1,4 @@
+import type { MarketHub } from '@dtypes/api.minmatar.org'
 import type { TranslationKey } from '@helpers/i18n'
 
 type Translate = (key: TranslationKey) => string
@@ -19,3 +20,7 @@ export function hub_stock_summary(t: Translate, contracts: number, fittings: num
     ].filter(Boolean)
     return parts.length > 0 ? parts.join(' · ') : counted(t, 0, 'admin_hubs.count_items_one', 'admin_hubs.count_items')
 }
+
+/** A hub's short name: its system, as nobody says the full name of a station. */
+export const market_hub_title = (hub: Pick<MarketHub, 'solar_system_name' | 'short_name' | 'location_name'>) =>
+    hub.solar_system_name || hub.short_name || hub.location_name

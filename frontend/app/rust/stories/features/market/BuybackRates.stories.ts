@@ -16,7 +16,6 @@ export default {
     argTypes: {
         settings: { control: 'object', description: 'The three rates, as shares of one.' },
         url: { control: 'text', description: 'The partial the form posts to.' },
-        saved: { control: 'boolean', description: 'Says "Saved" to a screen reader after a save.' },
         error: { control: 'text', description: 'Why a save was refused.' },
     },
     args: {

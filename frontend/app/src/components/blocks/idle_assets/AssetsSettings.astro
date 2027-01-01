@@ -51,6 +51,7 @@ const people = [
                                     outline={true}
                                     narrow={true}
                                     hx-post={`${PARTIAL}?remove=${user_id}`}
+                                    hx-vals={JSON.stringify({ pilot_name })}
                                     {...swap}
                                 />
                             </li>

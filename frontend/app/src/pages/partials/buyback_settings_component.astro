@@ -35,6 +35,7 @@ import {
     type BuybackEditorSettings,
 } from '@helpers/market_settings'
 import { query_string } from '@helpers/string'
+import { named, toast_trigger } from '@helpers/toast'
 
 import Button from '@components/blocks/Button.astro'
 import Select from '@components/blocks/Select.astro'
@@ -132,6 +133,21 @@ try {
     fetching_error = caught as Error
 }
 
+if (settings && (saved || removed)) {
+    const action = form_text(form, 'action')
+    const posted_name = form_text(form, 'name')
+    const said = () => {
+        if (part === 'rates') return t('manage.buyback.toast.rates')
+        if (action === 'remove') return named(t, 'removed_named', posted_name)
+        if (action === 'main') return t('manage.buyback.toast.main').replace('{name}', () => posted_name)
+        const added = part === 'items' ? settings?.items.find((item) => item.type_id === form_int(form, 'type_id'))
+            : part === 'stations' ? settings?.stations.find((station) => station.location_id === form_int(form, 'location_id'))
+            : settings?.coordinators.find((coordinator) => coordinator.character_id === form_int(form, 'character_id'))
+        return added ? named(t, 'added_named', added.name) : t('manage.kit.saved')
+    }
+    Astro.response.headers.set('HX-Trigger', toast_trigger({ text: said() }))
+}
+
 const summaries = settings ? buyback_summaries(settings, t) : null
 const items: BuybackEditorItem[] = settings ? buyback_items_by_pay(settings.items) : []
 const categories = settings?.categories ?? []
@@ -146,13 +162,9 @@ const page = Math.min(total_pages, Math.max(1, parseInt(params.get('page') ?? '1
 const rows = matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 const category_label = (category: string) => items.find((item) => item.category === category)?.category_label || category.toUpperCase()
 const item = items.find((candidate) => candidate.type_id === type_id) ?? null
-// A removed item is gone from the settings: keep its row (dimmed) until the next load.
-const removed_item: BuybackEditorItem | null = removed
-    ? { type_id, name: form_text(form, 'name') || t('manage.buyback.removed'), category: '', category_label: form_text(form, 'category_label'), demand_status: '', demand_label: '', active: false, pays_rate: null }
-    : null
 
 const named_action = (key: 'manage.buyback.make_main' | 'manage.buyback.remove', name: string, vals: Record<string, string | number>) =>
-    ({ label: t(key), name: `${t(key)}: ${name}`, vals })
+    ({ label: t(key), name: `${t(key)}: ${name}`, vals: { ...vals, name } })
 
 const columns = [
     { label: t('manage.buyback.col_item') },
@@ -168,7 +180,7 @@ const columns = [
     : part === 'active'
         ? <SectionSummary section_id="bb-open" text={summaries.open} />
     : part === 'rates'
-        ? <BuybackRates settings={settings} url={partial_url({ part: 'rates' })} saved={saved} error={error} />
+        ? <BuybackRates settings={settings} url={partial_url({ part: 'rates' })} error={error} />
     : part === 'stations'
         ? (
             <BuybackList
@@ -241,7 +253,6 @@ const columns = [
                             </Select>
                         </ManageField>
                     </form>
-                    {saved && <span class="[ manage-saved ]" role="status">{t('manage.buyback.added')}</span>}
                     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
                 </section>
                 <ViewChips
@@ -282,9 +293,7 @@ const columns = [
             <Fragment>
                 {/* The row goes back inside a swap frame; the request picks it with hx-select. */}
                 <RowSwapFrame>
-                    {removed_item
-                        ? <BuybackItemRow item={removed_item} removed={true} />
-                        : item && <BuybackItemRow item={item} />}
+                    {item && <BuybackItemRow item={item} />}
                 </RowSwapFrame>
                 <SectionSummary section_id="bb-items" text={summaries.items} />
             </Fragment>

@@ -50,10 +50,14 @@ const log: FreightChangeLogPage = {
 
 const url = (part: string) => `http://localhost/partials/freight_settings_component/?part=${part}`;
 
+let said: string | null = null;
+
 async function render(address: string, body?: Record<string, string>) {
   const container = await AstroContainer.create();
   const request = new Request(address, body ? { method: "POST", body: new URLSearchParams(body) } : undefined);
-  return container.renderToString(Partial, { request });
+  const response = await container.renderToResponse(Partial, { request });
+  said = response.headers.get("HX-Trigger");
+  return response.text();
 }
 
 const form = {
@@ -101,7 +105,7 @@ describe("freight service settings", () => {
       default_days_to_complete: 6,
       quote_disclaimer: "New text",
     });
-    expect(html).toContain("Service settings saved.");
+    expect(said).toContain("Service settings saved");
   });
 
   test("keeps what was typed when a box can't be sent", async () => {

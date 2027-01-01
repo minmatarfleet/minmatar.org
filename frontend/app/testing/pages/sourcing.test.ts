@@ -23,6 +23,7 @@ async function call(component: any, form?: [string, string][], path = '/market/f
             : {}),
     })
 }
+const toast = (response: Response) => JSON.parse(response.headers.get('HX-Trigger') ?? '{}')['toast:show']?.text
 const calls = () => request.mock.calls.map(([url, options]) => [options.method ?? 'GET', String(url).replace(/^.*\/api\/market\/sourcing/, ''), options.body])
 
 beforeEach(() => {
@@ -41,17 +42,17 @@ describe('the partial', () => {
     })
 
     test('claiming sends the amount and the price shown', async () => {
-        await call(Partial, [['action', 'claim'], ['item_id', '3'], ['quantity', '60'], ['price', '6694500']])
+        expect(toast(await call(Partial, [['action', 'claim'], ['item_id', '3'], ['quantity', '60'], ['price', '6694500']]))).toBe("You're bringing 60")
         expect(calls()).toEqual([['POST', '/items/3/claims', { quantity: 60, price: 6694500 }]])
     })
 
     test('posting sends the lines that are left', async () => {
-        await call(Partial, [['action', 'post'], ['item_501', '30'], ['item_502', '15']])
+        expect(toast(await call(Partial, [['action', 'post'], ['item_501', '30'], ['item_502', '15']]))).toBe("2 items posted")
         expect(calls()).toEqual([['POST', '/postings', { items: [{ type_id: 501, quantity: 30 }, { type_id: 502, quantity: 15 }] }]])
     })
 
     test('giving back ends that claim', async () => {
-        await call(Partial, [['action', 'give_back'], ['claim_id', '9']])
+        expect(toast(await call(Partial, [['action', 'give_back'], ['claim_id', '9']]))).toBe("Item given back")
         expect(calls()).toEqual([['DELETE', '/claims/9', undefined]])
     })
 
@@ -60,7 +61,9 @@ describe('the partial', () => {
             if (options.method) throw new Error('Only 5 are left.')
             return pilot
         })
-        const html = await (await call(Partial, [['action', 'claim'], ['item_id', '3'], ['quantity', '60'], ['price', '1']])).text()
+        const refused = await call(Partial, [['action', 'claim'], ['item_id', '3'], ['quantity', '60'], ['price', '1']])
+        expect(toast(refused)).toBeUndefined()
+        const html = await refused.text()
         expect(html).toContain('Only 5 are left.')
         expect(html).toContain('Items needed')
     })

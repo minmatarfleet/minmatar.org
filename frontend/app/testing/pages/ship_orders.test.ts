@@ -24,6 +24,7 @@ async function call(component: any, query = '', form?: [string, string][]) {
     })
 }
 const calls = () => request.mock.calls.map(([url, options]) => [options.method ?? 'GET', String(url).replace(/^.*\/api\/market\/ship-orders/, '')])
+const toast = (response: Response) => JSON.parse(response.headers.get('HX-Trigger') ?? '{}')['toast:show']?.text
 const act = (action: string): [string, string][] => [['action', action], ['order_id', '7']]
 
 beforeEach(() => {
@@ -85,23 +86,26 @@ describe('Order', () => {
 describe('Your orders', () => {
     test('cancels an order and opens a contract', async () => {
         request.mockResolvedValue({ orders: [] })
-        expect(await (await call(YoursPartial, '', act('cancel'))).text()).toContain('Nothing on order')
+        const cancelled = await call(YoursPartial, '', act('cancel'))
+        expect(toast(cancelled)).toBe('Order cancelled')
+        expect(await cancelled.text()).toContain('Nothing on order')
         expect(calls()).toEqual([['DELETE', '/7']])
 
         request.mockReset()
         request.mockResolvedValue({ orders: [{ ...ready, id: 7 }] })
-        const html = await (await call(YoursPartial, '', act('open'))).text()
+        const opened = await call(YoursPartial, '', act('open'))
         expect(calls()).toEqual([['POST', '/7/open'], ['GET', '/mine']])
-        expect(html).toContain('Opened in your EVE client.')
+        expect(toast(opened)).toBe('Opened in your EVE client')
     })
 })
 
 describe('Supply', () => {
     test('each press moves the order', async () => {
-        for (const action of ['take', 'bought', 'sent', 'give_back']) {
+        const said = { take: 'Order taken', bought: 'Order marked as bought', sent: 'Order marked as sent', give_back: 'Order given back' }
+        for (const [action, text] of Object.entries(said)) {
             request.mockReset()
             request.mockResolvedValue({ supplying: [to_buy], open: [open_order] })
-            await call(SupplyPartial, '', act(action))
+            expect(toast(await call(SupplyPartial, '', act(action)))).toBe(text)
             expect(calls()).toEqual([['PATCH', '/7']])
             expect(request.mock.calls[0][1].body).toEqual({ action })
         }

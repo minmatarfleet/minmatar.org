@@ -27,16 +27,10 @@ export const Default = {
 export const PressingTheCode = {
     play: async ({ canvasElement }: Play) => {
         const canvas = within(canvasElement)
-        // The browser the stories are tested in has no clipboard: record the copy.
-        const copied: string[] = []
-        const { clipboard } = navigator
-        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => { copied.push(text) } } })
-        try {
-            await userEvent.click(canvas.getByRole('button', { name: 'Copy code MINMATAR' }))
-            await waitFor(() => expect(canvas.getByText('Copied')).toBeVisible())
-            await expect(copied).toEqual(['MINMATAR'])
-        } finally {
-            Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard })
-        }
+        // What the page's Toast adds (helpers/toast.ts).
+        const copied: string[][] = []
+        ;(window as any).copy_text = async (...args: string[]) => { copied.push(args) }
+        await userEvent.click(canvas.getByRole('button', { name: 'Copy code MINMATAR' }))
+        await waitFor(() => expect(copied).toEqual([['MINMATAR', 'MINMATAR copied']]))
     },
 }
