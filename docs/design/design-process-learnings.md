@@ -176,6 +176,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   search fields and the quotes for the old ones, and look at each sheet.
   Do this for anything only members can see, such as timers: change the times and the number of rows too.
   For a fleet that hasn't flown yet, change the kinds of ship, how many, the day and the place. A new name alone still shows the plan.
+  Which real servers gave us more access than needed is sensitive too: leave it out of the issue as well as the pictures.
   *Why:* the swapped screens still had a real group's name typed in a search box, and another's in the name of a structure.
 - **Find each control on the live site before you draw it.** Copy where it sits and how it behaves, not just its look: the
   arrow that opens a row is where that page's other tables have it (the right edge on the market pages), settings are the
@@ -318,6 +319,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* a message asking a pilot to move a capital named the system it was in. It was found in a security check after the boards were approved.
 - **Write who fills each thing in, not only who sees it.** Name the people who find it out during play, and check that they can add it.
   *Why:* a page for what we know about other groups could be edited by commanders and diplomats, and not by the scouts.
+- **When a design asks someone for access, list what we ask for beside what we use.** Take the first from the code that asks, the second
+  from every call that needs it, and compare both with what is live. Then draw one choice for each thing it does, least first, with the
+  other site's own name for it underneath.
+  *Why:* the bot's links asked for everything at once, and the text beside one said it couldn't do something it had asked for. One list,
+  used for every kind of server, was approved in the first round.
+- **Draw how to take access away, not only how to give it.** Show the people who already gave too much how to reduce it, what stops
+  working when they do, and the order that avoids it.
+  *Why:* without Administrator a bot loses every private channel, so changing only the new links would have left the old ones as they were.
 - **Look up who already holds a permission before you reuse it.** Its name says what it was for, not how many people have it now.
   *Why:* a page with sensitive data needs a list of people chosen for it.
 - **Say how a new page is found, or that it isn't yet.** Ask whether it goes in a menu at launch. When it doesn't, write in the issue that
