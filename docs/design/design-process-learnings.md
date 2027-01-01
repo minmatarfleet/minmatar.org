@@ -308,7 +308,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Put the screens in the issue.** Once a design is signed off, commit the screens to `docs/design/<name>/` and show
   them as images in the GitHub issue, with the decisions, the assumptions still to check, and what is out of scope.
   Use at most five images: one sheet of captioned screens per part of the flow, and one for phones. Every screen on the
-  canvas is on a sheet. Give the files short names.
+  canvas is on a sheet. Give the files names of six letters at most when the folder's name is long.
   *Why:* whoever builds it may not be able to open the canvas. A sixth image, and two with long file names, have shown up
   as raw text, so look at the issue once it is open.
 - **Give the shared parts one issue and the pages that use them another.** The second lists every page as a checklist, by layout.
