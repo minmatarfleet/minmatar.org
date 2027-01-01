@@ -3,15 +3,21 @@
 from __future__ import annotations
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
+from eveuniverse.models import EveType
 
 from groups.helpers.feature_access import can_use_feature
-from industry.models import IndustryManageAudit, IndustryProduct
-from manage_hub.changes import saving
+from industry.helpers.type_breakdown import (
+    stored_blueprint_or_reaction_type_ids,
+)
+from industry.models import IndustryManageAudit, IndustryProduct, Strategy
+from manage_hub.changes import added, saving
 
 ORDER_MANAGE_FEATURE = "industry.order.manage"
 SHORT_NAME_MAX = 32
+# How many products one call adds.
+MAX_NEW_PRODUCTS = 20
 
 
 def is_order_manager(user) -> bool:
@@ -129,3 +135,56 @@ def set_product_strategy(user, product: IndustryProduct, strategy: str):
             {"strategy": [previous, strategy]},
         )
     return None
+
+
+def new_products_problem(types: list[EveType]) -> str | None:
+    """Why these can't all be added as products we build, or None.
+
+    Reads only the recipes we store, so it never waits on ESI."""
+    made = stored_blueprint_or_reaction_type_ids(row.pk for row in types)
+    known = {
+        row.eve_type_id: row.strategy
+        for row in IndustryProduct.objects.filter(eve_type__in=types)
+    }
+    for row in types:
+        if row.pk in known:
+            return (
+                f"{row.name} is a product already, {known[row.pk]}: change "
+                "its strategy instead."
+            )
+        if not row.published:
+            return f"{row.name} isn't in the game."
+        if row.pk not in made:
+            return f"{row.name} has no blueprint or reaction we know of."
+    return None
+
+
+def add_produced_products(user, types: list[EveType]):
+    """Add catalog entries we build, all or none: (products, error).
+
+    The full breakdown isn't stored here. It is worked out on first use, as
+    it is for the components a product brings along."""
+    problem = new_products_problem(types)
+    if problem:
+        return None, problem
+    products = []
+    try:
+        with transaction.atomic():
+            for eve_type in types:
+                # A component of one added just before is a product by now.
+                product = IndustryProduct.objects.filter(
+                    eve_type=eve_type
+                ).first() or IndustryProduct(eve_type=eve_type)
+                product.strategy = Strategy.PRODUCED
+                product.save()
+                added(user, product)
+                record(
+                    user,
+                    IndustryManageAudit.Action.PRODUCT_STRATEGY,
+                    eve_type.pk,
+                    {"strategy": [None, Strategy.PRODUCED.value]},
+                )
+                products.append(product)
+    except (IntegrityError, ValidationError):
+        return None, "One of these was just added by someone else. Try again."
+    return products, None

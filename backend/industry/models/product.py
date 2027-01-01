@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 
 
 class Strategy(models.TextChoices):
@@ -174,4 +174,10 @@ class IndustryProduct(models.Model):
             ensure_loyalty_store_offers_for_product_task,
         )
 
-        ensure_loyalty_store_offers_for_product_task.delay(self.pk)
+        # After the commit: a worker can't see a new product before it.
+        product_id = self.pk
+        transaction.on_commit(
+            lambda: ensure_loyalty_store_offers_for_product_task.delay(
+                product_id
+            )
+        )

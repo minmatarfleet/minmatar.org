@@ -162,7 +162,7 @@ intel and campaign tools below are **right away** unless the table says who appr
 | `market` | `change_market_order` | the pilot's own fitting buy orders: fits, swaps, splits, pasted stock and prices |
 | `industry` | `take_industry_work` | a job on an order, or an offer of materials, blueprints or LP, for one of the pilot's characters |
 | `industry` | `save_build_plan` | the pilot's build plans and their steps, the stock they pasted, and whether a character refines for others |
-| `industry` | `change_product_strategy` | needs approval: how a product is sourced. For order managers (`industry.order.manage`); a Production chief approves |
+| `industry` | `change_product_strategy` | needs approval: how a product is sourced, which a Production chief approves, or `add` for new products the alliance builds, 20 at most, which the pilot approves. For order managers (`industry.order.manage`) |
 | `industry` | `change_delivery_location` | adds, renames or switches a place where orders deliver. For order managers |
 | `freight` | `order_from_buyback` | the pilot approves: a purchase from buyback's stock |
 | `market` | `order_lp` | the pilot approves: an order to buy or sell LP at the published price |

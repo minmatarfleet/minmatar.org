@@ -4,6 +4,7 @@ step 5): who may ask, the price rules, and that only a chief approves."""
 import json
 
 from agent_access import rules
+from agent_access.models import AgentPilotCall
 from agent_access.tests.test_change_tools import ChangeCase
 from app.testing import auth_headers
 from buyback.models import (
@@ -14,6 +15,7 @@ from buyback.models import (
 )
 from buyback.tests.helpers import ensure_type
 from eveonline.models import EveLocation
+from eveuniverse.models import EveIndustryActivityProduct
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
@@ -25,6 +27,7 @@ from industry.models import (
     IndustryProduct,
 )
 from industry.models.product import Strategy
+from manage_hub.assistant_requests import THE_PILOT
 from manage_hub.models import AssistantRequest
 from tribes.models import (
     Tribe,
@@ -335,6 +338,81 @@ class IndustrySettingTest(TradeCase):
             change="strategy",
             product="Thing",
             strategy="produced",
+        )
+
+    def buildable(self, pk, name):
+        ship, blueprint = (
+            ensure_type(
+                type_id=number,
+                name=label,
+                group_id=1,
+                group_name="G",
+                category_id=1,
+                category_name="C",
+            )
+            for number, label in ((pk, name), (pk + 1, f"{name} Blueprint"))
+        )
+        EveIndustryActivityProduct.objects.create(
+            eve_type=blueprint,
+            activity_id=1,
+            product_eve_type=ship,
+            quantity=1,
+        )
+        return ship
+
+    def test_products_are_added_once_the_pilot_approves(self):
+        tool = "change_product_strategy"
+        self.buildable(999310, "Scorpion")
+        self.buildable(999320, "Scorpion Navy Issue")
+        args = {"change": "add", "product": "scorpion, 999320"}
+        preview = self.preview(tool, **args)
+        self.assertEqual(preview["mode"], rules.NEEDS_APPROVAL)
+        data, result = self.result(tool, **args, **self.confirmed(preview))
+        self.assertFalse(result["isError"], result)
+        self.assertFalse(data["saved"])
+        request = AssistantRequest.objects.get(pk=data["request"])
+        self.assertEqual(request.approver_group, THE_PILOT)
+        added = IndustryProduct.objects.filter(strategy=Strategy.PRODUCED)
+        self.assertFalse(added.exists())
+        self.approve(
+            request,
+            "Scorpion: not a product yet, "
+            "Scorpion Navy Issue: not a product yet",
+        )
+        self.assertEqual(
+            list(
+                added.order_by("eve_type_id").values_list(
+                    "eve_type__name", flat=True
+                )
+            ),
+            ["Scorpion", "Scorpion Navy Issue"],
+        )
+
+    def test_what_cannot_be_added(self):
+        self.buildable(999310, "Scorpion")
+        for product, more, rule in (
+            ("Scorp", {}, "one clear target"),
+            ("Scorpion, Nothing", {}, "one clear target"),
+            (" , ", {}, "a value that fits"),
+            ("Thing", {}, "a value that fits"),  # a product already
+            ("Scorpion Blueprint", {}, "a value that fits"),
+            ("Scorpion", {"strategy": "imported"}, "a value that fits"),
+            (",".join(["Scorpion"] * 21), {}, "a value that fits"),
+        ):
+            with self.subTest(product=product[:20], **more):
+                self.refused(
+                    rule,
+                    "change_product_strategy",
+                    change="add",
+                    product=product,
+                    **more,
+                )
+                AgentPilotCall.objects.all().delete()
+        self.refused(
+            "a value that fits",
+            "change_product_strategy",
+            change="strategy",
+            product="Thing",
         )
 
     def location(self, change, **more):
