@@ -42,6 +42,21 @@ class ForumThreadMirrorTestCase(TestCase):
         DiscordGuild.objects.filter(guild_id=42).update(is_active=False)
         self.assertIsNone(self.mirror.channel_id())
 
+    def test_the_preferred_tag_else_the_first(self):
+        other, preferred = {"id": "1", "name": "Old"}, {
+            "id": "2",
+            "name": "Open",
+        }
+        for tags, expected in (
+            ([other, preferred], ["2"]),
+            ([other], ["1"]),
+            ([], []),
+        ):
+            with self.subTest(tags=tags):
+                # What DiscordClient.get answers: the channel itself.
+                self.client.get_channel.return_value = {"available_tags": tags}
+                self.assertEqual(expected, self.mirror.default_tag_ids(7001))
+
     def test_create_failure_is_logged_not_raised(self):
         self.client.get_channel.side_effect = RuntimeError("no tags")
         self.client.create_forum_thread.side_effect = RuntimeError("down")

@@ -61,6 +61,35 @@ class TimerFormTestCase(unittest.IsolatedAsyncioTestCase):
         )
 
 
+class TimerStateTestCase(unittest.IsolatedAsyncioTestCase):
+    async def test_what_is_typed_picks_the_state(self):
+        # pylint: disable=import-outside-toplevel
+        from app.timer_form import TimerForm
+
+        for typed, state in (
+            ("anchor", "anchoring"),
+            ("Anchoring", "anchoring"),
+            ("unanchor", "unanchoring"),
+            ("Unanchoring", "unanchoring"),
+            ("armor", "armor"),
+            ("hull", "hull"),
+        ):
+            with self.subTest(typed=typed):
+                form = TimerForm()
+                form.timer._value = "Sosala - Fort\n0\nUntil 2026.10.20"
+                form.corporation_name._value = "Some Corp"
+                form.structure_type._value = "Fortizar"
+                form.structure_state._value = typed
+                interaction = MagicMock()
+                interaction.user.id = 4242
+                interaction.response.send_message = AsyncMock()
+
+                with patch("app.timer_form.submit_timer") as submit:
+                    await form.on_submit(interaction)
+
+                self.assertEqual(state, submit.call_args.args[0].state.value)
+
+
 class TimerRefusedTestCase(unittest.IsolatedAsyncioTestCase):
     async def test_refused_member_sees_the_reason(self):
         # pylint: disable=import-outside-toplevel

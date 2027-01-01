@@ -50,7 +50,7 @@ def _response(payload: dict) -> MagicMock:
 
 def _recorder(tags: list[dict], thread_id: int) -> MagicMock:
     client = MagicMock()
-    client.get_channel.return_value = _response({"available_tags": tags})
+    client.get_channel.return_value = {"available_tags": tags}
     client.create_forum_thread.return_value = _response({"id": str(thread_id)})
     return client
 
@@ -60,7 +60,7 @@ def _calls(client: MagicMock) -> list:
     out = []
     for name, args, kwargs in client.mock_calls:
         if "(" in name or "." in name:
-            continue  # calls on returned responses, e.g. get_channel().json()
+            continue  # calls on returned responses, e.g. create_message().json()
         out.append([name, list(args), dict(sorted(kwargs.items()))])
     return json.loads(json.dumps(out, default=str))
 

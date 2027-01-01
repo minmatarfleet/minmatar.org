@@ -304,7 +304,7 @@ def _files(keys: list[str]) -> list[tuple[str, bytes, str]]:
 
 def _forum_tags(client: DiscordClient, channel_id: int) -> list[str]:
     """The forum's first tag when it refuses posts without one."""
-    channel = client.get_channel(channel_id).json()
+    channel = client.get_channel(channel_id)
     require_tag = 1 << 4
     tags = channel.get("available_tags") or []
     if not int(channel.get("flags") or 0) & require_tag or not tags:
@@ -344,7 +344,7 @@ def _send(aar: EveFleetAar, current: dict) -> bool:
             )
             start = 1
         else:
-            thread = client.get_channel(aar.thread_id).json()
+            thread = client.get_channel(aar.thread_id)
             # Renames are limited to two in ten minutes: only when needed.
             name = current["title"]
             client.reopen_thread(

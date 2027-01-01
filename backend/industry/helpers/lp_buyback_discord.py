@@ -57,6 +57,8 @@ ORPHAN_LP_BUYBACK_THREAD_IDS = (
 
 # Keeps the Conversion Team digest under Discord's 2,000-character cap.
 STALE_DIGEST_MAX_LINES = 15
+# Discord's 2000 characters hold about 15 of a split order's payment lines.
+SPLIT_MAX_LINES = 10
 
 
 def order_site_url(order: IndustryLoyaltyPointMarketOrder) -> str:
@@ -153,7 +155,6 @@ def active_lp_buyback_thread_ids() -> set[int] | None:
         threads = (
             DiscordClient(guild_id=guild_id)
             .get_active_threads()
-            .json()
             .get("threads", [])
         )
     except Exception as exc:
@@ -451,7 +452,51 @@ def _awaiting_lp_message(order: IndustryLoyaltyPointMarketOrder) -> str:
     )
 
 
+def _split_claims(order: IndustryLoyaltyPointMarketOrder) -> list:
+    """The parts of an order several claims share; empty for a single one."""
+    claims = list(order.claims.select_related("claimed_by"))
+    return claims if len(claims) > 1 else []
+
+
+def _split_payment_lines(
+    order: IndustryLoyaltyPointMarketOrder, claims: list
+) -> list[str]:
+    """Who pays whom, a line per part. One person marks the order paid, for
+    all of it, so the last line asks them to wait for the others."""
+    lines = []
+    for claim in claims[:SPLIT_MAX_LINES]:
+        payer, payee = claim.claimed_by, _display_name(order.created_by)
+        if order.side == order.Side.BUY:
+            payer, payee = order.created_by, _display_name(claim.claimed_by)
+            if (
+                claim.destination_character_name
+                or claim.destination_corporation_name
+            ):
+                payee = _destination_label(order, claim=claim)
+        lines.append(
+            f"- {_user_mention(payer) or '?'}: pay "
+            f"**{_isk_due(order, claim=claim):,} ISK** to **{payee}** "
+            f"({int(claim.amount):,} LP @ {order.isk_per_lp} ISK/LP)"
+        )
+    if len(claims) > SPLIT_MAX_LINES:
+        lines.append(
+            f"- …and {len(claims) - SPLIT_MAX_LINES} more on the site"
+        )
+    who = _user_mention(isk_payer(order)) or "A manager"
+    lines.append(f"{who}: press **ISK sent** once every part is paid.")
+    return lines
+
+
 def _awaiting_isk_message(order: IndustryLoyaltyPointMarketOrder) -> str:
+    claims = _split_claims(order)
+    if claims:
+        return "\n".join(
+            [
+                ":moneybag: LP received — awaiting ISK payment",
+                *_split_payment_lines(order, claims),
+                order_site_url(order),
+            ]
+        )
     lp = _lp_quantity_for_isk(order)
     isk = _isk_due(order)
     return "\n".join(
@@ -618,6 +663,20 @@ def _stalled_reminder_message(
     waited_hours: int,
     cancel_at=None,
 ) -> str:
+    claims = (
+        _split_claims(order)
+        if order.status == order.Status.AWAITING_ISK
+        else []
+    )
+    if claims:
+        return "\n".join(
+            [
+                ":alarm_clock: Reminder — this order has been waiting for "
+                f"its ISK for {waited_hours} hours.",
+                *_split_payment_lines(order, claims),
+                order_site_url(order),
+            ]
+        )
     mention = _user_mention(waiting_on(order))
     lines: list[str] = []
     if mention:

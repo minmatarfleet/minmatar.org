@@ -65,7 +65,8 @@ class FakeDiscord:  # pylint: disable=unused-argument
         return [call[0] for call in self.calls]
 
     def get_channel(self, channel_id):
-        return MagicMock(json=lambda: {"name": self.name, "flags": 0})
+        # The real client answers with the channel, not the response.
+        return {"name": self.name, "flags": 0}
 
     def create_forum_post(
         self, channel_id, title, payload, files=(), applied_tags=()
