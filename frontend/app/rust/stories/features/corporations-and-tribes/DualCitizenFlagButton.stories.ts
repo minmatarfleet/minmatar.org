@@ -52,4 +52,10 @@ export const Remove = {
     },
 }
 
-export const Link = { args: { link: true, reason_hint: 'Only recruiters and leaders see this.' } }
+export const Link = {
+    args: { link: true, reason_hint: 'Only recruiters and leaders see this.' },
+    play: async (context: Play) => {
+        const page = await open(context, 'Flag as dual citizen')
+        await waitFor(() => expect(page.getByText('Only recruiters and leaders see this.')).toBeVisible())
+    },
+}

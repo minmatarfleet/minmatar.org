@@ -42,7 +42,7 @@ export const AlreadyOnTheAccount = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'Is Ivo Marr your dual citizen character?' })).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Yes, link it' })).toBeVisible()
-        await expect(canvas.getByRole('link', { name: 'Log in with another character' })).toHaveAttribute('href', LOGIN)
+        await expect(canvas.getByRole('link', { name: 'Sign in with another character' })).toHaveAttribute('href', LOGIN)
         await expect(canvasElement.querySelector('input[name="character_id"]')).toHaveValue('2112954534')
     },
 }

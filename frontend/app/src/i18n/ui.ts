@@ -5263,7 +5263,7 @@ export const ui = {
         'account.dual_citizen.hint': 'The character you fly in your other group. Public scopes only.',
         'account.dual_citizen.main_stays': '~NAME stays your main.',
         'account.dual_citizen.log_in': 'Log in with EVE',
-        'account.dual_citizen.log_in_other': 'Log in with another character',
+        'account.dual_citizen.log_in_other': 'Sign in with another character',
         'account.dual_citizen.link': 'Yes, link it',
         'account.dual_citizen.linked': '~NAME linked',
         'account.dual_citizen.off': 'Your account no longer needs that character',

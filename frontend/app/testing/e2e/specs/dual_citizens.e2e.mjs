@@ -28,7 +28,7 @@ async function shot(page, name, only = null) {
 test('a refused login says which character is ours, and the ask stays (phone)', async ({ visit }) => {
     const { page } = await visit('dual_citizen', `${ACCOUNT}?error=dual_citizen_ours&character=Rhea%20Solvan`, { width: 'phone', expect_status: 200 })
     await box(page).getByRole('alert').filter({ hasText: 'Rhea Solvan is in Minmatar Fleet' }).waitFor()
-    const login = new URL(await box(page).getByRole('link', { name: 'Log in with another character' }).getAttribute('href'))
+    const login = new URL(await box(page).getByRole('link', { name: 'Sign in with another character' }).getAttribute('href'))
     assert.equal(login.searchParams.get('dual_citizen'), 'true')
     await no_sideways_scroll(page)
     await shot(page, 'refused-phone')
