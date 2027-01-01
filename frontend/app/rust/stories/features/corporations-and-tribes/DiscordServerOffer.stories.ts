@@ -1,14 +1,8 @@
 import { expect, within } from 'storybook/test'
 import DiscordServerOffer from '@components/blocks/DiscordServerOffer.astro'
+import { discord_server_offer as offer } from '../../../fixtures/features/corporation-discord'
 
 type PlayArgs = { canvasElement: HTMLElement }
-
-const offer = {
-    id: 7,
-    guild_name: 'Cinder Public',
-    role_name: 'Foundry',
-    from_corporation: { corporation_id: 98000001, name: 'Cinder Vanguard', ticker: 'CNDR' },
-}
 
 export default {
     title: 'Features/Corporations and tribes/DiscordServerOffer',

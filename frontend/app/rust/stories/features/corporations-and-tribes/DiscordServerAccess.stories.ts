@@ -36,6 +36,8 @@ export default {
 }
 
 export const Alone = {
+    // The menu needs real layout to open.
+    tags: ['browser'],
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Pilots in your corporation')).toBeVisible()
@@ -50,7 +52,7 @@ export const WithOtherCorporations = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Pilots in the corporations below')).toBeVisible()
-        await expect(canvas.getByRole('combobox', { name: /Cinder Foundry/ })).toHaveValue('2')
+        await expect(canvas.getByRole('combobox', { name: /Cinder Foundry/ }).querySelector('option[selected]')).toHaveValue('2')
         await expect(canvas.getByText('Waiting for them to accept')).toBeVisible()
     },
 }

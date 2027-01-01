@@ -1,13 +1,8 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import DiscordCorporationAdd from '@components/blocks/DiscordCorporationAdd.astro'
-import { DISCORD_ROLES } from '../../../fixtures/features/corporation-discord'
+import { ADDABLE_CORPORATIONS as corporations, DISCORD_ROLES } from '../../../fixtures/features/corporation-discord'
 
 type PlayArgs = { canvasElement: HTMLElement }
-
-const corporations = [
-    { corporation_id: 98000002, name: 'Cinder Foundry', ticker: 'FNDRY', leads: false },
-    { corporation_id: 98000003, name: 'Cinder Haulage', ticker: 'HAUL', leads: false },
-]
 
 export default {
     title: 'Features/Corporations and tribes/DiscordCorporationAdd',
@@ -25,6 +20,8 @@ export default {
 }
 
 export const AskTheirCeo = {
+    // happy-dom keeps the picture's first address after Alpine rebinds it.
+    tags: ['browser'],
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         const which = canvas.getByRole('combobox', { name: 'Corporation' })

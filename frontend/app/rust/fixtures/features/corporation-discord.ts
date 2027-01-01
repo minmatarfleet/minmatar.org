@@ -1,5 +1,5 @@
 // Fixtures for a corporation's Discord setup (#4210, #4236). Every corporation is invented.
-import type { CorporationDiscordSettings, DiscordAddedCorporation } from '@dtypes/api.minmatar.org'
+import type { CorporationDiscordSettings, DiscordAddableCorporation, DiscordAddedCorporation, DiscordServerOffer } from '@dtypes/api.minmatar.org'
 import { discord_bot_access } from './corporations-and-tribes'
 
 export const DISCORD_ROLES = ['Vanguard', 'Foundry', 'Hauler', 'Command'].map((name, index) => ({ id: String(index + 1), name }))
@@ -8,6 +8,19 @@ export const ADDED_CORPORATIONS: DiscordAddedCorporation[] = [
     { corporation_id: 98000002, name: 'Cinder Foundry', ticker: 'FNDRY', role_id: '2', problem: null, accepted: true, counts: true },
     { corporation_id: 98000003, name: 'Cinder Haulage', ticker: 'HAUL', role_id: '3', problem: null, accepted: false, counts: false },
 ]
+
+/** What the pop-up offers someone who leads none of them. */
+export const ADDABLE_CORPORATIONS: DiscordAddableCorporation[] = [
+    { corporation_id: 98000002, name: 'Cinder Foundry', ticker: 'FNDRY', leads: false },
+    { corporation_id: 98000003, name: 'Cinder Haulage', ticker: 'HAUL', leads: false },
+]
+
+export const discord_server_offer: DiscordServerOffer = {
+    id: 7,
+    guild_name: 'Cinder Public',
+    role_name: 'Foundry',
+    from_corporation: { corporation_id: 98000001, name: 'Cinder Vanguard', ticker: 'CNDR' },
+}
 
 /** Its own server with the bot working, members and directors with a role. */
 export const corporation_discord_settings = (extra: Partial<CorporationDiscordSettings> = {}): CorporationDiscordSettings => ({
