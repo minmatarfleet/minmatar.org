@@ -73,6 +73,7 @@ delete attributes.class
         },
         // Dialogs open and close, and get their buttons, while a toast is up.
         place() {
+            if (!this.root.isConnected) return
             const { parent, lift } = window.toasts.place(this.home)
             if (this.root.parentElement !== parent) parent.append(this.root)
             this.root.style.setProperty('--toast-lift', lift + 'px')
@@ -136,7 +137,7 @@ delete attributes.class
             document.removeEventListener('astro:before-swap', this.carry)
             // The dialog it stood in was taken out of the page: go back, with what was on screen.
             const { root, home } = this
-            if (!home.isConnected || root.parentElement === home) return
+            if (!home.isConnected || !root.parentElement || root.parentElement === home) return
             this.carry()
             queueMicrotask(() => home.append(root))
         },
