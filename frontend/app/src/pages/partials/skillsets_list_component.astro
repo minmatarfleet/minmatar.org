@@ -60,7 +60,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
         x-data={`{
             init() {
                 character_id = ${character_skillsets?.character_id as number}
-                character_name = '${character_skillsets?.character_name as string}'
+                character_name = ${JSON.stringify(character_skillsets?.character_name ?? '')}
                 skillsets_count = ${skillsets_count}
             }
         }`}
