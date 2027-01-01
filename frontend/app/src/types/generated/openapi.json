@@ -9905,6 +9905,11 @@
             ],
             "title": "Mail Error"
           },
+          "mail_sending": {
+            "default": false,
+            "title": "Mail Sending",
+            "type": "boolean"
+          },
           "mailed_at": {
             "anyOf": [
               {
@@ -12017,6 +12022,11 @@
               }
             ],
             "title": "Mail Error"
+          },
+          "mail_sending": {
+            "default": false,
+            "title": "Mail Sending",
+            "type": "boolean"
           },
           "mailed_at": {
             "anyOf": [

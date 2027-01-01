@@ -1,11 +1,10 @@
 """People invited to a campaign get an Eve mail, above all those not on the
 site: what they were added to, how to sign in, and where to go."""
 
+import html
 from datetime import timedelta
 from unittest.mock import patch
-from urllib.parse import parse_qs, urlsplit
 
-from celery.exceptions import Retry
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import Client, SimpleTestCase, TestCase
@@ -18,11 +17,11 @@ from campaigns.models import (
 )
 from campaigns.services import coordinators, invite_mail, role_invites
 from campaigns.services import roles as role_service
-from campaigns.tasks import mail_campaign_invite
 from campaigns.tests.helpers import auth_headers, grant, make_campaign
 from eveonline.models import EveCharacter, EvePlayer
-from notifications.channels import ChannelSendError, EveMailRefused
-from notifications.models import NotificationDelivery
+from notifications import eve_mail
+from notifications.channels import EveMailRefused
+from notifications.models import CharacterMail, NotificationDelivery
 from notifications.types.campaigns import (
     ROLE_ACCESS,
     render_coordinator_invited,
@@ -92,6 +91,17 @@ class InviteMailTestCase(TestCase):
             **fields,
         )
 
+    def _mailed(self, row, **ago):
+        """The row was mailed some time ago."""
+        at = timezone.now() - timedelta(**ago)
+        CharacterMail.objects.create(
+            key=invite_mail.key(row),
+            character_id=row.character_id,
+            status="sent",
+            queued_at=at,
+            sent_at=at,
+        )
+
     def _post(self, path, payload=None):
         # Mail tasks run as the request commits.
         with self.captureOnCommitCallbacks(execute=True):
@@ -129,7 +139,7 @@ class InviteMailTestCase(TestCase):
         self.assertIn("Director added you to Operation Anvil", body)
         self.assertIn("as Recon", body)
         self.assertIn(JOIN, body)
-        self.assertIsNotNone(CampaignRoleMember.objects.get().mailed_at)
+        self.assertEqual(CharacterMail.objects.get().status, "sent")
 
     def test_someone_not_on_the_site_is_mailed_when_made_coordinator(self):
         with patch.object(coordinators, "lookup", return_value=STRANGER):
@@ -148,33 +158,70 @@ class InviteMailTestCase(TestCase):
                 )
         self.mail.assert_called_once()
 
+    def test_removing_and_adding_again_does_not_mail_twice(self):
+        with patch.object(coordinators, "lookup", return_value=STRANGER):
+            for _ in range(2):
+                CampaignRoleMember.objects.all().delete()
+                self._post(
+                    "roles/recon/members", {"character_name": "Stranger"}
+                )
+        self.mail.assert_called_once()
+
+    def test_picking_them_from_the_server_later_does_not_mail_twice(self):
+        self._mailed(self._role_row(), days=1)
+        suggestion = {**STRANGER, "discord_name": "Stranger"}
+        with patch(
+            "campaigns.services.role_suggestions.find",
+            return_value=suggestion,
+        ), patch.object(coordinators, "lookup", return_value=STRANGER):
+            response = self._post(
+                "roles/recon/members",
+                {"character_name": "Stranger", "discord_user_id": "222"},
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(CampaignRoleMember.objects.get().discord_user_id, 222)
+        self.mail.assert_not_called()
+
+    def test_reinviting_twice_in_an_hour_mails_once(self):
+        row = self._role_row()
+        self._signs_in()
+        path = f"roles/recon/members/{row.id}/invite"
+        mails = NotificationDelivery.objects.filter(channel="eve_mail")
+        before = mails.count()
+        self.assertEqual(self._post(path).status_code, 200)
+        self.assertEqual(mails.count(), before)
+
     def test_someone_on_the_site_gets_the_notification_by_mail_too(self):
         self._role_row()
         self.assertIn("eve_mail", self._signs_in())
         self.mail.assert_not_called()
 
     def test_signing_in_from_the_mail_sends_no_second_mail(self):
-        for row in (self._role_row, self._coordinator):
-            row(mailed_at=timezone.now())
+        for row in (self._role_row(), self._coordinator()):
+            self._mailed(row, minutes=5)
         channels = self._signs_in()
         self.assertIn("discord", channels)
         self.assertNotIn("eve_mail", channels)
 
     def test_nobody_is_mailed_once_the_campaign_is_over(self):
+        row = self._coordinator()
+        with patch("notifications.tasks.deliver_character_mail.delay"):
+            self.assertTrue(invite_mail.queue(row))
+        mail = CharacterMail.objects.get()
         self.campaign.status = CampaignStatus.COMPLETED
         self.campaign.save(update_fields=["status"])
-        row = self._coordinator()
-        self.assertFalse(invite_mail.queue(row))
-        self.assertFalse(mail_campaign_invite("coordinator", row.id))
+        # Neither one already queued nor a new one.
+        self.assertEqual(eve_mail.deliver(mail.pk), "not_needed")
+        self.assertFalse(invite_mail.queue(CampaignCoordinator.objects.get()))
         self.mail.assert_not_called()
 
-    def test_removed_or_signed_in_before_the_mail_went_out(self):
+    def test_an_invite_taken_back_is_not_mailed(self):
         row = self._role_row()
-        EveCharacter.objects.create(
-            character_id=9999, character_name="Stranger", user=self.manager
+        self.assertTrue(invite_mail.queue(row))
+        row.delete()
+        self.assertEqual(
+            eve_mail.deliver(CharacterMail.objects.get().pk), "not_needed"
         )
-        self.assertFalse(mail_campaign_invite("role", row.id))
-        self.assertFalse(mail_campaign_invite("role", 123456))
         self.mail.assert_not_called()
 
     # Mailing people already invited --------------------------------------
@@ -192,7 +239,8 @@ class InviteMailTestCase(TestCase):
         self.mail.assert_called_once()
 
     def test_a_role_holder_not_on_the_site_can_be_mailed_again(self):
-        row = self._role_row(mailed_at=timezone.now() - timedelta(days=2))
+        row = self._role_row()
+        self._mailed(row, days=2)
         path = f"roles/recon/members/{row.id}/invite"
         self.assertEqual(self._post(path).status_code, 200)
         self.mail.assert_called_once()
@@ -216,80 +264,39 @@ class InviteMailTestCase(TestCase):
         self.assertEqual(self.client.post(url).status_code, 401)
         self.mail.assert_not_called()
 
-    def test_the_roster_says_who_can_be_mailed(self):
-        self._role_row(mail_error=invite_mail.REFUSED)
+    def test_the_roster_says_who_can_be_mailed_and_what_went_wrong(self):
+        self.mail.side_effect = EveMailRefused("CSPA")
+        row = self._role_row()
+        response = self._post(f"roles/recon/members/{row.id}/invite")
+        recon = next(
+            r for r in response.json()["roles"] if r["kind"] == "recon"
+        )
+        self.assertTrue(recon["members"][0]["can_mail"])
         response = self.client.get(
             f"{BASE}/{self.campaign.slug}/roles", **auth_headers(self.manager)
         )
         recon = next(
             r for r in response.json()["roles"] if r["kind"] == "recon"
         )
-        member = recon["members"][0]
-        self.assertTrue(member["can_mail"])
-        self.assertEqual(member["mail_error"], invite_mail.REFUSED)
+        self.assertEqual(recon["members"][0]["mail_error"], eve_mail.REFUSED)
 
-    # When EVE says no ---------------------------------------------------
-
-    def test_a_refused_mail_says_why_and_a_later_one_clears_it(self):
+    def test_a_mail_on_its_way_is_shown_and_not_queued_twice(self):
         row = self._coordinator()
-        self.mail.side_effect = EveMailRefused("CSPA")
-        self.assertFalse(mail_campaign_invite("coordinator", row.id))
-        row.refresh_from_db()
-        self.assertEqual(row.mail_error, invite_mail.REFUSED)
-        self.assertIsNone(row.mailed_at)
-        self.mail.side_effect = None
-        self.assertTrue(mail_campaign_invite("coordinator", row.id))
-        row.refresh_from_db()
-        self.assertIsNone(row.mail_error)
+        path = f"coordinators/{row.id}/invite"
+        with patch(
+            "notifications.tasks.deliver_character_mail.delay"
+        ) as delay:
+            self.assertTrue(self._post(path).json()[0]["mail_sending"])
+            self.assertEqual(self._post(path).status_code, 400)
+        delay.assert_called_once()
 
-    def test_a_failing_mail_is_tried_again_then_given_up(self):
+    def test_the_link_ends_on_the_campaign(self):
         row = self._coordinator()
-        self.mail.side_effect = ChannelSendError("busy", retry_after=30)
-        task = mail_campaign_invite
-        with patch.object(task, "retry", side_effect=Retry) as retry:
-            with self.assertRaises(Retry):
-                task("coordinator", row.id)
-            # EVE's own wait wins over the shorter backoff.
-            self.assertEqual(retry.call_args.kwargs["countdown"], 30)
-            row.refresh_from_db()
-            self.assertIsNone(row.mail_error)
-            task.push_request(retries=task.max_retries)
-            try:
-                self.assertFalse(task.run("coordinator", row.id))
-            finally:
-                task.pop_request()
-        row.refresh_from_db()
-        self.assertEqual(row.mail_error, invite_mail.FAILED)
-
-    def test_a_mail_esi_rejects_is_not_tried_again(self):
-        row = self._coordinator()
-        self.mail.side_effect = ChannelSendError("400", retryable=False)
-        mail_campaign_invite.apply(args=["coordinator", row.id], throw=False)
-        self.mail.assert_called_once()
-        row.refresh_from_db()
-        self.assertEqual(row.mail_error, invite_mail.FAILED)
-
-    def test_the_invite_is_saved_when_the_queue_is_down(self):
-        with patch.object(
-            coordinators, "lookup", return_value=STRANGER
-        ), patch.object(
-            mail_campaign_invite, "delay", side_effect=ConnectionError
-        ):
-            response = self._post(
-                "roles/recon/members", {"character_name": "Stranger"}
-            )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(CampaignRoleMember.objects.count(), 1)
-
-    # Where the link goes -------------------------------------------------
-
-    def test_the_link_signs_in_then_adds_the_character_then_opens_it(self):
-        sign_in = urlsplit(invite_mail.sign_in_url(self.campaign))
-        self.assertEqual(sign_in.path, "/redirects/auth_init")
-        add = urlsplit(parse_qs(sign_in.query)["redirect_url"][0])
-        self.assertEqual(add.path, "/redirects/add_character_init")
-        self.assertEqual(
-            parse_qs(add.query)["redirect"], ["/campaigns/operation-anvil/"]
+        invite_mail.queue(row)
+        eve_mail.deliver(CharacterMail.objects.get().pk)
+        self.assertIn(
+            html.escape(eve_mail.sign_in_url("/campaigns/operation-anvil/")),
+            self.mail.call_args.args[2],
         )
 
 

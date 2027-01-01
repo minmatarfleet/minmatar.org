@@ -685,6 +685,7 @@ def notify(
         POSTING_STATUSES,
         campaign_url,
     )
+    from notifications import eve_mail
     from notifications.models import NotificationChannel
     from notifications.service import notify_user
     from notifications.types.campaigns import (
@@ -723,10 +724,15 @@ def notify(
             "join_url": link or "",
         },
         idempotency_key=key,
-        # They signed in from the mail: don't mail them again.
+        # They signed in from the mail, or "Re-invite" was pressed again
+        # within the hour: don't mail them again.
         skip_channels=(
             (NotificationChannel.EVE_MAIL,)
-            if member.mailed_at and not again
+            if (
+                eve_mail.recent(member.invited_at)
+                if again
+                else eve_mail.was_mailed(invite_mail.key(member))
+            )
             else ()
         ),
     )
@@ -766,9 +772,8 @@ def invite(member: CampaignRoleMember) -> dict:
                 "We don't know their character, so there's no one to "
                 "message. They get the invite when they sign in."
             )
-        if invite_mail.recently_mailed(member):
+        if not invite_mail.queue(member, again=True):
             raise RoleError("They were mailed less than an hour ago.")
-        invite_mail.queue(member, again=True)
         return {"link": False, "granted": False}
     link = ""
     granted = False

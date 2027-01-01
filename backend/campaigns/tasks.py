@@ -486,29 +486,6 @@ def sync_campaign_roles(campaign_id: int) -> dict:
         return {}
 
 
-@app.task(bind=True, max_retries=8, exclusive=2 * 60)
-def mail_campaign_invite(self, kind: str, row_id: int) -> bool:
-    """Eve mail an invited character nobody on the site owns
-    (``services.invite_mail``)."""
-    # pylint: disable=import-outside-toplevel
-    from campaigns.services import invite_mail
-    from notifications.channels import ChannelSendError
-
-    try:
-        return invite_mail.send(kind, row_id)
-    except ChannelSendError as error:
-        if self.request.retries >= self.max_retries:
-            logger.warning(
-                "Invite mail for %s %s given up: %s", kind, row_id, error
-            )
-            invite_mail.give_up(kind, row_id, invite_mail.FAILED)
-            return False
-        wait = max(
-            int(error.retry_after or 0), 2 ** (self.request.retries + 1)
-        )
-        raise self.retry(exc=error, countdown=wait)
-
-
 @app.task(expires=15 * 60)
 def sync_all_campaign_roles() -> int:
     """Queue a role sync for every unfinished campaign that has its own

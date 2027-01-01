@@ -1084,10 +1084,6 @@ class CampaignCoordinator(models.Model):
     # When the owner was sent the "you're a coordinator" DM. Empty until
     # someone owns the character on the site.
     invite_notified_at = models.DateTimeField(null=True, blank=True)
-    # The Eve mail to a character nobody on the site owns
-    # (``services.invite_mail``): when it went out, and why it didn't.
-    mailed_at = models.DateTimeField(null=True, blank=True)
-    mail_error = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -1881,10 +1877,6 @@ class CampaignRoleMember(models.Model):
     # Discord" / "Re-invite"). Null until someone on the site owns the
     # character, which the character signal then catches up on.
     invited_at = models.DateTimeField(null=True, blank=True)
-    # The Eve mail to a character nobody on the site owns
-    # (``services.invite_mail``): when it went out, and why it didn't.
-    mailed_at = models.DateTimeField(null=True, blank=True)
-    mail_error = models.TextField(null=True, blank=True)
     # Why Discord last refused to give a ``site`` row's holder the role
     # (the bot's role sits below it, no Manage Roles), and when. Cleared
     # once a grant goes through; the roster shows it instead of "Waiting".

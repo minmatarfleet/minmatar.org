@@ -8,6 +8,7 @@ from typing import Any
 from django.utils import timezone
 
 from app.celery import app
+from notifications import eve_mail
 from notifications.channels import (
     LOCAL_BUCKET_DEADLINE_SECONDS,
     LOCAL_BUCKET_ERRORS,
@@ -145,3 +146,23 @@ def deliver_notification(self, delivery_id: int) -> str:
         return "failed"
 
     return _mark_delivery_sent(delivery, meta)
+
+
+@app.task(bind=True, max_retries=6, exclusive=2 * 60)
+def deliver_character_mail(self, mail_id: int) -> str:
+    """Send an EVE mail to a character nobody on the site owns
+    (``notifications.eve_mail``)."""
+    try:
+        return eve_mail.deliver(mail_id)
+    except ChannelSendError as exc:
+        if self.request.retries >= self.max_retries:
+            logger.warning("EVE mail %s given up: %s", mail_id, exc)
+            eve_mail.give_up(mail_id, eve_mail.FAILED)
+            return "failed"
+        # 30 seconds doubling, half an hour in all: EVE refuses a sender who
+        # mails too fast for minutes at a time.
+        wait = max(int(exc.retry_after or 0), 30 * 2**self.request.retries)
+        raise self.retry(exc=exc, countdown=wait)
+    except Exception:
+        eve_mail.give_up(mail_id, eve_mail.FAILED)
+        raise

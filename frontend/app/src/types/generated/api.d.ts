@@ -21652,6 +21652,11 @@ export interface components {
             id: number;
             /** Mail Error */
             mail_error?: string | null;
+            /**
+             * Mail Sending
+             * @default false
+             */
+            mail_sending?: boolean;
             /** Mailed At */
             mailed_at?: string | null;
             /**
@@ -22698,6 +22703,11 @@ export interface components {
             invited_at?: string | null;
             /** Mail Error */
             mail_error?: string | null;
+            /**
+             * Mail Sending
+             * @default false
+             */
+            mail_sending?: boolean;
             /** Mailed At */
             mailed_at?: string | null;
             /**

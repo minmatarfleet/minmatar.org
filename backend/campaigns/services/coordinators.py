@@ -167,6 +167,7 @@ def notify(coordinator: CampaignCoordinator) -> bool:
         POSTING_STATUSES,
         campaign_url,
     )
+    from notifications import eve_mail
     from notifications.models import NotificationChannel
     from notifications.service import notify_user
     from notifications.types.campaigns import (
@@ -197,7 +198,9 @@ def notify(coordinator: CampaignCoordinator) -> bool:
         ),
         # They signed in from the mail: don't mail them again.
         skip_channels=(
-            (NotificationChannel.EVE_MAIL,) if coordinator.mailed_at else ()
+            (NotificationChannel.EVE_MAIL,)
+            if eve_mail.was_mailed(invite_mail.key(coordinator))
+            else ()
         ),
     )
     coordinator.invite_notified_at = timezone.now()
@@ -207,15 +210,16 @@ def notify(coordinator: CampaignCoordinator) -> bool:
 
 def mail_again(coordinator: CampaignCoordinator) -> None:
     """Eve mail the invite to a coordinator who hasn't signed in."""
-    # pylint: disable-next=import-outside-toplevel
+    # pylint: disable=import-outside-toplevel
     from campaigns.services import invite_mail
+    from campaigns.services.discord_posts import POSTING_STATUSES
 
     if _owner(coordinator.character_id):
         raise NotMailed("They have signed in, so they know.")
-    if invite_mail.recently_mailed(coordinator):
-        raise NotMailed("They were mailed less than an hour ago.")
-    if not invite_mail.queue(coordinator, again=True):
+    if coordinator.campaign.status not in POSTING_STATUSES:
         raise NotMailed("The campaign is over.")
+    if not invite_mail.queue(coordinator, again=True):
+        raise NotMailed("They were mailed less than an hour ago.")
 
 
 def notify_pending(character) -> int:

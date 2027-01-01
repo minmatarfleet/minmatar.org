@@ -2,6 +2,7 @@ from django.contrib import admin
 
 from notifications.forms import form_answers
 from notifications.models import (
+    CharacterMail,
     NotificationDelivery,
     NotificationFeedback,
     NotificationFormResponse,
@@ -118,3 +119,11 @@ class NotificationFormResponseAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+@admin.register(CharacterMail)
+class CharacterMailAdmin(admin.ModelAdmin):
+    list_display = ("key", "character_id", "status", "error", "sent_at")
+    list_filter = ("status", "notification_type")
+    search_fields = ("key", "character_id")
+    readonly_fields = [f.name for f in CharacterMail._meta.fields]

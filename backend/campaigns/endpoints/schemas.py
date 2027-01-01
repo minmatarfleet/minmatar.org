@@ -382,6 +382,8 @@ class CampaignCoordinatorOut(Schema):
     discord_servers: list[str] = []
     # Nobody on the site owns the character: an Eve mail reaches them.
     can_mail: bool = False
+    # An EVE mail is on its way, or waiting to be tried again.
+    mail_sending: bool = False
     mailed_at: Optional[datetime] = None
     # Why the last Eve mail didn't go out. Empty while nothing failed.
     mail_error: Optional[str] = None
@@ -409,6 +411,8 @@ class CampaignRoleMemberOut(Schema):
     invited_at: Optional[datetime] = None
     # Nobody on the site owns the character: an Eve mail reaches them.
     can_mail: bool = False
+    # An EVE mail is on its way, or waiting to be tried again.
+    mail_sending: bool = False
     mailed_at: Optional[datetime] = None
     # Why the last Eve mail didn't go out. Empty while nothing failed.
     mail_error: Optional[str] = None

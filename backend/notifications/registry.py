@@ -43,6 +43,11 @@ class NotificationType:
     # Mark as read and opens the questions in the payload's `form`; the
     # answers are a NotificationFormResponse row (docs/notifications/README.md).
     ask_form: bool = False
+    # For EVE mail to characters nobody on the site owns
+    # (``notifications.eve_mail``): called with (character_id, context) as
+    # the mail is sent, returns what ``render`` gets, or None when the mail
+    # is no longer wanted. Without it ``render`` gets the stored context.
+    mail_context: Callable[[int, dict], dict | None] | None = None
     # A pilot feature: the settings page lists the type only for who has it.
     needs_feature: str = ""
 

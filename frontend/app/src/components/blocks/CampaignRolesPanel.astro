@@ -160,7 +160,7 @@ import LocalTime from '@components/blocks/LocalTime.astro'
                                                         {t(member.on_server ? 'campaigns.roles.reinvite' : 'campaigns.roles.invite_discord')}
                                                     </Button>
                                                 }
-                                                {can_change && member.can_mail &&
+                                                {can_change && member.can_mail && !member.mail_sending &&
                                                     <Button type="button" size="sm" color="transparent" narrow
                                                         {...action({ op: 'invite', kind: role.kind, member_id: String(member.id) })}
                                                         hx-disabled-elt="this"

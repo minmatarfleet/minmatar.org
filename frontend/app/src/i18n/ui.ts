@@ -10248,6 +10248,8 @@ export const ui = {
         'campaigns.coordinators.status_invited': 'Not signed in',
         'campaigns.coordinators.mailed': 'Mailed {day}',
         'campaigns.coordinators.mailed_hint': 'They got an EVE mail on how to sign in, and haven\'t signed in yet.',
+        'campaigns.coordinators.mail_sending': 'Sending mail',
+        'campaigns.coordinators.mail_sending_hint': 'An EVE mail is on its way to them.',
         'campaigns.coordinators.mail_failed': 'Mail not sent',
         'campaigns.coordinators.mail': 'Send EVE mail',
         'campaigns.coordinators.mail_again': 'Mail again',

@@ -1,92 +1,62 @@
-"""Eve mail to people invited to a campaign who aren't on the site.
+"""EVE mail to people invited to a campaign who aren't on the site.
 
-A Discord DM needs an account here, and an Eve mail doesn't: it reaches any
-character. So an invite to a character nobody on the site owns is mailed to
-that character: what they were added to, by whom, and a link that signs
-them in and adds the character. Someone who is on the site gets the
-notification instead (``roles.notify``, ``coordinators.notify``), with an
-Eve mail of its own.
+An invite to a character nobody on the site owns is mailed to that
+character (``notifications.eve_mail``): what they were added to, by whom,
+and a link that signs them in. Someone on the site gets the notification
+instead (``roles.notify``, ``coordinators.notify``).
 
 Works on both kinds of invite: a campaign role (``CampaignRoleMember``) and
-an invited coordinator (``CampaignCoordinator``). Each row keeps when it was
-mailed and why a mail failed.
+an invited coordinator (``CampaignCoordinator``).
 """
 
 from __future__ import annotations
 
-import logging
-from datetime import timedelta
-from urllib.parse import urlencode
-
-from django.db import transaction
-from django.utils import timezone
-
-from app.links import site_url
 from campaigns.models import CampaignCoordinator, CampaignRoleMember
-
-logger = logging.getLogger(__name__)
-
-ROLE = "role"
-COORDINATOR = "coordinator"
-MODELS = {ROLE: CampaignRoleMember, COORDINATOR: CampaignCoordinator}
-
-# The same person isn't mailed the same invite again sooner than this.
-COOLDOWN = timedelta(hours=1)
-
-REFUSED = (
-    "EVE refused the mail: they charge for mail from people they don't know."
-)
-FAILED = "The EVE mail couldn't be sent. Try again later."
+from notifications import eve_mail
+from notifications.types.campaigns import CAMPAIGN_COORDINATOR_INVITED_KEY
 
 
-def _kind(row) -> str:
-    return ROLE if isinstance(row, CampaignRoleMember) else COORDINATOR
+def _parts(row) -> tuple:
+    """The campaign, and the role's kind ("" for a coordinator)."""
+    if isinstance(row, CampaignRoleMember):
+        return row.role.campaign, row.role.kind
+    return row.campaign, ""
 
 
-def _campaign(row):
-    return row.role.campaign if _kind(row) == ROLE else row.campaign
-
-
-def sign_in_url(campaign) -> str:
-    """Discord sign-in, then EVE's login to add the character, then the
-    campaign. An undisclosed campaign refuses them until the character is
-    added, so the campaign's own link would be a dead end."""
-    add_character = "/redirects/add_character_init?" + urlencode(
-        {"redirect": f"/campaigns/{campaign.slug}/"}
+def key(row) -> str:
+    """One mail per campaign, role and character, so adding someone again,
+    or picking them from the coordination Discord, mails nobody twice."""
+    campaign, role = _parts(row)
+    return (
+        f"{CAMPAIGN_COORDINATOR_INVITED_KEY}:{campaign.pk}:"
+        f"{role or 'invited'}:{row.character_id}"
     )
-    return site_url(
-        "/redirects/auth_init?" + urlencode({"redirect_url": add_character})
-    )
-
-
-def recently_mailed(row) -> bool:
-    return bool(row.mailed_at and row.mailed_at > timezone.now() - COOLDOWN)
 
 
 def queue(row, *, again: bool = False) -> bool:
-    """Mail the invite once the row is saved. ``again`` mails someone who
-    was mailed before."""
-    # pylint: disable=import-outside-toplevel
+    """Mail the invite. ``again`` mails someone who was mailed before."""
+    # pylint: disable-next=import-outside-toplevel
     from campaigns.services.discord_posts import POSTING_STATUSES
-    from campaigns.tasks import mail_campaign_invite
 
-    if not row.character_id:
+    campaign, role = _parts(row)
+    if not row.character_id or campaign.status not in POSTING_STATUSES:
         return False
-    if _campaign(row).status not in POSTING_STATUSES:
-        return False
-    if recently_mailed(row) or (row.mailed_at and not again):
-        return False
-    kind, row_id = _kind(row), row.pk
+    return eve_mail.mail_character(
+        row.character_id,
+        CAMPAIGN_COORDINATOR_INVITED_KEY,
+        {"campaign_id": campaign.pk, "role": role},
+        key=key(row),
+        again=again,
+    )
 
-    def enqueue() -> None:
-        # The invite is saved: the roster offers the mail again.
-        try:
-            mail_campaign_invite.delay(kind, row_id)
-        except Exception:  # pylint: disable=broad-except
-            logger.warning("Could not queue the mail for %s %s", kind, row_id)
 
-    transaction.on_commit(enqueue)
-    return True
+def states(rows) -> dict[int, eve_mail.MailState]:
+    """Each row's mail by row id, for the roster."""
+    keys = {row.pk: key(row) for row in rows if row.character_id}
+    found = eve_mail.states(keys.values())
+    return {
+        pk: found.get(name, eve_mail.MailState()) for pk, name in keys.items()
+    }
 
 
 def _join_url(row) -> str:
@@ -94,70 +64,59 @@ def _join_url(row) -> str:
     # pylint: disable-next=import-outside-toplevel
     from campaigns.services import role_invites
 
+    campaign, role = _parts(row)
     if (
-        _kind(row) != ROLE
+        not role
         or row.source == CampaignRoleMember.Source.DISCORD
-        or role_invites.is_on_server(_campaign(row), row.discord_user_id)
+        or role_invites.is_on_server(campaign, row.discord_user_id)
     ):
         return ""
-    return role_invites.join_url(_campaign(row)) or ""
+    return role_invites.join_url(campaign) or ""
 
 
-def send(kind: str, row_id: int) -> bool:
-    """Send one invite's mail. Raises ``ChannelSendError`` when it is worth
-    trying again; any other failure is kept on the row."""
+def context(character_id: int, stored: dict) -> dict | None:
+    """What the mail says, as it is sent. None when the invite was taken
+    back or the campaign is over."""
     # pylint: disable=import-outside-toplevel
-    from campaigns.services.coordinators import _inviter_name, _owner
+    from campaigns.services.coordinators import _inviter_name
     from campaigns.services.discord_posts import (
         POSTING_STATUSES,
         campaign_url,
     )
-    from notifications.channels import (
-        ChannelSendError,
-        EveMailRefused,
-        send_eve_mail_to_character,
-    )
-    from notifications.types.campaigns import render_coordinator_invited
 
-    row = MODELS[kind].objects.filter(pk=row_id).first()
-    if row is None or not row.character_id or recently_mailed(row):
-        return False
-    campaign = _campaign(row)
-    # Signed in since: they got the notification.
-    if campaign.status not in POSTING_STATUSES or _owner(row.character_id):
-        return False
-    payload = render_coordinator_invited(
-        {
-            "campaign_name": campaign.name,
-            "character_name": row.character_name,
-            "inviter": _inviter_name(
-                row.added_by if kind == ROLE else row.invited_by
-            ),
-            "url": campaign_url(campaign),
-            "role": row.role.kind if kind == ROLE else "",
-            "scopes": campaign.coordinator_scopes,
-            "join_url": _join_url(row),
-            "sign_in_url": sign_in_url(campaign),
-        }
-    )
-    try:
-        send_eve_mail_to_character(
-            row.character_id, payload["subject"], payload["eve_mail_body"]
+    role = stored["role"]
+    if role:
+        row = (
+            CampaignRoleMember.objects.filter(
+                role__campaign_id=stored["campaign_id"],
+                role__kind=role,
+                character_id=character_id,
+            )
+            .select_related("role__campaign", "added_by")
+            .first()
         )
-    except EveMailRefused:
-        give_up(kind, row_id, REFUSED)
-        return False
-    except ChannelSendError as error:
-        if error.retryable:
-            raise
-        logger.warning("Invite mail for %s %s failed: %s", kind, row_id, error)
-        give_up(kind, row_id, FAILED)
-        return False
-    MODELS[kind].objects.filter(pk=row_id).update(
-        mailed_at=timezone.now(), mail_error=None
-    )
-    return True
-
-
-def give_up(kind: str, row_id: int, reason: str) -> None:
-    MODELS[kind].objects.filter(pk=row_id).update(mail_error=reason)
+    else:
+        row = (
+            CampaignCoordinator.objects.filter(
+                campaign_id=stored["campaign_id"], character_id=character_id
+            )
+            .select_related("campaign", "invited_by")
+            .first()
+        )
+    if row is None:
+        return None
+    campaign = _parts(row)[0]
+    if campaign.status not in POSTING_STATUSES:
+        return None
+    return {
+        "campaign_name": campaign.name,
+        "character_name": row.character_name,
+        "inviter": _inviter_name(row.added_by if role else row.invited_by),
+        "url": campaign_url(campaign),
+        "role": role,
+        "scopes": campaign.coordinator_scopes,
+        "join_url": _join_url(row),
+        # An undisclosed campaign refuses them until the character is added,
+        # so the campaign's own link would be a dead end.
+        "sign_in_url": eve_mail.sign_in_url(f"/campaigns/{campaign.slug}/"),
+    }

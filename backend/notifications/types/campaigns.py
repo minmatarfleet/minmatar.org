@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import html
-
+from notifications import eve_mail
 from notifications.discord_format import feature_color
 from notifications.models import NotificationChannel
 from notifications.registry import NotificationType, register
@@ -50,14 +49,7 @@ def _joined(words: list[str]) -> str:
 def _invite_mail(ctx: dict) -> str:
     """The Eve mail: what they were added to, what it lets them do, and
     where to go. ``sign_in_url`` is for someone not on the site yet."""
-
-    def link(url: str, text: str) -> str:
-        return f'<a href="{html.escape(url)}">{html.escape(text)}</a>'
-
-    def clean(text: str) -> str:
-        # The Eve client renders HTML in mail: names people typed are escaped.
-        return html.escape(text, quote=False)
-
+    clean, link = eve_mail.text, eve_mail.link
     campaign = clean(ctx["campaign_name"])
     character = clean(ctx["character_name"])
     inviter = clean(ctx.get("inviter") or "Minmatar Fleet")
@@ -92,12 +84,18 @@ def _invite_mail(ctx: dict) -> str:
         parts.append(
             f"{link(join_url, 'Join the coordination Discord')}<br>"
             "You get your role there once you have signed in on the site. "
-            "The link stops working after a few days."
+            "Use the link soon: it expires."
         )
     if sign_in and url:
         parts.append(f"The campaign's page, for later: {link(url, url)}")
-    parts.append("Fly safe,<br>Minmatar Fleet Alliance")
-    return "<br><br>".join(parts)
+    return eve_mail.body(parts)
+
+
+def _mail_context(character_id: int, stored: dict) -> dict | None:
+    # pylint: disable-next=import-outside-toplevel
+    from campaigns.services import invite_mail
+
+    return invite_mail.context(character_id, stored)
 
 
 def render_coordinator_invited(ctx: dict) -> dict:
@@ -188,6 +186,7 @@ CAMPAIGN_COORDINATOR_INVITED = register(
             NotificationChannel.EVE_MAIL: True,
         },
         render=render_coordinator_invited,
+        mail_context=_mail_context,
         supports_topic_subscription=False,
     )
 )

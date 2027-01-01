@@ -18,8 +18,9 @@ from campaigns.models import (
     CampaignRoleKind,
     CampaignRoleMember,
 )
-from campaigns.services import role_suggestions
+from campaigns.services import invite_mail, role_suggestions
 from campaigns.services import roles as role_service
+from notifications.eve_mail import MailState
 
 LABELS = dict(CampaignRoleKind.choices)
 
@@ -67,7 +68,7 @@ def roles_out(campaign: Campaign, user, manager: bool) -> dict:
     every = list(
         CampaignRoleMember.objects.filter(
             role__campaign=campaign
-        ).select_related("role", "user__discord_user")
+        ).select_related("role__campaign", "user__discord_user")
     )
     for member in every:
         members.setdefault(member.role_id, []).append(member)
@@ -75,6 +76,11 @@ def roles_out(campaign: Campaign, user, manager: bool) -> dict:
     owner_ids = _owner_discord_ids(every)
     # Characters someone on the site owns, with or without Discord linked.
     owned = set(owner_ids)
+
+    mails = invite_mail.states(every)
+
+    def mail(member) -> MailState:
+        return mails.get(member.id, MailState())
 
     def discord_id(member) -> int | None:
         linked = getattr(getattr(member.user, "discord_user", None), "id", 0)
@@ -119,8 +125,9 @@ def roles_out(campaign: Campaign, user, manager: bool) -> dict:
                         "can_mail": member.user_id is None
                         and member.character_id is not None
                         and member.character_id not in owned,
-                        "mailed_at": member.mailed_at,
-                        "mail_error": member.mail_error,
+                        "mail_sending": mail(member).sending,
+                        "mailed_at": mail(member).mailed_at,
+                        "mail_error": mail(member).error,
                         "grant_error": member.grant_error,
                     }
                     for member in members.get(role.id, [])

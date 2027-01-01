@@ -138,6 +138,9 @@ export const NotSignedIn = {
         // Already mailed: when, and a way to send it again.
         await expect(canvas.getByText('Mailed 24 Dec 2025')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Send Aiel Bladesire an EVE mail on how to sign in' })).toHaveTextContent('Mail again')
+        // On its way: no button to press again.
+        await expect(canvas.getByText('Sending mail')).toBeVisible()
+        await expect(canvas.queryByRole('button', { name: 'Send Khermes an EVE mail on how to sign in' })).toBeNull()
         // EVE refused it: the reason is written out, not only in the tooltip.
         await expect(canvas.getByText('Mail not sent')).toBeVisible()
         await expect(canvas.getByText(MAIL_ERROR)).toBeVisible()

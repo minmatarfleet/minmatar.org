@@ -88,7 +88,9 @@ const holders = roles.flatMap((role) => role.members.map((member) => ({ role, me
 const people = holders.length + coordinators.length
 
 /** Someone not on the site yet: when they were mailed, or why that failed. */
-function mail_status(row: Pick<CampaignCoordinator, 'mailed_at' | 'mail_error'>): Status {
+function mail_status(row: Pick<CampaignCoordinator, 'mail_sending' | 'mailed_at' | 'mail_error'>): Status {
+    if (row.mail_sending)
+        return { text: t('campaigns.coordinators.mail_sending'), hint: t('campaigns.coordinators.mail_sending_hint'), color: CHECK }
     if (row.mail_error)
         return { text: t('campaigns.coordinators.mail_failed'), hint: row.mail_error, color: ERROR }
     return row.mailed_at
@@ -101,7 +103,7 @@ const coordinator_status = (row: CampaignCoordinator): Status => row.can_mail
     : { text: t('campaigns.coordinators.signed_in'), hint: t('campaigns.coordinators.signed_in_hint'), color: GOOD }
 
 function holder_status(role: CampaignRole, member: CampaignRole['members'][number]): Status {
-    if (member.can_mail && (member.source === 'site' || member.mailed_at || member.mail_error))
+    if (member.can_mail && (member.source === 'site' || member.mail_sending || member.mailed_at || member.mail_error))
         return mail_status(member)
     if (member.source !== 'site') {
         return member.signed_in
@@ -230,7 +232,7 @@ import Tag from '@components/blocks/Tag.astro'
                                         aria-label={t(member.on_server ? 'campaigns.roles.reinvite_label' : 'campaigns.roles.invite_discord_label').replace('{name}', name)}
                                     >{t(member.on_server ? 'campaigns.roles.reinvite' : 'campaigns.roles.invite_discord')}</Button>
                                 }
-                                {member.can_mail &&
+                                {member.can_mail && !member.mail_sending &&
                                     <Button type="button" size="sm" color="transparent" narrow
                                         {...remove({ op: 'invite_role', kind: role.kind, member_id: String(member.id) })}
                                         hx-disabled-elt="this"
@@ -270,7 +272,7 @@ import Tag from '@components/blocks/Tag.astro'
                             </Tag>
                         </span>
                         <span class="[ campaign-coordinators__action ]">
-                            {row.can_mail &&
+                            {row.can_mail && !row.mail_sending &&
                                 <Button type="button" size="sm" color="transparent" narrow
                                     {...remove({ op: 'mail', coordinator_id: String(row.id) })}
                                     hx-disabled-elt="this"

@@ -70,21 +70,20 @@ Inviting a coordinator DMs the character's owner (notification type
 link to the campaign page; a character nobody owns yet gets it when someone
 signs in with it (`CampaignCoordinator.invite_notified_at`).
 
-### Eve mail to people not on the site
+### EVE mail to people not on the site
 
 An invite to a character nobody on the site owns, by role or as a
 coordinator, is mailed to that character at once
-(`services/invite_mail.py`, `tasks.mail_campaign_invite`), from the
-notifications mail character: who added them, to which campaign, what it
-lets them do, a link that signs them in (Discord, then EVE's login for that
-character, then the campaign) and, for a role holder not on it, a link to
-the coordination Discord. The row keeps `mailed_at`, or the reason in
-`mail_error` when EVE refused it (they charge strangers for mail) or it
-failed eight times. Settings → Coordinators shows either, with "Send EVE
-mail" or "Mail again" (at most once an hour):
+(`services/invite_mail.py`, through
+[EVE mail](../../docs/notifications/eve-mail.md)): who added them, to which
+campaign, what it lets them do, a link that signs them in (Discord, then
+EVE's login for that character, then the campaign) and, for a role holder
+not on it, a link to the coordination Discord. Settings → Coordinators shows
+when they were mailed, "Sending mail" while it is on its way, or why EVE
+refused it, with "Send EVE mail" or "Mail again" (at most once an hour):
 `POST /{slug}/coordinators/{id}/invite`, or the role's own
-`POST /{slug}/roles/{kind}/members/{id}/invite`. Once they sign in they get
-the notification, without a second mail.
+`POST /{slug}/roles/{kind}/members/{id}/invite`. Once they sign in, a
+pending invite gives them the notification, without a second mail.
 
 ## Deployment
 
