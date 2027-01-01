@@ -141,6 +141,19 @@ import StoryEra from '@components/blocks/story/StoryEra.astro'
         line-height: 1.6;
     }
 
+    /* Leave the Fleet badge and the lookout clear of the introduction on small desktops. */
+    @media (min-width: 891px) and (max-width: 1360px) {
+        .story-front__picture {
+            block-size: min(100%, calc((100vw - 2 * var(--page-gutter) - var(--neocom-width)) * 650 / 1200));
+            margin-block: auto;
+            mask-image: linear-gradient(to right, transparent 5%, black 45%, black 92%, transparent), linear-gradient(transparent, black 7%, black 75%, transparent);
+        }
+
+        .story-front__lead {
+            max-inline-size: min(28rem, 38vw);
+        }
+    }
+
     @media (max-width: 890px) {
         .story-front__picture {
             inset-inline: 0;
