@@ -20,7 +20,7 @@ eveuniverse stores invention materials and products but not the success chance, 
 | `IndustrySystemCostIndex.invention` / `.copying` | per system | ESI science cost indices, next to manufacturing and reaction |
 
 How the data is loaded and refreshed:
-- **Loader:** `backend/industry/helpers/invention_sde.py` replaces all rows at once.
+- **Loader:** `backend/industry/helpers/invention_sde.py` replaces all rows at once. It also adds missing blueprint recipes and rewrites stored ones that CCP changed (`blueprint_sde.py`), which every build cost on the site uses.
 - **Daily task:** `industry.tasks.refresh_invention_data_task` runs at 12:55. It downloads only when CCP's latest build is newer than the stored rows.
 - **By hand:** `manage.py load_invention_data [--path <sde zip or dir>]`. Run it once after deploying, or the planner treats T2/T3 products as T1 (BPO at ME 10).
 

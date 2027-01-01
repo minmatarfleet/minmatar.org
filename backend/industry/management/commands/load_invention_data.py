@@ -7,8 +7,8 @@ from industry.helpers.invention_sde import load_from_path, refresh_if_new
 
 class Command(BaseCommand):
     help = (
-        "Load invention outcomes, decryptors and missing blueprints from a "
-        "CCP SDE JSONL zip (--path) or download the newest build when ours "
+        "Load invention outcomes, decryptors and missing or changed "
+        "blueprints from a CCP SDE JSONL zip (--path) or download the newest build when ours "
         "is older (--force: even when it is not)."
     )
 

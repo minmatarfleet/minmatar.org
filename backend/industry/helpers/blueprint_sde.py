@@ -1,15 +1,20 @@
-"""Load missing blueprint recipes from CCP's JSONL static data export.
+"""Keep blueprint recipes in step with CCP's JSONL static data export.
 
 eveuniverse fetches blueprint activities lazily from a third-party SDE
 mirror, which can lag CCP by months: new hulls such as the Tornado Fleet
 Issue then have no blueprint, so the planner cannot build them. This fills
 eveuniverse's industry tables straight from CCP's blueprints.jsonl, for the
 hulls and the types the industry app uses that have none yet.
+
+It never looks at a recipe twice either, so a blueprint CCP changed kept its
+old materials (the carriers, December 2026). `refresh_changed_blueprints`
+rewrites every stored recipe that differs from CCP's.
 """
 
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from pathlib import Path
 from typing import Dict, Iterable, List, Set
 
@@ -25,6 +30,7 @@ from eveuniverse.models import (
 
 from capabilities.engine.sde import _Source
 from eveonline.helpers.universe import ensure_eve_types
+from industry.helpers.type_breakdown import type_ids_in_breakdown
 from industry.models import IndustryOrderItem, IndustryProduct
 
 logger = logging.getLogger(__name__)
@@ -125,6 +131,9 @@ _TYPE_ROWS = (
     ),
 )
 
+# What decides a build's cost: materials and products.
+_RECIPE_ROWS = _TYPE_ROWS[:2]
+
 
 def _referenced_type_ids(blueprints: Dict[int, dict]) -> Set[int]:
     type_ids: Set[int] = set(blueprints)
@@ -191,6 +200,104 @@ def store_blueprints(blueprints: Dict[int, dict]) -> int:
     with transaction.atomic():
         for model, objs in by_model.items():
             model.objects.bulk_create(objs, ignore_conflicts=True)
+    return stored
+
+
+# {(model, blueprint id): rows as (activity, type id, value)}
+_Recipes = Dict[tuple, Counter]
+
+
+def _stored_recipes() -> _Recipes:
+    """Every stored manufacturing and reaction row, materials and products."""
+    recipes: _Recipes = {}
+    for model, _, type_field, _, field in _RECIPE_ROWS:
+        for blueprint_id, *row in model.objects.filter(
+            activity_id__in=[ACTIVITY_IDS[k] for k in BUILD_ACTIVITIES]
+        ).values_list("eve_type_id", "activity_id", type_field, field):
+            recipes.setdefault((model, blueprint_id), Counter())[
+                tuple(row)
+            ] += 1
+    return recipes
+
+
+def _ccp_recipe(row: dict, key: str, value_key: str) -> Counter:
+    activities = row.get("activities") or {}
+    return Counter(
+        (ACTIVITY_IDS[name], int(x["typeID"]), int(x.get(value_key) or 1))
+        for name in BUILD_ACTIVITIES
+        for x in (activities.get(name) or {}).get(key) or []
+    )
+
+
+def changed_blueprints(rows: Iterable[dict]) -> Dict[int, dict]:
+    """{blueprint id: row} for stored recipes whose materials or products
+    differ from CCP's. One CCP gives no product any more is left alone."""
+    stored = _stored_recipes()
+    have = {blueprint_id for _, blueprint_id in stored}
+    return {
+        int(row["_key"]): row
+        for row in rows
+        if int(row["_key"]) in have
+        and _built_products(row)
+        and any(
+            stored.get((model, int(row["_key"])), Counter())
+            != _ccp_recipe(row, key, value_key)
+            for model, key, _, value_key, _ in _RECIPE_ROWS
+        )
+    }
+
+
+def _clear_breakdowns(product_ids: Set[int]) -> None:
+    """Drop the stored component trees these products are in; each is worked
+    out again when next read. update(), because save() rebuilds supplied_for.
+    """
+    stale = [
+        pk
+        for pk, breakdown in IndustryProduct.objects.filter(
+            breakdown__isnull=False
+        ).values_list("pk", "breakdown")
+        if product_ids & type_ids_in_breakdown(breakdown)
+    ]
+    IndustryProduct.objects.filter(pk__in=stale).update(breakdown=None)
+
+
+def refresh_changed_blueprints(path: str | Path) -> int:
+    """Rewrite stored recipes that differ from a CCP zip or directory."""
+    changed = changed_blueprints(_Source(path).rows("blueprints"))
+    if not changed:
+        return 0
+    # A material ESI can't give us would be left out: keep the old recipe
+    # whole rather than store one that is too cheap.
+    known = set(ensure_eve_types(_referenced_type_ids(changed)))
+    complete = {
+        blueprint_id: row
+        for blueprint_id, row in changed.items()
+        if _referenced_type_ids({blueprint_id: row}) <= known
+    }
+    if len(complete) < len(changed):
+        logger.warning(
+            "Kept the old recipe of blueprints with unknown types: %s",
+            sorted(set(changed) - set(complete)),
+        )
+    with transaction.atomic():
+        for model in (
+            EveIndustryActivityDuration,
+            *(entry[0] for entry in _TYPE_ROWS),
+        ):
+            model.objects.filter(
+                eve_type_id__in=complete,
+                activity_id__in=ACTIVITY_IDS.values(),
+            ).delete()
+        stored = store_blueprints(complete)
+        _clear_breakdowns(
+            {p for row in complete.values() for p in _built_products(row)}
+        )
+    if stored:
+        logger.info(
+            "Updated %s changed blueprint(s) from CCP's SDE: %s",
+            stored,
+            sorted(complete),
+        )
     return stored
 
 
