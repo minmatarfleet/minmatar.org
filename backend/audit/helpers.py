@@ -28,6 +28,11 @@ def with_assistant(assistant: str, asked_by=None, action: str = ""):
         _assisted.reset(token)
 
 
+def current_assistant() -> str:
+    """The assistant that is saving, inside ``with_assistant``."""
+    return _assisted.get().get("assistant", "")
+
+
 def record_audit(
     user, summary: str, category: str = "other", **setting
 ) -> AuditEntry:

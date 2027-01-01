@@ -49,6 +49,17 @@ removed while linked.
 - Nobody flags themselves or removes their own flag, superusers aside. A flagged leader doesn't see who did it, or why.
 - A denied applicant can't be flagged any more, but a flag they have can be removed.
 
+## With an assistant
+
+For CEOs and directors, about their own members. Applicants are flagged on the site.
+
+- `corp_likely_dual_citizens` lists who probably is one and why (`likely.py`): a character on their account in another
+  group, or a yes to the old application question, "Member of another alliance". It leaves out whoever is flagged,
+  whoever a leader said isn't one, and the leader asking.
+- `flag_dual_citizen` flags one member, or removes the flag, with the website's own endpoints. The leader says yes to
+  each member first. The flag keeps the assistant's name.
+- `apply_to_corporation` takes `dual_citizen`, the pilot's own answer.
+
 ## When it ends
 
 - A leader removes the flag.

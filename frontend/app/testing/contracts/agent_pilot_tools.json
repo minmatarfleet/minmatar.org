@@ -372,6 +372,12 @@
       "changes": false,
       "gate": "corporation_leader"
     },
+    "corp_likely_dual_citizens": {
+      "admin": false,
+      "area": "",
+      "changes": false,
+      "gate": "corporation_leader"
+    },
     "corp_trial_tasks": {
       "admin": false,
       "area": "",
@@ -485,6 +491,12 @@
       "area": "content",
       "changes": false,
       "gate": "settings_manager"
+    },
+    "flag_dual_citizen": {
+      "admin": false,
+      "area": "corporations",
+      "changes": true,
+      "gate": "corporation_leader"
     },
     "get_affiliations": {
       "admin": false,

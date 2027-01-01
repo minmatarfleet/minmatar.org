@@ -21,6 +21,7 @@ from django.utils import timezone
 from agent_access import site_calls
 from alliance.helpers.hygiene import current_trial_rows
 from alliance.helpers.trial_report import latest_payload
+from dual_citizens.likely import likely_dual_citizens
 from eveonline.endpoints.corporations.get_corp_member_details import (
     member_rows,
 )
@@ -351,3 +352,28 @@ def application_tasks(user, corporation: EveCorporation) -> dict:
         "pending": applications,
         "note": "Oldest first. Accept or reject on the site.",
     }
+
+
+def likely_dual_citizens_task(user, corporation: EveCorporation) -> dict:
+    data = {
+        "corporation": _corporation_ref(corporation),
+        "likely": [
+            {
+                "member": pilot.character_name,
+                "character_id": pilot.character_id,
+                "why": pilot.why,
+                **(
+                    {"they_wrote": {site_calls.WRITTEN: pilot.they_wrote}}
+                    if pilot.they_wrote
+                    else {}
+                ),
+            }
+            for pilot in likely_dual_citizens(corporation, leave_out=user.pk)
+        ],
+        "note": "Nobody here is flagged. Members a leader said aren't dual "
+        "citizens are left out. Applicants are flagged on the site.",
+    }
+    data, cut = site_calls.cut_to_fit(data, MEMBER_ANSWER_CHARS)
+    if cut:
+        data["cut"] = cut
+    return data
