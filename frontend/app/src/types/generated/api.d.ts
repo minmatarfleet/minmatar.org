@@ -8907,7 +8907,8 @@ export interface paths {
         /** Catalog entries and their sourcing strategy */
         get: operations["industry_endpoints_manage_get_pricing_get_pricing"];
         put?: never;
-        post?: never;
+        /** Add products we build, so pilots can order them */
+        post: operations["industry_endpoints_manage_post_pricing_post_pricing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -38195,6 +38196,11 @@ export interface components {
             program_type: string;
             /** Version */
             version: string;
+        };
+        /** ManageProductAdd */
+        ManageProductAdd: {
+            /** Type Ids */
+            type_ids: number[];
         };
         /** ManageProductList */
         ManageProductList: {
@@ -75250,6 +75256,57 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_manage_post_pricing_post_pricing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManageProductAdd"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageProductResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -319,9 +319,11 @@ class LoyaltyStoreHelperTestCase(TestCase):
             material_eve_type=hull,
             quantity=1,
         )
-        product = IndustryProduct.objects.create(
-            eve_type=hull, strategy=Strategy.IMPORTED
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            product = IndustryProduct.objects.create(
+                eve_type=hull, strategy=Strategy.IMPORTED
+            )
+            delay_mock.assert_not_called()
         delay_mock.assert_called_once_with(product.pk)
         count = ensure_loyalty_store_offers_for_product(product.pk)
         self.assertEqual(count, 3)
@@ -368,9 +370,11 @@ class LoyaltyStoreHelperTestCase(TestCase):
             material_eve_type=hull,
             quantity=1,
         )
-        product = IndustryProduct.objects.create(
-            eve_type=hull, strategy=Strategy.IMPORTED
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            product = IndustryProduct.objects.create(
+                eve_type=hull, strategy=Strategy.IMPORTED
+            )
+            delay_mock.assert_not_called()
         delay_mock.assert_called_once_with(product.pk)
         count = ensure_loyalty_store_offers_for_product(product.pk)
         self.assertEqual(count, 0)

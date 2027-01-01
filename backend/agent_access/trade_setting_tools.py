@@ -2,7 +2,8 @@
 
 Prices, what buyback takes and how a product is sourced wait for the group's
 chiefs (``manage_hub.assistant_actions``), by the same price rules as freight
-(setting_tools.py). A delivery location is changed right away.
+(setting_tools.py). New products wait for the pilot's own yes (one_offs.py).
+A delivery location is changed right away.
 """
 
 from __future__ import annotations
@@ -23,14 +24,18 @@ from industry.endpoints.manage.patch_delivery_location import (
 from industry.endpoints.manage.post_delivery_location import (
     post_delivery_location,
 )
+from industry.endpoints.manage.post_pricing import post_pricing
 from industry.endpoints.manage.schemas import (
     ManageLocationAdd,
     ManageLocationPatch,
+    ManageProductAdd,
 )
 from industry.helpers.order_manage import (
+    MAX_NEW_PRODUCTS,
     location_row,
     locations_visible_to,
     manageable_locations,
+    new_products_problem,
 )
 from industry.models import (
     IndustryLoyaltyPoint,
@@ -41,7 +46,7 @@ from industry.models import (
 )
 from industry.models.product import Strategy
 from manage_hub.assistant_actions import ACTIONS
-from manage_hub.assistant_requests import Ask
+from manage_hub.assistant_requests import THE_PILOT, Ask
 
 from . import site_calls
 from .arguments import choice_of, misfit, need, text
@@ -310,7 +315,77 @@ STRATEGY_ACTIONS = {
         ),
         setting=STRATEGY,
     ),
+    "add": Action(
+        (
+            "Will the alliance's builders take these on?",
+            "Did the pilot name each of these?",
+        ),
+        # Only industry chiefs and superusers have the tool.
+        approver=THE_PILOT,
+    ),
 }
+NOT_A_PRODUCT = "not a product yet"
+
+
+def _new_types(wanted: str) -> list[EveType]:
+    """The items these names or ids mean, each exactly one."""
+    names = [" ".join(name.split()) for name in wanted.split(",")]
+    names = [name for name in names if name]
+    if len(names) > MAX_NEW_PRODUCTS:
+        raise misfit(f"add takes {MAX_NEW_PRODUCTS} products at most.")
+    types = {}
+    for name in names:
+        found = EveType.objects.filter(name__iexact=name, published=True)
+        if name.isascii() and name.isdigit() and len(name) < 10:
+            found = EveType.objects.filter(pk=int(name))
+        # The name is whole: part of one would match a blueprint or a skin.
+        row = one_match(
+            "item", name, {str(r.pk): (r.name, r) for r in found[:20]}
+        )
+        types[row.pk] = row
+    if not types:
+        raise misfit("add needs product.")
+    return list(types.values())
+
+
+def _product_states(types: list[EveType]) -> str:
+    saved = dict(
+        IndustryProduct.objects.filter(eve_type__in=types).values_list(
+            "eve_type_id", "strategy"
+        )
+    )
+    return ", ".join(
+        f"{row.name}: {saved.get(row.pk, NOT_A_PRODUCT)}" for row in types
+    )
+
+
+def _plan_new_products(user, args: dict) -> Plan:
+    if args.get("strategy", Strategy.PRODUCED) != Strategy.PRODUCED:
+        raise misfit("add is for products we build: produced.")
+    types = _new_types(need(args, "product", "add"))
+    problem = new_products_problem(types)
+    if problem:
+        raise misfit(problem)
+    names = ", ".join(row.name for row in types)
+    return Plan(
+        target=f"New products: {names}",
+        before=_product_states(types),
+        after=", ".join(
+            f"{row.name}: {Strategy.PRODUCED.value}" for row in types
+        ),
+        save=lambda: site_calls.call(
+            user,
+            post_pricing,
+            payload=ManageProductAdd(type_ids=[row.pk for row in types]),
+        ),
+        now=lambda: _product_states(types),
+        about={"effect": ["Pilots can order these from our builders"]},
+    )
+
+
+def _plan_product(user, args: dict) -> Plan:
+    plan = _plan_new_products if args["change"] == "add" else _plan_strategy
+    return plan(user, args)
 
 
 def _plan_strategy(user, args: dict) -> Plan:
@@ -322,7 +397,7 @@ def _plan_strategy(user, args: dict) -> Plan:
         )
     }
     product = one_match("product", need(args, "product", "strategy"), products)
-    new, name = args["strategy"], product.eve_type.name
+    new, name = need(args, "strategy", "strategy"), product.eve_type.name
     changed = copy.copy(product)
     changed.strategy = new
     try:
@@ -496,19 +571,30 @@ TRADE_SETTING_TOOLS = (
         "change_product_strategy",
         AgentArea.INDUSTRY,
         "Ask for a change to how the alliance sources a product, which "
-        "changes its build cost. It goes on a draft for a chief, and "
-        "send_request sends it.",
+        "changes its build cost, or to add products the alliance builds, so "
+        "pilots can order them. A strategy goes on a draft for a chief, and "
+        "send_request sends it. What is added, the pilot approves on the site.",
         {
             "change": choice_of(
-                "What changes: the strategy.", STRATEGY_ACTIONS
+                "What changes: the strategy of a product, or add for new "
+                "ones.",
+                STRATEGY_ACTIONS,
             ),
-            "product": text("The product, by name, as get_product lists it."),
-            "strategy": choice_of("How it is sourced.", Strategy.values),
+            "product": text(
+                "The product, by name, as get_product lists it. For add: the "
+                "whole name or type id of each item, with commas between, "
+                f"{MAX_NEW_PRODUCTS} at most.",
+                1000,
+            ),
+            "strategy": choice_of(
+                "For strategy: how it is sourced. What is added is produced.",
+                Strategy.values,
+            ),
         },
-        ("change", "product", "strategy"),
+        ("change", "product"),
         "change",
         STRATEGY_ACTIONS,
-        _plan_strategy,
+        _plan_product,
         ("product",),
     ),
     ChangeTool(

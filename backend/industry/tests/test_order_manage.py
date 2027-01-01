@@ -7,7 +7,13 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.test import Client
 from django.utils import timezone
-from eveuniverse.models import EveCategory, EveGroup, EveType
+from eveuniverse.models import (
+    EveCategory,
+    EveGroup,
+    EveIndustryActivityMaterial,
+    EveIndustryActivityProduct,
+    EveType,
+)
 
 from app.test import TestCase
 from app.testing import make_community_member, make_token
@@ -17,6 +23,7 @@ from groups.management.commands.sync_pilot_features import (
     Command as SyncPilotFeaturesCommand,
 )
 from groups.models import PilotFeature
+from industry.helpers.order_submit import validate_produced_catalog_items
 from industry.models import (
     IndustryManageAudit,
     IndustryOrderItem,
@@ -406,6 +413,115 @@ class DeliveryLocationTests(ManageTestCase):
         self.location.refresh_from_db()
         self.assertTrue(self.location.industry_delivery)
         self.assertFalse(IndustryManageAudit.objects.exists())
+
+
+class AddProductsTests(ManageTestCase):
+    """POST /manage/pricing: products the alliance builds (#4213)."""
+
+    def setUp(self):
+        super().setUp()
+        self.hull = self.buildable(999310, "Scorpion")
+        self.other = self.buildable(999320, "Armageddon")
+
+    def buildable(self, pk, name):
+        """A ship its stored blueprint makes from 5 Thing."""
+        ship, blueprint = (
+            EveType.objects.create(
+                id=number,
+                name=label,
+                published=True,
+                eve_group=self.eve_type.eve_group,
+            )
+            for number, label in ((pk, name), (pk + 1, f"{name} Blueprint"))
+        )
+        EveIndustryActivityProduct.objects.create(
+            eve_type=blueprint,
+            activity_id=1,
+            product_eve_type=ship,
+            quantity=1,
+        )
+        EveIndustryActivityMaterial.objects.create(
+            eve_type=blueprint,
+            activity_id=1,
+            material_eve_type=self.eve_type,
+            quantity=5,
+        )
+        return ship
+
+    def add(self, *types, user=None):
+        return self.call(
+            "post",
+            "/manage/pricing",
+            {"type_ids": [getattr(row, "pk", row) for row in types]},
+            user=user,
+        )
+
+    def test_added_products_can_be_ordered(self):
+        both = [self.hull.pk, self.other.pk]
+        self.assertEqual(validate_produced_catalog_items(both), both)
+        r = self.add(self.hull, self.other, self.hull)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(
+            [(row["name"], row["strategy"]) for row in r.json()],
+            [("Scorpion", "produced"), ("Armageddon", "produced")],
+        )
+        self.assertEqual(validate_produced_catalog_items(both), [])
+        part = IndustryProduct.objects.get(eve_type=self.eve_type)
+        self.assertEqual(part.strategy, "imported")
+        self.assertEqual(part.supplied_for.count(), 2)
+        self.assertEqual(
+            [
+                (row.target_id, row.changes["strategy"], row.user)
+                for row in IndustryManageAudit.objects.order_by("pk")
+            ],
+            [
+                (str(ship.pk), [None, "produced"], self.manager)
+                for ship in (self.hull, self.other)
+            ],
+        )
+
+    def test_a_ship_and_its_new_part_are_both_produced(self):
+        part = self.buildable(999330, "Hull Section")
+        EveIndustryActivityMaterial.objects.create(
+            eve_type_id=self.hull.pk + 1,
+            activity_id=1,
+            material_eve_type=part,
+            quantity=1,
+        )
+        r = self.add(self.hull, part)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(
+            IndustryProduct.objects.get(eve_type=part).strategy, "produced"
+        )
+
+    def test_one_that_cannot_be_added_adds_none(self):
+        IndustryProduct.objects.create(
+            eve_type=self.other, strategy=Strategy.IMPORTED
+        )
+        hidden = self.buildable(999340, "Hidden")
+        EveType.objects.filter(pk=hidden.pk).update(published=False)
+        for bad, status in (
+            (self.other, 400),  # a product already
+            (self.eve_type, 400),  # nothing makes it
+            (hidden, 400),
+            (123456789, 404),
+        ):
+            with self.subTest(bad=str(bad)):
+                r = self.add(self.hull, bad)
+                self.assertEqual(r.status_code, status, r.content)
+        self.assertFalse(
+            IndustryProduct.objects.filter(eve_type=self.hull).exists()
+        )
+        self.assertFalse(IndustryManageAudit.objects.exists())
+
+    def test_only_order_managers_and_not_too_many(self):
+        make_community_member(self.stranger)
+        self.assertEqual(
+            self.add(self.hull, user=self.stranger).status_code, 403
+        )
+        self.assertEqual(self.add().status_code, 422)
+        self.assertEqual(self.add(*range(1, 22)).status_code, 422)
+        self.assertFalse(IndustryProduct.objects.exists())
 
 
 class CatalogPricingTests(ManageTestCase):
