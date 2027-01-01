@@ -26,8 +26,8 @@ concurrency:
 jobs:
   # Split into shards (run.mjs --shard, testing/e2e/pool.mjs): each has its
   # own servers and seeded database and runs its own tests, so together they
-  # run exactly the tests one job would (e2e-shards checks it). Specs that
-  # write and share a persona or a page stay in one shard, in their order.
+  # run exactly the tests one job would (e2e-shards checks it). Each takes a
+  # run of neighbouring specs, in their order, balanced by timings.json.
   e2e:
     runs-on: ubuntu-22.04
     timeout-minutes: 40
@@ -36,7 +36,7 @@ jobs:
       # The CI_E2E_SHARDS variable lists the shards: `[1]` runs every test in
       # one job, as before.
       matrix:
-        shard: ${{ fromJSON(vars.CI_E2E_SHARDS || '[1, 2]') }}
+        shard: ${{ fromJSON(vars.CI_E2E_SHARDS || '[1, 2, 3, 4, 5]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

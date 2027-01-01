@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { parse_shard, plan_steps, related_tests, run_limited, shard_tests, writer_groups } from '../e2e/pool.mjs'
+import { parse_shard, plan_steps, related_tests, run_limited, shard_tests, spec_timings } from '../e2e/pool.mjs'
 import { is_abi_mismatch, load_error, native_module_problems, native_packages } from '../e2e/preflight.mjs'
 
 const t = (file: string, title: string, read_only = false) => ({ file, title, read_only, body: async () => {} })
@@ -91,20 +91,17 @@ describe('preflight', () => {
 })
 
 describe('shard_tests', () => {
-    const sources: Record<string, string> = {
-        '/specs/a.e2e.mjs': "await visit('admin', '/market/')",
-        '/specs/b.e2e.mjs': "await visit('member', '/fleets/1?tab=x')",
-        '/specs/c.e2e.mjs': "const PATH = '/fleets/1#info'\nawait visit('fc', PATH)",
-        '/specs/d.e2e.mjs': "await visit('applicant', '/join/')",
-    }
-    const read = (file: string) => sources[file] ?? null
+    const specs = ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => `/specs/${name}.e2e.mjs`)
+    // c takes as long as all the others together; f isn't timed yet.
+    const timings = { 'a.e2e.mjs': 10, 'b.e2e.mjs': 20, 'c.e2e.mjs': 60, 'd.e2e.mjs': 20, 'e.e2e.mjs': 5 }
     const tests = [
-        ...Object.keys(sources).flatMap((file) => [t(file, `${file} 1`), t(file, `${file} 2`)]),
-        ...Array.from({ length: 40 }, (_, i) => t('/specs/smoke.e2e.mjs', `GET /p${i}/ as member`, true)),
+        ...specs.flatMap((file) => [t(file, `${file} 1`), t(file, `${file} 2`)]),
+        ...Array.from({ length: 60 }, (_, i) => t('/specs/smoke.e2e.mjs', `GET /p${i}/ as member`, true)),
     ]
-    const shards = (total: number) => Array.from({ length: total }, (_, i) => shard_tests(tests, { index: i + 1, total }, read))
+    const shards = (total: number) => Array.from({ length: total }, (_, i) => shard_tests(tests, { index: i + 1, total }, timings))
+    const specs_of = (part: typeof tests) => [...new Set(part.filter((test) => !test.read_only).map((test) => test.file))]
 
-    it.each([1, 2, 3, 7, 60])('puts every test in exactly one of %i shards, in the usual order', (total) => {
+    it.each([1, 2, 3, 5, 80])('puts every test in exactly one of %i shards, in the usual order', (total) => {
         const parts = shards(total)
         expect(parts.flat()).toHaveLength(tests.length)
         expect(new Set(parts.flat())).toEqual(new Set(tests))
@@ -112,24 +109,44 @@ describe('shard_tests', () => {
         expect(shards(total)).toEqual(parts)
     })
 
-    it('keeps specs that write and share a page or a persona together', () => {
-        const groups = writer_groups(tests, read).map((group) => [...group].sort())
-        expect(groups).toContainEqual(['/specs/b.e2e.mjs', '/specs/c.e2e.mjs'])
-        expect(groups).toHaveLength(3)
-        const by_persona = { ...sources, '/specs/d.e2e.mjs': "const WHO = 'admin'\nawait visit(WHO, '/join/')" }
-        expect(writer_groups(tests, (file: string) => by_persona[file as keyof typeof by_persona]).map((group) => [...group].sort()))
-            .toContainEqual(['/specs/a.e2e.mjs', '/specs/d.e2e.mjs'])
+    it('splits specs that write into runs of neighbours, even ones that share a persona', () => {
+        expect(shards(3).map(specs_of)).toEqual([specs.slice(0, 2), specs.slice(2, 3), specs.slice(3)])
     })
 
-    it('fills the lighter shard with the page loads', () => {
-        const [first, second] = shards(2)
-        const seconds = (part: typeof tests) => part.reduce((sum, test) => sum + (test.read_only ? 0.75 : 2.5), 0)
-        expect(Math.abs(seconds(first) - seconds(second))).toBeLessThan(2.5)
+    it('never splits one spec', () => {
+        for (const total of [2, 3, 5, 80]) expect(shards(total).flatMap(specs_of)).toEqual(specs)
+    })
+
+    it('fills the lighter shards with the page loads, so they take about as long', () => {
+        const seconds = (part: typeof tests) =>
+            specs_of(part).reduce((sum, file) => sum + (timings[file.slice(7) as keyof typeof timings] ?? 5), 0)
+            + part.filter((test) => test.read_only).length * 0.6
+        const [first, second, third] = shards(3).map(seconds)
+        expect(second).toBe(60)
+        expect(Math.abs(first - third)).toBeLessThan(1)
+    })
+
+    it('splits by test count when no spec has a time', () => {
+        expect([1, 2].map((index) => specs_of(shard_tests(tests, { index, total: 2 })))).toEqual([specs.slice(0, 3), specs.slice(3)])
+        const zero = Object.fromEntries(specs.map((file) => [file.slice(7), 0]))
+        expect(shard_tests(tests, { index: 1, total: 1 }, zero)).toEqual(tests)
     })
 
     it('reads I/N and refuses anything else', () => {
         expect(parse_shard('2/3')).toEqual({ index: 2, total: 3 })
         expect(parse_shard(undefined)).toBeNull()
         for (const bad of ['0/2', '3/2', '2', 'a/b', '1/2/3']) expect(() => parse_shard(bad)).toThrow('expected I/N')
+    })
+})
+
+describe('spec_timings', () => {
+    it('adds up the seconds of each spec, across shards', () => {
+        const at = 'frontend/app/testing/e2e/specs/'
+        expect(spec_timings([
+            { name: `${at}b.e2e.mjs > one > two`, seconds: 1.4 },
+            { name: `${at}a.e2e.mjs > one`, seconds: 3 },
+            { name: `${at}b.e2e.mjs > three`, seconds: 2.2 },
+            { name: `${at}b.e2e.mjs > skipped` },
+        ])).toEqual({ 'a.e2e.mjs': 3, 'b.e2e.mjs': 4 })
     })
 })
