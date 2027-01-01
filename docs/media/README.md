@@ -105,8 +105,9 @@ uploading -> checking -> waiting -> publishing -> private -> published     (vide
    link is saved, the member gets a DM and the TikTok Discord channel an announcement. A private one (and a public one
    TikTok gives no id for within a day) is **On TikTok, waiting for its link** and waits like a draft: someone makes it public in
    the app and pastes the link.
-5. **Make public** (videos) sets the video public; only after YouTube confirms are the files deleted and the video
-   announced in Discord through the official account's creator sync. **Discard** deletes the private video on YouTube
+5. **Make public** (videos) sets the video public and keeps embedding on, so it plays in Discord and on other sites
+   (YouTube turns embedding off when an update of the video's status leaves it out); only after YouTube confirms are
+   the files deleted and the video announced in Discord through the official account's creator sync. **Discard** deletes the private video on YouTube
    and the files. **Mark as posted** (clips): TikTok doesn't say when a draft is posted, so a superuser posts it from
    the app with the caption the approvals page shows (inbox uploads can't carry one), pastes the post's tiktok.com
    link, and the member gets a DM and the TikTok Discord channel an announcement. **Not posting it** closes it with a

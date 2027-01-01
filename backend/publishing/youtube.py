@@ -219,6 +219,18 @@ def test_connection() -> str:
 # The upload -----------------------------------------------------------------
 
 
+def _status(post: YouTubePost, privacy: str) -> dict:
+    """The `status` part, the same for the upload and for Make public:
+    `videos.update` resets what it isn't sent, and without `embeddable` a
+    public video can't play in Discord or on other sites."""
+    return {
+        "privacyStatus": privacy,
+        "embeddable": True,
+        "selfDeclaredMadeForKids": False,
+        "containsSyntheticMedia": post.contains_synthetic_media,
+    }
+
+
 def start_session(post: YouTubePost, total: int, content_type: str) -> str:
     access = access_token()
     body = {
@@ -228,11 +240,7 @@ def start_session(post: YouTubePost, total: int, content_type: str) -> str:
             "tags": post.tags,
             "categoryId": GAMING_CATEGORY,
         },
-        "status": {
-            "privacyStatus": "private",
-            "selfDeclaredMadeForKids": False,
-            "containsSyntheticMedia": post.contains_synthetic_media,
-        },
+        "status": _status(post, "private"),
     }
     try:
         reply = http(
@@ -367,11 +375,7 @@ def make_public(post: YouTubePost) -> None:
         params={"part": "status"},
         json={
             "id": post.video_id,
-            "status": {
-                "privacyStatus": "public",
-                "selfDeclaredMadeForKids": False,
-                "containsSyntheticMedia": post.contains_synthetic_media,
-            },
+            "status": _status(post, "public"),
         },
     )
 
