@@ -211,8 +211,10 @@ test('denying sends the picked reason and note to the API', async () => {
 test('denying without a reason never reaches the API and says why', async () => {
     get_application_by_id.mockResolvedValue(APPLICATION)
 
-    const html = await (await post_deny(null)).text()
+    const response = await post_deny(null)
 
     expect(reject_corporation_applications).not.toHaveBeenCalled()
-    expect(html).toContain('Pick a reason to deny this application.')
+    expect(JSON.parse(response.headers.get('HX-Trigger') ?? '{}')['toast:show']).toEqual({
+        text: `${APPLICATION.character_name} wasn't declined. Pick a reason to deny this application.`, tone: 'failed',
+    })
 })

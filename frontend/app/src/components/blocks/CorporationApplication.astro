@@ -10,7 +10,6 @@ interface Props {
     application:        ApplicationDetail;
     corporation_id:     number;
     corporation_name:   string;
-    alert?:             Alert | false;
     redirect_url?:      string | false;
     /** The applicant's alliance history; only passed for the corporation's recruiters (#3198). */
     history?:           HistoryEntry[] | null;
@@ -24,7 +23,6 @@ const {
     application,
     corporation_id,
     corporation_name,
-    alert = false,
     redirect_url = false,
     history = null,
     show_activity = false,
@@ -104,7 +102,6 @@ const rejection_label = is_application_rejection_reason(application?.rejection_r
     x-data={`{
         init() {
             ${redirect_url ? `window.location.href = ${JSON.stringify(redirect_url)}` : ''}
-            ${alert !== false ? `show_alert_dialog(${JSON.stringify(alert)})` : ''}
         },
         async show_transfer_application_dialog() {
             const selected = await show_corporations_finder()

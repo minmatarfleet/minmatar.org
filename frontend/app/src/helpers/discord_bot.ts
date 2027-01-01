@@ -84,13 +84,10 @@ export const DISCORD_SECTION_SCOPE = {
     'x-on:reset': "editing = ''",
 }
 
-/**
- * What to say when Discord sends someone back, from `discord_bot` and `discord_bot_error`.
- * `list_shown`: the list is on the page, so the message can point at it.
- */
-export function discord_bot_flash(params: URLSearchParams, list_shown = true): { kind: 'success' | 'error', key: UiKey } | null {
+/** What to say when Discord sends someone back, from `discord_bot` and `discord_bot_error`. */
+export function discord_bot_flash(params: URLSearchParams): { kind: 'success' | 'error', key: UiKey } | null {
     if (params.get('discord_bot') === 'connected')
-        return { kind: 'success', key: list_shown ? 'discord_bot.done' : 'discord_bot.updated' }
+        return { kind: 'success', key: 'discord_bot.updated' }
     const error = params.get('discord_bot_error')
     return error ? { kind: 'error', key: CONNECT_ERRORS[error] ?? 'discord_bot.error' } : null
 }

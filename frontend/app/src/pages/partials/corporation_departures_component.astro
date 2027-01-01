@@ -1,6 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
+import { toast_trigger } from '@helpers/toast'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { DepartureGroup, FlaggedJoin } from '@dtypes/api.minmatar.org'
@@ -29,7 +30,8 @@ const PARTIAL_URL = translatePath(`/partials/corporation_departures_component/?$
     corporation_name,
 })}`)
 
-let flash: { kind: 'success' | 'error', text: string } | null = null
+let error = ''
+let saved = ''
 
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
@@ -40,9 +42,9 @@ if (Astro.request.method === 'POST') {
     if (action === 'clear_flag' && flag_id > 0) {
         try {
             await clear_rejoin_flag(auth_token, flag_id)
-            flash = { kind: 'success', text: t('corporations.departures.flag_cleared') }
+            saved = t('corporations.departures.flag_cleared')
         } catch {
-            flash = { kind: 'error', text: t('corporations.departures.error_save') }
+            error = t('corporations.departures.error_save')
         }
     } else if ((action === 'keep' || action === 'remove') && join_id > 0) {
         try {
@@ -50,26 +52,25 @@ if (Astro.request.method === 'POST') {
                 await keep_flagged_join(auth_token, join_id, String(form.get('note') ?? '').trim())
             else
                 await remove_flagged_join(auth_token, join_id)
-            flash = {
-                kind: 'success',
-                text: t(action === 'keep' ? 'corporations.departures.join_kept' : 'corporations.departures.join_marked_removal'),
-            }
+            saved = t(action === 'keep' ? 'corporations.departures.join_kept' : 'corporations.departures.join_marked_removal')
         } catch {
-            flash = { kind: 'error', text: t('corporations.departures.error_save') }
+            error = t('corporations.departures.error_save')
         }
     } else if (!answer) {
-        flash = { kind: 'error', text: t('corporations.departures.error_save') }
+        error = t('corporations.departures.error_save')
     } else if (answer.departure_ids.length === 0) {
-        flash = { kind: 'error', text: t('corporations.departures.pick_rows') }
+        error = t('corporations.departures.pick_rows')
     } else {
         try {
             await post_departure_answers(auth_token, corporation_id, answer)
-            flash = { kind: 'success', text: t('corporations.departures.saved') }
+            saved = t('corporations.departures.saved')
         } catch {
-            flash = { kind: 'error', text: t('corporations.departures.error_save') }
+            error = t('corporations.departures.error_save')
         }
     }
 }
+
+if (saved) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: saved }))
 
 let groups: DepartureGroup[] | null = null
 let flagged_joins: FlaggedJoin[] = []
@@ -78,8 +79,8 @@ try {
     const joins_request = get_flagged_joins(auth_token, corporation_id)
     groups = await get_departures(auth_token, corporation_id, 'all')
     flagged_joins = (await joins_request) ?? []
-} catch (error) {
-    fetch_error = error as Error
+} catch (caught) {
+    fetch_error = caught as Error
 }
 if (!groups && !fetch_error) return HTTP_403_Forbidden()
 const delay = parseInt(params.get('delay') ?? '0')
@@ -100,7 +101,7 @@ const delay = parseInt(params.get('delay') ?? '0')
         corporation_name={corporation_name}
         state={state}
         partial_url={PARTIAL_URL}
-        flash={flash}
+        error={error}
         flagged_joins={flagged_joins}
     />
 }

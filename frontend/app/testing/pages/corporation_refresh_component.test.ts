@@ -17,11 +17,14 @@ import CorporationRefresh from "@/pages/partials/corporation_refresh_component.a
 const AUTH_TOKEN = new jose.UnsecuredJWT({ user_id: 1, username: "ceo" }).encode();
 const URL = "http://localhost:4321/partials/corporation_refresh_component/?corporation_id=98000001";
 
+let toast: unknown;
 async function render(method = "GET") {
   const container = await AstroContainer.create();
-  return container.renderToString(CorporationRefresh, {
+  const response = await container.renderToResponse(CorporationRefresh, {
     request: new Request(URL, { method, headers: { cookie: `auth_token=${AUTH_TOKEN}` } }),
   });
+  toast = JSON.parse(response.headers.get("HX-Trigger") ?? "{}")["toast:show"];
+  return response.text();
 }
 
 beforeEach(() => {
@@ -46,11 +49,12 @@ test("a corporation ESI never read says so", async () => {
   expect(html).toContain("Not read from ESI yet.");
 });
 
-test("a queued refresh says it shows once it runs, not in minutes", async () => {
+test("a queued refresh says it runs in the background, and keeps the button off", async () => {
   refresh_corporation.mockResolvedValue({ queued: true, esi_refreshed_at: "2026-12-01T10:00:00Z" });
   const html = await render("POST");
 
-  expect(html).toContain("Refresh queued. New data shows once it runs.");
+  expect(toast).toEqual({ text: "Refreshing in the background" });
+  expect(html).toMatch(/<button[^>]*disabled/);
   expect(get_corporation_refresh).not.toHaveBeenCalled();
 });
 
@@ -58,8 +62,7 @@ test("a refresh inside the cooldown says so and keeps the button off", async () 
   refresh_corporation.mockResolvedValue({ queued: false, esi_refreshed_at: "2026-12-01T10:00:00Z" });
   const html = await render("POST");
 
-  expect(html).toContain("Refreshed less than 10 minutes ago. Try again later.");
-  expect(html).not.toContain("Refresh queued.");
+  expect(toast).toEqual({ text: "Refreshed less than 10 minutes ago. Try again later", tone: "failed" });
   expect(html).not.toContain('role="alert"');
   expect(html).toMatch(/<button[^>]*disabled/);
 });

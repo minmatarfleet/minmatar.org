@@ -44,7 +44,7 @@ test("a saved focus says so and reloads the Members tab", async () => {
 
   expect(response.status).toBe(200);
   expect(set_corporation_activity_focus).toHaveBeenCalledWith(AUTH_TOKEN, 98000001, "mining");
-  expect(html).toContain('role="status"');
+  expect(response.headers.get("HX-Trigger")).toBe('{"toast:show":{"text":"Members view saved"}}');
   expect(html).toContain("focus=mining");
 });
 

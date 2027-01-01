@@ -58,6 +58,7 @@ function data(extra: Record<string, unknown> = {}) {
   };
 }
 
+let toast: unknown;
 async function render(form?: Record<string, string | string[]>) {
   const container = await AstroContainer.create();
   let body: FormData | undefined;
@@ -66,13 +67,15 @@ async function render(form?: Record<string, string | string[]>) {
     for (const [key, value] of Object.entries(form))
       for (const item of Array.isArray(value) ? value : [value]) body.append(key, item);
   }
-  return container.renderToString(Invites, {
+  const response = await container.renderToResponse(Invites, {
     request: new Request(URL, {
       method: form ? "POST" : "GET",
       headers: { cookie: `auth_token=${AUTH_TOKEN}` },
       body,
     }),
   });
+  toast = JSON.parse(response.headers.get("HX-Trigger") ?? "{}")["toast:show"];
+  return response.text();
 }
 
 beforeEach(() => {
@@ -154,6 +157,7 @@ test("sending shows each pilot's status", async () => {
   const html = await render({ action: "send", user_ids: ["11"], note: "" });
 
   expect(send_invites).toHaveBeenCalledWith(AUTH_TOKEN, 98000001, [11], "");
+  expect(toast).toEqual({ text: "1 invite on its way" });
   expect(html).toContain("After sending");
   expect(html).toContain("about 1 min");
   expect(html).toContain("Waiting");

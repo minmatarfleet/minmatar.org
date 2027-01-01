@@ -70,8 +70,7 @@ const vals = `JSON.stringify({ character_ids: confirm.ids.join(','), names: JSON
         <StylessButton type="button" class="[ member-bar__link ]" x-on:click="picked = []">{t('corporations.members.clear')}</StylessButton>
         <div class="[ member-bar__links ]">
             <StylessButton type="button" class="[ member-bar__link ]" x-on:click="copy_names()">
-                <span x-show="!copied">{t('corporations.members.copy_names')}</span>
-                <span x-show="copied" x-cloak>{t('corporations.members.copied')}</span>
+                {t('corporations.members.copy_names')}
             </StylessButton>
             <a class="[ member-bar__link ]" href={export_url} x-bind:href={`${JSON.stringify(export_url)} + '&ids=' + picked.join(',')`}>{t('corporations.members.export_csv')}</a>
         </div>

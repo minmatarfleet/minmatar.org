@@ -1,6 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
+import { form_status } from '@helpers/toast'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { CorporationFleetFollows } from '@dtypes/api.minmatar.org'
@@ -48,10 +49,15 @@ if (Astro.request.method === 'POST') {
         data = action === 'remove'
             ? await remove_corporation_fleet_follow(auth_token, corporation_id, tribe_group_id)
             : await save_corporation_fleet_follow(auth_token, corporation_id, tribe_group_id, channel_id)
-        flash = {
+        const follow = data.follows.find((row) => row.tribe_group_id === tribe_group_id)
+        flash = form_status(Astro.response.headers, {
             kind: 'success',
-            message: t(action === 'remove' ? 'corporations.fleet_pings.removed' : 'corporations.fleet_pings.saved'),
-        }
+            message: t(action === 'remove' ? 'corporations.fleet_pings.removed'
+                // A new channel for a group that already said yes.
+                : follow?.status === 'approved' ? 'corporations.fleet_pings.changed'
+                : 'corporations.fleet_pings.saved')
+                .replace('{group}', () => follow?.group_name ?? String(form.get('group_name') ?? '')),
+        })
     } catch (error) {
         flash = {
             kind: 'error',
@@ -109,8 +115,8 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 
         {flash &&
             <p
-                class:list={['[ corp-fleet-follows__flash ]', { 'is-error': flash.kind === 'error' }]}
-                role={flash.kind === 'error' ? 'alert' : 'status'}
+                class="[ corp-fleet-follows__flash ]"
+                role="alert"
             >{flash.message}</p>
         }
 
@@ -140,6 +146,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                                         hx-swap="outerHTML"
                                     >
                                         <input type="hidden" name="tribe_group_id" value={follow.tribe_group_id} />
+                                        <input type="hidden" name="group_name" value={follow.group_name} />
                                         <Button variant="danger" type="submit" name="action" value="remove" size="sm" narrow={true}>
                                             {t('corporations.fleet_pings.remove')}
                                         </Button>
@@ -231,12 +238,8 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 
     .corp-fleet-follows__flash {
         padding: var(--space-xs) var(--space-s);
-        border-left: solid var(--space-3xs) var(--green);
+        border-left: solid var(--space-3xs) var(--fleet-red);
         background-color: var(--component-background);
         color: var(--highlight);
-
-        &.is-error {
-            border-left-color: var(--fleet-red);
-        }
     }
 </style>

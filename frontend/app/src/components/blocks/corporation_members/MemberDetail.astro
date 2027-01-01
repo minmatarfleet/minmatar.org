@@ -5,6 +5,7 @@
  * counts 90 days. `insights` is what only leadership's insights call knows;
  * the rest is the pilot's roster row.
  */
+import { copied_named, copy_expression } from '@helpers/toast'
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
@@ -40,10 +41,9 @@ interface Props {
     /** The insights partial for this pilot: changes post to it and swap `target`. */
     url:            string
     target:         string
-    error?:         string | null
 }
 
-const { row, insights, corporation_id, focus, url, target, error = null } = Astro.props
+const { row, insights, corporation_id, focus, url, target } = Astro.props
 
 const VISIBLE_ALTS = 6
 const labels = member_labels(t)
@@ -323,15 +323,13 @@ const character_lines: CharacterLine[] = [
         {dual_citizen?.answer &&
             <p class="member-detail__reason"><strong>{t('dual_citizen.says_not').replace('~NAME', name)}</strong> {dual_citizen.answer}</p>
         }
-        {error && <p class="is-warn" role="alert">{error}</p>}
-        <div class="member-detail__links" x-data="{ copied: false }">
+        <div class="member-detail__links" x-data>
             <StylessButton
                 type="button"
                 class="member-detail__link"
-                x-on:click={`navigator.clipboard.writeText(${JSON.stringify(name)}); copied = true; setTimeout(() => copied = false, 1500)`}
+                x-on:click={copy_expression(name, copied_named(t, name))}
             >
-                <span x-show="!copied">{t('corporations.members.copy_name')}</span>
-                <span x-show="copied" x-cloak>{t('corporations.members.copied')}</span>
+                {t('corporations.members.copy_name')}
             </StylessButton>
             <a class="member-detail__link" href={`https://zkillboard.com/character/${primary.character_id}/`} target="_blank" rel="noopener noreferrer">{t('corporations.members.zkillboard')}</a>
         </div>

@@ -194,7 +194,6 @@ const state = `{
     people: {},
     shown: [],
     picked: [],
-    copied: false,
     confirm: { action: '', ids: [], skipped: 0 },
     load({ total, people, shown }) {
         this.total = total
@@ -221,9 +220,8 @@ const state = `{
         this.picked = on ? [...others, ...ids] : others
     },
     copy_names() {
-        navigator.clipboard.writeText(this.picked.map((id) => this.people[id].name).join('\\n'))
-        this.copied = true
-        setTimeout(() => this.copied = false, 1500)
+        const names = this.picked.map((id) => this.people[id].name)
+        copy_text(names.join('\\n'), names.length === 1 ? ${JSON.stringify(t('corporations.members.names_copied_one'))} : ${JSON.stringify(t('corporations.members.names_copied'))}.replace('{n}', names.length))
     },
     /* Who an action would change, by their status; the API has the last word. */
     fits(action, ids) {
