@@ -303,3 +303,45 @@ class TikTokCreatorOut(Schema):
     duet_disabled: bool = False
     stitch_disabled: bool = False
     max_seconds: int = 0
+
+
+class FootageFileOut(Schema):
+    id: int
+    name: str
+    size: int
+    status: str
+
+
+class FootageUploadOut(Schema):
+    part_bytes: int
+    files: List[FootageFileOut]
+
+
+class FootageLinksIn(Schema):
+    redo: List[int] = []
+
+
+class FootageHeldPart(Schema):
+    number: int
+    md5: str
+
+
+class FootageSendPart(Schema):
+    number: int
+    size: int
+    url: str
+
+
+class FootageLinksOut(Schema):
+    status: str
+    held: List[FootageHeldPart]
+    send: List[FootageSendPart]
+
+
+class FootageFinishIn(Schema):
+    md5s: List[str]
+
+
+class FootageFinishOut(Schema):
+    status: str
+    redo: List[int]

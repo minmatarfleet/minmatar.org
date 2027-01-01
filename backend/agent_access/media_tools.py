@@ -375,6 +375,126 @@ def start_upload(ctx: Context, args: dict):
     }
 
 
+UPLOADER_URL = (
+    "https://raw.githubusercontent.com/minmatarfleet/minmatar.org/main/"
+    "scripts/footage_upload.py"
+)
+FOOTAGE_DETAILS = (
+    "recorded_by",
+    "solar_system",
+    "recorded_on",
+    "description",
+    "shows_interface",
+    "tags",
+)
+
+
+def start_footage_upload(ctx: Context, args: dict):
+    """An upload code for original recordings; the uploader script on the
+    computer that has them sends them with it."""
+    # pylint: disable=import-outside-toplevel
+    from publishing import footage
+
+    _writes(ctx)
+    try:
+        code, rows = footage.start_upload(
+            args.get("files"),
+            user=ctx.user,
+            agent_key=ctx.key,
+            details=footage.clean_details(
+                {k: args.get(k) for k in FOOTAGE_DETAILS}
+            ),
+        )
+    except footage.FootageError as e:
+        raise ToolRefused(e.message) from e
+    return {
+        "upload_code": code,
+        "expires_in_seconds": footage.CODE_SECONDS,
+        "files": [footage.summary(r) for r in rows],
+        "uploader": UPLOADER_URL,
+        "next": (
+            "On the computer with the files (Python 3.8 or later): download "
+            "the uploader, then run python footage_upload.py FOLDER with the "
+            "code in the FOOTAGE_UPLOAD_CODE environment variable. FOLDER is "
+            "the one the names are relative to. Run it again to carry on "
+            "after a stop. Keep the originals until it says every file is "
+            "stored."
+        ),
+    }
+
+
+def find_footage(ctx: Context, args: dict):  # pylint: disable=unused-argument
+    """The footage library; one file by its id comes with a link."""
+    # pylint: disable=import-outside-toplevel
+    from django.db.models import Q
+
+    from publishing import footage
+    from publishing.models import Footage, FootageStatus
+
+    if args.get("footage_id") is not None:
+        row = _footage(args)
+        out = footage.summary(row)
+        if row.status == FootageStatus.READY:
+            try:
+                out["link"] = footage.bucket().presign_get(
+                    row.object_key, footage.WATCH_SECONDS
+                )
+            except footage.FootageError as e:
+                raise ToolRefused(e.message) from e
+            out["link_lasts_seconds"] = footage.WATCH_SECONDS
+        return {"footage": [out], "count": 1}
+    rows = Footage.objects.all()
+    for word in str(args.get("query") or "").split()[:10]:
+        rows = rows.filter(
+            Q(file_name__icontains=word)
+            | Q(description__icontains=word)
+            | Q(recorded_by__icontains=word)
+            | Q(solar_system__icontains=word)
+            | Q(tags__icontains=word.lower())
+        )
+    if args.get("needs_details") is True:
+        rows = rows.filter(Q(recorded_by="") | Q(description=""))
+    count = rows.count()
+    return {
+        "footage": [footage.summary(r) for r in rows[:100]],
+        "count": count,
+    }
+
+
+def _footage(args: dict):
+    # pylint: disable=import-outside-toplevel
+    from publishing.models import Footage
+
+    footage_id = args.get("footage_id")
+    if isinstance(footage_id, bool) or not isinstance(footage_id, int):
+        raise ToolRefused("footage_id must be a number")
+    row = Footage.objects.filter(pk=footage_id).first()
+    if row is None:
+        raise ToolRefused("No such footage")
+    return row
+
+
+def describe_footage(ctx: Context, args: dict):
+    """Fill in or correct what the library says about one recording."""
+    # pylint: disable=import-outside-toplevel
+    from publishing import footage
+
+    _writes(ctx)
+    row = _footage(args)
+    try:
+        details = footage.clean_details(
+            {k: args.get(k) for k in FOOTAGE_DETAILS}
+        )
+    except footage.FootageError as e:
+        raise ToolRefused(e.message) from e
+    if not details:
+        raise ToolRefused("Give at least one detail to change")
+    for name, value in details.items():
+        setattr(row, name, value)
+    row.save(update_fields=list(details))
+    return footage.summary(row)
+
+
 def _when(value):
     """An ISO 8601 time; without a zone it is EVE time (UTC)."""
     # pylint: disable=import-outside-toplevel
@@ -511,6 +631,27 @@ SUBMISSION_ID = {
     "submission_id": {"type": "integer", "description": "From list_pending."}
 }
 
+FOOTAGE_PROPERTIES = {
+    "recorded_by": {
+        "type": "string",
+        "maxLength": 100,
+        "description": "Who recorded it (character name), credited on screen. "
+        "Ask; never guess.",
+    },
+    "solar_system": {"type": "string", "maxLength": 64},
+    "recorded_on": {"type": "string", "description": "YYYY-MM-DD."},
+    "description": {
+        "type": "string",
+        "maxLength": 2000,
+        "description": "What happens in it.",
+    },
+    "shows_interface": {
+        "type": "boolean",
+        "description": "Is the game's interface visible?",
+    },
+    "tags": {"type": "array", "items": {"type": "string"}},
+}
+
 TOOLS = [
     Tool(
         "list_pending",
@@ -642,6 +783,72 @@ TOOLS = [
         },
         ["files"],
         start_upload,
+        is_write=True,
+    ),
+    Tool(
+        "start_footage_upload",
+        "Store original recordings in the footage library, where they are "
+        "kept for later videos: MP4, MOV or MKV, up to 200 GB each and 200 a "
+        "call. Returns an upload code and the script that sends the files "
+        "from the computer they are on, in parts, carrying on after a stop. "
+        "Calling again for the same files resumes them. Details given here "
+        "go on every file; describe_footage sets one file's.",
+        {
+            "files": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {
+                            "type": "string",
+                            "maxLength": 300,
+                            "description": "Path relative to the folder.",
+                        },
+                        "size": {
+                            "type": "integer",
+                            "description": "Bytes, exactly the file's size.",
+                        },
+                        "recorded_on": {
+                            "type": "string",
+                            "description": "YYYY-MM-DD.",
+                        },
+                    },
+                    "required": ["name", "size"],
+                    "additionalProperties": False,
+                },
+                "description": "What footage_upload.py FOLDER --list prints.",
+            },
+            **FOOTAGE_PROPERTIES,
+        },
+        ["files"],
+        start_footage_upload,
+        is_write=True,
+    ),
+    Tool(
+        "find_footage",
+        "Search the footage library (names, people, systems, descriptions, "
+        "tags), newest first, 100 at most. With footage_id: that recording "
+        "and a 6-hour link to the file, which ffmpeg can read from directly "
+        "without downloading it all.",
+        {
+            "footage_id": {"type": "integer"},
+            "query": {"type": "string", "maxLength": 200},
+            "needs_details": {
+                "type": "boolean",
+                "description": "Only those without a maker or description.",
+            },
+        },
+        [],
+        find_footage,
+    ),
+    Tool(
+        "describe_footage",
+        "Set or correct a recording's details in the footage library: who "
+        "recorded it, system, date, what happens, whether the interface "
+        "shows, tags. Changes nothing public.",
+        {"footage_id": {"type": "integer"}, **FOOTAGE_PROPERTIES},
+        ["footage_id"],
+        describe_footage,
         is_write=True,
     ),
     Tool(

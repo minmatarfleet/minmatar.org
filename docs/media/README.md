@@ -9,6 +9,8 @@ alliance Instagram as one image or a carousel of up to 10. Clips post **directly
 **Post TikTok clips directly** is on in the Publishing settings (admin), and otherwise go to its **drafts**, where the
 account holder posts them from the TikTok app and a superuser pastes the post's link on the site (#3632).
 
+Original recordings that should be kept go in the [footage library](footage-library.md), which has a bucket of its own.
+
 The design and the reasons behind it: [member-uploads-design.md](member-uploads-design.md). This page is how it works
 now.
 

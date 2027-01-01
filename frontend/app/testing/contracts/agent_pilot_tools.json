@@ -420,6 +420,12 @@
       "changes": true,
       "gate": "application_reviewer"
     },
+    "describe_footage": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
     "draft_post": {
       "admin": true,
       "area": "",
@@ -463,6 +469,12 @@
       "gate": "mcp_member"
     },
     "find_corporation_ceo": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
+    },
+    "find_footage": {
       "admin": true,
       "area": "",
       "changes": false,
@@ -1097,6 +1109,12 @@
       "area": "fleets",
       "changes": true,
       "gate": "fleet_commander"
+    },
+    "start_footage_upload": {
+      "admin": true,
+      "area": "",
+      "changes": false,
+      "gate": "admin_only"
     },
     "start_gang": {
       "admin": false,

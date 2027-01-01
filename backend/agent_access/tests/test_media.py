@@ -73,6 +73,9 @@ class MediaToolTests(PublishingTestMixin, TestCase):
                 "list_schedule",
                 "post_stats",
                 "start_upload",
+                "start_footage_upload",
+                "find_footage",
+                "describe_footage",
             },
         )
 

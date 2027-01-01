@@ -38835,6 +38835,176 @@
         "title": "FlyCharacter",
         "type": "object"
       },
+      "FootageFileOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "size",
+          "status"
+        ],
+        "title": "FootageFileOut",
+        "type": "object"
+      },
+      "FootageFinishIn": {
+        "properties": {
+          "md5s": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Md5S",
+            "type": "array"
+          }
+        },
+        "required": [
+          "md5s"
+        ],
+        "title": "FootageFinishIn",
+        "type": "object"
+      },
+      "FootageFinishOut": {
+        "properties": {
+          "redo": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Redo",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "redo"
+        ],
+        "title": "FootageFinishOut",
+        "type": "object"
+      },
+      "FootageHeldPart": {
+        "properties": {
+          "md5": {
+            "title": "Md5",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "md5"
+        ],
+        "title": "FootageHeldPart",
+        "type": "object"
+      },
+      "FootageLinksIn": {
+        "properties": {
+          "redo": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Redo",
+            "type": "array"
+          }
+        },
+        "title": "FootageLinksIn",
+        "type": "object"
+      },
+      "FootageLinksOut": {
+        "properties": {
+          "held": {
+            "items": {
+              "$ref": "#/components/schemas/FootageHeldPart"
+            },
+            "title": "Held",
+            "type": "array"
+          },
+          "send": {
+            "items": {
+              "$ref": "#/components/schemas/FootageSendPart"
+            },
+            "title": "Send",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "held",
+          "send"
+        ],
+        "title": "FootageLinksOut",
+        "type": "object"
+      },
+      "FootageSendPart": {
+        "properties": {
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "size",
+          "url"
+        ],
+        "title": "FootageSendPart",
+        "type": "object"
+      },
+      "FootageUploadOut": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FootageFileOut"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "part_bytes": {
+            "title": "Part Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "part_bytes",
+          "files"
+        ],
+        "title": "FootageUploadOut",
+        "type": "object"
+      },
       "FormResponse": {
         "properties": {
           "answers": {
@@ -89618,6 +89788,10 @@
         "scheme": "bearer",
         "type": "http"
       },
+      "FootageUploadAuth": {
+        "scheme": "bearer",
+        "type": "http"
+      },
       "TimerTokenAuth": {
         "scheme": "bearer",
         "type": "http"
@@ -138834,6 +139008,197 @@
           }
         ],
         "summary": "Unlink the alliance's YouTube, Instagram or TikTok upload sign-in",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/footage/upload": {
+      "get": {
+        "operationId": "publishing_endpoints_get_footage_upload_get_footage_upload",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootageUploadOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "FootageUploadAuth": []
+          }
+        ],
+        "summary": "The files of a footage upload, by its upload code",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/footage/upload/{footage_id}/finish": {
+      "post": {
+        "operationId": "publishing_endpoints_post_footage_finish_post_footage_finish",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "footage_id",
+            "required": true,
+            "schema": {
+              "title": "Footage Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FootageFinishIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootageFinishOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "FootageUploadAuth": []
+          }
+        ],
+        "summary": "Finish a recording's upload once every part matches",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/footage/upload/{footage_id}/links": {
+      "post": {
+        "operationId": "publishing_endpoints_post_footage_links_post_footage_links",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "footage_id",
+            "required": true,
+            "schema": {
+              "title": "Footage Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FootageLinksIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FootageLinksOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "FootageUploadAuth": []
+          }
+        ],
+        "summary": "Signed links for the parts of a recording not yet stored",
         "tags": [
           "Publishing"
         ]

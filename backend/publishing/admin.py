@@ -5,6 +5,7 @@ from django.contrib import admin
 
 from publishing.models import (
     AgentReview,
+    Footage,
     InstagramPost,
     PostStats,
     PublishingCredential,
@@ -186,6 +187,33 @@ class PublishingSettingsAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return not PublishingSettings.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Footage)
+class FootageAdmin(admin.ModelAdmin):
+    """Read-only: deleting a row would leave its file with no record."""
+
+    list_display = (
+        "id",
+        "file_name",
+        "status",
+        "recorded_by",
+        "solar_system",
+        "recorded_on",
+        "added_by",
+    )
+    list_filter = ("status",)
+    search_fields = ("file_name", "recorded_by", "solar_system", "description")
+    list_select_related = ("added_by",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
     def has_delete_permission(self, request, obj=None):
         return False
