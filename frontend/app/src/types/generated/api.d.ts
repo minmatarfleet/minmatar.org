@@ -2170,7 +2170,8 @@ export interface paths {
          * @description Add a role holder: a member of the coordination server
          *     (``discord_user_id``, from the suggestions; they get the Discord role at
          *     once), or anyone by exact character name (they get it on the next sync
-         *     once they have linked Discord). The owner of the character is told.
+         *     once they have linked Discord). The owner of the character is told; a
+         *     character nobody on the site owns is EVE mailed if ``send_mail``.
          */
         post: operations["campaigns_endpoints_post_role_member_add_role_member"];
         delete?: never;
@@ -21672,6 +21673,11 @@ export interface components {
         CampaignCoordinatorInvite: {
             /** Character Name */
             character_name: string;
+            /**
+             * Send Mail
+             * @default true
+             */
+            send_mail?: boolean;
         };
         /** CampaignCoordinatorOut */
         CampaignCoordinatorOut: {
@@ -22704,6 +22710,11 @@ export interface components {
             character_name?: string;
             /** Discord User Id */
             discord_user_id?: string | null;
+            /**
+             * Send Mail
+             * @default true
+             */
+            send_mail?: boolean;
         };
         /** CampaignRoleMap */
         CampaignRoleMap: {

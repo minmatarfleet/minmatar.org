@@ -570,7 +570,7 @@ def _lookup(name: str) -> dict:
 
 
 def add_character(
-    campaign: Campaign, kind: str, name: str, by
+    campaign: Campaign, kind: str, name: str, by, *, send_mail: bool = True
 ) -> CampaignRoleMember:
     """Add a role holder by character name (pending until Discord)."""
     role = _role(campaign, kind)
@@ -587,7 +587,7 @@ def add_character(
             "added_by": by,
         },
     )[0]
-    notify(member)
+    notify(member, send_mail=send_mail)
     return member
 
 
@@ -597,6 +597,8 @@ def add_discord_member(
     discord_user_id: int,
     by,
     character_name: str = "",
+    *,
+    send_mail: bool = True,
 ) -> CampaignRoleMember:
     """Invite someone already on the coordination server, as the character
     picked for them (the suggested one unless ``character_name`` says
@@ -658,7 +660,7 @@ def add_discord_member(
     member = CampaignRoleMember.objects.update_or_create(
         role=role, discord_user_id=discord_user_id, defaults=fields
     )[0]
-    notify(member)
+    notify(member, send_mail=send_mail)
     return member
 
 
@@ -667,13 +669,17 @@ def _holder_discord_id(member: CampaignRoleMember, user) -> int | None:
 
 
 def notify(
-    member: CampaignRoleMember, *, again: bool = False, link: str | None = None
+    member: CampaignRoleMember,
+    *,
+    again: bool = False,
+    link: str | None = None,
+    send_mail: bool = True,
 ) -> bool:
     """Tell the character's owner that they hold the role, with a link to
     join the coordination server when they aren't on it. When nobody on the
     site owns the character, the character gets an Eve mail
-    (``invite_mail``), and the character signal tells the owner once they
-    sign in.
+    (``invite_mail``) unless ``send_mail`` is off, and the character signal
+    tells the owner once they sign in.
 
     ``again`` is "Invite to Discord" / "Re-invite": it sends even if an
     invite went out before. ``link`` is a join link already made.
@@ -685,8 +691,6 @@ def notify(
         POSTING_STATUSES,
         campaign_url,
     )
-    from notifications import eve_mail
-    from notifications.models import NotificationChannel
     from notifications.service import notify_user
     from notifications.types.campaigns import (
         CAMPAIGN_COORDINATOR_INVITED_KEY,
@@ -697,7 +701,8 @@ def notify(
     if campaign.status not in POSTING_STATUSES:
         return False
     if user is None:
-        invite_mail.queue(member, again=again)
+        if send_mail:
+            invite_mail.queue(member, again=again)
         return False
     if link is None and member.source != CampaignRoleMember.Source.DISCORD:
         if not role_invites.is_on_server(
@@ -724,17 +729,6 @@ def notify(
             "join_url": link or "",
         },
         idempotency_key=key,
-        # They signed in from the mail, or "Re-invite" was pressed again
-        # within the hour: don't mail them again.
-        skip_channels=(
-            (NotificationChannel.EVE_MAIL,)
-            if (
-                eve_mail.recent(member.invited_at)
-                if again
-                else eve_mail.was_mailed(invite_mail.key(member))
-            )
-            else ()
-        ),
     )
     member.invited_at = now
     fields = ["invited_at"]

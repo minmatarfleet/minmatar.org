@@ -47,7 +47,7 @@ import { get_doctrines } from '@helpers/api.minmatar.org/doctrines'
 import type { CampaignCoordination, CampaignDiscordLink, CampaignPhaseInput, CampaignRoles, CampaignRoleSuggestions, CampaignSettings, CampaignTimerToken, Doctrine, Fitting } from '@dtypes/api.minmatar.org'
 import { get_alliance_logo, get_corporation_logo, get_item_icon, get_player_icon } from '@helpers/eve_image'
 import { campaign_sides } from '@helpers/campaign_sides'
-import { form_text } from '@helpers/manage_forms'
+import { form_flag, form_text } from '@helpers/manage_forms'
 import { eve_day_short, format_date_time } from '@helpers/date'
 import { discord_bot_flash } from '@helpers/discord_bot'
 import { query_string } from '@helpers/string'
@@ -104,6 +104,10 @@ const posted_phases = (): CampaignPhaseInput[] => {
     return phases
 }
 const op = field('op')
+// The invites' EVE mail switches stay as they were left.
+const invite_switch = (name: string) => !form || part !== 'coordinators' || form_flag(form, name)
+const send_mail = invite_switch('send_mail')
+const send_mail_discord = invite_switch('send_mail_discord')
 const is_preview = is_post && part === 'systems' && op !== 'save'
 
 /** A row of the systems table, from the stored system or from the posted form. */
@@ -338,13 +342,14 @@ if (is_post && settings && choices) {
                     await change_campaign(slug, auth_token, 'POST', `/roles/${kind}/members`, {
                         discord_user_id,
                         character_name: field(`character_${discord_user_id}`).trim(),
+                        send_mail: send_mail_discord,
                     })
                 } else {
                     const kind = field('invite_role')
                     if (!ROLE_KIND.test(kind)) throw new Error(t('campaigns.coordinators.pick_role'))
                     const name = field('character_name').trim()
                     if (name.length < 3) throw new Error(t('campaigns.coordinators.not_found'))
-                    await change_campaign(slug, auth_token, 'POST', `/roles/${kind}/members`, { character_name: name })
+                    await change_campaign(slug, auth_token, 'POST', `/roles/${kind}/members`, { character_name: name, send_mail })
                 }
                 saved = true
                 break
@@ -851,6 +856,8 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                 part_url={PART_URL}
                 search_url={SEARCH_URL}
                 error_message={error_message}
+                send_mail={send_mail}
+                send_mail_discord={send_mail_discord}
             />
         }
 

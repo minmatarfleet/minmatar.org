@@ -9849,6 +9849,11 @@
             "minLength": 3,
             "title": "Character Name",
             "type": "string"
+          },
+          "send_mail": {
+            "default": true,
+            "title": "Send Mail",
+            "type": "boolean"
           }
         },
         "required": [
@@ -11909,6 +11914,11 @@
               }
             ],
             "title": "Discord User Id"
+          },
+          "send_mail": {
+            "default": true,
+            "title": "Send Mail",
+            "type": "boolean"
           }
         },
         "title": "CampaignRoleAdd",
@@ -97934,7 +97944,7 @@
     },
     "/api/campaigns/{slug}/roles/{kind}/members": {
       "post": {
-        "description": "Add a role holder: a member of the coordination server\n(``discord_user_id``, from the suggestions; they get the Discord role at\nonce), or anyone by exact character name (they get it on the next sync\nonce they have linked Discord). The owner of the character is told.",
+        "description": "Add a role holder: a member of the coordination server\n(``discord_user_id``, from the suggestions; they get the Discord role at\nonce), or anyone by exact character name (they get it on the next sync\nonce they have linked Discord). The owner of the character is told; a\ncharacter nobody on the site owns is EVE mailed if ``send_mail``.",
         "operationId": "campaigns_endpoints_post_role_member_add_role_member",
         "parameters": [
           {
