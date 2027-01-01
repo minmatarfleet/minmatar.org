@@ -76,7 +76,7 @@ export const Administrator = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('The bot is an administrator on this server. This is all it needs.')).toBeVisible()
-        await expect(canvas.getByText(/First add the bot to these private channels in Discord.*#fleet-pings/)).toBeVisible()
+        await expect(canvas.getByText(/Add the bot to these private channels first.*#fleet-pings/)).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Reduce in Discord' })).toBeVisible()
     },
 }

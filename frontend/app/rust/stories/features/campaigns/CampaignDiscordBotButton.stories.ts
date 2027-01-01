@@ -1,4 +1,4 @@
-import { expect, screen, userEvent, within } from 'storybook/test'
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 import CampaignDiscordBotButton from '@components/blocks/CampaignDiscordBotButton.astro'
 
 type PlayArgs = { canvasElement: HTMLElement }
@@ -25,7 +25,7 @@ export default {
 export const LinkAServer = {
     play: async ({ canvasElement }: PlayArgs) => {
         await userEvent.click(within(canvasElement).getByRole('button', { name: 'Link a Discord server' }))
-        await expect(await screen.findByRole('heading', { name: 'Link your Discord server' })).toBeVisible()
+        await waitFor(() => expect(screen.getByRole('heading', { name: 'Link your Discord server' })).toBeVisible())
     },
 }
 
