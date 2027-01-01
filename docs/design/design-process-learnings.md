@@ -1013,6 +1013,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Confirm every action in the same way.** Done is a toast, a failure in a form stays in the form, and a decision is a dialog. Name which
   one each button gets before the build (`docs/design/inviting-members/README.md`).
   *Why:* about 125 files wrote their own line of feedback, and a small one above the tabs was missed after a send.
+- **List every action, not only the messages you can see.** For a site-wide rule about feedback, go through everything that submits, and give
+  each one a verdict and its new words. Include those that say nothing.
+  *Why:* a search for status lines would have missed 82 of 261 actions, which finish without a word.
+- **Something that locks people out stays a pop-up.** A toast is for what has happened. Don't make a warning quieter when ignoring it costs
+  pilots their access.
+  *Why:* the pop-up about expired tokens was drawn as a toast with a Fix button. It was the one change sent back.
+- **Try a shared part over each kind of window.** Open it above a dialog, a full-screen viewer and a phone drawer, and look.
+  *Why:* the live toast was hidden behind an open fit, because native dialogs sit above everything else on the page.
 - **Show what is on its way in the list it will join.** Someone invited, ordered or booked goes in the list people open to look for them,
   with how long is left.
   *Why:* waiting invites had a tab of their own, and the members page seemed to say that nothing had been sent.

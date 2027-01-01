@@ -28466,6 +28466,8 @@ export interface components {
             campaign_id?: number | null;
             /** Campaign Slug */
             campaign_slug?: string | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
             /** Copied From */
             copied_from: number;
             /** Description */
@@ -28581,6 +28583,8 @@ export interface components {
              * @default false
              */
             can_manage_invites?: boolean;
+            /** Cancelled At */
+            cancelled_at?: string | null;
             /** Declassified At */
             declassified_at?: string | null;
             /** Description */
@@ -29019,6 +29023,8 @@ export interface components {
             campaign_id?: number | null;
             /** Campaign Slug */
             campaign_slug?: string | null;
+            /** Cancelled At */
+            cancelled_at?: string | null;
             /** Description */
             description: string;
             /**

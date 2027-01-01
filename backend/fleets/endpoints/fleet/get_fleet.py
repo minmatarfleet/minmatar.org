@@ -102,6 +102,7 @@ def get_fleet(request, fleet_id: int):
         "hide_volunteers": fleet.hide_volunteers,
         "track_mining": fleet.track_mining,
         "status": fleet.status,
+        "cancelled_at": fleet.cancelled_at,
         "aar_link": fleet.aar_link,
         **_campaign_fields(fleet, request.user),
         "roam_report_url": fleet.roam_report_url,
