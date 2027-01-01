@@ -10,6 +10,7 @@ from eveonline.models import EveLocation
 from eveuniverse.models import EveType
 from fittings.eft import parse_eft_header
 from fittings.capital_order import CapitalOrder
+from fittings.variant import DoctrineVariant
 from fittings.fleet_role import FleetRole
 from fittings.known_fitting import KnownFitting
 
@@ -175,12 +176,27 @@ DOCTRINE_FITTING_ROLE_LABELS = {
 }
 
 
-def composition_snapshot_for_doctrine(doctrine) -> dict:
+def placements_of(doctrine, variant=DoctrineVariant.OPEN):
+    """The doctrine's own list, which is also its Open one, or its Navy list.
+    Each has its own roles; a ship in both alike is one row."""
+    other = (
+        DoctrineVariant.OPEN
+        if variant == DoctrineVariant.NAVY
+        else DoctrineVariant.NAVY
+    )
+    if doctrine.pk is None:
+        return EveDoctrineFitting.objects.none()
+    return EveDoctrineFitting.objects.filter(doctrine=doctrine).exclude(
+        variant=other
+    )
+
+
+def composition_snapshot_for_doctrine(
+    doctrine, variant=DoctrineVariant.OPEN
+) -> dict:
     """Snapshot fitting ids per role for a doctrine."""
     composition = {role: [] for role in DOCTRINE_FITTING_ROLES}
-    for row in EveDoctrineFitting.objects.filter(doctrine=doctrine).values(
-        "role", "fitting_id"
-    ):
+    for row in placements_of(doctrine, variant).values("role", "fitting_id"):
         role = row["role"]
         if role in composition:
             composition[role].append(row["fitting_id"])
@@ -189,14 +205,21 @@ def composition_snapshot_for_doctrine(doctrine) -> dict:
     return composition
 
 
-def _choices_by_fitting(doctrine, column: str) -> dict:
+def navy_composition_for_doctrine(doctrine) -> dict:
+    """Its Navy list. Empty without a Navy variant."""
+    if not doctrine.navy_variant:
+        return {}
+    return composition_snapshot_for_doctrine(doctrine, DoctrineVariant.NAVY)
+
+
+def _choices_by_fitting(
+    doctrine, column: str, variant=DoctrineVariant.OPEN
+) -> dict:
     """What reviewers set in one column, by fitting id: ``{"439": "damage"}``.
     The ids are text because change requests store this as JSON."""
     return {
         str(fitting_id): choice
-        for fitting_id, choice in EveDoctrineFitting.objects.filter(
-            doctrine=doctrine
-        )
+        for fitting_id, choice in placements_of(doctrine, variant)
         .exclude(**{column: ""})
         .order_by("fitting_id", "role")
         .values_list("fitting_id", column)
@@ -207,8 +230,24 @@ def fleet_roles_for_doctrine(doctrine) -> dict:
     return _choices_by_fitting(doctrine, "fleet_role")
 
 
+def navy_fleet_roles_for_doctrine(doctrine) -> dict:
+    if not doctrine.navy_variant:
+        return {}
+    return _choices_by_fitting(doctrine, "fleet_role", DoctrineVariant.NAVY)
+
+
 def capital_order_for_doctrine(doctrine) -> dict:
     return _choices_by_fitting(doctrine, "capital_order")
+
+
+def default_variants_for_doctrine(doctrine) -> dict:
+    """The editors' choices at the places it is still flown from."""
+    chosen = doctrine.default_variants or {}
+    return {
+        str(pk): chosen[str(pk)]
+        for pk in location_ids_for_doctrine(doctrine)
+        if str(pk) in chosen
+    }
 
 
 def location_ids_for_doctrine(doctrine) -> list:
@@ -835,6 +874,13 @@ class EveDoctrine(MinmatarSoftDeleteModel):  # pragma: allowlist secret
     updated_at = models.DateTimeField(auto_now=True)
     description = models.TextField()
     locations = models.ManyToManyField(EveLocation, blank=True)
+    # Off: one line-up, and nothing says Navy or Open. docs/fittings.md.
+    navy_variant = models.BooleanField(default=False, db_default=False)
+    # The variant a fleet starts on, by location: ``{"1022167642188": "navy"}``.
+    # A location left out starts on Open.
+    default_variants = models.JSONField(
+        default=dict, blank=True, db_default={}
+    )
     latest_version = models.CharField(max_length=255, blank=True)
 
     @property
@@ -985,6 +1031,15 @@ class EveDoctrineFitting(RecordedSaveMixin, models.Model):
     capital_order = models.CharField(
         max_length=16,
         choices=CapitalOrder.choices,
+        blank=True,
+        default="",
+        db_default="",
+    )
+    # The one variant it is in. Blank: both, or a doctrine without a Navy
+    # variant. docs/fittings.md, "Navy and Open".
+    variant = models.CharField(
+        max_length=16,
+        choices=DoctrineVariant.choices,
         blank=True,
         default="",
         db_default="",

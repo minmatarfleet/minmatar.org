@@ -151,7 +151,8 @@ def doctrine_fits(fitting_ids: set[int] | None = None) -> dict[int, Fit]:
         "doctrine__name", "fitting__name"
     ):
         fittings[row.fitting_id] = row.fitting
-        in_doctrines[row.fitting_id].append(row.doctrine_id)
+        if row.doctrine_id not in in_doctrines[row.fitting_id]:
+            in_doctrines[row.fitting_id].append(row.doctrine_id)
     contents = eft_type_quantities_bulk(
         {pk: fitting.eft_format or "" for pk, fitting in fittings.items()}
     )

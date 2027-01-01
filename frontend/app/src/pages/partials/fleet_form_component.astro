@@ -45,7 +45,7 @@ try {
         }
     }
     
-    doctrines = await fetch_doctrine_options()
+    doctrines = await fetch_doctrine_options(auth_token as string)
     audiences = await get_audiences(auth_token as string)
     locations = await get_locations(auth_token as string)
     // Never fatal: swallows its own errors and answers [] instead.

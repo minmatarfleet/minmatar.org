@@ -29,6 +29,7 @@ import { get_fleet_refits, type FleetRefit, type FleetSupply } from '@helpers/ap
 import { get_doctrines } from '@helpers/api.minmatar.org/doctrines'
 import { fetch_fleet_by_id } from '@helpers/fetching/fleets'
 import { fetch_fleet_ships, my_ships, role_cards, type FleetShipsView } from '@helpers/fleet_coming'
+import { as_variant, in_variant, pick_again_hulls, pick_again_text, variant_at, type DoctrineVariant } from '@helpers/doctrine_variants'
 import { composition_hulls, doctrine_hulls, lines_kept, unique_hulls, wanted_ships, type WantedShip } from '@helpers/fleet_wanted'
 import { EMPTY_SUPPLY, fetch_fleet_supply, listed_once, refits_for, supply_for } from '@helpers/fleet_ships'
 import { get_ship_hulls } from '@helpers/sde/ships'
@@ -42,6 +43,8 @@ let supply:FleetSupply = EMPTY_SUPPLY
 let doctrines:Doctrine[] = []
 let doctrine_id:number | null = null
 let wanted:WantedShip[] = []
+let variant:DoctrineVariant | null = null
+let pick_again:string | null = null
 let fetch_error:Error | false = false
 
 try {
@@ -51,19 +54,29 @@ try {
         fetch_fleet_ships(token, fleet, can_manage),
         view_name === 'ship' ? get_fleet_refits(token, fleet_id) : [],
         view_name === 'ship' ? fetch_fleet_supply(token, fleet_id) : EMPTY_SUPPLY,
-        view_name === 'bring' ? get_doctrines() : [],
+        view_name === 'bring' ? get_doctrines(token) : [],
     ])
     if (view_name === 'bring') {
         const saved = fleet.doctrine?.id ?? null
         doctrine_id = picked_doctrine || saved
-        const other = doctrine_id === saved ? undefined : doctrines.find(({ id }) => id === doctrine_id)
+        const doctrine = doctrines.find(({ id }) => id === doctrine_id)
+        const saved_variant = doctrine_id === saved ? fleet.doctrine_variant ?? null : null
+        // Another doctrine, or one that got its Navy variant since, starts on the location's default.
+        if (doctrine?.navy_variant)
+            variant = as_variant(params.get('doctrine_variant')) ?? saved_variant ?? variant_at(doctrine, fleet.location_id)
+        const other = doctrine && (doctrine_id !== saved || variant !== saved_variant) ? in_variant(doctrine, variant) : undefined
         const hulls = composition_hulls(role_cards(view, t).flatMap(({ ships }) => ships.map(({ entry }) => entry)))
         if (other) {
             const names = new Map((await get_ship_hulls()).map(({ type_id, name }) => [type_id, name]))
-            // Ships the FC added stay; the old doctrine's go.
+            // Ships the FC added stay; the old doctrine's or variant's go.
             const added = composition_hulls(view.composition.filter(({ fleet_fitting_id }) => fleet_fitting_id !== null))
             const next = unique_hulls([...doctrine_hulls(other, (id) => names.get(id)), ...added])
             wanted = wanted_ships(next, lines_kept(next, view.targets))
+            if (doctrine && variant && doctrine_id === saved) {
+                const kept = new Set(view.composition.flatMap(({ fleet_fitting_id, fitting_id }) => fleet_fitting_id !== null && fitting_id !== null ? [fitting_id] : []))
+                pick_again = pick_again_text(pick_again_hulls(doctrine, variant, view.volunteers, kept)
+                    .map(({ ship_id, count }) => ({ name: names.get(ship_id) ?? '', count })), t)
+            }
         } else {
             wanted = wanted_ships(hulls, view.targets)
         }
@@ -85,7 +98,7 @@ import FleetShipDialog from '@components/blocks/FleetShipDialog.astro'
 {fetch_error || !view ?
     <ErrorRefetch args={{ partial: `${translatePath('/partials/fleet_ships_modal_component/')}?${params}`, error: fetch_error || new Error(t('fleets.coming.failed')), delay }} />
     : view_name === 'bring' ?
-    <FleetBringSetup view={view} doctrines={doctrines} doctrine_id={doctrine_id} wanted={wanted} />
+    <FleetBringSetup view={view} doctrines={doctrines} doctrine_id={doctrine_id} variant={variant} pick_again={pick_again} wanted={wanted} />
     : view_name === 'ship' ?
     (ship ?
         <FleetShipDialog view={view} ship={ship} refits={refits_for(ship.entry, refits)} supply={supply_for(ship.entry, supply)} /> :

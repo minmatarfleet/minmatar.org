@@ -3,6 +3,7 @@
 // pages and the tests share one set of rules (docs/tribes/tribe-publishing.md).
 import type { FleetTypes, PublishableGroup, FleetPingPreviewRequest } from '@dtypes/api.minmatar.org'
 import { fleet_types } from '@dtypes/api.minmatar.org'
+import { as_variant } from '@helpers/doctrine_variants'
 import type { TribeGroupRefUI, TribeVisibility } from '@dtypes/layout_components'
 
 interface HostedFleet {
@@ -176,6 +177,8 @@ export function ping_preview_request(data:FormValues):FleetPingPreviewRequest {
         type: (allowed.includes(type) ? type : allowed[0]) as FleetTypes,
         description: String(data.get('description') ?? ''),
         objective: String(data.get('objective') ?? '') || null,
+        doctrine_id: data.get('doctrine_id') !== '-1' ? int_or_null(data.get('doctrine_id')) : null,
+        doctrine_variant: as_variant(data.get('doctrine_variant')),
         location_id: int_or_null(data.get('location_id')),
         audience_id: host_group_id === null && host_campaign_id === null ? int_or_null(data.get('audience_id')) : null,
         host_group_id,

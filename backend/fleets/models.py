@@ -11,6 +11,7 @@ from eveonline.client import EsiClient
 from eveonline.models import EveCharacter, EveLocation
 from eveonline.helpers.characters import user_primary_character
 from fittings.models import EveDoctrine, EveFitting, EveFittingRefit
+from fittings.variant import DoctrineVariant
 from fleets.helpers.member_ships import (
     apply_esi_fleet_member,
     mark_members_left,
@@ -135,6 +136,15 @@ class EveFleet(models.Model):
     )
     doctrine = models.ForeignKey(
         EveDoctrine, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    # Navy or Open, kept from when it was scheduled. Blank: every ship of the
+    # doctrine. Read ``variant``. docs/fittings.md, "Navy and Open".
+    doctrine_variant = models.CharField(
+        max_length=8,
+        choices=DoctrineVariant.choices,
+        blank=True,
+        default="",
+        db_default="",
     )
     location = models.ForeignKey(
         EveLocation,
@@ -351,6 +361,15 @@ class EveFleet(models.Model):
         fleet_instance.update_eve_fleet(self.disable_motd)
         return fleet_instance
 
+    @property
+    def variant(self) -> DoctrineVariant | None:
+        """The variant it flies; None when its doctrine has (or had) none."""
+        if not (self.doctrine_variant and self.doctrine):
+            return None
+        if not self.doctrine.navy_variant:
+            return None
+        return DoctrineVariant(self.doctrine_variant)
+
     def start_ping(self):
         """The start ping (fleets.helpers.start_ping), or None."""
         return build_start_ping(
@@ -367,7 +386,8 @@ class EveFleet(models.Model):
             fc_alt=self.fleet_commander_alt,
             description=self.description,
             objective=self.objective,
-            doctrine=None if self.type == "strategic" else self.doctrine,
+            doctrine=self.doctrine,
+            variant=self.variant,
             voice=ping_voice(self),
         )
 
@@ -540,6 +560,7 @@ class EveFleetInstance(models.Model):
             "fleet_edit_url": _motd_fleet_edit_url(eve_fleet),
             "refits": _motd_refits(eve_fleet),
             "composition": _motd_composition(eve_fleet),
+            "variant": eve_fleet.variant,
         }
         # In game, the character pilots see (and x up to), never the main.
         fc = in_game_fleet_commander(eve_fleet)

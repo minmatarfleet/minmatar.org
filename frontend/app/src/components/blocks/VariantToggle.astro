@@ -1,0 +1,36 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { DOCTRINE_VARIANTS, variant_name, type DoctrineVariant } from '@helpers/doctrine_variants'
+
+/**
+ * Navy or Open, for a doctrine with a Navy variant. With `href` each is a link
+ * to that variant (the doctrine page); otherwise a choice in a form, sent as
+ * `name`.
+ */
+interface Props {
+    value:              DoctrineVariant | null;
+    name?:              string;
+    href?:              (variant:DoctrineVariant) => string;
+    /** Whose variant it is, for a screen reader; "Variant" on its own by default. */
+    label?:             string;
+    input_attributes?:  Record<string, any>;
+}
+
+const { value, name = 'doctrine_variant', href, label = t('doctrine.variant'), input_attributes = {} } = Astro.props
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+---
+
+{/* The toggle keeps its own width in a column that stretches what is in it. */}
+<div>
+    <ChipGroup variant="segmented" role={href ? 'group' : 'radiogroup'} aria_label={label}>
+        {DOCTRINE_VARIANTS.map((variant) => href ?
+            <FilterChip href={href(variant)} active={variant === value}>{variant_name(variant, t)}</FilterChip>
+            :
+            <FilterChip type="radio" name={name} value={variant} checked={variant === value} input_attributes={input_attributes}>{variant_name(variant, t)}</FilterChip>
+        )}
+    </ChipGroup>
+</div>

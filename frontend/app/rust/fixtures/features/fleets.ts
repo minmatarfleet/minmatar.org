@@ -874,6 +874,12 @@ export const not_answered_with_three: FleetShipsView = {
         characters: coming_with_three.coming!.characters.map((character) => ({ ...character, key: null, ship_id: null, ship_name: null })),
     },
 }
+/** The fleet switched from Navy to Open, which doesn't have the pilot's ship. */
+export const pick_another_ship: FleetShipsView = {
+    ...coming_with_one,
+    fleet: full_fleet({ doctrine_variant: 'open' }),
+    volunteers: [{ ...volunteer(1, hurricane), ...MY_CHARACTERS[0], pick_again: true }],
+}
 /** The FC hasn't picked ships: the answer counts, and a message follows. */
 export const coming_before_ships: FleetShipsView = {
     ...fleet_ships_view,

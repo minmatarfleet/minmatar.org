@@ -96,6 +96,8 @@ if (Astro.request.method === "POST") {
 
         const fleet_data = {
             doctrine_id: doctrine_id,
+            // The API ignores it for a doctrine without a Navy variant.
+            doctrine_variant: as_variant(data.get('doctrine_variant')),
             campaign_id: host_campaign_id ?? campaign_id,
             ...(host_campaign_id !== null && { host_campaign_id }),
             voice_option_id: posted_voice_option(data) ?? null,
@@ -159,6 +161,7 @@ if (Astro.request.method === "POST") {
 }
 
 import { get_user_character } from '@helpers/fetching/characters'
+import { as_variant } from '@helpers/doctrine_variants'
 import { fetch_doctrine_options } from '@helpers/fetching/doctrines'
 import { fetch_campaign_options } from '@helpers/fetching/campaigns'
 import { fetch_voice_options } from '@helpers/fetching/voice_options'
@@ -188,7 +191,7 @@ try {
             character_name: user_profile.character_name,
         }
 
-        doctrines = await fetch_doctrine_options()
+        doctrines = await fetch_doctrine_options(auth_token as string)
         // Audiences are for alliance fleets (fleets.create); a pilot who only
         // hosts group fleets gets none, and the API would refuse them.
         audiences = can_create_alliance_fleets ? await get_audiences(auth_token as string) : []

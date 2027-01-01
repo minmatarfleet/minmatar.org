@@ -11,6 +11,7 @@ from fleets.endpoints.helpers import (
     make_ship_volunteer_response,
 )
 from fleets.endpoints.schemas import EveFleetShipVolunteerResponse
+from fleets.helpers.composition import dropped_by_variant
 from fleets.models import EveFleet, EveFleetShipVolunteer
 
 PATH = "/{fleet_id}/ship-volunteers"
@@ -40,7 +41,10 @@ def get_fleet_ship_volunteers(request, fleet_id: int):
         .order_by("fitting_id", "fleet_fitting_id", "id"),
     )
     reveal = _system_reveal_predicate(request, fleet)
+    dropped = dropped_by_variant(fleet)
     return [
-        make_ship_volunteer_response(v, reveal_system=reveal(v))
+        make_ship_volunteer_response(
+            v, reveal_system=reveal(v), dropped=dropped
+        )
         for v in volunteers
     ]

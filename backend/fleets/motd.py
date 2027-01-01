@@ -17,6 +17,8 @@ SECTION_VOICE = """<font size="13" color="#ffffffff">Voice: </font><font size="1
 
 SECTION_DOCTRINE = """<font size="13" color="#bfffffff">Doctrine: </font><font size="13" color="#ffffe400"><loc><a href="{{doctrine_link}}">{{doctrine_name}}</a></loc></font>"""
 
+SECTION_VARIANT = """<font size="13" color="#bfffffff">Variant: </font><font size="13" color="#ffffe400">{{variant}}</font>"""
+
 SECTION_DOCTRINE_MISSING = """<font size="13" color="#bfffffff">Doctrine: </font><font size="13" color="#ffffe400"><loc><a href="{{fleet_edit_url}}">Set the doctrine</a></loc></font>"""
 
 # Resources section: header + guide / bookmarks / broadcast / channels (white font)
@@ -88,6 +90,7 @@ def get_motd(
     fleet_edit_url=None,
     refits=None,
     composition=None,
+    variant=None,
 ):
     """
     role_volunteers: optional list of (role_label, [(character_id, character_name), ...])
@@ -96,6 +99,7 @@ def get_motd(
         doctrine; refit_href is an in-game ``fitting:`` link or None
     composition: optional list of (fit_name, href|None) for fleets that
         run fleet-specific fits instead of a doctrine (web or ``fitting:``)
+    variant: optional DoctrineVariant the fleet flies
     """
     parts = [
         SECTION_HEADER,
@@ -136,6 +140,8 @@ def get_motd(
                 "{{doctrine_link}}", str(doctrine_link)
             ).replace("{{doctrine_name}}", str(doctrine_name))
         )
+        if variant:
+            parts.append(SECTION_VARIANT.replace("{{variant}}", variant.said))
     elif composition:
         parts.append(SECTION_COMPOSITION_HEADER)
         parts.extend(

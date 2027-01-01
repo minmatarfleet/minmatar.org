@@ -95,6 +95,8 @@ if (Astro.request.method === "POST") {
 
         const fleet_data = {
             doctrine_id: doctrine_id,
+            // The API ignores it for a doctrine without a Navy variant.
+            doctrine_variant: as_variant(data.get('doctrine_variant')),
             ...(campaign_id !== undefined && { campaign_id: campaign_id }),
             ...(posted_voice_option(data) !== undefined && { voice_option_id: posted_voice_option(data) }),
             ...posted_voice_fields(data),
@@ -143,6 +145,7 @@ if (Astro.request.method === "POST") {
 }
 
 import type { FleetUI } from '@dtypes/layout_components'
+import { as_variant } from '@helpers/doctrine_variants'
 import { fetch_doctrine_options } from '@helpers/fetching/doctrines'
 import { fetch_campaign_options } from '@helpers/fetching/campaigns'
 import { fetch_fleet_by_id } from '@helpers/fetching/fleets'
@@ -162,7 +165,7 @@ try {
         character_id: fleet.fleet_commander_id,
         character_name: fleet.fleet_commander_name,
     }
-    doctrines = await fetch_doctrine_options()
+    doctrines = await fetch_doctrine_options(auth_token as string)
     // Audiences need fleets.create; an allied FC's fleet takes its campaign's.
     audiences = await get_audiences(auth_token as string).catch(() => [])
     locations = await get_locations(auth_token as string)
@@ -223,6 +226,8 @@ if (show_host_row && fleet && !fetch_doctrines_error) {
         [ 'location_id', String(fleet_location?.location_id ?? '') ],
         [ 'audience_id', String(fleet_audience?.id ?? '') ],
         [ 'campaign_id', String(fleet.campaign_id ?? '') ],
+        [ 'doctrine_id', String(fleet.doctrine_id ?? '') ],
+        [ 'doctrine_variant', fleet.doctrine_variant ?? '' ],
     ])
     ping_preview = await fetch_fleet_ping_preview(
         auth_token as string,

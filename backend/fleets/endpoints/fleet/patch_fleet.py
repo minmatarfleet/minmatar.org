@@ -242,6 +242,7 @@ def update_fleet(request, fleet_id: int, payload: UpdateEveFleetRequest):
 
     if (
         "doctrine_id" in payload.model_fields_set
+        or payload.doctrine_variant
         or "hide_volunteers" in payload.model_fields_set
         or voice_changed
     ):
@@ -270,6 +271,7 @@ def update_fleet(request, fleet_id: int, payload: UpdateEveFleetRequest):
             fleet.effective_audience.name if fleet.effective_audience else None
         ),
         "doctrine_id": fleet.doctrine.id if fleet.doctrine else None,
+        "doctrine_variant": fleet.variant,
         "status": fleet.status,
         "disable_motd": fleet.disable_motd,
         "hide_volunteers": fleet.hide_volunteers,

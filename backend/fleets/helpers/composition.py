@@ -9,6 +9,7 @@ from eveuniverse.models import EveType
 from fittings.capital_order import CLASS_OF_GROUP
 from fittings.eft import eft_item_names
 from fittings.fleet_role import FleetRole
+from fittings.helpers.doctrine_variants import placements_in_variant
 from fittings.helpers.fleet_roles import (
     doctrine_role,
     is_main_ship,
@@ -91,12 +92,13 @@ def fleet_composition(eve_fleet) -> list[CompositionEntry]:
 
     entries: list[CompositionEntry] = []
     if eve_fleet.doctrine_id:
-        doctrine_fittings = (
+        doctrine_fittings = placements_in_variant(
             EveDoctrineFitting.objects.filter(
                 doctrine_id=eve_fleet.doctrine_id
             )
             .select_related("fitting")
-            .prefetch_related("fitting__refits")
+            .prefetch_related("fitting__refits"),
+            eve_fleet.variant,
         )
         for doctrine_fitting in sorted(
             doctrine_fittings,
@@ -189,6 +191,30 @@ def fleet_composition(eve_fleet) -> list[CompositionEntry]:
         }
 
     return entries
+
+
+def dropped_by_variant(eve_fleet) -> frozenset[int]:
+    """The doctrine's fits this fleet's variant leaves out, unless the FC
+    added them back. A pilot signed up in one picks another ship."""
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.models import EveFleetFitting
+
+    if not eve_fleet.variant:
+        return frozenset()
+    placements = list(
+        EveDoctrineFitting.objects.filter(
+            doctrine_id=eve_fleet.doctrine_id
+        ).select_related("fitting")
+    )
+    kept = {
+        placement.fitting_id
+        for placement in placements_in_variant(placements, eve_fleet.variant)
+    } | set(
+        EveFleetFitting.objects.filter(
+            eve_fleet=eve_fleet, fitting__isnull=False
+        ).values_list("fitting_id", flat=True)
+    )
+    return frozenset(p.fitting_id for p in placements) - kept
 
 
 def academy_keys(composition: list[CompositionEntry]) -> set[str]:

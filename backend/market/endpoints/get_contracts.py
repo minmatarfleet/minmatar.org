@@ -194,7 +194,12 @@ def fetch_eve_market_contracts(request, location_id: int):
         doctrine__deleted__isnull=True,
     ).select_related("doctrine", "fitting")
     doctrines_by_fitting = defaultdict(list)
-    for df in doctrine_fittings:
+    # A fit can be in the same list once per variant.
+    once = {
+        (df.fitting_id, df.doctrine_id, df.role): df
+        for df in doctrine_fittings
+    }
+    for df in once.values():
         doctrines_by_fitting[df.fitting_id].append(
             MarketContractDoctrineResponse(
                 id=df.doctrine.id,

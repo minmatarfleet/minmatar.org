@@ -39,6 +39,8 @@ class FittingResponse(BaseModel):
     # and how it is flown. Both come from its tags.
     areas: List[FittingTag] = []
     style: FittingTag | None = None
+    # Whether a Navy gate lets its hull in. Only the list of fittings says.
+    navy_gate: bool | None = None
     refits: List[RefitResponse]
 
     @field_validator("tags")

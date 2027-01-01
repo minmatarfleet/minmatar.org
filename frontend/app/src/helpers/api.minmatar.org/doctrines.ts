@@ -11,8 +11,10 @@ export async function get_doctrines(token?: ApiToken) {
     })
 }
 
-export async function get_doctrine_by_id(id:number) {
+/** One doctrine. With a token, its stagings include the ones only this pilot may see. */
+export async function get_doctrine_by_id(id:number, token?: ApiToken) {
     return await api_request<Doctrine>(`${API_ENDPOINT}/${id}`, {
+        token,
         error: 'Error fetching sigs',
     })
 }

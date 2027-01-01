@@ -5,23 +5,28 @@ const { t, translatePath } = i18n(Astro.url)
 import type { Doctrine } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
 import { CLOSE_WHEN_SAVED, ships_action, ships_modal_url, type FleetShipsView } from '@helpers/fleet_coming'
+import type { DoctrineVariant } from '@helpers/doctrine_variants'
 import type { WantedShip } from '@helpers/fleet_wanted'
 import { query_string } from '@helpers/string'
 
 /**
  * What to bring: the FC picks the doctrine and says how many of each ship.
- * None asked for leaves a ship open to anyone. Another doctrine lists its
- * ships before anything is saved.
+ * None asked for leaves a ship open to anyone. Another doctrine, or the other
+ * variant, lists its ships before anything is saved.
  */
 interface Props {
     view:           FleetShipsView;
     doctrines:      Doctrine[];
     /** The doctrine shown, saved or not; null for none. */
     doctrine_id:    number | null;
+    /** The variant shown, saved or not; null when the doctrine has no Navy variant. */
+    variant?:       DoctrineVariant | null;
+    /** Who has to pick another ship once this is saved. */
+    pick_again?:    string | null;
     wanted:         WantedShip[];
 }
 
-const { view, doctrines, doctrine_id, wanted } = Astro.props
+const { view, doctrines, doctrine_id, variant = null, pick_again = null, wanted } = Astro.props
 
 const ADD_URL = `${translatePath('/partials/fleet_add_ships_modal_component/')}?${query_string({ fleet_id: view.fleet.id })}`
 const RELOAD_URL = ships_modal_url(translatePath, view, { view: 'bring' })
@@ -34,6 +39,7 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
+import VariantToggle from '@components/blocks/VariantToggle.astro'
 ---
 
 {/* Add a ship saves first, so the counts typed so far aren't lost. */}
@@ -58,6 +64,21 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         {!has_doctrine && <option value="" selected={doctrine_id === null}>{t('fleets.bring.setup_no_doctrine')}</option>}
         {by_name.map((doctrine) => <option value={doctrine.id} selected={doctrine.id === doctrine_id}>{doctrine.name}</option>)}
     </Select>
+
+    {variant &&
+        <VariantToggle
+            value={variant}
+            input_attributes={{
+                'hx-get': RELOAD_URL,
+                'hx-trigger': 'change',
+                'hx-target': '#modal-description',
+                'hx-swap': 'innerHTML',
+                'hx-include': 'closest form',
+                'hx-params': 'doctrine_id,doctrine_variant',
+            }}
+        />
+    }
+    {pick_again && <p role="status">{pick_again}</p>}
 
     {wanted.length === 0 && <EmptyState title={t('fleets.bring.setup_empty')} />}
 

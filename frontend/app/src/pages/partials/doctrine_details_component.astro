@@ -2,19 +2,21 @@
 import { i18n } from '@helpers/i18n'
 const { translatePath } = i18n(Astro.url)
 
-import { fetch_doctrine_page } from '@helpers/fetching/doctrine_pages'
+import { fetch_doctrine_page, type DoctrinePage } from '@helpers/fetching/doctrine_pages'
+import { query_string } from '@helpers/string'
 import { get_request_user } from '@helpers/request_user'
 
 const { auth_token } = get_request_user(Astro)
 
 const doctrine_id = parseInt(Astro.url.searchParams.get('doctrine_id') ?? '') || 0
+const variant = Astro.url.searchParams.get('variant')
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
-let page:Awaited<ReturnType<typeof fetch_doctrine_page>> | null = null
+let page:DoctrinePage | null = null
 let fetch_doctrine_error = new Error()
 
 try {
-    page = await fetch_doctrine_page(doctrine_id, auth_token)
+    page = await fetch_doctrine_page(doctrine_id, auth_token, variant)
 } catch (error) {
     fetch_doctrine_error = error
 }
@@ -24,11 +26,11 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 ---
 
 {page ?
-    <DoctrineDetails doctrine={page.doctrine} readiness={page.readiness} />
+    <DoctrineDetails doctrine={page.doctrine} readiness={page.readiness} variant={page.variant} />
     :
     <ErrorRefetch
         args={{
-            partial: `${translatePath('/partials/doctrine_details_component')}?doctrine_id=${doctrine_id}`,
+            partial: `${translatePath('/partials/doctrine_details_component')}?${query_string({ doctrine_id, ...(variant && { variant }) })}`,
             error: fetch_doctrine_error,
             delay: delay,
         }}

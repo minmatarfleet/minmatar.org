@@ -5,6 +5,8 @@ from django.utils import timezone
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.helpers.characters import user_primary_character
+from fittings.helpers.doctrine_variants import variant_for_fleet
+from fittings.models import EveDoctrine
 from groups.helpers.feature_access import require_feature
 
 from fleets.endpoints.schemas import (
@@ -138,6 +140,12 @@ def post_ping_preview(request, payload: FleetPingPreviewRequest):
 
     voice = _preview_voice(payload)
     fleet_type = payload.type.value
+    previewed = EveFleet(
+        doctrine=EveDoctrine.objects.filter(pk=payload.doctrine_id).first()
+    )
+    previewed.doctrine_variant = variant_for_fleet(
+        previewed.doctrine, location, payload.doctrine_variant
+    )
     ping = build_start_ping(
         fleet_id=0,
         fleet_type_label=FLEET_TYPE_LABELS.get(fleet_type, fleet_type),
@@ -148,6 +156,8 @@ def post_ping_preview(request, payload: FleetPingPreviewRequest):
         description=payload.description,
         objective=payload.objective,
         voice=voice,
+        doctrine=previewed.doctrine,
+        variant=previewed.variant,
     )
     if ping is None:
         return 400, ErrorResponse.new("Pick an audience or a tribe group")
