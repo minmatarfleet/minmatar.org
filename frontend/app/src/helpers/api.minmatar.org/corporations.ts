@@ -1,4 +1,4 @@
-import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationDiscordInvites, CorporationDiscordInvitesSent, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationForwardingRules, CorporationForwardingRuleUpdate, CorporationForwardingPauseUpdate, CorporationMemberAccess, CorporationMemberStatusBulk, CorporationMemberStatusBulkAction, CorporationTakesApplications, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
+import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, DiscordAddableCorporation, CorporationDiscordInvitePreview, CorporationDiscordInvites, CorporationDiscordInvitesSent, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationForwardingRules, CorporationForwardingRuleUpdate, CorporationForwardingPauseUpdate, CorporationMemberAccess, CorporationMemberStatusBulk, CorporationMemberStatusBulkAction, CorporationTakesApplications, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
 import { discord_bot_pick_query, type DiscordBotPick } from '@helpers/discord_bot'
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
@@ -244,8 +244,10 @@ export async function save_corporation_discord_roles(
     mappings: DiscordRoleMappingUpdate['mappings'],
     // Left out, the server keeps the current setting.
     strip_on_leave?: boolean,
+    // One left out is kept as it is.
+    corporations: DiscordRoleMappingUpdate['corporations'] = [],
 ) {
-    const body: DiscordRoleMappingUpdate = strip_on_leave === undefined ? { mappings } : { mappings, strip_on_leave }
+    const body: DiscordRoleMappingUpdate = { mappings, corporations, ...(strip_on_leave === undefined ? {} : { strip_on_leave }) }
     const response = await api_response(
         `${API_ENDPOINT}/corporations/${corporation_id}/discord/roles`,
         { method: 'PUT', token: access_token, body, allow: [400] },
@@ -255,6 +257,36 @@ export async function save_corporation_discord_roles(
         throw new DiscordRoleError(body.detail ?? 'invalid')
     }
     return await response.json() as CorporationDiscordSettings
+}
+
+/** The corporations that can be added to this one's Discord (#4236), the ones this person leads first. */
+export async function get_discord_addable_corporations(access_token: string, corporation_id: number) {
+    return await api_request<DiscordAddableCorporation[]>(`${API_ENDPOINT}/corporations/${corporation_id}/discord/corporations`, {
+        token: access_token,
+    })
+}
+
+async function discord_setup_request(access_token: string, endpoint: string, body: object) {
+    const response = await api_response(endpoint, { method: 'POST', token: access_token, body, allow: [400] })
+    if (response.status === 400) {
+        const refused = await response.json().catch(() => ({}))
+        throw new DiscordRoleError(refused.detail ?? 'invalid')
+    }
+    return await response.json() as CorporationDiscordSettings
+}
+
+/** Add another corporation to this one's Discord. Its CEO is asked, unless this person leads both. */
+export async function add_discord_corporation(access_token: string, corporation_id: number, added_id: number, role_id: string | null) {
+    return await discord_setup_request(
+        access_token, `${API_ENDPOINT}/corporations/${corporation_id}/discord/corporations`, { corporation_id: added_id, role_id },
+    )
+}
+
+/** Answer another corporation that added this one to its Discord. */
+export async function answer_discord_offer(access_token: string, corporation_id: number, offer_id: number, accept: boolean) {
+    return await discord_setup_request(
+        access_token, `${API_ENDPOINT}/corporations/${corporation_id}/discord/offers/${offer_id}`, { accept },
+    )
 }
 
 /** When the corporation was last read from ESI (CEO and directors). Throws on 403/404. */

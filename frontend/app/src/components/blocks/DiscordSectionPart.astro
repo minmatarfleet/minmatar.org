@@ -2,14 +2,15 @@
 /**
  * One of two forms on a Discord section that end differently: the bot's list goes
  * to Discord, the access settings save here. Either would drop the other's unsaved
- * changes, so while one has some the other waits. Put both inside an element with
+ * changes, so while one has some the other waits. Accepting another corporation's
+ * offer reloads the section too, so it waits for both. Put them inside an element with
  * `DISCORD_SECTION_SCOPE` (helpers/discord_bot).
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 interface Props {
-    part:   'bot' | 'access';
+    part:   'bot' | 'access' | 'offer';
     [propName: string]: any;
 }
 

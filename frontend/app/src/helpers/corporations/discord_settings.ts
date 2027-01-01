@@ -1,11 +1,11 @@
-import type { CorporationDiscordSettings } from '@dtypes/api.minmatar.org'
+import type { CorporationDiscordSettings, DiscordRoleMappingUpdate } from '@dtypes/api.minmatar.org'
 import type { ui } from '@i18n/ui'
 
 export type UiKey = keyof typeof ui['en']
 
-export type DiscordSettingsAction = 'check' | 'save' | 'remove' | 'replace' | 'cancel' | 'disconnect_bot' | 'retry_bot' | 'save_roles' | 'refresh_roles' | 'save_members' | 'save_access' | 'approve_members' | 'approve_role_strip'
+export type DiscordSettingsAction = 'check' | 'save' | 'remove' | 'replace' | 'cancel' | 'disconnect_bot' | 'retry_bot' | 'save_roles' | 'refresh_roles' | 'save_members' | 'save_access' | 'approve_members' | 'approve_role_strip' | 'add_corporation' | 'accept_offer' | 'decline_offer'
 
-const ACTIONS: DiscordSettingsAction[] = ['check', 'save', 'remove', 'replace', 'cancel', 'disconnect_bot', 'retry_bot', 'save_roles', 'refresh_roles', 'save_members', 'save_access', 'approve_members', 'approve_role_strip']
+const ACTIONS: DiscordSettingsAction[] = ['check', 'save', 'remove', 'replace', 'cancel', 'disconnect_bot', 'retry_bot', 'save_roles', 'refresh_roles', 'save_members', 'save_access', 'approve_members', 'approve_role_strip', 'add_corporation', 'accept_offer', 'decline_offer']
 
 // Roles a corporation server can hand out, in the order Settings lists them.
 export const DISCORD_CORPORATION_ROLE_STATES = [
@@ -30,6 +30,31 @@ export function discord_access_roles(mappings: { state: string, role_id?: string
         extra,
         added: extra.filter((state) => mapped.has(state)),
     }
+}
+
+/**
+ * The added corporations' rows as posted. Each row names itself in
+ * `added_corporation`; one taken off also posts `corporation_remove_<id>`.
+ * A corporation added since the page loaded isn't named, so it is kept.
+ */
+export function parse_added_corporations(form: FormData): NonNullable<DiscordRoleMappingUpdate['corporations']> {
+    return form.getAll('added_corporation')
+        .map((value) => parseInt(String(value)))
+        .filter((corporation_id) => corporation_id > 0)
+        .map((corporation_id) => ({
+            corporation_id,
+            role_id: String(form.get(`corporation_role_${corporation_id}`) ?? '').trim() || null,
+            remove: form.has(`corporation_remove_${corporation_id}`),
+        }))
+}
+
+/** The roles no row uses yet: one role goes to one row. */
+export function discord_free_roles(
+    role_sync: Pick<CorporationDiscordSettings['role_sync'], 'roles' | 'mappings'>,
+    added: CorporationDiscordSettings['added_corporations'],
+) {
+    const used = new Set([...role_sync.mappings, ...added].map((row) => row.role_id).filter(Boolean))
+    return role_sync.roles.filter((role) => !used.has(role.id))
 }
 
 /**
@@ -110,6 +135,9 @@ const SAVE_ERRORS: Record<string, UiKey> = {
     not_pending: 'corporations.discord.error_not_pending',
     not_held: 'corporations.discord.error_not_held',
     state_not_allowed: 'corporations.discord.error_unknown',
+    corporation_not_available: 'corporations.discord.error_corporation_not_available',
+    too_many_corporations: 'corporations.discord.error_too_many_corporations',
+    offer_gone: 'corporations.discord.error_offer_gone',
 }
 
 export function discord_error_key(code: string): UiKey {
@@ -141,9 +169,12 @@ export function discord_server_initials(name: string | null): string {
 export function discord_section_summary(
     settings: Pick<CorporationDiscordSettings, 'exists' | 'status'> & {
         bot?: Pick<CorporationDiscordSettings['bot'], 'connected' | 'status'>
+        offers?: CorporationDiscordSettings['offers']
     },
     labels: { not_set: string, set: string, dead: string, setting_up?: string, attention?: string },
 ): string {
+    if (settings.offers?.length)
+        return labels.attention ?? labels.set
     if (settings.bot?.connected) {
         if (settings.bot.status === 'pending')
             return labels.setting_up ?? labels.set

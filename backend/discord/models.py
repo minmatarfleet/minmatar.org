@@ -308,6 +308,68 @@ class DiscordRoleMapping(models.Model):
         return f"{self.guild_id} {self.state} -> {self.role_id}"
 
 
+class DiscordGuildCorporation(models.Model):
+    """Another corporation added to a corporation's Discord setup (#4236).
+
+    The server still belongs to one corporation, whose leaders add others
+    and pick the role their members get. Nothing counts until a leader of
+    the added corporation accepts (discord.guild_corporations). Its own
+    Discord settings aren't involved.
+    """
+
+    guild = models.ForeignKey(
+        DiscordGuild,
+        on_delete=models.CASCADE,
+        related_name="added_corporations",
+    )
+    corporation = models.ForeignKey(
+        "eveonline.EveCorporation",
+        on_delete=models.CASCADE,
+        related_name="added_to_guilds",
+    )
+    # Empty: its members count as allowed, and get no role.
+    role_id = models.BigIntegerField(null=True, blank=True)
+    problem = models.CharField(max_length=16, blank=True, default="")
+    added_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    accepted_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["guild", "corporation"],
+                name="discord_guild_corporation_once",
+            ),
+            models.UniqueConstraint(
+                fields=["guild", "role_id"],
+                name="discord_guild_corporation_role",
+            ),
+        ]
+        ordering = ["created_at", "pk"]
+
+    def __str__(self) -> str:
+        return f"{self.guild_id} + {self.corporation_id} -> {self.role_id}"
+
+    @property
+    def state(self) -> str:
+        """Stands beside DiscordRoleMapping.state in the role sync."""
+        return f"corporation:{self.corporation_id}"
+
+
 class DiscordGuildExemption(models.Model):
     """A Discord username the member policy never removes.
 

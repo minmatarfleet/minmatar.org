@@ -186,7 +186,9 @@ class _Posting:
 
 
 def _corporation_uses(guild: DiscordGuild, posting: _Posting) -> list[Use]:
-    mapped = bool(guild.role_mappings.all())
+    mapped = bool(guild.role_mappings.all()) or any(
+        row.role_id for row in guild.added_corporations.all()
+    )
     uses = []
     for corporation in guild.corporations.all():
         in_use = {VIEW, INVITE}
@@ -319,6 +321,7 @@ def uses_by_server(guilds) -> dict[int, list[Use]]:
             "corporations",
             "tribes",
             "role_mappings",
+            "added_corporations",
             "tribe_group_bindings__tribe_group",
         )
     )
