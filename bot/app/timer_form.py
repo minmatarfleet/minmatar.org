@@ -52,16 +52,16 @@ class TimerForm(discord.ui.Modal, title="Timer"):
     )
 
     async def on_submit(self, interaction: discord.Interaction):
-        # lazy matching for structure state
+        # lazy matching for structure state; "unanchor" contains "anchor"
         structure_state = self.structure_state.value.lower()
-        if "anchor" in structure_state:
+        if "unanchor" in structure_state:
+            structure_state = "unanchoring"
+        elif "anchor" in structure_state:
             structure_state = "anchoring"
         elif "armor" in structure_state:
             structure_state = "armor"
         elif "hull" in structure_state:
             structure_state = "hull"
-        elif "unanchor" in structure_state:
-            structure_state = "unanchoring"
         else:
             await interaction.response.send_message("Invalid state provided")
             return
