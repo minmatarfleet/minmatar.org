@@ -24,7 +24,6 @@ The routine upkeep of the production host and the Compose stack: what runs on it
 
 ### Monthly (30 minutes)
 
-- The restore drill ([restore-drill.md](restore-drill.md)).
 - The access review ([access-and-secrets.md](access-and-secrets.md)).
 - Certificates: `certbot certificates` shows none expiring within 30 days, and `certbot renew --dry-run` passes.
 - Pending reboots: if `/var/run/reboot-required` exists, plan a reboot (below).
@@ -35,6 +34,7 @@ The routine upkeep of the production host and the Compose stack: what runs on it
 
 ### Quarterly
 
+- The restore drill ([restore-drill.md](restore-drill.md)).
 - Images in `docker-compose-prod.yml`: check each pinned image for a newer release and for end of life (below), and open an issue for each upgrade due.
 - The disaster recovery targets against the latest drill ([disaster-recovery.md](disaster-recovery.md)).
 
