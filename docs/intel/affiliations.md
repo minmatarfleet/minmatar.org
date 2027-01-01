@@ -46,7 +46,7 @@ All code is in `backend/intel/affiliations/`. Thresholds and their reasons are i
 
 ## Standings and what we know
 
-`/intel/affiliations/` is where the alliance keeps where it stands with other groups. Anyone in the alliance reads it. The design is in [docs/design/affiliations](../design/affiliations/README.md). Code: `backend/intel/standings/`, endpoints in `backend/intel/endpoints/standings/` (`/api/intel/standings`).
+`/universe/affiliations/` is where the alliance keeps where it stands with other groups. Anyone in the alliance reads it. It was under `/intel/affiliations/` until January 2027; those links redirect. The design is in [docs/design/affiliations](../design/affiliations/README.md). Code: `backend/intel/standings/`, endpoints in `backend/intel/endpoints/standings/` (`/api/intel/standings`).
 
 - **Standing** (`IntelStanding`): one per alliance or corporation: friend, frenemy, developing, enemy or neutral. A developing one can say what we're talking about (`talking_about`): one line under its name in the list, read by everyone in the alliance. It has no audience of its own, so anything secret goes in a note. Any other standing clears it.
 - **Record** (`IntelRecord`): a structure, staging, ship cache, agreement, contact or note about a group. Every record says who can see it.
@@ -73,7 +73,7 @@ In code an editor is `Viewer.can_edit`; `Viewer.adds` and `Viewer.saves_for` say
 
 A writer always sees their own records. A pilot who can't see a record gets **no hint that it exists**: read records only through `visible_records()`, and build counts, lines and search from its answer. On an enemy, a neutral group or one with no standing, pilots who can add them get an empty card for missing stagings and ship caches, which opens the form.
 
-The review queue, a group's evidence and the members check moved to `/intel/affiliations/review/`, still for `intel.affiliations` only.
+The review queue, a group's evidence and the members check moved to `/universe/affiliations/review/`, still for `intel.affiliations` only.
 
 ### Agreements, and blue in EVE
 

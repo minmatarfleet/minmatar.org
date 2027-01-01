@@ -186,6 +186,7 @@ class SharedPagesTestCase(TestCase):
             "/learning/certificates/nothing/": "certificate",
             "/industry/products/999999/": "product",
             "/structures/999999/": "structure",
+            "/universe/affiliations/alliance/999999/": "standing",
             "/intel/affiliations/alliance/999999/": "standing",
             "/intel/capitals/999999/": "capitals",
         }

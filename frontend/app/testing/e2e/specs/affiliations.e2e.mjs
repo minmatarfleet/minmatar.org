@@ -5,12 +5,12 @@
 
 import { assert, test } from '../harness.mjs'
 
-const ENEMY = '/intel/affiliations/alliance/99000924/'
+const ENEMY = '/universe/affiliations/alliance/99000924/'
 // Picking a system reads the SDE.
 const SDE = { needs_sde: true }
-const FRIEND = '/intel/affiliations/alliance/99000921/'
-const FRENEMY = '/intel/affiliations/alliance/99000922/'
-const UNSAVED = '/intel/affiliations/alliance/99000926/'
+const FRIEND = '/universe/affiliations/alliance/99000921/'
+const FRENEMY = '/universe/affiliations/alliance/99000922/'
+const UNSAVED = '/universe/affiliations/alliance/99000926/'
 const shot = (name) => `${process.env.E2E_SHOTS ?? '/tmp'}/affiliations-${name}.png`
 
 // The tab row measures itself just after the page or a change is drawn.
@@ -42,7 +42,7 @@ const confirm = async (page, target, action) => {
 
 for (const width of ['desktop', 'phone']) {
     test(`a pilot reads the standings and finds a group @${width}`, async ({ visit }) => {
-        const { page } = await visit('member', '/intel/affiliations/', { width, expect_status: 200 })
+        const { page } = await visit('member', '/universe/affiliations/', { width, expect_status: 200 })
         const main = page.locator('main')
         for (const name of ['Harbor Lights', 'Copper Wake', 'Quiet Orbit', 'Glass Lantern'])
             await main.getByText(name).first().waitFor()
@@ -255,7 +255,7 @@ test('an FC sets a standing, writes a note and takes the group off the list', as
     await group.getByRole('button', { name: 'Edit group' }).click()
     await dialog.getByRole('button', { name: 'Remove standing' }).click()
     await confirm(page, /Lantern Choir/, 'Remove standing')
-    await page.waitForURL('**/intel/affiliations/')
+    await page.waitForURL('**/universe/affiliations/')
     // The note is kept, so the group is still there, without a standing.
     const left = page.locator('#standing-list section').filter({ has: page.getByRole('heading', { name: 'No standing yet' }) })
     await left.getByRole('link', { name: /Lantern Choir/ }).waitFor()
@@ -263,16 +263,16 @@ test('an FC sets a standing, writes a note and takes the group off the list', as
 
 // The second round (#4191). "scout" is in Recon and no Fleet Commander. A group for each
 // width, so that neither run finds what the other saved.
-const NO_STANDING = '/intel/affiliations/alliance/99000929/'
-const BARE = { desktop: '/intel/affiliations/alliance/99000927/', phone: '/intel/affiliations/alliance/99000928/' }
+const NO_STANDING = '/universe/affiliations/alliance/99000929/'
+const BARE = { desktop: '/universe/affiliations/alliance/99000927/', phone: '/universe/affiliations/alliance/99000928/' }
 const TO_ADD = {
-    desktop: { name: 'Tin Weather Alliance', path: '/intel/affiliations/alliance/99000931/' },
-    phone: { name: 'Salt Weather Alliance', path: '/intel/affiliations/alliance/99000932/' },
+    desktop: { name: 'Tin Weather Alliance', path: '/universe/affiliations/alliance/99000931/' },
+    phone: { name: 'Salt Weather Alliance', path: '/universe/affiliations/alliance/99000932/' },
 }
 
 for (const width of ['desktop', 'phone']) {
     test(`an FC adds a group from the list @${width}`, async ({ visit }) => {
-        const { page } = await visit('fc', '/intel/affiliations/', { width, expect_status: 200 })
+        const { page } = await visit('fc', '/universe/affiliations/', { width, expect_status: 200 })
         const main = page.locator('main')
         await main.getByRole('heading', { name: 'No standing yet' }).waitFor()
         await main.getByRole('link', { name: /Order of the Paper Kite/ }).waitFor()
@@ -333,7 +333,7 @@ for (const width of ['desktop', 'phone']) {
         await fits(page)
         await page.screenshot({ path: shot(`recon-saved-${width}`), fullPage: true })
 
-        const { page: list } = await visit('scout', '/intel/affiliations/', { width, expect_status: 200 })
+        const { page: list } = await visit('scout', '/universe/affiliations/', { width, expect_status: 200 })
         await list.locator('main').getByText('Harbor Lights').waitFor()
         assert.equal(await list.getByRole('button', { name: 'Add group' }).count(), 0)
     }, SDE)
@@ -347,7 +347,15 @@ test('Recon can fill in a group without a standing, and a pilot sees no gap', as
     const { page: member } = await visit('member', BARE.desktop, { expect_status: 200 })
     await member.locator('#standing-group').waitFor()
     assert.equal(await member.getByRole('button', { name: /^Add/ }).count(), 0)
-    const { page: list } = await visit('member', '/intel/affiliations/', { expect_status: 200 })
+    const { page: list } = await visit('member', '/universe/affiliations/', { expect_status: 200 })
     await list.locator('main').getByText('Harbor Lights').waitFor()
     assert.doesNotMatch(await list.locator('main').textContent(), /No standing yet|Paper Kite/)
 })
+
+test('a link shared before Affiliations moved to Universe opens the same group (#4246)', async ({ visit }) => {
+    const { page } = await visit('member', ENEMY.replace('/universe/', '/intel/'), { expect_status: 200 })
+    assert.equal(new URL(page.url()).pathname, ENEMY)
+    const crumbs = await page.locator('ol.crumbs > li').evaluateAll((items) =>
+        items.map((item) => (item.querySelector('button, a') ?? item).textContent.trim()))
+    assert.deepEqual(crumbs.slice(0, 2), ['Universe', 'Affiliations'])
+}, { read_only: true })

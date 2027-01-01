@@ -972,7 +972,7 @@
     "batch": "w8-sonnet-forms-3"
   },
   {
-    "file": "src/pages/intel/affiliations/index.astro",
+    "file": "src/pages/universe/affiliations/index.astro",
     "selector": "#intel-affiliation-search",
     "path": "converge",
     "pattern": "input-library",

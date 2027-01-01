@@ -54,7 +54,7 @@ describe('pages about one thing', () => {
         ['/fleets/history/124/', 'fleet', '/fleets/history/124/'],
         ['/fleets/124/kills/', 'kill_feed', '/fleets/124/kills/'],
         ['/alliance/tribes/4/9/', 'tribe_group', '/alliance/tribes/4/9/'],
-        ['/intel/affiliations/alliance/99/', 'standing', '/intel/affiliations/alliance/99/'],
+        ['/universe/affiliations/alliance/99/', 'standing', '/universe/affiliations/alliance/99/'],
     ])('%s is a %s, recorded as %s', (path, kind, page) => {
         expect(share_page(path)).toMatchObject({ kind, page })
         expect(t(`referrals.kind.${kind}`), 'its type in Account > Referrals').not.toMatch(/^referrals/)

@@ -48,8 +48,8 @@ import StandingList from '@components/blocks/affiliations/StandingList.astro'
             overlay: true,
         }}
         breadcrumbs={[
-            { page_title: t('intel.page_title'), accumulated_path: '/intel/' },
-            { page_title, accumulated_path: '/intel/affiliations/' },
+            { page_title: t('universe.page_title'), accumulated_path: '/universe/' },
+            { page_title, accumulated_path: '/universe/affiliations/' },
         ]}
     >
         <Fragment slot="primary">
@@ -64,7 +64,7 @@ import StandingList from '@components/blocks/affiliations/StandingList.astro'
 
         <Fragment slot="foot">
             {can(gates, 'intel.affiliations') &&
-                <Button size="sm" color="transparent" href={translatePath('/intel/affiliations/review/')}>{t('intel.standings.review')}</Button>
+                <Button size="sm" color="transparent" href={translatePath('/universe/affiliations/review/')}>{t('intel.standings.review')}</Button>
             }
         </Fragment>
     </PageLayout>
