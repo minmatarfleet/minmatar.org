@@ -88,10 +88,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   doesn't have it, and check that it looks the same as today.
   *Why:* every doctrine was given a default to set, when most have only one set of ships. It came back after the approval: "this is like an
   add-on, not something for all of them".
-- **"Very simple" is the spec.** Draw the smallest version first, on the person's own example. What can be worked out from the data isn't
-  a field for someone to fill in.
+- **"Very simple" is the spec.** Draw the smallest version first, on the person's own example.
   *Why:* a "very simple toggle" was drawn as a mark on every ship, and took two more rounds. It was approved once it showed
   the ships they had named, swapping.
+- **When the site works something out, draw where a person changes it.** A rule gives the starting point. The people who run the thing
+  decide, and that screen is part of the first round.
+  *Why:* the ships of each variant were worked out from their hulls, with no way to choose them. "Some abilities to set up the ships"
+  came after the approval.
 - **When the number of users changes, check every part that needs a crowd.** Pooling, sharing, queues, voting and rankings only
   work with many people. Remove them for a small group, and draw what happens instead.
   *Why:* small ship orders shared a freight run. With a few people ordering, nobody would have joined it, so the page needed a
