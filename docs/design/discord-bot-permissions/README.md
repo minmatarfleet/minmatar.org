@@ -1,6 +1,6 @@
 # Discord bot permissions: what changes, and what it builds on
 
-Status: approved, not built ([#ISSUE](https://github.com/minmatarfleet/minmatar.org/issues/ISSUE)). The screens are the images in this folder.
+Status: approved, not built ([#4210](https://github.com/minmatarfleet/minmatar.org/issues/4210)). The screens are the images in this folder.
 The corporations, servers, campaign, channels and pilots are made up, so don't use them to check a build.
 
 Someone who runs a Discord server opens this to add our bot, and wants to give it only what they will use.
