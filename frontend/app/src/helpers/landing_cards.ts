@@ -74,7 +74,7 @@ export const tools_cards = (
         { title: t('capital_intel.page_title'), line: t('landing.capitals.line'), href: path('/intel/capitals/'), picture: '/images/capital-production-cover.webp', brightness: 0.72 },
     ] : []),
     ...(can_view_affiliations ? [
-        { title: t('intel.affiliations.page_title'), line: t('landing.affiliations.line'), href: path('/intel/affiliations/'), picture: '/images/sigs-tile-background.webp', brightness: 0.8 },
+        { title: t('intel.affiliations.page_title'), line: t('landing.affiliations.line'), href: path('/universe/affiliations/'), picture: '/images/sigs-tile-background.webp', brightness: 0.8 },
     ] : []),
     { title: t('intel.combatlog.page_title'), line: t('landing.combatlog.line'), href: path('/intel/combatlog/'), picture: '/images/combatlog-tile-background.webp', brightness: 0.65 },
     { title: t('fitting_buy.page_title'), line: t('landing.fitting_orders.line'), href: path('/market/fitting_orders/'), picture: '/images/fittings-tile-background.webp', brightness: 1 },

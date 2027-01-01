@@ -151,6 +151,22 @@ class DualCitizenAccountTestCase(DualCitizenTestCase):
         self.assertNotIn("**hi**", sent.payload["discord_message"])
         self.assertTrue(sent.payload["url"].endswith("/test-corp/#members"))
 
+    def test_a_linked_pilot_can_say_they_arent_one(self):
+        """A leader may have linked the wrong character for them."""
+        ceo = self.make_user("ceo", 1003)
+        self.corporation.ceo = self.make_pilot(ceo, 9, "Edda", OUR_CORP)
+        self.corporation.save()
+        self.make_other()
+        self.flag(link_known=True)
+        self.assertEqual("Kell Varo", self.me()["linked"]["character_name"])
+        self.assertTrue(self.answer("My brother's").json()["answered"])
+        self.assertEqual(400, self.answer("Again").status_code)
+        # Linking one after all settles it, and a new answer is heard.
+        self.link(2)
+        self.assertFalse(self.me()["answered"])
+        self.assertTrue(self.answer("I left them").json()["answered"])
+        self.assertEqual("I left them", active_flag(self.user).open_answer)
+
     def test_the_answer_is_kept_without_a_ceo_on_the_site(self):
         self.flag()
         self.assertEqual(200, self.answer("I left").status_code)

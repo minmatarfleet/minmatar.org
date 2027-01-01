@@ -84,3 +84,17 @@ class DualCitizenFlag(models.Model):
         if character is None or character.user_id != self.user_id:
             return None
         return character
+
+    @property
+    def open_answer(self) -> str:
+        """ "I'm not a dual citizen", until they link a character after all.
+        A character we linked for them comes before it, and doesn't count."""
+        if self.answered_at is None:
+            return ""
+        if (
+            self.linked_character
+            and self.linked_at
+            and self.linked_at > self.answered_at
+        ):
+            return ""
+        return self.answer

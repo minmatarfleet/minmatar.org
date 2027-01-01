@@ -10,7 +10,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'Name-search results for the affiliation database: each alliance, corporation or pilot links to its intel profile, with its kind, investigation status and bloc. It is the answer to the search box on `/intel/affiliations/` (`intel_affiliation_search_component`).',
+                    'Name-search results for the affiliation database: each alliance, corporation or pilot links to its intel profile, with its kind, investigation status and bloc. It is the answer to the search box on `/universe/affiliations/` (`intel_affiliation_search_component`).',
                     'Nothing renders until the query is three letters long, and a long-enough query with no matches shows the empty state. The scenarios cover the short query, no match, a mixed list and a single hit.',
                 ].join('\n\n'),
             },
@@ -29,8 +29,8 @@ export const MixedResults = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getAllByRole('listitem')).toHaveLength(5)
-        await expect(canvas.getByRole('link', { name: 'Snuffed Out' })).toHaveAttribute('href', '/intel/affiliations/review/alliance/99010079/')
-        await expect(canvas.getByRole('link', { name: 'Snuffed Scout' })).toHaveAttribute('href', '/intel/affiliations/review/character/2119873420/')
+        await expect(canvas.getByRole('link', { name: 'Snuffed Out' })).toHaveAttribute('href', '/universe/affiliations/review/alliance/99010079/')
+        await expect(canvas.getByRole('link', { name: 'Snuffed Scout' })).toHaveAttribute('href', '/universe/affiliations/review/character/2119873420/')
         await expect(canvas.getByText('Alliance')).toBeVisible()
         await expect(canvas.getAllByText('Corporation')).toHaveLength(2)
         await expect(canvas.getByText('Investigation failed')).toBeVisible()
@@ -41,7 +41,7 @@ export const MixedResults = {
 export const BlocTagsLinkAndLikely = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('link', { name: 'Goonswarm Federation' })).toHaveAttribute('href', '/intel/affiliations/blocs/11/')
+        await expect(canvas.getByRole('link', { name: 'Goonswarm Federation' })).toHaveAttribute('href', '/universe/affiliations/blocs/11/')
         await expect(canvasElement.querySelectorAll('.intel-bloc-tag--likely')).toHaveLength(1)
     },
 }

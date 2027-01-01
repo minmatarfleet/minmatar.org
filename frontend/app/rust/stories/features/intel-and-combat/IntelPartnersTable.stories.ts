@@ -11,7 +11,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'Who a subject shares kills with, on the entity profile pages under `/intel/affiliations/<kind>/<id>/`: groups on a group\'s kills, outside pilots on a group\'s kills, or the investigated groups a pilot flies with.',
+                    'Who a subject shares kills with, on the entity profile pages under `/universe/affiliations/<kind>/<id>/`: groups on a group\'s kills, outside pilots on a group\'s kills, or the investigated groups a pilot flies with.',
                     '`share` is the share of the subject\'s sampled kills, and a pilot\'s rows have none, so `show_share` drops the column. Rows past `shown` are rendered but hidden until "Show all". The scenarios cover a short list, a busy list with the toggle, and a pilot\'s share-less table.',
                 ].join('\n\n'),
             },
@@ -32,7 +32,7 @@ export const FewPartners = {
         const canvas = within(canvasElement)
         await expect(canvas.getAllByRole('row')).toHaveLength(4)
         await expect(canvas.getByRole('columnheader', { name: 'Share' })).toBeVisible()
-        await expect(canvas.getByText('Snuffed Out').closest('a') as HTMLElement).toHaveAttribute('href', '/intel/affiliations/review/alliance/99010001/')
+        await expect(canvas.getByText('Snuffed Out').closest('a') as HTMLElement).toHaveAttribute('href', '/universe/affiliations/review/alliance/99010001/')
         await expect(canvas.getByText('20%')).toBeVisible()
         // 0.04% of kills is shown as a floor, not as 0%.
         await expect(canvas.getByText('<0.1%')).toBeVisible()
@@ -68,7 +68,7 @@ export const PilotPartnersNoShare = {
 export const BlocLikelyAndMissing = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('link', { name: 'Pandemic Horde' })).toHaveAttribute('href', '/intel/affiliations/blocs/7/')
+        await expect(canvas.getByRole('link', { name: 'Pandemic Horde' })).toHaveAttribute('href', '/universe/affiliations/blocs/7/')
         // A partner with no bloc leaves the cell empty.
         await expect(canvasElement.querySelectorAll('.intel-bloc-tag')).toHaveLength(2)
     },

@@ -1,6 +1,6 @@
 ---
 /**
- * A change on a group's page (pages/intel/affiliations/[kind]/[eve_id].astro).
+ * A change on a group's page (pages/universe/affiliations/[kind]/[eve_id].astro).
  *
  * POST ?kind&eve_id  action=standing (standing, main_alliance,
  *                    talking_about), remove, read,
@@ -68,7 +68,7 @@ if (Astro.request.method === 'POST') {
             })
         } else if (action === 'remove') {
             await remove_standing(auth_token, kind, eve_id)
-            return new Response(null, { status: 200, headers: { 'HX-Redirect': translatePath('/intel/affiliations/') } })
+            return new Response(null, { status: 200, headers: { 'HX-Redirect': translatePath('/universe/affiliations/') } })
         } else if (action === 'read') {
             await read_kill_history(auth_token, kind, eve_id)
         } else if (action === 'delete' && record_id) {
