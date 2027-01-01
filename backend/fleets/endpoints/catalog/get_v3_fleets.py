@@ -39,7 +39,8 @@ ROUTE_SPEC = {
     ),
 }
 
-# How long the board keeps a cancelled fleet, from when it was cancelled.
+# The least time the board keeps a cancelled fleet, from when it was cancelled.
+# One due later than that stays until its start time.
 CANCELLED_SHOWN_FOR = timedelta(hours=24)
 
 
@@ -71,11 +72,12 @@ def get_v3_fleets(
                     status="pending",
                     start_time__gte=now - timedelta(hours=1),
                 )
-                # A cancelled fleet shows as cancelled for a day after it
-                # was cancelled, whenever it was due to start.
+                # A cancelled fleet stays until it was due to start, and for
+                # at least a day. The website hides it once it has been seen.
                 | Q(
+                    Q(cancelled_at__gte=now - CANCELLED_SHOWN_FOR)
+                    | Q(start_time__gte=now),
                     status="cancelled",
-                    cancelled_at__gte=now - CANCELLED_SHOWN_FOR,
                 )
                 | Q(
                     ~Q(status__in=["cancelled", "pending"]),

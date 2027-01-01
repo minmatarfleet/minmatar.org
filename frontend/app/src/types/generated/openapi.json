@@ -25859,6 +25859,18 @@
             ],
             "title": "Campaign Slug"
           },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
           "copied_from": {
             "title": "Copied From",
             "type": "integer"
@@ -26178,6 +26190,18 @@
             "default": false,
             "title": "Can Manage Invites",
             "type": "boolean"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
           },
           "declassified_at": {
             "anyOf": [
@@ -27319,6 +27343,18 @@
               }
             ],
             "title": "Campaign Slug"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
           },
           "description": {
             "title": "Description",

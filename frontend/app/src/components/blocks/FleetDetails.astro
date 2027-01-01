@@ -9,6 +9,7 @@ import type { FleetAar, FleetKills as FleetKillsData, FleetFights as FleetFights
 import type { FleetSrpLoss, SRP } from '@dtypes/api.minmatar.org'
 
 import { RESULT_ID, type FleetShipsView } from '@helpers/fleet_coming'
+import { add_seen, cancelled_mark } from '@helpers/cancelled_fleets'
 import { capture_tiles, has_media, share_tiles } from '@helpers/fleet_media'
 import { filter_systems_by_name } from '@helpers/sde/map'
 
@@ -248,6 +249,7 @@ const staging_id = !history && system_name ?
     x-data={`{
         tracking_started: false,
     }`}
+    x-init={cancelled ? add_seen(JSON.stringify(cancelled_mark(fleet))) : undefined}
     @tracking_started="tracking_started = true"
     @is_fleet_time="document.getElementById('preping-button')?.remove()"
 >

@@ -10,6 +10,7 @@ import type { FleetItem } from '@dtypes/layout_components'
 import { fleet_types } from '@dtypes/api.minmatar.org'
 import { eve_day } from '@helpers/fetching/fleet_schedule'
 import { schedule_filters, type FleetKind } from '@helpers/fleet_hosts'
+import { SEEN_MARKS, add_seen, cancelled_mark, save_seen } from '@helpers/cancelled_fleets'
 
 /**
  * The fleets page: live fleets and the next one as spotlight cards, then
@@ -18,6 +19,12 @@ import { schedule_filters, type FleetKind } from '@helpers/fleet_hosts'
  * hides the rows already on the page. The picks live in the address
  * (`?kind=strategic&kind=tribe&place=…`), so the refresh and a shared link
  * keep them (docs/design/fleet-schedule-filters/README.md).
+ *
+ * A cancelled fleet shows once: when its row has been on screen, or its page
+ * was opened, it is hidden from the next visit on and counts nowhere. A button
+ * under the list brings the hidden ones back for this visit
+ * (docs/design/cancelled-fleets/README.md). The page keeps `cancelled_visit`,
+ * so the refresh, which replaces this block, isn't a new visit.
  */
 interface Props {
     schedule:       FleetSchedule;
@@ -27,7 +34,7 @@ const {
     schedule,
 } = Astro.props
 
-const { fleets, live, next, rest, doctrines, next_signups, my_group_ids, locations } = schedule
+const { live, next, rest, doctrines, next_signups, my_group_ids, locations } = schedule
 const filters = schedule_filters(rest, my_group_ids)
 const show_filters = filters.buttons.length > 0 || locations.length > 1
 
@@ -62,33 +69,81 @@ const kind_label = (kind:FleetKind) =>
     t('non_strategic')
 const count_of = (kind:FleetKind) => filters.kinds.filter(kinds => kinds.includes(kind)).length
 
-const rows = rest.map((fleet, index) => ({ kinds: filters.kinds[index], place: fleet.location ?? '' }))
+const rows = rest.map((fleet, index) => ({
+    kinds: filters.kinds[index],
+    place: fleet.location ?? '',
+    cancelled: cancelled_mark(fleet),
+}))
 
-// The list is never empty: a pick that leaves nothing with the other filter clears the other one.
+// Only the browser knows which cancelled fleets were seen, so it decides which
+// of the buttons and places are left. The list is never empty because of a
+// pick: one that leaves nothing with the other filter clears the other one.
 const x_data = `{
     rows: ${JSON.stringify(rows)},
-    buttons: ${JSON.stringify(filters.buttons)},
-    places: ${JSON.stringify(locations.map(location => location.name))},
+    all_buttons: ${JSON.stringify(filters.buttons)},
+    all_places: ${JSON.stringify(locations.map(location => location.name))},
     old_links: ${JSON.stringify(filters.old_links)},
+    visit: typeof cancelled_visit === 'undefined' ? { hidden: null, shown: false } : cancelled_visit,
     picked: [],
     place: '',
     init() {
+        const seen = ${SEEN_MARKS}
+        this.visit.hidden ??= seen
+        const listed = seen.filter(mark => this.rows.some(row => row.cancelled === mark))
+        if (listed.length < seen.length) ${save_seen('listed')}
+
         const query = new URLSearchParams(window.location.search)
         const old_link = Object.hasOwn(this.old_links, query.get('host')) ? this.old_links[query.get('host')] : []
-        const kinds = query.has('kind') ? query.getAll('kind') : old_link
-        this.picked = this.buttons.filter(kind => kinds.some(asked => (asked === 'mine' ? '${filters.mine}' : asked) === kind))
-        this.place = this.places.find(place => place === query.get('place')) ?? ''
+        this.picked = query.has('kind') ? query.getAll('kind') : old_link
+        this.place = query.get('place') ?? ''
+        this.settle()
+        if (['host', 'kind', 'place'].some(name => query.has(name))) this.remember()
+        this.$nextTick(() => this.reveal_pick())
+    },
+    is_hidden(row) { return row.cancelled !== '' && this.visit.hidden.includes(row.cancelled) },
+    is_listed(row) { return this.visit.shown || !this.is_hidden(row) },
+    get listed() { return this.rows.filter(row => this.is_listed(row)) },
+    get buttons() {
+        const some_not_mine = this.listed.some(row => row.kinds.includes('tribe') && !row.kinds.includes('mine'))
+        const present = this.all_buttons.filter(kind => this.listed.some(row => row.kinds.includes(kind)) && (kind !== 'mine' || some_not_mine))
+        return present.length > 1 ? present : []
+    },
+    get places() {
+        const present = this.all_places.filter(place => this.listed.some(row => row.place === place))
+        return present.length > 1 ? present : []
+    },
+    in_place(row) { return this.place === '' || row.place === this.place },
+    is_picked(row) { return this.in_place(row) && (this.picked.length === 0 || row.kinds.some(kind => this.picked.includes(kind))) },
+    passes(row) { return this.is_listed(row) && this.is_picked(row) },
+    count(kind) { return this.listed.filter(row => this.in_place(row) && (kind === 'all' || row.kinds.includes(kind))).length },
+    show_count(chip, kind) { chip.querySelector('.filter-chip__count').textContent = this.count(kind) },
+    show_places(select) {
+        select.all_options ??= [...select.options]
+        select.replaceChildren(...select.all_options.filter(option => option.value === '' || this.places.includes(option.value)))
+        select.value = this.place
+    },
+    /* Drops the picks that are no longer offered, and all of them when they leave nothing. */
+    settle() {
+        const asked = this.picked.map(kind => kind === 'mine' && !this.buttons.includes('mine') ? 'tribe' : kind)
+        this.picked = this.buttons.filter(kind => asked.includes(kind))
+        if (!this.places.includes(this.place)) this.place = ''
         if (!this.rows.some(row => this.passes(row))) {
             this.picked = []
             this.place = ''
         }
-        if (['host', 'kind', 'place'].some(name => query.has(name))) this.remember()
-        this.$nextTick(() => this.reveal_pick())
     },
-    in_place(row) { return this.place === '' || row.place === this.place },
-    passes(row) { return this.in_place(row) && (this.picked.length === 0 || row.kinds.some(kind => this.picked.includes(kind))) },
-    count(kind) { return this.rows.filter(row => this.in_place(row) && (kind === 'all' || row.kinds.includes(kind))).length },
-    show_count(chip, kind) { chip.querySelector('.filter-chip__count').textContent = this.count(kind) },
+    get cancelled_count() { return this.rows.filter(row => this.is_hidden(row) && this.is_picked(row)).length },
+    get cancelled_label() {
+        if (this.visit.shown) return ${JSON.stringify(t('fleets.schedule.hide_cancelled'))}
+        return this.cancelled_count === 1
+            ? ${JSON.stringify(t('fleets.schedule.show_cancelled_one'))}
+            : ${JSON.stringify(t('fleets.schedule.show_cancelled'))}.replace('~COUNT', this.cancelled_count)
+    },
+    toggle_cancelled() {
+        this.visit.shown = !this.visit.shown
+        this.settle()
+        this.remember()
+    },
     toggle(kind) {
         this.picked = this.picked.includes(kind) ? this.picked.filter(other => other !== kind) : [...this.picked, kind]
         if (!this.rows.some(row => this.passes(row))) this.place = ''
@@ -145,17 +200,19 @@ import Select from '@components/blocks/Select.astro'
     }
 
     {rest.length > 0 &&
-        <Flexblock gap='var(--space-s)'>
+        <Flexblock gap='var(--space-s)' x-show="listed.length > 0">
             {show_filters &&
                 <ChipGroup
                     wrap={true}
                     scroll_below="48rem"
                     aria_label={t('fleets.schedule.filter')}
                     class="[ fleet-schedule__filters w-full ]"
+                    x-show="buttons.length > 0 || places.length > 0"
                 >
                     {filters.buttons.length > 0 &&
                         <FilterChip
                             class="[ fleet-schedule__kind ]"
+                            x-show="buttons.length > 0"
                             x-bind:aria-pressed="picked.length === 0"
                             x-bind:class="{ 'is-active': picked.length === 0 }"
                             x-on:click="clear()"
@@ -166,6 +223,7 @@ import Select from '@components/blocks/Select.astro'
                     {filters.buttons.map(kind =>
                         <FilterChip
                             class="[ fleet-schedule__kind ]"
+                            x-show={`buttons.includes('${kind}')`}
                             x-bind:aria-pressed={`picked.includes('${kind}')`}
                             x-bind:class={`{ 'is-active': picked.includes('${kind}') }`}
                             x-on:click={`toggle('${kind}')`}
@@ -177,13 +235,14 @@ import Select from '@components/blocks/Select.astro'
                         </FilterChip>
                     )}
                     {locations.length > 1 &&
-                        <div class="[ fleet-schedule__place ]">
+                        <div class="[ fleet-schedule__place ]" x-show="places.length > 0">
                             <Select
                                 size="sm"
                                 class="[ fleet-schedule__select ]"
                                 aria-label={t('fleets.schedule.location_filter')}
                                 x-model="place"
                                 x-on:change="place_changed()"
+                                x-effect="show_places($el)"
                             >
                                 <option value="">{t('fleets.schedule.all_locations')}</option>
                                 {locations.map(location => <option value={location.name}>{location.label}</option>)}
@@ -207,6 +266,7 @@ import Select from '@components/blocks/Select.astro'
                                     fleet={fleet}
                                     doctrine={fleet.doctrine_id ? doctrines[fleet.doctrine_id] : null}
                                     x-show={`passes(rows[${index}])`}
+                                    x-intersect.once.half={fleet.status === 'cancelled' ? add_seen(JSON.stringify(cancelled_mark(fleet))) : undefined}
                                 />
                             )}
                         </div>
@@ -216,9 +276,11 @@ import Select from '@components/blocks/Select.astro'
         </Flexblock>
     }
 
-    {fleets.length === 0 &&
+    {live.length === 0 && !next &&
         <EmptyState
             class="[ pt-(--space-m) ]"
+            x-show="listed.length === 0"
+            style={rest.length > 0 ? 'display: none' : undefined}
             title={t('fleets.upcoming.empty_message')}
             hint={t('fleets.upcoming.empty_hint')}
         >
@@ -227,6 +289,17 @@ import Select from '@components/blocks/Select.astro'
                 {t('fleets.upcoming.empty_action')}
             </Button>
         </EmptyState>
+    }
+
+    {rest.some(fleet => fleet.status === 'cancelled') &&
+        <Button
+            variant="tertiary"
+            size="sm"
+            class="[ fleet-schedule__cancelled ]"
+            x-show="cancelled_count > 0"
+            style="display: none"
+            x-on:click="toggle_cancelled()"
+        ><span x-text="cancelled_label"></span></Button>
     }
 </Flexblock>
 
@@ -248,6 +321,16 @@ import Select from '@components/blocks/Select.astro'
         .fleet-schedule__select {
             padding-block: 0;
             font-size: var(--step--1);
+        }
+    }
+
+    /* Text on the list's left edge: no side padding, still a full target on phones. */
+    .button.fleet-schedule__cancelled {
+        align-self: flex-start;
+        padding-inline: 0;
+
+        @media (max-width: 48rem) {
+            min-height: 2.75rem;
         }
     }
 

@@ -1,6 +1,6 @@
 # Cancelled fleets: what changes, and what it builds on
 
-Status: approved design, not built yet ([#4230](https://github.com/minmatarfleet/minmatar.org/issues/4230)). The screens are
+Status: built ([#4230](https://github.com/minmatarfleet/minmatar.org/issues/4230)). The screens are
 the images in this folder: the site's own code with made-up pilots, faces, fleets and places.
 
 It was approved in the first round. The ask was that a cancelled fleet leaves the list once a pilot has seen it, with a way to show
@@ -22,8 +22,9 @@ them all.
 - A row stays for the whole visit. The refresh every 240 seconds isn't a new visit.
 - Hidden fleets count nowhere: not in All, not in a kind, not in the places. A filter or a day with nothing left isn't shown, and
   with one kind left there is no row of filters.
-- It is remembered in the browser. Drop the ids that are no longer in the list each time it is saved. A fleet that is restored comes
-  off the list of seen ones, so a second cancel shows again.
+- It is remembered in the browser, as the fleet and when it was cancelled, so a second cancel shows again. Ones that have left the
+  list are dropped on the next visit.
+- The number in "Show 3 cancelled fleets" is what pressing it brings back: with a filter picked, only the fleets that match it.
 - The API keeps a cancelled fleet until its start time, and for at least 24 hours.
 
 ## Style
@@ -34,10 +35,11 @@ them all.
 | Last row to the link | 40 | 36 |
 | Cancelled rows | No change | No change |
 
-## What it builds on
+## How it is built
 
-- `FleetSchedule.astro`: `passes(row)` and `count(kind)` decide what shows, so both have to ask whether the row is hidden.
-- `schedule_filters` in `helpers/fleet_hosts.ts` picks the buttons on the server, where nobody knows what was seen. The prototype
-  hides the empty ones in the page.
-- `CANCELLED_SHOWN_FOR` in `backend/fleets/endpoints/catalog/get_v3_fleets.py` is the 24 hours.
-- `DeploymentUpdate.astro` and `CampaignNotice.astro` already remember what a pilot has closed in `localStorage`.
+- `helpers/cancelled_fleets.ts` keeps what was seen, in `localStorage`, for the list and for the fleet's own page (`FleetDetails.astro`).
+- `FleetSchedule.astro` hides the rows and works out which filters are left: the server sends them all, since only the browser
+  knows what was seen.
+- The state of a visit, `cancelled_visit`, is on the page (`pages/fleets/upcoming.astro`), so the refresh doesn't start a new one.
+- `CANCELLED_SHOWN_FOR` in `backend/fleets/endpoints/catalog/get_v3_fleets.py` is the 24 hours. The desktop app reads the same
+  list, so a cancelled fleet stays there, tagged, until its start time too.
