@@ -20,3 +20,4 @@ Thank you to the people who found security problems and reported them privately:
 | Reporter | Reported | Finding | Fix |
 | --- | --- | --- | --- |
 | sav ([@savannalovesyou](https://github.com/savannalovesyou)) | December 14, 2026 | Reflected cross-site scripting (XSS) on the account page of my.minmatar.org | [#3558](https://github.com/minmatarfleet/minmatar.org/pull/3558), live the same day |
+| sav ([@savannalovesyou](https://github.com/savannalovesyou)) | December 30, 2026 | [Cross-site scripting (XSS) through the /rust component library](https://github.com/minmatarfleet/minmatar.org/security/advisories/GHSA-w625-rpvv-q9mf) | [#4161](https://github.com/minmatarfleet/minmatar.org/pull/4161), live the same day |
