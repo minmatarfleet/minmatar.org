@@ -58,9 +58,9 @@ On a phone the toggle is in the same places, and the fleet's top card puts Varia
 - `EveDoctrineFitting` holds each ship with its role, heading and capital order, so the variant belongs there. The screens work the ships out
   from their names, which is only how the drawing was made.
 - Doctrines are versioned and changed by request, so the switch and the defaults belong in both (`backend/fittings/revisions.py`,
-  `backend/fittings/helpers/doctrine_changes.py`), and on `pages/ships/doctrines/propose.astro`, which isn't drawn.
+  `backend/fittings/helpers/doctrine_changes.py`), and on `frontend/app/src/pages/ships/doctrines/propose.astro`, which isn't drawn.
 - The roles come from `backend/fittings/helpers/fleet_roles.py`.
-- The fleet: `backend/fleets/models.py`, `helpers/schedule_fleet.py`, `helpers/composition.py`, and `helpers/copy_fleet.py`, so a copied
-  fleet keeps its variant.
+- The fleet: `backend/fleets/models.py`, `backend/fleets/helpers/schedule_fleet.py`, `backend/fleets/helpers/composition.py`, and
+  `backend/fleets/helpers/copy_fleet.py`, so a copied fleet keeps its variant.
 - What pilots are told: `SECTION_DOCTRINE` in `backend/fleets/motd.py`, and `get_fleet_discord_notification` in
   `backend/fleets/notifications.py`, which doesn't name the doctrine today.
