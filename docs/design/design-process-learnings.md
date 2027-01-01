@@ -84,6 +84,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   they start from, and give each case its own row on the canvas.
   *Why:* the boards were grouped by screen, and the two cases had to be spelled out in a comment: fittings on, the builder; fittings off,
   the order's owner.
+- **Draw the one without it.** When a feature suits some doctrines, groups or pages, treat it as an add-on that is off. Draw one that
+  doesn't have it, and check that it looks the same as today.
+  *Why:* every doctrine was given a default to set, when most have only one set of ships. It came back after the approval: "this is like an
+  add-on, not something for all of them".
+- **"Very simple" is the spec.** Draw the smallest version first, on the person's own example. What can be worked out from the data isn't
+  a field for someone to fill in.
+  *Why:* a "very simple toggle" was drawn as a mark on every ship, and took two more rounds. It was approved once it showed
+  the ships they had named, swapping.
 - **When the number of users changes, check every part that needs a crowd.** Pooling, sharing, queues, voting and rankings only
   work with many people. Remove them for a small group, and draw what happens instead.
   *Why:* small ship orders shared a freight run. With a few people ordering, nobody would have joined it, so the page needed a
@@ -1006,6 +1014,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Once it is over, drop what was there to help people join.** Who may come and what kind of fleet it is matter before a
   fleet. After it, the list needs when, who led it and how it went.
   *Why:* past fleets still carried "Open to the alliance" and "Members only" tags, and they crowded the title.
+- **Put a switch on the page of the thing it changes.** When a setting swaps what a doctrine, a fit or a group is made of, the toggle sits on
+  its own page and the swap happens there. Forms and fleets then follow it.
+  *Why:* the first boards put the choice in the forms. "Just like a toggle on the doctrine page itself" was the whole correction.
+- **Check if a default depends on the place.** We live in more than one staging, and the same doctrine fights differently in each.
+  *Why:* one default for each doctrine was drawn, and Amamake needed its own.
+- **What a fleet has to know goes in its top card, the ping and the in-game message.** Draw all three in the same round.
+  *Why:* a setting on the form alone doesn't reach a pilot who only reads the ping.
 - **Follow the format they already write in.** For reports, read recent ones, compare them with how the job is done elsewhere,
   and keep their headings. Fill in the times and numbers, and leave the story to the writer.
 
