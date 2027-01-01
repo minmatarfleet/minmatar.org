@@ -15,7 +15,7 @@ async function set_open(page, open) {
     if (await input.isChecked() !== open) await form.locator('label.switch').click()
     assert.equal(await input.isChecked(), open)
     await form.getByRole('button', { name: 'Save' }).click()
-    await page.locator('#corporation-takes-applications', { hasText: open ? 'Pilots can apply.' : 'Nobody new can apply.' }).waitFor()
+    await page.getByText(open ? 'Pilots can apply' : 'Nobody new can apply', { exact: true }).waitFor()
 }
 
 for (const width of ['desktop', 'phone']) {

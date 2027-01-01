@@ -48,19 +48,21 @@ test("the switch shows whether the corporation takes applications", async () => 
 
 test("switching it off saves that and says nobody new can apply", async () => {
   set_corporation_takes_applications.mockResolvedValue({ recruitment_active: false });
-  const html = await (await render(false)).text();
+  const response = await render(false);
+  const html = await response.text();
 
   expect(set_corporation_takes_applications).toHaveBeenCalledWith(AUTH_TOKEN, 98000001, false);
-  expect(html).toContain("Nobody new can apply.");
+  expect(response.headers.get("HX-Trigger")).toBe('{"toast:show":{"text":"Nobody new can apply"}}');
   expect(is_on(html)).toBe(false);
 });
 
 test("switching it on saves that", async () => {
   set_corporation_takes_applications.mockResolvedValue({ recruitment_active: true });
-  const html = await (await render(true)).text();
+  const response = await render(true);
+  const html = await response.text();
 
   expect(set_corporation_takes_applications).toHaveBeenCalledWith(AUTH_TOKEN, 98000001, true);
-  expect(html).toContain("Pilots can apply.");
+  expect(response.headers.get("HX-Trigger")).toBe('{"toast:show":{"text":"Pilots can apply"}}');
   expect(is_on(html)).toBe(true);
 });
 

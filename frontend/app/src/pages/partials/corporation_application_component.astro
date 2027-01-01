@@ -10,7 +10,7 @@ const { auth_token } = get_request_user(Astro)
 
 // No staff gate: the API decides who reviews an application (the corp's CEO,
 // directors and recruiters as well as staff), and its 403 is answered below.
-import type { CharacterBasic, CorporationBasic } from '@dtypes/layout_components'
+import type { CorporationBasic } from '@dtypes/layout_components'
 const corporation = JSON.parse(Astro.url.searchParams.get('corporation') as string) as CorporationBasic
 
 const corporation_id = corporation?.id ?? 0
@@ -21,7 +21,7 @@ const valid_request = (corporation_id > 0 && application_id > 0)
 if (!valid_request)
     return HTTP_404_Not_Found()
 
-import type { ApplicationDetail, Alert } from '@dtypes/layout_components'
+import type { ApplicationDetail } from '@dtypes/layout_components'
 import { get_application_by_id, get_application_recruiter_context } from '@helpers/fetching/applications'
 import {
     accept_corporation_applications,
@@ -30,11 +30,11 @@ import {
 } from '@helpers/api.minmatar.org/applications'
 import { change_applicant_dual_citizen } from '@helpers/api.minmatar.org/dual_citizens'
 import { query_string } from '@helpers/string'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 import { application_rejection_from_form } from '@helpers/corporations/application_rejection'
 
-let application_action_error
-let action
-let alert:Alert | false = false
+let application_action_error: unknown = null
+let action: string | null = null
 let redirect_url:string | false = false
 let display_corporation:CorporationBasic = corporation
 let fetch_corporation_id = corporation_id
@@ -54,7 +54,7 @@ if (Astro.request.method === "POST") {
             const form = await Astro.request.formData()
             const rejection = application_rejection_from_form(form.get('data'))
             if (!rejection)
-                throw new Error(t('applications.rejection.reason_required'))
+                throw new Error(t('applications.rejection.reason_required'), { cause: 400 })
             await reject_corporation_applications(auth_token as string, corporation_id, application_id, rejection)
         } else if (action == 'flag_dual_citizen') {
             const reason = String((await Astro.request.formData()).get('reason') ?? '').trim()
@@ -68,7 +68,7 @@ if (Astro.request.method === "POST") {
             const target_corporation_id = target_corporation?.id ?? 0
 
             if (target_corporation_id <= 0) {
-                throw new Error(t('transfer_application_error'))
+                throw new Error(t('transfer_application_error'), { cause: 400 })
             }
 
             await transfer_corporation_application(
@@ -85,7 +85,7 @@ if (Astro.request.method === "POST") {
             )
         }
     } catch (error) {
-        application_action_error = error.message
+        application_action_error = error
     }
 }
 
@@ -111,41 +111,19 @@ const { history, show_activity, dual_citizen } = application
     ? await get_application_recruiter_context(auth_token as string, application_id)
     : { history: null, show_activity: false, dual_citizen: null }
 
-if (application_action_error && (action === 'flag_dual_citizen' || action === 'remove_dual_citizen')) {
-    alert = { title: t('dual_citizen.failed'), content: application_action_error }
-} else if (application_action_error) {
-    const dialog_title = action === 'accept'
-        ? t('accept_application_dialog_title')
-        : action === 'transfer'
-            ? t('transfer_application_dialog_title')
-            : t('deny_application_dialog_title')
-
-    alert = {
-        title: dialog_title,
-        content: application_action_error,
-    }
-
-    const character:CharacterBasic = {
-        character_id: application?.character_id ?? 0,
-        character_name: application?.character_name ?? t('unknown_character'),
-    }
-
-    const dialog_corporation = action === 'transfer'
-        ? (
-            JSON.parse(Astro.url.searchParams.get('target_corporation') as string) as CorporationBasic
-            ?? corporation
-        )
-        : corporation
-
-    const params = {
-        character: JSON.stringify(character),
-        corporation: JSON.stringify(dialog_corporation),
-        application_id: application?.id?.toString() ?? application_id.toString(),
-        type: action,
-        message: application_action_error,
-    }
-
-    alert.partial = `${translatePath('/partials/dialog_with_application/')}?${query_string(params)}`
+const said = {
+    accept: ['corporations.toast.accepted', 'corporations.toast.not_accepted'],
+    deny: ['corporations.toast.declined', 'corporations.toast.not_declined'],
+    transfer: ['corporations.toast.transferred', 'corporations.toast.not_transferred'],
+    flag_dual_citizen: ['corporations.toast.flagged', 'corporations.toast.not_changed'],
+    remove_dual_citizen: ['corporations.toast.unflagged', 'corporations.toast.not_changed'],
+} as const
+if (action && action in said) {
+    const [done, failed] = said[action as keyof typeof said]
+    const text = t(application_action_error ? failed : done)
+        .replace('{name}', () => application?.character_name ?? t('tribes.toast.member'))
+        .replace('{corporation}', () => display_corporation.name)
+    Astro.response.headers.set('HX-Trigger', toast_trigger(application_action_error ? failed_toast(t, text, application_action_error) : { text }))
 }
 
 const CORPORATION_APPLICATION_PARTIAL_URL = `${translatePath('/partials/corporation_application_component')}?${query_string({
@@ -172,7 +150,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
         application={application as ApplicationDetail}
         corporation_id={display_corporation.id}
         corporation_name={display_corporation.name}
-        alert={alert}
         redirect_url={redirect_url}
         history={history}
         show_activity={show_activity}

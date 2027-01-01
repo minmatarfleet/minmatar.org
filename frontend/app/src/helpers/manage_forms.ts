@@ -1,10 +1,5 @@
 /** Helpers for the author/moderator partials that post plain HTML forms. */
 
-export interface ManageFlashState {
-    kind: 'success' | 'error'
-    message: string
-}
-
 export const form_text = (form: FormData, key: string): string => String(form.get(key) ?? '').trim()
 
 export const form_flag = (form: FormData, key: string): boolean => form.get(key) === 'on'

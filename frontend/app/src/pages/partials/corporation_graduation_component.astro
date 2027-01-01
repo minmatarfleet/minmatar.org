@@ -3,6 +3,7 @@ import { confirm_attributes } from '@helpers/confirm_dialog'
 import { escape_html } from '@helpers/string'
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
+import { toast_trigger } from '@helpers/toast'
 const { t, lang } = i18n(Astro.url)
 
 import type { AcademyGraduationPilot, AcademyGraduationPipeline } from '@dtypes/api.minmatar.org'
@@ -79,7 +80,7 @@ function board_url(changes: { tz?: Timezone | null, ready?: boolean, all?: Colum
 const review_url = (character_id?: number) => partial_url({ view: 'review', ...(character_id ? { character_id: String(character_id) } : {}) })
 const swap = { 'hx-target': `#${ROOT_ID}`, 'hx-swap': 'outerHTML' }
 
-let flash: { kind: 'success' | 'error', text: string } | null = null
+let error = ''
 let saved_decision: { decision: string, corporation_id: number | null, name: string } | null = null
 
 if (Astro.request.method === 'POST') {
@@ -88,7 +89,7 @@ if (Astro.request.method === 'POST') {
     const name = String(form.get('character_name') ?? '')
     show_review = true
     if (!request) {
-        flash = { kind: 'error', text: t('corporations.graduation.error_save') }
+        error = t('corporations.graduation.error_save')
         asked_character = parseInt(String(form.get('character_id') ?? '')) || null
     } else {
         try {
@@ -97,11 +98,11 @@ if (Astro.request.method === 'POST') {
                 saved_decision = { decision: request.decision, corporation_id: request.corporation_ids?.[0] ?? null, name }
                 asked_character = null
             } else {
-                flash = { kind: 'error', text: t('corporations.graduation.error_save') }
+                error = t('corporations.graduation.error_save')
                 asked_character = request.character_id
             }
         } catch {
-            flash = { kind: 'error', text: t('corporations.graduation.error_save') }
+            error = t('corporations.graduation.error_save')
             asked_character = request.character_id
         }
     }
@@ -111,8 +112,8 @@ let data: AcademyGraduationPipeline | null = null
 let fetch_error: Error | false = false
 try {
     data = await get_corporation_graduation(auth_token, corporation_id)
-} catch (error) {
-    fetch_error = error as Error
+} catch (caught) {
+    fetch_error = caught as Error
 }
 if (!data && !fetch_error) return HTTP_403_Forbidden()
 
@@ -124,15 +125,16 @@ if (saved_decision) {
     const key: UiKey = saved_decision.decision === 'graduate'
         ? 'corporations.graduation.saved_graduate'
         : saved_decision.decision === 'keep' ? 'corporations.graduation.saved_keep' : 'corporations.graduation.saved_release'
-    flash = { kind: 'success', text: fill(t(key), { name: saved_decision.name, ticker: ticker_of(saved_decision.corporation_id) }) }
+    Astro.response.headers.set('HX-Trigger', toast_trigger({
+        text: fill(t(key), { name: saved_decision.name, ticker: ticker_of(saved_decision.corporation_id) }),
+    }))
 }
 
 const target = review_target(pilots, asked_character)
 if (show_review && !target.pilot) {
-    // Nothing left to review: back to the board, saying so.
+    // Nothing left to review: back to the board.
     show_review = false
-    if (saved_decision) flash = { kind: 'success', text: `${flash?.text ?? ''} ${t('corporations.graduation.queue_done')}`.trim() }
-    else if (asked_character) flash = { kind: 'error', text: t('corporations.graduation.not_found') }
+    if (!saved_decision && asked_character) error = t('corporations.graduation.not_found')
 }
 
 // Board
@@ -270,11 +272,7 @@ const decision_label = (decision: string) => t(`corporations.graduation.decision
             }
         </div>
 
-        {flash &&
-            <p class:list={['[ graduation__flash ]', { 'is-error': flash.kind === 'error' }]} role={flash.kind === 'error' ? 'alert' : 'status'}>
-                {flash.text}
-            </p>
-        }
+        {error && <p class="[ graduation__error ]" role="alert">{error}</p>}
 
         <section aria-labelledby="graduation-timeline" class="[ graduation__timeline ]">
             <Flexblock gap="var(--space-xs)">
@@ -454,11 +452,7 @@ const decision_label = (decision: string) => t(`corporations.graduation.decision
             {target.position && <span>{fill(t('corporations.graduation.position'), { position: target.position, total: target.total })}</span>}
         </div>
 
-        {flash &&
-            <p class:list={['[ graduation__flash ]', { 'is-error': flash.kind === 'error' }]} role={flash.kind === 'error' ? 'alert' : 'status'}>
-                {flash.text}
-            </p>
-        }
+        {error && <p class="[ graduation__error ]" role="alert">{error}</p>}
 
         <ComponentBlock padding_block="0" padding_inline="0">
         <section aria-labelledby="graduation-pilot">
@@ -625,15 +619,11 @@ const decision_label = (decision: string) => t(`corporations.graduation.decision
         }
     }
 
-    .graduation__flash {
+    .graduation__error {
         padding: var(--space-xs) var(--space-s);
-        border-left: solid var(--space-3xs) var(--green);
+        border-left: solid var(--space-3xs) var(--fleet-red);
         background-color: var(--component-background);
         color: var(--highlight);
-
-        &.is-error {
-            border-left-color: var(--fleet-red);
-        }
     }
 
     .graduation__muted {

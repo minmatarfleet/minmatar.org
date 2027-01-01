@@ -56,7 +56,7 @@ try {
 }
 
 // Set when Discord sends the coordinator back.
-const flash = Astro.request.method === 'POST' ? null : discord_bot_flash(Astro.url.searchParams, false)
+const flash = Astro.request.method === 'POST' ? null : discord_bot_flash(Astro.url.searchParams)
 
 // A server just added has no channels yet; one that was changed keeps them.
 const picks_channels = links.some((link) => DISCORD_CHANNEL_SLOTS.every((slot) => !link[`${slot}_channel_id`]))

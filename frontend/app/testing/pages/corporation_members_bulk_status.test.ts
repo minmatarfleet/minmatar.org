@@ -27,7 +27,7 @@ async function post(action: string, init: { method?: string, htmx?: boolean, bod
     const url = `http://localhost:4321/partials/corporation_members_bulk_status_component/?corporation_id=98000001&action=${action}`
     const body = method === 'POST' ? new URLSearchParams(init.body ?? BODY).toString() : undefined
     const response = await container.renderToResponse(BulkPartial, { request: new Request(url, { method, headers, body }) })
-    return { status: response.status, html: await response.text() }
+    return { status: response.status, html: await response.text(), toast: JSON.parse(response.headers.get('HX-Trigger') ?? '{}')['toast:show'] }
 }
 
 beforeEach(() => {
@@ -42,10 +42,11 @@ beforeEach(() => {
 
 describe('corp Members tab bulk status', () => {
     test('queues the picked members and names the ones that will not change', async () => {
-        const { status, html } = await post('leave')
+        const { status, html, toast } = await post('leave')
         expect(status).toBe(200)
         expect(api.bulk).toHaveBeenCalledWith(AUTH_TOKEN, 98000001, 'leave', [101, 102])
-        expect(html).toContain('1 queued')
+        expect(toast).toEqual({ text: '1 member changing. Takes a minute' })
+        expect(html).toContain('Refresh the list')
         expect(html).toMatch(/Bravo<\/strong>: Already on leave/)
         expect(html).not.toContain('Alpha')
     })
@@ -56,16 +57,16 @@ describe('corp Members tab bulk status', () => {
             results: ids.map((character_id) => ({ character_id, outcome: 'queued', detail: null })),
         }))
         const ids = Array.from({ length: 120 }, (_, i) => i + 1)
-        const { html } = await post('leave', { body: { character_ids: ids.join(','), names: JSON.stringify(ids.map(String)) } })
+        const { toast } = await post('leave', { body: { character_ids: ids.join(','), names: JSON.stringify(ids.map(String)) } })
         expect(api.bulk.mock.calls.map((call) => call[3].length)).toEqual([50, 50, 20])
-        expect(html).toContain('120 queued')
+        expect(toast).toEqual({ text: '120 members changing. Takes a minute' })
     })
 
     test('says it could not confirm when the request fails', async () => {
         api.bulk.mockRejectedValue(new Error('Error changing community status'))
-        const { html } = await post('restore')
+        const { html, toast } = await post('restore')
         expect(html).toContain('Refresh before trying again')
-        expect(html).not.toContain('queued')
+        expect(toast).toBeUndefined()
     })
 
     test('changes nothing without an htmx POST of a known action', async () => {

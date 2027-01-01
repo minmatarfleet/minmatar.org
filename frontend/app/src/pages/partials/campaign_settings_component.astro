@@ -503,7 +503,7 @@ const stored_phases = settings?.phases ?? []
 const phase_slots: (typeof stored_phases[number] | null)[] = [...stored_phases, ...Array(NEW_PHASE_SLOTS).fill(null)]
 
 // Set when Discord sends someone back to this section.
-const bot_flash = is_post ? null : discord_bot_flash(params, false)
+const bot_flash = is_post ? null : discord_bot_flash(params)
 const coordination_server = coordination?.servers.find((server) => server.id === coordination?.guild_id)
 // The bot's permissions are changed on the stored server, not on one just picked in the form,
 // and our main server's role is changed from Admin.

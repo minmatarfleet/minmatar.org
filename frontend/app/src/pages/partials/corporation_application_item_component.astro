@@ -14,7 +14,7 @@ const gates = await get_gates(Astro)
 
 const can_view_page = can_open_applications(gates)
 
-import type { CharacterBasic, CorporationBasic } from '@dtypes/layout_components'
+import type { CorporationBasic } from '@dtypes/layout_components'
 const corporation = JSON.parse(Astro.url.searchParams.get('corporation') as string) as CorporationBasic
 
 const corporation_id = corporation?.id ?? 0
@@ -48,14 +48,17 @@ const {
     corporations_options = [],
 } = applications_data
 
-import type { Alert } from '@dtypes/layout_components'
 import { accept_corporation_applications, reject_corporation_applications } from '@helpers/api.minmatar.org/applications'
 import { application_rejection_from_form } from '@helpers/corporations/application_rejection'
-
-let alert:Alert | null = null
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
 if (Astro.request.method === "POST") {
     const action = Astro.url.searchParams.get('action')
+    const name = corporations_applications
+        .find((corporations_application) => corporations_application.corporation_id === corporation_id)
+        ?.applications
+        ?.find((application) => application.id === application_id)
+        ?.character_name ?? t('tribes.toast.member')
 
     try {
         if (action == 'accept') {
@@ -64,38 +67,15 @@ if (Astro.request.method === "POST") {
             const form = await Astro.request.formData()
             const rejection = application_rejection_from_form(form.get('data'))
             if (!rejection)
-                throw new Error(t('applications.rejection.reason_required'))
+                throw new Error(t('applications.rejection.reason_required'), { cause: 400 })
             await reject_corporation_applications(auth_token as string, corporation_id, application_id, rejection)
         }
+        Astro.response.headers.set('HX-Trigger', toast_trigger({
+            text: t(action === 'accept' ? 'corporations.toast.accepted' : 'corporations.toast.declined').replace('{name}', () => name),
+        }))
     } catch (error) {
-        const application_action_error = error.message
-
-        const application = corporations_applications
-            .find((corporations_application) => corporations_application.corporation_id === corporation_id)
-            ?.applications
-            ?.find((application) => application.id === application_id)
-
-        if (application_action_error) {
-            alert = {
-                title: (action === 'accept' ? t('accept_application_dialog_title') : t('deny_application_dialog_title')),
-                content: application_action_error,
-            }
-
-            const character:CharacterBasic = {
-                character_id: application?.character_id ?? 0,
-                character_name: application?.character_name ?? t('unknown_character'),
-            }
-
-            const params = {
-                character: JSON.stringify(character),
-                corporation: JSON.stringify(corporation),
-                application_id: application_id.toString(),
-                type: action,
-                message: application_action_error,
-            }
-
-            alert.partial = `${translatePath('/partials/dialog_with_application/')}?${query_string(params)}`
-        }
+        const text = t(action === 'accept' ? 'corporations.toast.not_accepted' : 'corporations.toast.not_declined').replace('{name}', () => name)
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, text, error)))
     }
 }
 
@@ -130,7 +110,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
                 total_applications_filtered = ${total_applications}
                 total_applications_unfiltered = ${total_applications}
                 corporations_options = ${JSON.stringify(corporations_options)}
-                ${alert && `show_alert_dialog(${JSON.stringify(alert)})`}
             }
         }`}
     />

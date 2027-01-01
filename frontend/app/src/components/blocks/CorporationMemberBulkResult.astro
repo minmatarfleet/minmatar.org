@@ -1,8 +1,8 @@
 ---
 /**
- * What a bulk status change on the Members tab answered (#3000): how many
- * members are queued, and why each other one isn't. The changes run
- * afterwards, so the list is refreshed by hand.
+ * What a bulk status change on the Members tab leaves to read or do (#3000):
+ * why a member isn't changing, and the button that refreshes the list, as the
+ * changes run afterwards. How many are changing is said in a toast.
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
@@ -25,10 +25,7 @@ const { queued = null, refused = [], error = null } = Astro.props
     <Flexblock gap="var(--space-3xs)">
         {error
             ? <p role="alert">{t('corporations.members.bulk.error').replace('~ERROR', error)}</p>
-            : <p><strong>{queued
-                ? t('corporations.members.bulk.queued').replace('~COUNT', String(queued))
-                : t('corporations.members.bulk.none')
-            }</strong></p>
+            : !queued && <p><strong>{t('corporations.members.bulk.none')}</strong></p>
         }
         {refused.length > 0 && (
             <ul>

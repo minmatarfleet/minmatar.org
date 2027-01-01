@@ -1,6 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
+import { form_status } from '@helpers/toast'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { CorporationForwardingRules } from '@dtypes/api.minmatar.org'
@@ -60,7 +61,7 @@ if (Astro.request.method === 'POST') {
                 own_fleets_only: form.get('own_fleets_only') === 'on',
             })
         }
-        flash = { kind: 'success', message: t('corporations.channel_posts.saved') }
+        flash = form_status(Astro.response.headers, { kind: 'success', message: t('corporations.channel_posts.saved') })
     } catch (error) {
         flash = {
             kind: 'error',
@@ -114,8 +115,8 @@ import FlexInline from '@components/compositions/FlexInline.astro'
     }
     {flash && !data.bot_ready &&
         <p
-            class:list={['[ corp-channel-posts__flash ]', { 'is-error': flash.kind === 'error' }]}
-            role={flash.kind === 'error' ? 'alert' : 'status'}
+            class="[ corp-channel-posts__flash ]"
+            role="alert"
         >{flash.message}</p>
     }
     {data.bot_ready &&
@@ -127,8 +128,8 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 
         {flash &&
             <p
-                class:list={['[ corp-channel-posts__flash ]', { 'is-error': flash.kind === 'error' }]}
-                role={flash.kind === 'error' ? 'alert' : 'status'}
+                class="[ corp-channel-posts__flash ]"
+                role="alert"
             >{flash.message}</p>
         }
 
@@ -228,12 +229,8 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 
     .corp-channel-posts__flash {
         padding: var(--space-xs) var(--space-s);
-        border-left: solid var(--space-3xs) var(--green);
+        border-left: solid var(--space-3xs) var(--fleet-red);
         background-color: var(--component-background);
         color: var(--highlight);
-
-        &.is-error {
-            border-left-color: var(--fleet-red);
-        }
     }
 </style>

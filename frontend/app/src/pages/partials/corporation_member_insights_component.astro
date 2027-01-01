@@ -13,9 +13,10 @@ if (!auth_token || !user)
 import type { MemberInsights } from '@dtypes/api.minmatar.org'
 import { get_corporation_member_insights, get_corporation_members, promote_corporation_member, set_corporation_member_status } from '@helpers/api.minmatar.org/corporations'
 import { change_member_dual_citizen } from '@helpers/api.minmatar.org/dual_citizens'
-import { MEMBER_ATTENTION_GROUPS, group_corporation_members, member_filter_value, parse_member_focus } from '@helpers/corporations/detail'
+import { MEMBER_ATTENTION_GROUPS, corporation_member_primary, group_corporation_members, member_filter_value, parse_member_focus } from '@helpers/corporations/detail'
 import type { CorporationMemberRow } from '@helpers/corporations/detail'
 import { query_string } from '@helpers/string'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
 /**
  * An opened pilot on a corporation's Members tab, loaded when their row opens:
@@ -35,15 +36,14 @@ const focus = parse_member_focus(params.get('focus'))
 // Needs attention can list one pilot under two problems, so the group is part of the id.
 const group = member_filter_value(params.get('group'), MEMBER_ATTENTION_GROUPS)
 
-let action_error: string | null = null
+let action_error: unknown = null
 const action = Astro.request.method === 'POST' ? params.get('action') : null
 
 if (action === 'promote') {
     try {
         await promote_corporation_member(auth_token, corporation_id, character_id)
-        Astro.response.headers.set('HX-Trigger', 'corporation-members-changed')
     } catch (error) {
-        action_error = (error as Error).message || t('trial.promote_failed')
+        action_error = error
     }
 }
 
@@ -53,9 +53,8 @@ if (action === 'leave' || action === 'restore' || action === 'alumni') {
             ? String((await Astro.request.formData()).get('reason') ?? '').trim()
             : ''
         await set_corporation_member_status(auth_token, corporation_id, character_id, action, reason)
-        Astro.response.headers.set('HX-Trigger', 'corporation-members-changed')
     } catch (error) {
-        action_error = (error as Error).message || t('trial.status_failed')
+        action_error = error
     }
 }
 
@@ -65,9 +64,8 @@ if (action === 'flag_dual_citizen' || action === 'remove_dual_citizen') {
             ? String((await Astro.request.formData()).get('reason') ?? '').trim()
             : null
         await change_member_dual_citizen(auth_token, corporation_id, character_id, reason)
-        Astro.response.headers.set('HX-Trigger', 'corporation-members-changed')
     } catch (error) {
-        action_error = (error as Error).message || t('dual_citizen.failed')
+        action_error = error
     }
 }
 
@@ -84,6 +82,22 @@ try {
     insights = loaded
 } catch (error) {
     fetch_error = error as Error
+}
+
+const SAID = {
+    promote: 'corporations.toast.promoted',
+    leave: 'corporations.toast.on_leave',
+    restore: 'corporations.toast.restored',
+    alumni: 'corporations.toast.alumni',
+    flag_dual_citizen: 'corporations.toast.flagged',
+    remove_dual_citizen: 'corporations.toast.unflagged',
+} as const
+if (action && action in SAID) {
+    const text = t(action_error ? 'corporations.toast.not_changed' : SAID[action as keyof typeof SAID])
+        .replace('{name}', () => row ? corporation_member_primary(row).character_name : t('tribes.toast.member'))
+    Astro.response.headers.set('HX-Trigger', action_error
+        ? toast_trigger(failed_toast(t, text, action_error))
+        : toast_trigger({ text }, { 'corporation-members-changed': {} }))
 }
 
 const url = translatePath(`/partials/corporation_member_insights_component/?${query_string({
@@ -107,7 +121,6 @@ import MemberDetail from '@components/blocks/corporation_members/MemberDetail.as
             focus={focus}
             url={url}
             target={`#${target_id}`}
-            error={action_error}
         />
         :
         <ErrorRefetch

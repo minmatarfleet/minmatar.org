@@ -4,6 +4,7 @@
  * page: sent, taking longer than usual, accepted, refused, or with another
  * corporation. Each has one thing to do.
  */
+import { copied_named, copy_expression } from '@helpers/toast'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
@@ -90,8 +91,7 @@ const action = state === 'open' && chat_url
     : state === 'accepted'
         ? {
             type: 'button',
-            'data-name': name,
-            'x-on:click': "navigator.clipboard.writeText($el.closest('[data-name]').dataset.name); copied = true; setTimeout(() => copied = false, 2000)",
+            'x-on:click': copy_expression(name, copied_named(t, name)),
         }
         : null
 
@@ -172,16 +172,13 @@ const refresh = state === 'open' && waits_for_chat(application)
                 }
 
                 {action &&
-                    <div class="[ action ]" x-data="{ copied: false }">
+                    <div class="[ action ]" x-data>
                         <Button variant="primary" size="sm" class="[ page-button ]" {...action}>
                             {state === 'accepted'
-                                ? <><span x-show="!copied">{t('corporations.application.copy_name').replace('~NAME', name)}</span><span x-show="copied" x-cloak>{t('copied')}</span></>
+                                ? t('corporations.application.copy_name').replace('~NAME', name)
                                 : t('corporations.application.open_chat')
                             }
                         </Button>
-                        {state === 'accepted' &&
-                            <span class="[ visually-hidden ]" aria-live="polite" x-text={`copied ? ${JSON.stringify(t('copied'))} : ''`}></span>
-                        }
                     </div>
                 }
 

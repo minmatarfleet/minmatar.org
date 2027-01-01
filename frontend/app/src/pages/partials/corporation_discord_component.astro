@@ -89,6 +89,8 @@ let role_since = Astro.url.searchParams.get('since')
 
 // Set when Discord sends the CEO back from the bot install page.
 let flash: DiscordSettingsFlash | null = discord_bot_flash(Astro.url.searchParams)
+// Said once, not each time the section checks.
+if (poll > 0 && flash?.kind === 'success') flash = null
 // The typed link survives a failed check or save.
 let draft_url: string | null = null
 let preview: CorporationDiscordInvitePreview | null = null
@@ -189,8 +191,6 @@ if (Astro.request.method === 'POST') {
 const settings = await get_corporation_discord(auth_token, corporation_id) as CorporationDiscordSettings | null
 if (!settings) return HTTP_403_Forbidden()
 
-if (toast) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: toast }))
-
 const bot = settings.bot
 const offers = settings.offers ?? []
 // While the bot is linked it is the page's Discord; the pasted link stays
@@ -212,6 +212,11 @@ const refresh_poll = discord_roles_next_poll(refresh_pending, poll)
 const next_poll = status_poll ?? refresh_poll ?? (role_waiting && poll < DISCORD_BOT_POLL_LIMIT ? poll + 1 : null)
 if (role_since && !refresh_pending && !flash)
     flash = { kind: 'success', key: 'corporations.discord.roles_refreshed' }
+if (flash?.kind === 'success') {
+    toast = t(flash.key)
+    flash = null
+}
+if (toast) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: toast }))
 // What Discord sent them back with stays on the page while it checks.
 const poll_query = next_poll === null ? undefined : with_discord_bot_return(partial_url({
     poll: String(next_poll),
@@ -228,7 +233,6 @@ const show_link_card = !bot_connected && settings.exists
 const offer_bot = !bot_connected && bot.available && !editing
 // Not while the section re-fetches itself: that would undo a switch someone is turning.
 const show_bot_access = bot_connected && bot.status !== 'removed' && next_poll === null
-if (flash?.key === 'discord_bot.done' && !show_bot_access) flash = { kind: 'success', key: 'discord_bot.updated' }
 const form_attributes = {
     method: 'post',
     action: PARTIAL_URL,
@@ -278,8 +282,8 @@ import { safe_href } from '@helpers/safe_html'
 
             {flash &&
                 <p
-                    class:list={['[ corp-discord__flash ]', { 'is-error': flash.kind === 'error' }]}
-                    role={flash.kind === 'error' ? 'alert' : 'status'}
+                    class="[ corp-discord__flash ]"
+                    role="alert"
                 >
                     {t(flash.key)}
                 </p>
@@ -625,12 +629,8 @@ import { safe_href } from '@helpers/safe_html'
 
     .corp-discord__flash {
         padding: var(--space-xs) var(--space-s);
-        border-left: solid var(--space-3xs) var(--green);
+        border-left: solid var(--space-3xs) var(--fleet-red);
         background-color: var(--component-background);
         color: var(--highlight);
-
-        &.is-error {
-            border-left-color: var(--fleet-red);
-        }
     }
 </style>

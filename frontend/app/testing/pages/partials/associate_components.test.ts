@@ -133,6 +133,7 @@ describe("the CEO's screens", () => {
     const { response } = await press("?request=1&action=withdraw");
     expect(api.post_associate_action).toHaveBeenLastCalledWith("token", 1, { action: "withdraw", note: "" });
     expect(response.headers.get("HX-Redirect")).toBe("/alliance/corporations/associates/");
+    expect(response.headers.get("HX-Trigger")).toContain("Request withdrawn");
   });
 
   it("start over from a request that was withdrawn", async () => {
@@ -170,6 +171,7 @@ describe("the staff dialog", () => {
     const { response } = await post("?request=1&action=accept");
     expect(response.headers.get("HX-Trigger")).toContain("associate-decided");
     expect(response.headers.get("HX-Trigger")).toContain("tasks-changed");
+    expect(response.headers.get("HX-Trigger")).toContain("Boreal Foundry accepted");
   });
 
   it("sends the note only with Something else", async () => {

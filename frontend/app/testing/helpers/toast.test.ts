@@ -26,6 +26,12 @@ describe('add_toast', () => {
         expect(ids(add_toast([copy(1), toast(2)], copy(3)))).toEqual([2, 3])
         expect(ids(add_toast([toast(1), toast(2)], copy(3)))).toEqual([2, 3])
     })
+
+    it('says the same thing once: a form saved twice replaces its toast', () => {
+        const saved = (id: number, tone?: ShownToast['tone']) => ({ id, text: 'Members view saved', tone })
+        expect(ids(add_toast([saved(1)], saved(2)))).toEqual([2])
+        expect(ids(add_toast([saved(1, 'failed')], saved(2)))).toEqual([1, 2])
+    })
 })
 
 describe('the next page', () => {

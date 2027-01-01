@@ -49,9 +49,12 @@ export type ShownToast = ToastMessage & {
     leaves_at?: number | null;
 }
 
-/** The toasts on screen once `next` arrives, newest last. One that failed outlasts one that is done. */
+/**
+ * The toasts on screen once `next` arrives, newest last. One that failed outlasts one that is done. The same words
+ * again take the place of the last ones: a form saved twice says so once.
+ */
 export function add_toast(shown: ShownToast[], next: ShownToast): ShownToast[] {
-    const toasts = shown.filter((toast) => !next.key || toast.key !== next.key)
+    const toasts = shown.filter((toast) => next.key ? toast.key !== next.key : toast.text !== next.text || (toast.tone ?? 'done') !== (next.tone ?? 'done'))
     while (toasts.length >= MAX_TOASTS) {
         const done = toasts.findIndex((toast) => toast.tone !== 'failed')
         toasts.splice(Math.max(done, 0), 1)

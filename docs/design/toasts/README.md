@@ -1,6 +1,6 @@
 # Standard toasts: what changes, and what it builds on
 
-Status: approved ([#4243](https://github.com/minmatarfleet/minmatar.org/issues/4243)). The shared toast, the copy buttons and the Fleets, Account and Tribes areas are built; the other areas follow in the order of the audit.
+Status: approved ([#4243](https://github.com/minmatarfleet/minmatar.org/issues/4243)). The shared toast, the copy buttons and the Fleets, Account, Tribes and Corporations areas are built; the other areas follow in the order of the audit.
 How to use it is in `docs/frontend-design.md`, "Toasts". The screens are the images in this folder: the site's own code with test data, so don't use their figures to
 check a build. [audit.md](audit.md) lists all 261 messages by area, with today's words and the new ones.
 
@@ -57,5 +57,5 @@ Done in the first part: everything about the toast itself, and the copy buttons 
 - **Toasts couldn't be seen over native dialogs.** `FittingView`, `ContentViewer`, `FittingRing` and `PhoneMenu` open with `showModal()`,
   which puts them above everything and makes the rest of the page inert. The toast has to sit inside the open dialog.
 - `ClipboardButton` sends the toast itself. That covers most copy buttons, and about 16 files write their own.
-- Once nothing uses them, remove `manage-saved`, `ManageFlash`, the old `.toast` in `_global.scss` and the copies of the green box.
+- Once nothing uses them, remove `manage-saved`, the old `.toast` in `_global.scss` and the copies of the green box.
 - Go area by area, in the order of the audit. Update "Toasts" in `docs/frontend-design.md` with the first part.

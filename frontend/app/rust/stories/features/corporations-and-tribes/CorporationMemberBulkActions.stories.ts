@@ -7,9 +7,8 @@ type Ctx = { canvasElement: HTMLElement }
 const list_state = `{
     picked: [1, 2],
     people: { 1: { name: 'Ada', portrait: 1, status: 'trial' }, 2: { name: 'Bo', portrait: 2, status: 'active' } },
-    copied: false,
     confirm: { action: '', ids: [], skipped: 0 },
-    copy_names() { this.copied = true },
+    copy_names() {},
     fits(action, ids) {
         const from = { promote: ['trial'], leave: ['active', 'trial'], restore: ['on_leave'] }[action]
         return ids.filter((id) => from.includes(this.people[id].status))

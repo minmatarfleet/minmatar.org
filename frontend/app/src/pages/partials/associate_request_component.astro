@@ -18,6 +18,7 @@ import {
 import { ASSOCIATES_PATH, JOIN_ID, join_url, turns_screen, type JoinScreen } from '@helpers/associates'
 import { HTTP_403_Forbidden, partial_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
+import { toast_trigger } from '@helpers/toast'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -50,8 +51,11 @@ if (action) {
             screen = { view: 'request', request: await post_associate_action(auth_token, request_id, { action, note: '' }), tries: 0 }
         else if (action === 'withdraw') {
             await post_associate_action(auth_token, request_id, { action, note: '' })
-            return partial_redirect(Astro.request, translatePath(ASSOCIATES_PATH))
+            const response = partial_redirect(Astro.request, translatePath(ASSOCIATES_PATH))
+            response.headers.set('HX-Trigger', toast_trigger({ text: t('associates.toast.withdrawn') }))
+            return response
         }
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(action === 'start' ? 'associates.toast.sent' : 'associates.toast.sent_again') }))
     } catch (error) {
         action_error = (error as Error).message
     }

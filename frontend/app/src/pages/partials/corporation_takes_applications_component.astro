@@ -6,6 +6,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
+import { form_status } from '@helpers/toast'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { query_string } from '@helpers/string'
 import { get_corporation_member_access, set_corporation_takes_applications } from '@helpers/api.minmatar.org/corporations'
@@ -36,9 +37,9 @@ if (Astro.request.method === 'POST') {
     wanted = (await Astro.request.formData()).has('takes_applications')
     // A 5xx or a network error: say so in the form instead of a broken swap.
     const result = await set_corporation_takes_applications(auth_token, corporation_id, wanted).catch(() => null)
-    status = result
+    status = form_status(Astro.response.headers, result
         ? { kind: 'success', message: t(result.recruitment_active ? 'corporations.takes_applications.saved_on' : 'corporations.takes_applications.saved_off') }
-        : { kind: 'error', message: t('corporations.takes_applications.failed') }
+        : { kind: 'error', message: t('corporations.takes_applications.failed') })
 }
 
 // After a failed save the form still swaps back with its error, even when the
@@ -56,7 +57,7 @@ const takes_applications = wanted ?? access?.recruitment_active ?? true
     <Flexblock gap="var(--space-m)">
         <h2>{t('corporations.takes_applications.section')}</h2>
         {status && (
-            <p class:list={['[ takes-applications__status ]', `takes-applications__status--${status.kind}`]} role={status.kind === 'error' ? 'alert' : 'status'}>
+            <p class="[ takes-applications__status ]" role="alert">
                 {status.message}
             </p>
         )}
@@ -81,11 +82,7 @@ const takes_applications = wanted ?? access?.recruitment_active ?? true
         padding: var(--space-s) 0;
     }
 
-    .takes-applications__status--success {
-        color: var(--green-text);
-    }
-
-    .takes-applications__status--error {
+    .takes-applications__status {
         color: var(--fleet-red-text);
     }
 </style>

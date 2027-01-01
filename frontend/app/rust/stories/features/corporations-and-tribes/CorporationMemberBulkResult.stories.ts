@@ -8,7 +8,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: "What a bulk status change on the Members tab answered: how many are queued and why each other member isn't.",
+                component: "What a bulk status change on the Members tab leaves to read or do: why a member isn't changing, and the button that refreshes the list. How many are changing is said in a toast.",
             },
         },
     },
@@ -17,7 +17,7 @@ export default {
 
 export const AllQueued = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        await expect(canvasElement.textContent).toContain('3 queued')
+        await expect(canvasElement.textContent).toContain('Refresh the list')
     },
 }
 

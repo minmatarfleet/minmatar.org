@@ -269,6 +269,7 @@ with a tick or up to three portraits (`helpers/toast.ts`). The rules and the mes
   same request again; when the backend refused, it says why instead. Answer with the button as it was, or `only_trigger(...)`.
 - **A form that saves in place** passes its `{ kind, message }` through `form_status(Astro.response.headers, status)`: saved goes in a toast, an error
   comes back for the form to show.
+- **Saved twice:** the same words again take the place of the toast on screen. An autosave passes a `key`, so each save replaces the last.
 - **Counting:** `counted(t, n, 'key_one', 'key')`.
 - **Changing page:** send the toast, then open the page (`HX-Redirect`, `HX-Refresh`, `navigate()`). What is still on screen shows there, except
   what failed. A page that answers a form's POST with a redirect calls `toast_after_redirect(Astro.cookies, text)`.

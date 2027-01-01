@@ -35,7 +35,7 @@ async function save_view(page, value) {
         response.url().includes('/partials/corporation_activity_focus_component/') && response.request().method() === 'POST')
     await form.getByRole('button', { name: 'Save' }).click()
     await saved
-    await page.locator('#corporation-activity-focus', { hasText: 'Members view saved.' }).waitFor()
+    await page.getByText('Members view saved', { exact: true }).last().waitFor()
 }
 
 test('saving the Mining view swaps the Members tab to the mining columns without a reload', async ({ visit }) => {

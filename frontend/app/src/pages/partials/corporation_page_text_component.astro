@@ -2,6 +2,8 @@
 // no-error-refetch: a section save; a refused save shows in the form it swaps back.
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
+import { toast_trigger } from '@helpers/toast'
+import { corporation_path } from '@helpers/corporations/detail'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { CorporationPageText } from '@dtypes/api.minmatar.org'
@@ -42,7 +44,6 @@ const PARTIAL_URL = translatePath(`/partials/corporation_page_text_component/?${
 // A refused save keeps what was typed.
 let draft: Record<PageTextField, string> | null = null
 let error: { field: PageTextField | null, message: string } | null = null
-let saved = false
 
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
@@ -52,7 +53,10 @@ if (Astro.request.method === 'POST') {
     try {
         await update_corporation_page_text(auth_token, corporation_id, draft)
         draft = null
-        saved = true
+        Astro.response.headers.set('HX-Trigger', toast_trigger({
+            text: t('corporations.page_text.saved'),
+            link: { label: t('corporations.page_text.see'), href: translatePath(corporation_path(corporation_id)) },
+        }))
     } catch (failure) {
         const field = failure instanceof PageTextError && is_page_text_field(failure.field)
             ? failure.field
@@ -85,7 +89,6 @@ const max_length: Partial<Record<PageTextField, number>> = {
     introduction: data.introduction_max,
 }
 
-import StylessButton from '@components/blocks/StylessButton.astro'
 ---
 
 <form
@@ -128,20 +131,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             })}
         </SettingsGroup>
 
-        {(error || saved) &&
-            <p
-                class:list={['[ corp-page-text__status ]', { 'is-error': error }]}
-                role={error ? 'alert' : 'status'}
-            >
-                {error?.message}
-                {saved && <>
-                    {t('corporations.page_text.saved')}
-                    <StylessButton type="button" class="[ corp-page-text__reload ]" x-data x-on:click="location.reload()">
-                        {t('corporations.page_text.reload')}
-                    </StylessButton>
-                </>}
-            </p>
-        }
+        {error && <p class="[ corp-page-text__status ]" role="alert">{error.message}</p>}
 
         <SaveBar shown={Boolean(error)} save_label={t('corporations.page_text.save')} />
     </Flexblock>
@@ -151,21 +141,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     .corp-page-text__status {
         margin: 0;
         font-size: var(--step--1);
-        color: var(--faded);
-
-        &.is-error {
-            color: var(--fleet-red-text);
-        }
-    }
-
-    .corp-page-text__reload {
-        padding: 0;
-        background: none;
-        border: 0;
-        font: inherit;
-        color: var(--highlight);
-        text-decoration: underline;
-        cursor: pointer;
+        color: var(--fleet-red-text);
     }
 
     .corp-page-text :global([aria-invalid='true']) {
