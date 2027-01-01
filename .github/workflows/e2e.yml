@@ -30,7 +30,7 @@ jobs:
   # run of neighbouring specs, in their order, balanced by timings.json.
   e2e:
     runs-on: ubuntu-22.04
-    # Shard 1 holds nearly every spec that writes, and takes 33 to 40 minutes.
+    # A shard takes about 12 minutes; every test in one job (`[1]`) about 45.
     timeout-minutes: 60
     strategy:
       fail-fast: false
