@@ -114,7 +114,7 @@ describe('discord bot', () => {
         expect(parse_discord_action('save_roles')).toBe('save_roles')
         expect(parse_discord_action('refresh_roles')).toBe('refresh_roles')
         expect(ui.en['corporations.discord.roles_refresh']).toBe('Refresh roles')
-        expect(ui.en['corporations.discord.roles_refreshed']).toBe('Roles updated')
+        expect(ui.en['corporations.discord.roles_refreshed']).toBe('Roles updated.')
         expect(ui.en['tribes.discord.roles_refresh']).toBe('Refresh roles')
         expect(ui.en['tribes.discord.roles_refreshed']).toBe('Roles updated')
         expect(ui.en['corporations.detail.role_steward']).toBe('Structure manager')
