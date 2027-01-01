@@ -100,7 +100,7 @@ test('a decline with a wait reaches the pilot', async ({ visit }) => {
     let reloaded = false
     page.on('load', () => { reloaded = true })
     await dialog.getByRole('button', { name: 'Deny', exact: true }).click()
-    await page.getByRole('status').filter({ hasText: 'Declined.' }).waitFor()
+    await page.locator('.toasts__toast').getByText(/ declined$/).waitFor()
     assert.equal(reloaded, false, 'the decision reloaded the page')
     assert.equal(await page.locator('#membership-panel-requests [data-queue-row]').count(), 2)
     assert.equal(await page.getByRole('radio', { name: /Unqualified/ }).first().isChecked(), true)

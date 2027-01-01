@@ -1,6 +1,6 @@
 ---
 /**
- * The saved / error line a tribe group settings section shows after a save,
+ * Why a tribe group settings section wasn't saved (what was goes in a toast),
  * above its SaveBar. Renders nothing without a status.
  */
 interface Props {
@@ -18,8 +18,8 @@ delete attributes.class
 
 {status &&
     <p
-        class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }, Astro.props.class]}
-        role={status.kind === 'error' ? 'alert' : 'status'}
+        class:list={['[ tribe-settings-section__status ]', Astro.props.class]}
+        role="alert"
         {...attributes}
     >{status.message}</p>
 }
@@ -28,10 +28,6 @@ delete attributes.class
     .tribe-settings-section__status {
         margin: 0;
         font-size: var(--step--1);
-        color: var(--green-text);
-
-        &.is-error {
-            color: var(--fleet-red-text);
-        }
+        color: var(--fleet-red-text);
     }
 </style>

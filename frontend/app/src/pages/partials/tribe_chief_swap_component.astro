@@ -29,12 +29,10 @@ const tribe_members = Astro.url.searchParams.get('tribe_members') === '1' && gro
 if (isNaN(tribe_id) || (group_id !== null && isNaN(group_id)))
     return HTTP_400_Bad_Request()
 
-import type { Alert } from '@dtypes/layout_components'
 import type { TribeChiefCandidate } from '@dtypes/api.minmatar.org'
 import { get_chief_candidates, set_chief, step_down_chief } from '@helpers/api.minmatar.org/tribes'
 import { query_string } from '@helpers/string'
-
-let alert: Alert | false = false
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
 if (Astro.request.method === 'POST') {
     const user_id_param = Astro.url.searchParams.get('user_id')
@@ -43,17 +41,17 @@ if (Astro.request.method === 'POST') {
     if (!step_down && !clear && (user_id === null || isNaN(user_id)))
         return HTTP_400_Bad_Request()
     try {
+        let said: string = t(step_down ? 'tribes.toast.stepped_down' : 'tribes.toast.chief_removed')
         if (step_down)
             await step_down_chief(auth_token, tribe_id, group_id, user_id !== null && !isNaN(user_id) ? user_id : null)
-        else
-            await set_chief(auth_token, tribe_id, group_id, clear ? null : user_id, replaces)
-        // The header, banner and tabs all change with the chief: reload.
-        return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true' } })
-    } catch (error) {
-        alert = {
-            title: t(step_down ? 'tribes.step_down.error' : 'tribes.chief.swap_error'),
-            content: error.message,
+        else {
+            const seat = await set_chief(auth_token, tribe_id, group_id, clear ? null : user_id, replaces)
+            if (!clear) said = t('tribes.toast.is_chief').replace('{name}', () => seat.character_name || t('tribes.toast.member'))
         }
+        // The header, banner and tabs all change with the chief: reload.
+        return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true', 'HX-Trigger': toast_trigger({ text: said }) } })
+    } catch (error) {
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t(step_down ? 'tribes.toast.step_down_failed' : 'tribes.toast.chief_failed'), error)))
     }
 }
 
@@ -79,14 +77,11 @@ const SWAP_PARTIAL_URL = translatePath(`/partials/tribe_chief_swap_component?${q
     q,
 })}`)
 
-import ShowAlert from '@components/blocks/ShowAlert.astro'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 ---
-
-{alert && <ShowAlert alert={alert} />}
 
 {fetch_error ?
     <ErrorRefetch

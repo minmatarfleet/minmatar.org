@@ -2,13 +2,14 @@
 // no-error-refetch: a form save; a failed save or load shows in the form it swaps back.
 // One tribe's description, Discord server and channel on the tribes admin page
 // (superusers, tribes.configure). POST saves, then renders the form again
-// with a saved / error line. The API checks the feature.
+// with a toast, or the error in it. The API checks the feature.
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can, legacy_superuser } from '@helpers/gates'
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden, is_htmx_request } from '@helpers/http_responses'
+import { form_status } from '@helpers/toast'
 import { TribeStructureError, get_tribe, update_tribe_settings } from '@helpers/api.minmatar.org/tribes'
 import type { Tribe } from '@dtypes/api.minmatar.org'
 
@@ -49,6 +50,8 @@ try {
 } catch (error) {
     status = { kind: 'error', message: t('tribes.settings.load_error') }
 }
+
+if (status) status = form_status(Astro.response.headers, { ...status, message: status.message.replace('{name}', () => tribe?.name ?? '') })
 
 import TribeAdminSettings from '@components/blocks/TribeAdminSettings.astro'
 import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'

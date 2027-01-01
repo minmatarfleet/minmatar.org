@@ -61,7 +61,7 @@ The **Fleet Commanders** group (`pulse.fleet-commanders`) has its own Members ta
 
 The member's role follows through the membership save (`tribes.signals` → `sync_membership_rank_auth_groups`), in the same transaction: when Discord refuses the role, the rank is not changed and the answer is 502. The Django admin stays as break-glass for superusers.
 
-On the website the tab is `TribeGroupMembersGallery`; each picker is an htmx form posting to `tribe_group_members_component?membership=<id>`, which renders the tab again with a saved / error line (`helpers/fetching/tribe_group_members_section.ts`, options from `helpers/tribe_member_ranks.ts`). Opening and closing the pickers is Alpine state on the tab.
+On the website the tab is `TribeGroupMembersGallery`; each picker is an htmx form posting to `tribe_group_members_component?membership=<id>`, which renders the tab again with a toast that names the pilot and the rank (`helpers/fetching/tribe_group_members_section.ts`, options from `helpers/tribe_member_ranks.ts`). Opening and closing the pickers is Alpine state on the tab.
 
 ## Discord channel
 

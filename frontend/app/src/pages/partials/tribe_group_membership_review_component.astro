@@ -22,7 +22,7 @@ import {
  * GET renders their review. POST `action=approve|deny|inactive|remove` makes
  * the decision; on success it re-renders the whole membership area in place
  * (MembershipWorkspace) on the same tab and filter with the next pilot open,
- * and replaces the URL to match. On failure the reason goes into the form's
+ * replaces the URL to match and says so in a toast. On failure the reason goes into the form's
  * status line. Approving from the invite pop-up (`from=invite`) keeps the page
  * as it is and answers with a toast.
  */
@@ -47,7 +47,6 @@ const ACTION_URL = translatePath(`/partials/tribe_group_membership_review_compon
 const PAGE_URL = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/members/`)
 
 let workspace: MembershipWorkspaceData | null = null
-let done_text: string | null = null
 
 if (Astro.request.method === 'POST') {
     const action = params.get('action')
@@ -61,7 +60,7 @@ if (Astro.request.method === 'POST') {
     const from_invite = params.get('from') === 'invite'
     let before: MembershipQueueRow[] = []
     try {
-        if (on_page && !from_invite) before = await load_membership_queue(auth_token, tribe_id, group_id, view).catch(() => [])
+        if (!from_invite) before = await load_membership_queue(auth_token, tribe_id, group_id, view).catch(() => [])
         if (action === 'approve') {
             // Without a note field (the invite pop-up's Approve) the group's default goes.
             const approved = await approve_membership(auth_token, tribe_id, group_id, membership_id, form.has('note') ? { note: text('note') } : {})
@@ -88,11 +87,15 @@ if (Astro.request.method === 'POST') {
             { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
         )
     }
+    if (!from_invite) {
+        const name = before.find((row) => row.membership_id === membership_id)?.character_name || t('tribes.toast.member')
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(t_key('tribes.membership.done.', action)).replace('{name}', () => name) }))
+    }
     // On the group page the invite pop-up stays open; it hears that they were approved.
     if (!on_page && from_invite) return only_trigger(Astro.response.headers.get('HX-Trigger') ?? '')
     // Decided from elsewhere: open the queue.
     if (!on_page)
-        return new Response(null, { status: 200, headers: { 'HX-Redirect': membership_page_href(PAGE_URL, { tab: view }) } })
+        return new Response(null, { status: 200, headers: { 'HX-Redirect': membership_page_href(PAGE_URL, { tab: view }), 'HX-Trigger': Astro.response.headers.get('HX-Trigger')! } })
 
     // The decision is made; the area re-renders in place with the next pilot
     // in the queue. Approving from the invite
@@ -110,9 +113,8 @@ if (Astro.request.method === 'POST') {
         workspace = await load_membership_workspace(auth_token, tribe_id, group_id, state, undefined, queues)
     } catch {
         // The decision stands; reload the page to show it.
-        return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true' } })
+        return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true', 'HX-Trigger': Astro.response.headers.get('HX-Trigger')! } })
     }
-    if (!from_invite) done_text = t(t_key('tribes.membership.done.', action))
     Astro.response.headers.set('HX-Retarget', '#membership-workspace')
     Astro.response.headers.set('HX-Reswap', 'outerHTML')
 }
@@ -134,7 +136,7 @@ import MembershipWorkspace from '@components/blocks/MembershipWorkspace.astro'
 ---
 
 {workspace ?
-    <MembershipWorkspace data={workspace} tribe_id={tribe_id} group_id={group_id} done_text={done_text} />
+    <MembershipWorkspace data={workspace} tribe_id={tribe_id} group_id={group_id} />
     : fetch_error ?
     <ErrorRefetch args={{ partial: ACTION_URL, error: fetch_error, delay: 0 }} />
     : review ?

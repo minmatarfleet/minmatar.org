@@ -69,6 +69,15 @@ export function hx_trigger(events: Record<string, unknown>): string {
         .replace(/[\u007f-\uffff]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`)
 }
 
+interface FormStatus { kind: 'success' | 'error'; message: string }
+
+/** A form's answer: what worked goes in a toast, what went wrong stays in the form. Returns what the form still shows. */
+export function form_status<Status extends FormStatus>(headers: Headers, status: Status | null | undefined): Status | null {
+    if (status?.kind !== 'success') return status ?? null
+    headers.set('HX-Trigger', toast_trigger({ text: status.message }))
+    return null
+}
+
 /** The backend understood and said no: asking again gives the same answer. */
 const REFUSED = [400, 403, 404, 409, 422]
 

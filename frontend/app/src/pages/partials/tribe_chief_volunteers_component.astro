@@ -18,10 +18,8 @@ if (isNaN(tribe_id) || (group_id !== null && isNaN(group_id)))
     return HTTP_400_Bad_Request()
 
 import type { TribeChiefVolunteer } from '@dtypes/api.minmatar.org'
-import type { Alert } from '@dtypes/layout_components'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 import { answer_chief_volunteer, get_chief_volunteers } from '@helpers/api.minmatar.org/tribes'
-
-let alert: Alert | false = false
 
 if (Astro.request.method === 'POST') {
     const action = Astro.url.searchParams.get('action')
@@ -29,15 +27,15 @@ if (Astro.request.method === 'POST') {
     if (isNaN(volunteer_id) || (action !== 'appoint' && action !== 'decline'))
         return HTTP_400_Bad_Request()
     try {
-        await answer_chief_volunteer(auth_token, volunteer_id, action)
+        const { character_name } = await answer_chief_volunteer(auth_token, volunteer_id, action)
+        const said = toast_trigger({ text: t(action === 'appoint' ? 'tribes.toast.is_chief' : 'tribes.membership.done.deny')
+            .replace('{name}', () => character_name || t('tribes.toast.member')) })
         // A new chief changes the header, the banner and the tabs: reload.
         if (action === 'appoint')
-            return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true' } })
+            return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true', 'HX-Trigger': said } })
+        Astro.response.headers.set('HX-Trigger', said)
     } catch (error) {
-        alert = {
-            title: t(action === 'appoint' ? 'tribes.chief.appointing' : 'tribes.chief.answering'),
-            content: error.message,
-        }
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t(action === 'appoint' ? 'tribes.toast.chief_failed' : 'tribes.toast.decline_failed'), error)))
     }
 }
 
@@ -58,11 +56,8 @@ const PARTIAL_URL = translatePath(`/partials/tribe_chief_volunteers_component?${
 })}`)
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import ShowAlert from '@components/blocks/ShowAlert.astro'
 import TribeChiefVolunteers from '@components/blocks/TribeChiefVolunteers.astro'
 ---
-
-{alert && <ShowAlert alert={alert} />}
 
 {fetch_error ?
     <div id="chief-volunteers">

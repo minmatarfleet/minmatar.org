@@ -5,6 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden, is_htmx_request } from '@helpers/http_responses'
 import { query_string } from '@helpers/string'
+import { form_status } from '@helpers/toast'
 import { requirements_section, type RequirementsSection } from '@helpers/fetching/tribe_group_requirements_section'
 import { ranks_section, type RanksSection } from '@helpers/fetching/tribe_group_ranks_section'
 import { goal_section, type GoalSection } from '@helpers/fetching/tribe_group_goal_section'
@@ -35,7 +36,7 @@ import {
 // One section of the group page's Settings tab (SettingsLayout loads one at a
 // time: Chiefs, About, Discord, Publishing, Membership, Requirements, Ranks,
 // External guild, and the superusers' Rules, Grants, Locks and Log). POST saves that section only, then renders it again with a
-// saved / error line. Requirements and Ranks: helpers/fetching/tribe_group_*_section.ts.
+// toast, or the error in its form. Requirements and Ranks: helpers/fetching/tribe_group_*_section.ts.
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 // Saves come only from these sections' own htmx forms; the middleware also
@@ -155,6 +156,20 @@ if (!configuration && section !== 'requirements' && section !== 'ranks' && secti
     settings = null
     status = { kind: 'error', message: `${t('tribes.settings.load_error')} ${(error as Error).message}` }
 }
+
+// What was saved goes in a toast; what wasn't stays in its form.
+const SECTION_NAMES = {
+    chiefs: 'tribes.settings.nav.chiefs', about: 'tribes.settings.nav.about', discord: 'tribes.toast.discord',
+    publishing: 'tribes.settings.nav.publishing', membership: 'tribes.settings.nav.membership', goal: 'tribes.settings.nav.goal',
+    rules: 'tribes.settings.nav.rules', grants: 'tribes.settings.nav.grants', locks: 'tribes.settings.nav.locks',
+    external_guild: 'tribes.settings.nav.external_guild',
+} as const
+const shown = configuration ?? external ?? ranks ?? goals ?? requirements ?? { status }
+if (shown.status) {
+    const name = section in SECTION_NAMES ? t(SECTION_NAMES[section as keyof typeof SECTION_NAMES]) : ''
+    shown.status = form_status(Astro.response.headers, { ...shown.status, message: shown.status.message.replace('{name}', name) })
+}
+status = configuration || external || ranks || goals || requirements ? null : shown.status
 
 import TribeGroupDiscordSettings from '@components/blocks/TribeGroupDiscordSettings.astro'
 import TribeGroupRequirementsEditor from '@components/blocks/TribeGroupRequirementsEditor.astro'

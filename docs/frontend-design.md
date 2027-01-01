@@ -267,6 +267,8 @@ with a tick or up to three portraits (`helpers/toast.ts`). The rules and the mes
   takes the place of the last one (`key`), and the button's own words don't change.
 - **It didn't work:** from a partial, `toast_trigger(failed_toast(t, "The fleet wasn't cancelled", error))`. It offers Try again, which sends the
   same request again; when the backend refused, it says why instead. Answer with the button as it was, or `only_trigger(...)`.
+- **A form that saves in place** passes its `{ kind, message }` through `form_status(Astro.response.headers, status)`: saved goes in a toast, an error
+  comes back for the form to show.
 - **Counting:** `counted(t, n, 'key_one', 'key')`.
 - **Changing page:** send the toast, then open the page (`HX-Redirect`, `HX-Refresh`, `navigate()`). What is still on screen shows there, except
   what failed. A page that answers a form's POST with a redirect calls `toast_after_redirect(Astro.cookies, text)`.
