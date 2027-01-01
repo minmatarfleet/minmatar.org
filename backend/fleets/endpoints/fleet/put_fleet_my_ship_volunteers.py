@@ -26,6 +26,7 @@ from fleets.endpoints.schemas import (
 from fleets.helpers.coming import forget_coming
 from fleets.helpers.composition import (
     academy_keys,
+    dropped_by_variant,
     fleet_composition,
     resolve_composition_target,
 )
@@ -237,6 +238,8 @@ def set_my_ship_volunteers(
         .select_related("fitting", "fleet_fitting")
         .order_by("id")
     )
+    dropped = dropped_by_variant(fleet)
     return 200, [
-        make_ship_volunteer_response(v, reveal_system=True) for v in mine
+        make_ship_volunteer_response(v, reveal_system=True, dropped=dropped)
+        for v in mine
     ]

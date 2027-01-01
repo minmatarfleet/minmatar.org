@@ -211,6 +211,16 @@ def capital_order_for_doctrine(doctrine) -> dict:
     return _choices_by_fitting(doctrine, "capital_order")
 
 
+def default_variants_for_doctrine(doctrine) -> dict:
+    """The editors' choices at the places it is still flown from."""
+    chosen = doctrine.default_variants or {}
+    return {
+        str(pk): chosen[str(pk)]
+        for pk in location_ids_for_doctrine(doctrine)
+        if str(pk) in chosen
+    }
+
+
 def location_ids_for_doctrine(doctrine) -> list:
     return sorted(doctrine.locations.values_list("pk", flat=True))
 
@@ -835,6 +845,13 @@ class EveDoctrine(MinmatarSoftDeleteModel):  # pragma: allowlist secret
     updated_at = models.DateTimeField(auto_now=True)
     description = models.TextField()
     locations = models.ManyToManyField(EveLocation, blank=True)
+    # Off: one line-up, and nothing says Navy or Open. docs/fittings.md.
+    navy_variant = models.BooleanField(default=False, db_default=False)
+    # The variant a fleet starts on, by location: ``{"1022167642188": "navy"}``.
+    # A location left out starts on Open.
+    default_variants = models.JSONField(
+        default=dict, blank=True, db_default={}
+    )
     latest_version = models.CharField(max_length=255, blank=True)
 
     @property

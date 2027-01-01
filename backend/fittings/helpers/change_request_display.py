@@ -8,6 +8,10 @@ from django.utils.safestring import mark_safe
 from eveonline.models import EveLocation
 from eveuniverse.models import EveType
 
+from fittings.helpers.change_request_api import (
+    default_variants_text,
+    navy_variant_text,
+)
 from fittings.models import (
     DOCTRINE_TYPE_CAPITAL,
     DOCTRINE_TYPE_EXPERIMENTAL,
@@ -18,6 +22,7 @@ from fittings.models import (
     EveFitting,
     EveFittingChangeRequest,
     composition_snapshot_for_doctrine,
+    default_variants_for_doctrine,
     location_ids_for_doctrine,
 )
 
@@ -408,6 +413,26 @@ def format_doctrine_change_request_html(change_request) -> str:
                 "Status",
                 "Retired" if doctrine.retired else "Active",
                 "Retired" if payload["retired"] else "Active",
+            )
+        )
+    if payload.get("navy_variant") is not None:
+        rows.append(
+            (
+                "Navy variant",
+                navy_variant_text(doctrine.navy_variant),
+                navy_variant_text(payload["navy_variant"]),
+            )
+        )
+    if payload.get("default_variants") is not None:
+        rows.append(
+            (
+                "Default variant",
+                default_variants_text(
+                    default_variants_for_doctrine(doctrine), location_names
+                ),
+                default_variants_text(
+                    payload["default_variants"], location_names
+                ),
             )
         )
 

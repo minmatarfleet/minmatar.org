@@ -152,6 +152,7 @@ def _copy_request(
         objective=fleet.objective or None,
         start_time=start_time,
         doctrine_id=fleet.doctrine_id,
+        doctrine_variant=fleet.variant,
         # Ignored for a group fleet; checked for an alliance fleet.
         audience_id=fleet.audience_id or 0,
         location_id=location_id,

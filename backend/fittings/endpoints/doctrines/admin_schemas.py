@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from fittings.endpoints.change_requests.schemas import (
     DoctrineCompositionRequest,
     CapitalOrderChoices,
+    DefaultVariantChoices,
     FleetRoleChoices,
 )
 from fittings.helpers.fitting_specs import (
@@ -21,6 +22,8 @@ class DoctrineAdminBody(BaseModel):
     composition: DoctrineCompositionRequest = DoctrineCompositionRequest()
     fleet_roles: FleetRoleChoices = None
     capital_order: CapitalOrderChoices = None
+    navy_variant: bool | None = None
+    default_variants: DefaultVariantChoices = None
 
 
 class DoctrineProposalBody(DoctrineAdminBody):

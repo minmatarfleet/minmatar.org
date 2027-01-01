@@ -16,6 +16,7 @@ from fittings.models import (
     composition_snapshot_for_doctrine,
     capital_order_for_doctrine,
     fleet_roles_for_doctrine,
+    default_variants_for_doctrine,
     location_ids_for_doctrine,
 )
 from fittings.helpers.permissions import (
@@ -84,6 +85,18 @@ def _payload_capital_order(payload: dict) -> dict | None:
     }
 
 
+def _payload_default_variants(payload: dict) -> dict | None:
+    """The same for each staging's default variant."""
+    if payload.get("default_variants") is None:
+        return None
+    flown_from = {str(i) for i in payload.get("location_ids") or []}
+    return {
+        location_id: variant
+        for location_id, variant in payload["default_variants"].items()
+        if variant and location_id in flown_from
+    }
+
+
 def doctrine_state_changed(doctrine: EveDoctrine, payload: dict) -> bool:
     if (doctrine.name, doctrine.type, doctrine.description) != (
         payload["name"],
@@ -106,6 +119,14 @@ def doctrine_state_changed(doctrine: EveDoctrine, payload: dict) -> bool:
     if (
         capital_order is not None
         and capital_order != capital_order_for_doctrine(doctrine)
+    ):
+        return True
+    if payload.get("navy_variant") not in (None, doctrine.navy_variant):
+        return True
+    default_variants = _payload_default_variants(payload)
+    if (
+        default_variants is not None
+        and default_variants != default_variants_for_doctrine(doctrine)
     ):
         return True
     if location_ids_for_doctrine(doctrine) != sorted(
@@ -217,6 +238,11 @@ def apply_doctrine_payload(doctrine: EveDoctrine, payload: dict):
     doctrine.name = payload["name"]
     doctrine.type = payload["type"]
     doctrine.description = payload["description"]
+    if payload.get("navy_variant") is not None:
+        doctrine.navy_variant = payload["navy_variant"]
+    default_variants = _payload_default_variants(payload)
+    if default_variants is not None:
+        doctrine.default_variants = default_variants
     if not doctrine.latest_version:
         doctrine.latest_version = str(uuid.uuid4())
     # A plain save restores a soft-deleted row. Keep it removed unless this

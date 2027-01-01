@@ -10,6 +10,7 @@ from django.utils import timezone
 from discord.outbox import queue_channel_message
 from eveonline.helpers.characters import user_characters
 from eveonline.helpers.prime_time import prime_bucket
+from fittings.helpers.doctrine_variants import variant_for_fleet
 from fittings.models import EveDoctrine
 from groups.helpers.feature_access import can_use_feature, require_feature
 
@@ -186,6 +187,7 @@ def make_fleet_response(
         "cancelled_at": fleet.cancelled_at,
         "doctrine_id": fleet.doctrine.id if fleet.doctrine else None,
         "doctrine_name": fleet.doctrine.name if fleet.doctrine else None,
+        "doctrine_variant": fleet.variant,
         "aar_link": fleet.aar_link,
         "roam_report_url": fleet.roam_report_url,
         **fleet_host_fields(fleet),
@@ -238,6 +240,8 @@ def _send_group_pre_ping(fleet: EveFleet) -> bool:
         fleet_voice_channel=None,
         fleet_voice_channel_link=None,
         fleet_start_time=fleet.start_time,
+        fleet_doctrine=fleet.doctrine,
+        fleet_variant=fleet.variant,
         content="",
     )
     # pylint: disable-next=import-outside-toplevel
@@ -295,6 +299,8 @@ def send_discord_pre_ping(fleet: EveFleet) -> bool:
         fleet_voice_channel=None,
         fleet_voice_channel_link=None,
         fleet_start_time=fleet.start_time,
+        fleet_doctrine=fleet.doctrine,
+        fleet_variant=fleet.variant,
     )
 
     queue_channel_message(
@@ -334,6 +340,20 @@ def _fleet_patch_audience_location_errors(
     return None
 
 
+def _apply_doctrine_variant(
+    fleet: EveFleet, chosen, doctrine_changed: bool
+) -> None:
+    """The FC's choice, or the default of a doctrine just picked. A fleet
+    that has neither keeps what it was scheduled with: a new default, or a
+    Navy variant added later, never changes a fleet by itself."""
+    if fleet.doctrine is None:
+        fleet.doctrine_variant = ""
+    elif chosen or doctrine_changed:
+        fleet.doctrine_variant = variant_for_fleet(
+            fleet.doctrine, fleet.formup_location, chosen
+        )
+
+
 def _fleet_apply_optional_scalar_updates(fleet: EveFleet, payload) -> None:
     if payload.type:
         fleet.type = payload.type
@@ -347,11 +367,14 @@ def _fleet_apply_optional_scalar_updates(fleet: EveFleet, payload) -> None:
         fleet.status = payload.status
     # An explicit null clears the doctrine ("No doctrine" in the edit form).
     # Leave an unchanged id alone so a soft-deleted doctrine stays on the fleet.
+    doctrine_changed = False
     if "doctrine_id" in payload.model_fields_set:
         if not payload.doctrine_id:
             fleet.doctrine = None
         elif payload.doctrine_id != fleet.doctrine_id:
             fleet.doctrine = EveDoctrine.objects.get(id=payload.doctrine_id)
+            doctrine_changed = True
+    _apply_doctrine_variant(fleet, payload.doctrine_variant, doctrine_changed)
     if payload.aar_link:
         fleet.aar_link = payload.aar_link
     if "hide_volunteers" in payload.model_fields_set:
@@ -472,7 +495,10 @@ def _system_reveal_predicate(request, fleet: EveFleet):
     return lambda volunteer: volunteer.character_id in own_ids
 
 
-def make_ship_volunteer_response(volunteer, reveal_system: bool = False):
+def make_ship_volunteer_response(
+    volunteer, reveal_system: bool = False, dropped: frozenset = frozenset()
+):
+    """``dropped``: ``composition.dropped_by_variant`` of its fleet."""
     from fleets.endpoints.schemas import (  # pylint: disable=import-outside-toplevel
         EveFleetShipVolunteerResponse,
     )
@@ -487,6 +513,7 @@ def make_ship_volunteer_response(volunteer, reveal_system: bool = False):
         ship_id=volunteer.target_ship_id,
         ship_type_id=volunteer.ship_type_id,
         off_doctrine=volunteer.is_off_doctrine,
+        pick_again=volunteer.fitting_id in dropped,
         bursts=list(volunteer.bursts or []),
         solar_system_id=volunteer.solar_system_id if reveal_system else None,
         solar_system_name=(

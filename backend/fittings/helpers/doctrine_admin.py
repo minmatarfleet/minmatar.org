@@ -33,6 +33,7 @@ def admin_create_doctrine(user, body) -> EveDoctrine:
         name=payload["name"],
         type=payload["type"],
         description=payload["description"],
+        navy_variant=payload.get("navy_variant", False),
     )
     for role, fitting_ids in payload["composition"].items():
         for fitting_id in fitting_ids:
@@ -67,6 +68,12 @@ def admin_update_doctrine(user, doctrine: EveDoctrine, body) -> EveDoctrine:
         location_ids=current["location_ids"],
         exclude_pk=doctrine.pk,
     )
+    if "default_variants" in payload:
+        # Kept where the admin named none, as for a proposal.
+        payload["default_variants"] = {
+            **current["default_variants"],
+            **payload["default_variants"],
+        }
     if not doctrine_state_changed(doctrine, payload):
         raise SpecError("Nothing changed.")
     apply_doctrine_payload(doctrine, payload)

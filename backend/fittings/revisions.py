@@ -173,6 +173,8 @@ def _doctrine_snapshot(doctrine: EveDoctrine) -> dict:
         "location_ids": sorted(
             location.pk for location in doctrine.all_locations
         ),
+        "navy_variant": doctrine.navy_variant,
+        "default_variants": dict(doctrine.default_variants or {}),
     }
 
 

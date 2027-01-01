@@ -19,6 +19,7 @@ from fittings.helpers.doctrine_changes import (
 )
 from fittings.helpers.doctrine_specs import (
     clean_capital_order,
+    clean_default_variants,
     clean_fleet_roles,
 )
 from fittings.helpers.proposals import submit_doctrine_request
@@ -27,6 +28,7 @@ from fittings.models import (
     DOCTRINE_FITTING_ROLES,
     EveDoctrine,
     EveFitting,
+    default_variants_for_doctrine,
     location_ids_for_doctrine,
 )
 
@@ -67,6 +69,16 @@ def _doctrine_payload(doctrine: EveDoctrine, body: DoctrineChangeRequestBody):
         proposed["capital_order"] = clean_capital_order(
             body.capital_order, composition
         )
+    if body.navy_variant is not None:
+        proposed["navy_variant"] = body.navy_variant
+    if body.default_variants is not None:
+        # Kept where the person named none: they may not know every staging.
+        proposed["default_variants"] = {
+            **default_variants_for_doctrine(doctrine),
+            **clean_default_variants(
+                body.default_variants, proposed["location_ids"]
+            ),
+        }
     return proposed
 
 

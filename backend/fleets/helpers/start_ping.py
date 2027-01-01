@@ -35,6 +35,7 @@ def build_start_ping(
     description: str,
     objective: str | None = None,
     doctrine=None,
+    variant=None,
     fc_alt=None,
     voice: tuple[str | None, str | None] = (None, None),
 ) -> StartPing | None:
@@ -75,6 +76,7 @@ def build_start_ping(
         fleet_voice_channel=voice[0],
         fleet_voice_channel_link=voice[1],
         fleet_doctrine=doctrine,
+        fleet_variant=variant,
         content=content,
     )
     return StartPing(

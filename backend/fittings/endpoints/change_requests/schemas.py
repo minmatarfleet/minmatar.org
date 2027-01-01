@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 from fittings.capital_order import CapitalOrder
 from fittings.fleet_role import FleetRole
+from fittings.variant import DoctrineVariant
 from app.limits import (
     MAX_DESCRIPTION_CHARS,
     MAX_FITTING_CHARS,
@@ -93,6 +94,9 @@ FleetRoleChoices = dict[int, FleetRole] | None
 # The same rules: the whole set, and None keeps it as it is.
 CapitalOrderChoices = dict[int, CapitalOrder] | None
 
+# Location id to the variant its fleets start on. A location left out keeps its own.
+DefaultVariantChoices = dict[int, DoctrineVariant] | None
+
 
 class DoctrineCompositionRequest(BaseModel):
     primary: List[int] = []
@@ -110,6 +114,9 @@ class DoctrineChangeRequestBody(BaseModel):
     composition: DoctrineCompositionRequest
     fleet_roles: FleetRoleChoices = None
     capital_order: CapitalOrderChoices = None
+    # Whether it has a Navy and an Open variant. None keeps it as it is.
+    navy_variant: bool | None = None
+    default_variants: DefaultVariantChoices = None
     # None keeps the doctrine's current state (older clients send nothing).
     retired: bool | None = None
     note: str = Field(default="", max_length=MAX_NOTE_CHARS)

@@ -5,8 +5,10 @@ import difflib
 from eveuniverse.models import EveType
 
 from fittings.eft import item_quantities, parse_eft_header
+from eveonline.models import EveLocation
 from fittings.capital_order import CapitalOrder
 from fittings.fleet_role import FleetRole
+from fittings.variant import DoctrineVariant
 from fittings.helpers.permissions import (
     can_approve_doctrine_request,
     can_approve_fitting_request,
@@ -21,6 +23,7 @@ from fittings.models import (
     EveFittingChangeRequest,
     composition_snapshot_for_doctrine,
     capital_order_for_doctrine,
+    default_variants_for_doctrine,
     fleet_roles_for_doctrine,
 )
 from groups.helpers.feature_access import can_use_feature
@@ -156,6 +159,36 @@ def _placement_choices_diff(
     )
 
 
+def navy_variant_text(on: bool | None) -> str:
+    return "On" if on else "Off"
+
+
+def default_variants_text(chosen: dict, names: dict) -> str:
+    """One line per staging: "Amamake - Keepstar: Navy"."""
+    return "\n".join(
+        sorted(
+            f"{names.get(int(location_id), location_id)}: "
+            f"{DoctrineVariant(variant).label}"
+            for location_id, variant in chosen.items()
+        )
+    )
+
+
+def _default_variants_diff(doctrine: EveDoctrine, after: dict) -> dict | None:
+    before = default_variants_for_doctrine(doctrine)
+    names = dict(
+        EveLocation.all_objects.filter(
+            pk__in={int(i) for i in (*before, *after)}
+        ).values_list("pk", "location_name")
+    )
+    return field_diff(
+        "default_variants",
+        "default variant",
+        default_variants_text(before, names),
+        default_variants_text(after, names),
+    )
+
+
 def doctrine_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
     diffs = []
     for field in ("name", "type", "description"):
@@ -203,6 +236,19 @@ def doctrine_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
         if payload.get(field) is None:
             continue
         row = _placement_choices_diff(field, current(doctrine), payload[field])
+        if row:
+            diffs.append(row)
+    if payload.get("navy_variant") is not None:
+        row = field_diff(
+            "navy_variant",
+            "Navy variant",
+            navy_variant_text(doctrine.navy_variant),
+            navy_variant_text(payload["navy_variant"]),
+        )
+        if row:
+            diffs.append(row)
+    if payload.get("default_variants") is not None:
+        row = _default_variants_diff(doctrine, payload["default_variants"])
         if row:
             diffs.append(row)
     return diffs

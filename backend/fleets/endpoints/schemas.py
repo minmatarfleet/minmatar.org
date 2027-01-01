@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, field_validator
 from app.links import is_safe_link
 from fittings.capital_order import CapitalClass, CapitalOrder
 from fittings.fleet_role import FleetRole
+from fittings.variant import DoctrineVariant
 
 from fleets.helpers.viewer_fit import ViewerFit
 
@@ -67,6 +68,8 @@ class EveFleetResponse(BaseModel):
     fleet_commander_alt_name: Optional[str] = None
     doctrine_id: Optional[int] = None
     doctrine_name: Optional[str] = None
+    # Navy or Open; None when its doctrine has no Navy variant.
+    doctrine_variant: Optional[DoctrineVariant] = None
     location: str
     disable_motd: bool = False
     hide_volunteers: bool = False
@@ -169,6 +172,9 @@ class CreateEveFleetRequest(BaseModel):
     objective: Optional[str] = Field(default=None, max_length=200)
     start_time: datetime
     doctrine_id: Optional[int] = None
+    # Left out (null): the default of the fleet's location. Ignored when the
+    # doctrine has no Navy variant.
+    doctrine_variant: Optional[DoctrineVariant] = None
     audience_id: int
     location_id: Optional[int] = None
     disable_motd: bool = False
@@ -210,6 +216,8 @@ class UpdateEveFleetRequest(BaseModel):
     objective: Optional[str] = Field(default=None, max_length=200)
     start_time: Optional[datetime] = None
     doctrine_id: Optional[int] = None
+    # Left out (null): unchanged, or the default when the doctrine changes.
+    doctrine_variant: Optional[DoctrineVariant] = None
     audience_id: Optional[int] = None
     location_id: Optional[int] = None
     disable_motd: Optional[bool] = False
@@ -245,6 +253,8 @@ class FleetPingPreviewRequest(BaseModel):
     type: EveFleetType
     description: str = ""
     objective: Optional[str] = None
+    doctrine_id: Optional[int] = None
+    doctrine_variant: Optional[DoctrineVariant] = None
     location_id: Optional[int] = None
     audience_id: Optional[int] = None
     host_group_id: Optional[int] = None
@@ -401,6 +411,8 @@ class EveFleetShipVolunteerResponse(BaseModel):
     # Set when the pilot brings a hull outside the composition.
     ship_type_id: Optional[int] = None
     off_doctrine: bool = False
+    # The fleet's variant leaves this ship out: the pilot picks another.
+    pick_again: bool = False
     # Command bursts the pilot will run online (kinds, canonical order).
     bursts: List[str] = []
     # FC-assigned cyno system; only serialized for the FC and the pilot.

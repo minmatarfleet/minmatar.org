@@ -116,6 +116,7 @@ def get_fleet(request, fleet_id: int):
     }
     if fleet.doctrine:
         payload["doctrine_id"] = fleet.doctrine.id
+        payload["doctrine_variant"] = fleet.variant
 
     return EveFleetDetailResponse(**payload)
 

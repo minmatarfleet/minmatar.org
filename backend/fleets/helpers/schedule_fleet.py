@@ -8,6 +8,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 
 from app.errors import ErrorResponse
+from fittings.helpers.doctrine_variants import variant_for_fleet
 from fittings.models import EveDoctrine
 from fleets.helpers.voice_options import (
     fleet_voice_fields,
@@ -152,6 +153,9 @@ def create_scheduled_fleet(
     if payload.doctrine_id:
         doctrine = EveDoctrine.objects.get(id=payload.doctrine_id)
         fleet.doctrine = doctrine
+        fleet.doctrine_variant = variant_for_fleet(
+            doctrine, location, payload.doctrine_variant
+        )
         fleet.save()
 
     immediate_ping = payload.immediate_ping
@@ -207,6 +211,9 @@ def create_group_fleet(
         open_to_alliance=open_to_alliance,
         on_schedule=on_schedule,
         doctrine=doctrine,
+        doctrine_variant=variant_for_fleet(
+            doctrine, location_result, payload.doctrine_variant
+        ),
         disable_motd=payload.disable_motd,
         hide_volunteers=payload.hide_volunteers,
         track_mining=group_fleet_track_mining(group, payload),
@@ -269,6 +276,9 @@ def create_campaign_fleet(
         location=location,
         audience=None,
         doctrine=doctrine,
+        doctrine_variant=variant_for_fleet(
+            doctrine, location, payload.doctrine_variant
+        ),
         disable_motd=payload.disable_motd,
         hide_volunteers=payload.hide_volunteers,
         track_mining=bool(getattr(payload, "track_mining", None)),
@@ -369,4 +379,5 @@ def fleet_create_response(fleet: EveFleet) -> EveFleetResponse:
     }
     if fleet.doctrine:
         out["doctrine_id"] = fleet.doctrine.id
+        out["doctrine_variant"] = fleet.variant
     return EveFleetResponse(**out)

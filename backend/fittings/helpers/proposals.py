@@ -45,6 +45,7 @@ from fittings.models import (
     composition_snapshot_for_doctrine,
     capital_order_for_doctrine,
     fleet_roles_for_doctrine,
+    default_variants_for_doctrine,
     location_ids_for_doctrine,
 )
 from fittings.revisions import changes_directly
@@ -190,6 +191,8 @@ def doctrine_payload_from_instance(doctrine: EveDoctrine) -> dict:
         "fleet_roles": fleet_roles_for_doctrine(doctrine),
         "capital_order": capital_order_for_doctrine(doctrine),
         "location_ids": location_ids_for_doctrine(doctrine),
+        "navy_variant": doctrine.navy_variant,
+        "default_variants": default_variants_for_doctrine(doctrine),
     }
 
 
