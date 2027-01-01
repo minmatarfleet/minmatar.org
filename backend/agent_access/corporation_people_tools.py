@@ -7,6 +7,8 @@ kicks anyone: people do that.
 
 from __future__ import annotations
 
+from functools import partial
+
 from alliance.helpers.access import can_promote_pilot
 from alliance.helpers.status_change import (
     ALUMNI_REASON_MAX,
@@ -31,6 +33,11 @@ from applications.router import (
     transfer_corporation_application,
 )
 from applications.viewer import takes_applications
+from dual_citizens.endpoints.delete_member import delete_member
+from dual_citizens.endpoints.post_member import post_member
+from dual_citizens.helpers import active_flag
+from dual_citizens.leaders import FlagDualCitizenRequest, may_change
+from dual_citizens.models import DualCitizenFlag
 from eveonline.endpoints.corporations.post_corp_member_promote import (
     post_corp_member_promote,
 )
@@ -159,7 +166,13 @@ def _plan_apply(user, args: dict) -> Plan:
             f"{'; '.join(unmet)}. If they want to apply all the same, "
             "apply_anyway is true and the recruiter is told."
         )
+    dual_citizen = args.get("dual_citizen", False)
     after = f"applied, saying: {words}"
+    if dual_citizen:
+        after += (
+            "\nSaid yes to: are you a dual citizen? Discord asks them for "
+            "the character they fly in their other group."
+        )
     if unmet:
         after += f"\nThe recruiter sees what isn't met: {'; '.join(unmet)}."
     return Plan(
@@ -171,7 +184,9 @@ def _plan_apply(user, args: dict) -> Plan:
             create_corporation_application,
             corporation_id=corporation.corporation_id,
             payload=CorporationApplicationRequest(
-                description=words, override_requirements=anyway
+                description=words,
+                override_requirements=anyway,
+                dual_citizen=dual_citizen,
             ),
         ),
         now=lambda: "no open application",
@@ -427,6 +442,84 @@ def _plan_alumni(user, args: dict) -> Plan:
     )
 
 
+# flag_dual_citizen -------------------------------------------------------
+
+DUAL_CITIZEN = {
+    "flag": Action(
+        (
+            "Did the pilot you help see who this is and why, and say yes to "
+            "this member?",
+            "Does how_they_know say why? Only leaders and recruiters read "
+            "it.",
+        ),
+        RIGHT_AWAY,
+    ),
+    "remove": Action(
+        ("Did the pilot you help say this member isn't a dual citizen?",),
+        RIGHT_AWAY,
+    ),
+}
+
+
+def _flag_words(user) -> str:
+    flag = active_flag(user)
+    if flag is None:
+        return "not flagged"
+    return _flagged_words(flag.reason, flag.linked_character)
+
+
+def _flagged_words(how: str, linked) -> str:
+    words = "flagged as a dual citizen"
+    words += f": {how}" if how else ", said yes on their application"
+    if linked:
+        words += f". Linked {linked.character_name}"
+    return words
+
+
+def _plan_dual_citizen(user, args: dict) -> Plan:
+    corporation, member = _corporation_member(user, args)
+    name = member.character_name
+    if not may_change(user, member.user):
+        raise misfit("Another leader decides about the pilot's own flag.")
+    flagged = active_flag(member.user) is not None
+    ids = {
+        "corporation_id": corporation.corporation_id,
+        "character_id": member.character_id,
+    }
+    how = args.get("how_they_know", "").strip()
+    if args["action"] == "remove":
+        if not flagged:
+            raise misfit(f"{name} isn't flagged as a dual citizen.")
+        after, told = "not flagged", "Nobody is told."
+        save = partial(site_calls.call, user, delete_member, **ids)
+    else:
+        if flagged:
+            raise misfit(f"{name} is already flagged as a dual citizen.")
+        if not how:
+            raise misfit("how_they_know is empty: how does the pilot know?")
+        after = _flagged_words(how, None)
+        told = (
+            "Discord asks the member for the character they fly in their "
+            "other group."
+        )
+        save = partial(
+            site_calls.call,
+            user,
+            post_member,
+            **ids,
+            payload=FlagDualCitizenRequest(reason=how),
+        )
+    return Plan(
+        target=f"{name} of {corporation.name}",
+        before=_flag_words(member.user),
+        after=after,
+        save=save,
+        now=lambda: _flag_words(member.user),
+        about={"message": told},
+        text=how,
+    )
+
+
 # answer_departures -------------------------------------------------------
 
 _LEFT = {
@@ -578,6 +671,12 @@ PEOPLE_TOOLS = (
                 "description": "Apply without meeting a requirement. Only "
                 "when the pilot says so.",
             },
+            "dual_citizen": {
+                "type": "boolean",
+                "description": "The application asks: are you a dual "
+                "citizen, with characters in other alliances or "
+                "corporations? True when the pilot says yes.",
+            },
         },
         ("corporation_id", "action", "application"),
         "action",
@@ -658,6 +757,28 @@ PEOPLE_TOOLS = (
         "action",
         ALUMNI,
         _plan_alumni,
+        ("corporation_id", "member"),
+    ),
+    ChangeTool(
+        "flag_dual_citizen",
+        AgentArea.CORPORATIONS,
+        "For CEOs and directors: flag one member as a dual citizen, who also "
+        "flies in another alliance or corporation, or remove the flag. They "
+        "are asked for that character. corp_likely_dual_citizens finds them.",
+        {
+            "corporation_id": CORPORATION_ID,
+            "member": _MEMBER,
+            "action": choice_of("What to do.", DUAL_CITIZEN),
+            "how_they_know": text(
+                "For flag: how the pilot knows. Leaders and recruiters read "
+                "it, the member doesn't.",
+                DualCitizenFlag.REASON_MAX_LENGTH,
+            ),
+        },
+        ("corporation_id", "member", "action"),
+        "action",
+        DUAL_CITIZEN,
+        _plan_dual_citizen,
         ("corporation_id", "member"),
     ),
     ChangeTool(

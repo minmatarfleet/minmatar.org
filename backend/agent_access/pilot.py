@@ -728,6 +728,7 @@ CHANGE_GATES: dict[str, Gate] = {
     "change_pilot_leave": corporation_leader,
     "invite_to_corporation_discord": corporation_leader,
     "make_alumni": corporation_leader,
+    "flag_dual_citizen": corporation_leader,
     "answer_departures": corporation_ceo,
     "refresh_corporation": corporation_leader,
     "change_corporation_page": corporation_leader,
@@ -883,6 +884,17 @@ PILOT_TOOLS = [
         [],
         corporation_leader,
         _corporation_tool(corp_tools.application_tasks),
+    ),
+    _local_tool(
+        "corp_likely_dual_citizens",
+        "Your corporation's members who probably also fly in another "
+        "alliance or corporation and aren't flagged yet, with why. Show the "
+        "pilot who and why, and flag only whom they say yes to "
+        "(flag_dual_citizen).",
+        CORPORATION_ID,
+        [],
+        corporation_leader,
+        _corporation_tool(corp_tools.likely_dual_citizens_task),
     ),
     *(
         _local_tool(

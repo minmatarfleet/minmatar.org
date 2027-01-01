@@ -12,6 +12,7 @@ from ninja import Schema
 from pydantic import Field
 
 from applications.models import EveCorporationApplication
+from audit.helpers import current_assistant
 from dual_citizens.helpers import (
     DualCitizenError,
     active_flag,
@@ -148,9 +149,7 @@ def may_change(actor: User, pilot: User) -> bool:
     return actor.pk != pilot.pk or actor.is_superuser
 
 
-def flag_with_reason(
-    actor: User, pilot: User, reason: str, assistant: str = ""
-) -> DualCitizenFlag:
+def flag_with_reason(actor: User, pilot: User, reason: str) -> DualCitizenFlag:
     reason = reason.strip()
     if not may_change(actor, pilot):
         raise DualCitizenError("Another leader has to flag you.")
@@ -161,7 +160,7 @@ def flag_with_reason(
         DualCitizenFlag.Source.LEADER,
         reason=reason,
         by=actor,
-        assistant=assistant,
+        assistant=current_assistant(),
     )
     if flag is None:
         raise DualCitizenError("They're already flagged as a dual citizen.")

@@ -16,6 +16,9 @@ from dual_citizens.notices import notify_ceo, notify_flagged
 from eveonline.constants import FL33T_MEMBER_ALLIANCE_IDS
 from eveonline.helpers.alliances import member_corporations
 from eveonline.helpers.characters import user_primary_character
+from eveonline.helpers.characters.identity import (
+    primary_characters_for_users,
+)
 from eveonline.models import EveCharacter
 from eveonline.scopes import TokenType
 
@@ -123,25 +126,39 @@ def is_only_their_main(user: User, character_id: int) -> bool:
 
 
 def suggested_character(user: User) -> EveCharacter | None:
-    """A character already on the account that flies in another group.
+    """A character already on the account that flies in another group."""
+    return suggested_characters([user.pk]).get(user.pk)
+
+
+def suggested_characters(user_ids: Iterable[int]) -> dict[int, EveCharacter]:
+    """User id to that character, for pilots who have one.
 
     An applicant's main is usually still in the corporation they are leaving,
     so the main is only offered once another character is with us.
     """
+    ids = list(user_ids)
     characters = list(
-        EveCharacter.objects.filter(user=user).order_by("character_name")
+        EveCharacter.objects.filter(user_id__in=ids).order_by("character_name")
     )
-    main = user_primary_character(user)
-    ours = _with_us(characters)
-    others = [
-        character
-        for character in characters
-        if character.pk not in ours
-        and (character.corporation_id or 0) >= NPC_CORPORATION_ID_LIMIT
-        and (ours or character != main)
-    ]
+    mains = primary_characters_for_users(ids)
+    with_us = _with_us(characters)
+    has_ours = {c.user_id for c in characters if c.pk in with_us}
+    others: dict[int, list[EveCharacter]] = {}
+    for character in characters:
+        if (
+            character.pk not in with_us
+            and (character.corporation_id or 0) >= NPC_CORPORATION_ID_LIMIT
+            and (
+                character.user_id in has_ours
+                or character != mains.get(character.user_id)
+            )
+        ):
+            others.setdefault(character.user_id, []).append(character)
     # One in an alliance is the likelier second citizenship.
-    return min(others, key=lambda c: c.alliance_id is None, default=None)
+    return {
+        user_id: min(found, key=lambda c: c.alliance_id is None)
+        for user_id, found in others.items()
+    }
 
 
 def flag_pilot(

@@ -40,7 +40,7 @@ export const GROUP_TOOLS = {
     curation: ['change_post_tag', 'change_creator_item'],
     upkeep: ['change_help_category', 'change_task_rule', 'message_pilots_to_reconnect'],
     calendars: ['change_fleet_feed'],
-    corporation: ['list_corporation_members', 'corp_trial_tasks', 'corp_leave_tasks', 'corp_application_tasks', 'corp_activity_review', 'change_pilot_leave', 'make_alumni'],
+    corporation: ['list_corporation_members', 'corp_trial_tasks', 'corp_leave_tasks', 'corp_application_tasks', 'corp_activity_review', 'corp_likely_dual_citizens', 'change_pilot_leave', 'make_alumni', 'flag_dual_citizen'],
     corporation_page: ['change_corporation_page', 'change_corporation_requirement', 'change_corporation_reddit_post', 'refresh_corporation'],
     corporation_applicants: ['decline_corporation_application'],
     corporation_discord: ['get_corporation_discord', 'invite_to_corporation_discord'],

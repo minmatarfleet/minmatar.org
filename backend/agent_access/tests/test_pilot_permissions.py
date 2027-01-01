@@ -29,6 +29,7 @@ CORP_LEADER_TOOLS = frozenset(
         "corp_leave_tasks",
         "corp_application_tasks",
         "corp_activity_review",
+        "corp_likely_dual_citizens",
     }
 )
 EXECUTOR_TOOLS = frozenset({"list_corporations", "list_corporation_members"})
@@ -183,6 +184,7 @@ CORP_CHANGE_TOOLS = (
         {
             "change_pilot_leave",
             "make_alumni",
+            "flag_dual_citizen",
             "refresh_corporation",
             "change_corporation_page",
             "change_corporation_requirement",
