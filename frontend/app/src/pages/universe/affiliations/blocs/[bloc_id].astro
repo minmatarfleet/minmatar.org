@@ -39,8 +39,8 @@ const section_list = sections ? SECTION_IDS.map(id => ({ id, rows: sections[id] 
 
 const page_title = bloc?.name ?? t('intel.affiliations.page_title')
 const breadcrumbs = [
-    { page_title: t('intel.page_title'), accumulated_path: '/intel/' },
-    { page_title: t('intel.affiliations.page_title'), accumulated_path: '/intel/affiliations/review/' },
+    { page_title: t('universe.page_title'), accumulated_path: '/universe/' },
+    { page_title: t('intel.affiliations.page_title'), accumulated_path: '/universe/affiliations/review/' },
     { page_title: page_title, accumulated_path: Astro.url.pathname },
 ]
 

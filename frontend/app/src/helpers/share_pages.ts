@@ -71,7 +71,7 @@ const ITEM_PAGES: ItemPage[] = [
     { kind: 'class', pattern: path('/learning/mentors/classes/(?!new/)[\\w-]+') },
     { kind: 'product', pattern: path('/industry/products/\\d+') },
     { kind: 'structure', pattern: path('/structures/\\d+') },
-    { kind: 'standing', pattern: path('/intel/affiliations/(?:alliance|corporation)/\\d+') },
+    { kind: 'standing', pattern: path('/universe/affiliations/(?:alliance|corporation)/\\d+') },
     { kind: 'capitals', pattern: path('/intel/capitals/\\d+') },
     { kind: 'combat_log', pattern: path('/intel/combatlog/\\d+') },
     { kind: 'story', pattern: path('/alliance/story/[\\w-]+') },

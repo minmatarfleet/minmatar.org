@@ -1,0 +1,9 @@
+---
+/** Affiliations moved to Universe (#4246). Links shared before that still open the same page. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+const { path } = Astro.params
+
+return Astro.redirect(`${translatePath(`/universe/affiliations/${path ? `${path}/` : ''}`)}${Astro.url.search}`, 301)
+---

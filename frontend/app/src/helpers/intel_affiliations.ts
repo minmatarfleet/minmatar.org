@@ -47,8 +47,8 @@ export function intel_entity_image(kind: string, id: number, size: EvEImageServi
     return get_alliance_logo(id, size)
 }
 
-export const intel_entity_path = (kind: string, id: number) => `/intel/affiliations/review/${kind}/${id}/`
-export const intel_bloc_path = (id: number) => `/intel/affiliations/blocs/${id}/`
+export const intel_entity_path = (kind: string, id: number) => `/universe/affiliations/review/${kind}/${id}/`
+export const intel_bloc_path = (id: number) => `/universe/affiliations/blocs/${id}/`
 
 /** 0.202 -> "20%", 0.019 -> "1.9%", 0.0004 -> "<0.1%". */
 export function format_share(share: number | null | undefined): string {

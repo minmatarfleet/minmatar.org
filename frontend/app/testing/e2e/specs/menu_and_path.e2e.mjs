@@ -6,7 +6,7 @@ const PAGES = [
     ['/industry/loyalty/buy/', ['Market', 'Loyalty Points', 'Buy LP']],
     ['/dscan/', ['Universe', 'D-scan']],
     ['/intel/combatlog/', ['Universe', 'Tools', 'Combat log analyzer']],
-    ['/intel/affiliations/', ['Universe', 'Tools', 'Affiliations']],
+    ['/universe/affiliations/', ['Universe', 'Affiliations']],
     ['/assets/', ['Ships', 'Assets']],
     ['/brand/', ['Alliance', 'Branding']],
     ['/guides/', ['Learning', 'Guides']],

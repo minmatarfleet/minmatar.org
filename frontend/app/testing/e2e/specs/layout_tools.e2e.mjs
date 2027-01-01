@@ -9,8 +9,8 @@ const PAGES = [
     ['admin', '/intel/combatlog/', 'Combat log analyzer', 'Analyze combat log'],
     ['fc', '/intel/capitals/', 'Capital intel'],
     ['fc', '/intel/capitals/99000901/', 'E2E Hostiles'],
-    ['fc', '/intel/affiliations/', 'Affiliations'],
-    ['admin', '/intel/affiliations/review/', 'Review who flies for whom'],
+    ['fc', '/universe/affiliations/', 'Affiliations'],
+    ['admin', '/universe/affiliations/review/', 'Review who flies for whom'],
     ['member', '/dscan/', 'D-scan'],
 ]
 const shot = (name) => `${process.env.E2E_SHOTS ?? '/tmp'}/layout-tools-${name}.png`
@@ -59,7 +59,7 @@ test('a pasted scan is shared from the button that waits in the bar @phone', asy
 })
 
 test('renaming a bloc changes the title over it', async ({ visit }) => {
-    const { page } = await visit('admin', '/intel/affiliations/blocs/1/', { expect_status: 200 })
+    const { page } = await visit('admin', '/universe/affiliations/blocs/1/', { expect_status: 200 })
     const title = page.getByRole('heading', { level: 1 })
     const old_name = (await title.textContent()).trim()
     const name = page.locator('.intel-bloc-settings input[name=name]')

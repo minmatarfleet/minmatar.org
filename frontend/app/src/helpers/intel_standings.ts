@@ -60,7 +60,7 @@ export const LIST_SECTIONS: (IntelStandingValue | null)[] = [...STANDINGS, null]
 /** "H A L L O W": a name set apart letter by letter is one word, and stays on one line. */
 export const is_spaced_out = (name: string): boolean => /^\S( \S){2,}$/.test(name)
 
-export const standing_group_path = (kind: string, id: number) => `/intel/affiliations/${kind}/${id}/`
+export const standing_group_path = (kind: string, id: number) => `/universe/affiliations/${kind}/${id}/`
 
 type Group = Pick<IntelRecord['groups'][number], 'kind' | 'id'>
 
