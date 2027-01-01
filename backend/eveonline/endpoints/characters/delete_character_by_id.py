@@ -2,6 +2,7 @@
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from dual_citizens.helpers import dual_citizen_character_id
 from groups.helpers.feature_access import can_use_feature
 from audit.models import AuditEntry
 from esi.models import Token
@@ -39,6 +40,11 @@ def delete_character_by_id(request, character_id: int):
     ):
         return 403, {
             "detail": "You do not have permission to delete this character."
+        }
+    if dual_citizen_character_id(request.user) == character_id:
+        return 403, {
+            "detail": "This is your dual citizen character. Change it to "
+            "another one instead of removing it."
         }
     primary_character = user_primary_character(request.user)
     if primary_character and primary_character.character_id == character_id:

@@ -9,10 +9,13 @@ const { auth_token, user } = get_request_user(Astro)
 
 if (!user) return login_redirect(Astro)
 
-import type { PilotAchievements, SummaryCharacter } from '@dtypes/api.minmatar.org'
+import type { MyDualCitizen, PilotAchievements, SummaryCharacter } from '@dtypes/api.minmatar.org'
 import type { CharacterErrorUI } from '@dtypes/layout_components'
 import { get_account_characters, get_character_error_ui } from '@helpers/fetching/characters'
 import { get_my_trial_status } from '@helpers/api.minmatar.org/trial'
+import { get_my_dual_citizen } from '@helpers/api.minmatar.org/dual_citizens'
+import { asks_for_dual_citizen, dual_citizen_login_answer, dual_citizen_login_problem, dual_citizen_login_url } from '@helpers/dual_citizens'
+import { get_player_icon } from '@helpers/eve_image'
 import { get_my_achievements } from '@helpers/api.minmatar.org/achievements'
 import { pilot_cover } from '@/data/achievements/stamps'
 
@@ -48,14 +51,39 @@ try {
 let on_trial = false
 let achievements: PilotAchievements | null = null
 let achievements_error: Error | false = false
-const [trial_result, achievements_result] = await Promise.allSettled([
+let dual_citizen: MyDualCitizen | null = null
+const [trial_result, achievements_result, dual_citizen_result] = await Promise.allSettled([
     get_my_trial_status(auth_token as string),
     get_my_achievements(auth_token as string),
+    get_my_dual_citizen(auth_token as string),
 ])
 if (trial_result.status === 'fulfilled') on_trial = trial_result.value.on_trial
 else console.log(trial_result.reason)
 if (achievements_result.status === 'fulfilled') achievements = achievements_result.value
 else achievements_error = achievements_result.reason
+if (dual_citizen_result.status === 'fulfilled') dual_citizen = dual_citizen_result.value
+else console.log(dual_citizen_result.reason)
+
+const asks_dual_citizen = asks_for_dual_citizen(dual_citizen)
+const to_fix = character_errors.length + (asks_dual_citizen ? 1 : 0)
+const dual_citizen_url = dual_citizen_login_url(auth_token, translatePath('/account/'))
+const dual_citizen_login = dual_citizen_login_answer(Astro.url.searchParams)
+const linked = dual_citizen?.linked ?? null
+const dual_citizen_toast = dual_citizen_login.outcome === 'linked' && linked
+    ? { text: t('account.dual_citizen.linked').replace('~NAME', linked.character_name), portraits: [get_player_icon(linked.character_id, 64)] }
+    : dual_citizen_login.outcome === 'off' || dual_citizen_login.outcome === 'public'
+        ? { text: t(`account.dual_citizen.${dual_citizen_login.outcome}`) }
+        // They were changing the character, so there is no box to say it in.
+        : dual_citizen_login.error && !asks_dual_citizen
+            ? { text: dual_citizen_login_problem(t, dual_citizen_login.error, dual_citizen_login.character_name) }
+            : null
+// Said once: a reload of the page doesn't say it again.
+const dual_citizen_toast_script = `
+    const url = new URL(location.href)
+    for (const param of ['dual_citizen', 'error', 'character']) url.searchParams.delete(param)
+    history.replaceState(history.state, '', url)
+    $nextTick(() => $dispatch('toast:show', ${JSON.stringify(dual_citizen_toast)}))
+`
 
 const main_character = pilots.find((pilot) => pilot.is_primary) ?? null
 const pilot_name = main_character?.character_name ?? user.username
@@ -67,8 +95,8 @@ const tabs = [
     {
         id: 'characters',
         label: t('account.tab.characters'),
-        ...(character_errors.length > 0 && {
-            meta: t('account.to_fix').replace('{count}', character_errors.length.toString()),
+        ...(to_fix > 0 && {
+            meta: t('account.to_fix').replace('{count}', to_fix.toString()),
             flag: 'attention' as const,
         }),
     },
@@ -115,7 +143,8 @@ const ACHIEVEMENTS_PARTIAL_URL = translatePath('/partials/achievements_component
 const TRAINING_PARTIAL_URL = translatePath('/partials/training_component/')
 const TRIAL_PARTIAL_URL = translatePath('/partials/trial_component/')
 
-const fix_esi_token_error = Astro.url.searchParams.get('error')
+// The dual citizen box says its own.
+const fix_esi_token_error = dual_citizen_login.error ? null : Astro.url.searchParams.get('error')
 const fix_esi_token_error_html = query_error_html(t, fix_esi_token_error)
 
 import Viewport from '@layouts/Viewport.astro';
@@ -137,6 +166,7 @@ import PilotsList from '@components/blocks/PilotsList.astro';
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import CharacterErrors from '@components/blocks/CharacterErrors.astro'
+import DualCitizenBlock from '@components/blocks/DualCitizenBlock.astro'
 import EsiReaddBlock from '@components/blocks/EsiReaddBlock.astro'
 
 import RifterIcon from '@components/icons/RifterIcon.astro';
@@ -162,7 +192,7 @@ const cover = pilot_cover(achievements)
             scrollable: true,
             overlay: true
         }}
-        x-init={`typeof set_character_errors_count === 'function' && set_character_errors_count(${character_errors.length})`}
+        x-init={`typeof set_character_errors_count === 'function' && set_character_errors_count(${to_fix})`}
     >
         {fix_esi_token_error &&
             (fix_esi_token_error_html
@@ -182,6 +212,16 @@ const cover = pilot_cover(achievements)
             >
                 <SectionTabPanel id="characters" id_prefix="account" is_default={true}>
                     <Context gap='var(--space-l)'>
+                        {dual_citizen_toast && <div hidden x-data x-init={dual_citizen_toast_script}></div>}
+                        {dual_citizen && asks_dual_citizen &&
+                            <DualCitizenBlock
+                                dual_citizen={dual_citizen}
+                                main_name={main_character?.character_name}
+                                login_url={dual_citizen_url}
+                                login_error={dual_citizen_login.error}
+                                refused_name={dual_citizen_login.character_name}
+                            />
+                        }
                         <EsiReaddBlock pilots={pilots} readd={Astro.url.searchParams.get('readd')} />
                         {other_character_errors.length > 0 &&
                             <CharacterErrors character_errors={other_character_errors} />

@@ -13,9 +13,11 @@ from alliance.helpers.status_change import available_actions, restore_status
 from alliance.helpers.trial_report import member_insights
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from dual_citizens.leaders import state as dual_citizen_state
 from eveonline.helpers.corporations.permissions import (
     can_promote_corporation_trials,
     can_view_corporation_members,
+    can_view_member_characters,
 )
 from eveonline.helpers.corporations.profile import load_corporation
 from eveonline.models import EveCharacter
@@ -80,6 +82,13 @@ def get_corp_member_insights(request, corporation_id: int, character_id: int):
             restore_status(character.user, status)
             if "restore" in status_actions
             else None
+        ),
+        dual_citizen=dual_citizen_state(
+            request.user,
+            character.user,
+            reveal_characters=can_view_member_characters(
+                request.user, corporation
+            ),
         ),
         **insights,
     )

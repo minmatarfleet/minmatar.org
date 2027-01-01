@@ -1570,7 +1570,8 @@ class SrpBlockedMailTestCase(SrpWithdrawTestCase):
         send.side_effect = [SPAM_BLOCKED, EsiResponse(201, data=1)]
         reimbursement = self._reimbursement("pending")
         self._decide(reimbursement)
-        # The same decision, pressed again once the block lifted.
+        # Reopened, and approved again once the block lifted.
+        EveFleetShipReimbursement.objects.update(status="pending")
         again = self._decide(reimbursement)
         self.assertEqual("Success", again.json()["evemail_status"])
 

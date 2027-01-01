@@ -36,6 +36,10 @@ OTHER_VIDEOS = {".avi", ".flv", ".m4v", ".ts", ".webm", ".wmv"}
 NETWORK = (OSError, http.client.HTTPException)
 TRIES = 6
 AT_ONCE = 3
+# Seconds without any progress before a part is given up and sent again. The
+# others of its round wait for it, so a stuck one must not hold them for long.
+STALL = 120
+PIECE = 1024 * 1024
 
 
 class Stopped(Exception):
@@ -110,10 +114,16 @@ def send_part(path, part, part_bytes):
     data = read_part(path, part["number"], part_bytes)
     if len(data) != part["size"]:
         raise Stopped(f"{path.name} changed while it was being sent")
+    # Sent piece by piece, so the time limit is for each piece: a slow
+    # connection is fine, a stuck one is not.
+    request = urllib.request.Request(
+        part["url"],
+        data=(data[i : i + PIECE] for i in range(0, len(data), PIECE)),
+        headers={"Content-Length": str(len(data))},
+        method="PUT",
+    )
     try:
-        send(
-            urllib.request.Request(part["url"], data=data, method="PUT"), 900
-        )
+        send(request, STALL)
         return True
     except NETWORK as e:
         print(f"    part {part['number']} will be sent again ({e})")
@@ -180,13 +190,22 @@ def send_file(api, code, path, item, part_bytes):
             time.sleep(min(60, 2 ** max(refused, differed)))
 
 
+def is_video(path):
+    """By its extension, or by how it begins when it has none."""
+    if path.suffix:
+        return path.suffix.lower() in VIDEOS | OTHER_VIDEOS
+    with open(path, "rb") as f:
+        start = f.read(12)
+    return start[4:8] == b"ftyp" or start[:4] == b"\x1aE\xdf\xa3"
+
+
 def not_in_upload(folder, names):
     """Videos in the folder that this upload code doesn't cover."""
     return [
         path.relative_to(folder).as_posix()
         for path in sorted(folder.rglob("*"))
-        if path.suffix.lower() in VIDEOS | OTHER_VIDEOS
-        and path.is_file()
+        if path.is_file()
+        and is_video(path)
         and path.relative_to(folder).as_posix() not in names
     ]
 
@@ -221,8 +240,8 @@ def run(api, code, folder):
         )
         for name in left:
             print(f"    {name}")
-        if any(pathlib.Path(n).suffix.lower() in OTHER_VIDEOS for n in left):
-            print("Only MP4, MOV and MKV files can be stored.")
+        if any(pathlib.Path(n).suffix.lower() not in VIDEOS for n in left):
+            print("Only files named .mp4, .mov or .mkv can be stored.")
     return missing + len(left)
 
 

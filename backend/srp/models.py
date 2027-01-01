@@ -82,6 +82,24 @@ class EveFleetShipReimbursement(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True, null=True, blank=True)
     approved_at = models.DateTimeField(null=True, blank=True)
+    # Null on claims approved before January 2027: nobody wrote it down.
+    approved_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    # Who sent the ISK in game, and when. People pay before or after the
+    # approval, so this is beside the status, not one of them.
+    paid_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    paid_at = models.DateTimeField(null=True, blank=True)
 
     # Who rejected it, when and why (FLT-64). An FC of the fleet or an SRP
     # processor rejects; only a processor reverses it back to pending.

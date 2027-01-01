@@ -22,6 +22,17 @@ def duplicate_kill(details) -> bool:
 
 
 FLEET_DENY_FEATURE = "srp.fleet_deny"
+OWN_REQUEST_DETAIL = "You cannot decide your own request"
+
+
+def already(what: str, by: User | None) -> str:
+    """ "Already approved by Ayla Ren", without the name when we don't know."""
+    character = (
+        primary_characters_for_users([by.pk]).get(by.pk) if by else None
+    )
+    if character is None:
+        return f"Already {what}"
+    return f"Already {what} by {character.character_name}"
 
 
 def is_srp_processor(user: User) -> bool:
@@ -139,7 +150,12 @@ def viewer_context(
         user_ids = {
             user_id
             for r in rows
-            for user_id in (r.denied_by_id, r.denial_reversed_by_id)
+            for user_id in (
+                r.denied_by_id,
+                r.denial_reversed_by_id,
+                r.approved_by_id,
+                r.paid_by_id,
+            )
             if user_id
         }
         names = {
@@ -170,6 +186,7 @@ def reimbursement_to_response(
     can_deny = (
         context is not None
         and r.status == "pending"
+        and r.paid_at is None
         and r.fleet_id in context.deny_fleet_ids
     )
     return {
@@ -202,6 +219,14 @@ def reimbursement_to_response(
             context.names.get(r.denial_reversed_by_id)
             if is_processor
             else None
+        ),
+        "approved_at": r.approved_at,
+        "approved_by_name": (
+            context.names.get(r.approved_by_id) if is_processor else None
+        ),
+        "paid_at": r.paid_at,
+        "paid_by_name": (
+            context.names.get(r.paid_by_id) if is_processor else None
         ),
         "can_deny": bool(can_deny),
         "killmail_time": r.killmail_time,

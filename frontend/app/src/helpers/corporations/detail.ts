@@ -204,12 +204,14 @@ export interface CorporationMemberRow {
     buyback_m3_90d: number | null
     last_buyback_at: string | null
     last_active_at: string | null
+    // Flagged as a dual citizen, and whether they linked that character.
+    dual_citizen: CorporationMemberDetails['dual_citizen']
 }
 
 // Who to look at. Needs attention lists its pilots by problem (MEMBER_ATTENTION_GROUPS).
 export const MEMBER_VIEWS = ['all', 'flying', 'quiet', 'new', 'attention'] as const
 export type MemberView = typeof MEMBER_VIEWS[number]
-export const MEMBER_ATTENTION_GROUPS = ['ready', 'unlinked', 'esi', 'standing', 'no_mining'] as const
+export const MEMBER_ATTENTION_GROUPS = ['ready', 'dual', 'unlinked', 'esi', 'standing', 'no_mining'] as const
 export type MemberAttentionGroup = typeof MEMBER_ATTENTION_GROUPS[number]
 export const FLYING_MIN_FLEETS = 3
 // Mining focus: a pilot who mined on this many days, or flew this many
@@ -353,6 +355,7 @@ function collapse_group(group: CorporationMemberDetails[]): CorporationMemberRow
         buyback_m3_90d: person_max(group.map((member) => member.buyback_m3_90d)),
         last_buyback_at: latest(group.map((member) => member.last_buyback_at)),
         last_active_at: latest(group.map((member) => member.last_active_at)),
+        dual_citizen: group.find((member) => member.dual_citizen)?.dual_citizen ?? null,
     }
 }
 
@@ -474,6 +477,8 @@ export function corporation_member_in_attention_group(row: CorporationMemberRow,
     switch (group) {
         case 'ready':
             return row.trial_ready
+        case 'dual':
+            return row.dual_citizen?.linked === false
         case 'unlinked':
             return !row.linked
         case 'esi':

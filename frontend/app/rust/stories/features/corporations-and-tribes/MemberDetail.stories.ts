@@ -1,7 +1,7 @@
 import { expect } from 'storybook/test'
 import MemberDetail from '@components/blocks/corporation_members/MemberDetail.astro'
 import { group_corporation_members } from '@helpers/corporations/detail'
-import { member_insights, roster_member } from '../../../fixtures/features/corporation-members'
+import { flagged_dual_citizen, linked_dual_citizen, member_insights, roster_member } from '../../../fixtures/features/corporation-members'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -42,6 +42,26 @@ export const Active = {
         await expect(canvasElement).toHaveTextContent('Well above')
         await expect(canvasElement).toHaveTextContent('42 of 44 on doctrine')
         await expect(canvasElement).toHaveTextContent('Make alumni')
+    },
+}
+
+/** Flagged, and they answered that they aren't one. */
+export const DualCitizenNotLinked = {
+    args: { insights: member_insights({ dual_citizen: { flag: { ...flagged_dual_citizen, answered: true, answer: 'I left them in November.' }, can_change: true } }) },
+    play: async ({ canvasElement }: Ctx) => {
+        await expect(canvasElement).toHaveTextContent('Dual citizen character not linked')
+        await expect(canvasElement).toHaveTextContent('Told us in voice they also fly in another alliance. By Edda Karst.')
+        await expect(canvasElement).toHaveTextContent("Sorenis Dax says they aren't a dual citizen: I left them in November.")
+        await expect(canvasElement).toHaveTextContent('Not a dual citizen')
+    },
+}
+
+export const DualCitizenLinked = {
+    args: { insights: member_insights({ dual_citizen: { flag: { ...linked_dual_citizen, assistant: 'Claude' }, can_change: false } }) },
+    play: async ({ canvasElement }: Ctx) => {
+        await expect(canvasElement).toHaveTextContent('Ivo Marr')
+        await expect(canvasElement).toHaveTextContent('By Edda Karst, with Claude.')
+        await expect(canvasElement).not.toHaveTextContent('Not a dual citizen')
     },
 }
 

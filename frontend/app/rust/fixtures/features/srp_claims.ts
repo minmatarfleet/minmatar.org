@@ -83,6 +83,11 @@ export const guardian_claim = {
     can_deny: true,
 } as unknown as SRP
 
+export const approved_claim = { ...guardian_claim, status: 'approved', can_deny: false, approved_by_name: 'Ayla Ren', approved_at: '2026-12-21T10:00:00Z' } as SRP
+export const paid_claim = { ...approved_claim, paid_by_name: 'Brin Oko', paid_at: '2026-12-21T10:05:00Z' } as SRP
+/** Approved before January 2027: nobody wrote down who approved or paid. */
+export const old_claim = { ...approved_claim, approved_by_name: null, approved_at: '2026-09-03T10:00:00Z' } as SRP
+
 export const claims: SRP[] = [
     guardian_claim,
     { ...guardian_claim, id: 2, killmail_id: 131000002, character_name: 'Hek Roamer', ship_type_id: 17726, ship_name: 'Tempest Fleet Issue', amount: 325_000_000, fit_check: null },

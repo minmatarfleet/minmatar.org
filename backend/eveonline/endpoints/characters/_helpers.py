@@ -178,10 +178,13 @@ class CharacterLookups:
     alliance_names: dict[int, str]
     token_scopes: dict[int, set[str]]
     rollouts: list
+    # EVE ids of the ones linked as their pilot's dual citizen character.
+    dual_citizen_ids: set[int]
 
     @classmethod
     def load(cls, characters: Iterable[EveCharacter]) -> "CharacterLookups":
         # pylint: disable=import-outside-toplevel
+        from dual_citizens.helpers import linked_character_ids
         from esi_health.models import ScopeRollout
         from esi_health.services import token_scopes
 
@@ -207,6 +210,9 @@ class CharacterLookups:
                 }
             ),
             rollouts=list(ScopeRollout.objects.all()),
+            dual_citizen_ids=linked_character_ids(
+                {c.user_id for c in characters} - {None}
+            ),
         )
 
 
@@ -223,6 +229,7 @@ def build_character_response(
         character_name=char.character_name,
         is_primary=is_primary(char, primary),
         flags=[],
+        is_dual_citizen=char.character_id in lookups.dual_citizen_ids,
     )
     try:
         if char.corporation_id is not None:
@@ -241,7 +248,8 @@ def build_character_response(
         ):
             if not user_has_pending_or_rejected_application(char.user):
                 item.flags.append("MAIN_NOT_IN_FL33T")
-        if getattr(char, "tag_count", 0) == 0:
+        # Roles say what a character does with us, so this one needs none.
+        if getattr(char, "tag_count", 0) == 0 and not item.is_dual_citizen:
             item.flags.append("NO_TAGS")
         level = char.esi_token_level or (
             scope_group(char.token) if char.token else None
@@ -334,8 +342,23 @@ def _delete_other_character_tokens(
 
 def apply_token_to_existing_character(
     character, token, token_type, user=None, extra_groups=()
-):
+) -> bool:
+    """False when the login wasn't kept, because a dual citizen character
+    stays on public scopes."""
+    # pylint: disable-next=import-outside-toplevel
+    from dual_citizens.helpers import stays_public
+
     owner = user if user is not None else token.user
+    if (
+        token_type != TokenType.PUBLIC
+        and owner is not None
+        and character.user_id == owner.pk
+        and stays_public(character)
+    ):
+        # Logged in through "Add additional character": the dual citizen
+        # character keeps its public login, and the wider one isn't kept.
+        token.delete()
+        return False
     group_name = token_type_str(token_type)
 
     new_scope_count = token.scopes.count()
@@ -369,7 +392,7 @@ def apply_token_to_existing_character(
             old_token.scopes.count(),
         )
         token.delete()
-        return
+        return True
 
     character.esi_scope_groups = merged_groups
     character.esi_token_level = level
@@ -395,6 +418,7 @@ def apply_token_to_existing_character(
         # grants (wallet, orders, contracts) is read now, not on the next
         # schedule. Recruiters see an applicant's data straight away.
         character_sync.queue_full_sync(character)
+    return True
 
 
 def maybe_populate_ceo_corporation(character, token_type):
@@ -413,19 +437,47 @@ def maybe_populate_ceo_corporation(character, token_type):
         corp.populate()
 
 
-def handle_add_character_esi_callback(request, token, token_type):
+def handle_add_character_esi_callback(
+    request, token, token_type, dual_citizen=False
+):
+    """``dual_citizen``: the login is for the pilot's dual citizen character,
+    which never becomes their main."""
+    # pylint: disable-next=import-outside-toplevel
+    from dual_citizens.login import (
+        forget_dead_login,
+        link_logged_in,
+        refuse_login,
+    )
+
     wrong_char_redirect = check_add_character_session_match(request, token)
     if wrong_char_redirect is not None:
         return wrong_char_redirect
     owner = owner_for_added_character(request, token)
+    if dual_citizen:
+        refusal = refuse_login(owner, token)
+        if refusal:
+            token.delete()
+            return redirect(
+                redirect_with_params(
+                    request.session["redirect_url"], **refusal
+                )
+            )
     extra_groups = parse_scope_groups(
         ",".join(request.session.pop("add_scope_groups", None) or [])
     )
     if EveCharacter.objects.filter(character_id=token.character_id).exists():
         character = EveCharacter.objects.get(character_id=token.character_id)
-        apply_token_to_existing_character(
+        if dual_citizen:
+            forget_dead_login(owner, character)
+        kept = apply_token_to_existing_character(
             character, token, token_type, user=owner, extra_groups=extra_groups
         )
+        if not kept:
+            return redirect(
+                redirect_with_params(
+                    request.session["redirect_url"], dual_citizen="public"
+                )
+            )
     else:
         character = EveCharacter.objects.create(
             character_id=token.character_id,
@@ -447,6 +499,11 @@ def handle_add_character_esi_callback(request, token, token_type):
         username=request.user.username,
         character_name=character.character_name,
     )
+    if dual_citizen:
+        outcome = link_logged_in(owner, character)
+        return redirect(
+            redirect_with_params(request.session["redirect_url"], **outcome)
+        )
     if user_primary_character(request.user) is None:
         set_primary_character(request.user, character)
     maybe_populate_ceo_corporation(

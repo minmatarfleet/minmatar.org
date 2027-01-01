@@ -504,9 +504,15 @@ def make_reimbursement_evemail(reimbursement, *, reason: str = ""):
     return evemail
 
 
-# The claims whose amount may still change. An approved claim is paid, or about
-# to be: its amount is a record of what the pilot got (issue #4221).
-OUTSTANDING_STATUS = "pending"
+def outstanding_claims():
+    """
+    The claims whose amount may still change. An approved claim is paid, or
+    about to be, and some are paid before they are approved: those amounts are
+    a record of what the pilot got (issue #4221).
+    """
+    return EveFleetShipReimbursement.objects.filter(
+        status="pending", paid_at=None
+    )
 
 
 def latest_program_amounts() -> dict[int, ShipReimbursementProgramAmount]:
@@ -545,9 +551,7 @@ def outstanding_counts_by_hull() -> dict[int, dict]:
     """Open (pending) and filed-at-an-old-amount counts per hull."""
     latest = latest_program_amounts()
     counts: dict[int, dict] = {}
-    for reimbursement in EveFleetShipReimbursement.objects.filter(
-        status=OUTSTANDING_STATUS
-    ).only(
+    for reimbursement in outstanding_claims().only(
         "id",
         "ship_type_id",
         "amount",
@@ -566,9 +570,7 @@ def outstanding_counts_by_hull() -> dict[int, dict]:
 
 def _hull_stale_requests(ship_type_id: int, *, lock: bool = False):
     latest = latest_program_amounts().get(ship_type_id)
-    rows = EveFleetShipReimbursement.objects.filter(
-        status=OUTSTANDING_STATUS, ship_type_id=ship_type_id
-    )
+    rows = outstanding_claims().filter(ship_type_id=ship_type_id)
     if lock:
         rows = rows.select_for_update()
     requests = [
@@ -594,11 +596,7 @@ def outstanding_recalculation_preview(
         row, outstanding = _hull_stale_requests(ship_type_id)
         latest = {ship_type_id: row} if row else {}
     else:
-        outstanding = list(
-            EveFleetShipReimbursement.objects.filter(
-                status=OUTSTANDING_STATUS
-            ).order_by("id")
-        )
+        outstanding = list(outstanding_claims().order_by("id"))
         latest = latest_program_amounts()
     changes = []
     current_total = 0
@@ -681,9 +679,7 @@ def recalculate_outstanding(
         row, requests = _hull_stale_requests(ship_type_id, lock=True)
         latest = {ship_type_id: row}
     else:
-        rows = EveFleetShipReimbursement.objects.select_for_update().filter(
-            status=OUTSTANDING_STATUS
-        )
+        rows = outstanding_claims().select_for_update()
         if ids is not None:
             rows = rows.filter(id__in=ids)
         requests = list(rows.order_by("id"))

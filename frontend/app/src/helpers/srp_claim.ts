@@ -33,6 +33,31 @@ export const claim_url = (translatePath:TranslatePath, params:{ fleet_id?: numbe
 export const losses_url = (translatePath:TranslatePath, fleet_id?:number) =>
     `${translatePath('/partials/srp_losses_component/')}${fleet_id ? `?fleet_id=${fleet_id}` : ''}`
 
+type Payment = Pick<SRP, 'status'> & Partial<Pick<SRP, 'approved_at' | 'approved_by_name' | 'paid_at' | 'paid_by_name'>>
+
+/** "Paid by Ayla Ren, 21 Dec"; without the name for anyone the API doesn't tell. Null while it isn't paid. */
+export function paid_text(t:Translate, lang:string, { paid_at, paid_by_name }:Payment):string | null {
+    if (!paid_at)
+        return null
+    return t(paid_by_name ? 'srp.fleet_review.paid_by' : 'srp.fleet_review.paid_on')
+        .replace('{name}', () => paid_by_name ?? '')
+        .replace('{date}', eve_day_short(lang, paid_at))
+}
+
+/** "Approved by Ayla Ren, 21 Dec", with what we know of it. Null while it isn't approved. */
+export function approved_text(t:Translate, lang:string, { status, approved_at, approved_by_name }:Payment):string | null {
+    if (status !== 'approved')
+        return null
+    if (!approved_at)
+        return t('srp.fleet_review.status_approved')
+    return t(approved_by_name ? 'srp.fleet_review.approved_by' : 'srp.fleet_review.approved_on')
+        .replace('{name}', () => approved_by_name ?? '')
+        .replace('{date}', eve_day_short(lang, approved_at))
+}
+
+/** Approved before we kept who approved and who paid: it may well be paid. */
+export const payment_unknown = ({ status, approved_by_name, paid_at }:Payment) => status === 'approved' && !approved_by_name && !paid_at
+
 export const is_available = (loss:SrpLoss) => loss.status === 'available'
 
 /** "Expires in 7 days.", counting part of a day as one until the last day. */

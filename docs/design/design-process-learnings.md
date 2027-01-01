@@ -187,7 +187,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   Do this for anything only members can see, such as timers: change the times and the number of rows too.
   For a fleet that hasn't flown yet, change the kinds of ship, how many, the day and the place. A new name alone still shows the plan.
   Which real servers gave us more access than needed is sensitive too: leave it out of the issue as well as the pictures.
-  *Why:* the swapped screens still had a real group's name typed in a search box, and another's in the name of a structure.
+  *Why:* the swapped screens still had a real group's name typed in a search box, and another's in the name of a structure. Later a real
+  logo sat above an invented name, which a search for text can't find.
 - **Find each control on the live site before you draw it.** Copy where it sits and how it behaves, not just its look: the
   arrow that opens a row is where that page's other tables have it (the right edge on the market pages), settings are the
   gear at the end of the tabs, and a status uses the lettering the fleet pages use.
@@ -292,6 +293,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   them, and the reviewer had to ask what happened to those. A simpler members list later lost a filter, the kill split, standings and
   three actions, and "I don't want them to lose any actions" came back. A timers design went to sign-off with
   one page. The older one was to go and the campaign's own was to match, and both had to be said afterwards.
+- **To retire a page, show a home for every tool on it, and what is lost.** Read each tool's code for what only it does, count who opens
+  it, and ask for one yes to everything you would drop.
+  *Why:* two of six tools were said to be covered elsewhere already. One of them was the only way to find moons nobody had scanned. With the
+  losses and their use listed, the whole page was approved in two short replies.
+- **Keep a page's name when you move it.** A different word in the request can be shorthand, so draw the live name and ask about the new one.
+  *Why:* "contacts" stood in a list of cards, and Affiliations was redrawn under that name. The one comment was to change it back.
 - **Update boards in place.** Never fork a v2.
   *Why:* comments are anchored to boards, and a second copy splits the discussion.
 - **Draw where the flow really starts.** Look at how people reach it today, in Discord too, and at what our automatic replies

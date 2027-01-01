@@ -27,10 +27,6 @@ const completeAnswers = {
     doctrines: 'CFI, Stabber Fleet Issue, Scythe',
     how_found: 'reddit_post_seen',
     how_found_other: '',
-    is_existing_player_alt: false,
-    is_other_alliance_member: false,
-    main_character_name: '',
-    other_alliance_affiliation: '',
     agree_tenets: true,
     confirm_auth_chars: true,
 };
@@ -90,8 +86,6 @@ test('fixed overhead estimate covers Discord description length', () => {
         introduction: '',
         doctrines: '',
         how_found_other: '',
-        main_character_name: '',
-        other_alliance_affiliation: '',
     };
     const answers = {
         ...completeAnswers,

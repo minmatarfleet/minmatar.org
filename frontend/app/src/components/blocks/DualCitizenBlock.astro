@@ -1,0 +1,221 @@
+---
+/**
+ * Account › Characters, for a pilot flagged as a dual citizen: asks for the
+ * character they fly in their other group, and nothing else on the site waits
+ * for it. A character already on the account is asked about first.
+ * "I'm not a dual citizen" goes to their CEO; the box stays until a leader
+ * removes the flag. Draw it only while `asks_for_dual_citizen()`.
+ */
+import type { MyDualCitizen } from '@dtypes/api.minmatar.org'
+import { dual_citizen_login_problem, type DualCitizenLoginError } from '@helpers/dual_citizens'
+import { i18n } from '@helpers/i18n'
+import { get_group_logo, get_player_icon } from '@helpers/eve_image'
+const { t, translatePath } = i18n(Astro.url)
+
+interface Props {
+    dual_citizen:   MyDualCitizen;
+    /** The account's main, which linking never changes. */
+    main_name?:     string | null;
+    login_url:      string;
+    /** Why the EVE login they just did wasn't taken. */
+    login_error?:   DualCitizenLoginError | null;
+    /** The character they logged in with, when it can't be the one. */
+    refused_name?:  string | null;
+    /** What the site answered to a button here. */
+    error?:         string | null;
+}
+
+const {
+    dual_citizen,
+    main_name = null,
+    login_url,
+    login_error = null,
+    refused_name = null,
+    error = null,
+} = Astro.props
+
+const { suggested, answered } = dual_citizen
+const title = suggested
+    ? t('account.dual_citizen.suggested_title').replace('~NAME', suggested.character_name)
+    : t('account.dual_citizen.title')
+const problem = error ?? dual_citizen_login_problem(t, login_error, refused_name)
+const Action_tag = suggested ? 'form' : 'div'
+const PARTIAL = translatePath('/partials/dual_citizen_component/')
+const group_logo = suggested && (suggested.alliance_id ?? suggested.corporation_id)
+    ? get_group_logo((suggested.alliance_id ?? suggested.corporation_id) as number, 32, suggested.alliance_id ? 'alliance' : 'corporation')
+    : null
+
+import NoPilotIcon from '@components/icons/NoPilotIcon.astro'
+import Button from '@components/blocks/Button.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+---
+
+<ComponentBlock class="[ dual-citizen ]" id="dual-citizen">
+    <div class="[ dual-citizen__picture ]">
+        {suggested
+            ? (
+                <>
+                    <img src={get_player_icon(suggested.character_id, 128)} alt="" width="72" height="72" />
+                    {group_logo && <img class="[ dual-citizen__group ]" src={group_logo} alt="" width="24" height="24" />}
+                </>
+            )
+            : (
+                <span class="[ dual-citizen__outline ]" aria-hidden="true">
+                    <NoPilotIcon />
+                </span>
+            )
+        }
+    </div>
+
+    <div class="[ dual-citizen__text ]">
+        <h2>{title}</h2>
+        {problem
+            ? <p class="[ dual-citizen__problem ]" role="alert">{problem}</p>
+            : (
+                <p>
+                    {t('account.dual_citizen.hint')}
+                    {main_name && ` ${t('account.dual_citizen.main_stays').replace('~NAME', main_name)}`}
+                </p>
+            )
+        }
+    </div>
+
+    <div class="[ dual-citizen__action ]">
+        <Action_tag {...(suggested ? { 'hx-post': `${PARTIAL}?action=link`, 'hx-target': '#dual-citizen', 'hx-swap': 'outerHTML', 'hx-disabled-elt': 'find button' } : {})}>
+            {suggested && <input type="hidden" name="character_id" value={suggested.character_id} />}
+            <Button size="sm" variant="primary" {...(suggested ? { type: 'submit' } : { href: login_url })}>
+                {suggested ? t('account.dual_citizen.link') : t('account.dual_citizen.log_in')}
+            </Button>
+        </Action_tag>
+    </div>
+
+    <div class="[ dual-citizen__links ]">
+        {suggested && <a class="[ dual-citizen__link ]" href={login_url}>{t('account.dual_citizen.log_in_other')}</a>}
+        {answered
+            ? <p class="[ dual-citizen__answered ]">{t('account.dual_citizen.answered')}</p>
+            : (
+                <DialogButton styless={true} class="[ dual-citizen__link ]" width="small">
+                    {t('account.dual_citizen.not_one')}
+                    <form slot="dialog" hx-post={`${PARTIAL}?action=answer`} hx-target="#dual-citizen" hx-swap="outerHTML">
+                        <Flexblock gap="var(--space-s)">
+                            <h3>{t('account.dual_citizen.not_one')}</h3>
+                            <label class="[ dual-citizen__field ]">
+                                <span>{t('account.dual_citizen.answer_label')}</span>
+                                <Textarea name="answer" rows="3" maxlength="500" required />
+                            </label>
+                            <DialogActions phone_cancel={false}>
+                                <Button type="submit" size="sm">{t('account.dual_citizen.answer_send')}</Button>
+                            </DialogActions>
+                        </Flexblock>
+                    </form>
+                </DialogButton>
+            )
+        }
+    </div>
+</ComponentBlock>
+
+<style lang="scss">
+    .dual-citizen {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        column-gap: var(--space-s);
+        row-gap: var(--space-2xs);
+        align-items: center;
+        border-color: var(--fleet-yellow);
+    }
+
+    .dual-citizen__picture {
+        position: relative;
+        grid-row: 1 / span 2;
+        align-self: start;
+        inline-size: 72px;
+        block-size: 72px;
+    }
+
+    .dual-citizen__group {
+        position: absolute;
+        inset-inline-end: calc(-1 * var(--space-2xs));
+        inset-block-end: calc(-1 * var(--space-3xs));
+    }
+
+    .dual-citizen__outline {
+        display: grid;
+        place-items: end center;
+        inline-size: 100%;
+        block-size: 100%;
+        border: 2px dashed var(--fleet-yellow);
+        color: var(--border-color-hover);
+
+        :global(svg) {
+            inline-size: 75%;
+        }
+    }
+
+    .dual-citizen__text {
+        min-inline-size: 0;
+
+        p {
+            margin-block: var(--space-3xs) 0;
+            font-size: var(--step--1);
+        }
+    }
+
+    .dual-citizen__text .dual-citizen__problem {
+        color: var(--fleet-red-text);
+    }
+
+    .dual-citizen__links {
+        grid-column: 2 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs) var(--space-s);
+        font-size: var(--step--1);
+    }
+
+    .dual-citizen__links :global(.dual-citizen__link) {
+        color: var(--fleet-yellow);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .dual-citizen__answered {
+        margin: 0;
+        color: var(--faded);
+    }
+
+    .dual-citizen__field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        color: var(--highlight);
+    }
+
+    @media (max-width: 48rem) {
+        .dual-citizen {
+            grid-template-columns: auto minmax(0, 1fr);
+        }
+
+        .dual-citizen__picture {
+            grid-row: auto;
+        }
+
+        .dual-citizen__action,
+        .dual-citizen__links {
+            grid-column: 1 / -1;
+        }
+
+        .dual-citizen__action :global(.button) {
+            inline-size: 100%;
+        }
+
+        .dual-citizen__links {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+    }
+</style>

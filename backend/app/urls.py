@@ -86,6 +86,7 @@ from intel.router import router as intel_router
 from groups.endpoints import router as features_router
 from manage_hub.router import router as manage_router
 from taskboard.router import router as tasks_router
+from dual_citizens.router import router as dual_citizens_router
 from exits.router import router as exits_router
 from publishing.endpoints import router as publishing_router
 from esi_health.router import router as esi_health_router
@@ -138,6 +139,7 @@ api.add_router("intel", intel_router)
 api.add_router("manage", manage_router)
 api.add_router("tasks", tasks_router)
 api.add_router("exits", exits_router)
+api.add_router("dual-citizens", dual_citizens_router)
 api.add_router("publishing", publishing_router)
 api.add_router("voice", voice_router)
 api.add_router("esi-health", esi_health_router)
