@@ -24,7 +24,6 @@ import {
 } from '@helpers/api.minmatar.org/corporations'
 import {
     DISCORD_BOT_POLL_LIMIT,
-    discord_bot_connect_flash,
     discord_bot_needs_attention,
     discord_bot_next_poll,
     discord_bot_status_key,
@@ -41,12 +40,15 @@ import {
     parse_keep_member,
     parse_member_action,
 } from '@helpers/corporations/discord_settings'
+import { DISCORD_SECTION_SCOPE, discord_bot_flash, with_discord_bot_return } from '@helpers/discord_bot'
 import type { DiscordSettingsFlash } from '@helpers/corporations/discord_settings'
 import { query_string } from '@helpers/string'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'
+import DiscordSectionPart from '@components/blocks/DiscordSectionPart.astro'
+import DiscordBotAbilities from '@components/blocks/DiscordBotAbilities.astro'
 import DiscordServerAccess from '@components/blocks/DiscordServerAccess.astro'
 import Input from '@components/blocks/Input.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
@@ -70,15 +72,14 @@ const INVITES_URL = translatePath(`/partials/corporation_discord_invites_compone
     corporation_id: String(corporation_id),
 })}`)
 // A full page navigation: Discord's install page, then back to Settings.
-const BOT_CONNECT_URL = translatePath(`/redirects/discord_bot_connect_init?${query_string({
-    corporation_id: String(corporation_id),
-})}`)
+const BOT_CONNECT_PATH = translatePath('/redirects/discord_bot_connect_init')
+const BOT_CONNECT_URL = `${BOT_CONNECT_PATH}?${query_string({ corporation_id: String(corporation_id) })}`
 const poll = parseInt(Astro.url.searchParams.get('poll') ?? '0') || 0
 // The catalog timestamp from before this re-fetch. Polling stops once a newer one lands.
 let role_since = Astro.url.searchParams.get('since')
 
 // Set when Discord sends the CEO back from the bot install page.
-let flash: DiscordSettingsFlash | null = poll ? null : discord_bot_connect_flash(Astro.url.searchParams)
+let flash: DiscordSettingsFlash | null = discord_bot_flash(Astro.url.searchParams)
 // The typed link survives a failed check or save.
 let draft_url: string | null = null
 let preview: CorporationDiscordInvitePreview | null = null
@@ -186,10 +187,11 @@ const refresh_poll = discord_roles_next_poll(refresh_pending, poll)
 const next_poll = status_poll ?? refresh_poll ?? (role_waiting && poll < DISCORD_BOT_POLL_LIMIT ? poll + 1 : null)
 if (role_since && !refresh_pending && !flash)
     flash = { kind: 'success', key: 'corporations.discord.roles_refreshed' }
-const poll_query = next_poll === null ? undefined : partial_url({
+// What Discord sent them back with stays on the page while it checks.
+const poll_query = next_poll === null ? undefined : with_discord_bot_return(partial_url({
     poll: String(next_poll),
     ...(refresh_pending && role_since ? { since: role_since } : {}),
-})
+}), Astro.url.searchParams)
 const bot_slow = bot_connected && bot.status === 'pending' && next_poll === null
 
 const is_dead = !bot_connected && settings.exists && settings.status === 'dead'
@@ -199,6 +201,16 @@ const show_input = !bot_connected && (editing || (!settings.exists && !bot.avail
 const can_cancel = editing && (settings.exists || bot.available) && !is_dead
 const show_link_card = !bot_connected && settings.exists
 const offer_bot = !bot_connected && bot.available && !editing
+// Not while the section re-fetches itself: that would undo a switch someone is turning.
+const show_bot_access = bot_connected && bot.status !== 'removed' && next_poll === null
+if (flash?.key === 'discord_bot.done' && !show_bot_access) flash = { kind: 'success', key: 'discord_bot.updated' }
+const form_attributes = {
+    method: 'post',
+    action: PARTIAL_URL,
+    'hx-post': PARTIAL_URL,
+    'hx-target': `#${ROOT_ID}`,
+    'hx-swap': 'outerHTML',
+} as const
 const summary = discord_section_summary(settings, {
     not_set: t('corporations.discord.summary_not_set'),
     set: t('corporations.discord.summary_set'),
@@ -218,18 +230,13 @@ import { safe_href } from '@helpers/safe_html'
     hx-trigger={next_poll ? 'load delay:3s' : undefined}
     hx-target={next_poll ? 'this' : undefined}
     hx-swap={next_poll ? 'outerHTML' : undefined}
+    {...DISCORD_SECTION_SCOPE}
 >
     <FlexInline class="[ settings-head ]" justification="space-between" gap="var(--space-2xs) var(--space-s)">
         <h2>{t('corporations.settings.discord_section')}</h2>
         <small class:list={['[ settings-head__summary ]', { 'is-attention': is_dead || bot_attention }]}>{summary}</small>
     </FlexInline>
-    <form
-        method="post"
-        action={PARTIAL_URL}
-        hx-post={PARTIAL_URL}
-        hx-target={`#${ROOT_ID}`}
-        hx-swap="outerHTML"
-    >
+    <form {...form_attributes}>
         <Flexblock gap="var(--space-m)">
             {!settings.exists && !bot_connected &&
                 <p class="[ corp-discord__muted ]">
@@ -297,7 +304,7 @@ import { safe_href } from '@helpers/safe_html'
                 </p>
             }
 
-            {bot_connected && bot.status === 'ok' && !flash &&
+            {bot_connected && bot.invite_url && bot.status === 'ok' && !flash &&
                 <small class="[ corp-discord__muted ]">
                     {bot.channel_name && <>{t('corporations.discord.bot_channel').replace('{channel}', bot.channel_name)} · </>}
                     {t('corporations.discord.bot_renewed')}
@@ -318,27 +325,6 @@ import { safe_href } from '@helpers/safe_html'
                         ? t('corporations.discord.roles_checking_slow')
                         : t('corporations.discord.roles_checking')}
                 </p>
-            }
-
-            {bot_connected && bot.status === 'ok' && roles_checked && settings.member_access &&
-                <DiscordServerAccess
-                    access={settings.member_access}
-                    role_sync={role_sync}
-                    connect_url={BOT_CONNECT_URL}
-                />
-            }
-
-            {offer_bot &&
-                <FlexInline gap="var(--space-xs)">
-                    <Button href={BOT_CONNECT_URL} color={settings.exists ? 'transparent' : 'fleet-red'} size="sm">
-                        {settings.exists ? t('corporations.discord.bot_instead') : t('corporations.discord.bot_add')}
-                    </Button>
-                    {!settings.exists &&
-                        <Button type="submit" name="action" value="replace" formnovalidate color="transparent" size="sm" narrow={true} off_disable={true}>
-                            {t('corporations.discord.paste_instead')}
-                        </Button>
-                    }
-                </FlexInline>
             }
 
             {show_link_card &&
@@ -440,9 +426,65 @@ import { safe_href } from '@helpers/safe_html'
             }
         </Flexblock>
     </form>
-    <LazyPartial url={INVITES_URL}>
-        <p class="[ corp-discord__muted ]">{t('corporations.discord_invites.loading')}</p>
-    </LazyPartial>
+
+    {offer_bot &&
+        <DiscordBotAbilities
+            class="[ corp-discord__part ]"
+            access={settings.bot_access}
+            ticker={settings.ticker || undefined}
+            action={BOT_CONNECT_PATH}
+            params={{ corporation_id: String(corporation_id) }}
+            title={settings.exists ? t('corporations.discord.bot_instead') : undefined}
+            variant={settings.exists ? 'secondary' : 'primary'}
+        >
+            {!settings.exists &&
+                <Button
+                    type="button"
+                    variant="tertiary"
+                    size="sm"
+                    hx-post={PARTIAL_URL}
+                    hx-vals={JSON.stringify({ action: 'replace' })}
+                    hx-target={`#${ROOT_ID}`}
+                    hx-swap="outerHTML"
+                >
+                    {t('corporations.discord.paste_instead')}
+                </Button>
+            }
+        </DiscordBotAbilities>
+    }
+
+    {show_bot_access &&
+        <DiscordSectionPart part="bot" class="[ corp-discord__part ]">
+            <DiscordBotAbilities
+                access={settings.bot_access}
+                ticker={settings.ticker || undefined}
+                action={BOT_CONNECT_PATH}
+                params={{ corporation_id: String(corporation_id) }}
+                connected={true}
+                variant="secondary"
+            />
+        </DiscordSectionPart>
+    }
+
+    {bot_connected && bot.status === 'ok' && roles_checked && settings.member_access &&
+        <DiscordSectionPart part="access" class="[ corp-discord__part ]">
+            <form {...form_attributes}>
+                <DiscordServerAccess
+                    access={settings.member_access}
+                    role_sync={role_sync}
+                    bot_access={settings.bot_access}
+                    connect_url={BOT_CONNECT_URL}
+                    reload_url={PARTIAL_URL}
+                />
+            </form>
+        </DiscordSectionPart>
+    }
+
+    {bot_connected &&
+        <LazyPartial url={INVITES_URL}>
+            <p class="[ corp-discord__muted ]">{t('corporations.discord_invites.loading')}</p>
+        </LazyPartial>
+    }
 </div>
 
 <style lang="scss">
@@ -460,6 +502,10 @@ import { safe_href } from '@helpers/safe_html'
 
     .corp-discord {
         max-width: var(--max-text-width);
+    }
+
+    .corp-discord__part {
+        margin-block-start: var(--space-l);
     }
 
     // Flexblock spaces children with margin-block-start; keep that intact.

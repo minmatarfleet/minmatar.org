@@ -1,0 +1,20 @@
+---
+/**
+ * "Allow in Discord": the step that lets our bot do one thing more. It leaves the
+ * page, so while the form it sits in has unsaved changes (`editing` in the page's
+ * scope, see `DiscordSectionPart`) it asks to save first.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+interface Props {
+    href:   string;
+}
+
+const { href } = Astro.props
+
+import Button from '@components/blocks/Button.astro'
+---
+
+<Button href={href} variant="secondary" size="sm" x-show="$data.editing !== 'access'">{t('discord_bot.allow')}</Button>
+<small x-show="$data.editing === 'access'" x-cloak>{t('discord_bot.save_first')}</small>

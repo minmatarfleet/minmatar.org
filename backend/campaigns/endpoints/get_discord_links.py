@@ -9,6 +9,7 @@ from campaigns.endpoints import schemas
 from campaigns.endpoints.base import router
 from campaigns.endpoints.discord_link_helpers import links_own_server
 from campaigns.services import coordination, disclosure
+from discord import bot_permissions
 
 
 @router.get(
@@ -31,4 +32,8 @@ def list_links(request, slug: str):
         if not links_own_server(request.user, campaign):
             return 403, {"detail": "Not authorised"}
         links = links.filter(linked_by=request.user)
-    return [coordination.link_out(link) for link in links]
+    administrator_on = bot_permissions.administrator_on()
+    return [
+        coordination.link_out(link, administrator_on=administrator_on)
+        for link in links
+    ]

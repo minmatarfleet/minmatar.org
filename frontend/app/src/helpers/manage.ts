@@ -21,7 +21,7 @@ export type ManageScreenKey =
     | 'guides' | 'certificates' | 'onboarding' | 'skillsets' | 'mentors'
     | 'doctrines' | 'srp_amounts'
     | 'tribes' | 'surveys' | 'esi_health' | 'media'
-    | 'affiliation_types' | 'industry_settings' | 'assistants'
+    | 'affiliation_types' | 'industry_settings' | 'assistants' | 'discord_servers'
 export type ManageQueueKey = 'doctrine_changes' | 'reddit_posts' | 'payout_codes' | 'npsi_feeds'
 
 export interface ManageScreenDefinition {
@@ -31,7 +31,7 @@ export interface ManageScreenDefinition {
     /** The site gate the page opens with. */
     gate?:  GateKey;
     /** Or the backend check the page asks the API for. */
-    check?: 'lp_desk' | 'assistants';
+    check?: 'lp_desk' | 'assistants' | 'discord_servers';
 }
 
 export interface ManageQueueDefinition {
@@ -51,11 +51,13 @@ export function manage_screen(key: string): ManageScreenDefinition | undefined {
 /**
  * What the API checks behind a page without a site gate: the LP desk's feature
  * (industry/endpoints/loyalty/auth_helpers.py), and superusers only for
- * Assistants (manage_hub/assistants_router.py).
+ * Assistants (manage_hub/assistants_router.py) and Discord servers
+ * (manage_hub/discord_servers_router.py).
  */
 const CHECKS: Record<NonNullable<ManageScreenDefinition['check']>, (gates: GateContext) => boolean> = {
     lp_desk: (gates) => gates.features.includes('industry.loyalty.manage'),
     assistants: legacy_superuser,
+    discord_servers: legacy_superuser,
 }
 
 /**

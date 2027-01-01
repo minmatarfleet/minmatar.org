@@ -159,6 +159,7 @@ SCREENS: tuple[Screen, ...] = (
     Screen("task_rules", "site", gate="tasks.manage"),
     Screen("weekly_dm", "site", gate="tasks.manage"),
     Screen("esi_health", "site", gate="esi_health.manage"),
+    Screen("discord_servers", "site", check="discord_servers"),
     Screen("assistants", "site", check="assistants"),
 )
 
@@ -170,6 +171,7 @@ def _is_superuser(user) -> bool:
 
 CHECKS = {
     "assistants": _is_superuser,
+    "discord_servers": _is_superuser,
     "lp_desk": can_manage_buyback,
 }
 

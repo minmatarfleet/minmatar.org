@@ -6,6 +6,7 @@ from typing import List, Literal, Optional
 
 from ninja import Field, Schema
 
+from discord.schemas import DiscordBotAccess
 from eveonline.models import EveCorporation
 
 from timezones.schemas import TimezoneTag
@@ -503,6 +504,8 @@ class DiscordMemberExemptRequest(Schema):
 
 class CorporationDiscordSettings(Schema):
     corporation_id: int
+    # Members are named `[ticker] Pilot` there.
+    ticker: str = ""
     # These describe the pasted invite link.
     exists: bool
     invite_url: Optional[str] = None
@@ -513,6 +516,8 @@ class CorporationDiscordSettings(Schema):
     icon_url: Optional[str] = None
     checked_at: Optional[datetime] = None
     bot: CorporationDiscordBot = CorporationDiscordBot()
+    # What the bot can do on the server, or what to pick before adding it.
+    bot_access: DiscordBotAccess
     # Which link the corporation page shows: "bot", "link" or None.
     page_source: Optional[str] = None
     role_sync: DiscordRoleSync = DiscordRoleSync()

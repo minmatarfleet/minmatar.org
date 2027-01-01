@@ -1,0 +1,129 @@
+---
+/**
+ * Admin › Discord servers › one of them: the steps that leave our bot with only
+ * what it needs, done by hand in Discord, in the order that keeps it working
+ * (its private channels first, Administrator last). "Check now" reads Discord
+ * again and renders this block in its place.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { ManageDiscordServer } from '@dtypes/api.minmatar.org'
+import { discord_server_lead, discord_server_works } from '@helpers/admin_discord'
+
+interface Props {
+    server:     ManageDiscordServer;
+    /** Rendered by "Check now": say what it found. */
+    checked?:   boolean;
+}
+
+const { server, checked = false } = Astro.props
+
+const ROOT_ID = 'admin-discord-server'
+const CHECK_URL = translatePath(`/partials/admin_discord_server_component/?guild_id=${server.id}`)
+const administrator = server.reason === 'administrator'
+const works = discord_server_works(server)
+const unused = server.reason === 'unused'
+// Older than now; after "Check now" the result says it.
+const stale = !server.answered && server.reason !== 'unknown'
+
+// Only taking Administrator off has an order. A step with nothing to do is left
+// out, and the rest count on.
+let count = 0
+const step = (label: string) => administrator ? `${++count}. ${label}` : label
+const channels_title = server.lost_channels.length > 0 ? step(t('admin.discord_step_channels')) : ''
+const extra_title = server.extra.length > 0 && !unused ? step(t('admin.discord_step_extra')) : ''
+const needs_title = administrator ? step(t('admin.discord_step_role')) : t('admin.discord_role')
+const check_title = administrator ? step(t('admin.discord_step_administrator')) : t('admin.discord_check_title')
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import Button from '@components/blocks/Button.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+---
+
+<div id={ROOT_ID}>
+    <Flexblock gap="var(--space-l)">
+        <Flexblock gap="var(--space-3xs)">
+            <p>{t(discord_server_lead(server))}</p>
+            {stale && !checked && <p class="[ admin-discord-server__off ]">{t('discord_bot.unknown')}</p>}
+            {server.used_by.length > 0 &&
+                <small class="[ admin-discord-server__faded ]">{t('admin.discord_used_by').replace('{names}', () => server.used_by.join(', '))}</small>
+            }
+        </Flexblock>
+
+        {channels_title &&
+            <SettingsGroup title={channels_title}>
+                {server.lost_channels.map((channel) =>
+                    <SettingRow title={`#${channel.name}`}>
+                        <Button
+                            href={`https://discord.com/channels/${server.id}/${channel.id}`}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            variant="tertiary"
+                            size="sm"
+                            aria-label={t('admin.discord_open_channel').replace('{name}', () => channel.name)}
+                        >{t('admin.discord_open')}</Button>
+                    </SettingRow>
+                )}
+            </SettingsGroup>
+        }
+
+        {extra_title &&
+            <SettingsGroup title={extra_title}>
+                {server.extra.map((name) => <SettingRow title={name} />)}
+            </SettingsGroup>
+        }
+
+        {server.groups.length > 0 &&
+            <SettingsGroup title={needs_title}>
+                {server.groups.map((group) =>
+                    <SettingRow title={t(t_key('admin.discord_can_', group.key))} description={group.permissions.join(', ')}>
+                        {group.off.length > 0 &&
+                            <small class="[ admin-discord-server__off ]">{t('admin.discord_off').replace('{names}', () => group.off.join(', '))}</small>
+                        }
+                    </SettingRow>
+                )}
+            </SettingsGroup>
+        }
+
+        {!unused && <SettingsGroup title={check_title}>
+            <SettingRow title={t('admin.discord_check')}>
+                <Button
+                    type="button"
+                    variant={works ? 'secondary' : 'primary'}
+                    size="sm"
+                    hx-get={CHECK_URL}
+                    hx-target={`#${ROOT_ID}`}
+                    hx-swap="outerHTML"
+                >{t('admin.discord_check_now')}</Button>
+            </SettingRow>
+        </SettingsGroup>}
+        {checked &&
+            <p class:list={['[ admin-discord-server__result ]', { 'is-open': !works }]} role="status">
+                {t(works ? 'admin.discord_works'
+                    : !server.answered ? 'admin.discord_no_answer'
+                    : administrator ? 'admin.discord_still_administrator'
+                    : 'admin.discord_not_yet')}
+            </p>
+        }
+    </Flexblock>
+</div>
+
+<style lang="scss">
+    .admin-discord-server__faded {
+        color: var(--faded);
+    }
+
+    .admin-discord-server__off {
+        color: var(--fleet-yellow);
+    }
+
+    .admin-discord-server__result {
+        color: var(--green-text);
+
+        &.is-open {
+            color: var(--fleet-yellow);
+        }
+    }
+</style>

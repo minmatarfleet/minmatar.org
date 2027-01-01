@@ -12,7 +12,6 @@ from eveonline.helpers.corporations.discord_bot import (
     INVITE_MAX_AGE,
     PROBE_LIMIT,
     DiscordBotError,
-    authorize_url,
     bot_invite_url,
     corporation_discord_settings,
     guild_in_use,
@@ -23,6 +22,7 @@ from eveonline.helpers.corporations.discord_bot import (
     release_guild,
     unlink_guild,
 )
+from eveonline.helpers.corporations.fleet_follows import bot_ready
 from eveonline.models import EveCorporation
 from tribes.models import Tribe, TribeExternalGuild, TribeGroup
 
@@ -92,20 +92,6 @@ class LandingChannelsTestCase(SimpleTestCase):
                 for c in landing_channels(channels, GUILD_ID, preferred=2)
             ],
         )
-
-
-@override_settings(
-    DISCORD_CLIENT_ID="client-1",
-    DISCORD_CORP_BOT_REDIRECT_URL="https://api.example/cb",
-)
-class AuthorizeUrlTestCase(SimpleTestCase):
-    def test_asks_for_invites_and_manage_roles(self):
-        url = authorize_url("state-1")
-        self.assertIn("scope=bot", url)
-        # Create Instant Invite | View Channel | Manage Roles.
-        self.assertIn("permissions=402654211", url)
-        self.assertIn("state=state-1", url)
-        self.assertIn("redirect_uri=https%3A%2F%2Fapi.example%2Fcb", url)
 
 
 class DiscordBotTestCase(TestCase):
@@ -305,6 +291,18 @@ class RefreshBotInviteTestCase(DiscordBotTestCase):
         self.corporation.refresh_from_db()
         self.assertEqual(81, self.corporation.discord_bot_channel_id)
         self.assertEqual("open", self.corporation.discord_bot_channel_name)
+
+    def test_invites_turned_off_leave_fleet_posts_on(self, client_cls):
+        self.link()
+        DiscordGuild.objects.filter(guild_id=GUILD_ID).update(
+            bot_permissions=(1 << 10) | (1 << 11) | (1 << 14)
+        )
+        self.corporation.refresh_from_db()
+        self.assertEqual("ok", refresh_bot_invite(self.corporation))
+        client_cls.return_value.create_channel_invite.assert_not_called()
+        self.corporation.refresh_from_db()
+        self.assertTrue(bot_ready(self.corporation))
+        self.assertIsNone(bot_invite_url(self.corporation))
 
     def test_no_permission_after_a_bounded_search(self, client_cls):
         client = client_cls.return_value

@@ -1,0 +1,54 @@
+---
+/**
+ * Opens the list of what our bot may do on one of a campaign's Discord servers
+ * (DiscordBotAbilities, loaded when the dialog opens): `purpose="link"` for a
+ * coordinator's own server, `"ours"` for the one we run. Without `server` it
+ * adds the bot to one; with it, it changes or reduces what the bot can do there.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { query_string } from '@helpers/string'
+
+interface Props {
+    slug:               string;
+    purpose:            'link' | 'ours';
+    server?:            { id: string, name: string, is_administrator?: boolean };
+    /** The words when adding, where "Add the bot" doesn't say enough. */
+    label?:             string;
+    [propName: string]: any;
+}
+
+const { slug, purpose, server, label, ...attributes } = Astro.props
+
+delete attributes.class
+
+const url = translatePath(`/partials/campaign_discord_bot_component?${query_string({
+    slug,
+    purpose,
+    ...(server ? { server: server.id } : {}),
+})}`)
+const words = server
+    ? t(server.is_administrator ? 'discord_bot.reduce_permissions' : 'discord_bot.title')
+    : label ?? t(purpose === 'link' ? 'campaigns.discord.link_server' : 'campaigns.discord.add_bot')
+const title = server?.name ?? label ?? t(purpose === 'link' ? 'campaigns.discord.link_title' : 'campaigns.discord.add_bot')
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+---
+
+<DialogButton size="sm" variant={server ? 'tertiary' : 'secondary'} width="small" dialog_title={title} {...attributes}>
+    {words}
+    {/* Not LazyPartial: a closed dialog counts as in view, and each list is a question to Discord. */}
+    <div
+        slot="dialog"
+        hx-get={url}
+        hx-trigger="opened once"
+        hx-target="this"
+        hx-disinherit="hx-target"
+        hx-swap="innerHTML"
+        aria-live="polite"
+        x-init="$watch('button_dialog_open', (open) => open && htmx.trigger($el, 'opened'))"
+    >
+        <p>{t('loading')}</p>
+    </div>
+</DialogButton>

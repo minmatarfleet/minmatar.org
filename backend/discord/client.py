@@ -324,6 +324,11 @@ class RequestDiscordClient:
     def get_guild_channels_raw(self, guild_id):
         return self._get(f"{BASE_URL}/guilds/{guild_id}/channels")
 
+    def get_bot_guilds_raw(self):
+        """The servers the bot is in, each with the permissions it has
+        there. The first 200: this feeds a page, not the guild sync."""
+        return self._get(f"{BASE_URL}/users/@me/guilds?limit=200")
+
     def get_guild_member_raw(self, guild_id, user_id):
         return self._get(f"{BASE_URL}/guilds/{guild_id}/members/{user_id}")
 

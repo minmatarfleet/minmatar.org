@@ -374,7 +374,8 @@ class DiscordConnectTestCase(TestCase):
         self.assertEqual(response.status_code, 302)
         location = response["Location"]
         self.assertIn("response_type=code", location)
-        self.assertIn("permissions=8", location)
+        # View Channels, Send Messages, Embed Links and Mention Everyone.
+        self.assertIn("permissions=150528", location)
         self.assertIn("redirect_uri=", location)
 
     def test_coordinators_cannot_move_our_server(self):
@@ -394,7 +395,7 @@ class DiscordConnectTestCase(TestCase):
             }
             response = self.client.get(
                 f"{BASE}/discord/bot/callback",
-                {"code": "abc", "state": state},
+                {"code": "abc", "state": state, "guild_id": "4242"},
             )
         self.assertEqual(response.status_code, 302)
         self.assertIn("discord_bot=connected", response["Location"])

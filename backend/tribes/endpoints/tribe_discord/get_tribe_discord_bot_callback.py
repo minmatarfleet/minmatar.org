@@ -10,11 +10,13 @@ from typing import Optional
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.utils import timezone
 from ninja import Router
 from requests import RequestException
 
 from app.errors import create_error_id
 from app.links import site_url
+from discord import bot_install, bot_permissions
 from discord.client import DiscordClient, DiscordError
 from discord.guild_roles import (
     MappingError,
@@ -22,6 +24,7 @@ from discord.guild_roles import (
     link_tribe_guild,
     queue_snapshot,
 )
+from discord.models import DiscordGuild
 from eveonline.tasks.corporations import release_corporation_discord_guild
 from tribes.endpoints.tribe_discord.access import (
     can_manage_tribe_discord,
@@ -30,6 +33,8 @@ from tribes.endpoints.tribe_discord.access import (
 from tribes.endpoints.tribe_discord.get_tribe_discord_bot_connect import (
     SESSION_KEY,
 )
+from tribes.helpers.structure import can_manage_structure
+from tribes.models import TribeGroup
 from users.redirects import oauth_redirect
 
 logger = logging.getLogger(__name__)
@@ -56,6 +61,95 @@ def _with_params(url: str, params: str) -> str:
     return f"{url}{sep}{params}"
 
 
+def _group_block_reason(group: TribeGroup, guild_id) -> str | None:
+    """Why the bot's role on this server isn't this group's to set."""
+    if not str(guild_id or "").isdigit() or not int(guild_id):
+        return "missing_guild"
+    parsed = int(guild_id)
+    if bot_permissions.is_main_server(parsed):
+        return "alliance_server"
+    guild = DiscordGuild.objects.filter(guild_id=parsed).first()
+    if guild is None:
+        return None
+    if (
+        guild.corporations.exists()
+        or guild.tribes.exists()
+        or guild.tribe_group_bindings.exclude(tribe_group=group).exists()
+    ):
+        return "guild_taken"
+    return None
+
+
+def _group_callback(request, pending, code, state, error, guild_id):
+    """The bot was added to a group's second server. The group's settings
+    page then picks the member role there, which is what binds it."""
+    group = (
+        TribeGroup.objects.filter(pk=pending["group_id"])
+        .select_related("tribe")
+        .first()
+    )
+    return_url = (
+        site_url(f"/alliance/tribes/{group.tribe_id}/{group.pk}/")
+        if group
+        else site_url("/alliance/tribes/")
+    )
+
+    def done(params: str):
+        return oauth_redirect(
+            f"{return_url}?section=external_guild&{params}#settings"
+        )
+
+    def fail(reason: str):
+        logger.info("Group Discord bot link failed: %s", reason)
+        return done(f"discord_bot_error={reason}")
+
+    refused = bot_install.refusal(pending, group, code, state, error, guild_id)
+    if refused:
+        return fail(refused)
+    user = User.objects.filter(id=pending.get("user_id")).first()
+    if user is None or not can_manage_structure(user):
+        return fail("not_allowed")
+    blocked = _group_block_reason(group, guild_id)
+    if blocked:
+        return fail(blocked)
+    again = bot_install.ask_for_more(
+        request,
+        SESSION_KEY,
+        pending,
+        redirect_uri=settings.DISCORD_TRIBE_BOT_REDIRECT_URL,
+        guild_id=guild_id,
+        kind=bot_permissions.TRIBE_GROUP,
+        owner_pk=group.pk,
+    )
+    if again is not None:
+        return again
+    try:
+        guild = DiscordClient().exchange_bot_code(
+            code, settings.DISCORD_TRIBE_BOT_REDIRECT_URL
+        )
+    except (DiscordError, RequestException) as exc:
+        logger.warning("Group Discord bot code exchange failed: %s", exc)
+        return fail("exchange_failed")
+    if bot_permissions.is_main_server(int(guild["id"])):
+        logger.error(
+            "Group %s added the bot to our main server; check the bot's role "
+            "there",
+            group.pk,
+        )
+        return fail("alliance_server")
+    DiscordGuild.objects.update_or_create(
+        guild_id=int(guild["id"]),
+        defaults={
+            "name": str(guild.get("name") or "")[:255] or str(guild["id"]),
+            "is_active": True,
+            "last_seen_at": timezone.now(),
+        },
+    )
+    bot_install.read_back(guild["id"])
+    logger.info("Group %s: bot on Discord guild %s", group.pk, guild["id"])
+    return done("discord_bot=connected")
+
+
 def get_tribe_discord_bot_callback(
     request,
     code: Optional[str] = None,
@@ -65,6 +159,8 @@ def get_tribe_discord_bot_callback(
 ):
     pending = request.session.pop(SESSION_KEY, None) or {}
     request.session.modified = True
+    if pending.get("group_id"):
+        return _group_callback(request, pending, code, state, error, guild_id)
     tribe = (
         load_tribe(int(pending["tribe_id"]))
         if pending.get("tribe_id")
@@ -79,12 +175,9 @@ def get_tribe_discord_bot_callback(
             _with_params(return_url, f"discord_bot_error={reason}")
         )
 
-    if error:
-        return fail("denied" if error == "access_denied" else "oauth_error")
-    if not pending.get("state") or state != pending["state"]:
-        return fail("session_expired")
-    if not code or tribe is None:
-        return fail("oauth_error")
+    refused = bot_install.refusal(pending, tribe, code, state, error, guild_id)
+    if refused:
+        return fail(refused)
     user = User.objects.filter(id=pending.get("user_id")).first()
     if user is None or not can_manage_tribe_discord(user, tribe):
         return fail("not_allowed")
@@ -97,6 +190,17 @@ def get_tribe_discord_bot_callback(
             blocked,
         )
         return fail(blocked)
+    again = bot_install.ask_for_more(
+        request,
+        SESSION_KEY,
+        pending,
+        redirect_uri=settings.DISCORD_TRIBE_BOT_REDIRECT_URL,
+        guild_id=guild_id,
+        kind=bot_permissions.TRIBE,
+        owner_pk=tribe.pk,
+    )
+    if again is not None:
+        return again
 
     try:
         guild = DiscordClient().exchange_bot_code(
@@ -118,6 +222,7 @@ def get_tribe_discord_bot_callback(
             )
         return fail(exc.code)
 
+    bot_install.read_back(guild["id"])
     queue_snapshot(tribe.discord_guild_id)
     if previous_id is not None:
         release_corporation_discord_guild.delay(previous_id, "")

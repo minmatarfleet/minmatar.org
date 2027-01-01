@@ -49,6 +49,7 @@ import { get_alliance_logo, get_corporation_logo, get_item_icon, get_player_icon
 import { campaign_sides } from '@helpers/campaign_sides'
 import { form_text } from '@helpers/manage_forms'
 import { eve_day_short, format_date_time } from '@helpers/date'
+import { discord_bot_flash } from '@helpers/discord_bot'
 import { query_string } from '@helpers/string'
 import {
     choice_label,
@@ -494,7 +495,12 @@ if (settings && part === 'coordination') {
 const stored_phases = settings?.phases ?? []
 const phase_slots: (typeof stored_phases[number] | null)[] = [...stored_phases, ...Array(NEW_PHASE_SLOTS).fill(null)]
 
-const BOT_CONNECT_URL = (purpose: 'ours' | 'link') => translatePath(`/redirects/campaign_discord_bot_connect_init?${query_string({ slug, purpose })}`)
+// Set when Discord sends someone back to this section.
+const bot_flash = is_post ? null : discord_bot_flash(params, false)
+const coordination_server = coordination?.servers.find((server) => server.id === coordination?.guild_id)
+// The bot's permissions are changed on the stored server, not on one just picked in the form,
+// and our main server's role is changed from Admin.
+const bot_server = coordination_server && !coordination_server.is_primary && (is_post || !params.has('guild_id')) ? coordination_server : null
 const doctrine_ids = new Set((settings?.doctrines ?? []).map((row) => row.doctrine_id))
 const fittings_on = (settings?.fittings ?? []).filter((row) => row.enabled).length
 
@@ -524,6 +530,7 @@ const party_kind_label = (kind: string) =>
 const format_number = (value: number) => value.toLocaleString(lang, { maximumFractionDigits: 1 })
 
 import Button from '@components/blocks/Button.astro'
+import CampaignDiscordBotButton from '@components/blocks/CampaignDiscordBotButton.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import Input from '@components/blocks/Input.astro'
 import Textarea from '@components/blocks/Textarea.astro'
@@ -1091,6 +1098,7 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
 
         {part === 'coordination' && coordination &&
             <Fragment>
+                {bot_flash && <p class:list={[bot_flash.kind === 'error' ? '[ manage-field__error ]' : '[ campaign-server__done ]']} role={bot_flash.kind === 'error' ? 'alert' : 'status'}>{t(bot_flash.key)}</p>}
                 <ul class="[ campaign-list ]" role="list">
                     <li class="[ campaign-list__row campaign-server ]">
                         <span class="[ campaign-list__name ]">
@@ -1111,6 +1119,7 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                                 </Select>
                             </ManageField>
                             <span class="[ manage-who__sub ]">{t('campaigns.discord.ours')}</span>
+                            {bot_server?.is_administrator && <span class="[ campaign-server__administrator ]">{t('discord_bot.is_administrator')}</span>}
                         </span>
                         {DISCORD_CHANNEL_SLOTS.map((slot) =>
                             <ManageField label={t(discord_channel_label_key(slot))} for={`campaign-coordination-${slot}`}>
@@ -1120,8 +1129,8 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                                 </Select>
                             </ManageField>
                         )}
-                        {coordination.invite_url && !(coordination.servers.find((server) => server.id === coordination.guild_id)?.is_administrator) ?
-                            <Button size="sm" href={BOT_CONNECT_URL('ours')}>{t('campaigns.discord.add_bot')}</Button>
+                        {bot_server ?
+                            <CampaignDiscordBotButton slug={slug} purpose="ours" server={bot_server} />
                             :
                             <span class="[ campaign-icon-spacer ]" aria-hidden="true"></span>
                         }
@@ -1132,6 +1141,13 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                             <span class="[ campaign-list__name ]">
                                 <span class="[ manage-who__name ]">{link.guild_name || link.guild_id}</span>
                                 {link.linked_by && <span class="[ manage-who__sub ]">{t('campaigns.discord.linked_by').replace('{name}', link.linked_by)}</span>}
+                                {link.is_administrator && <span class="[ campaign-server__administrator ]">{t('discord_bot.is_administrator')}</span>}
+                                <CampaignDiscordBotButton
+                                    slug={slug}
+                                    purpose="link"
+                                    narrow={true}
+                                    server={{ id: link.guild_id, name: link.guild_name || link.guild_id, is_administrator: link.is_administrator }}
+                                />
                             </span>
                             {DISCORD_CHANNEL_SLOTS.map((slot) =>
                                 <ManageField label={t(discord_channel_label_key(slot))} for={`campaign-link-${slot}-${link.id}`}>
@@ -1153,7 +1169,8 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                 </ul>
                 {coordination.link_url &&
                     <div class="[ manage-actions ]">
-                        <Button color="transparent" size="sm" href={BOT_CONNECT_URL('link')}>{t('campaigns.discord.link_server')}</Button>
+                        <CampaignDiscordBotButton slug={slug} purpose="ours" label={t('campaigns.manage.coordination_add_bot')} />
+                        <CampaignDiscordBotButton slug={slug} purpose="link" />
                     </div>
                 }
                 {error_message && <p class="[ manage-field__error ]" role="alert">{error_message}</p>}
@@ -1167,6 +1184,10 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
 }
 
 <style lang="scss">
+    .campaign-server__done {
+        color: var(--green-text);
+    }
+
     .settings-phases {
         list-style: none;
         margin: 0;
@@ -1369,6 +1390,11 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
         flex-wrap: wrap;
         align-items: center;
         gap: var(--space-2xs);
+    }
+
+    .campaign-server__administrator {
+        color: var(--fleet-yellow);
+        font-weight: 400;
     }
 
     .campaign-server {

@@ -34,3 +34,5 @@ CORS_ALLOWED_ORIGINS = [
 # does behind the queue, not in the request that started it.
 CELERY_TASK_EAGER_PROPAGATES = False
 DEBUG = False
+# The site offers to add the bot; tests stop at Discord's page.
+DISCORD_CLIENT_ID = "e2e-bot"

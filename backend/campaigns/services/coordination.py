@@ -1,7 +1,7 @@
 """Coordination Discord: the server a campaign is run from (admins only).
 
 A campaign is coordinated from our own server unless an admin links it to
-another server the bot has been added to as administrator. The admin picks
+another server the bot has been added to. The admin picks
 the intel, timerboard, fleet schedule and fleet pings channels there
 (``services.discord_posts`` says what goes in each). Only servers the bot is
 in (``discord.DiscordGuild``, kept by the guild sync) can be picked.
@@ -10,7 +10,6 @@ in (``discord.DiscordGuild``, kept by the guild sync) can be picked.
 from __future__ import annotations
 
 import logging
-from urllib.parse import urlencode
 
 from django.conf import settings
 
@@ -20,21 +19,20 @@ from campaigns.services.forwarding_rules import (
     campaign_channels,
     link_channels,
 )
+from discord import bot_permissions
 from discord.client import DiscordClient
 from discord.models import DiscordGuild
 
 logger = logging.getLogger(__name__)
 
 FEATURE = "campaigns.coordination"
-# Discord's Administrator permission bit (the invite asks for it).
-ADMINISTRATOR = 8
 # Announcement channels take the same messages and pings as text ones.
 TEXT_CHANNEL_TYPES = ("text", "announcement")
 # The channels picked per server (services.forwarding_rules).
 CHANNEL_SLOTS = tuple(SLOT_EVENTS)
 
 
-def servers() -> list[dict]:
+def servers(administrator_on: set[int]) -> list[dict]:
     """Servers the bot is in, ours first."""
     rows = DiscordGuild.objects.filter(is_active=True).order_by(
         "-is_primary", "name"
@@ -44,7 +42,7 @@ def servers() -> list[dict]:
             "id": str(row.guild_id),
             "name": row.name,
             "is_primary": row.is_primary,
-            "is_administrator": row.bot_is_administrator,
+            "is_administrator": row.guild_id in administrator_on,
         }
         for row in rows
     ]
@@ -87,27 +85,6 @@ def bot_configured() -> bool:
     )
 
 
-def authorize_url(state: str) -> str:
-    """Discord's page for adding the bot to a server as an administrator.
-
-    Our Discord application requires the OAuth2 code grant (the corporation
-    and tribe bot flows need it), so a plain ``scope=bot`` link is refused:
-    the install has to come back to our callback with a code.
-    """
-    query = urlencode(
-        {
-            "client_id": settings.DISCORD_CLIENT_ID,
-            "scope": "bot",
-            "permissions": ADMINISTRATOR,
-            "integration_type": 0,
-            "response_type": "code",
-            "redirect_uri": settings.DISCORD_CAMPAIGN_BOT_REDIRECT_URL,
-            "state": state,
-        }
-    )
-    return f"https://discord.com/oauth2/authorize?{query}"
-
-
 def connect_path(campaign: Campaign, purpose: str) -> str:
     """The API path that starts a bot install for this campaign; the page
     adds a one-time connect code."""
@@ -127,7 +104,20 @@ def remember_guild(guild: dict) -> None:
     )
 
 
-def link_out(link, with_channels: bool = True) -> dict:
+def server_access(kind: str, campaign_pk: int, server_id) -> dict | None:
+    """What the bot can do on a server this campaign uses, read from Discord.
+    None for a server the bot isn't in."""
+    guild = DiscordGuild.objects.filter(
+        guild_id=server_id, is_active=True
+    ).first()
+    if guild is None:
+        return None
+    return bot_permissions.access_out(kind, campaign_pk, guild)
+
+
+def link_out(
+    link, with_channels: bool = True, administrator_on: set[int] | None = None
+) -> dict:
     channels = text_channels(link.guild_id) if with_channels else []
     picked = link_channels(link)
     return {
@@ -141,6 +131,7 @@ def link_out(link, with_channels: bool = True) -> dict:
         "linked_by": _linker_name(link),
         "channels": channels or [],
         "channels_unavailable": channels is None,
+        "is_administrator": link.guild_id in (administrator_on or ()),
         **_post_state(link),
     }
 
@@ -182,7 +173,9 @@ def coordination_out(campaign: Campaign, server_id: int | None = None) -> dict:
     channels = text_channels(selected)
     same_server = selected == guild_id(campaign)
     picked = campaign_channels(campaign) if same_server else {}
-    known = {row["id"]: row["name"] for row in servers()}
+    administrator_on = bot_permissions.administrator_on()
+    bot_servers = servers(administrator_on)
+    known = {row["id"]: row["name"] for row in bot_servers}
     return {
         "guild_id": str(selected) if selected else None,
         "guild_name": known.get(str(selected), "") if selected else "",
@@ -191,13 +184,13 @@ def coordination_out(campaign: Campaign, server_id: int | None = None) -> dict:
             f"{slot}_channel_id": _id(picked.get(slot))
             for slot in CHANNEL_SLOTS
         },
-        "servers": servers(),
+        "servers": bot_servers,
         "channels": channels or [],
         "channels_unavailable": channels is None,
         "invite_url": connect_path(campaign, "ours"),
         "link_url": connect_path(campaign, "link"),
         "links": [
-            link_out(link)
+            link_out(link, administrator_on=administrator_on)
             for link in campaign.discord_links.select_related(
                 "linked_by"
             ).prefetch_related("discord_forwarding_rules__channel")

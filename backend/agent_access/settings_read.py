@@ -75,6 +75,7 @@ SCREEN_AREAS = {
     "weekly_dm": AgentArea.CONTENT,
     "esi_health": AgentArea.CONTENT,
     "assistants": AgentArea.CONTENT,
+    "discord_servers": AgentArea.CONTENT,
 }
 # Codes that move money are only on the site.
 SITE_ONLY = frozenset({"payout_codes"})

@@ -240,7 +240,8 @@ class ShipHaulSwitchMigrationTest(TransactionTestCase):
         # The columns are still there, and need no value from new code.
         channel = DiscordChannel.objects.create(
             channel_id=3,
-            guild=rule.channel.guild,
+            # Not .guild: today's model may read columns added since.
+            guild_id=rule.channel.guild_id,
             name="n",
             channel_type="text",
         )

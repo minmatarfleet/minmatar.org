@@ -68,6 +68,7 @@ Rules:
 - **Associates tickets** (`backend/applications/associate_tickets.py`) take 3 calls to open (thread, CEO added, message) and at most 3 per step after that. A handful a week.
 - **Publishing #news posts** (#3654): one channel post per approved story, sent by `publish_due` through the outbox
   at the story's time, never edited. With no #news channel set it isn't sent, and approvers are told once.
+- **What our bot may do on a server** (`backend/discord/bot_permissions.py`, [discord-bot-permissions.md](../auth/discord-bot-permissions.md)): a settings page that shows the list reads the bot's role in the request: 3 calls, 4 where the bot is an administrator and the site posts there, one attempt of 5 seconds each. The answer, or that there was none, is kept 20 seconds per server, so a page that polls adds nothing. A campaign's servers take 1 call for all of them, kept as long. An install takes the exchange and up to 6 reads, once. The guild sync adds 3 calls per server every 6 hours, in Celery (9 servers on 1 January 2027: 27 calls). Opening one server under Admin > Discord servers always reads it, and only superusers can.
 - **Corporation server member lists** (#3639, `backend/discord/guild_members.py`): every 30 minutes, and on a CEO's
   Refresh (at most once per server every 5 minutes), each server a corporation connected the bot to is read in pages of
   1,000 members, about one call per server. A send of invites to missing members is a paced DM fan-out, at most 200

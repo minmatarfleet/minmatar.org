@@ -4,6 +4,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from discord.schemas import DiscordBotAccess
+
 
 class TribeDiscordRole(BaseModel):
     id: str
@@ -20,6 +22,8 @@ class TribeDiscordSettings(BaseModel):
     available: bool = False
     connected: bool = False
     guild_name: str | None = None
+    # What the bot can do on the server, or what to pick before adding it.
+    bot_access: DiscordBotAccess
     can_manage_roles: bool = False
     checked: bool = False
     checked_at: datetime | None = None

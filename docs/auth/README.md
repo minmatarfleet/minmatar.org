@@ -7,6 +7,7 @@ How authentication and authorization work on minmatar.org.
 | [authentication.md](authentication.md) | Login entry points (Discord, EVE SSO), redirect allowlist, JWTs, `AuthBearer`, the bot service account |
 | [authorization.md](authorization.md) | PilotFeature evaluation, scopes, `can_use_feature()`, gating endpoints |
 | [discord-groups.md](discord-groups.md) | Fail-closed `auth.Group` ↔ Discord roles; source/reconcile rules |
+| [discord-bot-permissions.md](discord-bot-permissions.md) | What our bot may do on someone's Discord server, and how it is changed |
 | [discord-groups-verification.md](discord-groups-verification.md) | Live test-guild OPSEC verification playbook + how to run |
 | [feature-catalog.md](feature-catalog.md) | Every feature code, its scope, legacy permission, and default wiring |
 | [frontend-feature-gating.md](frontend-feature-gating.md) | Site gates, `/api/users/me/gates`, legacy/shadow/features rollout |

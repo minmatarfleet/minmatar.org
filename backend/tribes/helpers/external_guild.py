@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from app.cache import cache_get, cache_set
 from app.links import site_url
+from discord import bot_permissions
 from discord.client import DiscordClient, DiscordError, discord_authorize_url
 from discord.core import format_discord_nickname
 from discord.helpers import (
@@ -317,6 +318,8 @@ def _apply_expected_nickname(
     refused_key = NICKNAME_REFUSED_KEY.format(seat_id=seat.pk)
     if cache_get(refused_key) == expected:
         return False
+    if bot_permissions.lacks(seat.binding.guild, bot_permissions.NAMES):
+        return False
     try:
         client.update_user(seat.discord_user_id, expected)
     except (DiscordError, requests.RequestException, RuntimeError) as exc:
@@ -428,7 +431,8 @@ def apply_seat(
 
 def _apply_remove(seat: TribeExternalGuildSeat, client: DiscordClient) -> str:
     """Take the seat away: kick only someone the binding itself added to the
-    server; anyone else keeps their place and loses the member role."""
+    server; anyone else keeps their place and loses the member role. So does
+    everyone where the server doesn't let the bot remove people."""
     if seat.status == TribeExternalGuildSeat.STATUS_REMOVED:
         return seat.status
     if seat.binding.guild.is_primary:
@@ -447,7 +451,9 @@ def _apply_remove(seat: TribeExternalGuildSeat, client: DiscordClient) -> str:
         seat.status = TribeExternalGuildSeat.STATUS_PENDING_REMOVE
         _save_seat(seat, "status")
     try:
-        if seat.invited:
+        if seat.invited and not bot_permissions.lacks(
+            seat.binding.guild, bot_permissions.KICK
+        ):
             client.kick_guild_member(seat.discord_user_id)
         else:
             client.remove_user_role(

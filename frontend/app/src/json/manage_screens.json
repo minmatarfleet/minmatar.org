@@ -29,6 +29,7 @@
         { "key": "task_rules", "group": "site", "path": "/tasks/settings/rules/", "gate": "tasks.manage" },
         { "key": "weekly_dm", "group": "site", "path": "/tasks/settings/weekly/", "gate": "tasks.manage" },
         { "key": "esi_health", "group": "site", "path": "/manage/esi-health/", "gate": "esi_health.manage" },
+        { "key": "discord_servers", "group": "site", "path": "/admin/discord-servers/", "check": "discord_servers" },
         { "key": "assistants", "group": "site", "path": "/admin/assistants/", "check": "assistants" }
     ],
     "queues": [

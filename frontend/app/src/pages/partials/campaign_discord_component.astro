@@ -13,6 +13,7 @@ import { get_request_user } from '@helpers/request_user'
 import { change_campaign, get_campaign_discord_links } from '@helpers/api.minmatar.org/campaigns'
 import type { CampaignDiscordLink } from '@dtypes/api.minmatar.org'
 import { form_text } from '@helpers/manage_forms'
+import { discord_bot_flash } from '@helpers/discord_bot'
 import { query_string } from '@helpers/string'
 import { format_date_time } from '@helpers/date'
 import { DISCORD_CHANNEL_SLOTS, discord_channel_body, discord_channel_label_key, refusal_text } from '@helpers/campaign_manage'
@@ -24,7 +25,6 @@ const slug = Astro.url.searchParams.get('slug') ?? ''
 if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
 
 const PART_URL = translatePath(`/partials/campaign_discord_component?${query_string({ slug })}`)
-const CONNECT_URL = translatePath(`/redirects/campaign_discord_bot_connect_init?${query_string({ slug, purpose: 'link' })}`)
 
 let error_message = ''
 let saved = false
@@ -55,8 +55,13 @@ try {
     fetch_error = error
 }
 
-const status = Astro.url.searchParams.get('discord_bot')
+// Set when Discord sends the coordinator back.
+const flash = Astro.request.method === 'POST' ? null : discord_bot_flash(Astro.url.searchParams, false)
 
+// A server just added has no channels yet; one that was changed keeps them.
+const picks_channels = links.some((link) => DISCORD_CHANNEL_SLOTS.every((slot) => !link[`${slot}_channel_id`]))
+
+import CampaignDiscordBotButton from '@components/blocks/CampaignDiscordBotButton.astro'
 import Button from '@components/blocks/Button.astro'
 import Select from '@components/blocks/Select.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -71,7 +76,8 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
     <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
         <form class="[ campaign-discord manage-form ]" hx-post={PART_URL} hx-target="this" hx-swap="outerHTML">
             <p class="[ campaign-discord__note ]">{t('campaigns.discord.alliance_server')}</p>
-            {status === 'connected' && <p class="[ manage-saved ]">{t('campaigns.discord.connected')}</p>}
+            {flash?.kind === 'success' && <p class="[ campaign-discord__done ]" role="status">{t(picks_channels ? 'campaigns.discord.connected' : flash.key)}</p>}
+            {flash?.kind === 'error' && <p class="[ manage-field__error ]" role="alert">{t(flash.key)}</p>}
             {links.length === 0 ?
                 <EmptyState title={t('campaigns.coordinators.no_discord')} />
                 :
@@ -87,6 +93,7 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
                                         ? t('campaigns.discord.last_post').replace('{time}', format_date_time(lang, link.last_posted_at))
                                         : t('campaigns.discord.never_posted')}
                                 </small>
+                                {link.is_administrator && <small class="[ campaign-discord__administrator ]">{t('discord_bot.is_administrator')}</small>}
                                 {link.post_failed && <small class="[ manage-field__error ]">{t('campaigns.discord.post_failed')}</small>}
                             </span>
                             {DISCORD_CHANNEL_SLOTS.map((slot) =>
@@ -97,6 +104,11 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
                                     </Select>
                                 </ManageField>
                             )}
+                            <CampaignDiscordBotButton
+                                slug={slug}
+                                purpose="link"
+                                server={{ id: link.guild_id, name: link.guild_name || link.guild_id, is_administrator: link.is_administrator }}
+                            />
                             <Button
                                 type="button"
                                 color="transparent"
@@ -110,7 +122,7 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
             }
             <div class="[ manage-actions ]">
                 {links.length > 0 && <Button type="submit" size="sm" variant="primary">{t('campaigns.manage.save')}</Button>}
-                <Button size="sm" href={CONNECT_URL}>{t('campaigns.discord.link_server')}</Button>
+                <CampaignDiscordBotButton slug={slug} purpose="link" />
                 {error_message && <span class="[ manage-field__error ]" role="alert">{error_message}</span>}
                 {saved && <span class="[ manage-saved ]">{t('campaigns.manage.saved')}</span>}
             </div>
@@ -119,6 +131,10 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
 }
 
 <style lang="scss">
+    .campaign-discord__done {
+        color: var(--green-text);
+    }
+
     .campaign-discord {
         display: flex;
         flex-direction: column;
@@ -148,6 +164,11 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
 
     .campaign-discord__note {
         color: var(--faded);
+        font-weight: 400;
+    }
+
+    .campaign-discord__administrator {
+        color: var(--fleet-yellow);
         font-weight: 400;
     }
 

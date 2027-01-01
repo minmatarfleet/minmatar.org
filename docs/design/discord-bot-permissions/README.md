@@ -1,6 +1,6 @@
 # Discord bot permissions: what changes, and what it builds on
 
-Status: approved, not built ([#4210](https://github.com/minmatarfleet/minmatar.org/issues/4210)). The screens are the images in this folder.
+Status: built ([#4210](https://github.com/minmatarfleet/minmatar.org/issues/4210)). How it works: [discord-bot-permissions.md](../../auth/discord-bot-permissions.md). The screens are the images in this folder.
 The corporations, servers, campaign, channels and pilots are made up, so don't use them to check a build.
 
 Someone who runs a Discord server opens this to add our bot, and wants to give it only what they will use.
@@ -67,4 +67,4 @@ The order matters, because without Administrator the bot no longer sees private 
 - **The stored permissions can be out of date.** Read them from Discord when the page opens, before saying what the bot can do.
 - **Discord asks for two-factor sign-in** for some of these, such as Kick Members, on servers that require it.
 - **The bot only acts on people below its own role.** The role's place in the list is set in Discord.
-- The list is a new block. Adding it to the shared library needs a person's justification.
+- The list is a feature block (`DiscordBotAbilities.astro`), not part of the shared library.

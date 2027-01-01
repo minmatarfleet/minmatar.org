@@ -1,4 +1,4 @@
-import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignBattleReportLink, CampaignBattleStats, CampaignWar, CampaignStructureLoss, CampaignActivePilots, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer, CampaignTimerToken, CampaignTimerTokenCreated,
+import type { DiscordBotAccess, CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignBattleReportLink, CampaignBattleStats, CampaignWar, CampaignStructureLoss, CampaignActivePilots, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer, CampaignTimerToken, CampaignTimerTokenCreated,
     CampaignPeople,
     CampaignContent,
 } from '@dtypes/api.minmatar.org'
@@ -30,7 +30,9 @@ import type {
     CampaignPayoutCode,
     CampaignPayoutCodePut,
 } from '@dtypes/api.minmatar.org'
+import { discord_bot_pick_query, type DiscordBotPick } from '@helpers/discord_bot'
 import { api_request } from '@helpers/api.minmatar.org/client'
+import { query_string } from '@helpers/string'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/campaigns`
 
@@ -412,8 +414,16 @@ export async function put_campaign_coordination(slug:string, access_token:string
 }
 
 /** Browser URL that starts adding the bot to a server for the campaign (Discord code grant). */
-export function campaign_discord_bot_connect_url(api_url:string, slug:string, purpose:'ours' | 'link', code:string) {
-    return `${api_url}/api/campaigns/${slug}/discord/bot/connect?purpose=${purpose}&code=${encodeURIComponent(code)}`
+export function campaign_discord_bot_connect_url(api_url:string, slug:string, purpose:'ours' | 'link', code:string, pick:DiscordBotPick = {}) {
+    return `${api_url}/api/campaigns/${slug}/discord/bot/connect?purpose=${purpose}&code=${encodeURIComponent(code)}${discord_bot_pick_query(pick)}`
+}
+
+/** What the bot can do on one of the campaign's servers, or, with no server, what to pick before adding it. */
+export async function get_campaign_discord_bot_access(slug:string, access_token:string, purpose:'ours' | 'link', server = '') {
+    return await api_request<DiscordBotAccess>(`${API_ENDPOINT}/${slug}/discord/bot/access?${query_string({ purpose, server })}`, {
+        token: access_token,
+        error: 'Error fetching what the Discord bot can do',
+    })
 }
 
 /** The servers this viewer may edit: every one for managers, their own for a coordinator. */

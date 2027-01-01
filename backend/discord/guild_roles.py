@@ -17,6 +17,7 @@ from django.db import transaction
 from django.utils import timezone
 from ratelimit import RateLimitException
 
+from discord import bot_permissions
 from discord.client import DiscordClient, discord_error_code
 from discord.core import format_discord_nickname
 from discord.models import DiscordGuild, DiscordRoleMapping, DiscordUser
@@ -212,12 +213,14 @@ def _bits(value) -> int:
 def _mark_cannot_manage(guild: DiscordGuild) -> None:
     guild.can_manage_roles = False
     guild.bot_is_administrator = False
+    guild.bot_permissions = None
     guild.can_kick_members = False
     guild.roles_checked_at = timezone.now()
     guild.save(
         update_fields=[
             "can_manage_roles",
             "bot_is_administrator",
+            "bot_permissions",
             "can_kick_members",
             "roles_checked_at",
             "updated_at",
@@ -274,6 +277,16 @@ def _held_permissions(guild: DiscordGuild, roles: list, member: dict) -> int:
     for role_id in held:
         role = by_id.get(role_id)
         if role is not None:
+            bits |= _bits(role.get("permissions"))
+    return bits
+
+
+def _own_permissions(roles: list, member: dict) -> int:
+    """Permissions from the roles the bot was given, without @everyone's."""
+    held = {str(role_id) for role_id in member.get("roles") or []}
+    bits = 0
+    for role in roles:
+        if str(role.get("id")) in held:
             bits |= _bits(role.get("permissions"))
     return bits
 
@@ -371,9 +384,6 @@ def snapshot_guild_roles(guild: DiscordGuild, client=None) -> bool:
     rows, can_manage = _catalog(guild, roles, member)
     guild.roles = rows
     guild.can_manage_roles = can_manage
-    guild.bot_is_administrator = bool(
-        _held_permissions(guild, roles, member) & ADMINISTRATOR
-    )
     guild.can_kick_members = bool(
         _held_permissions(guild, roles, member)
         & (ADMINISTRATOR | KICK_MEMBERS)
@@ -383,11 +393,13 @@ def snapshot_guild_roles(guild: DiscordGuild, client=None) -> bool:
         update_fields=[
             "roles",
             "can_manage_roles",
-            "bot_is_administrator",
             "can_kick_members",
             "roles_checked_at",
             "updated_at",
         ]
+    )
+    bot_permissions.store_bot_permissions(
+        guild, _own_permissions(roles, member)
     )
     _refresh_mapping_problems(guild, {int(row["id"]): row for row in rows})
     return True
@@ -522,6 +534,9 @@ def tribe_discord_settings(tribe: Tribe) -> dict:
         "available": tribe_bot_configured(),
         "connected": guild is not None,
         "guild_name": guild.name if guild else None,
+        "bot_access": bot_permissions.access_out(
+            bot_permissions.TRIBE, tribe.pk, guild
+        ),
         **payload,
     }
 
@@ -810,7 +825,8 @@ class _Nicknames:
         self.client = client
         self.expected = expected
         self.denied_in_a_row = 0
-        self.stopped = False
+        # Naming members is a choice; where it is off, don't try.
+        self.stopped = bot_permissions.lacks(guild, bot_permissions.NAMES)
         self.renamed = 0
 
     def sync(self, discord_id: int, user_id: int, current) -> None:

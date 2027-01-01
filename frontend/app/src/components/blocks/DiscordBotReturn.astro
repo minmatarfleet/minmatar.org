@@ -1,0 +1,20 @@
+---
+/**
+ * Someone is back from Discord: bring the section that says how it went into view.
+ * On phones it sits under the settings menu, where its message would go unseen.
+ */
+interface Props {
+    /** The `SettingsLayout` the section is in. */
+    layout: string;
+}
+
+const { layout } = Astro.props
+const back = Astro.url.searchParams.has('discord_bot') || Astro.url.searchParams.has('discord_bot_error')
+---
+
+{back &&
+    <div hidden x-data x-init={`window.setTimeout(() => {
+        const section = document.getElementById('${layout}-content')
+        if (section && section.getBoundingClientRect().top > window.innerHeight / 2) section.scrollIntoView()
+    }, 300)`}></div>
+}

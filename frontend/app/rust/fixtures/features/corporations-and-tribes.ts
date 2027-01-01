@@ -9,7 +9,7 @@ import type {
     TribeGroupRefUI,
     DiscordChannelUI,
 } from '@dtypes/layout_components'
-import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, MembershipQueueRow, MembershipReview, MembershipAuditEvent, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry, TribeGroupExternalGuild, TribeGroupExternalGuildOptions, TribeGroup, TribeGroupPublishing, TribeInvitation } from '@dtypes/api.minmatar.org'
+import type { CorporationLeadershipMember, DiscordBotAccess, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, MembershipQueueRow, MembershipReview, MembershipAuditEvent, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry, TribeGroupExternalGuild, TribeGroupExternalGuildOptions, TribeGroup, TribeGroupPublishing, TribeInvitation } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -615,6 +615,33 @@ export const tribe_group_ranks: TribeGroupRanks = {
     can_link_roles: false,
 }
 
+// What our bot may do on a Discord server (#4210) -----------------------------------------
+
+const DISCORD_BOT_ABILITIES: Record<string, string[]> = {
+    corporation: ['view', 'invite', 'post', 'ping', 'roles', 'names', 'kick'],
+    campaign_ally: ['view', 'post', 'ping'],
+    campaign_ours: ['view', 'post', 'ping', 'roles', 'invite', 'read'],
+    tribe: ['view', 'roles', 'names'],
+    tribe_group: ['view', 'roles', 'invite', 'names', 'kick'],
+}
+
+/** The list for one use, with the abilities in `on` turned on. */
+export function discord_bot_access(use: string, on: string[], extra: Partial<DiscordBotAccess> = {}): DiscordBotAccess {
+    return {
+        use,
+        administrator: false,
+        known: true,
+        abilities: DISCORD_BOT_ABILITIES[use].map((key) => ({
+            key,
+            elsewhere: false,
+            always: key === 'view' || (key === 'post' && use.startsWith('campaign')),
+            on: on.includes(key),
+        })),
+        lost_channels: [],
+        ...extra,
+    }
+}
+
 // Tribe group secondary Discord server (#3001) ----------------------------------------------
 
 export const tribe_group_external_guild: TribeGroupExternalGuild = {
@@ -629,6 +656,8 @@ export const tribe_group_external_guild: TribeGroupExternalGuild = {
         stuck_seats: 1,
     },
     guilds: [],
+    bot_access: discord_bot_access('tribe_group', ['view', 'roles', 'invite', 'names', 'kick']),
+    bot_available: true,
     can_edit: false,
 }
 

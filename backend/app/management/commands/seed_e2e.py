@@ -44,11 +44,13 @@ from django.utils import timezone
 from campaigns.models import (
     Campaign,
     CampaignCoordinator,
+    CampaignDiscordLink,
     CampaignParty,
     CampaignStatus,
     PartySide,
 )
 
+from discord.bot_permissions import CREATE_INSTANT_INVITE, KICK_MEMBERS
 from discord.forwarding.matching import Event, Owner
 from discord.models import (
     DiscordChannel,
@@ -57,6 +59,7 @@ from discord.models import (
     DiscordRole,
     DiscordUser,
 )
+from discord.permissions import ADMINISTRATOR, VIEW_CHANNEL
 from eveonline.helpers.characters import (
     set_primary_character,
     user_primary_character,
@@ -169,6 +172,7 @@ MEMBER_CHARACTER_ID = 123458
 # A corporation with the bot on its server, for Settings > Fleet pings.
 CHANNEL_CORPORATION_ID = 98000950
 CHANNEL_GUILD_ID = 900000000000000950
+ALLY_GUILD_ID = 900000000000000960
 CHANNEL_ID = 900000000000000951
 # A pilot from another alliance, invited to help run the campaign.
 COORDINATOR_CHARACTER_ID = 123459
@@ -415,6 +419,7 @@ class Command(BaseCommand):
             character_id=COORDINATOR_CHARACTER_ID,
             character_name="Front Coordinator",
         )
+        seed_ally_server(campaign, coordinator)
 
         fc = seed_fleet_commander(corp)
 
@@ -1457,7 +1462,13 @@ def seed_channel_posts():
         corporation_id=CHANNEL_CORPORATION_ID,
         name="E2E Channel Posts",
         discord_guild=DiscordGuild.objects.create(
-            guild_id=CHANNEL_GUILD_ID, name="E2E Channel Server"
+            guild_id=CHANNEL_GUILD_ID,
+            name="E2E Channel Server",
+            # Invites and Kick Members, which nothing there uses (#4210).
+            bot_permissions=VIEW_CHANNEL
+            | CREATE_INSTANT_INVITE
+            | KICK_MEMBERS,
+            roles_checked_at=timezone.now(),
         ),
         discord_bot_status=EveCorporation.DISCORD_BOT_OK,
     )
@@ -1472,6 +1483,23 @@ def seed_channel_posts():
         event=Event.FLEET_SCHEDULE,
         owner=Owner.CORPORATION,
         corporation=corporation,
+    )
+
+
+def seed_ally_server(campaign: Campaign, linked_by: User):
+    """An ally's server the campaign forwards to, where the bot still has
+    Administrator (#4210)."""
+    DiscordGuild.objects.create(
+        guild_id=ALLY_GUILD_ID,
+        name="E2E Ally Server",
+        bot_permissions=ADMINISTRATOR,
+        bot_is_administrator=True,
+    )
+    CampaignDiscordLink.objects.create(
+        campaign=campaign,
+        guild_id=ALLY_GUILD_ID,
+        guild_name="E2E Ally Server",
+        linked_by=linked_by,
     )
 
 

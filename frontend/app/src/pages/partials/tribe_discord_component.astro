@@ -12,6 +12,7 @@ import {
     refresh_tribe_discord_roles,
     save_tribe_discord_roles,
 } from '@helpers/api.minmatar.org/tribes' // pragma: allowlist secret
+import { discord_bot_allow_query, discord_bot_flash } from '@helpers/discord_bot'
 import { query_string } from '@helpers/string'
 import {
     DISCORD_BOT_POLL_LIMIT,
@@ -23,18 +24,14 @@ import {
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import DiscordBotAbilities from '@components/blocks/DiscordBotAbilities.astro'
 import DiscordRoleMappings from '@components/blocks/DiscordRoleMappings.astro'
 
 const TRIBE_ROLE_STATES = ['member', 'alliance_member'] as const
 const ROOT_ID = 'tribe-discord'
 
 const ERRORS: Record<string, UiKey> = {
-    denied: 'tribes.discord.bot_error_denied',
-    alliance_server: 'tribes.discord.bot_error_alliance_server',
-    guild_taken: 'tribes.discord.bot_error_guild_taken',
-    missing_guild: 'tribes.discord.bot_error_missing_guild',
-    not_allowed: 'tribes.discord.bot_error_not_allowed',
-    session_expired: 'tribes.discord.bot_error_session_expired',
     duplicate_role: 'tribes.discord.error_duplicate',
     unknown_role: 'tribes.discord.error_unknown',
     state_not_allowed: 'tribes.discord.error_unknown',
@@ -53,19 +50,13 @@ const partial_url = (extra: Record<string, string> = {}) => translatePath(`/part
     ...extra,
 })}`)
 const PARTIAL_URL = partial_url()
-const CONNECT_URL = translatePath(`/redirects/tribe_discord_bot_connect_init?${query_string({
-    tribe_id: String(tribe_id),
-})}`)
+const CONNECT_PATH = translatePath('/redirects/tribe_discord_bot_connect_init')
 const poll = parseInt(Astro.url.searchParams.get('poll') ?? '0') || 0
 // The catalog timestamp from before this re-fetch. Polling stops once a newer one lands.
 let role_since = Astro.url.searchParams.get('since')
 
-let flash: { kind: 'success' | 'error'; key: UiKey } | null = null
-if (!poll && Astro.url.searchParams.get('discord_bot') === 'connected')
-    flash = { kind: 'success', key: 'tribes.discord.connected' }
-const connect_error = Astro.url.searchParams.get('discord_bot_error')
-if (!poll && connect_error)
-    flash = { kind: 'error', key: ERRORS[connect_error] ?? 'tribes.discord.error' }
+// Set when Discord sends the chief back.
+let flash: { kind: 'success' | 'error'; key: UiKey } | null = poll ? null : discord_bot_flash(Astro.url.searchParams, false)
 
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
@@ -124,9 +115,6 @@ const role_rows = [
 >
     <form method="post" action={PARTIAL_URL} hx-post={PARTIAL_URL} hx-target={`#${ROOT_ID}`} hx-swap="outerHTML">
         <Flexblock gap="var(--space-m)">
-            {!settings.connected &&
-                <p class="[ text-muted ]">{t('tribes.discord.leading')}</p>
-            }
             {flash &&
                 <p class:list={['tribe-discord__flash', { 'is-error': flash.kind === 'error' }]} role={flash.kind === 'error' ? 'alert' : 'status'}>
                     {t(flash.key)}
@@ -135,13 +123,34 @@ const role_rows = [
             {settings.connected &&
                 <FlexInline gap="var(--space-xs)">
                     <span class="tribe-discord__name">{settings.guild_name}</span>
+                    {settings.bot_access.administrator && <small class="tribe-discord__attention">{t('discord_bot.is_administrator')}</small>}
+                    <DialogButton size="sm" variant="tertiary" width="small" dialog_title={settings.guild_name ?? t('tribes.discord.title')}>
+                        {t(settings.bot_access.administrator ? 'discord_bot.reduce_permissions' : 'discord_bot.title')}
+                        <DiscordBotAbilities
+                            slot="dialog"
+                            access={settings.bot_access}
+                            action={CONNECT_PATH}
+                            params={{ tribe_id: String(tribe_id) }}
+                            connected={true}
+                            in_dialog={true}
+                        />
+                    </DialogButton>
                     <Button variant="danger" type="submit" name="action" value="disconnect" formnovalidate size="sm" narrow={true} off_disable={true}>
                         {t('tribes.discord.disconnect')}
                     </Button>
                 </FlexInline>
             }
             {!settings.connected && settings.available &&
-                <Button variant="primary" href={CONNECT_URL} size="sm">{t('tribes.discord.add')}</Button>
+                <DialogButton size="sm" variant="secondary" width="small" dialog_title={t('tribes.discord.title')}>
+                    {t('tribes.discord.add')}
+                    <DiscordBotAbilities
+                        slot="dialog"
+                        access={settings.bot_access}
+                        action={CONNECT_PATH}
+                        params={{ tribe_id: String(tribe_id) }}
+                        in_dialog={true}
+                    />
+                </DialogButton>
             }
             {waiting &&
                 <p class="[ text-muted ]" role="status">
@@ -157,7 +166,7 @@ const role_rows = [
                 <Flexblock gap="var(--space-xs)">
                     <p class="tribe-discord__attention">{t('tribes.discord.needs_manage')}</p>
                     <FlexInline gap="var(--space-xs)">
-                        <Button href={CONNECT_URL} color="transparent" size="sm">{t('tribes.discord.add_again')}</Button>
+                        <Button href={`${CONNECT_PATH}?tribe_id=${tribe_id}&${discord_bot_allow_query(settings.bot_access, 'roles')}`} variant="secondary" size="sm">{t('discord_bot.allow')}</Button>
                         <Button type="submit" name="action" value="refresh_roles" formnovalidate color="transparent" size="sm" off_disable={true}>
                             {t('tribes.discord.roles_refresh')}
                         </Button>

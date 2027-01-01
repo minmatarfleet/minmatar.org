@@ -86,7 +86,7 @@ class CorporationDiscordBotEndpointTestCase(TestCase):
         # Create Instant Invite | View Channel | Manage Roles | Manage
         # Nicknames | Kick Members, plus Send Messages | Embed Links |
         # Mention @everyone for group fleet posts.
-        self.assertEqual(["402803715"], query["permissions"])
+        self.assertEqual(["1025"], query["permissions"])
 
     def test_connect_needs_settings_access_and_configuration(self):
         self.assertEqual(403, self.connect(self.member_user).status_code)
@@ -192,10 +192,12 @@ class CorporationDiscordBotEndpointTestCase(TestCase):
     def test_callback_releases_the_previous_server(
         self, exchange, setup, release
     ):
+        # Two people add it at once: a change to a linked server can't end on
+        # another one.
+        state = self.start()
         link_guild(self.corporation, GUILD, self.user)
         self.corporation.discord_bot_invite_code = "old"
         self.corporation.save()
-        state = self.start()
         self.callback(code="abc", state=state, guild_id="5555")
         release.assert_called_once_with(4242, "old")
 

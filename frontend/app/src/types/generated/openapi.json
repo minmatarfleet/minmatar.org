@@ -10414,6 +10414,11 @@
             ],
             "title": "Intel Channel Id"
           },
+          "is_administrator": {
+            "default": false,
+            "title": "Is Administrator",
+            "type": "boolean"
+          },
           "last_posted_at": {
             "anyOf": [
               {
@@ -16871,6 +16876,9 @@
               "status": null
             }
           },
+          "bot_access": {
+            "$ref": "#/components/schemas/DiscordBotAccess"
+          },
           "checked_at": {
             "anyOf": [
               {
@@ -16986,11 +16994,17 @@
               }
             ],
             "title": "Status"
+          },
+          "ticker": {
+            "default": "",
+            "title": "Ticker",
+            "type": "string"
           }
         },
         "required": [
           "corporation_id",
-          "exists"
+          "exists",
+          "bot_access"
         ],
         "title": "CorporationDiscordSettings",
         "type": "object"
@@ -22367,6 +22381,74 @@
         "title": "DiscordActionBody",
         "type": "object"
       },
+      "DiscordBotAbility": {
+        "properties": {
+          "always": {
+            "default": false,
+            "title": "Always",
+            "type": "boolean"
+          },
+          "elsewhere": {
+            "default": false,
+            "title": "Elsewhere",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "on": {
+            "default": false,
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "DiscordBotAbility",
+        "type": "object"
+      },
+      "DiscordBotAccess": {
+        "description": "What the bot may do on a server, for one use of it.",
+        "properties": {
+          "abilities": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiscordBotAbility"
+            },
+            "title": "Abilities",
+            "type": "array"
+          },
+          "administrator": {
+            "default": false,
+            "title": "Administrator",
+            "type": "boolean"
+          },
+          "known": {
+            "default": true,
+            "title": "Known",
+            "type": "boolean"
+          },
+          "lost_channels": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiscordChannelName"
+            },
+            "title": "Lost Channels",
+            "type": "array"
+          },
+          "use": {
+            "title": "Use",
+            "type": "string"
+          }
+        },
+        "required": [
+          "use"
+        ],
+        "title": "DiscordBotAccess",
+        "type": "object"
+      },
       "DiscordChannelKind": {
         "enum": [
           "text",
@@ -22374,6 +22456,24 @@
         ],
         "title": "DiscordChannelKind",
         "type": "string"
+      },
+      "DiscordChannelName": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "DiscordChannelName",
+        "type": "object"
       },
       "DiscordChannelSchema": {
         "properties": {
@@ -23273,6 +23373,123 @@
           }
         },
         "title": "DiscordRoleSync",
+        "type": "object"
+      },
+      "DiscordServerDetail": {
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "boolean"
+          },
+          "extra": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Extra",
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/DiscordServerPermissionGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_main": {
+            "title": "Is Main",
+            "type": "boolean"
+          },
+          "lost_channels": {
+            "items": {
+              "$ref": "#/components/schemas/DiscordChannelName"
+            },
+            "title": "Lost Channels",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "used_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Used By",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "reason",
+          "is_main",
+          "used_by",
+          "answered",
+          "lost_channels",
+          "groups",
+          "extra"
+        ],
+        "title": "DiscordServerDetail",
+        "type": "object"
+      },
+      "DiscordServerPermissionGroup": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "off": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Off",
+            "type": "array"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "permissions",
+          "off"
+        ],
+        "title": "DiscordServerPermissionGroup",
+        "type": "object"
+      },
+      "DiscordServerRow": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "reason"
+        ],
+        "title": "DiscordServerRow",
         "type": "object"
       },
       "DiscordSitOutRequest": {
@@ -40481,6 +40698,14 @@
               }
             ]
           },
+          "bot_access": {
+            "$ref": "#/components/schemas/DiscordBotAccess"
+          },
+          "bot_available": {
+            "default": false,
+            "title": "Bot Available",
+            "type": "boolean"
+          },
           "can_edit": {
             "title": "Can Edit",
             "type": "boolean"
@@ -40495,6 +40720,7 @@
         },
         "required": [
           "guilds",
+          "bot_access",
           "can_edit"
         ],
         "title": "GroupExternalGuildResponse",
@@ -84331,6 +84557,9 @@
             "title": "Available",
             "type": "boolean"
           },
+          "bot_access": {
+            "$ref": "#/components/schemas/DiscordBotAccess"
+          },
           "can_manage_roles": {
             "default": false,
             "title": "Can Manage Roles",
@@ -84384,6 +84613,9 @@
             "type": "array"
           }
         },
+        "required": [
+          "bot_access"
+        ],
         "title": "TribeDiscordSettings",
         "type": "object"
       },
@@ -96045,6 +96277,77 @@
           }
         ],
         "summary": "Update Link",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/discord/bot/access": {
+      "get": {
+        "description": "What the bot can do on one of the campaign's servers, or, without\n``server``, what to pick from before adding it to one.",
+        "operationId": "campaigns_endpoints_get_discord_bot_access_bot_access",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "purpose",
+            "required": false,
+            "schema": {
+              "default": "link",
+              "title": "Purpose",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "server",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Server",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordBotAccess"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Bot Access",
         "tags": [
           "Campaigns"
         ]
@@ -133176,6 +133479,106 @@
         ],
         "summary": "Put back what a change changed; refused if it moved since",
         "tags": [
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/discord-servers": {
+      "get": {
+        "operationId": "manage_hub_discord_servers_router_get_discord_servers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DiscordServerRow"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Discord servers, and where the bot can do more than it needs",
+        "tags": [
+          "Manage",
+          "Manage"
+        ]
+      }
+    },
+    "/api/manage/discord-servers/{guild_id}": {
+      "get": {
+        "operationId": "manage_hub_discord_servers_router_get_discord_server",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "guild_id",
+            "required": true,
+            "schema": {
+              "title": "Guild Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordServerDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "What the bot needs on one server, read from Discord now",
+        "tags": [
+          "Manage",
           "Manage"
         ]
       }

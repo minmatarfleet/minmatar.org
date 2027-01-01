@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { ui } from '@i18n/ui'
 import {
     DISCORD_BOT_POLL_LIMIT,
-    discord_bot_connect_flash,
     discord_bot_needs_attention,
     discord_bot_next_poll,
     discord_bot_status_key,
@@ -87,18 +86,6 @@ describe('discord bot', () => {
         expect(discord_bot_needs_attention('pending')).toBe(false)
         expect(discord_bot_needs_attention('ok')).toBe(false)
         expect(discord_bot_status_key('removed')).toBe('corporations.discord.bot_status_removed')
-    })
-
-    it('reports the return from the install page', () => {
-        expect(discord_bot_connect_flash(new URLSearchParams('discord_bot=connected')))
-            .toEqual({ kind: 'success', key: 'corporations.discord.bot_connected' })
-        expect(discord_bot_connect_flash(new URLSearchParams('discord_bot_error=alliance_server')))
-            .toEqual({ kind: 'error', key: 'corporations.discord.bot_error_alliance_server' })
-        expect(discord_bot_connect_flash(new URLSearchParams('discord_bot_error=guild_taken')))
-            .toEqual({ kind: 'error', key: 'corporations.discord.bot_error_guild_taken' })
-        expect(discord_bot_connect_flash(new URLSearchParams('discord_bot_error=exchange_failed')))
-            .toEqual({ kind: 'error', key: 'corporations.discord.bot_error' })
-        expect(discord_bot_connect_flash(new URLSearchParams(''))).toBeNull()
     })
 
     it('polls only while setting up, and gives up', () => {

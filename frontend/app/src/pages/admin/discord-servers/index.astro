@@ -1,0 +1,56 @@
+---
+/** Admin › Discord servers: where our bot can do more than it needs (#4210). Superusers only. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_gates, legacy_superuser } from '@helpers/gates'
+import { discord_server_groups } from '@helpers/admin_discord'
+import { get_manage_discord_servers } from '@helpers/api.minmatar.org/manage'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return login_redirect(Astro)
+if (!legacy_superuser(await get_gates(Astro))) return HTTP_404_Not_Found()
+
+let servers: Awaited<ReturnType<typeof get_manage_discord_servers>> | null = null
+let error: Error | null = null
+try {
+    servers = await get_manage_discord_servers(auth_token)
+} catch (failure) {
+    error = failure as Error
+}
+
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
+import AdminList from '@components/blocks/admin/AdminList.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+---
+
+<AdminPage screen="discord_servers" page_title={t('manage.screen_discord_servers')}>
+    {!servers ?
+        <ErrorRefetch args={{ partial: translatePath('/admin/discord-servers/'), error: error ?? new Error(t('admin.discord_failed')), delay: 0 }} />
+        : servers.length === 0 ?
+        <EmptyState title={t('admin.discord_none')} />
+        :
+        discord_server_groups(servers).map((group) =>
+            <section class="[ admin-discord-servers ]">
+                <h3 class="[ admin-discord-servers__title ]">{t(group.title)}</h3>
+                <AdminList rows={group.servers.map((server) => ({
+                    href: translatePath(`/admin/discord-servers/${server.id}/`),
+                    label: server.name,
+                    detail: server.detail ? t(server.detail) : undefined,
+                }))} />
+            </section>
+        )
+    }
+</AdminPage>
+
+<style lang="scss">
+    .admin-discord-servers__title {
+        padding-block-end: var(--space-2xs);
+        border-block-end: 1px solid var(--border-color);
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+</style>

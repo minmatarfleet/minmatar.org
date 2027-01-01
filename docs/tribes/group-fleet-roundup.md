@@ -99,12 +99,9 @@ channel. The fleet posts should reach that channel too.
 Posting needs **Send Messages** and **Embed Links**, and `@here` only
 notifies anyone with **Mention @everyone, @here and All Roles**.
 
-- A corporation's bot install asks for these too
-  (`CORPORATION_INSTALL_PERMISSIONS` in
-  `eveonline/helpers/corporations/discord_bot.py`). Tribe servers share
-  the install link and keep `INSTALL_PERMISSIONS`.
-- Servers linked before this (M-EXC) grant them to the bot in the chosen
-  channel, or reconnect the bot.
+- Both start off for a corporation. Its CEO or a director turns them on in
+  Settings > Discord, "What the bot can do"
+  ([discord-bot-permissions.md](../auth/discord-bot-permissions.md)).
 - Settings > Fleet pings computes the bot's permissions in each followed
   channel and warns: `channel_missing`, `cant_post`, `no_embeds`, `no_here`. A failed post
   (unknown channel, missing access or permissions) is recorded on the

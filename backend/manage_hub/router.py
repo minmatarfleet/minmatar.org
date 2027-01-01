@@ -14,12 +14,16 @@ from manage_hub import search as entity_search
 from manage_hub.assistant_safety import STOPPED_BY
 from manage_hub.assistants_router import WEBSITE_ONLY
 from manage_hub.assistants_router import router as assistants_router
+from manage_hub.discord_servers_router import (
+    router as discord_servers_router,
+)
 from manage_hub.find import find_settings
 from manage_hub.screens import can_reach_any, reachable_screens
 from manage_hub.summary import manage_summary
 
 router = Router(tags=["Manage"])
 router.add_router("", assistants_router)
+router.add_router("", discord_servers_router)
 
 
 class ManageQueueResponse(Schema):

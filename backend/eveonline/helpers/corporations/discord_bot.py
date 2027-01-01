@@ -1,10 +1,10 @@
 """A corporation's Discord server, reached through our bot.
 
 The CEO or a director adds the bot to their server from the Settings tab.
-The install asks for Create Instant Invite, View Channel, Manage Roles, and
-Kick Members.
-The bot keeps one 7-day invite fresh, can give existing roles to the
-right people, and can remove people who aren't in the corporation or
+They pick what it may do before Discord's page opens, and can change it later
+(discord.bot_permissions).
+The bot can keep one 7-day invite fresh, give existing roles to the
+right people, and remove people who aren't in the corporation or
 alliance (discord.guild_access). The corporation page links to the invite, so the link never
 dies the way a pasted one can.
 
@@ -28,7 +28,6 @@ dies the way a pasted one can.
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from urllib.parse import urlencode
 
 from django.conf import settings
 from django.db.models import Q
@@ -37,6 +36,7 @@ from django.utils.dateparse import parse_datetime
 from ratelimit import RateLimitException
 from requests import HTTPError, RequestException
 
+from discord import bot_permissions
 from discord.client import DiscordClient, discord_error_code
 from discord.guild_access import member_access_payload
 from discord.guild_roles import (
@@ -65,14 +65,9 @@ PROBE_LIMIT = 5
 
 # Create Instant Invite | View Channel. The public invite link stays at
 # these two so a bare link cannot reset a managed role to Manage Roles.
-# The OAuth install (authorize_url) also asks for Manage Roles, Manage
-# Nicknames and Kick Members; a corporation's also for fleet posts (below).
+# What an install asks for is picked on the page (discord.bot_permissions).
 CREATE_INSTANT_INVITE = 1 << 0
 VIEW_CHANNEL = 1 << 10
-KICK_MEMBERS = 1 << 1
-MANAGE_ROLES = 1 << 28
-# Role sync also sets linked members' nicknames to `[TICKER] Main`.
-MANAGE_NICKNAMES = 1 << 27
 BOT_PERMISSIONS = CREATE_INSTANT_INVITE | VIEW_CHANNEL
 # Group fleet posts in the corporation's channel (tribes follows): Send
 # Messages and Embed Links, and Mention @everyone so a start ping's @here
@@ -80,15 +75,6 @@ BOT_PERMISSIONS = CREATE_INSTANT_INVITE | VIEW_CHANNEL
 SEND_MESSAGES = 1 << 11
 EMBED_LINKS = 1 << 14
 MENTION_EVERYONE = 1 << 17
-FLEET_POST_PERMISSIONS = SEND_MESSAGES | EMBED_LINKS | MENTION_EVERYONE
-# Kick Members is only used when the corporation turns on a member policy
-# (discord.guild_access); the install page lets them untick it.
-INSTALL_PERMISSIONS = (
-    BOT_PERMISSIONS | MANAGE_ROLES | MANAGE_NICKNAMES | KICK_MEMBERS
-)
-# Only a corporation's server gets group fleet posts, so only its install
-# asks for them; tribe servers share authorize_url with the default.
-CORPORATION_INSTALL_PERMISSIONS = INSTALL_PERMISSIONS | FLEET_POST_PERMISSIONS
 
 # Text and announcement channels can hold an invite.
 INVITE_CHANNEL_TYPES = {0, 5}
@@ -155,28 +141,6 @@ def bot_configured() -> bool:
     return bool(
         settings.DISCORD_CLIENT_ID and settings.DISCORD_CORP_BOT_REDIRECT_URL
     )
-
-
-def authorize_url(
-    state: str,
-    redirect_uri: str | None = None,
-    permissions: int = INSTALL_PERMISSIONS,
-) -> str:
-    """Discord's page for adding the bot to a server the person manages."""
-    query = urlencode(
-        {
-            "client_id": settings.DISCORD_CLIENT_ID,
-            "scope": "bot",
-            "permissions": permissions,
-            # A server install, not a user install.
-            "integration_type": 0,
-            "response_type": "code",
-            "redirect_uri": redirect_uri
-            or settings.DISCORD_CORP_BOT_REDIRECT_URL,
-            "state": state,
-        }
-    )
-    return f"https://discord.com/oauth2/authorize?{query}"
 
 
 def is_connected(corporation: EveCorporation) -> bool:
@@ -459,6 +423,14 @@ def _mint(client: DiscordClient, corporation: EveCorporation, now) -> str:
     """Make a new invite, finding a channel that allows it. Returns the
     status to save."""
     guild_id = corporation.discord_guild.guild_id
+    if bot_permissions.lacks(
+        corporation.discord_guild, bot_permissions.INVITE
+    ):
+        # Turned off in the list: the page falls back to the pasted link, and
+        # the rest of what the bot does there goes on.
+        corporation.discord_bot_invite_code = ""
+        corporation.discord_bot_invite_expires_at = None
+        return EveCorporation.DISCORD_BOT_OK
     tried = None
     if corporation.discord_bot_channel_id:
         tried = corporation.discord_bot_channel_id
@@ -510,8 +482,10 @@ def refresh_bot_invite(corporation: EveCorporation) -> str | None:
     now = timezone.now()
     client = DiscordClient()
     try:
-        if _invite_fresh(corporation, now) and _invite_alive(
-            client, corporation.discord_bot_invite_code
+        if (
+            not bot_permissions.lacks(guild, bot_permissions.INVITE)
+            and _invite_fresh(corporation, now)
+            and _invite_alive(client, corporation.discord_bot_invite_code)
         ):
             status = EveCorporation.DISCORD_BOT_OK
         else:
@@ -625,6 +599,12 @@ def bot_settings(corporation: EveCorporation) -> dict:
 def corporation_discord_settings(corporation: EveCorporation) -> dict:
     """The Settings tab's Discord section: the pasted link, the bot, and
     which of them the page shows."""
+    guild = corporation.discord_guild if is_connected(corporation) else None
+    # Reads the bot's role from Discord, so it comes before what depends on it.
+    bot_access = bot_permissions.access_out(
+        bot_permissions.CORPORATION, corporation.corporation_id, guild
+    )
+    bot = bot_settings(corporation)
     if bot_invite_url(corporation):
         page_source = "bot"
     elif public_invite_url(corporation):
@@ -633,12 +613,10 @@ def corporation_discord_settings(corporation: EveCorporation) -> dict:
         page_source = None
     return {
         **discord_settings(corporation),
-        "bot": bot_settings(corporation),
+        "ticker": corporation.ticker or "",
+        "bot": bot,
         "page_source": page_source,
-        "role_sync": role_sync_payload(
-            corporation.discord_guild if is_connected(corporation) else None
-        ),
-        "member_access": member_access_payload(
-            corporation.discord_guild if is_connected(corporation) else None
-        ),
+        "bot_access": bot_access,
+        "role_sync": role_sync_payload(guild),
+        "member_access": member_access_payload(guild),
     }

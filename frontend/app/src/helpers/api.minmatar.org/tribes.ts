@@ -61,6 +61,7 @@ import type {
     TribeChiefTarget,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
+import { discord_bot_pick_query, type DiscordBotPick } from '@helpers/discord_bot'
 import { api_request, api_response, read_json, response_error_message } from '@helpers/api.minmatar.org/client'
 
 /** A group's secondary Discord server binding (#3001); null when refused. */
@@ -264,8 +265,13 @@ export async function disconnect_tribe_discord(access_token: string, tribe_id: n
 }
 
 /** Browser URL that starts adding the bot, then returns to the tribe page. */
-export function tribe_discord_bot_connect_url(api_url: string, tribe_id: number, code: string) {
-    return `${api_url}/api/tribes/${tribe_id}/discord/bot/connect?code=${encodeURIComponent(code)}`
+export function tribe_discord_bot_connect_url(api_url: string, tribe_id: number, code: string, pick: DiscordBotPick = {}) {
+    return `${api_url}/api/tribes/${tribe_id}/discord/bot/connect?code=${encodeURIComponent(code)}${discord_bot_pick_query(pick)}`
+}
+
+/** The same for a group's second server; returns to the group's settings. */
+export function tribe_group_discord_bot_connect_url(api_url: string, group_id: number, code: string, pick: DiscordBotPick = {}) {
+    return `${api_url}/api/tribes/groups/${group_id}/external-guild/bot/connect?code=${encodeURIComponent(code)}${discord_bot_pick_query(pick)}`
 }
 
 export async function get_tribe(id: number, access_token?: string | false | null): Promise<Tribe> {
