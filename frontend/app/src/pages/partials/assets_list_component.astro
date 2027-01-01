@@ -75,7 +75,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
                 total_assets_count_unfiltered = ${total_assets_count}
                 locations_options = ${JSON.stringify(assets_stations)}
                 character_id = ${character_info.character_id}
-                character_name = '${character_info.character_name}'
+                character_name = ${JSON.stringify(character_info.character_name)}
             }
         }`}
     />
