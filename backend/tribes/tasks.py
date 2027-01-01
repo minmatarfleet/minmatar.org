@@ -4,6 +4,7 @@ Celery tasks for the tribes app.
 Tasks:
 - create_tribe_membership_reminders: Discord reminders for pending memberships.
 - remove_tribe_members_without_permission: Removes members lacking base permission.
+- restore_tribe_memberships_after_leave: Give back what leave ended.
 - ensure_tribe_chiefs_have_group_memberships: Active membership for each tribe chief.
 - ensure_tribe_discord_roles: A Discord role for each tribe and group, held by
   every active member.
@@ -44,7 +45,11 @@ from tribes.helpers.mining_month import (
 from tribes.helpers.chief_membership import (
     ensure_tribe_chiefs_have_group_memberships as _ensure_chief_memberships,
 )
-from tribes.helpers.offboarding import offboard_from_tribes, users_to_check
+from tribes.helpers.offboarding import (
+    offboard_from_tribes,
+    restore_memberships_after_leave,
+    users_to_check,
+)
 from tribes.helpers.tribe_auth_groups import (
     remove_tribe_auth_groups_for_inactive_membership,
 )
@@ -180,7 +185,7 @@ def ensure_tribe_discord_roles():
 def remove_tribe_members_without_permission():
     """
     Remove users from TribeGroups they no longer qualify to apply to
-    (e.g. affiliation change or left the alliance), and empty the chief
+    (e.g. affiliation change, leave or left the alliance), and empty the chief
     seats of anyone who can no longer join what they lead.
 
     Also fixes stale auth.Group links for inactive memberships.
@@ -214,6 +219,15 @@ def remove_tribe_members_without_permission():
                 membership.pk,
                 exc,
             )
+
+
+@app.task(ignore_result=True)
+def restore_tribe_memberships_after_leave(user_id: int):
+    """Give a pilot back from leave the tribe places leave ended. Queued when
+    their community status changes from On Leave."""
+    user = User.objects.filter(pk=user_id).first()
+    if user is not None:
+        restore_memberships_after_leave(user)
 
 
 @app.task()

@@ -1,8 +1,14 @@
-"""End tribe memberships and chief seats a pilot no longer qualifies for."""
+"""End tribe memberships and chief seats a pilot no longer qualifies for.
+
+Switching ``tribes.apply`` off only pauses new applications: who keeps a
+place is decided as if it were on. Leave pauses memberships: they end while
+the pilot is away and come back with them.
+"""
 
 import logging
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from groups.helpers.feature_access import (
@@ -11,7 +17,7 @@ from groups.helpers.feature_access import (
     user_affiliation,
     user_community_status,
 )
-from groups.models import UserCommunityStatus
+from groups.models import UserCommunityStatus, UserCommunityStatusHistory
 from tribes.helpers.chiefs import display_name
 from tribes.helpers.config_log import log_change
 from tribes.models import (
@@ -19,9 +25,13 @@ from tribes.models import (
     TribeGroup,
     TribeGroupChief,
     TribeGroupMembership,
+    TribeGroupMembershipHistory,
 )
 
 logger = logging.getLogger(__name__)
+
+# In the history, with nobody as changed_by, when the clean-up did it.
+REASON_REMOVED = "removed"
 
 _OPEN_STATUSES = (
     TribeGroupMembership.STATUS_ACTIVE,
@@ -32,7 +42,7 @@ _OPEN_STATUSES = (
 def inactivate_tribe_membership(
     membership: TribeGroupMembership,
     *,
-    reason: str = "removed",
+    reason: str = REASON_REMOVED,
 ) -> None:
     membership.status = TribeGroupMembership.STATUS_INACTIVE
     membership.left_at = timezone.now()
@@ -52,9 +62,7 @@ def offboard_tribe_memberships_without_feature(user) -> int:
     )
     count = 0
     for membership in open_memberships:
-        if can_use_feature(
-            user, "tribes.apply", tribe_group=membership.tribe_group
-        ):
+        if may_belong_to_group(user, membership.tribe_group):
             continue
         logger.info(
             "User %s lost tribes.apply for %s; inactivating membership",
@@ -66,15 +74,84 @@ def offboard_tribe_memberships_without_feature(user) -> int:
     return count
 
 
-def may_lead_group(user, tribe_group: TribeGroup) -> bool:
-    """A group's chief must be able to join the group."""
-    return can_use_feature(user, "tribes.apply", tribe_group=tribe_group)
+def may_belong_to_group(user, tribe_group: TribeGroup) -> bool:
+    """Whether a member or chief may keep their place in the group: they
+    could apply to it, were applications not switched off."""
+    return can_use_feature(
+        user, "tribes.apply", tribe_group=tribe_group, ignore_switch=True
+    )
+
+
+def restore_memberships_after_leave(user) -> int:
+    """Give back the memberships and applications that leave ended.
+
+    Those are the ones the clean-up ended by itself since the latest leave
+    started. One a chief ended, or the pilot left, stays ended, as does one
+    the pilot may no longer hold.
+    """
+    status = user_community_status(user)
+    if status in UserCommunityStatus.AWAY_STATUSES:
+        return 0
+    leave_started = (
+        UserCommunityStatusHistory.objects.filter(
+            user=user, to_status=UserCommunityStatus.STATUS_ON_LEAVE
+        )
+        # Not exclude(from_status=...): a first status has no from_status.
+        .filter(
+            Q(from_status__isnull=True)
+            | ~Q(from_status=UserCommunityStatus.STATUS_ON_LEAVE)
+        )
+        .order_by("-changed_at", "-pk")
+        .values_list("changed_at", flat=True)
+        .first()
+    )
+    if leave_started is None:
+        return 0
+    memberships = (
+        TribeGroupMembership.objects.filter(
+            user=user,
+            status=TribeGroupMembership.STATUS_INACTIVE,
+            tribe_group__is_active=True,
+            tribe_group__tribe__is_active=True,
+        )
+        .select_related("user", "rank", "tribe_group__tribe")
+        .prefetch_related("tribe_group__allowed_affiliations")
+    )
+    count = 0
+    for membership in memberships:
+        ended = (
+            TribeGroupMembershipHistory.objects.filter(membership=membership)
+            .order_by("-changed_at", "-pk")
+            .first()
+        )
+        if (
+            ended is None
+            or ended.changed_at < leave_started
+            or ended.changed_by_id is not None
+            or ended.reason != REASON_REMOVED
+            or ended.from_status not in _OPEN_STATUSES
+            or not may_belong_to_group(user, membership.tribe_group)
+        ):
+            continue
+        membership.status = ended.from_status
+        membership.left_at = None
+        try:
+            membership.save(update_fields=["status", "left_at"])
+        except Exception:  # pylint: disable=broad-except
+            # The status is saved before the roles are given, so the hourly
+            # ensure_tribe_discord_roles gives what Discord refused here.
+            logger.exception(
+                "Could not fully restore membership %s after leave",
+                membership.pk,
+            )
+        count += 1
+    return count
 
 
 def _keeps_group_seat(user, tribe_group: TribeGroup) -> bool:
     """Leave is temporary, so a chief On Leave keeps the seat while their
     affiliation may join the group, though they can't apply meanwhile."""
-    if may_lead_group(user, tribe_group):
+    if may_belong_to_group(user, tribe_group):
         return True
     if (
         not user.is_active
@@ -86,7 +163,7 @@ def _keeps_group_seat(user, tribe_group: TribeGroup) -> bool:
         affiliation is not None
         and affiliation.pk
         in tribe_group_effective_affiliation_ids(
-            tribe_group, feature_code="tribes.apply"
+            tribe_group, feature_code="tribes.apply", ignore_switch=True
         )
     )
 

@@ -44,6 +44,8 @@ class _FeatureSnapshot:
 
 
 _feature_cache: dict[str, _FeatureSnapshot] | None = None
+# Features whose switch (is_active) is off, apart so nothing reads them as on.
+_switched_off: dict[str, _FeatureSnapshot] = {}
 _feature_cache_at: float | None = None
 
 # Per-user lookups shared across one get_user_feature_codes() call. Outside
@@ -82,13 +84,16 @@ def feature_batch(user):
 
 def clear_feature_cache() -> None:
     """Clear the in-process feature cache (for tests)."""
-    global _feature_cache, _feature_cache_at  # pylint: disable=global-statement
+    # pylint: disable-next=global-statement
+    global _feature_cache, _switched_off, _feature_cache_at
     _feature_cache = None
+    _switched_off = {}
     _feature_cache_at = None
 
 
 def _load_feature_cache() -> dict[str, _FeatureSnapshot]:
-    global _feature_cache, _feature_cache_at  # pylint: disable=global-statement
+    # pylint: disable-next=global-statement
+    global _feature_cache, _switched_off, _feature_cache_at
     now = time.monotonic()
     if (
         _feature_cache is not None
@@ -96,17 +101,19 @@ def _load_feature_cache() -> dict[str, _FeatureSnapshot]:
         and now - _feature_cache_at < _CACHE_TTL_SECONDS
     ):
         return _feature_cache
-    features = PilotFeature.objects.filter(is_active=True).prefetch_related(
+    features = PilotFeature.objects.prefetch_related(
         "affiliations",
         "tribe_groups",
         "auth_groups",
     )
     snapshots: dict[str, _FeatureSnapshot] = {}
+    switched_off: dict[str, _FeatureSnapshot] = {}
     for feature in features:
         # .all() reads the prefetch; .values_list() or .filter() on the
         # relation would run a query per feature (#3529), so a rebuild is
         # four queries however many features there are.
-        snapshots[feature.code] = _FeatureSnapshot(
+        target = snapshots if feature.is_active else switched_off
+        target[feature.code] = _FeatureSnapshot(
             code=feature.code,
             scope=feature.scope,
             legacy_permission=feature.legacy_permission or "",
@@ -125,12 +132,20 @@ def _load_feature_cache() -> dict[str, _FeatureSnapshot]:
             ),
         )
     _feature_cache = snapshots
+    _switched_off = switched_off
     _feature_cache_at = now
     return _feature_cache
 
 
-def _get_feature(code: str) -> _FeatureSnapshot | None:
-    return _load_feature_cache().get(code)
+def _get_feature(
+    code: str, *, ignore_switch: bool = False
+) -> _FeatureSnapshot | None:
+    """The feature's settings; None while it is switched off (``is_active``),
+    unless ``ignore_switch``."""
+    feature = _load_feature_cache().get(code)
+    if feature is None and ignore_switch:
+        return _switched_off.get(code)
+    return feature
 
 
 def feature_configured(code: str) -> bool:
@@ -138,8 +153,10 @@ def feature_configured(code: str) -> bool:
     return bool(_feature_affiliation_ids(code))
 
 
-def _feature_affiliation_ids(code: str) -> frozenset[int]:
-    feature = _get_feature(code)
+def _feature_affiliation_ids(
+    code: str, *, ignore_switch: bool = False
+) -> frozenset[int]:
+    feature = _get_feature(code, ignore_switch=ignore_switch)
     if feature is None:
         return frozenset()
     return feature.affiliation_ids
@@ -163,12 +180,13 @@ def tribe_group_effective_affiliation_ids(
     tribe_group,
     *,
     feature_code: str,
+    ignore_switch: bool = False,
 ) -> frozenset[int]:
     """Effective affiliation allowlist for a tribe group (group override or feature)."""
     configured = tribe_group_configured_affiliation_ids(tribe_group)
     if configured is not None:
         return configured
-    return _feature_affiliation_ids(feature_code)
+    return _feature_affiliation_ids(feature_code, ignore_switch=ignore_switch)
 
 
 def user_affiliation(user):
@@ -313,6 +331,8 @@ def _evaluate_tribe_group_target(
     allowed_ids = tribe_group_effective_affiliation_ids(
         tribe_group,
         feature_code=feature.code,
+        # can_use_feature already checked the switch.
+        ignore_switch=True,
     )
     return affiliation.pk in allowed_ids
 
@@ -529,8 +549,13 @@ def can_use_feature(
     tribe_group=None,
     fleet=None,
     allow_legacy: bool = True,
+    ignore_switch: bool = False,
 ) -> bool:
-    """Return True if the user may use the named feature."""
+    """Return True if the user may use the named feature.
+
+    ``ignore_switch`` answers as if the feature were on: for deciding who
+    keeps what they already have, which pausing the feature must not end.
+    """
     if user is None or isinstance(user, AnonymousUser):
         return False
     if not user.is_active:
@@ -540,7 +565,7 @@ def can_use_feature(
     if fleet_hidden_from(user, fleet):
         return False
 
-    feature = _get_feature(code)
+    feature = _get_feature(code, ignore_switch=ignore_switch)
     if feature is None:
         if allow_legacy:
             definition = FEATURE_DEFINITIONS.get(code)
