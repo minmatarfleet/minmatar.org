@@ -38,14 +38,21 @@ const [now, main] = await Promise.all([
     get_primary_characters(auth_token).catch(() => null),
 ])
 // A leader removed the flag meanwhile.
-if (now && !asks_for_dual_citizen(now)) return partial_redirect(Astro.request, ACCOUNT)
+const linked = now?.linked ?? null
+if (now && !linked && !asks_for_dual_citizen(now)) return partial_redirect(Astro.request, ACCOUNT)
 
 import DualCitizenBlock from '@components/blocks/DualCitizenBlock.astro'
+import DualCitizenLinked from '@components/blocks/DualCitizenLinked.astro'
 ---
 
-<DualCitizenBlock
-    dual_citizen={now ?? { flagged: true, linked: null, suggested: null, answered: false }}
-    main_name={main?.character_name}
-    login_url={dual_citizen_login_url(auth_token, ACCOUNT)}
-    error={error}
-/>
+{now && linked
+    ? <DualCitizenLinked character={linked} answered={now.answered} error={error} />
+    : (
+        <DualCitizenBlock
+            dual_citizen={now ?? { flagged: true, linked: null, suggested: null, answered: false }}
+            main_name={main?.character_name}
+            login_url={dual_citizen_login_url(auth_token, ACCOUNT)}
+            error={error}
+        />
+    )
+}

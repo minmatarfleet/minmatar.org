@@ -1040,6 +1040,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Account/DeploymentWindow**: `frontend/app/rust/stories/features/account/DeploymentWindow.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, Outside The Top Ten, Someone Who Left
 - **Account/DiscordLoginNotice**: `frontend/app/rust/stories/features/account/DiscordLoginNotice.stories.ts`. Scenarios: Sign In, To Apply, Failed
 - **Account/DualCitizenBlock**: `frontend/app/rust/stories/features/account/DualCitizenBlock.stories.ts`, fixtures `frontend/app/rust/fixtures/features/account`. Scenarios: Default, Already On The Account, Not One, Answered, One Of Ours
+- **Account/DualCitizenLinked**: `frontend/app/rust/stories/features/account/DualCitizenLinked.stories.ts`, fixtures `frontend/app/rust/fixtures/features/account`. Scenarios: Default, Answered
 - **Account/PilotMasthead**: `frontend/app/rust/stories/features/account/PilotMasthead.stories.ts`, fixtures `frontend/app/rust/fixtures/features/achievements`. Scenarios: Default, No Position, Not Loaded
 - **Admin/AdminAsk**: `frontend/app/rust/stories/features/admin/AdminAsk.stories.ts`. Scenarios: Connected, Not Connected, Long Name
 - **Admin/AdminAssistantAction**: `frontend/app/rust/stories/features/admin/AdminAssistantAction.stories.ts`, fixtures `frontend/app/rust/fixtures/features/admin`. Scenarios: Default, Stopped, Failed

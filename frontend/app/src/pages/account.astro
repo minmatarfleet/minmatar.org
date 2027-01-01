@@ -167,6 +167,7 @@ import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import CharacterErrors from '@components/blocks/CharacterErrors.astro'
 import DualCitizenBlock from '@components/blocks/DualCitizenBlock.astro'
+import DualCitizenLinked from '@components/blocks/DualCitizenLinked.astro'
 import EsiReaddBlock from '@components/blocks/EsiReaddBlock.astro'
 
 import RifterIcon from '@components/icons/RifterIcon.astro';
@@ -259,6 +260,9 @@ const cover = pilot_cover(achievements)
                                     pilots={pilots}
                                     readonly={readonly}
                                 />
+                            }
+                            {dual_citizen && linked &&
+                                <DualCitizenLinked character={linked} answered={dual_citizen.answered} />
                             }
                         </ComponentBlock>
                     </Context>

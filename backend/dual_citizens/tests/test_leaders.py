@@ -101,6 +101,29 @@ class MemberFlagTestCase(LeadersTestCase):
         self.assertFalse(self.roster(self.ceo)["Member Pilot"]["linked"])
         self.assertIsNone(self.roster(self.ceo)["Edda Karst"])
 
+    def told(self):
+        return NotificationDelivery.objects.get(
+            notification_type=FLAGGED_KEY
+        ).payload
+
+    def test_a_character_in_another_alliance_is_linked_and_they_are_told(self):
+        other = self.make_other()
+        self.call(self.ceo, "post", self.member(), reason=REASON)
+        flag = active_flag(self.user)
+        self.assertEqual(other, flag.linked_character)
+        self.assertIsNotNone(flag.linked_at)
+        told = self.told()
+        self.assertIn("Kell Varo", told["title"])
+        self.assertIn("change it on your account page", told["body"])
+        self.assertTrue(self.roster(self.ceo)["Member Pilot"]["linked"])
+
+    def test_one_without_an_alliance_is_only_asked_about(self):
+        """Often a small corporation of their own."""
+        self.make_pilot(self.user, 2, "Kell Varo", OTHER_CORP)
+        self.call(self.ceo, "post", self.member(), reason=REASON)
+        self.assertIsNone(active_flag(self.user).linked_character)
+        self.assertIn("Log in with the character", self.told()["body"])
+
     def test_a_reason_is_required_and_a_second_flag_refused(self):
         for reason in ("  ", "x" * 501):
             response = self.call(
@@ -238,6 +261,13 @@ class ApplicantFlagTestCase(LeadersTestCase):
         self.assertEqual("Halla Brenn", state["flag"]["flagged_by"])
         state = self.call(self.recruiter, "delete", self.path).json()
         self.assertIsNone(state["flag"])
+
+    def test_an_applicants_character_isnt_linked_for_them(self):
+        """It may be about to move with them."""
+        self.make_other()
+        response = self.call(self.recruiter, "post", self.path, reason=REASON)
+        self.assertEqual(200, response.status_code, response.content)
+        self.assertFalse(response.json()["flag"]["linked"])
 
     def test_the_applicant_and_others_are_refused(self):
         self.flag(reason=REASON, by=self.ceo)

@@ -35,7 +35,9 @@ def post_member(
     if isinstance(member, tuple):
         return member[0], ErrorResponse(detail=member[1])
     try:
-        flag_with_reason(request.user, member.pilot, payload.reason)
+        flag_with_reason(
+            request.user, member.pilot, payload.reason, link_known=True
+        )
     except DualCitizenError as error:
         return 400, ErrorResponse(detail=error.detail)
     return 200, state(

@@ -1,0 +1,63 @@
+---
+/**
+ * "I'm not a dual citizen", for a flagged pilot: a link that opens a box for
+ * their own words, which go to their CEO. Once sent it says so instead.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+interface Props {
+    answered:   boolean;
+    /** The element the answer draws again. */
+    target:     string;
+}
+
+const { answered, target } = Astro.props
+
+import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+---
+
+{answered
+    ? <p class="[ dual-citizen-answer__sent ]">{t('account.dual_citizen.answered')}</p>
+    : (
+        <DialogButton styless={true} class="[ dual-citizen-answer__open ]" width="small">
+            {t('account.dual_citizen.not_one')}
+            <form slot="dialog" hx-post={`${translatePath('/partials/dual_citizen_component/')}?action=answer`} hx-target={target} hx-swap="outerHTML">
+                <Flexblock gap="var(--space-s)">
+                    <h3>{t('account.dual_citizen.not_one')}</h3>
+                    <label class="[ dual-citizen-answer__field ]">
+                        <span>{t('account.dual_citizen.answer_label')}</span>
+                        <Textarea name="answer" rows="3" maxlength="500" required />
+                    </label>
+                    <DialogActions phone_cancel={false}>
+                        <Button type="submit" size="sm">{t('account.dual_citizen.answer_send')}</Button>
+                    </DialogActions>
+                </Flexblock>
+            </form>
+        </DialogButton>
+    )
+}
+
+<style lang="scss">
+    :global(.dual-citizen-answer__open) {
+        color: var(--fleet-yellow);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .dual-citizen-answer__sent {
+        margin: 0;
+        color: var(--faded);
+    }
+
+    .dual-citizen-answer__field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        color: var(--highlight);
+    }
+</style>

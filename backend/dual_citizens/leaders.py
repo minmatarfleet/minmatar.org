@@ -99,7 +99,7 @@ def summary(flag: DualCitizenFlag | None) -> DualCitizenSummary | None:
     return DualCitizenSummary(
         linked=flag.linked_character is not None,
         flagged_at=flag.flagged_at,
-        answered=flag.answered_at is not None,
+        answered=bool(flag.open_answer),
     )
 
 
@@ -122,11 +122,11 @@ def _view(
     view = DualCitizenFlagView(
         linked=character is not None,
         flagged_at=flag.flagged_at,
-        answered=flag.answered_at is not None,
+        answered=bool(flag.open_answer),
         character=character_view(character) if reveal_characters else None,
     )
     if reveal_characters:
-        view.answer = flag.answer
+        view.answer = flag.open_answer
     # A leader who is flagged themselves doesn't learn who did it, or why.
     if viewer.pk != flag.user_id:
         view.said_yes = flag.source == DualCitizenFlag.Source.APPLICATION
@@ -149,7 +149,9 @@ def may_change(actor: User, pilot: User) -> bool:
     return actor.pk != pilot.pk or actor.is_superuser
 
 
-def flag_with_reason(actor: User, pilot: User, reason: str) -> DualCitizenFlag:
+def flag_with_reason(
+    actor: User, pilot: User, reason: str, *, link_known: bool = False
+) -> DualCitizenFlag:
     reason = reason.strip()
     if not may_change(actor, pilot):
         raise DualCitizenError("Another leader has to flag you.")
@@ -161,6 +163,7 @@ def flag_with_reason(actor: User, pilot: User, reason: str) -> DualCitizenFlag:
         reason=reason,
         by=actor,
         assistant=current_assistant(),
+        link_known=link_known,
     )
     if flag is None:
         raise DualCitizenError("They're already flagged as a dual citizen.")
