@@ -89,6 +89,7 @@ from fittings.models import (
     EveFittingChangeRequest,
     EveFittingModuleSubstitution,
 )
+from fittings.variant_fixtures import make_typhoons
 from fleets.models import EveFleet, EveFleetFitting
 from intel.models import (
     CapitalPilot,
@@ -444,6 +445,7 @@ class Command(BaseCommand):
         seed_freight(user_primary_character(admin).character_id)
         seed_lp_store()
         seed_market_restock(fc)
+        seed_navy_and_open()
         seed_market_report()
         seed_industry_structure()
         seed_build_planner()
@@ -1264,6 +1266,24 @@ def seed_fleet_ships(fleet):
         fitting=fitting,
         defaults={"name": fitting.name, "ship_id": fitting.ship_id},
     )
+
+
+def seed_navy_and_open():
+    """Warzone Phoons, which has a Navy variant, at two stagings: Navy at the
+    home one, Open at Assah."""
+    # pylint: disable-next=import-outside-toplevel
+    from eveonline.models import EveLocation
+
+    home = EveLocation.objects.filter(staging_active=True).first()
+    forward = EveLocation.objects.get(short_name="Assah")
+    for staging in (home, forward):
+        staging.fleets_active = True
+        staging.save(update_fields=["fleets_active"])
+    typhoons, _ = make_typhoons(
+        name="Warzone Phoons",
+        default_variants={str(home.pk): "navy", str(forward.pk): "open"},
+    )
+    typhoons.locations.set([home, forward])
 
 
 def seed_structure_fit():

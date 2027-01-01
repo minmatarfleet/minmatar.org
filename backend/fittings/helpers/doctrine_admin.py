@@ -9,6 +9,8 @@ from django.db import transaction
 from audit.helpers import record_change
 from fittings.helpers.doctrine_changes import (
     apply_doctrine_payload,
+    place_fittings,
+    wanted_placements,
     doctrine_state_changed,
 )
 from fittings.helpers.doctrine_specs import (
@@ -20,7 +22,6 @@ from fittings.helpers.fitting_specs import SpecError
 from fittings.helpers.proposals import doctrine_payload_from_instance
 from fittings.models import (
     EveDoctrine,
-    EveDoctrineFitting,
 )
 from fittings.revisions import changes_directly
 
@@ -29,26 +30,14 @@ from fittings.revisions import changes_directly
 @transaction.atomic
 def admin_create_doctrine(user, body) -> EveDoctrine:
     payload = validate_doctrine_values(body, retired=False, location_ids=[])
+    wanted = wanted_placements(EveDoctrine(), payload)
     doctrine = EveDoctrine.objects.create(
         name=payload["name"],
         type=payload["type"],
         description=payload["description"],
+        navy_variant=payload.get("navy_variant", False),
     )
-    for role, fitting_ids in payload["composition"].items():
-        for fitting_id in fitting_ids:
-            EveDoctrineFitting.objects.create(
-                doctrine=doctrine,
-                fitting_id=fitting_id,
-                role=role,
-                fleet_role=payload.get("fleet_roles", {}).get(
-                    str(fitting_id), ""
-                ),
-                capital_order=(
-                    payload.get("capital_order", {}).get(str(fitting_id), "")
-                    if role == "capitals"
-                    else ""
-                ),
-            )
+    place_fittings(doctrine, wanted)
     record_change(
         user,
         f"Created doctrine {doctrine.name} (#{doctrine.pk})",
@@ -67,6 +56,12 @@ def admin_update_doctrine(user, doctrine: EveDoctrine, body) -> EveDoctrine:
         location_ids=current["location_ids"],
         exclude_pk=doctrine.pk,
     )
+    if "default_variants" in payload:
+        # Kept where the admin named none, as for a proposal.
+        payload["default_variants"] = {
+            **current["default_variants"],
+            **payload["default_variants"],
+        }
     if not doctrine_state_changed(doctrine, payload):
         raise SpecError("Nothing changed.")
     apply_doctrine_payload(doctrine, payload)

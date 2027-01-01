@@ -7,7 +7,7 @@ type PlayArgs = { canvasElement: HTMLElement }
 export default {
     title: 'Features/Fleets/FleetMasthead',
     component: FleetMasthead,
-    parameters: { docs: { description: { component: 'When, where and who, at the top of a fleet page (`/fleets/upcoming/<id>`). The outline and its label say what kind of fleet it is: strategic red, non strategic orange, training white, NPSI purple. The scenarios show each type and a cancelled fleet.' } } },
+    parameters: { docs: { description: { component: 'When, where and who, at the top of a fleet page (`/fleets/upcoming/<id>`). The outline and its label say what kind of fleet it is: strategic red, non strategic orange, training white, NPSI purple. A fleet whose doctrine has a Navy variant says which it flies. The scenarios show each type, a cancelled fleet and a Navy one.' } } },
     argTypes: {
         fleet: { control: 'object', description: 'The fleet.' },
         staging_id: { control: 'number', description: 'The staging system, for the pilot\'s distance to it. Without one the link only sets the destination.' },
@@ -53,5 +53,14 @@ export const Cancelled = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(canvas.queryByRole('button', { name: 'Set destination' })).toBeNull()
+    },
+}
+
+export const WithVariant = {
+    args: { fleet: { ...fleet_ships_view.fleet, doctrine_variant: 'navy' } },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Navy')).toBeVisible()
+        await expect(canvas.getByText('Tech 1 and navy only')).toBeVisible()
     },
 }

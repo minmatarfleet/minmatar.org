@@ -166,6 +166,8 @@ async function fleet_ui(access_token:string, fleet:FleetDetail):Promise<FleetUI>
         type: fleet.type,
         doctrine: fleet?.doctrine_id ? doctrine : null,
         doctrine_id: fleet?.doctrine_id ?? null,
+        doctrine_variant: fleet.doctrine_variant ?? null,
+        location_id: fleet.location_id ?? null,
         tracking: fleet.tracking as unknown as FleetItem['tracking'],  // same: the view-model's Dates are ISO strings
         audience: fleet.audience,
         disable_motd: fleet.disable_motd,

@@ -10,6 +10,8 @@ const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { DoctrineReadiness } from '@dtypes/api.minmatar.org'
 import type { DoctrineType } from '@dtypes/layout_components'
+import type { DoctrineVariant } from '@helpers/doctrine_variants'
+import { doctrine_path } from '@helpers/ship_paths'
 import { doctrine_gap_notice } from '@helpers/doctrine_gap'
 import { doctrine_groups, ship_titles } from '@helpers/doctrine_groups'
 import { guidePath } from '@/data/guides/urls'
@@ -18,11 +20,14 @@ interface Props {
     doctrine:       DoctrineType;
     /** Null when signed out, or when the site can't see the pilot's skills and ships. */
     readiness?:     DoctrineReadiness | null;
+    /** The variant its ships are those of; null for a doctrine without a Navy variant. */
+    variant?:       DoctrineVariant | null;
 }
 
 const {
     doctrine,
     readiness = null,
+    variant = null,
 } = Astro.props
 
 const CAPITAL_KEYS = ['dread', 'carrier', 'fax', 'capitals']
@@ -53,9 +58,16 @@ import DoctrineShipCard from '@components/blocks/DoctrineShipCard.astro'
 import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
 import FittingView from '@components/blocks/FittingView.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
+import VariantToggle from '@components/blocks/VariantToggle.astro'
 ---
 
 <div class="[ doctrine-details ]" x-data={`{ open: '${first_key}' }`}>
+    {variant &&
+        <VariantToggle
+            value={variant}
+            href={(shown) => `${translatePath(doctrine_path(doctrine.id, doctrine.name))}?variant=${shown}`}
+        />
+    }
     {notice && <DoctrineGap notice={notice} />}
     <div class="[ doctrine-roles ]">
         {sections.map(({ key, title, rows }) =>

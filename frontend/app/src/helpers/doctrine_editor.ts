@@ -1,5 +1,7 @@
 import type { FittingTagSlug } from '@dtypes/api.minmatar.org'
 import type { CapitalClass, CapitalOrder } from '@helpers/doctrine_groups'
+import { FLEET_ROLE_SLUGS } from '@/data/fleet-roles'
+import type { FleetRoleSlug } from '@/data/fleet-roles/types'
 import { can, can_custom, feature_allows, legacy_superuser, type GateContext } from '@helpers/gates'
 
 /** The fitting tags the editor offers (backend FittingTag): where a fit is listed, how it is flown, the rest. */
@@ -41,6 +43,21 @@ export type DoctrineComposition = Record<DoctrineRole, number[]>
 
 export const is_doctrine_role = (value:string):value is DoctrineRole =>
     (DOCTRINE_ROLES as readonly string[]).includes(value)
+
+/** The ships in each role of a doctrine form; `prefix` goes before each field's name. */
+export const form_composition = (form:FormData, prefix = ''):DoctrineComposition =>
+    Object.fromEntries(DOCTRINE_ROLES.map((role) => [
+        role,
+        form.getAll(`${prefix}${role}`).map((value) => parseInt(String(value))).filter((id) => !isNaN(id)),
+    ])) as DoctrineComposition
+
+/** Only the fits whose heading the editor chose; the rest follow their modules. */
+export const form_fleet_roles = (form:FormData, prefix = ''):Record<string, FleetRoleSlug> => {
+    const field = `${prefix}page_role_`
+    return Object.fromEntries([...form.entries()]
+        .filter(([key, value]) => key.startsWith(field) && /^\d+$/.test(key.slice(field.length)) && FLEET_ROLE_SLUGS.includes(value as FleetRoleSlug))
+        .map(([key, value]) => [key.slice(field.length), value as FleetRoleSlug]))
+}
 
 export interface CompositionChange {
     fitting_id: number

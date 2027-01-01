@@ -290,6 +290,12 @@ export function who_is_coming(view:FleetShipsView, t:Translate):WhoIsComing {
 export const my_ships = ({ coming }:FleetShipsView):FleetComingCharacter[] =>
     (coming?.characters ?? []).filter(({ key }) => key)
 
+/** The viewer's ships that the fleet's variant leaves out since it switched: they pick another. */
+export function ships_to_repick(view:FleetShipsView):FleetComingCharacter[] {
+    const dropped = new Set(view.volunteers.filter(({ pick_again }) => pick_again).map(({ character_id }) => character_id))
+    return my_ships(view).filter(({ character_id }) => dropped.has(character_id))
+}
+
 /** Whether every one of the viewer's ships is the one of their last fleet on this doctrine. */
 export function same_as_last(view:FleetShipsView):boolean {
     const mine = my_ships(view)

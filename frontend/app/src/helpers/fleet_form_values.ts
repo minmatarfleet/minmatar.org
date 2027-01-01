@@ -17,6 +17,7 @@ export interface PostedFleetValues {
     description:        string;
     fleet_type:         string | null;
     doctrine_id:        string | null;
+    doctrine_variant:   string | null;
     location_id:        string | null;
     audience_id:        string | null;
     campaign_id:        string | null;
@@ -42,6 +43,7 @@ export function posted_fleet_values(data:FormValues):PostedFleetValues {
         description: text(data, 'description') ?? '',
         fleet_type: text(data, 'fleet_type'),
         doctrine_id: text(data, 'doctrine_id'),
+        doctrine_variant: text(data, 'doctrine_variant'),
         location_id: text(data, 'location_id'),
         audience_id: text(data, 'audience_id'),
         campaign_id: text(data, 'campaign_id'),

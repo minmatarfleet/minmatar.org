@@ -14,7 +14,7 @@ from .models import (
     ChangeRequestStatus,
     EveDoctrine,
     EveDoctrineChangeRequest,
-    EveDoctrineFitting,
+    placements_of,
     EveFitting,
     EveFittingChangeRequest,
     EveFittingModuleSubstitution,
@@ -341,23 +341,22 @@ class EveDoctrineForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.instance.pk:
-            doctrine_id = self.instance.id
             primary_doctrine_fittings = [
                 doctrine_fitting.fitting
-                for doctrine_fitting in EveDoctrineFitting.objects.filter(
-                    doctrine_id=doctrine_id, role="primary"
+                for doctrine_fitting in placements_of(self.instance).filter(
+                    role="primary"
                 )
             ]
             secondary_doctrine_fittings = [
                 doctrine_fitting.fitting
-                for doctrine_fitting in EveDoctrineFitting.objects.filter(
-                    doctrine_id=doctrine_id, role="secondary"
+                for doctrine_fitting in placements_of(self.instance).filter(
+                    role="secondary"
                 )
             ]
             support_doctrine_fittings = [
                 doctrine_fitting.fitting
-                for doctrine_fitting in EveDoctrineFitting.objects.filter(
-                    doctrine_id=doctrine_id, role="support"
+                for doctrine_fitting in placements_of(self.instance).filter(
+                    role="support"
                 )
             ]
             self.fields["primary_fittings"].initial = primary_doctrine_fittings
@@ -367,20 +366,20 @@ class EveDoctrineForm(forms.ModelForm):
             self.fields["support_fittings"].initial = support_doctrine_fittings
             self.fields["utility_fittings"].initial = [
                 doctrine_fitting.fitting
-                for doctrine_fitting in EveDoctrineFitting.objects.filter(
-                    doctrine_id=doctrine_id, role="utility"
+                for doctrine_fitting in placements_of(self.instance).filter(
+                    role="utility"
                 )
             ]
             self.fields["alts_fittings"].initial = [
                 doctrine_fitting.fitting
-                for doctrine_fitting in EveDoctrineFitting.objects.filter(
-                    doctrine_id=doctrine_id, role="alts"
+                for doctrine_fitting in placements_of(self.instance).filter(
+                    role="alts"
                 )
             ]
             self.fields["capitals_fittings"].initial = [
                 doctrine_fitting.fitting
-                for doctrine_fitting in EveDoctrineFitting.objects.filter(
-                    doctrine_id=doctrine_id, role="capitals"
+                for doctrine_fitting in placements_of(self.instance).filter(
+                    role="capitals"
                 )
             ]
             self.fields["locations"].initial = self.instance.locations.all()

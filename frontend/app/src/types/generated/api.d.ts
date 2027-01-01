@@ -26332,6 +26332,7 @@ export interface components {
             disable_motd?: boolean;
             /** Doctrine Id */
             doctrine_id?: number | null;
+            doctrine_variant?: components["schemas"]["DoctrineVariant"] | null;
             /**
              * Hide Volunteers
              * @default true
@@ -28112,6 +28113,10 @@ export interface components {
              *     }
              */
             composition?: components["schemas"]["DoctrineCompositionRequest"];
+            /** Default Variants */
+            default_variants?: {
+                [key: string]: components["schemas"]["DoctrineVariant"];
+            } | null;
             /**
              * Description
              * @default
@@ -28123,6 +28128,13 @@ export interface components {
             } | null;
             /** Name */
             name: string;
+            navy_composition?: components["schemas"]["DoctrineCompositionRequest"] | null;
+            /** Navy Fleet Roles */
+            navy_fleet_roles?: {
+                [key: string]: components["schemas"]["FleetRole"];
+            } | null;
+            /** Navy Variant */
+            navy_variant?: boolean | null;
             /** Type */
             type: string;
         };
@@ -28153,6 +28165,10 @@ export interface components {
                 [key: string]: components["schemas"]["CapitalOrder"];
             } | null;
             composition: components["schemas"]["DoctrineCompositionRequest"];
+            /** Default Variants */
+            default_variants?: {
+                [key: string]: components["schemas"]["DoctrineVariant"];
+            } | null;
             /** Description */
             description: string;
             /** Fleet Roles */
@@ -28161,6 +28177,13 @@ export interface components {
             } | null;
             /** Name */
             name: string;
+            navy_composition?: components["schemas"]["DoctrineCompositionRequest"] | null;
+            /** Navy Fleet Roles */
+            navy_fleet_roles?: {
+                [key: string]: components["schemas"]["FleetRole"];
+            } | null;
+            /** Navy Variant */
+            navy_variant?: boolean | null;
             /**
              * Note
              * @default
@@ -28287,6 +28310,10 @@ export interface components {
              *     }
              */
             composition?: components["schemas"]["DoctrineCompositionRequest"];
+            /** Default Variants */
+            default_variants?: {
+                [key: string]: components["schemas"]["DoctrineVariant"];
+            } | null;
             /**
              * Description
              * @default
@@ -28298,6 +28325,13 @@ export interface components {
             } | null;
             /** Name */
             name: string;
+            navy_composition?: components["schemas"]["DoctrineCompositionRequest"] | null;
+            /** Navy Fleet Roles */
+            navy_fleet_roles?: {
+                [key: string]: components["schemas"]["FleetRole"];
+            } | null;
+            /** Navy Variant */
+            navy_variant?: boolean | null;
             /**
              * Note
              * @default
@@ -28346,6 +28380,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            default_variant?: components["schemas"]["DoctrineVariant"] | null;
             /** Description */
             description: string;
             /** Id */
@@ -28354,6 +28389,11 @@ export interface components {
             location_ids: number[];
             /** Name */
             name: string;
+            /**
+             * Navy Variant
+             * @default false
+             */
+            navy_variant?: boolean;
             /** Primary Fittings */
             primary_fittings: components["schemas"]["PlacedFittingResponse"][];
             /**
@@ -28365,6 +28405,11 @@ export interface components {
             secondary_fittings: components["schemas"]["PlacedFittingResponse"][];
             /** Sig Ids */
             sig_ids: number[];
+            /**
+             * Staging Variants
+             * @default []
+             */
+            staging_variants?: components["schemas"]["StagingVariantResponse"][];
             /** Support Fittings */
             support_fittings: components["schemas"]["PlacedFittingResponse"][];
             /** Type */
@@ -28423,6 +28468,11 @@ export interface components {
             /** Plans */
             plans: components["schemas"]["PlanProgress"][];
         };
+        /**
+         * DoctrineVariant
+         * @enum {string}
+         */
+        DoctrineVariant: "navy" | "open";
         /** DoneOut */
         DoneOut: {
             /** Id */
@@ -28809,6 +28859,7 @@ export interface components {
             doctrine_id?: number | null;
             /** Doctrine Name */
             doctrine_name?: string | null;
+            doctrine_variant?: components["schemas"]["DoctrineVariant"] | null;
             /** Fleet Commander */
             fleet_commander: number;
             /** Fleet Commander Alt Character Id */
@@ -28928,6 +28979,7 @@ export interface components {
             doctrine_id?: number | null;
             /** Doctrine Name */
             doctrine_name?: string | null;
+            doctrine_variant?: components["schemas"]["DoctrineVariant"] | null;
             /** Fleet Commander */
             fleet_commander: number;
             /** Fleet Commander Alt Character Id */
@@ -28953,6 +29005,8 @@ export interface components {
             invite_only?: boolean;
             /** Location */
             location: string;
+            /** Location Id */
+            location_id?: number | null;
             /**
              * Mumble Open
              * @default false
@@ -29364,6 +29418,7 @@ export interface components {
             doctrine_id?: number | null;
             /** Doctrine Name */
             doctrine_name?: string | null;
+            doctrine_variant?: components["schemas"]["DoctrineVariant"] | null;
             /** Fleet Commander */
             fleet_commander: number;
             /** Fleet Commander Alt Character Id */
@@ -29607,6 +29662,11 @@ export interface components {
              * @default false
              */
             off_doctrine?: boolean;
+            /**
+             * Pick Again
+             * @default false
+             */
+            pick_again?: boolean;
             /** Ship Id */
             ship_id: number;
             /** Ship Type Id */
@@ -31395,6 +31455,8 @@ export interface components {
             minimum_pod: string;
             /** Name */
             name: string;
+            /** Navy Gate */
+            navy_gate?: boolean | null;
             /** Recommended Pod */
             recommended_pod: string;
             /** Refits */
@@ -33129,6 +33191,9 @@ export interface components {
              * @default
              */
             description?: string;
+            /** Doctrine Id */
+            doctrine_id?: number | null;
+            doctrine_variant?: components["schemas"]["DoctrineVariant"] | null;
             /** Host Campaign Id */
             host_campaign_id?: number | null;
             /** Host Group Id */
@@ -42734,6 +42799,8 @@ export interface components {
             minimum_pod: string;
             /** Name */
             name: string;
+            /** Navy Gate */
+            navy_gate?: boolean | null;
             /** Recommended Pod */
             recommended_pod: string;
             /** Refits */
@@ -42748,6 +42815,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Variants
+             * @default []
+             */
+            variants?: components["schemas"]["DoctrineVariant"][];
         };
         /** PlanCharacterProgress */
         PlanCharacterProgress: {
@@ -49658,6 +49730,17 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * StagingVariantResponse
+         * @description What a fleet from one of the doctrine's stagings starts on.
+         */
+        StagingVariantResponse: {
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
+            variant: components["schemas"]["DoctrineVariant"];
+        };
         /** Stagings */
         Stagings: {
             /**
@@ -53038,6 +53121,7 @@ export interface components {
             disable_motd?: boolean | null;
             /** Doctrine Id */
             doctrine_id?: number | null;
+            doctrine_variant?: components["schemas"]["DoctrineVariant"] | null;
             /** Hide Volunteers */
             hide_volunteers?: boolean | null;
             /** Host Group Id */

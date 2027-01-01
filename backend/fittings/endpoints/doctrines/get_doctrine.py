@@ -7,9 +7,16 @@ from fittings.capital_order import capital_classes
 from fittings.endpoints.doctrines.schemas import (
     DoctrineResponse,
     PlacedFittingResponse,
+    StagingVariantResponse,
 )
 from fittings.endpoints.eve_fittings.serialization import make_fitting_response
+from fittings.helpers.doctrine_places import place_name
 from fittings.helpers.doctrine_specs import never_approved
+from fittings.helpers.doctrine_variants import (
+    default_variant,
+    suggested_variant,
+    variants_of,
+)
 from fittings.helpers.fleet_roles import doctrine_role, is_main_ship
 from fittings.models import (
     CAPITALS_ROLE,
@@ -50,7 +57,7 @@ def get_doctrine(request, doctrine_id: int):
 
 
 def _placed_fitting(
-    placement: EveDoctrineFitting, classes: dict
+    placement: EveDoctrineFitting, classes: dict, variants: list
 ) -> PlacedFittingResponse:
     role = doctrine_role(placement)
     return PlacedFittingResponse(
@@ -60,6 +67,7 @@ def _placed_fitting(
         main_ship=is_main_ship(role, placement.role),
         capital_class=classes.get(placement.fitting.ship_id),
         capital_order=placement.capital_order or None,
+        variants=variants,
     )
 
 
@@ -90,14 +98,54 @@ def make_doctrine_responses(doctrines, user) -> list[DoctrineResponse]:
     ]
 
 
+def _variant_fields(doctrine: EveDoctrine, locations) -> dict:
+    """Whether it has variants, and the default at each of its stagings."""
+    # The home staging first: its default is what the page opens on.
+    places = sorted(
+        locations, key=lambda place: (not place.staging_active, place.pk)
+    )
+    on = doctrine.navy_variant
+    return {
+        "navy_variant": on,
+        "default_variant": (
+            default_variant(doctrine, places[0] if places else None)
+            if on
+            else None
+        ),
+        "staging_variants": [
+            StagingVariantResponse(
+                location_id=place.location_id,
+                name=place_name(place.short_name or place.location_name)
+                or str(place.location_id),
+                variant=(
+                    default_variant(doctrine, place)
+                    if on
+                    else suggested_variant(place)
+                ),
+            )
+            for place in places
+        ],
+    }
+
+
 def _doctrine_response(
     doctrine: EveDoctrine, classes: dict, known: set[int]
 ) -> DoctrineResponse:
+    placements = list(doctrine.evedoctrinefitting_set.all())
+    locations = [
+        location
+        for location in doctrine.locations.all()
+        if location.location_id in known
+    ]
     fittings = {role: [] for role in DOCTRINE_FITTING_ROLES}
-    for placement in doctrine.evedoctrinefitting_set.all():
+    for placement in placements:
         if placement.role in fittings:
             fittings[placement.role].append(
-                _placed_fitting(placement, classes)
+                _placed_fitting(
+                    placement,
+                    classes,
+                    variants_of(placement) if doctrine.navy_variant else [],
+                )
             )
     return DoctrineResponse(
         id=doctrine.id,
@@ -108,10 +156,7 @@ def _doctrine_response(
         description=doctrine.description,
         **{f"{role}_fittings": rows for role, rows in fittings.items()},
         sig_ids=[],
-        location_ids=[
-            location.location_id
-            for location in doctrine.locations.all()
-            if location.location_id in known
-        ],
+        location_ids=[location.location_id for location in locations],
+        **_variant_fields(doctrine, locations),
         retired=doctrine.retired,
     )

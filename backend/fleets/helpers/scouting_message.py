@@ -14,7 +14,8 @@ from eveuniverse.models import EveSolarSystem
 from app.links import fleet_scouting_url
 from discord.models import DiscordUser
 from eveonline.helpers.characters.identity import primary_refs_for_users
-from fittings.models import EveDoctrineFitting
+from fittings.models import placements_of
+from fittings.variant import DoctrineVariant
 from fleets.helpers.composition import ROLE_ORDER
 from fleets.models import EveFleet, EveFleetScoutReport, EveFleetScoutRequest
 from fleets.notifications import scout_result
@@ -93,8 +94,8 @@ def scout_mention(user_id: int) -> str:
 def _picture(fleet: EveFleet, fc: tuple[int, str] | None) -> str:
     """The first ship of the fleet's doctrine, or the FC."""
     ships = (
-        EveDoctrineFitting.objects.filter(
-            doctrine_id=fleet.doctrine_id
+        placements_of(
+            fleet.doctrine, fleet.variant or DoctrineVariant.OPEN
         ).values_list("role", "fitting__name", "fitting__ship_id")
         if fleet.doctrine_id
         else ()

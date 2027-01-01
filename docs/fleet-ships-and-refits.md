@@ -34,6 +34,15 @@ Both pings also say what to capture, and that fleet comms may be recorded: [flee
 "3 of 5" comes from the fleet's seats (`EveFleetShipTarget`): the FC sets a count per ship in **What to bring**, or a
 seat over several hulls on the Invites tab. A role counts only the ships asked for; with none asked it counts everyone.
 
+## Navy or Open
+
+A fleet whose doctrine has a Navy variant ([fittings.md](fittings.md#navy-and-open)) flies one of its two ship lists. The
+fleet form starts on the default of the form-up location until the FC picks; after that, moving the fleet leaves it alone.
+The top card, the start ping and the MOTD name it, and only that variant's ships, plus any the FC added, can be picked.
+
+The FC switches it in What to bring, which says first how many pilots that affects. A pilot whose ship the variant leaves
+out stays signed up: their `ship-volunteers` row has `pick_again`, and the fleet page asks for another ship.
+
 ## In-game fittings (ESI)
 
 Refits and custom (pasted EFT) fits are saved as fittings under the fleet

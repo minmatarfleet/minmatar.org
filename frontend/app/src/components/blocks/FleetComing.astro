@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_item_icon, get_player_icon } from '@helpers/eve_image'
+import { variant_name } from '@helpers/doctrine_variants'
 import {
     can_sign_up,
     entry_titles,
@@ -10,6 +11,7 @@ import {
     my_ships,
     opens_modal,
     same_as_last,
+    ships_to_repick,
     ships_action,
     ships_modal_url,
     type FleetShipsView,
@@ -19,7 +21,8 @@ import {
  * You're coming: what the viewer brings, with Change and I can't make it.
  * One character gets its ship's picture; several get a tile each; with no
  * ships picked yet it says the FC will and that a message follows, then to pick
- * one. Nothing shows until they sign up.
+ * one. When a switch between Navy and Open drops their ship, it says to pick
+ * another and why. Nothing shows until they sign up.
  */
 interface Props {
     view:               FleetShipsView;
@@ -32,20 +35,25 @@ delete attributes.class
 
 const { fleet, composition } = view
 const coming = can_sign_up(view) && Boolean(view.coming?.coming)
-const ships = my_ships(view)
+// After a switch of variant, only the ships that are gone: those need a pick.
+const repick = ships_to_repick(view)
+const ships = repick.length > 0 ? repick : my_ships(view)
 const titles = entry_titles(composition)
 const ship_name = (ship:typeof ships[number]) => titles.get(ship.key ?? '') ?? ship.ship_name ?? ''
 
 const [only] = ships.length === 1 ? ships : []
 const reimbursed = only && composition.some(({ key, srp_amount }) => key === only.key && Boolean(srp_amount))
 const parked = only ? hangar_of(view, only.character_id, only.ship_id ?? null) : null
-const details = [
+const details = repick.length > 0 ? [] : [
     reimbursed ? t('fleets.coming.reimbursed') : null,
     parked === true ? t('fleets.coming.in_hangar') : parked ? t('fleets.coming.in_hangar_at').replace('{location}', parked) : null,
 ].filter((detail) => detail !== null)
 
-const title = ships.length > 1 ? t('fleets.coming.title_many').replace('{count}', String(ships.length)) : t('fleets.coming.title')
+const title =
+    repick.length > 0 ? t('fleets.coming.pick_another') :
+    ships.length > 1 ? t('fleets.coming.title_many').replace('{count}', String(ships.length)) : t('fleets.coming.title')
 const lead =
+    repick.length > 0 && fleet.doctrine_variant ? t('fleets.coming.switched').replace('{variant}', variant_name(fleet.doctrine_variant, t)) :
     ships.length === 0 ? composition.length > 0 ? t('fleets.coming.pick_ship') : t('fleets.coming.no_ships_yet').replace('{fc}', fleet.fleet_commander_name) :
     ships.length > 1 && same_as_last(view) && fleet.doctrine ? t('fleets.coming.same_as_last').replace('{doctrine}', fleet.doctrine.name) :
     null
@@ -68,7 +76,7 @@ import FleetShipTile from '@components/blocks/FleetShipTile.astro'
                 <h2 id="fleet-coming-title">{title}</h2>
                 {only && <p class="[ fleet-coming__ship ]">{ship_name(only)}</p>}
                 {details.length > 0 && <p class="[ fleet-coming__details ]">{details.map((detail) => <span>{detail}</span>)}</p>}
-                {lead && <p>{lead}</p>}
+                {lead && <p class:list={{ 'fleet-coming__switched': repick.length > 0 }}>{lead}</p>}
             </div>
             {ships.length > 1 &&
                 <ul class="[ fleet-coming__ships ]" role="list">
@@ -137,6 +145,10 @@ import FleetShipTile from '@components/blocks/FleetShipTile.astro'
 
     .fleet-coming__ship {
         color: var(--highlight);
+    }
+
+    .fleet-coming__switched {
+        color: var(--fleet-yellow);
     }
 
     .fleet-coming__details {

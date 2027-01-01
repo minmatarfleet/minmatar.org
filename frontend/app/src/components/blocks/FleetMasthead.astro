@@ -58,6 +58,7 @@ const NEAREST_URL = staging_id ?
     `${translatePath('/partials/fleet_pilot_locations_component/')}?${query_string({ fleet_id: fleet.id, staging_id, view: 'nearest' })}` :
     null
 
+import FleetVariant from '@components/blocks/FleetVariant.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import LocalTime from '@components/blocks/LocalTime.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -117,6 +118,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             </dd>
         </div>
 
+        <FleetVariant fleet={fleet} />
+
         <div>
             <dt>{t('fleet_commander')}</dt>
             <dd class="[ fleet-masthead__fc ]">
@@ -152,17 +155,19 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
         dl {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, 1fr);
             gap: var(--space-m);
             margin: 0;
         }
 
-        dt {
+        // FleetVariant's too, which has no styles of its own.
+        :global(dt) {
             font-size: var(--step--1);
             color: var(--faded);
         }
 
-        dd {
+        :global(dd) {
             display: flex;
             flex-direction: column;
             align-items: flex-start;
@@ -170,7 +175,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             margin: 0;
         }
 
-        b {
+        :global(b) {
             font-family: var(--heading-font);
             font-size: var(--step-2);
             font-weight: 400;
@@ -235,6 +240,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
     @media (max-width: 48rem) {
         .fleet-masthead dl {
+            grid-auto-flow: row;
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }

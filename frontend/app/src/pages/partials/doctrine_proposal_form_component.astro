@@ -12,7 +12,7 @@ if (!user)
     return HTTP_403_Forbidden()
 
 import { get_gates } from '@helpers/gates'
-import { can_admin_fittings, can_edit_doctrines, DOCTRINE_ROLES, type DoctrineComposition } from '@helpers/doctrine_editor'
+import { can_admin_fittings, can_edit_doctrines, form_composition } from '@helpers/doctrine_editor'
 
 const gates = await get_gates(Astro)
 const is_admin = can_admin_fittings(gates)
@@ -21,6 +21,7 @@ if (!is_admin && !await can_edit_doctrines(gates))
     return HTTP_403_Forbidden()
 
 import type { DoctrineChangePreview } from '@dtypes/api.minmatar.org'
+import { navy_ships, variant_choices } from '@helpers/doctrine_variants'
 import { create_doctrine, propose_doctrine } from '@helpers/api.minmatar.org/fitting_admin'
 
 let result:DoctrineChangePreview | null = null
@@ -30,13 +31,13 @@ let error_message:string | false = false
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
     const intent = form.get('intent')
-    const ids = (key:string) => form.getAll(key).map((value) => parseInt(String(value))).filter((id) => !isNaN(id))
-    const composition = Object.fromEntries(DOCTRINE_ROLES.map((role) => [role, ids(role)])) as DoctrineComposition
     const base = {
         name: String(form.get('name') ?? ''),
         type: String(form.get('type') ?? ''),
         description: String(form.get('description') ?? ''),
-        composition,
+        composition: form_composition(form),
+        ...variant_choices(form),
+        ...navy_ships(form),
     }
 
     try {

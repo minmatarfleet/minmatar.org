@@ -15,6 +15,9 @@ from fittings.helpers.change_request_api import (
     doctrine_diffs,
     field_diff,
     fitting_diffs,
+    default_variants_text,
+    composition_label,
+    navy_variant_text,
     placement_choices_text,
 )
 from fittings.helpers.doctrine_changes import (
@@ -35,7 +38,6 @@ from fittings.helpers.proposals import (
     submit_doctrine_request,
 )
 from fittings.models import (
-    DOCTRINE_FITTING_ROLE_LABELS,
     DOCTRINE_FITTING_ROLES,
     EVE_FITTING_VERSIONED_FIELDS,
     ChangeRevision,
@@ -66,6 +68,10 @@ RESTORED_FIELDS = {
         "composition",
         "fleet_roles",
         "capital_order",
+        "navy_variant",
+        "default_variants",
+        "navy_composition",
+        "navy_fleet_roles",
     ),
 }
 
@@ -78,6 +84,8 @@ LABELS = {
     "substitutions": "module swaps",
     "skill_overrides": "skill corrections",
     "location_ids": "staging locations",
+    "navy_variant": "Navy variant",
+    "default_variants": "default variant",
     **{field: label for field, (label, _) in PLACEMENT_CHOICES.items()},
 }
 
@@ -85,6 +93,7 @@ LABELS = {
 PLACEMENT_COLUMNS = {
     "fleet_roles": "fleet_role",
     "capital_order": "capital_order",
+    "navy_fleet_roles": "fleet_role",
 }
 
 STATUS_LABELS = {"live": "Active", "retired": "Retired", "deleted": "Deleted"}
@@ -104,6 +113,13 @@ def fitting_payload_from_revision(
     return payload
 
 
+def _still_live(composition: dict, live: set) -> dict:
+    return {
+        role: [i for i in composition.get(role, []) if i in live]
+        for role in DOCTRINE_FITTING_ROLES
+    }
+
+
 def doctrine_payload_from_revision(
     doctrine: EveDoctrine, revision: ChangeRevision
 ) -> dict:
@@ -116,14 +132,13 @@ def doctrine_payload_from_revision(
             "name": old["name"],
             "type": old["type"],
             "description": old["description"],
-            "composition": {
-                role: [
-                    i for i in old["composition"].get(role, []) if i in live
-                ]
-                for role in DOCTRINE_FITTING_ROLES
-            },
+            "composition": _still_live(old["composition"], live),
         }
     )
+    if "navy_composition" in old:
+        payload["navy_composition"] = _still_live(
+            old["navy_composition"], live
+        )
     # A version from before these were kept says nothing about them.
     for field, column in PLACEMENT_COLUMNS.items():
         if field in old:
@@ -132,6 +147,14 @@ def doctrine_payload_from_revision(
                 for row in old[field]
                 if row["fitting_id"] in live
             }
+    if "navy_variant" in old:
+        payload["navy_variant"] = old["navy_variant"]
+    if "default_variants" in old:
+        payload["default_variants"] = {
+            location_id: variant
+            for location_id, variant in old["default_variants"].items()
+            if int(location_id) in payload["location_ids"]
+        }
     return payload
 
 
@@ -144,13 +167,15 @@ class _Names:
     def __init__(self, snapshots):
         fittings, locations, types = set(), set(), set()
         for snapshot in snapshots:
-            for ids in snapshot.get("composition", {}).values():
-                fittings.update(ids)
+            for field in ("composition", "navy_composition"):
+                for ids in snapshot.get(field, {}).values():
+                    fittings.update(ids)
             for field in PLACEMENT_COLUMNS:
                 fittings.update(
                     row["fitting_id"] for row in snapshot.get(field, ())
                 )
             locations.update(snapshot.get("location_ids", ()))
+            locations.update(map(int, snapshot.get("default_variants", ())))
             types.update(
                 row["skill_id"] for row in snapshot.get("skill_overrides", ())
             )
@@ -195,6 +220,10 @@ def _text(field: str, value, names: _Names) -> str:
         return names.types.get(value, str(value))
     if field == "location_ids":
         return "\n".join(names.locations.get(i, str(i)) for i in value)
+    if field == "navy_variant":
+        return navy_variant_text(value)
+    if field == "default_variants":
+        return default_variants_text(value, names.locations)
     if field == "skill_overrides":
         return "\n".join(_override_text(row, names) for row in value)
     if field == "substitutions":
@@ -227,7 +256,7 @@ def snapshot_diffs(before: dict, after: dict, fields, names) -> list[dict]:
     diffs = []
     for field in fields:
         old, new = before[field], after[field]
-        if field == "composition":
+        if field in ("composition", "navy_composition"):
             for role in DOCTRINE_FITTING_ROLES:
                 texts = [
                     "\n".join(
@@ -238,8 +267,8 @@ def snapshot_diffs(before: dict, after: dict, fields, names) -> list[dict]:
                     )
                     for side in (old, new)
                 ]
-                label = DOCTRINE_FITTING_ROLE_LABELS[role]
-                diffs.append(field_diff(f"composition.{role}", label, *texts))
+                label = composition_label(field, role)
+                diffs.append(field_diff(f"{field}.{role}", label, *texts))
         elif field in ("refits", "pods"):
             old, new = _parts(field, old), _parts(field, new)
             for name in sorted({*old, *new}):

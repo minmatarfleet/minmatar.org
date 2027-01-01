@@ -1,0 +1,33 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { FleetUI } from '@dtypes/layout_components'
+import { variant_name } from '@helpers/doctrine_variants'
+
+/**
+ * Navy or Open in the fleet's top card (FleetMasthead, which styles it). Its
+ * own piece, so switching in What to bring updates it. Hidden for a fleet
+ * whose doctrine has no Navy variant.
+ */
+interface Props {
+    fleet:              FleetUI;
+    [propName: string]: any;
+}
+
+const { fleet, ...attributes } = Astro.props
+
+const variant = fleet.doctrine_variant ?? null
+---
+
+<div id="fleet-variant" hidden={!variant} {...attributes}>
+    {variant &&
+        <>
+            <dt>{t('doctrine.variant')}</dt>
+            <dd>
+                <b>{variant_name(variant, t)}</b>
+                <small>{t(t_key('doctrine.variant_note_', variant))}</small>
+            </dd>
+        </>
+    }
+</div>

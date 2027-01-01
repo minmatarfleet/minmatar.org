@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict
 from fittings.capital_order import CapitalClass, CapitalOrder
 from fittings.endpoints.eve_fittings.schemas import FittingResponse
 from fittings.fleet_role import FleetRole
+from fittings.variant import DoctrineVariant
 
 
 class PlacedFittingResponse(FittingResponse):
@@ -26,6 +27,16 @@ class PlacedFittingResponse(FittingResponse):
     capital_class: CapitalClass | None = None
     # The one of its class to bring first, or next. None: no order.
     capital_order: CapitalOrder | None = None
+    # The variants it is in. Empty when the doctrine has one line-up.
+    variants: List[DoctrineVariant] = []
+
+
+class StagingVariantResponse(BaseModel):
+    """What a fleet from one of the doctrine's stagings starts on."""
+
+    location_id: int
+    name: str
+    variant: DoctrineVariant
 
 
 class DoctrineResponse(BaseModel):
@@ -46,6 +57,14 @@ class DoctrineResponse(BaseModel):
     capitals_fittings: List[PlacedFittingResponse]
     sig_ids: List[int]
     location_ids: List[int]
+    # Whether it has a Navy and an Open variant. Off for most doctrines.
+    navy_variant: bool = False
+    # The variant its page opens on: the home staging's default, else its
+    # first staging's. Null without variants.
+    default_variant: DoctrineVariant | None = None
+    # Each staging's default, the ones in location_ids only. Without
+    # variants, what the editor suggests when someone turns them on.
+    staging_variants: List[StagingVariantResponse] = []
     # True when the doctrine has been soft-deleted. Lists omit those rows;
     # a fetch by id still returns one so past fleets can open it.
     retired: bool = False

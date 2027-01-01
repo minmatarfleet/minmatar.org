@@ -865,6 +865,8 @@ export interface Fitting {
     recommended_pod:    string;
     latest_version:     string;
     known_key:          KnownFittingKey | null;
+    /** Whether a Navy gate lets the hull in. Only the list of fittings says. */
+    navy_gate?:         boolean | null;
     /** The Fleet Roles guide whose ship card for this hull opens this fit. */
     fleet_role:         ApiResponse<'FittingResponse'>['fleet_role'];
     refits:             Refit[];
@@ -882,7 +884,7 @@ export type SkillPlanSkill = ApiResponse<'SkillPlanSkill'>
 export type DoctrineTypes = 'shield' | 'armor' | 'armorshield'
 
 /** A fitting in a doctrine, with what it does there. */
-export type PlacedFitting = Fitting & Pick<ApiResponse<'PlacedFittingResponse'>, 'doctrine_role' | 'doctrine_role_set' | 'capital_class' | 'capital_order'>
+export type PlacedFitting = Fitting & Pick<ApiResponse<'PlacedFittingResponse'>, 'doctrine_role' | 'doctrine_role_set' | 'capital_class' | 'capital_order'> & Partial<Pick<ApiResponse<'PlacedFittingResponse'>, 'variants'>>
 
 export interface Doctrine {
     id:                 number;
@@ -899,6 +901,10 @@ export interface Doctrine {
     capitals_fittings?: PlacedFitting[];
     sig_ids:            number[];
     location_ids:       number[];
+    /** Whether it has a Navy and an Open variant, and where each is the default (@helpers/doctrine_variants). */
+    navy_variant?:      boolean;
+    default_variant?:   ApiResponse<'DoctrineResponse'>['default_variant'];
+    staging_variants?:  ApiResponse<'DoctrineResponse'>['staging_variants'];
     retired?:           boolean;
 }
 
@@ -929,6 +935,7 @@ export interface FleetRequest {
     description:        string;
     start_time:         Date;
     doctrine_id:        number | null;
+    doctrine_variant?:  ApiRequest<'CreateEveFleetRequest'>['doctrine_variant'];
     location_id?:       number | null;
     audience_id:        number;
     disable_motd:       boolean;

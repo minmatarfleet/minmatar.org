@@ -369,6 +369,8 @@ export interface FleetShipVolunteer {
     /** Set when the pilot brings a hull outside the composition. */
     ship_type_id?: number | null
     off_doctrine?: boolean
+    /** The fleet's variant left this ship out since the pilot picked it. */
+    pick_again?: boolean
     /** Command bursts this pilot runs online. */
     bursts: BurstKind[]
     solar_system_id?: number | null

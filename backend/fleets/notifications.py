@@ -63,6 +63,7 @@ def get_fleet_discord_notification(
     content="@everyone",
     fleet_commander_in_game_name=None,
     fleet_objective=None,
+    fleet_variant=None,
 ):
     description = ""
     description += f"**TYPE**: {fleet_type.upper()}\n"
@@ -79,6 +80,10 @@ def get_fleet_discord_notification(
             # A channel mention or a markdown link: never upper-cased.
             description += f"**VOICE CHANNEL**: {fleet_voice_channel}\n"
     description += f"**LOCATION**: {fleet_location.upper()}\n"
+    if fleet_doctrine and fleet_variant:
+        # Which ships to bring, before the pilot opens the fleet.
+        description += f"**DOCTRINE**: {fleet_doctrine.name.upper()}\n"
+        description += f"**VARIANT**: {fleet_variant.said.upper()}\n"
     description += f"**AUDIENCE**: {fleet_audience.upper()}\n"
     objective = (fleet_objective or "").strip()
     if objective:

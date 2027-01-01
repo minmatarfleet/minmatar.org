@@ -8,6 +8,11 @@ from django.utils.safestring import mark_safe
 from eveonline.models import EveLocation
 from eveuniverse.models import EveType
 
+from fittings.helpers.change_request_api import (
+    default_variants_text,
+    navy_ships_after,
+    navy_variant_text,
+)
 from fittings.models import (
     DOCTRINE_TYPE_CAPITAL,
     DOCTRINE_TYPE_EXPERIMENTAL,
@@ -18,7 +23,9 @@ from fittings.models import (
     EveFitting,
     EveFittingChangeRequest,
     composition_snapshot_for_doctrine,
+    default_variants_for_doctrine,
     location_ids_for_doctrine,
+    navy_composition_for_doctrine,
 )
 
 DOCTRINE_TYPE_LABELS = {
@@ -384,10 +391,20 @@ def format_doctrine_change_request_html(change_request) -> str:
     proposed_location_ids = sorted(payload.get("location_ids") or [])
 
     fitting_ids = set()
-    for comp in (current_comp, proposed_comp):
+    navy_before = navy_composition_for_doctrine(doctrine)
+    navy_after = navy_ships_after(doctrine, payload)[0]
+    for comp in (current_comp, proposed_comp, navy_before, navy_after):
         for role in DOCTRINE_FITTING_ROLES:
             fitting_ids.update(comp.get(role) or [])
     fitting_names = _fitting_name_map(list(fitting_ids))
+
+    navy_html = ""
+    if navy_before or navy_after:
+        navy_html = (
+            "<div style='font-weight:600;margin:1em 0 0.35em;'>"
+            "Navy composition</div>"
+            + _composition_html(navy_before, navy_after, fitting_names)
+        )
 
     all_location_ids = sorted(
         set(current_location_ids) | set(proposed_location_ids)
@@ -408,6 +425,26 @@ def format_doctrine_change_request_html(change_request) -> str:
                 "Status",
                 "Retired" if doctrine.retired else "Active",
                 "Retired" if payload["retired"] else "Active",
+            )
+        )
+    if payload.get("navy_variant") is not None:
+        rows.append(
+            (
+                "Navy variant",
+                navy_variant_text(doctrine.navy_variant),
+                navy_variant_text(payload["navy_variant"]),
+            )
+        )
+    if payload.get("default_variants") is not None:
+        rows.append(
+            (
+                "Default variant",
+                default_variants_text(
+                    default_variants_for_doctrine(doctrine), location_names
+                ),
+                default_variants_text(
+                    payload["default_variants"], location_names
+                ),
             )
         )
 
@@ -431,6 +468,7 @@ def format_doctrine_change_request_html(change_request) -> str:
         )
         + "<div style='font-weight:600;margin:1em 0 0.35em;'>Composition</div>"
         + _composition_html(current_comp, proposed_comp, fitting_names)
+        + navy_html
         + "<div style='font-weight:600;margin:1em 0 0.35em;'>Staging locations</div>"
         + _location_changes_html(
             current_location_ids, proposed_location_ids, location_names

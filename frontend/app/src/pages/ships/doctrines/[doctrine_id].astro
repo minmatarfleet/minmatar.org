@@ -4,7 +4,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { DoctrinePlace } from '@helpers/doctrine_board'
 import { can_edit_doctrines } from '@helpers/doctrine_editor'
-import { fetch_doctrine_page, fetch_doctrine_switcher } from '@helpers/fetching/doctrine_pages'
+import { fetch_doctrine_page, type DoctrinePage, fetch_doctrine_switcher } from '@helpers/fetching/doctrine_pages'
 import { get_gates } from '@helpers/gates'
 import { get_request_user } from '@helpers/request_user'
 import { doctrine_share } from '@helpers/item_share'
@@ -13,14 +13,14 @@ import { doctrine_path } from '@helpers/ship_paths'
 const { auth_token } = get_request_user(Astro)
 const doctrine_id = parseInt(Astro.params.doctrine_id ?? '') || 0
 
-let page:Awaited<ReturnType<typeof fetch_doctrine_page>> | null = null
+let page:DoctrinePage | null = null
 let places:DoctrinePlace[] = []
 let can_edit = false
 let fetch_doctrine_error:Error | false = false
 
 try {
     [page, places, can_edit] = await Promise.all([
-        fetch_doctrine_page(doctrine_id, auth_token),
+        fetch_doctrine_page(doctrine_id, auth_token, Astro.url.searchParams.get('variant')),
         fetch_doctrine_switcher(auth_token),
         get_gates(Astro).then(can_edit_doctrines),
     ])
@@ -74,7 +74,7 @@ const share = doctrine ? doctrine_share(doctrine, t) : null
         {page && doctrine ?
             <>
                 {doctrine.description && <p class="[ doctrine-lead ]">{doctrine.description}</p>}
-                <DoctrineDetails doctrine={doctrine} readiness={page.readiness} />
+                <DoctrineDetails doctrine={doctrine} readiness={page.readiness} variant={page.variant} />
                 {places.length > 0 && <DoctrineSwitcher places={places} current_id={doctrine.id} />}
             </>
             :
