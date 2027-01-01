@@ -92,37 +92,7 @@ export function related_tests(tests, changed_files, read_file) {
     return tests.filter((test) => keep.has(test))
 }
 
-// Rough seconds a test takes in CI, to balance shards: a test that clicks and
-// waits, and a smoke page load at the default concurrency.
-const WRITER_SECONDS = 2.5
-const READ_ONLY_SECONDS = 0.75
-
 const VISIT = /visit\(\s*['"`]([\w-]+)['"`]\s*,\s*['"`]([^'"`]+)['"`]/g
-
-/**
- * The spec files whose tests must stay together, as lists of files: files
- * with a test that isn't read-only, joined when they share a persona or a
- * page (so what one leaves behind still meets the other, as in one run).
- */
-export function writer_groups(tests, read_file) {
-    const files = [...new Set(tests.filter((test) => !test.read_only).map((test) => test.file))]
-    const sources = new Map(files.map((file) => [file, read_file(file) ?? '']))
-    const marks = new Set()
-    for (const text of sources.values()) {
-        for (const [, persona, path] of text.matchAll(VISIT)) {
-            marks.add(`'${persona}'`)
-            marks.add(path.split(/[?#]/)[0])
-        }
-    }
-    marks.delete('/')   // in every path, so it says nothing
-    let groups = files.map((file) => [file])
-    for (const mark of marks) {
-        const touched = groups.filter((group) => group.some((file) => sources.get(file).includes(mark)))
-        if (touched.length < 2) continue
-        groups = [...groups.filter((group) => !touched.includes(group)), touched.flat()]
-    }
-    return groups
-}
 
 /** `"2/3"` -> { index: 2, total: 3 }; null without a shard. */
 export function parse_shard(value) {
@@ -132,24 +102,56 @@ export function parse_shard(value) {
     return { index, total }
 }
 
+// Rough seconds a test takes in CI, to balance shards: one in a spec that
+// isn't in timings.json yet, and a smoke page load at the default concurrency.
+const WRITER_SECONDS = 2.5
+const READ_ONLY_SECONDS = 0.6
+
 /**
  * The part of the tests shard `index` of `total` runs, in their usual order.
- * The same tests and specs always split the same way, and every test is in
- * exactly one shard. A writer group (above) is never split; read-only tests
- * go one by one to the lightest shard.
+ * The same tests and timings always split the same way, and every test is in
+ * exactly one shard.
+ *
+ * Specs with a test that isn't read-only are cut into `total` runs of
+ * neighbours that take about as long: a spec is never split, and each one
+ * runs after the same specs as in a whole run, or fewer. Every shard has its
+ * own database, so a spec must pass without the ones before it. Read-only
+ * tests then go one by one to the lightest shard.
+ *
+ * `timings` maps a spec's file name to its seconds in CI (timings.json).
  */
-export function shard_tests(tests, { index, total }, read_file) {
-    const units = writer_groups(tests, read_file).map((files) => tests.filter((test) => files.includes(test.file)))
-    const grouped = new Set(units.flat())
-    units.push(...tests.filter((test) => !grouped.has(test)).map((test) => [test]))
-    const weight = (unit) => unit.reduce((sum, test) => sum + (test.read_only ? READ_ONLY_SECONDS : WRITER_SECONDS), 0)
+export function shard_tests(tests, { index, total }, timings = {}) {
+    const files = [...new Set(tests.filter((test) => !test.read_only).map((test) => test.file))]
+    const seconds = files.map(
+        (file) => timings[file.split('/').pop()] || WRITER_SECONDS * tests.filter((test) => test.file === file).length,
+    )
+    const all_seconds = seconds.reduce((sum, value) => sum + value, 0)
     const loads = new Array(total).fill(0)
-    const mine = new Set()
-    // Heaviest first; the sort is stable, so ties keep the registration order.
-    for (const unit of units.sort((a, b) => weight(b) - weight(a))) {
-        const shard = loads.indexOf(Math.min(...loads))
-        loads[shard] += weight(unit)
-        if (shard === index - 1) for (const test of unit) mine.add(test)
+    const shard_of = new Map()
+    let before = 0
+    files.forEach((file, i) => {
+        // The shard that the middle of this spec falls in.
+        const shard = Math.min(total - 1, Math.floor(((before + seconds[i] / 2) * total) / all_seconds))
+        shard_of.set(file, shard)
+        loads[shard] += seconds[i]
+        before += seconds[i]
+    })
+    return tests.filter((test) => {
+        let shard = shard_of.get(test.file)
+        if (shard === undefined) {
+            shard = loads.indexOf(Math.min(...loads))
+            loads[shard] += READ_ONLY_SECONDS
+        }
+        return shard === index - 1
+    })
+}
+
+/** timings.json from the results of a run's shards: spec file name -> seconds. */
+export function spec_timings(results) {
+    const seconds = {}
+    for (const { name, seconds: taken = 0 } of results) {
+        const file = name.split(' > ')[0].split('/').pop()
+        seconds[file] = (seconds[file] ?? 0) + taken
     }
-    return tests.filter((test) => mine.has(test))
+    return Object.fromEntries(Object.keys(seconds).sort().map((file) => [file, Math.round(seconds[file])]))
 }

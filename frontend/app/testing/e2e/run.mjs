@@ -8,10 +8,11 @@
 //     node testing/e2e/run.mjs --shots ../../e2e-shots --json results.json
 //     node testing/e2e/run.mjs --root /path/to/other/checkout
 //     node testing/e2e/run.mjs --concurrency 4        # smoke pages 4 at a time
-//     node testing/e2e/run.mjs --shard 1/2            # the first of two parts, as CI runs them
+//     node testing/e2e/run.mjs --shard 1/5            # the first of five parts, as CI runs them
 //     node testing/e2e/run.mjs --related specs/x.e2e.mjs   # x and the specs it could clash with
 //     node testing/e2e/run.mjs --keep-site            # leave the website running for the next run
 //     node testing/e2e/run.mjs --stop-site            # stop a kept website
+//     node testing/e2e/run.mjs --timings e2e-*/results.json   # new timings.json from a CI run's results
 //
 // A test is named `frontend/app/testing/e2e/specs/<file> > <title>`, which
 // is how a pull request's test plan cites it (docs/testing/verification.md).
@@ -37,13 +38,15 @@ import { _load_into, _registered, make_fixture, warm_up } from './harness.mjs'
 import { launch_chromium } from '../helpers/browser.mjs'
 import { closest_names, collapse } from './report.mjs'
 import { native_module_problems } from './preflight.mjs'
-import { parse_shard, plan_steps, related_tests, run_limited, shard_tests } from './pool.mjs'
+import { parse_shard, plan_steps, related_tests, run_limited, shard_tests, spec_timings } from './pool.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '../../../..')
 const SPECS = join(HERE, 'specs')
+const TIMINGS = join(HERE, 'timings.json')
 
-const { values: args } = parseArgs({
+const { values: args, positionals } = parseArgs({
+    allowPositionals: true,
     options: {
         root: { type: 'string', default: REPO },
         file: { type: 'string', multiple: true, default: [] },
@@ -55,6 +58,7 @@ const { values: args } = parseArgs({
         related: { type: 'string', multiple: true, default: [] },
         concurrency: { type: 'string', default: process.env.E2E_CONCURRENCY ?? '1' },
         shard: { type: 'string' },
+        timings: { type: 'boolean', default: false },
         'keep-site': { type: 'boolean', default: false },
         'stop-site': { type: 'boolean', default: false },
         'backend-port': { type: 'string', default: process.env.E2E_BACKEND_PORT ?? '8090' },
@@ -123,6 +127,14 @@ async function main() {
         console.log(stop_kept_site(Number(args['frontend-port'])) ? 'e2e: stopped the kept website' : 'e2e: no kept website')
         return 0
     }
+    if (args.timings) {
+        const results = positionals.flatMap((file) => JSON.parse(readFileSync(file, 'utf8')).results)
+        if (!results.length) throw new Error('--timings takes the results.json files of one run')
+        writeFileSync(TIMINGS, JSON.stringify(spec_timings(results), null, 2) + '\n')
+        console.log(`e2e: wrote ${relative(REPO, TIMINGS)}`)
+        return 0
+    }
+    if (positionals.length) throw new Error(`Unexpected argument: ${positionals.join(' ')}`)
     const all = await load_specs()
     let tests = all.filter(wanted)
     if (args.related.length) {
@@ -131,7 +143,7 @@ async function main() {
     // What the shards must cover between them (scripts/ci_parity.py e2e-shards).
     const discovered = tests.map(test_name)
     const shard = parse_shard(args.shard)
-    if (shard) tests = shard_tests(tests, shard, read_spec)
+    if (shard) tests = shard_tests(tests, shard, JSON.parse(readFileSync(TIMINGS, 'utf8')))
     if (args.list) {
         for (const test of tests) console.log(test_name(test))
         return 0

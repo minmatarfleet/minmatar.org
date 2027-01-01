@@ -10,14 +10,15 @@ node testing/e2e/run.mjs --grep 'GET /fleets/ as member'
 node testing/e2e/run.mjs --file testing/e2e/specs/fleets.e2e.mjs --shots ../../e2e-shots
 node testing/e2e/run.mjs --related testing/e2e/specs/fleets.e2e.mjs   # the spec and those it could clash with
 node testing/e2e/run.mjs --concurrency 4    # smoke pages 4 at a time
-node testing/e2e/run.mjs --shard 1/2        # the first of two parts, as CI runs them
+node testing/e2e/run.mjs --shard 1/5        # the first of five parts, as CI runs them
 node testing/e2e/run.mjs --keep-site        # keep astro dev running for the next run
 node testing/e2e/run.mjs --stop-site        # stop it
 ```
 
 - `--related` runs the specs you name, the specs that visit one of the same pages or use one of the same personas, and the smoke loads of those pages. A spec that passes alone can fail beside another that changes the same persona's data; this runs both before CI does.
 - `--concurrency N` (or `E2E_CONCURRENCY`) loads consecutive tests marked `read_only` (the smoke matrix) N at a time. Every other test still runs alone, in its place (`pool.mjs`), so a spec that writes never overlaps another test. Results print in the same order either way.
-- `--shard I/N` runs one of N disjoint parts (`shard_tests` in `pool.mjs`), always the same tests for the same specs. Specs with a test that isn't `read_only` stay together when they share a persona or a page (today that is all of them); smoke pages fill the lighter shards.
+- `--shard I/N` runs one of N disjoint parts (`shard_tests` in `pool.mjs`), always the same tests for the same specs. The specs are cut, in their usual order, into N runs of neighbours that take about as long (`timings.json`: seconds per spec in CI); smoke pages fill the lighter shards. Each shard has its own database, and adding a spec can move the cuts, so a spec must pass without the specs before it: seed what it needs, don't count on what another left behind.
+- `--timings e2e-*/results.json` writes `timings.json` from the results in the artifacts of one CI run. Refresh it now and then; a spec without a time is weighed by its test count, so a stale file only unbalances the shards.
 - `--keep-site` leaves the website running after the run and reuses it on the next run from the same checkout and port, which saves its start and first compile. The backend and its seeded database are new on every run.
 - Before starting, the runner loads each native module (better-sqlite3) in this Node and runs `npm rebuild` once for one built for another Node version (`preflight.mjs`).
 
@@ -100,4 +101,4 @@ Pages that read ship, system or item data need the SDE snapshot (`docs/frontend-
 
 ## CI
 
-`.github/workflows/e2e.yml` runs every test on pull requests that change `frontend/app/` or `backend/`, and nightly on `main` (a failure opens an issue). It runs in two jobs side by side (`--shard`; the `CI_E2E_SHARDS` repository variable, `[1]` for one job), each with its own servers and seeded database, and the `e2e-shards` job checks that every test ran in exactly one. Each loads smoke pages 4 at a time (the `CI_E2E_CONCURRENCY` repository variable; `1` runs everything one at a time) and starts astro dev without a file watcher (`E2E_NO_WATCH`). Screenshots of every page at both widths, the results and the server logs are in the run's `e2e-1` and `e2e-2` artifacts.
+`.github/workflows/e2e.yml` runs every test on pull requests that change `frontend/app/` or `backend/`, and nightly on `main` (a failure opens an issue). It runs in five jobs side by side (`--shard`; the `CI_E2E_SHARDS` repository variable, `[1]` for one job), each with its own servers and seeded database, and the `e2e-shards` job checks that every test ran in exactly one. Each loads smoke pages 4 at a time (the `CI_E2E_CONCURRENCY` repository variable; `1` runs everything one at a time) and starts astro dev without a file watcher (`E2E_NO_WATCH`). Screenshots of every page at both widths, the results and the server logs are in the run's `e2e-1` to `e2e-5` artifacts.
