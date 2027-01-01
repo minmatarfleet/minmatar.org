@@ -10269,6 +10269,7 @@ export const ui = {
         'campaigns.coordinators.mail_sending_hint': 'An EVE mail is on its way to them.',
         'campaigns.coordinators.mail_failed': 'Mail not sent',
         'campaigns.coordinators.mail': 'Send EVE mail',
+        'campaigns.coordinators.mail_switch': 'Send EVE mail if they haven\'t signed in',
         'campaigns.coordinators.mail_again': 'Mail again',
         'campaigns.coordinators.mail_label': 'Send {name} an EVE mail on how to sign in',
         'campaigns.coordinators.status_site_only': 'No Discord role',

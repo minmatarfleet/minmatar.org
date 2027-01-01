@@ -75,3 +75,17 @@ for (const [label, window_width] of [['desktop', 1440], ['small desktop', 1100],
         assert.ok(at.actions.right <= at.row.right + 1, 'the actions stay inside the row')
     })
 }
+
+test('the EVE mail switch on an invite is on by default and stays off once switched off', async ({ visit }) => {
+    const { page } = await visit('admin', `${PATH}?section=coordinators#settings`, { expect_status: 200 })
+    const toggle = page.locator('input[name=send_mail]')
+    await toggle.waitFor({ state: 'attached' })
+    assert.ok(await toggle.isChecked(), 'on by default')
+    await page.locator('label.switch', { has: toggle }).click()
+    // No role picked: refused, so nobody is invited.
+    const answered = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().includes('campaign_settings_component'))
+    await page.locator('.campaign-coordinators button[value=invite]').click()
+    await answered
+    await page.locator('.campaign-coordinators [role=alert]').waitFor()
+    assert.ok(!(await page.locator('input[name=send_mail]').isChecked()), 'still off')
+})

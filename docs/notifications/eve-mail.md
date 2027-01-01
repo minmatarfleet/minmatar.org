@@ -17,8 +17,7 @@ When you can't tell which it is, look for the character's owner first, as
 
 ## Adding a mail
 
-1. **Register the type**, with `NotificationChannel.EVE_MAIL` in `channels` (and on in `defaults` when everyone should
-   get it), and return `subject` and `eve_mail_body` from `render`. Build the body with the helpers, which escape what
+1. **Register the type** and return `subject` and `eve_mail_body` from `render`. Build the body with the helpers, which escape what
    people typed, because the EVE client renders HTML:
 
    ```python
@@ -30,6 +29,10 @@ When you can't tell which it is, look for the character's owner first, as
        eve_mail.link(eve_mail.sign_in_url("/fleets/12/"), "Sign in to see it"),
    ])
    ```
+
+   List `NotificationChannel.EVE_MAIL` in `channels` only when people on the site should be able to get it too. An
+   invite leaves it out: someone on the site gets Discord and web push, and only someone who isn't gets mailed. Such a
+   type needs a `mail_context` (step 3).
 
    Say who added them, to what, what they can do there, and where to go. `sign_in_url(path)` takes someone new through
    the Discord sign-in and EVE's login, which adds their character, and ends on `path`.
@@ -50,8 +53,8 @@ When you can't tell which it is, look for the character's owner first, as
 4. **Show it on the page** with `eve_mail.states(keys)`: `sending`, `mailed_at` and `error` (a sentence to show as it
    is). Settings → Coordinators of a campaign is the example.
 
-5. **When they sign in**, `notify_user(..., skip_channels=(NotificationChannel.EVE_MAIL,))` if `was_mailed(key)`, so
-   they don't get the same mail twice.
+5. **Give the person inviting a switch**, on by default, when they are the one causing the mail (`send_mail` on
+   `POST /api/campaigns/{slug}/roles/{kind}/members`).
 
 ## What happens to a mail
 

@@ -22,6 +22,7 @@ from capabilities.services import download_build, latest_published_build
 from industry.helpers.blueprint_sde import (
     ACTIVITY_IDS,
     load_missing_blueprints,
+    refresh_changed_blueprints,
 )
 from industry.models import InventionDecryptor, InventionOutcome
 
@@ -182,9 +183,13 @@ def load_from_path(path: str | Path) -> Tuple[int, int, int]:
     build, outcomes, decryptors = extract(path)
     if not outcomes:
         raise ValueError(f"No invention rows found in {path}")
-    n_outcomes, n_decryptors = store(outcomes, decryptors)
+    # Recipes first: the invention rows carry the build number, so a failure
+    # here leaves the old one and the next daily run tries again.
     # New hulls the third-party SDE mirror has not caught up with yet.
     load_missing_blueprints(path)
+    # Recipes CCP changed since we stored them.
+    refresh_changed_blueprints(path)
+    n_outcomes, n_decryptors = store(outcomes, decryptors)
     logger.info(
         "Loaded invention data from SDE build %s: %s outcomes, %s decryptors",
         build,

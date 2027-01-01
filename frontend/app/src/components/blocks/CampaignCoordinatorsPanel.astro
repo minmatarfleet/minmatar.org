@@ -10,7 +10,7 @@ import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
  *   invited the old way, without a role. Someone not on the site was told by
  *   EVE mail: the row says when, or why it failed, and can send it again.
  *   Invite anyone by character with a
- *   role picker, filter by role; what each role sees and changes opens
+ *   role picker and a switch for that mail (on by default), filter by role; what each role sees and changes opens
  *   on demand.
  * - On the coordination Discord: every member, grouped by the tag in their
  *   server name, with the character we found for them and how sure that is
@@ -45,6 +45,9 @@ interface Props {
     /** Combobox search for characters (`?q=`). */
     search_url:         string;
     error_message?:     string;
+    /** Whether each invite's EVE mail switch is on: by character, and from the Discord list. */
+    send_mail?:         boolean;
+    send_mail_discord?: boolean;
     [propName: string]: any;
 }
 
@@ -56,6 +59,8 @@ const {
     part_url,
     search_url,
     error_message = '',
+    send_mail = true,
+    send_mail_discord = true,
     ...attributes
 } = Astro.props
 
@@ -310,6 +315,7 @@ import Tag from '@components/blocks/Tag.astro'
             </Select>
             <Button type="submit" size="sm" name="op" value="invite">{t('campaigns.coordinators.invite')}</Button>
         </FlexInline>
+        <div><Switch name="send_mail" checked={send_mail} label={t('campaigns.coordinators.mail_switch')} /></div>
 
         {error_message && <p class="[ campaign-coordinators__error ]" role="alert">{error_message}</p>}
 
@@ -370,6 +376,7 @@ import Tag from '@components/blocks/Tag.astro'
                     <FlexInline gap="var(--space-m)" class="[ campaign-coordinators__tools ]">
                         <label for="campaign-discord-search" class="[ visually-hidden ]">{t('campaigns.coordinators.search')}</label>
                         <Input id="campaign-discord-search" size="sm" width="14rem" type="search" placeholder={t('campaigns.coordinators.search')} x-model="q" x-on:keydown.enter.prevent="" autocomplete="off" />
+                        <Switch name="send_mail_discord" checked={send_mail_discord} label={t('campaigns.coordinators.mail_switch')} />
                         {held_count > 0 &&
                             <Switch x-model="held" label={t('campaigns.coordinators.show_held').replace('{count}', String(held_count))} />
                         }

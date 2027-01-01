@@ -1,5 +1,6 @@
 """Tests for industry.helpers.blueprint_sde."""
 
+import copy
 import json
 import tempfile
 from pathlib import Path
@@ -9,12 +10,16 @@ from django.test import TestCase
 from eveuniverse.models import (
     EveCategory,
     EveGroup,
+    EveIndustryActivityDuration,
     EveIndustryActivityMaterial,
     EveIndustryActivityProduct,
     EveType,
 )
 
-from industry.helpers.blueprint_sde import load_missing_blueprints
+from industry.helpers.blueprint_sde import (
+    load_missing_blueprints,
+    refresh_changed_blueprints,
+)
 from industry.helpers.type_breakdown import get_blueprint_or_reaction_type_id
 from industry.models import IndustryProduct, Strategy
 
@@ -45,6 +50,16 @@ OTHER_BLUEPRINT = {
         }
     },
 }
+
+
+def _with_materials(materials):
+    """The Tornado Fleet Issue blueprint with other materials."""
+    blueprint = copy.deepcopy(TFI_BLUEPRINT)
+    blueprint["activities"]["manufacturing"]["materials"] = [
+        {"quantity": quantity, "typeID": type_id}
+        for type_id, quantity in materials.items()
+    ]
+    return blueprint
 
 
 class BlueprintSdeTests(TestCase):
@@ -94,12 +109,22 @@ class BlueprintSdeTests(TestCase):
                 eve_type=self.tfi, strategy=Strategy.IMPORTED
             )
 
-    def _load(self, rows):
+    def _load(self, rows, load=load_missing_blueprints):
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, "blueprints.jsonl").write_text(
                 "\n".join(json.dumps(r) for r in rows), encoding="utf8"
             )
-            return load_missing_blueprints(tmp)
+            return load(tmp)
+
+    def _refresh(self, rows):
+        return self._load(rows, refresh_changed_blueprints)
+
+    def _materials(self):
+        return dict(
+            EveIndustryActivityMaterial.objects.filter(
+                eve_type_id=TFI_BP_TYPE_ID, activity_id=1
+            ).values_list("material_eve_type_id", "quantity")
+        )
 
     def test_loads_a_blueprint_the_mirror_lacks(self):
         self.assertEqual(self._load([TFI_BLUEPRINT, OTHER_BLUEPRINT]), 1)
@@ -155,3 +180,64 @@ class BlueprintSdeTests(TestCase):
         )
         self.assertEqual(product.quantity, 200)
         self.assertEqual(self._load([formula]), 0)
+
+    def test_refreshes_a_recipe_ccp_changed(self):
+        """A new quantity, a dropped material and the new build time."""
+        old = _with_materials({TRITANIUM: 3640000, SKILL: 30})
+        self._load([old])
+        new = _with_materials({TRITANIUM: 1200000})
+        new["activities"]["manufacturing"]["time"] = 9000
+        self.assertEqual(self._refresh([new, OTHER_BLUEPRINT]), 1)
+        self.assertEqual(self._materials(), {TRITANIUM: 1200000})
+        self.assertEqual(
+            EveIndustryActivityDuration.objects.get(
+                eve_type_id=TFI_BP_TYPE_ID, activity_id=1
+            ).time,
+            9000,
+        )
+        self.assertEqual(
+            get_blueprint_or_reaction_type_id(self.tfi), TFI_BP_TYPE_ID
+        )
+        # Nothing left to change, and no new blueprint was added.
+        self.assertEqual(self._refresh([new, OTHER_BLUEPRINT]), 0)
+        self.assertFalse(
+            EveIndustryActivityProduct.objects.filter(
+                eve_type_id=999002
+            ).exists()
+        )
+
+    def test_refresh_keeps_the_recipe_when_a_material_is_unknown(self):
+        """Leaving the material out would make the hull look too cheap."""
+        self._load([TFI_BLUEPRINT])
+        new = _with_materials({TRITANIUM: 1200000, 999003: 5})
+        self.assertEqual(self._refresh([new]), 0)
+        self.assertEqual(self._materials(), {TRITANIUM: 3640000})
+
+    def test_refresh_keeps_a_recipe_ccp_no_longer_lists(self):
+        self._load([TFI_BLUEPRINT])
+        emptied = {"_key": TFI_BP_TYPE_ID, "activities": {}}
+        self.assertEqual(self._refresh([emptied]), 0)
+        self.assertEqual(self._refresh([OTHER_BLUEPRINT]), 0)
+        self.assertEqual(self._materials(), {TRITANIUM: 3640000})
+
+    def test_refresh_clears_stored_breakdowns_with_the_product(self):
+        self._load([TFI_BLUEPRINT])
+        tree = {
+            "type_id": TFI_TYPE_ID,
+            "children": [{"type_id": TRITANIUM, "children": []}],
+        }
+        products = IndustryProduct.objects
+        products.filter(eve_type=self.tfi).update(breakdown=tree)
+        other = EveType.objects.get(id=TRITANIUM)
+        products.bulk_create(
+            [
+                IndustryProduct(
+                    eve_type=other,
+                    strategy=Strategy.IMPORTED,
+                    breakdown={"type_id": TRITANIUM, "children": []},
+                )
+            ]
+        )
+        self._refresh([_with_materials({TRITANIUM: 1200000})])
+        self.assertIsNone(products.get(eve_type=self.tfi).breakdown)
+        self.assertIsNotNone(products.get(eve_type=other).breakdown)

@@ -457,6 +457,9 @@ class CampaignRoleAdd(Schema):
     character_name: str = Field(default="", max_length=255)
     # A member of the coordination server, from the suggestions.
     discord_user_id: Optional[str] = None
+    # EVE mail the invite when nobody on the site owns the character. Someone
+    # who has signed in is never mailed.
+    send_mail: bool = True
 
 
 class CampaignRoleSuggestionOut(Schema):
@@ -496,6 +499,8 @@ class CampaignRoleMap(Schema):
 
 class CampaignCoordinatorInvite(Schema):
     character_name: str = Field(min_length=3, max_length=255)
+    # As on ``CampaignRoleAdd``.
+    send_mail: bool = True
 
 
 class CampaignDoctrineOut(Schema):

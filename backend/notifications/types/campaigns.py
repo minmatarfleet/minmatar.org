@@ -48,7 +48,7 @@ def _joined(words: list[str]) -> str:
 
 def _invite_mail(ctx: dict) -> str:
     """The Eve mail: what they were added to, what it lets them do, and
-    where to go. ``sign_in_url`` is for someone not on the site yet."""
+    how to sign in. Only someone not on the site gets it."""
     clean, link = eve_mail.text, eve_mail.link
     campaign = clean(ctx["campaign_name"])
     character = clean(ctx["character_name"])
@@ -77,8 +77,6 @@ def _invite_mail(ctx: dict) -> str:
             f"{character}. It has to be this character: that is how the site "
             "knows you were invited."
         )
-    elif url:
-        parts.append(link(url, "Open the campaign"))
     join_url = ctx.get("join_url") or ""
     if role_name and join_url:
         parts.append(
@@ -178,12 +176,10 @@ CAMPAIGN_COORDINATOR_INVITED = register(
         channels=(
             NotificationChannel.DISCORD,
             NotificationChannel.WEB,
-            NotificationChannel.EVE_MAIL,
         ),
         defaults={
             NotificationChannel.DISCORD: True,
             NotificationChannel.WEB: True,
-            NotificationChannel.EVE_MAIL: True,
         },
         render=render_coordinator_invited,
         mail_context=_mail_context,

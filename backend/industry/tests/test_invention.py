@@ -40,7 +40,11 @@ from industry.helpers.invention_planner import (
     plan_invented_build,
     quote_invention,
 )
-from industry.helpers.invention_sde import extract, load_from_path
+from industry.helpers.invention_sde import (
+    extract,
+    load_from_path,
+    stored_build,
+)
 from industry.helpers.plan_costing import (
     PlanCostOptions,
     cost_build_plan,
@@ -415,6 +419,25 @@ class InventionSdeLoaderTests(TestCase):
         self.assertEqual(
             InventionDecryptor.objects.get().name, "Accelerant Decryptor"
         )
+
+    def test_load_also_refreshes_changed_blueprints(self):
+        """The daily job is what keeps stored recipes current."""
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            self._sde_dir(directory)
+            with patch(
+                "industry.helpers.invention_sde.refresh_changed_blueprints"
+            ) as refresh:
+                load_from_path(directory)
+            refresh.assert_called_once_with(directory)
+            InventionOutcome.objects.all().delete()
+            # A failure is tried again: the new build isn't recorded yet.
+            with patch(
+                "industry.helpers.invention_sde.refresh_changed_blueprints",
+                side_effect=RuntimeError,
+            ), self.assertRaises(RuntimeError):
+                load_from_path(directory)
+        self.assertEqual(stored_build(), 0)
 
 
 # Toy HAC tree: Toy Cruiser (T1 hull) + 100 Toy Plates → Toy HAC.

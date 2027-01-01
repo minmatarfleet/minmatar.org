@@ -1,6 +1,6 @@
 # Database backups and point-in-time recovery
 
-How production data is backed up, what we can recover, and who is responsible for it. The step-by-step restore is in [restore-runbook.md](restore-runbook.md); the monthly drill is in [restore-drill.md](restore-drill.md). The job's scripts and an example config are in `infra/backup/`.
+How production data is backed up, what we can recover, and who is responsible for it. The step-by-step restore is in [restore-runbook.md](restore-runbook.md); the quarterly drill is in [restore-drill.md](restore-drill.md). The job's scripts and an example config are in `infra/backup/`.
 
 Deployment-specific values (storage location, credentials, keys, schedules, retention, monitor names) are deliberately not in this repository. They live in the backup config on the server and in the key holders' offline records. Placeholders such as `<BUCKET>` stand in for them throughout these docs.
 
@@ -46,6 +46,6 @@ A monitor alerts the team on a missed run, a failed run, or a run that takes too
 ## Responsibilities
 
 - **Key holders.** The infrastructure lead role holds the offline restore credential and the private decryption key, with at least one other designated maintainer holding a copy so a restore never depends on one person. Key holders are listed in the team's private records, not here.
-- **Monthly restore drill.** A key holder restores a recent point in time on an isolated machine every month and records the result ([restore-drill.md](restore-drill.md)). A backup that has not been restored recently is not trusted.
+- **Quarterly restore drill.** A key holder restores a recent point in time on an isolated machine every quarter and records the result ([restore-drill.md](restore-drill.md)). A backup that has not been restored recently is not trusted.
 - **Credential rotation.** Rotate the server's upload credential and the offline restore credential periodically and whenever someone with access leaves. When the encryption key pair is rotated, the server gets the new public key and the old private key is kept offline until every backup encrypted with it has expired.
 - **Changes to the job.** Changes to the scripts in `infra/backup/` go through a pull request. Real config values are changed on the server only.

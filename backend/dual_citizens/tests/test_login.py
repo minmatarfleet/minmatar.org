@@ -211,7 +211,8 @@ class DualCitizenLoginTestCase(DualCitizenTestCase):
         )
         buyer = self.make_user("buyer", 1004)
         self.flag()
-        link_character(self.user, other)
+        owner = self.user  # pylint: disable=access-member-before-definition
+        link_character(owner, other)
         self.user = buyer
         self.callback(
             self.login(2, "Kell Varo", TokenType.BASIC),
