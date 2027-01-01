@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from eveonline.helpers.characters.identity import primary_refs_for_users
+from fleets.helpers.scouted_capitals import capitals_row, earlier_counts
+from fleets.helpers.visibility import visible_fleets_q
 from intel.endpoints.affiliations.common import endpoint
 from intel.endpoints.capitals.common import (
     FORBIDDEN,
@@ -13,6 +16,27 @@ from intel.endpoints.capitals.common import (
 )
 from intel.endpoints.capitals.schemas import PilotListResponse
 from intel.models import CapitalPilot, CapitalSighting, CapitalTarget
+
+MAX_SCOUTED = 20
+
+
+def _scouted(user, alliance_id: int) -> list[dict]:
+    reports = earlier_counts(
+        visible_fleets_q(user), alliance_id, limit=MAX_SCOUTED
+    )
+    scouts = primary_refs_for_users(
+        {report.user_id for report in reports if report.user_id}
+    )
+    rows = []
+    for report in reports:
+        ref = scouts.get(report.user_id)
+        scout = (
+            {"character_id": ref[0], "character_name": ref[1]} if ref else None
+        )
+        rows.append(
+            capitals_row(report, report.request.eve_fleet) | {"scout": scout}
+        )
+    return rows
 
 
 @endpoint(
@@ -46,4 +70,5 @@ def get_pilots(request, alliance_id: int):
         synced_on=target.synced_on,
         pilots=pilot_rows(members),
         moved_on=pilot_rows(moved),
+        scouted=_scouted(request.user, alliance_id),
     )

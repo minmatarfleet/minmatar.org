@@ -33,6 +33,14 @@ def _alliance_named(name: str) -> dict[int, str] | None:
     return {int(row["id"]): row["name"] for row in found[:1]}
 
 
+def _known_alliance(alliance_id: int) -> dict[int, str]:
+    """An alliance with a page of its own, by the name it has there."""
+    others = IntelEntity.objects.filter(eve_id=alliance_id).exclude(
+        kind=IntelEntity.Kind.ALLIANCE
+    )
+    return {} if others.exists() else names_for([alliance_id])
+
+
 def _bloc_alliances(bloc_id: int) -> dict[int, str]:
     """The bloc's alliances and their names, from what we already keep."""
     bloc = (
@@ -89,6 +97,8 @@ def post_target(request, payload: AddTargetRequest):
         return 403, ErrorResponse(detail=FORBIDDEN)
     if payload.bloc_id:
         found = _bloc_alliances(payload.bloc_id)
+    elif payload.alliance_id:
+        found = _known_alliance(payload.alliance_id)
     else:
         found = _alliance_named((payload.name or "").strip())
         if found is None:

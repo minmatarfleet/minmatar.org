@@ -81,6 +81,45 @@ export const ReconSendsAnUpdate = {
     },
 }
 
+export const CapitalsWait = {
+    args: { scouting: fixtures.capitals_asked },
+    play: async ({ canvasElement }: Play) => {
+        const card = within(within(canvasElement).getByRole('article', { name: 'Capitals, Fraternity.' }))
+        await expect(card.getByText('Waiting for a scout')).toBeVisible()
+        await expect(card.getByText('in Siseide last time')).toBeVisible()
+        await expect(card.getByText(/^Clear the Siseide plex/)).toBeVisible()
+        await expect(card.getByRole('button', { name: 'Stop asking for Capitals, Fraternity.' })).toBeVisible()
+        await expect(card.queryByRole('button', { name: /^See/ })).toBeNull()
+    },
+}
+
+export const CapitalsCounted = {
+    args: { scouting: fixtures.capitals_counted },
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        const cards = canvas.getAllByRole('article')
+        await expect(cards[0]).toHaveAccessibleName('Capitals, Fraternity.')
+        const card = within(cards[0])
+        await expect(card.getByText('capital pilots in Siseide')).toBeVisible()
+        await expect(card.getByText('of 104 active')).toBeVisible()
+        await expect(card.getByText('Now')).toBeVisible()
+        await expect(card.getByText('Super')).toBeVisible()
+        await expect(card.getByRole('button', { name: 'See all 14 pilots' })).toBeVisible()
+        await expect(card.getByRole('link', { name: 'All their capital pilots' })).toHaveAttribute('href', expect.stringContaining('/universe/affiliations/alliance/99003581/#capitals'))
+    },
+}
+
+export const ReconCountsCapitals = {
+    args: { scouting: fixtures.capitals_taken },
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        const form = within(canvas.getByRole('form', { name: 'Report on Capitals, Fraternity.' }))
+        await expect(form.getByLabelText('Where are they?')).toBeVisible()
+        await expect(form.getByRole('button', { name: 'No sign of them' })).toBeVisible()
+        await expect(canvas.queryByRole('article')).toBeNull()
+    },
+}
+
 export const NobodyThere = {
     args: { scouting: fixtures.nobody_there },
     play: async ({ canvasElement }: Play) => {

@@ -16,6 +16,7 @@ from discord.models import DiscordUser
 from eveonline.helpers.characters.identity import primary_refs_for_users
 from fittings.models import EveDoctrineFitting
 from fleets.helpers.composition import ROLE_ORDER
+from fleets.helpers.scouting import capitals_found
 from fleets.models import EveFleet, EveFleetScoutReport, EveFleetScoutRequest
 from fleets.notifications import scout_result
 from notifications.discord_format import escape_markdown
@@ -149,6 +150,7 @@ def _result(request: EveFleetScoutRequest, report: EveFleetScoutReport) -> str:
         resolved=report.resolved,
         hostile=report.hostile,
         here=not request.alliance_id,
+        capitals=capitals_found(request, report),
     )
 
 
@@ -216,7 +218,7 @@ def _open_rows(
                     "placeholder": "Take one",
                     "options": [
                         {
-                            "label": request.name[:100],
+                            "label": request.title[:100],
                             "value": str(request.pk),
                         }
                         for request, _, _ in waiting[:MAX_OPTIONS]
@@ -250,7 +252,7 @@ def layout(
     waiting, on_it, reported = [], [], []
     for request in requests:
         report = last.get(request.pk)
-        title = f"**{escape_markdown(request.name[:100])}**"
+        title = f"**{escape_markdown(request.title[:100])}**"
         if report:
             scout = names.get(report.user_id, "A scout")
             title += f" {_result(request, report)}" if results else ""

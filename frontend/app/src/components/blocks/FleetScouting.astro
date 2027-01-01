@@ -3,7 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { FleetScouting } from '@helpers/api.minmatar.org/fleets'
-import { SCOUTING_ID, scouting_action, scouting_refresh, scouting_rows } from '@helpers/fleet_scouting'
+import { SCOUTING_ID, scout_title, scouting_action, scouting_refresh, scouting_rows } from '@helpers/fleet_scouting'
 
 /**
  * The Scouting tab (docs/fleets/scouting.md): what the scout is working on,
@@ -32,10 +32,11 @@ import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import FleetScoutAsk from '@components/blocks/FleetScoutAsk.astro'
 import FleetScoutCard from '@components/blocks/FleetScoutCard.astro'
+import FleetScoutCapitals from '@components/blocks/FleetScoutCapitals.astro'
+import FleetScoutCross from '@components/blocks/FleetScoutCross.astro'
 import FleetScoutName from '@components/blocks/FleetScoutName.astro'
 import FleetScoutPilot from '@components/blocks/FleetScoutPilot.astro'
 import FleetScoutReport from '@components/blocks/FleetScoutReport.astro'
-import StylessButton from '@components/blocks/StylessButton.astro'
 ---
 
 <section
@@ -53,7 +54,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     )}
 
     {cards.map((request) =>
-        <FleetScoutCard fleet_id={fleet_id} request={request} can_scout={can_scout} />
+        request.count_capitals ?
+            <FleetScoutCapitals fleet_id={fleet_id} request={request} can_ask={can_ask} can_scout={can_scout} /> :
+            <FleetScoutCard fleet_id={fleet_id} request={request} can_scout={can_scout} />
     )}
 
     {waiting.length > 0 &&
@@ -68,20 +71,13 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             <Button
                                 type="button"
                                 size="sm"
-                                aria-label={t('fleets.scouting.take_name').replace('{name}', request.name)}
+                                aria-label={t('fleets.scouting.take_name').replace('{name}', () => scout_title(t, request))}
                                 hx-disabled-elt="this"
                                 {...scouting_action(translatePath, fleet_id, 'take', request.id)}
                             >{t('fleets.scouting.take')}</Button>
                         }
                         {can_ask &&
-                            <StylessButton
-                                type="button"
-                                class="[ scouting__cross ]"
-                                aria-label={t('fleets.scouting.take_back').replace('{name}', request.name)}
-                                title={t('fleets.scouting.take_back').replace('{name}', request.name)}
-                                hx-disabled-elt="this"
-                                {...scouting_action(translatePath, fleet_id, 'take_back', request.id)}
-                            ><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" /></svg></StylessButton>
+                            <FleetScoutCross fleet_id={fleet_id} request={request} />
                         }
                     </li>
                 )}
@@ -157,24 +153,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         border-top: 1px solid var(--border-color);
     }
 
-    .scouting :global(.scouting__cross) {
-        display: grid;
-        place-items: center;
-        flex: none;
-        width: 1.5rem;
-        height: 1.5rem;
-        color: var(--faded);
-
-        &:hover {
-            color: var(--highlight);
-        }
-
-        :global(svg) {
-            width: 0.75rem;
-            height: 0.75rem;
-        }
-    }
-
     @media (min-width: 48.01rem) {
         .scouting__rows--many {
             display: grid;
@@ -183,14 +161,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             li {
                 min-height: 2.75rem;
             }
-        }
-    }
-
-    @media (max-width: 48rem) {
-        .scouting :global(.scouting__cross) {
-            width: 2.75rem;
-            height: 2.75rem;
-            margin-inline-end: calc(-1 * var(--space-s));
         }
     }
 </style>

@@ -2,35 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-
-from django.utils import timezone
-
 from groups.helpers.feature_access import can_use_feature
-from intel.capitals.constants import ACTIVE_DAYS
+from intel.capitals.status import hulls, status
 from intel.models import CapitalPilot
 
 FEATURE = "intel.capitals"
 FORBIDDEN = "Only fleet commanders and intel scouts can see capital intel."
 
-ACTIVE = "active"
-INACTIVE = "inactive"
-PENDING = "pending"
-
 
 def can_view(user) -> bool:
     return can_use_feature(user, FEATURE)
-
-
-def status(pilot: CapitalPilot) -> str:
-    if pilot.activity_checked_at is None:
-        return PENDING
-    since = (timezone.now().date() - timedelta(days=ACTIVE_DAYS)).replace(
-        day=1
-    )
-    if pilot.activity_month and pilot.activity_month >= since:
-        return ACTIVE
-    return INACTIVE
 
 
 def is_partial(pilots: list[CapitalPilot]) -> bool:
@@ -48,7 +29,7 @@ def pilot_rows(pilots: list[CapitalPilot]) -> list[dict]:
             "corporation_name": p.corporation_name or None,
             "alliance_id": p.alliance_id,
             "alliance_name": p.alliance_name or None,
-            "hulls": sorted(set(p.hull_groups) | set(p.lost_groups)),
+            "hulls": hulls(p),
             "status": status(p),
             "last_active_month": p.activity_month,
             "last_capital_at": p.last_capital_at,

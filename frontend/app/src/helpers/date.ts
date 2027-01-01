@@ -32,6 +32,12 @@ export const eve_day_short = (locale: string, date: DateLike, now: Date = new Da
         `${part('day')} ${part('month')} ${part('year')}`
 }
 
+/** "24 Dec", where there is no room for the weekday, such as under a bar. */
+export const eve_day_month = (locale: string, date: DateLike): string => {
+    const part = date_parts(locale, new Date(date), { day: 'numeric', month: 'short' })
+    return `${part('day')} ${part('month')}`
+}
+
 /** "24 December 2026", for page titles and reports. "" without a valid date. */
 export const eve_day_long = (locale: string, date: DateLike): string => {
     const day = new Date(date)

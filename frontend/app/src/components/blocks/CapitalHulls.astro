@@ -1,0 +1,75 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { CAPITAL_HULLS } from '@helpers/capital_intel'
+
+/** "Seen flying": how many of a group's pilots fly each capital class. One pilot can fly several. */
+interface Props {
+    hulls:              { group_id: number, count: number }[];
+}
+
+const { hulls } = Astro.props
+const rows = CAPITAL_HULLS
+    .map((hull) => ({ ...hull, count: hulls.find(({ group_id }) => group_id === hull.id)?.count ?? 0 }))
+    .filter(({ count }) => count > 0)
+---
+
+{rows.length > 0 &&
+    <div class="[ capital-hulls ]">
+        <small title={t('capital_intel.hull_hint')}>{t('capital_intel.seen_flying')}</small>
+        <ul role="list">
+            {rows.map(({ key, icon, count }) =>
+                <li>
+                    <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d={icon} /></svg>
+                    <span>
+                        <b>{count}</b>
+                        <small>{t(count === 1 ? `capital_intel.hull.${key}` : `capital_intel.hulls.${key}`)}</small>
+                    </span>
+                </li>
+            )}
+        </ul>
+    </div>
+}
+
+<style lang="scss">
+    .capital-hulls {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+
+        ul {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-2xs) var(--space-m);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+        }
+
+        svg {
+            flex: none;
+            fill: none;
+            stroke: var(--highlight);
+            stroke-width: 1.5;
+        }
+
+        span {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+
+        b {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+        }
+    }
+</style>

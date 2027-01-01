@@ -130,6 +130,18 @@ class ScoutingTest(ChangeCase):
             request_id=asked.pk,
         )
 
+    def test_counting_capitals_is_another_ask(self):
+        EveFleetScoutRequest.objects.create(
+            eve_fleet=self.op,
+            alliance_id=99000001,
+            name="Huola",
+            count_capitals=True,
+        )
+        self.work(self.command, "ask", scout="Huola")
+        self.assertTrue(
+            self.op.scout_requests.filter(solar_system_id=HUOLA).exists()
+        )
+
     def test_asking_never_pings_recon(self):
         self.work(self.command, "ask", scout="Huola")
         self.assertIsNone(EveFleetScoutPost.objects.get().ping_due_at)

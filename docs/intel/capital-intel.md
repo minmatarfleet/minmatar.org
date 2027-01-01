@@ -77,9 +77,12 @@ Counts are characters, not players: one person with three capital alts counts th
 
 ## Page: Intel > Capital intel
 - **Overview:** one row per target alliance, sorted by bloc: active, pilots, count per hull class, peak time zone. A target still loading is marked as partial.
-- **Alliance:** pilot list (name, corporation, hulls, last capital sighting, last active, time zone), filters for
+- **Alliance:** the **Capitals** tab on the group's page, `/universe/affiliations/alliance/<id>/#capitals` ([affiliations](affiliations.md)):
+  how many active pilots, what they were seen flying, what scouts counted for a fleet ([scouting](../fleets/scouting.md)),
+  and the pilots (name, corporation, hulls, last capital sighting, last active, time zone), 15 before "Show all". Filters for
   status, hull class, time zone and last capital sighting (any, 12 months), search, CSV export. A "Moved on" filter shows pilots who left, with their
-  current alliance. They are not counted in the alliance's totals.
+  current alliance. They are not counted in the alliance's totals. A group nobody tracks has one button, **Track their capitals**.
+  The old address, `/intel/capitals/<id>/`, leads there (#4246).
 - **Paste check:** paste a Local list and see which are known capital pilots. Nothing is stored or shared.
 - **Targets:** add or remove an alliance by name, or every alliance in an intel bloc at once, with sync progress.
 
@@ -97,18 +100,6 @@ Hostile One         41      96     52      11       14   20      6      2  EU
   Northern bloc
 Hostile Two          7      30     12       0        3    5      0      0  US
   Still loading: counts are partial
-
-Hostile One
-Fleet commanders and intel scouts only
-Updated 2026-12-10
-[ Search                         ]
-[All] [Active] [Inactive] [Pending] [Moved on]
-[All hulls] [Dread] [Lancer] [Carrier] [FAX] [Super] [Titan]
-[Any zone] [EU] [US] [AU]
-[Capital seen in 12 months]
-Pilot        Corporation    Hulls         Last capital  Last active  Time zone
-Pilot Alpha  Example Corp   Dread, Titan  Nov 2026      Dec 2026     EU
-Export CSV
 ```
 
 Time zone: most frequent capital sighting hour, EU 15-22, US 23-06, AU 07-14 UTC (as cap-track).

@@ -4,6 +4,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { IntelStandingGroupPage } from '@dtypes/api.minmatar.org'
 import { get_standing_group } from '@helpers/api.minmatar.org/intel_standings'
+import { capitals_tab_url } from '@helpers/capital_intel'
 import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
 import { intel_entity_image, intel_entity_path, parse_entity_kind, parse_id } from '@helpers/intel_affiliations'
@@ -35,6 +36,7 @@ try {
 const list_title = t('intel.affiliations.page_title')
 const page_title = group?.name ?? list_title
 const url = translatePath(`/partials/affiliation_group_component/?${query_string({ kind, eve_id })}`)
+const capitals_url = capitals_tab_url(translatePath, gates, kind, eve_id)
 
 import Viewport from '@layouts/Viewport.astro'
 import PageLayout from '@components/page/PageLayout.astro'
@@ -68,7 +70,7 @@ import StandingGroup from '@components/blocks/affiliations/StandingGroup.astro'
         </Fragment>
 
         {group
-            ? <StandingGroup group={group} url={url} />
+            ? <StandingGroup group={group} url={url} capitals_url={capitals_url} />
             : <p role="alert">{error_message}</p>
         }
     </PageLayout>

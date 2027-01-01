@@ -51,12 +51,31 @@ class TargetListResponse(Schema):
 
 
 class AddTargetRequest(Schema):
+    """One of the three."""
+
+    alliance_id: int | None = None
     name: str | None = None
     bloc_id: int | None = None
 
 
 class AddTargetResponse(Schema):
     added: list[str]
+
+
+class CountedBy(Schema):
+    character_id: int
+    character_name: str
+
+
+class ScoutedCount(Schema):
+    """How many of them one fleet's scout counted."""
+
+    count: int
+    system_name: str
+    at: datetime
+    fleet_id: int
+    fleet_name: str
+    scout: CountedBy | None
 
 
 class PilotListResponse(Schema):
@@ -67,6 +86,8 @@ class PilotListResponse(Schema):
     synced_on: date | None
     pilots: list[PilotSchema]
     moved_on: list[PilotSchema]
+    # Newest first, from the fleets this pilot may see.
+    scouted: list[ScoutedCount]
 
 
 class CheckRequest(Schema):

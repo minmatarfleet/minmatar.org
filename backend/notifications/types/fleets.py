@@ -489,6 +489,8 @@ def _scout_report_title(ctx: dict) -> str:
         resolved=ctx["resolved"],
         hostile=ctx["hostile"],
         here=ctx["system"] == ctx["target"],
+        # Missing from a message queued before a release.
+        capitals=ctx.get("capitals"),
     )
     return f"{ctx['target']}: {result}"
 

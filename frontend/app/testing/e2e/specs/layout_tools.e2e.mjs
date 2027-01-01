@@ -8,7 +8,7 @@ const PAGES = [
     ['anonymous', '/intel/', 'Tools'],
     ['admin', '/intel/combatlog/', 'Combat log analyzer', 'Analyze combat log'],
     ['fc', '/intel/capitals/', 'Capital intel'],
-    ['fc', '/intel/capitals/99000901/', 'E2E Hostiles'],
+    ['fc', '/universe/affiliations/alliance/99000901/', 'E2E Hostiles'],
     ['fc', '/universe/affiliations/', 'Affiliations'],
     ['admin', '/universe/affiliations/review/', 'Review who flies for whom'],
     ['member', '/dscan/', 'D-scan'],

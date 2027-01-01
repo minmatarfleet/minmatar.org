@@ -7,14 +7,19 @@ import { refusal_id, scout_picture, scout_reason, scouting_action } from '@helpe
 
 /**
  * The FC picks what Recon watches: the timers and targets near the fleet,
- * the groups most seen, or any name they type.
+ * the groups most seen, the capitals of groups we track, or any name they
+ * type.
  */
 interface Props {
     scouting:           FleetScouting;
 }
 
 const { scouting } = Astro.props
-const { fleet_id, locations, groups } = scouting
+const { fleet_id, locations, groups, capital_groups } = scouting
+const group_lists = [
+    { label: t('fleets.scouting.find_group'), options: groups },
+    { label: t('fleets.scouting.count_capitals'), options: capital_groups },
+]
 
 import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
@@ -49,9 +54,10 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
         </div>
     }
 
-    {groups.length > 0 &&
-        <div class="[ scout-ask__groups ]">
-            {groups.map((option) =>
+    {group_lists.map(({ label, options }) => options.length > 0 &&
+        <fieldset class="[ scout-ask__groups ]">
+            <legend>{label}</legend>
+            {options.map((option) =>
                 <div class="[ scout-ask__option ]">
                     <RadioCheckInput bare type="checkbox" name="keys" value={option.key}>
                         <img src={scout_picture(option).src} alt="" width="40" height="40" loading="lazy" />
@@ -60,8 +66,8 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
                     </RadioCheckInput>
                 </div>
             )}
-        </div>
-    }
+        </fieldset>
+    )}
 
     <label class="[ scout-ask__other ]">
         <small>{t('fleets.scouting.other')}</small>
@@ -106,6 +112,17 @@ import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 
     .scout-ask__groups {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+
+        legend {
+            margin-block-end: var(--space-3xs);
+            padding: 0;
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+        }
     }
 
     /* RadioCheckInput draws the label; `bare` leaves its look to us. */

@@ -56,6 +56,10 @@ export function scouted_ago(t: Translate, lang: Parameters<typeof from_now_diff>
 
 type Watched = Pick<ScoutOption, 'name' | 'alliance_id' | 'type_id' | 'type_name' | 'timer_state' | 'timer_at'> & { form_up?: boolean }
 
+/** Its name where a group and its capitals stand together, such as on buttons. */
+export const scout_title = (t: Translate, request: Pick<ScoutRequest, 'name' | 'count_capitals'>): string =>
+    request.count_capitals ? t('fleets.scouting.capitals_of').replace('{name}', () => request.name) : request.name
+
 /** Why this location: its timer, its target, or the form-up. */
 export function scout_reason(t: Translate, watched: Watched): string {
     if (watched.timer_at)
@@ -80,19 +84,21 @@ export function scout_picture(watched: Watched, size: 128 | 512 = 128): { src: s
 export interface ScoutingRows {
     /** Taken by the viewer, nothing sent yet: the form. */
     forms:      ScoutRequest[];
-    /** Something was found: a card. */
+    /** Something was found, now or by an earlier fleet: a card. */
     cards:      ScoutRequest[];
     /** The rest: a line. */
     waiting:    ScoutRequest[];
 }
 
 export function scouting_rows(requests: ScoutRequest[], can_scout: boolean): ScoutingRows {
-    const unreported = requests.filter((request) => !request.report)
+    const has_form = (request: ScoutRequest) => can_scout && request.mine && !request.report
+    const has_card = (request: ScoutRequest) => Boolean(request.report) || (Boolean(request.capitals) && !has_form(request))
+    // Locations before groups: a group's card sums up what they found.
+    const rank = (request: ScoutRequest) => request.count_capitals ? 0 : request.alliance_id ? 2 : 1
     return {
-        forms: can_scout ? unreported.filter((request) => request.mine) : [],
-        // Locations first: a group's card sums up what they found.
-        cards: requests.filter((request) => request.report).sort((a, b) => Number(Boolean(a.alliance_id)) - Number(Boolean(b.alliance_id))),
-        waiting: can_scout ? unreported.filter((request) => !request.mine) : unreported,
+        forms: requests.filter(has_form),
+        cards: requests.filter(has_card).sort((a, b) => rank(a) - rank(b)),
+        waiting: requests.filter((request) => !has_form(request) && !has_card(request)),
     }
 }
 

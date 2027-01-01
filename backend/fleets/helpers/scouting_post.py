@@ -402,7 +402,7 @@ def _remind_scouts(fleet: EveFleet, rows: list[EveFleetScoutRequest]) -> None:
         if last is None or last <= now - FRESH:
             held.setdefault(row.taken_by, []).append(
                 {
-                    "name": row.name,
+                    "name": row.title,
                     "sent_at": int(last.timestamp()) if last else None,
                 }
             )

@@ -140,7 +140,15 @@ def _scouting(user, args: dict) -> dict:
 
 
 def _asked(page: dict, name: str) -> dict | None:
-    return next((r for r in page["requests"] if r["name"] == name), None)
+    # Counting a group's capitals is another ask with the group's name.
+    return next(
+        (
+            r
+            for r in page["requests"]
+            if r["name"] == name and not r["count_capitals"]
+        ),
+        None,
+    )
 
 
 def _request(page: dict, args: dict, verb: str) -> dict:

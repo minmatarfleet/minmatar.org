@@ -6,7 +6,7 @@ import type { ScoutReport, ScoutRequest } from '@helpers/api.minmatar.org/fleets
 import { eve_clock } from '@helpers/date'
 import { get_group_logo } from '@helpers/eve_image'
 import { opens_modal } from '@helpers/fleet_coming'
-import { bar_heights, scout_reason, scouted_ago, scouted_pilots_url, scouting_action } from '@helpers/fleet_scouting'
+import { scout_reason, scouted_ago, scouted_pilots_url, scouting_action } from '@helpers/fleet_scouting'
 
 /**
  * What Recon found at one location (hostiles of everyone in Local, whose
@@ -36,13 +36,13 @@ const sides = [
     { side: 'hostile', count: report.hostile },
 ].filter(({ count }) => count > 0)
 const groups = is_group ? [] : report.groups
-const heights = bar_heights(history.map(({ count }) => count))
 // One count is no change.
 const changed = history.length > 1
 const beside = !changed && groups.length > 0 && groups.length <= 2
 const everyone = report.pilots === 1 ? t('fleets.scouting.see_one') : t('fleets.scouting.see_all').replace('{count}', String(report.pilots))
 
 import Button from '@components/blocks/Button.astro'
+import FleetScoutBars from '@components/blocks/FleetScoutBars.astro'
 import FleetScoutName from '@components/blocks/FleetScoutName.astro'
 import FleetScoutPilot from '@components/blocks/FleetScoutPilot.astro'
 import FleetScoutReport from '@components/blocks/FleetScoutReport.astro'
@@ -97,15 +97,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         </div>
 
         {changed &&
-            <ol class="[ scout-card__history ]" role="list" aria-label={t('fleets.scouting.history')}>
-                {history.map(({ at, count }, index) =>
-                    <li>
-                        <b>{count}</b>
-                        <i style={`--height: ${heights[index]}`} aria-hidden="true" />
-                        <small>{eve_clock(at)}</small>
-                    </li>
-                )}
-            </ol>
+            <FleetScoutBars label={t('fleets.scouting.history')} bars={history.map(({ at, count }) => ({ count, when: eve_clock(at) }))} />
         }
 
         {groups.length > 0 &&
@@ -264,32 +256,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         &:first-child b {
             font-size: var(--step-4);
             line-height: 1;
-        }
-    }
-
-    .scout-card__history {
-        display: flex;
-        align-items: flex-end;
-        gap: var(--space-2xs);
-
-        li {
-            display: flex;
-            flex: 1 1 0;
-            flex-direction: column;
-            align-items: center;
-            width: 3rem;
-            font-size: var(--step--1);
-            line-height: 1.4;
-        }
-
-        b {
-            color: var(--highlight);
-        }
-
-        i {
-            width: 100%;
-            height: calc(var(--height) * 0.035rem);
-            background-color: var(--fleet-red);
         }
     }
 

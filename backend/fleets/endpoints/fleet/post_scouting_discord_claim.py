@@ -65,7 +65,7 @@ def post_scouting_discord_claim(
         SimpleNamespace(user=pilot), asked.eve_fleet
     ):
         return ScoutDiscordClaimReply(message=scouting.GONE)
-    name = escape_markdown(asked.name)
+    name = escape_markdown(asked.title)
     try:
         if payload.take:
             scouting.take(pilot, asked.eve_fleet, request_id)
