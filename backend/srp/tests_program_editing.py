@@ -1,6 +1,7 @@
 from django.contrib.auth.models import Group, User
 from django.db.models import signals
 from django.test import Client
+from django.urls import reverse
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase
@@ -8,6 +9,7 @@ from app.testing import make_token
 from groups.helpers.feature_access import clear_feature_cache
 from srp.models import (
     EveFleetShipReimbursement,
+    ReimbursementAmountChange,
     ShipReimbursementProgram,
     ShipReimbursementProgramAmount,
 )
@@ -132,7 +134,7 @@ class SrpProgramEditingTestCase(TestCase):
         response = self.client.get(BASE, **self._auth())
         self.assertEqual(200, response.status_code)
         row = response.json()[0]
-        self.assertEqual(2, row["open_requests"])
+        self.assertEqual(1, row["open_requests"])
         self.assertEqual(1, row["stale_requests"])
 
     def test_hull_preview_lists_only_stale_requests(self):
@@ -165,6 +167,82 @@ class SrpProgramEditingTestCase(TestCase):
         other_hull.refresh_from_db()
         self.assertEqual(1_000_000, stale.amount)
         self.assertEqual(500_000, other_hull.amount)
+
+    def test_an_approved_claim_keeps_its_amount(self):
+        self._grant_view()
+        approved = self._claim("approved", 500_000)
+        url = f"{BASE}/recalculate"
+        hull = f"?ship_type_id={self.ship.id}"
+        for query in ("", hull):
+            body = self.client.get(url + query, **self._auth()).json()
+            self.assertEqual(0, body["outstanding_count"], query)
+            self.assertEqual([], body["changes"], query)
+            applied = self._post(f"recalculate{query}")
+            self.assertEqual(0, applied.json()["updated"], query)
+        self.assertEqual(
+            0, self._post(f"recalculate/keep{hull}").json()["updated"]
+        )
+        approved.refresh_from_db()
+        self.assertEqual(500_000, approved.amount)
+        self.assertIsNone(approved.reimbursement_program_amount_id)
+        row = self.client.get(BASE, **self._auth()).json()[0]
+        self.assertEqual((0, 0), (row["open_requests"], row["stale_requests"]))
+
+    def test_a_changed_amount_is_logged(self):
+        self._grant()
+        for query in ("", f"?ship_type_id={self.ship.id}"):
+            claim = self._claim("pending", 500_000)
+            self._claim("pending", 1_000_000)
+            self._post(f"recalculate{query}")
+            # Again changes nothing, so it logs nothing.
+            self._post(f"recalculate{query}")
+            change = claim.amount_changes.get()
+            self.assertEqual(500_000, change.old_amount)
+            self.assertEqual(1_000_000, change.new_amount)
+            self.assertEqual(self.user, change.changed_by)
+        self.assertEqual(2, ReimbursementAmountChange.objects.count())
+
+    def test_a_hull_srp_dropped_pays_nothing_and_is_logged(self):
+        self._grant()
+        claim = self._claim("pending", 500_000)
+        self.program.delete()
+        self._post("recalculate")
+        claim.refresh_from_db()
+        self.assertEqual(0, claim.amount)
+        self.assertEqual(500_000, claim.amount_changes.get().old_amount)
+
+    def test_admin_actions_leave_decided_claims_alone(self):
+        self.user.is_staff = True
+        self.make_superuser()
+        pending = self._claim("pending", 500_000)
+        decided = [
+            self._claim(status, 500_000)
+            for status in ("approved", "rejected", "withdrawn")
+        ]
+        self.client.force_login(self.user)
+        url = reverse("admin:srp_evefleetshipreimbursement_changelist")
+        for action in (
+            "recalculate_selected_amounts",
+            "refresh_all_outstanding",
+        ):
+            EveFleetShipReimbursement.objects.update(amount=500_000)
+            response = self.client.post(
+                url,
+                {
+                    "action": action,
+                    "_selected_action": [pending.id, *[c.id for c in decided]],
+                },
+                follow=True,
+            )
+            self.assertEqual(200, response.status_code)
+            self.assertEqual(1, response.context["outstanding_count"])
+            pending.refresh_from_db()
+            self.assertEqual(1_000_000, pending.amount)
+            for claim in decided:
+                claim.refresh_from_db()
+                self.assertEqual(500_000, claim.amount, claim.status)
+        page = self.client.get(f"{url}{pending.id}/change/")
+        self.assertContains(page, "500,000 to 1,000,000 ISK")
 
     def test_keep_filed_amounts_clears_the_stale_count(self):
         self._grant_view()

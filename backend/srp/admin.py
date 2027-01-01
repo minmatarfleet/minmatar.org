@@ -1,73 +1,60 @@
-import logging
-
 from django.contrib import admin, messages
 from django import forms
 from django.db.models import Sum
 from django.utils.safestring import mark_safe
 from eveuniverse.models import EveType
 
-from .helpers import recalculate_reimbursement_amount
+from .helpers import OUTSTANDING_STATUS, recalculate_outstanding
 from .models import (
     EveFleetShipReimbursement,
     PodReimbursementProgram,
     PodReimbursementProgramAmount,
+    ReimbursementAmountChange,
     ShipReimbursementProgram,
     ShipReimbursementProgramAmount,
 )
 
-logger = logging.getLogger(__name__)
 SHIP_CATEGORY_NAME = "Ship"
 
 
-@admin.action(description="Recalculate payout for selected SRP requests")
+@admin.action(
+    description="Recalculate payout for selected pending SRP requests"
+)
 def recalculate_selected_amounts(modeladmin, request, queryset):
-    updated = 0
-    errors = 0
-    for reimbursement in queryset:
-        try:
-            recalculate_reimbursement_amount(reimbursement)
-            updated += 1
-        except Exception as exc:
-            logger.error(
-                "Failed to recalculate SRP request %d: %s",
-                reimbursement.pk,
-                exc,
-            )
-            errors += 1
+    ids = list(queryset.values_list("id", flat=True))
+    updated = recalculate_outstanding(request.user, ids=ids)["updated"]
+    skipped = len(ids) - updated
     modeladmin.message_user(
         request,
         f"Recalculated {updated} request(s)."
-        + (f" {errors} error(s) — see server logs." if errors else ""),
-        messages.SUCCESS if not errors else messages.WARNING,
+        + (
+            f" Left {skipped} alone: only pending requests change."
+            if skipped
+            else ""
+        ),
+        messages.WARNING if skipped else messages.SUCCESS,
     )
 
 
-@admin.action(
-    description="Refresh ALL outstanding (pending/approved) SRP requests"
-)
+@admin.action(description="Refresh ALL pending SRP requests")
 def refresh_all_outstanding(modeladmin, request, queryset):
-    outstanding = EveFleetShipReimbursement.objects.filter(
-        status__in=["pending", "approved"]
-    )
-    updated = 0
-    errors = 0
-    for reimbursement in outstanding:
-        try:
-            recalculate_reimbursement_amount(reimbursement)
-            updated += 1
-        except Exception as exc:
-            logger.error(
-                "Failed to recalculate SRP request %d: %s",
-                reimbursement.pk,
-                exc,
-            )
-            errors += 1
+    updated = recalculate_outstanding(request.user)["updated"]
     modeladmin.message_user(
-        request,
-        f"Refreshed {updated} outstanding request(s)."
-        + (f" {errors} error(s) — see server logs." if errors else ""),
-        messages.SUCCESS if not errors else messages.WARNING,
+        request, f"Refreshed {updated} pending request(s).", messages.SUCCESS
     )
+
+
+class AmountChangeInline(admin.TabularInline):
+    """What a claim's amount was before each recalculation, and who did it."""
+
+    model = ReimbursementAmountChange
+    extra = 0
+    can_delete = False
+    fields = ("created_at", "old_amount", "new_amount", "changed_by")
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(EveFleetShipReimbursement)
@@ -86,10 +73,11 @@ class SrpAdmin(admin.ModelAdmin):
     search_fields = ("character_name", "ship_name", "killmail_id")
     list_filter = ["status"]
     actions = [recalculate_selected_amounts, refresh_all_outstanding]
+    inlines = [AmountChangeInline]
 
     def changelist_view(self, request, extra_context=None):
         outstanding = EveFleetShipReimbursement.objects.filter(
-            status__in=["pending", "approved"]
+            status=OUTSTANDING_STATUS
         )
         agg = outstanding.aggregate(total=Sum("amount"))
         extra_context = extra_context or {}
