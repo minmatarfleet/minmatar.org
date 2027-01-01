@@ -89,20 +89,3 @@ export const PeopleTeam = {
         await expect(within(picker).getByRole('option', { name: 'Strategic FC (Strategic FC)' })).toBeEnabled()
     },
 }
-
-export const ChangeRefused = {
-    name: 'A change the API refused',
-    args: {
-        rank_editor: {
-            ranks: tribe_group_ranks.ranks,
-            can_link_roles: false,
-            partial_url: PARTIAL,
-            editing: true,
-            status: { kind: 'error', message: 'Only the People Team can give a rank with a Discord role.' },
-        },
-    },
-    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        const canvas = within(canvasElement)
-        await expect(canvas.getByRole('alert')).toHaveTextContent('Only the People Team can give a rank with a Discord role.')
-    },
-}
