@@ -1006,6 +1006,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Show what is on its way in the list it will join.** Someone invited, ordered or booked goes in the list people open to look for them,
   with how long is left.
   *Why:* waiting invites had a tab of their own, and the members page seemed to say that nothing had been sent.
+- **When something leaves a list once it's seen, draw every way it can leave.** Say what counts as seen, that it stays for the whole visit,
+  how to get it back, and what the page looks like when nothing else is left. Then look in the code for a timer that removes it first.
+  *Why:* cancelled fleets were to go once seen. The live list already dropped them after 24 hours, so a pilot who didn't look that day never
+  learned that the fleet was off.
 - **Draw each page while it loads.** Show the same boxes and headings, with bars only where fetched numbers will be. Check that
   nothing moves when they arrive.
   *Why:* the Market Report's boards had no loading state. The build filled in three plain blocks, and the page jumped.
