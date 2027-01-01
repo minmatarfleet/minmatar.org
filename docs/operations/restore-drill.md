@@ -1,6 +1,6 @@
-# Monthly restore drill
+# Quarterly restore drill
 
-Once a month, a key holder proves the backups can be restored by doing a real point-in-time restore on an isolated machine, following [restore-runbook.md](restore-runbook.md). Nothing touches production.
+Once a quarter, and before a major database upgrade, a key holder proves the backups can be restored by doing a real point-in-time restore on an isolated machine, following [restore-runbook.md](restore-runbook.md). Nothing touches production.
 
 ## Checklist
 
@@ -17,4 +17,4 @@ Once a month, a key holder proves the backups can be restored by doing a real po
 
 ## If the drill fails
 
-Treat a failed drill as an outage of the backups: tell the team, find the cause, and repeat the drill once it is fixed. Do not wait for next month.
+Treat a failed drill as an outage of the backups: tell the team, find the cause, and repeat the drill once it is fixed. Do not wait for next quarter.
