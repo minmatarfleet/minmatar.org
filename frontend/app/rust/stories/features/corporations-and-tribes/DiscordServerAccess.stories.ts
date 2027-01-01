@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, screen, userEvent, within } from 'storybook/test'
 import DiscordServerAccess from '@components/blocks/DiscordServerAccess.astro'
 import { ADDED_CORPORATIONS, corporation_discord_settings } from '../../../fixtures/features/corporation-discord'
 
@@ -36,14 +36,12 @@ export default {
 }
 
 export const Alone = {
-    // The menu needs real layout to open.
-    tags: ['browser'],
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Pilots in your corporation')).toBeVisible()
         await expect(canvas.getByRole('combobox', { name: /Cinder Vanguard/ })).toHaveValue('1')
         await userEvent.click(canvas.getByRole('button', { name: '+ Add' }))
-        await expect(await canvas.findByText('Any in the alliance or Associates')).toBeVisible()
+        await expect(await screen.findByText('Any in the alliance or Associates')).toBeVisible()
     },
 }
 
