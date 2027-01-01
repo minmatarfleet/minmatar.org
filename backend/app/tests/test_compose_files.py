@@ -83,6 +83,43 @@ class VoiceAuthRestartTestCase(SimpleTestCase):
         self.assertGreaterEqual(int(healthcheck.get("retries", 0)), 2)
 
 
+class CertificateMountTestCase(SimpleTestCase):
+    """No container reads every site's private key.
+
+    ``/etc/letsencrypt`` holds them all, so a service mounts only its own
+    certificate: the ``live/`` folder and the ``archive/`` one it links to.
+    """
+
+    @skipUnless(
+        (REPO / "docker-compose-prod.yml").exists(),
+        "compose files are outside the image",
+    )
+    def test_only_the_voice_certificate_is_mounted_read_only(self):
+        compose = yaml.safe_load(
+            (REPO / "docker-compose-prod.yml").read_text()
+        )
+        mounts = {
+            (name, str(volume))
+            for name, service in compose["services"].items()
+            for volume in service.get("volumes") or []
+            if "letsencrypt" in str(volume)
+        }
+        folders = [
+            f"/etc/letsencrypt/{part}/voice.minmatar.org"
+            for part in ("live", "archive")
+        ]
+        self.assertEqual(
+            mounts,
+            {("voice-auth", f"{path}:{path}:ro") for path in folders},
+        )
+        environment = compose["services"]["voice-auth"]["environment"]
+        for key, file in (
+            ("VOICE_CERT_FILE", "fullchain.pem"),
+            ("VOICE_KEY_FILE", "privkey.pem"),
+        ):
+            self.assertIn(f"{key}={folders[0]}/{file}", environment)
+
+
 class BackendSdeMountTestCase(SimpleTestCase):
     """The backend must see the host's SDE snapshot.
 

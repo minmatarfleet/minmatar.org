@@ -128,7 +128,7 @@ Something else holds 64738, for example an old Mumble stack. ss -lntup | grep 64
 
 ### Certificate problems
 
-voice-auth runs as a non-root user and reads /etc/letsencrypt/live/voice.minmatar.org/ (mounted read-only). The host grants the image's group read access, once:
+voice-auth runs as a non-root user and reads /etc/letsencrypt/live/voice.minmatar.org/. Only that folder and archive/voice.minmatar.org/ are mounted, read-only, so it can't read other sites' keys. If certbot ever makes the certificate again under another name, change both mounts and restart voice-auth. The host grants the image's group read access, once:
 
 - live/ and archive/: group = the image's gid, mode 0710
 - live/voice.minmatar.org and archive/voice.minmatar.org: 0750
