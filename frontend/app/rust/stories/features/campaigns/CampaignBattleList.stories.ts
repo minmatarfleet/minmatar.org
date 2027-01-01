@@ -36,15 +36,15 @@ export default {
 export const ByDay = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
-        // The year shows once it isn't this one.
-        await expect(canvas.getByRole('heading', { name: /^Sun 13 Dec( 2026)?$/ })).toBeVisible()
+        // A day of another year has its year instead of its weekday.
+        await expect(canvas.getByRole('heading', { name: /^(Sun 13 Dec|13 Dec 2026)$/ })).toBeVisible()
         await expect(canvas.getByText('2 battles · 56.2B ISK')).toBeVisible()
         await expect(canvas.getByText('Major')).toBeVisible()
         // The pilots cell shows the bar alone on desktop; the header says Sides.
         await expect(canvas.getByRole('img', { name: '62 on our side, 167 on theirs' })).toBeVisible()
         await expect(canvas.getAllByText('ISK we destroyed').length).toBeGreaterThan(0)
         await expect(canvas.getByText('2 third-party battles nearby · 4.1B ISK · not counted')).toBeVisible()
-        await expect(canvas.getByRole('heading', { name: /^Fri 11 Dec( 2026)?$/ })).toBeVisible()
+        await expect(canvas.getByRole('heading', { name: /^(Fri 11 Dec|11 Dec 2026)$/ })).toBeVisible()
         await expect(canvas.getByText('None of ours')).toBeVisible()
     },
 }
