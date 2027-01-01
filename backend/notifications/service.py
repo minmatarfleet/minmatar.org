@@ -119,9 +119,7 @@ def notify_users(
             payload = _render_payload(
                 ntype, {**context, **user_contexts[user.id]}
             )
-        for channel in ntype.allowed_channels():
-            if channel in skip_channels:
-                continue
+        for channel in _channels(ntype, skip_channels):
             key = (user.id, channel)
             if key in pref_map:
                 enabled = pref_map[key]
@@ -179,6 +177,10 @@ def notify_users(
             created.append(delivery)
 
     return created
+
+
+def _channels(ntype, skip: Iterable[str]) -> list[str]:
+    return [c for c in ntype.allowed_channels() if c not in skip]
 
 
 def _web_push_configured() -> bool:
