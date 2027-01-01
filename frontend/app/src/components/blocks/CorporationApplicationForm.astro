@@ -43,7 +43,6 @@ const id = (field: string) => `application-${field}`
 const counter_from = (limit: number) => limit - L3ARN_APPLICATION_COUNTER_THRESHOLD_OFFSET
 
 const write_message = t('corporations.application.missing_write')
-const fill_message = t('corporations.application.missing_fill')
 const one_message = t('corporations.application.missing_one')
 const some_message = t('corporations.application.missing_some')
 const tick_message = t('corporations.application.missing_tick')
@@ -133,45 +132,15 @@ const written = [
         </ApplicationQuestion>
     }
 
-    <ApplicationQuestion
-        id={id('dual-title')}
-        title={t('corporation_application_dual_citizen_heading')}
-        answers="main_character_name other_alliance_affiliation"
-        message={fill_message}
-    >
-        <LazyPartial url={translatePath('/partials/corporation_application_prefill_component/?part=identity')} trigger="reveal" indicator={false} />
+    <ApplicationQuestion id={id('dual-title')} title={t('corporation_application_dual_citizen_heading')} answers="dual_citizen" message={one_message}>
         <div class="[ choices ]">
-            <ApplicationChoice id={id('alt')} type="checkbox" name={name('is_existing_player_alt')} x-model="is_existing_player_alt" x-on:change="onExistingPlayerAltChange()">
-                {t('l3arn_application_is_existing_player_alt')}
-            </ApplicationChoice>
-            <ApplicationChoice id={id('elsewhere')} type="checkbox" name={name('is_other_alliance_member')} x-model="is_other_alliance_member" x-on:change="onOtherAllianceMemberChange()">
-                {t('l3arn_application_is_other_alliance_member')}
-            </ApplicationChoice>
+            {(['no', 'yes'] as const).map((answer) =>
+                <ApplicationChoice id={id(`dual-${answer}`)} type="radio" name={name('dual_citizen')} value={answer} x-model="dual_citizen" x-on:change="answer_changed()">
+                    {t(t_key('corporation_application_dual_citizen_', answer))}
+                </ApplicationChoice>
+            )}
         </div>
-        <div class="[ field ]" x-show="is_existing_player_alt" x-cloak>
-            <label class="[ sub-label ]" for={id('main')}>{t('l3arn_application_main_character_name')}</label>
-            <Input
-                id={id('main')}
-                name={name('main_character_name')}
-                data-answer="main_character_name"
-                x-model="main_character_name"
-                x-on:input="answer_changed()"
-                x-bind:aria-invalid="is_missing('main_character_name')"
-                maxlength={L3ARN_APPLICATION_FIELD_LIMITS.main_character_name}
-            />
-        </div>
-        <div class="[ field ]" x-show="is_other_alliance_member" x-cloak>
-            <label class="[ sub-label ]" for={id('alliance')}>{t('l3arn_application_other_alliance_affiliation')}</label>
-            <Input
-                id={id('alliance')}
-                name={name('other_alliance_affiliation')}
-                data-answer="other_alliance_affiliation"
-                x-model="other_alliance_affiliation"
-                x-on:input="answer_changed()"
-                x-bind:aria-invalid="is_missing('other_alliance_affiliation')"
-                maxlength={L3ARN_APPLICATION_FIELD_LIMITS.other_alliance_affiliation}
-            />
-        </div>
+        <small x-show="dual_citizen === 'yes'" x-cloak>{t('corporation_application_dual_citizen_hint')}</small>
     </ApplicationQuestion>
 
     <ApplicationQuestion

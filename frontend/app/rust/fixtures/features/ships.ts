@@ -517,9 +517,9 @@ export const missing_skills_none: SkillsetMissingSkillUI = {
 }
 
 export const account_characters: SummaryCharacter[] = [
-    { character_id: 2112954532, character_name: "Kel'dar Atram", is_primary: true, corp_id: 98726134, corp_name: 'Rattini Tribe', alliance_id: 99011978, alliance_name: 'Minmatar Fleet Alliance', esi_token: null, flags: [], token_status: 'valid' },
-    { character_id: 2112954533, character_name: 'Rattini Pilot', is_primary: false, corp_id: 98726134, corp_name: 'Rattini Tribe', alliance_id: 99011978, alliance_name: 'Minmatar Fleet Alliance', esi_token: null, flags: [], token_status: 'valid' },
-    { character_id: 2112954534, character_name: 'Hek Roamer', is_primary: false, corp_id: 98726134, corp_name: 'Rattini Tribe', alliance_id: 99011978, alliance_name: 'Minmatar Fleet Alliance', esi_token: null, flags: [], token_status: 'valid' },
+    { character_id: 2112954532, character_name: "Kel'dar Atram", is_primary: true, corp_id: 98726134, corp_name: 'Rattini Tribe', alliance_id: 99011978, alliance_name: 'Minmatar Fleet Alliance', esi_token: null, is_dual_citizen: false, flags: [], token_status: 'valid' },
+    { character_id: 2112954533, character_name: 'Rattini Pilot', is_primary: false, corp_id: 98726134, corp_name: 'Rattini Tribe', alliance_id: 99011978, alliance_name: 'Minmatar Fleet Alliance', esi_token: null, is_dual_citizen: false, flags: [], token_status: 'valid' },
+    { character_id: 2112954534, character_name: 'Hek Roamer', is_primary: false, corp_id: 98726134, corp_name: 'Rattini Tribe', alliance_id: 99011978, alliance_name: 'Minmatar Fleet Alliance', esi_token: null, is_dual_citizen: false, flags: [], token_status: 'valid' },
 ]
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -128,6 +128,7 @@ from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
 from ._fleet_media import seed_fleet_media
 from ._fleet_schedule import seed_fleet_schedule
+from ._dual_citizens import seed_dual_citizens
 from ._fleet_seats import seed_fleet_seats
 from ._quiz_links import seed_quiz_links
 from ._recruits import seed_recruits
@@ -470,6 +471,7 @@ class Command(BaseCommand):
         seed_quiz_links()
         leader = seed_admin_leader(corp, TRIBE_ID)
         recruiter, two_corps, alt_ceo = seed_recruits(corp, leader)
+        dual_citizen = seed_dual_citizens(corp, leader)
         seed_assistant_requests(member)
         seed_ask_claude(admin)
         seed_buyback(admin, member, MEMBER_CHARACTER_ID)
@@ -519,6 +521,7 @@ class Command(BaseCommand):
                 ("recruiter", recruiter),
                 ("two_corps", two_corps),
                 ("alt_ceo", alt_ceo),
+                ("dual_citizen", dual_citizen),
             )
         }
 

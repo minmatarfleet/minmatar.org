@@ -9,11 +9,6 @@ vi.mock("@helpers/api.minmatar.org/training", async (original) => ({
   ...(await original<typeof import("@helpers/api.minmatar.org/training")>()),
   get_training_overview: (...args: unknown[]) => get_training_overview(...args),
 }));
-const get_primary_characters = vi.fn();
-vi.mock("@helpers/api.minmatar.org/characters", async (original) => ({
-  ...(await original<typeof import("@helpers/api.minmatar.org/characters")>()),
-  get_primary_characters: (...args: unknown[]) => get_primary_characters(...args),
-}));
 
 import Prefill from "@/pages/partials/corporation_application_prefill_component.astro";
 
@@ -42,7 +37,6 @@ const overview = (academy: boolean, skill_points: number, seats: number) => ({
 
 beforeEach(() => {
   get_training_overview.mockReset();
-  get_primary_characters.mockReset();
 });
 
 test("says which doctrines the pilot can fly, without a link away from the form", async () => {
@@ -62,19 +56,4 @@ test("an overview error says nothing", async () => {
   get_training_overview.mockRejectedValue(new Error("502"));
   const html = await render("doctrines");
   expect(html).not.toContain("corp-app-readiness");
-});
-
-test("identity pre-fills the main and another alliance's name", async () => {
-  get_primary_characters.mockResolvedValue({ character_name: "Vosk Arran", alliance_id: 1354830081, alliance_name: "Goonswarm Federation" });
-  const html = await render("identity");
-  expect(html).toContain('data-main="Vosk Arran"');
-  expect(html).toContain('data-alliance="Goonswarm Federation"');
-});
-
-test("a Minmatar Fleet main gets no alliance pre-fill", async () => {
-  get_primary_characters.mockResolvedValue({ character_name: "Vosk Arran", alliance_id: 99011978, alliance_name: "Minmatar Fleet Alliance" });
-  const html = await render("identity");
-  // An empty attribute renders bare; dataset.alliance reads "".
-  expect(html).toMatch(/data-alliance(="")?\s+x-init/);
-  expect(html).not.toContain("Minmatar Fleet Alliance");
 });

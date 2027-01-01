@@ -48,4 +48,8 @@ def update_character_with_affiliations(
                 "updated_at",
             ]
         )
+        # pylint: disable-next=import-outside-toplevel
+        from dual_citizens.helpers import end_if_joined
+
+        end_if_joined(character)
     return updated

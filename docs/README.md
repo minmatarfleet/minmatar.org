@@ -148,6 +148,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [tribes/mining-leaderboard.md](tribes/mining-leaderboard.md) | current | The Mining Activity tab: what each figure counts, who sees names, the monthly goal proposal and confirmation |
 | [applications/rejection-reasons.md](applications/rejection-reasons.md) | current | Corporation applications: why a reviewer denied one, recruiters only; the applicant's notice points to other corporations |
 | [applications/own-application.md](applications/own-application.md) | current | The signed-in pilot's own application on a corporation's page: its states, moving it to another corporation, suggestions after a no |
+| [dual-citizens.md](dual-citizens.md) | current | Dual citizens: who gets flagged, the character their account page asks for, the login with public scopes, and when the flag ends |
 | [applications/corporation-quiz.md](applications/corporation-quiz.md) | current | The corporation quiz: its matching rule, named recruitment links and what they count, and the bot's reply to "apply" with its go-live steps |
 | [applications/recruits.md](applications/recruits.md) | current | Corporation applications > Recruits: how the pilots accepted in the last 6 months are getting on, who sees which, what each status means |
 | [applications/associates.md](applications/associates.md) | current | Bringing a corporation into Associates: what the site checks in ESI, the request, the BUILD help ticket and its buttons, who accepts, the hourly sweep |

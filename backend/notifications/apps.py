@@ -17,6 +17,7 @@ class NotificationsConfig(AppConfig):
             community,
             corporations,
             discord,
+            dual_citizens,
             esi,
             fleets,
             freight,

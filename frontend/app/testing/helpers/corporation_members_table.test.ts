@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CorporationMemberDetails } from '@dtypes/api.minmatar.org'
+import { member_labels } from '@helpers/corporations/member_labels'
+import { useTranslations } from '@i18n/utils'
 import {
     build_member_roster,
     corporation_member_attention,
@@ -63,6 +65,7 @@ function member(overrides: Partial<CorporationMemberDetails> & Pick<CorporationM
         last_buyback_at: null,
         last_active_at: null,
         tribe_groups: [],
+        dual_citizen: null,
         status_history: [],
         trial_ready: false,
         can_promote: false,
@@ -630,5 +633,37 @@ describe('time in the corporation', () => {
     it('is nothing without a date, and 0 for one still to come', () => {
         expect(tenure_parts(null)).toBeNull()
         expect(at('2027-01-01T00:00:00Z', '2026-12-27T00:00:00Z')).toEqual({ years: 0, months: 0, days: 0 })
+    })
+})
+
+describe('dual citizens (#4232)', () => {
+    const now = new Date('2027-01-01T12:00:00Z')
+    const labels = member_labels(useTranslations('en'), now)
+    const flagged = (linked: boolean, answered = false) => ({ linked, answered, flagged_at: '2026-12-30T10:00:00Z' })
+    const pilot = (id: number, name: string, extra: Partial<CorporationMemberDetails> = {}) =>
+        member({ character_id: id, character_name: name, user_name: name.toLowerCase(), registered: true, community_status: 'active', ...extra })
+    const rows = group_corporation_members([
+        pilot(1, 'Asked', { dual_citizen: flagged(false) }),
+        pilot(2, 'Says No', { dual_citizen: flagged(false, true) }),
+        pilot(3, 'Linked', { dual_citizen: flagged(true) }),
+        pilot(4, 'Nobody', {}),
+        pilot(5, 'Away', { dual_citizen: flagged(true), community_status: 'on_leave' }),
+    ])
+    const by_name = (name: string) => rows.find((row) => row.character_name === name)!
+
+    it('says so under the name, in yellow until it is linked', () => {
+        expect(labels.note(by_name('Asked'))).toEqual({ text: 'Dual citizen, not linked', tone: 'warn' })
+        expect(labels.note(by_name('Linked'))).toEqual({ text: 'Dual citizen', tone: 'muted' })
+        expect(labels.note(by_name('Nobody'))).toBeNull()
+        // Leave matters more than a character that is already linked.
+        expect(labels.note(by_name('Away'))?.text).toBe('On leave')
+    })
+
+    it('lists those still to link under Needs attention, with what they said', () => {
+        const group = member_attention_groups(rows, 'pvp').find((one) => one.group === 'dual')
+        expect(group?.rows.map((row) => row.character_name)).toEqual(['Asked', 'Says No'])
+        expect(labels.attention_group('dual')).toBe('Dual citizens not linked')
+        expect(labels.problem(by_name('Asked'), 'dual')).toBe('Flagged 2 days ago')
+        expect(labels.problem(by_name('Says No'), 'dual')).toBe("Says they aren't one")
     })
 })

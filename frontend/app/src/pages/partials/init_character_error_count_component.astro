@@ -6,6 +6,8 @@ const { auth_token, user } = get_request_user(Astro)
 import { get_gates, can } from '@helpers/gates'
 
 import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
+import { get_my_dual_citizen } from '@helpers/api.minmatar.org/dual_citizens'
+import { asks_for_dual_citizen } from '@helpers/dual_citizens'
 import { get_characters_summary_sorted, get_character_error_ui } from '@helpers/fetching/characters'
 
 let pilots:SummaryCharacter[] = []
@@ -16,9 +18,10 @@ try {
     if (user) {
         // The characters are requested while the gates load, not after them. This partial has no gate of
         // its own: the gate only decides whether a missing readiness tag counts as an error.
-        const [ gates, character_summary ] = await Promise.all([
+        const [ gates, character_summary, dual_citizen ] = await Promise.all([
             get_gates(Astro),
             get_characters_summary_sorted(auth_token as string),
+            get_my_dual_citizen(auth_token as string).catch(() => null),
         ])
         pilots = character_summary.characters ?? []
         let character_errors = get_character_error_ui(pilots)
@@ -29,7 +32,7 @@ try {
         if (readiness_character_id === 0)
             character_errors = character_errors.filter(character_error => character_error.error !== 'NO_TAGS')
 
-        character_errors_count = character_errors?.length ?? 0
+        character_errors_count = (character_errors?.length ?? 0) + (asks_for_dual_citizen(dual_citizen) ? 1 : 0)
     }
 } catch (error) {
     console.log(error.message)

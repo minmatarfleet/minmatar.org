@@ -3302,6 +3302,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dual-citizens/applications/{application_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An applicant's dual citizen flag (who reviews the application) */
+        get: operations["dual_citizens_endpoints_get_applicant_get_applicant"];
+        put?: never;
+        /** Flag an applicant as a dual citizen (who reviews the application) */
+        post: operations["dual_citizens_endpoints_post_applicant_post_applicant"];
+        /** Remove an applicant's dual citizen flag (who reviews the application) */
+        delete: operations["dual_citizens_endpoints_delete_applicant_delete_applicant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dual-citizens/corporations/{corporation_id}/members/{character_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Flag a member as a dual citizen (leadership and recruiters) */
+        post: operations["dual_citizens_endpoints_post_member_post_member"];
+        /** Remove a member's dual citizen flag (leadership and recruiters) */
+        delete: operations["dual_citizens_endpoints_delete_member_delete_member"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dual-citizens/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your dual citizen flag, and the character you linked */
+        get: operations["dual_citizens_endpoints_get_me_get_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dual-citizens/me/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say you aren't a dual citizen; your CEO decides */
+        post: operations["dual_citizens_endpoints_post_me_answer_post_me_answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dual-citizens/me/character": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link a character on your account as your dual citizen one */
+        post: operations["dual_citizens_endpoints_post_me_character_post_me_character"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/esi-health/corporations": {
         parameters: {
             query?: never;
@@ -24749,6 +24837,11 @@ export interface components {
             /** Description */
             description: string;
             /**
+             * Dual Citizen
+             * @default false
+             */
+            dual_citizen?: boolean;
+            /**
              * Override Requirements
              * @default false
              */
@@ -25483,6 +25576,7 @@ export interface components {
             community_status?: string | null;
             /** Corp Joined At */
             corp_joined_at?: string | null;
+            dual_citizen?: components["schemas"]["DualCitizenSummary"] | null;
             /**
              * Esi Suspended
              * @default false
@@ -28199,6 +28293,96 @@ export interface components {
              * @default true
              */
             ok?: boolean;
+        };
+        /** DualCitizenAnswerRequest */
+        DualCitizenAnswerRequest: {
+            /** Answer */
+            answer: string;
+        };
+        /** DualCitizenCharacter */
+        DualCitizenCharacter: {
+            /** Alliance Id */
+            alliance_id?: number | null;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /** Corporation Name */
+            corporation_name?: string | null;
+        };
+        /**
+         * DualCitizenFlagView
+         * @description An opened pilot, for leaders and recruiters.
+         */
+        DualCitizenFlagView: {
+            /**
+             * Answer
+             * @default
+             */
+            answer?: string;
+            /**
+             * Answered
+             * @default false
+             */
+            answered?: boolean;
+            /**
+             * Assistant
+             * @default
+             */
+            assistant?: string;
+            character?: components["schemas"]["DualCitizenCharacter"] | null;
+            /**
+             * Flagged At
+             * Format: date-time
+             */
+            flagged_at: string;
+            /** Flagged By */
+            flagged_by?: string | null;
+            /** Linked */
+            linked: boolean;
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
+            /**
+             * Said Yes
+             * @description They said yes on their application.
+             * @default false
+             */
+            said_yes?: boolean;
+        };
+        /**
+         * DualCitizenState
+         * @description The flag that is on, if any, and what the viewer may do about it.
+         */
+        DualCitizenState: {
+            /**
+             * Can Change
+             * @default false
+             */
+            can_change?: boolean;
+            flag?: components["schemas"]["DualCitizenFlagView"] | null;
+        };
+        /**
+         * DualCitizenSummary
+         * @description A roster row: who still has to link one.
+         */
+        DualCitizenSummary: {
+            /**
+             * Answered
+             * @default false
+             */
+            answered?: boolean;
+            /**
+             * Flagged At
+             * Format: date-time
+             */
+            flagged_at: string;
+            /** Linked */
+            linked: boolean;
         };
         /** EntityProfileResponse */
         EntityProfileResponse: {
@@ -31126,6 +31310,11 @@ export interface components {
         FlagClearResponse: {
             /** Cleared */
             cleared: boolean;
+        };
+        /** FlagDualCitizenRequest */
+        FlagDualCitizenRequest: {
+            /** Reason */
+            reason: string;
         };
         /**
          * FlaggedApplicantResponse
@@ -36563,6 +36752,11 @@ export interface components {
             /** Permissions */
             permissions: string[];
         };
+        /** LinkDualCitizenRequest */
+        LinkDualCitizenRequest: {
+            /** Character Id */
+            character_id: number;
+        };
         /** LinkInfo */
         LinkInfo: {
             /**
@@ -39064,6 +39258,7 @@ export interface components {
             compare?: components["schemas"]["TrialCompareResponse"][] | null;
             /** Corporation Ticker */
             corporation_ticker?: string | null;
+            dual_citizen: components["schemas"]["DualCitizenState"];
             kills: components["schemas"]["TrialKillsResponse"];
             /**
              * On Trial
@@ -40386,6 +40581,21 @@ export interface components {
             corporation_id: number;
             /** Interview Topics */
             interview_topics: string[];
+        };
+        /**
+         * MyDualCitizenResponse
+         * @description What the pilot may see: never who flagged them, or why.
+         */
+        MyDualCitizenResponse: {
+            /**
+             * Answered
+             * @default false
+             */
+            answered?: boolean;
+            /** Flagged */
+            flagged: boolean;
+            linked?: components["schemas"]["DualCitizenCharacter"] | null;
+            suggested?: components["schemas"]["DualCitizenCharacter"] | null;
         };
         /**
          * MyFleetFittingResponse
@@ -52807,6 +53017,11 @@ export interface components {
              * @default []
              */
             flags?: string[];
+            /**
+             * Is Dual Citizen
+             * @default false
+             */
+            is_dual_citizen?: boolean;
             /** Is Primary */
             is_primary: boolean;
             /** Token Status */
@@ -61415,6 +61630,347 @@ export interface operations {
             };
         };
     };
+    dual_citizens_endpoints_get_applicant_get_applicant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DualCitizenState"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    dual_citizens_endpoints_post_applicant_post_applicant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagDualCitizenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DualCitizenState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    dual_citizens_endpoints_delete_applicant_delete_applicant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DualCitizenState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    dual_citizens_endpoints_post_member_post_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                character_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagDualCitizenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DualCitizenState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    dual_citizens_endpoints_delete_member_delete_member: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                character_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DualCitizenState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    dual_citizens_endpoints_get_me_get_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDualCitizenResponse"];
+                };
+            };
+        };
+    };
+    dual_citizens_endpoints_post_me_answer_post_me_answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DualCitizenAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDualCitizenResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    dual_citizens_endpoints_post_me_character_post_me_character: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkDualCitizenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDualCitizenResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     esi_health_router_get_corporations: {
         parameters: {
             query?: never;
@@ -61698,6 +62254,7 @@ export interface operations {
                 character_id?: string | null;
                 account_user_id?: number | null;
                 scope_groups?: string | null;
+                dual_citizen?: boolean;
             };
             header?: never;
             path?: never;

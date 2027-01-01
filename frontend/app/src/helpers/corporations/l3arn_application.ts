@@ -18,8 +18,6 @@ export const L3ARN_APPLICATION_FIELD_LIMITS = {
     introduction: 300,
     goals: 180,
     how_found_other: 80,
-    main_character_name: 37,
-    other_alliance_affiliation: 40,
 } as const;
 
 export type L3arnApplicationLimitedField =
@@ -211,10 +209,6 @@ export interface L3arnApplicationAnswers {
     how_found: string;
     how_found_other: string;
     other_corporations: string[];
-    is_existing_player_alt: boolean;
-    is_other_alliance_member: boolean;
-    main_character_name: string;
-    other_alliance_affiliation: string;
     agree_tenets: boolean;
     confirm_omega: boolean;
     confirm_auth_chars: boolean;
@@ -482,42 +476,6 @@ function trim(value: string): string {
     return value.trim();
 }
 
-export function formatL3arnApplicationDisclosure(
-    answers: Pick<
-        L3arnApplicationAnswers,
-        | 'is_existing_player_alt'
-        | 'is_other_alliance_member'
-        | 'main_character_name'
-        | 'other_alliance_affiliation'
-    >,
-): string[] {
-    const lines: string[] = [];
-
-    if (answers.is_existing_player_alt) {
-        const mainCharacter = trim(answers.main_character_name);
-        lines.push(
-            mainCharacter
-                ? `- Alt of existing player: Yes (main character: ${mainCharacter})`
-                : '- Alt of existing player: Yes',
-        );
-    } else {
-        lines.push('- Alt of existing player: No');
-    }
-
-    if (answers.is_other_alliance_member) {
-        const affiliation = trim(answers.other_alliance_affiliation);
-        lines.push(
-            affiliation
-                ? `- Member of another alliance: Yes (${affiliation})`
-                : '- Member of another alliance: Yes',
-        );
-    } else {
-        lines.push('- Member of another alliance: No');
-    }
-
-    return lines;
-}
-
 export function formatL3arnApplicationRequirements(
     answers: Pick<
         L3arnApplicationAnswers,
@@ -608,9 +566,6 @@ export function formatL3arnApplicationDescription(
         `- Goals in EVE: ${trim(answers.goals)}`,
         `- Other corps considered: ${formatL3arnApplicationCorpConsideration(answers)}`,
         '',
-        'Affiliation disclosure:',
-        ...formatL3arnApplicationDisclosure(answers),
-        '',
         'Requirements confirmed:',
         ...formatL3arnApplicationRequirements(answers),
     ];
@@ -632,9 +587,6 @@ export function formatL3arnApplicationWebDescription(
         `- Goals in EVE: ${trim(answers.goals)}`,
         `- How I found you: ${formatL3arnApplicationHowFound(answers)}`,
         `- Other corps considered: ${formatL3arnApplicationCorpConsideration(answers)}`,
-        '',
-        'Affiliation disclosure:',
-        ...formatL3arnApplicationDisclosure(answers),
         '',
         'Requirements confirmed:',
         ...formatL3arnApplicationRequirements(answers),
@@ -670,16 +622,6 @@ export function l3arnAnswersFromFormData(formData: FormData): L3arnApplicationAn
             .map(String)
             .map(trim)
             .filter(Boolean),
-        is_existing_player_alt:
-            formData.get(`${L3ARN_FORM_PREFIX}is_existing_player_alt`) === 'on',
-        is_other_alliance_member:
-            formData.get(`${L3ARN_FORM_PREFIX}is_other_alliance_member`) === 'on',
-        main_character_name: String(
-            formData.get(`${L3ARN_FORM_PREFIX}main_character_name`) ?? '',
-        ),
-        other_alliance_affiliation: String(
-            formData.get(`${L3ARN_FORM_PREFIX}other_alliance_affiliation`) ?? '',
-        ),
         agree_tenets: formData.get(`${L3ARN_FORM_PREFIX}agree_tenets`) === 'on',
         confirm_omega: formData.get(`${L3ARN_FORM_PREFIX}confirm_omega`) === 'on',
         confirm_auth_chars:

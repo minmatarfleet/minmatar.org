@@ -12,6 +12,7 @@ if (!auth_token || !user)
 
 import type { MemberInsights } from '@dtypes/api.minmatar.org'
 import { get_corporation_member_insights, get_corporation_members, promote_corporation_member, set_corporation_member_status } from '@helpers/api.minmatar.org/corporations'
+import { change_member_dual_citizen } from '@helpers/api.minmatar.org/dual_citizens'
 import { MEMBER_ATTENTION_GROUPS, group_corporation_members, member_filter_value, parse_member_focus } from '@helpers/corporations/detail'
 import type { CorporationMemberRow } from '@helpers/corporations/detail'
 import { query_string } from '@helpers/string'
@@ -23,7 +24,8 @@ import { query_string } from '@helpers/string'
  * executors can promote a trial member to active from here; the CEO, directors
  * and People team can take a member off leave
  * (or, the CEO, put them on leave, or make them alumni with a write-up the
- * pilot gets on Discord); the roster then reloads.
+ * pilot gets on Discord). Whoever opens it can flag the pilot as a dual
+ * citizen, or say they aren't one. After a change the roster then reloads.
  */
 const params = Astro.url.searchParams
 const corporation_id = parseInt(params.get('corporation_id') ?? '0') || 0
@@ -54,6 +56,18 @@ if (action === 'leave' || action === 'restore' || action === 'alumni') {
         Astro.response.headers.set('HX-Trigger', 'corporation-members-changed')
     } catch (error) {
         action_error = (error as Error).message || t('trial.status_failed')
+    }
+}
+
+if (action === 'flag_dual_citizen' || action === 'remove_dual_citizen') {
+    try {
+        const reason = action === 'flag_dual_citizen'
+            ? String((await Astro.request.formData()).get('reason') ?? '').trim()
+            : null
+        await change_member_dual_citizen(auth_token, corporation_id, character_id, reason)
+        Astro.response.headers.set('HX-Trigger', 'corporation-members-changed')
+    } catch (error) {
+        action_error = (error as Error).message || t('dual_citizen.failed')
     }
 }
 

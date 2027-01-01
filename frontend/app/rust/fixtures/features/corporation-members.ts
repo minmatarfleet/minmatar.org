@@ -1,4 +1,4 @@
-import type { CorporationMemberDetails, MemberInsights } from '@dtypes/api.minmatar.org'
+import type { CorporationMemberDetails, DualCitizenFlag, MemberInsights } from '@dtypes/api.minmatar.org'
 
 /** A roster character on the Members tab, linked and with nothing to report. */
 export function roster_member(overrides: Partial<CorporationMemberDetails> & Pick<CorporationMemberDetails, 'character_id' | 'character_name'>): CorporationMemberDetails {
@@ -39,6 +39,7 @@ export function roster_member(overrides: Partial<CorporationMemberDetails> & Pic
         last_buyback_at: null,
         last_active_at: null,
         tribe_groups: [],
+        dual_citizen: null,
         status_history: [],
         trial_ready: false,
         trial_reason: null,
@@ -64,6 +65,7 @@ export function member_insights(overrides: Partial<MemberInsights> = {}): Member
             { signal: 'kills', tier: 'below', percentile: 30 },
             { signal: 'voice', tier: 'above', percentile: 70 },
         ],
+        dual_citizen: { flag: null, can_change: true },
         academy: false,
         ships: {
             doctrine_fleets: 44,
@@ -76,4 +78,24 @@ export function member_insights(overrides: Partial<MemberInsights> = {}): Member
         kills: { solo: 49, small_gang: 311, fleet: 1613, losses: 22, top_ship_type_id: 11400, top_ship_name: 'Jaguar', last_kill_at: '2026-12-26T10:00:00Z' },
         ...overrides,
     }
+}
+
+/** A pilot flagged by a leader who hasn't linked the character yet. */
+export const flagged_dual_citizen: DualCitizenFlag = {
+    linked: false,
+    flagged_at: '2026-12-30T10:00:00Z',
+    answered: false,
+    character: null,
+    said_yes: false,
+    reason: 'Told us in voice they also fly in another alliance',
+    flagged_by: 'Edda Karst',
+    assistant: '',
+    answer: '',
+}
+
+/** The same pilot once they linked it. */
+export const linked_dual_citizen: DualCitizenFlag = {
+    ...flagged_dual_citizen,
+    linked: true,
+    character: { character_id: 2112954534, character_name: 'Ivo Marr', corporation_id: 98423201, corporation_name: 'Frostpeak Survey', alliance_id: 99011978 },
 }
