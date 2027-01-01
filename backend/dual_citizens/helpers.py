@@ -68,12 +68,16 @@ def linked_character_ids(user_ids: Iterable[int]) -> set[int]:
 
 def stays_public(character: EveCharacter | None) -> bool:
     """A linked character that gave public scopes only is never asked for
-    more, also when the pilot logs in with it again."""
+    more, also when the pilot logs in with it again. Their main is, and so is
+    one whose login stopped working: whatever they give next counts."""
     return (
         character is not None
         and character.user_id is not None
         and character.esi_token_level == TokenType.PUBLIC.value
+        and not character.esi_suspended
+        and character.token_id is not None
         and dual_citizen_character_id(character.user) == character.character_id
+        and user_primary_character(character.user) != character
     )
 
 
@@ -83,6 +87,31 @@ def is_ours(corporation_id: int | None, alliance_id: int | None) -> bool:
     return bool(corporation_id) and (
         member_corporations().filter(corporation_id=corporation_id).exists()
     )
+
+
+def _with_us(characters: list[EveCharacter]) -> set[int]:
+    """Primary keys of those that fly with us."""
+    our_corporations = set(
+        member_corporations()
+        .filter(corporation_id__in=[c.corporation_id for c in characters])
+        .values_list("corporation_id", flat=True)
+    )
+    return {
+        character.pk
+        for character in characters
+        if character.corporation_id in our_corporations
+        or character.alliance_id in FL33T_MEMBER_ALLIANCE_IDS
+    }
+
+
+def is_only_their_main(user: User, character_id: int) -> bool:
+    """The main of a pilot with no other character with us, such as an
+    applicant: linking it would tell us nothing we don't know."""
+    main = user_primary_character(user)
+    if main is None or main.character_id != character_id:
+        return False
+    others = EveCharacter.objects.filter(user=user).exclude(pk=main.pk)
+    return not _with_us(list(others))
 
 
 def suggested_character(user: User) -> EveCharacter | None:
@@ -95,17 +124,7 @@ def suggested_character(user: User) -> EveCharacter | None:
         EveCharacter.objects.filter(user=user).order_by("character_name")
     )
     main = user_primary_character(user)
-    our_corporations = set(
-        member_corporations()
-        .filter(corporation_id__in=[c.corporation_id for c in characters])
-        .values_list("corporation_id", flat=True)
-    )
-    ours = {
-        character.pk
-        for character in characters
-        if character.corporation_id in our_corporations
-        or character.alliance_id in FL33T_MEMBER_ALLIANCE_IDS
-    }
+    ours = _with_us(characters)
     others = [
         character
         for character in characters
@@ -157,6 +176,11 @@ def link_character(
         raise DualCitizenError(
             f"{character.character_name} is in Minmatar Fleet. Link the "
             "character you fly in your other group."
+        )
+    if is_only_their_main(user, character.character_id):
+        raise DualCitizenError(
+            f"{character.character_name} is your main. Link the character "
+            "you fly in your other group."
         )
     with transaction.atomic():
         flag = _locked_flag(user)

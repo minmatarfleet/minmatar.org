@@ -49,9 +49,9 @@ const corporation_name = application
     ? (await get_corporation_by_id(auth_token as string, corporation_id).catch(() => null))?.corporation_name ?? ''
     : ''
 
-const { history, show_activity } = application
+const { history, show_activity, dual_citizen } = application
     ? await get_application_recruiter_context(auth_token as string, application_id)
-    : { history: null, show_activity: false }
+    : { history: null, show_activity: false, dual_citizen: null }
 
 import { query_string } from '@helpers/string';
 const corporation:CorporationBasic = {
@@ -121,6 +121,7 @@ const page_title = `${application?.character_name ?? ''} ${t('application').toLo
                         corporation_name={corporation_name}
                         history={history}
                         show_activity={show_activity}
+                        dual_citizen={dual_citizen}
                     />
                 </ComponentBlock>
                 </>

@@ -1,0 +1,67 @@
+---
+/**
+ * An application's dual citizen character, above the applicant's own ones,
+ * for recruiters: the character and its group, or that it isn't linked yet.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { DualCitizenFlag } from '@dtypes/api.minmatar.org'
+import { get_group_logo } from '@helpers/eve_image'
+
+interface Props {
+    flag:   DualCitizenFlag;
+    name:   string;
+}
+
+const { flag, name } = Astro.props
+const character = flag.character ?? null
+const group = character?.alliance_id ?? character?.corporation_id ?? null
+
+import NoPilotIcon from '@components/icons/NoPilotIcon.astro'
+import Context from '@components/layout/Context.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import PilotBadge from '@components/blocks/PilotBadge.astro'
+---
+
+<Context class="[ applicant-dual-citizen ]">
+    <label>{t('dual_citizen.character')}</label>
+    {character
+        ? (
+            <FlexInline gap="var(--space-s)">
+                <PilotBadge character_id={character.character_id} character_name={character.character_name}>
+                    {character.corporation_name && <small class="truncate">{character.corporation_name}</small>}
+                </PilotBadge>
+                {group && <img src={get_group_logo(group, 64, character.alliance_id ? 'alliance' : 'corporation')} alt="" width="32" height="32" />}
+            </FlexInline>
+        )
+        : (
+            <FlexInline gap="var(--space-s)" class="[ !flex-nowrap ]">
+                <NoPilotIcon class="[ applicant-dual-citizen__empty ]" width="64" height="64" />
+                <div>
+                    <strong class="[ applicant-dual-citizen__missing ]">{t('dual_citizen.not_linked_yet')}</strong>
+                    <p>{t('dual_citizen.asked')}</p>
+                </div>
+            </FlexInline>
+        )
+    }
+    {flag.answer &&
+        <p class="[ applicant-dual-citizen__answer ]"><strong>{t('dual_citizen.says_not').replace('~NAME', name)}</strong> {flag.answer}</p>
+    }
+</Context>
+
+<style lang="scss">
+    .applicant-dual-citizen :global(.applicant-dual-citizen__empty) {
+        flex: none;
+        color: var(--border-color-hover);
+    }
+
+    .applicant-dual-citizen__missing {
+        color: var(--fleet-yellow);
+    }
+
+    .applicant-dual-citizen__answer {
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+    }
+</style>

@@ -1273,6 +1273,9 @@ export type CharacterErrors = typeof character_errors[number]
 /** UserCharacter, plus the ESI scope groups get_characters_summary_sorted (fetching/characters.ts) adds from the token info, and the role titles get_account_characters adds. */
 /** The caller's dual citizen flag: what their account page asks for. */
 export type MyDualCitizen = ApiResponse<'MyDualCitizenResponse'>
+/** A pilot's flag as leaders and recruiters see it, and whether they may change it. */
+export type DualCitizenState = ApiResponse<'DualCitizenState'>
+export type DualCitizenFlag = NonNullable<DualCitizenState['flag']>
 
 export type SummaryCharacter = ApiResponse<'UserCharacter'> & {
     requested_groups?:  string[];

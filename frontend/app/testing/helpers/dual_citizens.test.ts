@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { MyDualCitizen } from '@dtypes/api.minmatar.org'
 import { asks_for_dual_citizen, dual_citizen_login_answer, dual_citizen_login_url } from '@helpers/dual_citizens'
 import { says_dual_citizen } from '@helpers/corporations/application_form'
 import { CORPORATION_APPLICATION_FORM_PREFIX } from '@helpers/corporations/corporation_application'
@@ -9,7 +10,7 @@ const answer = (query: string) => dual_citizen_login_answer(new URLSearchParams(
 
 describe('the dual citizen ask', () => {
     const flag = { flagged: true, linked: null, suggested: null, answered: false }
-    const character = { character_id: 1, character_name: 'Ivo Marr', corporation_id: 2, corporation_name: 'Hollow Anvil', alliance_id: null, alliance_name: null }
+    const character: NonNullable<MyDualCitizen['linked']> = { character_id: 1, character_name: 'Ivo Marr', corporation_id: 2, corporation_name: 'Hollow Anvil', alliance_id: null }
 
     it('shows until a character is linked, and never without a flag', () => {
         expect(asks_for_dual_citizen(null)).toBe(false)
@@ -37,6 +38,7 @@ describe('what the EVE login answered', () => {
     })
 
     it('knows the other answers, and ignores what it does not know', () => {
+        expect(answer('error=dual_citizen_main&character=Rhea Solvan')).toMatchObject({ error: 'main', character_name: 'Rhea Solvan' })
         expect(answer('error=dual_citizen_not_checked')).toMatchObject({ error: 'not_checked', character_name: null })
         expect(answer('dual_citizen=linked').outcome).toBe('linked')
         expect(answer('dual_citizen=off').outcome).toBe('off')

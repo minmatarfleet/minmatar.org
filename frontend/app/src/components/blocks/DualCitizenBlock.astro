@@ -7,7 +7,7 @@
  * removes the flag. Draw it only while `asks_for_dual_citizen()`.
  */
 import type { MyDualCitizen } from '@dtypes/api.minmatar.org'
-import type { DualCitizenLoginError } from '@helpers/dual_citizens'
+import { dual_citizen_login_problem, type DualCitizenLoginError } from '@helpers/dual_citizens'
 import { i18n } from '@helpers/i18n'
 import { get_group_logo, get_player_icon } from '@helpers/eve_image'
 const { t, translatePath } = i18n(Astro.url)
@@ -19,7 +19,7 @@ interface Props {
     login_url:      string;
     /** Why the EVE login they just did wasn't taken. */
     login_error?:   DualCitizenLoginError | null;
-    /** The character they logged in with, when it is one of ours. */
+    /** The character they logged in with, when it can't be the one. */
     refused_name?:  string | null;
     /** What the site answered to a button here. */
     error?:         string | null;
@@ -38,14 +38,13 @@ const { suggested, answered } = dual_citizen
 const title = suggested
     ? t('account.dual_citizen.suggested_title').replace('~NAME', suggested.character_name)
     : t('account.dual_citizen.title')
-const problem = error ?? (login_error === 'ours'
-    ? t('account.dual_citizen.ours').replace('~NAME', refused_name ?? t('account.dual_citizen.that_character'))
-    : login_error === 'not_checked' ? t('account.dual_citizen.not_checked') : null)
+const problem = error ?? dual_citizen_login_problem(t, login_error, refused_name)
 const PARTIAL = translatePath('/partials/dual_citizen_component/')
 const group_logo = suggested && (suggested.alliance_id ?? suggested.corporation_id)
     ? get_group_logo((suggested.alliance_id ?? suggested.corporation_id) as number, 32, suggested.alliance_id ? 'alliance' : 'corporation')
     : null
 
+import NoPilotIcon from '@components/icons/NoPilotIcon.astro'
 import Button from '@components/blocks/Button.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import DialogActions from '@components/blocks/DialogActions.astro'
@@ -65,7 +64,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
             )
             : (
                 <span class="[ dual-citizen__empty ]" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5" /><path d="M3 22c0-5 4-8 9-8s9 3 9 8z" /></svg>
+                    <NoPilotIcon />
                 </span>
             )
         }
@@ -153,7 +152,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         border: 2px dashed var(--fleet-yellow);
         color: var(--border-color-hover);
 
-        svg {
+        :global(svg) {
             inline-size: 75%;
         }
     }

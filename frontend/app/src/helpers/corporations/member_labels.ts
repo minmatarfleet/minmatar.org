@@ -161,6 +161,10 @@ export function member_labels(t: Translate, now: Date = new Date()) {
             case 'token_missing': return { text: t('corporations.members.attention_token_missing'), tone: 'warn' }
             default:
         }
+        if (row.dual_citizen)
+            return row.dual_citizen.linked
+                ? { text: t('dual_citizen.tag'), tone: 'muted' }
+                : { text: t('dual_citizen.tag_not_linked'), tone: 'warn' }
         switch (row.community_status) {
             case 'trial': return { text: t('corporations.members.on_trial'), tone: 'muted' }
             case 'on_leave':
@@ -179,6 +183,7 @@ export function member_labels(t: Translate, now: Date = new Date()) {
     function attention_group(group: MemberAttentionGroup): string {
         switch (group) {
             case 'ready': return t('corporations.members.view_ready')
+            case 'dual': return t('dual_citizen.view_not_linked')
             case 'unlinked': return t('corporations.members.view_unlinked')
             case 'esi': return t('corporations.members.view_esi')
             case 'standing': return t('corporations.members.view_standing')
@@ -197,6 +202,9 @@ export function member_labels(t: Translate, now: Date = new Date()) {
                 return t('corporations.members.problem_ready')
                     .replace('~FLEETS', row.fleets_90d.toLocaleString('en'))
                     .replace('~KILLS', row.kills_90d.toLocaleString('en'))
+            case 'dual': return row.dual_citizen?.answered
+                ? t('dual_citizen.problem_answered')
+                : t('dual_citizen.problem_flagged').replace('~WHEN', days_ago(days_since(row.dual_citizen?.flagged_at ?? null, now) ?? 0).toLowerCase())
             case 'unlinked': return t('corporations.members.attention_no_account')
             case 'esi': {
                 const broken = [

@@ -32,5 +32,5 @@ export const dual_citizen_asked: MyDualCitizen = { flagged: true, linked: null, 
 /** The same, with an invented alt that flies in another group already on the account. */
 export const dual_citizen_suggested: MyDualCitizen = {
     ...dual_citizen_asked,
-    suggested: { character_id: 2112954534, character_name: 'Ivo Marr', corporation_id: 98423201, alliance_id: 99011978 },
+    suggested: { character_id: 2112954534, character_name: 'Ivo Marr', corporation_id: 98423201, corporation_name: 'Frostpeak Survey', alliance_id: 99011978 },
 }

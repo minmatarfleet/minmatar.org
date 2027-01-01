@@ -3,14 +3,8 @@ from typing import Annotated, Optional
 from ninja import Schema
 from pydantic import Field
 
+from dual_citizens.leaders import DualCitizenCharacter
 from dual_citizens.models import DualCitizenFlag
-
-
-class DualCitizenCharacter(Schema):
-    character_id: int
-    character_name: str
-    corporation_id: Optional[int] = None
-    alliance_id: Optional[int] = None
 
 
 class MyDualCitizenResponse(Schema):

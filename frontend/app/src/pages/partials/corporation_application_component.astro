@@ -28,6 +28,7 @@ import {
     reject_corporation_applications,
     transfer_corporation_application,
 } from '@helpers/api.minmatar.org/applications'
+import { change_applicant_dual_citizen } from '@helpers/api.minmatar.org/dual_citizens'
 import { query_string } from '@helpers/string'
 import { application_rejection_from_form } from '@helpers/corporations/application_rejection'
 
@@ -55,6 +56,11 @@ if (Astro.request.method === "POST") {
             if (!rejection)
                 throw new Error(t('applications.rejection.reason_required'))
             await reject_corporation_applications(auth_token as string, corporation_id, application_id, rejection)
+        } else if (action == 'flag_dual_citizen') {
+            const reason = String((await Astro.request.formData()).get('reason') ?? '').trim()
+            await change_applicant_dual_citizen(auth_token as string, application_id, reason)
+        } else if (action == 'remove_dual_citizen') {
+            await change_applicant_dual_citizen(auth_token as string, application_id, null)
         } else if (action == 'transfer') {
             const target_corporation = JSON.parse(
                 Astro.url.searchParams.get('target_corporation') as string
@@ -101,11 +107,13 @@ try {
     get_corporation_application_error = error
 }
 
-const { history, show_activity } = application
+const { history, show_activity, dual_citizen } = application
     ? await get_application_recruiter_context(auth_token as string, application_id)
-    : { history: null, show_activity: false }
+    : { history: null, show_activity: false, dual_citizen: null }
 
-if (application_action_error) {
+if (application_action_error && (action === 'flag_dual_citizen' || action === 'remove_dual_citizen')) {
+    alert = { title: t('dual_citizen.failed'), content: application_action_error }
+} else if (application_action_error) {
     const dialog_title = action === 'accept'
         ? t('accept_application_dialog_title')
         : action === 'transfer'
@@ -168,5 +176,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
         redirect_url={redirect_url}
         history={history}
         show_activity={show_activity}
+        dual_citizen={dual_citizen}
     />
 }

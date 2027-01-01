@@ -44,8 +44,11 @@ class DualCitizenLoginTestCase(DualCitizenTestCase):
         client = patch(f"{LOGIN}.esi_public").start()
         patch(f"{LOGIN}.live_esi_allowed", return_value=True).start()
         self.addCleanup(patch.stopall)
-        client.return_value.get_character_public_data.return_value = (
-            EsiResponse(response_code=200 if data else 502, data=data or None)
+        client.return_value.get_character_affiliations.return_value = (
+            EsiResponse(
+                response_code=200 if data else 502,
+                data=[data] if data else None,
+            )
         )
 
     def linked(self):
@@ -221,3 +224,48 @@ class DualCitizenLoginTestCase(DualCitizenTestCase):
         )
         other.refresh_from_db()
         self.assertEqual((buyer, "Basic"), (other.user, other.esi_token_level))
+
+    def test_an_applicants_main_is_not_the_answer(self):
+        """Nobody of theirs is with us yet: it tells us nothing new."""
+        EveCharacter.objects.filter(pk=self.main.pk).update(
+            corporation_id=OTHER_CORP, alliance_id=OTHER_ALLIANCE
+        )
+        self.flag()
+        url = self.callback(self.login(1, "Member Pilot"))
+        self.assertIn("error=dual_citizen_main", url)
+        self.assertIsNone(self.linked())
+
+    def test_a_main_elsewhere_keeps_its_full_login(self):
+        """Their main flies in the other group and an alt with us."""
+        dead = self.login(1, "Member Pilot", TokenType.BASIC)
+        EveCharacter.objects.filter(pk=self.main.pk).update(
+            corporation_id=OTHER_CORP,
+            alliance_id=OTHER_ALLIANCE,
+            token=dead,
+            esi_token_level="Basic",
+            esi_scope_groups=["Basic"],
+            esi_suspended=True,
+        )
+        self.make_pilot(self.user, 3, "Alt Pilot", OUR_CORP)
+        self.flag()
+        self.assertIn("linked", self.callback(self.login(1, "Member Pilot")))
+        self.main.refresh_from_db()
+        self.assertEqual("Basic", self.main.esi_token_level)
+        full = self.login(1, "Member Pilot", TokenType.BASIC)
+        self.callback(full, TokenType.BASIC, dual_citizen=False)
+        self.main.refresh_from_db()
+        self.assertEqual(full, self.main.token)
+        self.assertFalse(self.main.esi_suspended)
+
+    def test_a_dead_public_login_takes_the_next_one(self):
+        other = self.make_other()
+        EveCharacter.objects.filter(pk=other.pk).update(
+            esi_token_level="Public", esi_suspended=True
+        )
+        self.flag()
+        link_character(self.user, other)
+        fresh = self.login(2, "Kell Varo", TokenType.BASIC)
+        self.callback(fresh, TokenType.BASIC, dual_citizen=False)
+        other.refresh_from_db()
+        self.assertEqual(fresh, other.token)
+        self.assertFalse(other.esi_suspended)

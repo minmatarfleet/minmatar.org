@@ -18272,6 +18272,16 @@
             ],
             "title": "Corp Joined At"
           },
+          "dual_citizen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DualCitizenSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "esi_suspended": {
             "default": false,
             "title": "Esi Suspended",
@@ -25127,6 +25137,17 @@
               }
             ],
             "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
           }
         },
         "required": [
@@ -25134,6 +25155,120 @@
           "character_name"
         ],
         "title": "DualCitizenCharacter",
+        "type": "object"
+      },
+      "DualCitizenFlagView": {
+        "description": "An opened pilot, for leaders and recruiters.",
+        "properties": {
+          "answer": {
+            "default": "",
+            "title": "Answer",
+            "type": "string"
+          },
+          "answered": {
+            "default": false,
+            "title": "Answered",
+            "type": "boolean"
+          },
+          "assistant": {
+            "default": "",
+            "title": "Assistant",
+            "type": "string"
+          },
+          "character": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DualCitizenCharacter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flagged_at": {
+            "format": "date-time",
+            "title": "Flagged At",
+            "type": "string"
+          },
+          "flagged_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flagged By"
+          },
+          "linked": {
+            "title": "Linked",
+            "type": "boolean"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "said_yes": {
+            "default": false,
+            "description": "They said yes on their application.",
+            "title": "Said Yes",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "linked",
+          "flagged_at"
+        ],
+        "title": "DualCitizenFlagView",
+        "type": "object"
+      },
+      "DualCitizenState": {
+        "description": "The flag that is on, if any, and what the viewer may do about it.",
+        "properties": {
+          "can_change": {
+            "default": false,
+            "title": "Can Change",
+            "type": "boolean"
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DualCitizenFlagView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "DualCitizenState",
+        "type": "object"
+      },
+      "DualCitizenSummary": {
+        "description": "A roster row: who still has to link one.",
+        "properties": {
+          "answered": {
+            "default": false,
+            "title": "Answered",
+            "type": "boolean"
+          },
+          "flagged_at": {
+            "format": "date-time",
+            "title": "Flagged At",
+            "type": "string"
+          },
+          "linked": {
+            "title": "Linked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "linked",
+          "flagged_at"
+        ],
+        "title": "DualCitizenSummary",
         "type": "object"
       },
       "EntityProfileResponse": {
@@ -32890,6 +33025,20 @@
           "cleared"
         ],
         "title": "FlagClearResponse",
+        "type": "object"
+      },
+      "FlagDualCitizenRequest": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "FlagDualCitizenRequest",
         "type": "object"
       },
       "FlaggedApplicantResponse": {
@@ -53181,6 +53330,9 @@
             ],
             "title": "Corporation Ticker"
           },
+          "dual_citizen": {
+            "$ref": "#/components/schemas/DualCitizenState"
+          },
           "kills": {
             "$ref": "#/components/schemas/TrialKillsResponse"
           },
@@ -53223,6 +53375,7 @@
           }
         },
         "required": [
+          "dual_citizen",
           "ships",
           "kills"
         ],
@@ -102448,6 +102601,363 @@
         "summary": "Post Doctrine Retire Proposal",
         "tags": [
           "Ships"
+        ]
+      }
+    },
+    "/api/dual-citizens/applications/{application_id}": {
+      "delete": {
+        "operationId": "dual_citizens_endpoints_delete_applicant_delete_applicant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DualCitizenState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove an applicant's dual citizen flag (who reviews the application)",
+        "tags": [
+          "Dual citizens"
+        ]
+      },
+      "get": {
+        "operationId": "dual_citizens_endpoints_get_applicant_get_applicant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DualCitizenState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "An applicant's dual citizen flag (who reviews the application)",
+        "tags": [
+          "Dual citizens"
+        ]
+      },
+      "post": {
+        "operationId": "dual_citizens_endpoints_post_applicant_post_applicant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlagDualCitizenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DualCitizenState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Flag an applicant as a dual citizen (who reviews the application)",
+        "tags": [
+          "Dual citizens"
+        ]
+      }
+    },
+    "/api/dual-citizens/corporations/{corporation_id}/members/{character_id}": {
+      "delete": {
+        "operationId": "dual_citizens_endpoints_delete_member_delete_member",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "character_id",
+            "required": true,
+            "schema": {
+              "title": "Character Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DualCitizenState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove a member's dual citizen flag (leadership and recruiters)",
+        "tags": [
+          "Dual citizens"
+        ]
+      },
+      "post": {
+        "operationId": "dual_citizens_endpoints_post_member_post_member",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "character_id",
+            "required": true,
+            "schema": {
+              "title": "Character Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlagDualCitizenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DualCitizenState"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Flag a member as a dual citizen (leadership and recruiters)",
+        "tags": [
+          "Dual citizens"
         ]
       }
     },

@@ -465,7 +465,7 @@ def handle_add_character_esi_callback(
     if EveCharacter.objects.filter(character_id=token.character_id).exists():
         character = EveCharacter.objects.get(character_id=token.character_id)
         if dual_citizen:
-            forget_dead_login(character)
+            forget_dead_login(owner, character)
         apply_token_to_existing_character(
             character, token, token_type, user=owner, extra_groups=extra_groups
         )

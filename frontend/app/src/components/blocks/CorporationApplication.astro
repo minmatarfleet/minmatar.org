@@ -4,7 +4,7 @@ import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { ApplicationDetail, CharacterBasic, CorporationBasic, Alert } from '@dtypes/layout_components'
-import type { HistoryEntry } from '@dtypes/api.minmatar.org'
+import type { DualCitizenState, HistoryEntry } from '@dtypes/api.minmatar.org'
 
 interface Props {
     application:        ApplicationDetail;
@@ -16,6 +16,8 @@ interface Props {
     history?:           HistoryEntry[] | null;
     /** Whether to load the recruiter activity panel (characters' stats, kills, corp history). */
     show_activity?:     boolean;
+    /** The applicant's dual citizen flag; only passed for who reviews the application (#4232). */
+    dual_citizen?:      DualCitizenState | null;
 }
 
 const {
@@ -26,6 +28,7 @@ const {
     redirect_url = false,
     history = null,
     show_activity = false,
+    dual_citizen = null,
 } = Astro.props
 
 const character:CharacterBasic = {
@@ -62,6 +65,16 @@ const ACTIVITY_PARTIAL_URL = `${translatePath('/partials/corporation_application
     application_id: String(application.id),
 })}`
 
+const dual_citizen_post = (action: string) => ({
+    'hx-post': `${CORPORATION_APPLICATION_PARTIAL_URL}?${query_string({
+        corporation: JSON.stringify(corporation),
+        application_id: String(application.id),
+        action,
+    })}`,
+    'hx-target': '#corporation-application',
+    'hx-swap': 'outerHTML',
+})
+
 import { format_date_time } from '@helpers/date'
 import { marked } from 'marked'
 import { sanitize_html } from '@helpers/safe_html'
@@ -74,6 +87,8 @@ import CorporationBadge from '@components/blocks/CorporationBadge.astro';
 import PilotBadge from '@components/blocks/PilotBadge.astro';
 import Button from '@components/blocks/Button.astro';
 import Tag from '@components/blocks/Tag.astro';
+import ApplicantDualCitizen from '@components/blocks/ApplicantDualCitizen.astro';
+import DualCitizenFlagButton from '@components/blocks/DualCitizenFlagButton.astro';
 import ApplicationAllianceHistory from '@components/blocks/ApplicationAllianceHistory.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro';
 
@@ -238,6 +253,11 @@ const rejection_label = is_application_rejection_reason(application?.rejection_r
     >
         {/* min-w-0: the activity panel's chart canvases mustn't set this column's minimum width (phones under 390px). */}
         <div class="[ min-w-0 ]">
+            {dual_citizen?.flag &&
+                <div class="[ dual-citizen-character ]">
+                    <ApplicantDualCitizen flag={dual_citizen.flag} name={application.character_name} />
+                </div>
+            }
             {/* The activity partial swaps this column for one with each character's age and skill points. */}
             <Context id="application-characters">
                 <PilotBadge
@@ -258,6 +278,18 @@ const rejection_label = is_application_rejection_reason(application?.rejection_r
             </Context>
             {show_activity &&
                 <LazyPartial url={ACTIVITY_PARTIAL_URL} indicator={false} />
+            }
+            {dual_citizen?.can_change && (dual_citizen.flag || application.status !== 'rejected') &&
+                <div class="[ dual-citizen-flag-action ]">
+                    <DualCitizenFlagButton
+                        name={application.character_name}
+                        flagged={Boolean(dual_citizen.flag)}
+                        reason_hint={t('dual_citizen.reason_hint_recruiters')}
+                        flag={dual_citizen_post('flag_dual_citizen')}
+                        remove={dual_citizen_post('remove_dual_citizen')}
+                        link={true}
+                    />
+                </div>
             }
         </div>
 
@@ -303,6 +335,14 @@ const rejection_label = is_application_rejection_reason(application?.rejection_r
     #application-activity-meta:empty,
     #application-corp-history:empty {
         display: none;
+    }
+
+    .dual-citizen-character {
+        margin-block-end: var(--space-m);
+    }
+
+    .dual-citizen-flag-action {
+        margin-block-start: var(--space-m);
     }
 
     .rejection-note {

@@ -1,0 +1,73 @@
+---
+/**
+ * Flags a pilot as a dual citizen, or says they aren't one, after a pop-up
+ * that names them. Flagging needs a reason, which only leaders and recruiters
+ * read. On a member's row it is a button; on an application, a quiet link.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+interface Props {
+    name:       string;
+    /** They are flagged, so this removes it. */
+    flagged:    boolean;
+    /** Who reads the reason, in the words under the field. */
+    reason_hint: string;
+    /** The htmx attributes of the form for each of the two. */
+    flag:       Record<string, string>;
+    remove:     Record<string, string>;
+    link?:      boolean;
+}
+
+const { name, flagged, reason_hint, flag, remove, link = false } = Astro.props
+const label = flagged ? t('dual_citizen.remove') : t('dual_citizen.flag')
+const title = (flagged ? t('dual_citizen.remove_title') : t('dual_citizen.flag_title')).replace('~NAME', name)
+
+import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+---
+
+<DialogButton width="small" {...(link ? { styless: true, class: 'dual-citizen-flag__link' } : { size: 'sm', variant: 'secondary' })}>
+    {label}
+    <form slot="dialog" class="[ dual-citizen-flag ]" {...(flagged ? remove : flag)}>
+        <Flexblock gap="var(--space-s)">
+            <h3>{title}</h3>
+            <p class="[ dual-citizen-flag__faded ]">{flagged ? t('dual_citizen.remove_hint') : t('dual_citizen.flag_hint')}</p>
+            {!flagged &&
+                <label class="[ dual-citizen-flag__field ]">
+                    <span>{t('dual_citizen.reason')}</span>
+                    <Textarea name="reason" rows="3" maxlength="500" required />
+                    <small class="[ dual-citizen-flag__faded ]">{reason_hint}</small>
+                </label>
+            }
+            <DialogActions phone_cancel={false}>
+                <Button type="submit" size="sm" variant="primary">{label}</Button>
+            </DialogActions>
+        </Flexblock>
+    </form>
+</DialogButton>
+
+<style lang="scss">
+    .dual-citizen-flag h3 {
+        margin: 0;
+    }
+
+    .dual-citizen-flag__field {
+        display: grid;
+        gap: var(--space-3xs);
+        color: var(--highlight);
+    }
+
+    .dual-citizen-flag__faded {
+        color: var(--faded);
+    }
+
+    :global(.dual-citizen-flag__link) {
+        color: var(--faded);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+</style>

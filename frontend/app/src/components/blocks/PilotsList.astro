@@ -176,7 +176,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 }
                             </FlexInline>
                             {pilot.is_dual_citizen &&
-                                <small class="[ pilot-list__muted ]">{t('account.dual_citizen.tag')}</small>
+                                <small class="[ pilot-list__muted ]">{t('dual_citizen.tag')}</small>
                             }
                             {(pilot.role_titles ?? []).length > 0 &&
                                 <small class="[ pilot-list__muted ][ truncate ]">{(pilot.role_titles ?? []).join(' · ')}</small>

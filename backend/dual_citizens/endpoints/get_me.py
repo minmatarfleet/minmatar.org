@@ -1,12 +1,9 @@
 """GET "/me" - whether the caller's account asks for a character."""
 
 from authentication import AuthBearer
-from dual_citizens.endpoints.schemas import (
-    DualCitizenCharacter,
-    MyDualCitizenResponse,
-)
+from dual_citizens.endpoints.schemas import MyDualCitizenResponse
 from dual_citizens.helpers import active_flag, suggested_character
-from eveonline.models import EveCharacter
+from dual_citizens.leaders import character_view
 
 PATH = "/me"
 METHOD = "get"
@@ -28,18 +25,9 @@ def my_dual_citizen(user) -> MyDualCitizenResponse:
     linked = flag.linked_character
     return MyDualCitizenResponse(
         flagged=True,
-        linked=_character(linked),
-        suggested=None if linked else _character(suggested_character(user)),
+        linked=character_view(linked),
+        suggested=(
+            None if linked else character_view(suggested_character(user))
+        ),
         answered=flag.answered_at is not None,
-    )
-
-
-def _character(character: EveCharacter | None) -> DualCitizenCharacter | None:
-    if character is None:
-        return None
-    return DualCitizenCharacter(
-        character_id=character.character_id,
-        character_name=character.character_name,
-        corporation_id=character.corporation_id,
-        alliance_id=character.alliance_id,
     )

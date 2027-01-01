@@ -9,6 +9,8 @@ from alliance.helpers.access import status_rights, trial_promotion_rights
 from alliance.models import AllianceHealthSnapshot
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from dual_citizens.helpers import active_flags
+from dual_citizens.leaders import summary as dual_citizen_summary
 from esi_health.services import needs_readd
 from eveonline.endpoints.corporations.schemas import (
     CorporationMemberAccess,
@@ -198,6 +200,7 @@ def member_details(
         buyback = {}
     tribes = _tribe_groups_by_user(user_ids)
     history = _status_history_by_user(user_ids)
+    flags = active_flags(user_ids)
     # The review is a daily snapshot; someone promoted since is no longer
     # waiting on it.
     trial_ready = {
@@ -235,6 +238,7 @@ def member_details(
             **buyback.get(character.character_id, {}),
             tribe_groups=tribes.get(user_id, []) if user_id else [],
             status_history=history.get(user_id, []) if user_id else [],
+            dual_citizen=dual_citizen_summary(flags.get(user_id)),
             trial_ready=bool(user_id and user_id in trial_ready),
             trial_reason=trial_ready.get(user_id) if user_id else None,
             can_promote=user_id in (promotable or set()),
@@ -368,6 +372,7 @@ def _person_row(group: list[CorporationMemberDetails]):
         voice_hours_90d=max(row.voice_hours_90d for row in group),
         timezone=group[0].timezone,
         community_status=group[0].community_status,
+        dual_citizen=group[0].dual_citizen,
         corp_joined_at=min(
             (row.corp_joined_at for row in group if row.corp_joined_at),
             default=None,

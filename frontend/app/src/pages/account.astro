@@ -14,7 +14,7 @@ import type { CharacterErrorUI } from '@dtypes/layout_components'
 import { get_account_characters, get_character_error_ui } from '@helpers/fetching/characters'
 import { get_my_trial_status } from '@helpers/api.minmatar.org/trial'
 import { get_my_dual_citizen } from '@helpers/api.minmatar.org/dual_citizens'
-import { asks_for_dual_citizen, dual_citizen_login_answer, dual_citizen_login_url } from '@helpers/dual_citizens'
+import { asks_for_dual_citizen, dual_citizen_login_answer, dual_citizen_login_problem, dual_citizen_login_url } from '@helpers/dual_citizens'
 import { get_player_icon } from '@helpers/eve_image'
 import { get_my_achievements } from '@helpers/api.minmatar.org/achievements'
 import { pilot_cover } from '@/data/achievements/stamps'
@@ -71,11 +71,16 @@ const dual_citizen_login = dual_citizen_login_answer(Astro.url.searchParams)
 const linked = dual_citizen?.linked ?? null
 const dual_citizen_toast = dual_citizen_login.outcome === 'linked' && linked
     ? { text: t('account.dual_citizen.linked').replace('~NAME', linked.character_name), portraits: [get_player_icon(linked.character_id, 64)] }
-    : dual_citizen_login.outcome === 'off' ? { text: t('account.dual_citizen.off') } : null
+    : dual_citizen_login.outcome === 'off'
+        ? { text: t('account.dual_citizen.off') }
+        // They were changing the character, so there is no box to say it in.
+        : dual_citizen_login.error && !asks_dual_citizen
+            ? { text: dual_citizen_login_problem(t, dual_citizen_login.error, dual_citizen_login.character_name) }
+            : null
 // Said once: a reload of the page doesn't say it again.
 const dual_citizen_toast_script = `
     const url = new URL(location.href)
-    url.searchParams.delete('dual_citizen')
+    for (const param of ['dual_citizen', 'error', 'character']) url.searchParams.delete(param)
     history.replaceState(history.state, '', url)
     $nextTick(() => $dispatch('toast:show', ${JSON.stringify(dual_citizen_toast)}))
 `
