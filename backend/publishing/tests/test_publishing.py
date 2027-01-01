@@ -125,6 +125,7 @@ class YouTubeTests(PublishingTestMixin, TestCase):
         body = fake.calls[0][2]["json"]
         self.assertEqual(body["status"]["privacyStatus"], "private")
         self.assertFalse(body["status"]["selfDeclaredMadeForKids"])
+        self.assertIs(body["status"]["embeddable"], True)
         post.refresh_from_db()
         self.assertEqual(post.status, YouTubeStatus.PROCESSING)
         self.assertEqual(post.bytes_sent, total)
@@ -186,6 +187,32 @@ class YouTubeTests(PublishingTestMixin, TestCase):
         self.assertEqual(self.bucket.objects, {})
         self.assertIn(
             "youtube.com/watch?v=vid1", notify.call_args.args[2]["message"]
+        )
+
+    def test_make_public_keeps_the_video_embeddable(self):
+        """YouTube turns embedding off when an update leaves it out, so a
+        public video stopped playing in Discord."""
+        post = self._private()
+        YouTubePost.objects.filter(pk=post.pk).update(
+            contains_synthetic_media=True
+        )
+        fake = self.patch_http(
+            youtube, [("PUT", "/videos", FakeResponse(200, {"id": "vid1"}))]
+        )
+        with mock.patch("publishing.service.notify_user"):
+            service.request_make_public(self.submission.pk, self.superuser)
+            tasks.make_youtube_public(self.submission.pk)
+        self.assertEqual(
+            fake.calls[0][2]["json"],
+            {
+                "id": "vid1",
+                "status": {
+                    "privacyStatus": "public",
+                    "embeddable": True,
+                    "selfDeclaredMadeForKids": False,
+                    "containsSyntheticMedia": True,
+                },
+            },
         )
 
     def test_discard_deletes_on_youtube_and_in_the_bucket(self):
