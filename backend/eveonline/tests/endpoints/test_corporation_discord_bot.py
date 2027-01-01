@@ -86,7 +86,7 @@ class CorporationDiscordBotEndpointTestCase(TestCase):
         # Create Instant Invite | View Channel | Manage Roles | Manage
         # Nicknames | Kick Members, plus Send Messages | Embed Links |
         # Mention @everyone for group fleet posts.
-        self.assertEqual(["402803715"], query["permissions"])
+        self.assertEqual(["1025"], query["permissions"])
 
     def test_connect_needs_settings_access_and_configuration(self):
         self.assertEqual(403, self.connect(self.member_user).status_code)

@@ -4,6 +4,7 @@ from django.contrib.auth.models import Group, User
 from django.utils import timezone
 
 from app.celery import app
+from discord import bot_permissions
 from discord.client import DiscordClient
 
 from discord.helpers import (
@@ -136,7 +137,12 @@ def refresh_guild_member_list(guild_pk: int):
 def sync_discord_guilds_task():
     try:
         count = sync_discord_guilds()
-        logger.info("Synced %s Discord guild(s)", count)
+        read = bot_permissions.refresh_all(DiscordClient.for_guild)
+        logger.info(
+            "Synced %s Discord guild(s), read the bot's role on %s",
+            count,
+            read,
+        )
     except Exception as error:
         logger.exception("Failed to sync Discord guilds: %s", error)
         notify_technology_team("sync_discord_guilds")

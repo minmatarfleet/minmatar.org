@@ -13,6 +13,7 @@ from campaigns.endpoints.base import router
 from campaigns.endpoints.discord_link_helpers import _may_edit, _snowflake
 from campaigns.models import CampaignDiscordLink
 from campaigns.services import coordination, discord_posts, forwarding_rules
+from discord import bot_permissions
 
 
 @router.patch(
@@ -56,4 +57,6 @@ def update_link(
     with transaction.atomic():
         forwarding_rules.set_link_channels(link, channel_ids, request.user)
     discord_posts.queue_all_board_refreshes(link.campaign_id)
-    return coordination.link_out(link)
+    return coordination.link_out(
+        link, administrator_on=bot_permissions.administrator_on()
+    )

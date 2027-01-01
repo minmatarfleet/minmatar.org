@@ -4,6 +4,7 @@ from ninja import Router
 
 from tribes.endpoints.group_external_guild import (
     get_group_external_guild,
+    get_group_external_guild_bot_connect,
     get_group_external_guild_options,
     put_group_external_guild,
 )
@@ -13,6 +14,7 @@ from tribes.endpoints.group_external_guild import (
 router = Router(tags=["Tribes"])
 for endpoint in (
     get_group_external_guild,
+    get_group_external_guild_bot_connect,
     get_group_external_guild_options,
     put_group_external_guild,
 ):

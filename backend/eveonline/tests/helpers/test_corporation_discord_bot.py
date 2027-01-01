@@ -12,7 +12,6 @@ from eveonline.helpers.corporations.discord_bot import (
     INVITE_MAX_AGE,
     PROBE_LIMIT,
     DiscordBotError,
-    authorize_url,
     bot_invite_url,
     corporation_discord_settings,
     guild_in_use,
@@ -92,20 +91,6 @@ class LandingChannelsTestCase(SimpleTestCase):
                 for c in landing_channels(channels, GUILD_ID, preferred=2)
             ],
         )
-
-
-@override_settings(
-    DISCORD_CLIENT_ID="client-1",
-    DISCORD_CORP_BOT_REDIRECT_URL="https://api.example/cb",
-)
-class AuthorizeUrlTestCase(SimpleTestCase):
-    def test_asks_for_invites_and_manage_roles(self):
-        url = authorize_url("state-1")
-        self.assertIn("scope=bot", url)
-        # Create Instant Invite | View Channel | Manage Roles.
-        self.assertIn("permissions=402654211", url)
-        self.assertIn("state=state-1", url)
-        self.assertIn("redirect_uri=https%3A%2F%2Fapi.example%2Fcb", url)
 
 
 class DiscordBotTestCase(TestCase):

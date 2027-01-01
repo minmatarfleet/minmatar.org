@@ -1765,6 +1765,27 @@ export interface paths {
         patch: operations["campaigns_endpoints_patch_discord_link_update_link"];
         trace?: never;
     };
+    "/api/campaigns/{slug}/discord/bot/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bot Access
+         * @description What the bot can do on one of the campaign's servers, or, without
+         *     ``server``, what to pick from before adding it to one.
+         */
+        get: operations["campaigns_endpoints_get_discord_bot_access_bot_access"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/doctrines": {
         parameters: {
             query?: never;
@@ -11444,6 +11465,40 @@ export interface paths {
         put?: never;
         /** Put back what a change changed; refused if it moved since */
         post: operations["manage_hub_router_post_undo_change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/discord-servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discord servers, and where the bot can do more than it needs */
+        get: operations["manage_hub_discord_servers_router_get_discord_servers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manage/discord-servers/{guild_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the bot needs on one server, read from Discord now */
+        get: operations["manage_hub_discord_servers_router_get_discord_server"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -21896,6 +21951,11 @@ export interface components {
             id: number;
             /** Intel Channel Id */
             intel_channel_id?: string | null;
+            /**
+             * Is Administrator
+             * @default false
+             */
+            is_administrator?: boolean;
             /** Last Posted At */
             last_posted_at?: string | null;
             /**
@@ -24765,6 +24825,7 @@ export interface components {
              *     }
              */
             bot?: components["schemas"]["CorporationDiscordBot"];
+            bot_access: components["schemas"]["DiscordBotAccess"];
             /** Checked At */
             checked_at?: string | null;
             /** Corporation Id */
@@ -24814,6 +24875,11 @@ export interface components {
             role_sync?: components["schemas"]["DiscordRoleSync"];
             /** Status */
             status?: string | null;
+            /**
+             * Ticker
+             * @default
+             */
+            ticker?: string;
         };
         /**
          * CorporationFleetFollow
@@ -26913,11 +26979,61 @@ export interface components {
             /** Discord User Id */
             discord_user_id: number;
         };
+        /** DiscordBotAbility */
+        DiscordBotAbility: {
+            /**
+             * Always
+             * @default false
+             */
+            always?: boolean;
+            /** Key */
+            key: string;
+            /**
+             * On
+             * @default false
+             */
+            on?: boolean;
+        };
+        /**
+         * DiscordBotAccess
+         * @description What the bot may do on a server, for one use of it.
+         */
+        DiscordBotAccess: {
+            /**
+             * Abilities
+             * @default []
+             */
+            abilities?: components["schemas"]["DiscordBotAbility"][];
+            /**
+             * Administrator
+             * @default false
+             */
+            administrator?: boolean;
+            /**
+             * Known
+             * @default true
+             */
+            known?: boolean;
+            /**
+             * Lost Channels
+             * @default []
+             */
+            lost_channels?: components["schemas"]["DiscordChannelName"][];
+            /** Use */
+            use: string;
+        };
         /**
          * DiscordChannelKind
          * @enum {string}
          */
         DiscordChannelKind: "text" | "voice";
+        /** DiscordChannelName */
+        DiscordChannelName: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** DiscordChannelSchema */
         DiscordChannelSchema: {
             /** Id */
@@ -27311,6 +27427,45 @@ export interface components {
              * @default []
              */
             strip_recent?: components["schemas"]["DiscordRoleStripDone"][];
+        };
+        /** DiscordServerDetail */
+        DiscordServerDetail: {
+            /** Answered */
+            answered: boolean;
+            /** Extra */
+            extra: string[];
+            /** Groups */
+            groups: components["schemas"]["DiscordServerPermissionGroup"][];
+            /** Id */
+            id: string;
+            /** Is Main */
+            is_main: boolean;
+            /** Lost Channels */
+            lost_channels: components["schemas"]["DiscordChannelName"][];
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+            /** Used By */
+            used_by: string[];
+        };
+        /** DiscordServerPermissionGroup */
+        DiscordServerPermissionGroup: {
+            /** Key */
+            key: string;
+            /** Off */
+            off: string[];
+            /** Permissions */
+            permissions: string[];
+        };
+        /** DiscordServerRow */
+        DiscordServerRow: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
         };
         /** DiscordSitOutRequest */
         DiscordSitOutRequest: {
@@ -33992,6 +34147,12 @@ export interface components {
         /** GroupExternalGuildResponse */
         GroupExternalGuildResponse: {
             binding?: components["schemas"]["ExternalGuildBindingOut"] | null;
+            bot_access: components["schemas"]["DiscordBotAccess"];
+            /**
+             * Bot Available
+             * @default false
+             */
+            bot_available?: boolean;
             /** Can Edit */
             can_edit: boolean;
             /** Guilds */
@@ -51040,6 +51201,7 @@ export interface components {
              * @default false
              */
             available?: boolean;
+            bot_access: components["schemas"]["DiscordBotAccess"];
             /**
              * Can Manage Roles
              * @default false
@@ -57252,6 +57414,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_get_discord_bot_access_bot_access: {
+        parameters: {
+            query?: {
+                purpose?: string;
+                server?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordBotAccess"];
                 };
             };
             /** @description Forbidden */
@@ -82107,6 +82310,75 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_discord_servers_router_get_discord_servers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordServerRow"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    manage_hub_discord_servers_router_get_discord_server: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guild_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscordServerDetail"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

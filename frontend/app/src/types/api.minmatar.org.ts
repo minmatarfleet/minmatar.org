@@ -605,6 +605,8 @@ export interface CorporationForumPostUpdate {
     url:                string;
 }
 
+/** What our bot may do on a Discord server, for one use of it. */
+export type DiscordBotAccess = ApiResponse<'DiscordBotAccess'>
 export type CorporationDiscordSettings = ApiResponse<'CorporationDiscordSettings'>
 export type CorporationRefresh = ApiResponse<'CorporationRefreshResponse'>
 export type CorporationRefreshStatus = ApiResponse<'CorporationRefreshStatusResponse'>
@@ -2722,6 +2724,9 @@ export type ManageRequest = ApiResponse<'RequestResponse'>
 export type ManageRequestChange = ApiResponse<'RequestChangeResponse'>
 export type ManageRequestApproval = ApiRequest<'ApproveBody'>
 export type ManageAssistantAction = ApiResponse<'ActionModeResponse'>
+/** GET /api/manage/discord-servers, and one of them with the steps. */
+export type ManageDiscordServerRow = ApiResponse<'DiscordServerRow'>
+export type ManageDiscordServer = ApiResponse<'DiscordServerDetail'>
 export type ManageChangeValue = ApiResponse<'ChangeValueResponse'>
 
 /** GET /api/campaigns/choices: each choice list with its backend `TextChoices` labels. */

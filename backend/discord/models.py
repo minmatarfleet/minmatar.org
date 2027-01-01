@@ -135,6 +135,10 @@ class DiscordGuild(models.Model):
     can_manage_roles = models.BooleanField(default=False, db_default=False)
     # From the same snapshot: the bot holds the Administrator permission.
     bot_is_administrator = models.BooleanField(default=False, db_default=False)
+    # What the bot's own roles allow, as last read from Discord (without
+    # @everyone's). Empty until the first read (discord.bot_permissions).
+    bot_permissions = models.BigIntegerField(null=True, blank=True)
+    bot_permissions_at = models.DateTimeField(null=True, blank=True)
     # When the snapshot last finished, including a permission failure.
     # Empty while a connect is still waiting on Discord.
     roles_checked_at = models.DateTimeField(null=True, blank=True)

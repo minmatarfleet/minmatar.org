@@ -1,4 +1,5 @@
 import type { Corporation, CorporationType, CorporationInfo, CorporationMemberDetails, CorporationOpenApplication, AcademyGraduationPipeline, AcademyGraduationReviewRequest, CorporationDiscordSettings, CorporationDiscordInvitePreview, CorporationDiscordInvites, CorporationDiscordInvitesSent, CorporationMemberPromote, CorporationMemberStatus, CorporationMemberStatusAction, MemberInsights, CorporationPageText, CorporationPageTextUpdate, DiscordRoleMappingUpdate, DiscordMemberAccessUpdate, CorporationFleetFollows, CorporationFleetFollowUpdate, CorporationForwardingRules, CorporationForwardingRuleUpdate, CorporationForwardingPauseUpdate, CorporationMemberAccess, CorporationMemberStatusBulk, CorporationMemberStatusBulkAction, CorporationTakesApplications, CorporationActivityFocus, CorporationActivityFocusUpdate, CorporationRefresh, CorporationRefreshStatus, CorporationAffiliations } from '@dtypes/api.minmatar.org' // pragma: allowlist secret
+import { discord_bot_pick_query, type DiscordBotPick } from '@helpers/discord_bot'
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/eveonline/corporations`
@@ -359,9 +360,9 @@ export async function approve_corporation_discord_role_strip(access_token: strin
 }
 
 /** Browser URL that starts adding the bot (Discord's install page, then back to Settings). */
-export function corporation_discord_bot_connect_url(api_url: string, corporation_id: number, code: string) {
+export function corporation_discord_bot_connect_url(api_url: string, corporation_id: number, code: string, pick: DiscordBotPick = {}) {
     return `${api_url}/api/eveonline/corporations/corporations/${corporation_id}/discord/bot/connect` +
-        `?code=${encodeURIComponent(code)}`
+        `?code=${encodeURIComponent(code)}${discord_bot_pick_query(pick)}`
 }
 
 /** Stop using the bot; the pasted link, if any, becomes the page's Discord again. */

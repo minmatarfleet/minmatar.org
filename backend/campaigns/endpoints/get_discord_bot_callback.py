@@ -12,12 +12,14 @@ from requests import RequestException
 from campaigns.endpoints.base import router
 from campaigns.endpoints.discord_link_helpers import (
     SESSION_KEY,
+    KINDS,
     _may_link,
     _return_url,
     _with_params,
 )
 from campaigns.models import Campaign, CampaignDiscordLink
 from campaigns.services import coordination
+from discord import bot_install, bot_permissions
 from discord.client import DiscordClient, DiscordError
 from users.redirects import oauth_redirect
 
@@ -34,6 +36,7 @@ def bot_callback(
     code: Optional[str] = None,
     state: Optional[str] = None,
     error: Optional[str] = None,
+    guild_id: Optional[str] = None,
 ):
     """Discord sends the person back after adding the bot."""
     pending = request.session.pop(SESSION_KEY, None) or {}
@@ -57,6 +60,23 @@ def bot_callback(
         return fail("oauth_error")
     if not _may_link(user, campaign, purpose):
         return fail("not_allowed")
+    # Exchanging the code sets the bot's role to what the link asked for, so
+    # our main server is refused before it.
+    if not str(guild_id or "").isdigit():
+        return fail("missing_guild")
+    if bot_permissions.is_main_server(int(guild_id)):
+        return fail("alliance_server")
+    again = bot_install.ask_for_more(
+        request,
+        SESSION_KEY,
+        pending,
+        redirect_uri=settings.DISCORD_CAMPAIGN_BOT_REDIRECT_URL,
+        guild_id=guild_id,
+        kind=KINDS[purpose],
+        owner_pk=campaign.pk,
+    )
+    if again is not None:
+        return again
 
     try:
         guild = DiscordClient().exchange_bot_code(
@@ -67,15 +87,22 @@ def bot_callback(
         return fail("exchange_failed")
 
     coordination.remember_guild(guild)
-    guild_id = int(guild["id"])
+    added_to = int(guild["id"])
+    if bot_permissions.is_main_server(added_to):
+        logger.error(
+            "Campaign %s added the bot to our main server; check the bot's "
+            "role there",
+            campaign.id,
+        )
+        return fail("alliance_server")
+    bot_install.read_back(added_to)
     if purpose == "ours":
-        ours = int(settings.DISCORD_GUILD_ID or 0)
-        campaign.coordination_guild_id = None if guild_id == ours else guild_id
+        campaign.coordination_guild_id = added_to
         campaign.save(update_fields=["coordination_guild_id"])
     else:
         CampaignDiscordLink.objects.update_or_create(
             campaign=campaign,
-            guild_id=guild_id,
+            guild_id=added_to,
             defaults={
                 "guild_name": guild.get("name") or "",
                 "linked_by": user,
@@ -84,7 +111,7 @@ def bot_callback(
     logger.info(
         "Campaign %s: bot added to Discord guild %s (%s)",
         campaign.id,
-        guild_id,
+        added_to,
         purpose,
     )
     return oauth_redirect(_with_params(return_url, "discord_bot=connected"))

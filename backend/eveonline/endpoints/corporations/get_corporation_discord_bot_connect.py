@@ -5,16 +5,16 @@ connect code, users/connect_codes.py). Sends the CEO or director to
 Discord's page for adding the bot to a server they manage.
 """
 
-import secrets
+from typing import Optional
 
-from django.shortcuts import redirect
+from django.conf import settings
 
 from app.errors import ErrorResponse
+from discord import bot_install, bot_permissions
 from users import connect_codes
 from eveonline.helpers.corporations.discord_bot import (
-    CORPORATION_INSTALL_PERMISSIONS,
-    authorize_url,
     bot_configured,
+    is_connected,
 )
 from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
@@ -40,7 +40,10 @@ ROUTE_SPEC = {
 
 
 def get_corporation_discord_bot_connect(
-    request, corporation_id: int, code: str = ""
+    request,
+    corporation_id: int,
+    code: str = "",
+    allow: Optional[str] = None,
 ):
     user = connect_codes.consume(request, code)
     if user is None:
@@ -53,13 +56,18 @@ def get_corporation_discord_bot_connect(
     if not bot_configured():
         return 400, ErrorResponse(detail="bot_not_configured")
 
-    state = secrets.token_urlsafe(24)
-    request.session[SESSION_KEY] = {
-        "state": state,
-        "corporation_id": corporation.corporation_id,
-        "user_id": user.id,
-    }
-    request.session.modified = True
-    return redirect(
-        authorize_url(state, permissions=CORPORATION_INSTALL_PERMISSIONS)
+    # Once connected, a change stays on that server.
+    guild = corporation.discord_guild if is_connected(corporation) else None
+    return bot_install.start(
+        request,
+        SESSION_KEY,
+        {"corporation_id": corporation.corporation_id, "user_id": user.id},
+        redirect_uri=settings.DISCORD_CORP_BOT_REDIRECT_URL,
+        permissions=bot_permissions.install_bits(
+            guild,
+            bot_permissions.CORPORATION,
+            corporation.corporation_id,
+            allow,
+        ),
+        guild_id=guild.guild_id if guild else None,
     )

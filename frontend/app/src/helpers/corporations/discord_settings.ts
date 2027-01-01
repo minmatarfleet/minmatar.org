@@ -172,26 +172,6 @@ export function discord_bot_status_key(status: string | null): UiKey {
     return BOT_STATUS_KEYS[status ?? ''] ?? 'corporations.discord.bot_status_pending'
 }
 
-// Codes from the bot install callback (get_corporation_discord_bot_callback).
-const BOT_CONNECT_ERRORS: Record<string, UiKey> = {
-    denied: 'corporations.discord.bot_error_denied',
-    alliance_server: 'corporations.discord.bot_error_alliance_server',
-    guild_taken: 'corporations.discord.bot_error_guild_taken',
-    missing_guild: 'corporations.discord.bot_error_missing_guild',
-    not_allowed: 'corporations.discord.bot_error_not_allowed',
-    session_expired: 'corporations.discord.bot_error_session_expired',
-}
-
-/** The flash for a return from Discord's bot install page, if any. */
-export function discord_bot_connect_flash(params: URLSearchParams): DiscordSettingsFlash | null {
-    if (params.get('discord_bot') === 'connected')
-        return { kind: 'success', key: 'corporations.discord.bot_connected' }
-    const error = params.get('discord_bot_error')
-    if (!error)
-        return null
-    return { kind: 'error', key: BOT_CONNECT_ERRORS[error] ?? 'corporations.discord.bot_error' }
-}
-
 // Settings re-asks every few seconds while the bot sets up, then gives up.
 export const DISCORD_BOT_POLL_LIMIT = 20
 

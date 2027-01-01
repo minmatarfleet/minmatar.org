@@ -1,9 +1,12 @@
 import { expect, within } from 'storybook/test'
 import TribeGroupExternalGuildSettings from '@components/blocks/TribeGroupExternalGuildSettings.astro'
 import {
+    discord_bot_access,
     tribe_group_external_guild,
     tribe_group_external_guild_options,
 } from '../../../fixtures/features/corporations-and-tribes'
+
+const START = discord_bot_access('tribe_group', ['view', 'roles', 'invite'])
 
 const PARTIAL = '/partials/tribe_group_settings_component/?section=external_guild&tribe_id=3&group_id=7'
 
@@ -21,9 +24,10 @@ export default {
         data: { control: 'object', description: 'GET /api/tribes/groups/{id}/external-guild.' },
         options: { control: 'object', description: 'The bound server\'s roles and channels (People Team).' },
         partial_url: { control: 'text' },
+        group_id: { control: 'number' },
         status: { control: 'object' },
     },
-    args: { data: tribe_group_external_guild, partial_url: PARTIAL },
+    args: { data: tribe_group_external_guild, group_id: 7, partial_url: PARTIAL },
 }
 
 export const Chief = {
@@ -39,10 +43,11 @@ export const Chief = {
 }
 
 export const NotBound = {
-    args: { data: { binding: null, guilds: [], can_edit: false } },
+    args: { data: { binding: null, guilds: [], bot_access: START, bot_available: true, can_edit: false } },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('No second Discord server')).toBeVisible()
+        await expect(canvas.queryByRole('button', { name: 'Add to Discord' })).toBeNull()
     },
 }
 
@@ -79,8 +84,20 @@ export const BotLeftTheServer = {
 }
 
 export const NoServers = {
-    name: 'The People Team, no server to bind',
-    args: { data: { binding: null, guilds: [], can_edit: true } },
+    name: 'The People Team, no server yet',
+    args: { data: { binding: null, guilds: [], bot_access: START, bot_available: true, can_edit: true } },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('button', { name: 'Add to Discord' })).toBeVisible()
+        await expect(canvas.getByRole('checkbox', { name: /Add members to the server/ })).toBeChecked()
+        await expect(canvas.getByRole('checkbox', { name: /Remove people who leave the group/ })).not.toBeChecked()
+        await expect(canvasElement.querySelector('input[name="group_id"]')).toHaveValue('7')
+    },
+}
+
+export const BotNotSetUp = {
+    name: 'The site can\'t add the bot',
+    args: { data: { binding: null, guilds: [], bot_access: START, bot_available: false, can_edit: true } },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText(/Add the bot to the server first/)).toBeVisible()

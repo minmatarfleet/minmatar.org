@@ -16,6 +16,7 @@ from requests import RequestException
 from app.errors import create_error_id
 from app.links import site_url
 from discord.client import DiscordClient, DiscordError
+from discord import bot_install, bot_permissions
 from discord.guild_roles import install_block_reason
 from eveonline.endpoints.corporations.get_corporation_discord_bot_connect import (
     SESSION_KEY,
@@ -81,12 +82,9 @@ def get_corporation_discord_bot_callback(
             _with_params(return_url, f"discord_bot_error={reason}")
         )
 
-    if error:
-        return fail("denied" if error == "access_denied" else "oauth_error")
-    if not pending.get("state") or state != pending["state"]:
-        return fail("session_expired")
-    if not code or corporation is None:
-        return fail("oauth_error")
+    refused = bot_install.refusal(pending, corporation, code, state, error)
+    if refused:
+        return fail(refused)
     user = User.objects.filter(id=pending.get("user_id")).first()
     if user is None or not can_edit_corporation_settings(user, corporation):
         return fail("not_allowed")
@@ -101,6 +99,17 @@ def get_corporation_discord_bot_callback(
             blocked,
         )
         return fail(blocked)
+    again = bot_install.ask_for_more(
+        request,
+        SESSION_KEY,
+        pending,
+        redirect_uri=settings.DISCORD_CORP_BOT_REDIRECT_URL,
+        guild_id=guild_id,
+        kind=bot_permissions.CORPORATION,
+        owner_pk=corporation.corporation_id,
+    )
+    if again is not None:
+        return again
 
     try:
         guild = DiscordClient().exchange_bot_code(
@@ -121,6 +130,7 @@ def get_corporation_discord_bot_callback(
                 guild.get("id"),
             )
         return fail(e.code)
+    bot_install.read_back(guild["id"])
     refresh_corporation_discord_bot.delay(corporation.corporation_id)
     if previous is not None:
         release_corporation_discord_guild.delay(

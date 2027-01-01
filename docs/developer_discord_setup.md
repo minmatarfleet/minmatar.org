@@ -123,18 +123,16 @@ Do this while logged in as the discord user you wish to act as 'admin' (likely y
 ## Corporation and tribe Discord servers
 
 A corporation's CEO or a director adds the bot from the corporation Settings
-tab. A tribe chief does the same from the tribe page. The install asks for
-Create Instant Invite, View Channel, Manage Roles, and Manage Nicknames (and
-Kick Members, Send Messages, Embed Links and Mention @everyone for a
-corporation, for group fleet posts: `docs/tribes/group-fleet-roundup.md`). The bot keeps one
+tab. A tribe chief does the same from the tribe page. They pick what the bot
+may do before Discord's page opens, and can change it later
+(`docs/auth/discord-bot-permissions.md`). The bot can keep one
 7-day invite fresh for a corporation page, and on either kind of server it
 adds or removes existing roles that a director or chief mapped
 (`discord/guild_roles.py`). The same pass sets each linked member's nickname
 to `[TICKER] Main`, as on the alliance Discord. Discord refuses that for the
 server owner and anyone whose top role is at or above the bot's; after three
-refusals in a row the pass stops renaming and logs a warning. Servers added
-before this need Manage Nicknames given to the bot's role (or the bot added
-again). It reads no messages and never creates roles.
+refusals in a row the pass stops renaming and logs a warning. Where naming
+members is turned off, it doesn't try. It never creates roles.
 A bare invite link still asks only for Create Instant Invite and View
 Channel, so it cannot reset a managed role to Manage Roles.
 

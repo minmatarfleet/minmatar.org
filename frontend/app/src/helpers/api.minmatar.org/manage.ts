@@ -1,5 +1,5 @@
 import type {
-    ManageAssistantAction, ManageChange, ManageChanges, ManageEntityMatch, ManageRequest, ManageRequestApproval, ManageRequestRow,
+    ManageAssistantAction, ManageChange, ManageChanges, ManageDiscordServer, ManageDiscordServerRow, ManageEntityMatch, ManageRequest, ManageRequestApproval, ManageRequestRow,
     ManageSettingFound, ManageSummary,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
@@ -54,6 +54,22 @@ export async function undo_manage_change(access_token:string, change_id:number) 
     return await api_request<ManageChange>(`${API_ENDPOINT}/changes/${change_id}/undo`, {
         method: 'POST',
         token: access_token,
+    })
+}
+
+/** The Discord servers our bot is in, and where it can do more than it needs. Superusers only. */
+export async function get_manage_discord_servers(access_token:string) {
+    return await api_request<ManageDiscordServerRow[]>(`${API_ENDPOINT}/discord-servers`, {
+        token: access_token,
+        error: 'Error fetching the Discord servers',
+    })
+}
+
+/** One of them, read from Discord now. */
+export async function get_manage_discord_server(access_token:string, guild_id:string) {
+    return await api_request<ManageDiscordServer>(`${API_ENDPOINT}/discord-servers/${guild_id}`, {
+        token: access_token,
+        error: 'Error fetching the Discord server',
     })
 }
 

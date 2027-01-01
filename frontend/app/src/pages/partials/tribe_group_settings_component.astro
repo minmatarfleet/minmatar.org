@@ -200,7 +200,7 @@ import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
     : external.error || !external.data ?
         <ErrorRefetch args={{ partial: SECTION_URL, error: external.error, delay: 0 }} />
         :
-        <TribeGroupExternalGuildSettings data={external.data} options={external.options} partial_url={SECTION_URL} status={external.status} />
+        <TribeGroupExternalGuildSettings data={external.data} options={external.options} group_id={group_id} partial_url={SECTION_URL} status={external.status} />
 ) : ranks ? (
     ranks.error || !ranks.data ?
         <ErrorRefetch args={{ partial: SECTION_URL, error: ranks.error, delay: 0 }} />

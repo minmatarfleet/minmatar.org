@@ -6,6 +6,7 @@
  * part; the list flags parts that need doing from the campaign the page
  * already loaded.
  */
+import { with_discord_bot_return } from '@helpers/discord_bot'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -98,7 +99,7 @@ const groups: SettingsNavGroup[] = [
     ...(can_coordinate || features.timers ? [{
         label: t('campaigns.settings.group_connections'),
         items: [
-            ...(can_coordinate ? [item('coordination', t('campaigns.settings.discord'))] : []),
+            ...(can_coordinate ? [item('coordination', t('campaigns.settings.discord'), { url: with_discord_bot_return(part_url('coordination'), Astro.url.searchParams) })] : []),
             ...(features.timers ? [item('timer_api', t('campaigns.timer_api.title'))] : []),
         ],
     }] : []),

@@ -1,4 +1,5 @@
 ---
+import { with_discord_bot_return } from '@helpers/discord_bot'
 import { i18n } from '@helpers/i18n'
 import { BATTLE_QUERY_KEYS } from '@helpers/campaign_battles'
 const { t, translatePath } = i18n(Astro.url)
@@ -84,7 +85,7 @@ const show_structures_tab = TABS.includes('structures')
 const TIMERS_PARTIAL_URL = translatePath(`/partials/campaign_timers_component?slug=${encodeURIComponent(campaign.slug)}`)
 const PEOPLE_PARTIAL_URL = translatePath(`/partials/campaign_people_component?slug=${encodeURIComponent(campaign.slug)}`)
 const ROLES_PARTIAL_URL = translatePath(`/partials/campaign_roles_component?slug=${encodeURIComponent(campaign.slug)}`)
-const DISCORD_PARTIAL_URL = translatePath(`/partials/campaign_discord_component?slug=${encodeURIComponent(campaign.slug)}`)
+const DISCORD_PARTIAL_URL = with_discord_bot_return(translatePath(`/partials/campaign_discord_component?slug=${encodeURIComponent(campaign.slug)}`), Astro.url.searchParams)
 // The Battles tab's view and filters ride in the page URL, so a shared link opens the same list.
 const battles_query = new URLSearchParams()
 for (const key of BATTLE_QUERY_KEYS)

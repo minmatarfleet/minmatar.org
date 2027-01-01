@@ -62,7 +62,9 @@ fleets, fittings), and they can link their own Discord server
 (`CampaignDiscordLink`). A role or an invite only adds: an alliance member
 who holds a role keeps every member tab on a disclosed campaign
 (`campaign_tabs` in `frontend/app/src/helpers/campaign_features.ts`). Adding the bot goes through Discord's OAuth2 code
-grant (`DISCORD_CAMPAIGN_BOT_REDIRECT_URL`), for our server and theirs.
+grant (`DISCORD_CAMPAIGN_BOT_REDIRECT_URL`), for our server and theirs, and
+asks only for what was picked first
+([discord-bot-permissions.md](../../docs/auth/discord-bot-permissions.md)).
 Inviting a coordinator DMs the character's owner (notification type
 `campaigns.coordinator_invited`) with a link to the campaign page; a
 character nobody owns yet gets it when someone signs in with it

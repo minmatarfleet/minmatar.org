@@ -77,6 +77,7 @@ The sync runs every 15 minutes. It gives the member role when it is missing and 
 
 The binding can hand out a role on another server, so **the People Team** (`tribes.structure.manage`) sets it, without having to lead the group (`load_managed_group(..., allow_structure=True)`); chiefs see it read-only (server, member role, alerts channel, on or off, live seats, and seats the bot couldn't remove, which are also the chiefs' task). Seats (`TribeExternalGuildSeat`) are sync state and stay admin-only.
 
+- **Adding the bot:** the People Team picks what it may do and adds it from the same section; afterwards the list changes it ([discord-bot-permissions.md](../auth/discord-bot-permissions.md)). Where it may not remove people, someone who leaves only loses the member role; where it may not name members, names are left alone.
 - The server is one the bot is in (`DiscordGuild.is_active`), not the alliance's own, not bound to another group, and not a corporation's or tribe's own server (binding one would stop its role sync, `discord.guild_roles._protected`).
 - The member role is one the bot may give, read live from Discord (`discord.guild_roles.assignable_roles`): below the bot's top role, not `@everyone` or managed, and granting no moderation right, since every member gets it (Administrator, Manage Server, Manage Roles, Manage Channels, Manage Messages, Manage Webhooks, Manage Nicknames, Mention Everyone, Ban, Kick or Moderate Members).
 - The alerts channel, optional, is one of that server's text channels, read live; without one the bot DMs the chief.

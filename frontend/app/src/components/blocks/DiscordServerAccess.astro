@@ -3,7 +3,8 @@ import { i18n } from '@helpers/i18n'
 import { format_date_time } from '@helpers/date'
 const { t, lang } = i18n(Astro.url)
 
-import type { CorporationDiscordSettings, DiscordMemberAccess } from '@dtypes/api.minmatar.org'
+import type { CorporationDiscordSettings, DiscordBotAccess, DiscordMemberAccess } from '@dtypes/api.minmatar.org'
+import { discord_bot_allow_query } from '@helpers/discord_bot'
 import type { UiKey } from '@helpers/corporations/discord_settings'
 import {
     discord_access_roles,
@@ -16,6 +17,7 @@ import ActionMenu from '@components/blocks/ActionMenu.astro'
 import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
 import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import SaveBar from '@components/blocks/SaveBar.astro'
 import Select from '@components/blocks/Select.astro'
 import Switch from '@components/blocks/Switch.astro'
 import OptionCard from '@components/blocks/OptionCard.astro'
@@ -26,17 +28,22 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 /**
  * A corporation's Discord, in the order a CEO decides it: who can join,
  * the roles that choice makes sense of, then what happens to everyone
- * else. One form, one Save.
+ * else. Put it in a form: a change raises the save bar.
  */
 interface Props {
     access: DiscordMemberAccess;
     role_sync: CorporationDiscordSettings['role_sync'];
-    // Discord's install page; adding the bot again grants missing permissions.
+    bot_access: DiscordBotAccess;
+    // Discord's page, to let the bot do more. Takes the abilities as extra parameters.
     connect_url: string;
+    // Discard re-renders the saved settings from here.
+    reload_url: string;
     [propName: string]: any;
 }
 
-const { access, role_sync, connect_url } = Astro.props
+const { access, role_sync, bot_access, connect_url, reload_url } = Astro.props
+
+const allow_url = (ability: string) => `${connect_url}&${discord_bot_allow_query(bot_access, ability)}`
 
 type Option = { value: string, title: UiKey, sub: UiKey, default?: boolean }
 const POLICIES: Option[] = [
@@ -115,17 +122,25 @@ const alpine = `{
     },
     drop(state) {
         this.added = this.added.filter((other) => other !== state)
+        this.changed()
     },
     add_names() {
         for (const raw of this.draft.split(/[\\s,]+/)) {
             const name = raw.replace(/^@/, '').toLowerCase()
-            if (name && !this.names.includes(name))
+            if (name && !this.names.includes(name)) {
                 this.names.push(name)
+                this.changed()
+            }
         }
         this.draft = ''
     },
+    /* A change no field tells the save bar about. */
+    changed() {
+        this.$root.dispatchEvent(new Event('change', { bubbles: true }))
+    },
     drop_name(name) {
         this.names = this.names.filter((other) => other !== name)
+        this.changed()
     },
 }`
 
@@ -179,7 +194,7 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
             {!can_manage_roles ?
                 <div class="[ server-access__notice ]">
                     <p>{t('corporations.discord.needs_manage')}</p>
-                    <Button href={connect_url} color="transparent" size="sm">{t('corporations.discord.bot_add_again')}</Button>
+                    <Button href={allow_url('roles')} variant="secondary" size="sm">{t('discord_bot.allow')}</Button>
                 </div>
             : role_sync.roles.length === 0 ?
                 <EmptyState title={t('corporations.discord.roles_empty')} />
@@ -377,7 +392,7 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
             {!can_kick &&
                 <div class="[ server-access__notice ]" x-show="policy !== '' && action === 'remove'" x-cloak={!policy || action !== 'remove' ? true : undefined}>
                     <p>{t('corporations.discord.members_needs_kick')}</p>
-                    <Button href={connect_url} color="transparent" size="sm">{t('corporations.discord.bot_add_again')}</Button>
+                    <Button href={allow_url('kick')} variant="secondary" size="sm">{t('discord_bot.allow')}</Button>
                 </div>
             }
 
@@ -503,11 +518,11 @@ function status_label(row: DiscordMemberAccess['pending'][number]): { text: stri
         </section>
     }
 
-    <div class="[ server-access__panel server-access__save ]">
-        <Button type="submit" name="action" value="save_access" formnovalidate color="fleet-red" size="sm" off_disable={true}>
-            {t('corporations.discord.access_save')}
-        </Button>
-    </div>
+    <SaveBar
+        save_label={t('corporations.discord.access_save')}
+        save_attributes={{ name: 'action', value: 'save_access', formnovalidate: true, off_disable: true }}
+        discard_attributes={{ type: 'button', 'hx-get': reload_url }}
+    />
 </div>
 
 <style lang="scss">

@@ -305,7 +305,7 @@ class CoordinationServerOut(Schema):
     id: str
     name: str
     is_primary: bool = False
-    # The bot holds Administrator there, as of the last role snapshot.
+    # The bot holds Administrator there, more than it needs.
     is_administrator: bool = False
 
 
@@ -330,6 +330,8 @@ class CampaignDiscordLinkOut(Schema):
     # The newest post in any of its channels, and whether one didn't arrive.
     last_posted_at: datetime | None = None
     post_failed: bool = False
+    # The bot holds Administrator there, more than it needs.
+    is_administrator: bool = False
 
 
 class CampaignCoordinationOut(Schema):

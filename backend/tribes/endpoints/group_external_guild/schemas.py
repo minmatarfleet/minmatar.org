@@ -4,6 +4,8 @@ from typing import List, Optional
 
 from pydantic import BaseModel
 
+from discord.schemas import DiscordBotAccess
+
 
 class NamedDiscordId(BaseModel):
     # Snowflakes as strings: JavaScript numbers can't hold them.
@@ -29,6 +31,11 @@ class GroupExternalGuildResponse(BaseModel):
     binding: Optional[ExternalGuildBindingOut] = None
     # Servers this group could bind to (People Team only; empty for chiefs).
     guilds: List[NamedDiscordId]
+    # What the bot can do on the bound server, or what to pick before adding
+    # it to one.
+    bot_access: DiscordBotAccess
+    # False when the site isn't set up for bot installs.
+    bot_available: bool = False
     # The viewer may change the binding (People Team).
     can_edit: bool
 

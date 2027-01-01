@@ -1,5 +1,7 @@
 """Shared by a group's external Discord server endpoints (#3001)."""
 
+from discord import bot_permissions
+from discord.guild_roles import tribe_bot_configured
 from tribes.helpers.external_guild_edit import available_guilds, live_seats
 from tribes.helpers.permissions import load_managed_group
 from tribes.helpers.structure import can_manage_structure
@@ -68,5 +70,11 @@ def payload(request, group: TribeGroup) -> dict:
             if can_edit
             else []
         ),
+        "bot_access": bot_permissions.access_out(
+            bot_permissions.TRIBE_GROUP,
+            group.pk,
+            binding.guild if binding else None,
+        ),
+        "bot_available": tribe_bot_configured(),
         "can_edit": can_edit,
     }

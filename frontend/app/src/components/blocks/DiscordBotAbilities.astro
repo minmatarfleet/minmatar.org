@@ -1,0 +1,145 @@
+---
+/**
+ * What our bot may do on a Discord server, as switches, and the button that takes
+ * the picks to Discord (#4210). Before the bot is there it is the list to pick
+ * from; after, the same list is "What the bot can do", and a change is confirmed
+ * on Discord's page, because a bot can't change its own role.
+ *
+ * It is its own GET form to a `/redirects/` page, so put it outside other forms.
+ * `data-astro-reload`: the trip ends on Discord, so it isn't a page to swap in.
+ * On a page a change raises the save bar; in a dialog (`in_dialog`) the button is
+ * the dialog's action.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { DiscordBotAccess } from '@dtypes/api.minmatar.org'
+import { discord_bot_ability_key, discord_bot_permission_key } from '@helpers/discord_bot'
+
+interface Props {
+    access:         DiscordBotAccess;
+    /** The redirect page that starts the trip to Discord. */
+    action:         string;
+    /** What that page needs: whose server this is. */
+    params:         Record<string, string>;
+    /** The bot is already on the server. */
+    connected?:     boolean;
+    /** Shown in "[TICKER] Pilot". */
+    ticker?:        string;
+    in_dialog?:     boolean;
+    /** Over the list on a page; "What the bot can do" once connected. */
+    title?:         string;
+    /** `secondary` where the page already has its red button. */
+    variant?:       'primary' | 'secondary';
+    [propName: string]: any;
+}
+
+const {
+    access,
+    action,
+    params,
+    connected = false,
+    ticker = 'FL33T',
+    in_dialog = false,
+    title = connected && !in_dialog ? t('discord_bot.title') : undefined,
+    variant = 'primary',
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const reduce = connected && Boolean(access.administrator)
+const abilities = access.abilities ?? []
+const lost = access.lost_channels ?? []
+const words = (key: string) => t(discord_bot_ability_key(access.use, key)).replace('{ticker}', ticker)
+const button = reduce ? t('discord_bot.reduce') : connected ? t('discord_bot.continue') : t('discord_bot.add')
+
+// A ping goes out with a post, so one brings the other along.
+const pair = `
+    const post = $root.querySelector('[value=post]'), ping = $root.querySelector('[value=ping]')
+    if (post && ping) {
+        if ($event.target === ping && ping.checked) post.checked = true
+        if ($event.target === post && !post.checked) ping.checked = false
+    }`
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Button from '@components/blocks/Button.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
+import SaveBar from '@components/blocks/SaveBar.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import Switch from '@components/blocks/Switch.astro'
+---
+
+<form
+    method="get"
+    data-astro-reload
+    action={action}
+    class:list={['[ discord-bot-abilities ]', Astro.props.class]}
+    x-data
+    x-on:change={pair}
+    {...attributes}
+>
+    {Object.entries(params).map(([name, value]) => <input type="hidden" name={name} value={value} />)}
+    <input type="hidden" name="picked" value="1" />
+    <Flexblock gap="var(--space-s)">
+        {reduce && <p class="[ discord-bot-abilities__note ]">{t('discord_bot.administrator')}</p>}
+        {connected && !access.known && <p class="[ discord-bot-abilities__note ]">{t('discord_bot.unknown')}</p>}
+        {lost.length > 0 &&
+            <p class="[ discord-bot-abilities__warning ]">
+                {t('discord_bot.lost_channels').replace('{channels}', lost.map((channel) => `#${channel.name}`).join(', '))}
+            </p>
+        }
+        <SettingsGroup title={title}>
+            {abilities.map((row) =>
+                <SettingRow
+                    title={words(row.key)}
+                    description={t(discord_bot_permission_key(row.key))}
+                    for={row.always ? undefined : `discord-bot-${access.use}-${row.key}`}
+                >
+                    {row.always ?
+                        <small class="[ discord-bot-abilities__always ]">{t('discord_bot.always')}</small>
+                        :
+                        <Switch id={`discord-bot-${access.use}-${row.key}`} name="allow" value={row.key} checked={row.on} autocomplete="off" />
+                    }
+                </SettingRow>
+            )}
+        </SettingsGroup>
+        {in_dialog ?
+            <DialogActions phone_cancel={false}>
+                <Button type="submit" size="sm" variant="primary" data-main>{button}</Button>
+            </DialogActions>
+            : connected && !reduce ?
+            <SaveBar label={t('discord_bot.confirm')} save_label={button} />
+            :
+            <FlexInline gap="var(--space-xs)">
+                <Button type="submit" size="sm" variant={variant}>{button}</Button>
+                <slot />
+            </FlexInline>
+        }
+    </Flexblock>
+</form>
+
+<style lang="scss">
+    .discord-bot-abilities {
+        // The switch keeps its place at the end of the row on phones too.
+        :global(.setting-row) {
+            flex-wrap: nowrap;
+        }
+
+        :global(.setting-row__text) {
+            flex-basis: 0;
+            color: var(--highlight);
+        }
+    }
+
+    .discord-bot-abilities__note,
+    .discord-bot-abilities__always {
+        color: var(--faded);
+    }
+
+    .discord-bot-abilities__warning {
+        color: var(--fleet-yellow);
+    }
+</style>

@@ -8,7 +8,7 @@
  * reloads its roles and channels (`view=options` of `tribe_group_settings_component?section=external_guild`).
  */
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import type { TribeGroupExternalGuild, TribeGroupExternalGuildOptions } from '@dtypes/api.minmatar.org'
 
@@ -16,6 +16,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import SettingsGroup from '@components/blocks/SettingsGroup.astro'
 import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
+import DiscordBotAbilities from '@components/blocks/DiscordBotAbilities.astro'
 import SettingRow from '@components/blocks/SettingRow.astro'
 import Button from '@components/blocks/Button.astro'
 import Select from '@components/blocks/Select.astro'
@@ -28,6 +29,7 @@ interface Props {
     options?:           TribeGroupExternalGuildOptions | null;
     /** The partial, with tribe_id and group_id. */
     partial_url:        string;
+    group_id:           number;
     status?:            { kind: 'success' | 'error', message: string } | null;
     [propName: string]: any;
 }
@@ -41,6 +43,7 @@ const {
     data,
     options = null,
     partial_url,
+    group_id,
     status = null,
     ...attributes
 } = Astro.props
@@ -54,6 +57,13 @@ const url = (params: Record<string, string>) => {
     const target = new URL(partial_url, 'http://x')
     for (const [key, value] of Object.entries(params)) target.searchParams.set(key, value)
     return `${target.pathname}${target.search}`
+}
+
+const show_bot = data.can_edit && data.bot_available
+const bot_form = {
+    access: data.bot_access,
+    action: translatePath('/redirects/tribe_discord_bot_connect_init'),
+    params: { group_id: String(group_id) },
 }
 
 const guild_choices = [
@@ -92,9 +102,11 @@ const guild_choices = [
             </SettingsGroup>
         )}
 
+        {show_bot && !binding && <DiscordBotAbilities {...bot_form} variant="secondary" />}
+
         {data.can_edit && (
             guild_choices.length === 0 ? (
-                <small>{t('tribes.external_guild_edit.no_servers')}</small>
+                !show_bot && <small>{t('tribes.external_guild_edit.no_servers')}</small>
             ) : (
                 <form
                     hx-post={url({ op: 'save' })}
@@ -143,6 +155,8 @@ const guild_choices = [
                 </form>
             )
         )}
+
+        {show_bot && binding && <DiscordBotAbilities {...bot_form} connected={true} variant="secondary" />}
     </Flexblock>
 </div>
 
