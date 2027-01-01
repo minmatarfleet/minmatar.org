@@ -9,7 +9,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    "The Metenox tab of a moon row on Universe › Moons (`/universe/#moons`): every Metenox Moon Drill killed at that moon, newest first, read hourly from zKillboard. Each row has the EVE time, the owner's corporation and alliance, the alliance (else corporation) that did the most damage with its pilot count, and a zKillboard link. The newest owner is the best guess at who holds the moon.",
+                    "The Metenox tab of a moon row on Universe › Moons (`/universe/moons/`): every Metenox Moon Drill killed at that moon, newest first, read hourly from zKillboard. Each row has the EVE time, the owner's corporation and alliance, the alliance (else corporation) that did the most damage with its pilot count, and a zKillboard link. The newest owner is the best guess at who holds the moon.",
                     'The scenarios show a moon that changed hands twice, one kill by a corporation with no alliance, and a moon with no kills.',
                 ].join('\n\n'),
             },

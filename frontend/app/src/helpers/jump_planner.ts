@@ -2,10 +2,7 @@ import type { JumpKiller, JumpOtherSystem, JumpPlan, JumpRoute, JumpShips, JumpS
 import { ask_for_cynos, get_jump_route, get_jump_ships, take_back_cynos, watch_undock } from '@helpers/api.minmatar.org/universe'
 import { query_string } from '@helpers/string'
 
-/** The address links and messages use. It opens the tab on Universe. */
 export const JUMP_PLANNER_PATH = '/universe/jump-planner/'
-/** The planner's tab on Universe. */
-export const JUMP_PLANNER_TAB = 'jumps'
 export const JUMP_PLANNER_ID = 'jump-planner'
 
 type Translate = (key: any) => string
@@ -85,9 +82,8 @@ export function jump_query(choice: Partial<JumpChoice>): string {
     return query_string(query)
 }
 
-/** Universe with the planner's tab open on a choice (a query, without its `?`). */
-export const jump_tab_path = (query: string): string =>
-    `/universe/${query ? `?${query}` : ''}#${JUMP_PLANNER_TAB}`
+/** The planner open on a choice (a query, without its `?`). */
+export const jump_path = (query: string): string => `${JUMP_PLANNER_PATH}${query ? `?${query}` : ''}`
 
 /** The stops on the way with the one at `index` swapped, as system ids. */
 export const swap_stop = (stops: JumpStop[], index: number, system_id: number): number[] =>

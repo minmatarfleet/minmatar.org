@@ -301,7 +301,7 @@ SITE_PAGES = {
         "freight.EveFreightRoute",
     ),
     **_pages(
-        "/intel/timers/manage/",
+        "/universe/timers/manage/",
         "Structure timers and pings",
         "structures.EveStructureTimer",
         "structures.EveStructurePing",

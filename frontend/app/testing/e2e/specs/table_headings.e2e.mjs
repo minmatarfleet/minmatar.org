@@ -9,7 +9,7 @@ const WHITE = 'rgb(255, 255, 255)'
 const PAGES = [
     { what: 'a plain table', path: '/brand/', phone: true },
     { what: 'a report', path: '/intel/capitals/', phone: true },
-    { what: 'an Admin list', path: '/intel/timers/manage/', sorted: true, phone: true },
+    { what: 'an Admin list', path: '/universe/timers/manage/', sorted: true, phone: true },
     { what: 'a corporation\'s members', path: '/alliance/corporations/megacorp/#members', sorted: true, phone: true },
     { what: 'a grid of contracts', path: '/market/freight/contracts/' },
     { what: 'a list of assets', path: '/assets/', phone: true },

@@ -24,7 +24,7 @@ for (const width of ['desktop', 'phone'])
         const pages = [
             ['admin', '/admin/', 'Admin'],
             // On a phone a screen is its own page, so its name is the title.
-            ['admin', '/intel/timers/manage/', width === 'phone' ? 'Structure timers' : 'Admin'],
+            ['admin', '/universe/timers/manage/', width === 'phone' ? 'Structure timers' : 'Admin'],
             ['anonymous', '/mcp/', 'AI assistants'],
         ]
         for (const [who, path, name] of pages) {

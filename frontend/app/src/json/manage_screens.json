@@ -7,7 +7,7 @@
         { "key": "campaigns", "group": "fleets", "path": "/admin/campaigns/", "gate": "campaigns.manage" },
         { "key": "payout_codes", "group": "fleets", "path": "/campaigns/event-codes/", "gate": "campaigns.manage" },
         { "key": "npsi_feeds", "group": "fleets", "path": "/fleets/npsi-sources/", "gate": "fleets.npsi_sources.manage" },
-        { "key": "structure_timers", "group": "fleets", "path": "/intel/timers/manage/", "gate": "structures.timers.correct" },
+        { "key": "structure_timers", "group": "fleets", "path": "/universe/timers/manage/", "gate": "structures.timers.correct" },
         { "key": "doctrines", "group": "ships", "path": "/ships/doctrines/review/", "gate": "fittings.doctrine.edit" },
         { "key": "srp_amounts", "group": "ships", "path": "/ships/srp/programs/", "gate": "srp.programs.manage" },
         { "key": "freight_routes", "group": "market", "path": "/market/freight/routes/", "gate": "freight.manage" },

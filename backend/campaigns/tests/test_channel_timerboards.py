@@ -145,7 +145,7 @@ class ChannelTimerboardTest(TestCase):
         self.assertLess(content.index("Ours"), content.index("Later"))
         self.assertIn("Enemies", content)
         self.assertNotIn("Passed", content)
-        self.assertIn("/universe/#timers", str(self._content()["components"]))
+        self.assertIn("/universe/timers/", str(self._content()["components"]))
 
     def test_an_alliance_board_tells_nothing_a_campaign_keeps(self):
         self._every_timer_rule()

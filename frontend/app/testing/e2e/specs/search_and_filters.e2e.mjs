@@ -7,7 +7,7 @@ const shot = async (page, name) => {
 }
 
 const LISTS = {
-    Universe: '/universe/',
+    Universe: '/universe/locations/',
     'Supply Chain': '/industry/products/',
     'Market seeding': '/market/ops/?view=advanced',
 }
@@ -46,7 +46,7 @@ for (const [list, path] of Object.entries(LISTS)) {
 }
 
 test('Universe: rigs filter as they are ticked, the numbers follow, and the address keeps them', async ({ visit }) => {
-    const { page } = await visit('member', '/universe/', { expect_status: 200 })
+    const { page } = await visit('member', '/universe/locations/', { expect_status: 200 })
     await cards(page).first().waitFor()
     const all = await cards(page).count()
     const rigs = menu(page, 'Rigs')
@@ -83,7 +83,7 @@ test('Universe: rigs filter as they are ticked, the numbers follow, and the addr
 })
 
 test('Universe: search has an X, and nothing found offers a way back', async ({ visit }) => {
-    const { page } = await visit('member', '/universe/', { expect_status: 200 })
+    const { page } = await visit('member', '/universe/locations/', { expect_status: 200 })
     await cards(page).first().waitFor()
     const all = await cards(page).count()
     const search = page.getByRole('searchbox', { name: 'Search a structure, system or rig' })
@@ -101,7 +101,7 @@ test('Universe: search has an X, and nothing found offers a way back', async ({ 
 })
 
 test('Universe: filters that do not fit become a menu that says what is picked', async ({ visit }) => {
-    const { page } = await visit('member', '/universe/', { expect_status: 200 })
+    const { page } = await visit('member', '/universe/locations/', { expect_status: 200 })
     await cards(page).first().waitFor()
     await page.setViewportSize({ width: 900, height: 800 })
     await menu(page, 'All locations').click()
@@ -119,7 +119,7 @@ test('Universe: filters that do not fit become a menu that says what is picked',
 })
 
 test('Universe: a menu opens from the keyboard, and Escape goes back to its button', async ({ visit }) => {
-    const { page } = await visit('member', '/universe/', { expect_status: 200 })
+    const { page } = await visit('member', '/universe/locations/', { expect_status: 200 })
     await cards(page).first().waitFor()
     await menu(page, 'Rigs').focus()
     await page.keyboard.press('Enter')
@@ -132,7 +132,7 @@ test('Universe: a menu opens from the keyboard, and Escape goes back to its butt
 })
 
 test('Universe: on a phone everything is in one drawer @phone', async ({ visit }) => {
-    const { page } = await visit('member', '/universe/', { width: 'phone', expect_status: 200 })
+    const { page } = await visit('member', '/universe/locations/', { width: 'phone', expect_status: 200 })
     await cards(page).first().waitFor()
     const all = await cards(page).count()
     await page.getByRole('button', { name: 'Filters' }).click()
@@ -188,8 +188,8 @@ const OTHER_LISTS = {
     Posts: ['admin', '/posts/'],
     Blueprints: ['member', '/industry/blueprints/'],
     Assets: ['member', '/character/assets/user/'],
-    'Universe structures': ['member', '/universe/#structures'],
-    'Universe moons': ['member', '/universe/#moons'],
+    'Universe structures': ['member', '/universe/structures/'],
+    'Universe moons': ['member', '/universe/moons/'],
 }
 /** The line of the open tab. */
 const open_line = (page) => page.locator('.filter-line, .doctrine-search').filter({ visible: true }).first()

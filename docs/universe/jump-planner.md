@@ -1,6 +1,6 @@
 # Jump planner
 
-One capital ship, one move: which stops, when to jump, where it can dock and what died there (issue #3877). It is the Jump planner tab on Universe (`/universe/#jumps`), for anyone with `structures.view`. `/universe/jump-planner/` opens the same tab with the same choice: links and Discord messages use it.
+One capital ship, one move: which stops, when to jump, where it can dock and what died there (issue #3877). It is a page under Universe (`/universe/jump-planner/`), for anyone with `structures.view`. Its address keeps the whole choice, so links and Discord messages open the same plan. Until January 2027 it was a tab (`/universe/#jumps`); those links still open it.
 
 ## What pilots see
 

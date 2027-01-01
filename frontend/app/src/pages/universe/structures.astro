@@ -1,0 +1,38 @@
+---
+/** Universe, Structures: what stands in space, ours and reported. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+if (!get_request_user(Astro).auth_token) return login_redirect(Astro)
+const gates = await get_gates(Astro)
+if (!can(gates, 'universe.structures')) return HTTP_403_Forbidden()
+
+const page_title = t('universe.structures.page_title')
+const url = translatePath('/partials/universe_structures_component/')
+
+import Viewport from '@layouts/Viewport.astro'
+import PageLayout from '@components/page/PageLayout.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import UniverseSkeleton from '@components/blocks/universe/UniverseSkeleton.astro'
+---
+
+<Viewport title={page_title} meta_description={t('page_finder.universe.structures.description')} components={{ modal: true, confirm_dialog: true }}>
+    <PageLayout
+        layout="list"
+        title={page_title}
+        cover={{
+            image: '/images/intel-cover.jpg',
+            image_990: '/images/intel-cover.jpg',
+            scrollable: true,
+            overlay: true,
+        }}
+    >
+        <LazyPartial url={url} swap="outerHTML">
+            <UniverseSkeleton variant="table" />
+        </LazyPartial>
+    </PageLayout>
+</Viewport>

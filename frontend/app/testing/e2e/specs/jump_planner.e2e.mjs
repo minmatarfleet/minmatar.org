@@ -73,21 +73,11 @@ for (const width of ['desktop', 'phone']) {
     }, SDE)
 }
 
-test('Jump planner: a tab on Universe, and its own address opens it', async ({ visit }) => {
-    const { page } = await visit('member', '/universe/', { width: 'phone' })
-    assert.equal(await page.getByRole('link', { name: 'Jump planner' }).filter({ visible: true }).count(), 0)
-    const tab = page.getByRole('tab', { name: 'Jump planner' })
-    if (!await tab.isVisible()) await page.getByRole('button', { name: /More/ }).filter({ visible: true }).first().click()
-    await page.getByText('Jump planner', { exact: true }).filter({ visible: true }).first().click()
-    await page.locator('#jump-planner').waitFor()
-    await shot(page, 'phone-tab')
-
-    const { page: linked } = await visit('member', ROUTE, { width: 'desktop' })
-    await stops(linked).waitFor()
-    const address = new URL(linked.url())
-    assert.equal(address.pathname, '/universe/')
-    assert.equal(address.hash, '#jumps')
-    assert.equal(address.searchParams.get('to'), String(TAMA))
+test('Jump planner: an old link to its tab on Universe opens it with the same choice', async ({ visit }) => {
+    const { page } = await visit('member', `${ROUTE.replace(PLANNER, '/universe/')}#jumps`, { width: 'desktop' })
+    await page.waitForURL(`**${PLANNER}?**`)
+    await stops(page).waitFor()
+    assert.equal(new URL(page.url()).searchParams.get('to'), String(TAMA))
 }, SDE)
 
 test('Jump planner: a ship that is stuck, and a pilot with no capital', async ({ visit }) => {

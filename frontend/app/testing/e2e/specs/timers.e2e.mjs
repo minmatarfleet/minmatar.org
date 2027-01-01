@@ -4,7 +4,7 @@
 
 import { assert, test } from '../harness.mjs'
 
-const UNIVERSE = '/universe/#timers'
+const UNIVERSE = '/universe/timers/'
 const CAMPAIGN = '/campaigns/e2e-push/#timers'
 
 const section = (page, name) => page.getByRole('region', { name })
@@ -60,19 +60,11 @@ for (const width of ['desktop', 'phone']) {
     })
 }
 
-test('Add timer is only there on the Timers tab', async ({ visit }) => {
-    const { page } = await visit('admin', '/universe/', { expect_status: 200 })
-    await page.getByRole('heading', { level: 1 }).waitFor()
-    assert.equal(await add_timer(page).count(), 0)
-    await page.getByRole('tab', { name: 'Timers' }).click()
-    await add_timer(page).waitFor()
-})
-
 test('a link to one timer opens its row', async ({ visit }) => {
     const { page } = await visit('admin', UNIVERSE, { expect_status: 200 })
     await row(page, 'Huola III').waitFor()
     const id = await row(page, 'Huola III').getAttribute('id')
-    await page.goto(new URL(`/universe/#${id}`, page.url()).href)
+    await page.goto(new URL(`/universe/timers/#${id}`, page.url()).href)
     await page.reload()
     await page.locator(`#${id}[open]`).waitFor()
     await page.locator(`#${id}`).getByRole('button', { name: 'Copy timer' }).waitFor()
@@ -80,6 +72,6 @@ test('a link to one timer opens its row', async ({ visit }) => {
 
 test('the old timers page opens the board', async ({ visit }) => {
     const { page } = await visit('admin', '/intel/timers/active/')
-    await page.waitForURL('**/universe/#timers')
+    await page.waitForURL('**/universe/timers/')
     await section(page, 'Active now').waitFor()
 })

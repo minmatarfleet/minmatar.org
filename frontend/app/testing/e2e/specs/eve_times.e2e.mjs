@@ -104,17 +104,6 @@ test('an optional time asks for its other half only once one is filled', async (
     assert.equal(await page.locator('input[name="fight_0_start"]').inputValue(), `${day_from_now(-1)}T19:00:00Z`)
 })
 
-for (const persona of ['anonymous', 'admin'])
-    test(`Universe has no Wormholes tab (${persona})`, async ({ visit }) => {
-        const { page } = await visit(persona, '/universe/', { expect_status: 200 })
-        await page.getByRole('tab', { name: 'Locations' }).waitFor()
-        assert.equal(await page.getByRole('tab', { name: /Wormholes/ }).count(), 0)
-        // An old link to it opens Locations.
-        await page.goto(new URL('/universe/#wormholes', page.url()).href)
-        await page.reload()
-        await page.getByRole('tab', { name: 'Locations', selected: true }).waitFor()
-    })
-
 test('copying a fleet asks for its new start on a 24-hour clock, inside the dialog', async ({ visit }) => {
     const { page } = await visit('admin', '/fleets/upcoming/123#settings', { expect_status: 200 })
     await page.locator('#fleet-settings-content').getByRole('button', { name: 'Copy this fleet' }).first().click()

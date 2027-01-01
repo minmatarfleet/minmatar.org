@@ -67,7 +67,7 @@ test('on a phone the page behind a modal stays put, and tapping it closes the mo
 })
 
 test('on a phone a long form stops under the top of the page, and its title stays while it scrolls', async ({ visit }) => {
-    const { page } = await visit('admin', '/universe/', { width: 'phone', expect_status: 200 })
+    const { page } = await visit('admin', '/universe/locations/', { width: 'phone', expect_status: 200 })
     await page.getByRole('button', { name: 'Submit structure' }).filter({ visible: true }).first().click()
     await settled(page)
     const title = open_drawer(page).getByRole('heading', { name: 'Submit structure' })

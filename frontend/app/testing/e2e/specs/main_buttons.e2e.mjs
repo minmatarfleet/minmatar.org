@@ -27,7 +27,7 @@ const solid_buttons = (page) => page.evaluate(() => {
 })
 
 const PAGES = [
-    { name: 'timers in Admin', who: 'admin', path: '/intel/timers/manage/', words: 'Add timer' },
+    { name: 'timers in Admin', who: 'admin', path: '/universe/timers/manage/', words: 'Add timer' },
     { name: 'tribes in Admin', who: 'admin', path: '/tasks/settings/tribes/', words: 'Create tribe' },
     { name: 'buying from the buyback', who: 'member', path: '/market/buyback/buy/' },
     { name: 'a corporation', who: 'anonymous', path: '/alliance/corporations/cinder-vanguard/', words: 'Apply' },
