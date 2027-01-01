@@ -109,6 +109,28 @@ class EveFleetShipReimbursement(models.Model):
         ]
 
 
+class ReimbursementAmountChange(models.Model):
+    """A claim's amount was recalculated: what it was, and who changed it."""
+
+    reimbursement = models.ForeignKey(
+        EveFleetShipReimbursement,
+        on_delete=models.CASCADE,
+        related_name="amount_changes",
+    )
+    old_amount = models.BigIntegerField()
+    new_amount = models.BigIntegerField()
+    changed_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.old_amount:,} to {self.new_amount:,} ISK"
+
+
 class ShipReimbursementProgram(models.Model):
     """
     A reimbursement program for one EVE type.

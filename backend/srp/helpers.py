@@ -5,6 +5,7 @@ from random import randint
 from typing import Optional
 
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.utils import timezone
 
 from eveuniverse.models import EveSolarSystem, EveType
@@ -22,6 +23,7 @@ from reminders.messages.rat_quotes import rat_quotes
 
 from .models import (
     EveFleetShipReimbursement,
+    ReimbursementAmountChange,
     ShipReimbursementProgram,
     ShipReimbursementProgramAmount,
 )
@@ -292,21 +294,6 @@ def average_payout_seconds_approved_last_days(days: int = 90):
     return sum(deltas) / len(deltas), len(deltas)
 
 
-def recalculate_reimbursement_amount(reimbursement: EveFleetShipReimbursement):
-    """
-    Recalculate the amount for the ship
-    """
-    ship_type = EsiClient(None).get_eve_type(reimbursement.ship_type_id)
-    program_amount = get_latest_program_amount(ship_type)
-    if program_amount:
-        reimbursement.reimbursement_program_amount = program_amount
-        reimbursement.amount = program_amount.srp_value
-    else:
-        reimbursement.reimbursement_program_amount = None
-        reimbursement.amount = 0
-    reimbursement.save()
-
-
 def select_fleet_instance_for_killmail(
     fleet: EveFleet, kill_time: datetime
 ) -> EveFleetInstance | None:
@@ -517,7 +504,9 @@ def make_reimbursement_evemail(reimbursement, *, reason: str = ""):
     return evemail
 
 
-OUTSTANDING_STATUSES = ("pending", "approved")
+# The claims whose amount may still change. An approved claim is paid, or about
+# to be: its amount is a record of what the pilot got (issue #4221).
+OUTSTANDING_STATUS = "pending"
 
 
 def latest_program_amounts() -> dict[int, ShipReimbursementProgramAmount]:
@@ -553,11 +542,11 @@ def is_filed_at_old_amount(
 
 
 def outstanding_counts_by_hull() -> dict[int, dict]:
-    """Open (pending/approved) and filed-at-an-old-amount counts per hull."""
+    """Open (pending) and filed-at-an-old-amount counts per hull."""
     latest = latest_program_amounts()
     counts: dict[int, dict] = {}
     for reimbursement in EveFleetShipReimbursement.objects.filter(
-        status__in=OUTSTANDING_STATUSES
+        status=OUTSTANDING_STATUS
     ).only(
         "id",
         "ship_type_id",
@@ -575,13 +564,16 @@ def outstanding_counts_by_hull() -> dict[int, dict]:
     return counts
 
 
-def _hull_stale_requests(ship_type_id: int):
+def _hull_stale_requests(ship_type_id: int, *, lock: bool = False):
     latest = latest_program_amounts().get(ship_type_id)
+    rows = EveFleetShipReimbursement.objects.filter(
+        status=OUTSTANDING_STATUS, ship_type_id=ship_type_id
+    )
+    if lock:
+        rows = rows.select_for_update()
     requests = [
         reimbursement
-        for reimbursement in EveFleetShipReimbursement.objects.filter(
-            status__in=OUTSTANDING_STATUSES, ship_type_id=ship_type_id
-        ).order_by("created_at", "id")
+        for reimbursement in rows.order_by("created_at", "id")
         if is_filed_at_old_amount(reimbursement, latest)
     ]
     return latest, requests
@@ -591,10 +583,9 @@ def outstanding_recalculation_preview(
     limit: int = 50, ship_type_id: Optional[int] = None
 ) -> dict:
     """
-    What recalculating every outstanding (pending/approved) request would
+    What recalculating every outstanding (pending) request would
     change, without saving anything. Amounts follow the latest program amount
-    per hull; a hull with no program or amount history pays 0, as in
-    recalculate_reimbursement_amount.
+    per hull; a hull with no program or amount history pays 0.
 
     With ``ship_type_id``, only that hull's requests filed at an old amount
     that a manager has not kept (is_filed_at_old_amount).
@@ -605,7 +596,7 @@ def outstanding_recalculation_preview(
     else:
         outstanding = list(
             EveFleetShipReimbursement.objects.filter(
-                status__in=OUTSTANDING_STATUSES
+                status=OUTSTANDING_STATUS
             ).order_by("id")
         )
         latest = latest_program_amounts()
@@ -649,44 +640,55 @@ def outstanding_recalculation_preview(
     }
 
 
-def recalculate_outstanding(ship_type_id: Optional[int] = None) -> dict:
+def _set_amounts(requests, latest: dict, user) -> int:
+    """
+    Pay these locked requests the hull's latest amount, and log each amount
+    that changed with who changed it.
+    """
+    for reimbursement in requests:
+        row = latest.get(reimbursement.ship_type_id)
+        old_amount = reimbursement.amount
+        reimbursement.reimbursement_program_amount = row
+        reimbursement.amount = row.srp_value if row else 0
+        reimbursement.save(
+            update_fields=[
+                "reimbursement_program_amount",
+                "amount",
+                "updated_at",
+            ]
+        )
+        if reimbursement.amount != old_amount:
+            ReimbursementAmountChange.objects.create(
+                reimbursement=reimbursement,
+                old_amount=old_amount,
+                new_amount=reimbursement.amount,
+                changed_by=user,
+            )
+    return len(requests)
+
+
+@transaction.atomic
+def recalculate_outstanding(
+    user, ship_type_id: Optional[int] = None, ids=None
+) -> dict:
     """
     Apply the preview: rewrite every outstanding request's amount. With
-    ``ship_type_id``, only the hull's requests filed at an old amount.
+    ``ship_type_id``, only the hull's requests filed at an old amount; with
+    ``ids``, only those that are outstanding. The rows are locked, so a
+    request approved at the same moment keeps the amount it was approved at.
     """
     if ship_type_id is not None:
-        row, requests = _hull_stale_requests(ship_type_id)
-        for reimbursement in requests:
-            reimbursement.reimbursement_program_amount = row
-            reimbursement.amount = row.srp_value
-            reimbursement.save()
-        return {"updated": len(requests), "errors": 0}
-    updated = 0
-    errors = 0
-    for reimbursement in EveFleetShipReimbursement.objects.filter(
-        status__in=OUTSTANDING_STATUSES
-    ):
-        try:
-            program = ShipReimbursementProgram.objects.filter(
-                eve_type_id=reimbursement.ship_type_id
-            ).first()
-            row = (
-                program.amounts.order_by("-created_at", "-id").first()
-                if program
-                else None
-            )
-            reimbursement.reimbursement_program_amount = row
-            reimbursement.amount = row.srp_value if row else 0
-            reimbursement.save()
-            updated += 1
-        except Exception as exc:  # pylint: disable=broad-except
-            logger.error(
-                "Failed to recalculate SRP request %d: %s",
-                reimbursement.pk,
-                exc,
-            )
-            errors += 1
-    return {"updated": updated, "errors": errors}
+        row, requests = _hull_stale_requests(ship_type_id, lock=True)
+        latest = {ship_type_id: row}
+    else:
+        rows = EveFleetShipReimbursement.objects.select_for_update().filter(
+            status=OUTSTANDING_STATUS
+        )
+        if ids is not None:
+            rows = rows.filter(id__in=ids)
+        requests = list(rows.order_by("id"))
+        latest = latest_program_amounts()
+    return {"updated": _set_amounts(requests, latest, user), "errors": 0}
 
 
 def keep_filed_amounts(ship_type_id: int) -> dict:

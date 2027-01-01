@@ -10,7 +10,7 @@ A pilot who lost a ship on a fleet submits the killmail from that fleet's page o
   - **Overview** has a card for each fleet role SRP pays for: its ships, about what share of a fitted one SRP covers, and the ISK approved and rejected in 90 days or all time.
   - **Your losses** (`/ships/srp/losses/`) starts with what SRP paid the pilot beside the average pilot, then lists the losses they can still submit from any fleet, claims the SRP team has and claims rejected in the last 30 days. A paid claim shows on its fleet.
   - **Queue** (`/ships/srp/queue/`, before December 2026 `/ships/srp/killmails/`, which redirects) lists the claims still waiting, where one is withdrawn.
-  - **SRP amounts** (`/ships/srp/programs/`), the gear, is for SRP managers: what each ship pays and its fleet role.
+  - **SRP amounts** (`/ships/srp/programs/`), the gear, is for SRP managers: what each ship pays and its fleet role. When an amount changes, the claims still waiting at the old one are listed, to pay at the new amount or keep as submitted. An approved claim is never on that list: its amount is what the pilot was paid (issue #4221). Each amount changed this way is kept with the old one and who changed it (`ReimbursementAmountChange`, shown on the claim in the Django admin).
 
 ## Rules
 

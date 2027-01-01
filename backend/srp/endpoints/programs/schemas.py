@@ -73,7 +73,7 @@ class ShipReimbursementProgramResponse(BaseModel):
     eve_category: EveCategoryResponse
     fleet_role: SrpFleetRole
     current_amount: ShipReimbursementProgramAmountResponse | None
-    # Outstanding (pending/approved) requests for the hull, and those filed
+    # Pending requests for the hull, and those filed
     # at an amount it no longer pays (helpers.is_filed_at_old_amount).
     open_requests: int = 0
     stale_requests: int = 0
