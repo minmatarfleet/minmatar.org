@@ -12,7 +12,7 @@ import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { change_campaign, get_campaign_roles } from '@helpers/api.minmatar.org/campaigns'
 import type { CampaignRoles } from '@dtypes/api.minmatar.org'
-import { form_text } from '@helpers/manage_forms'
+import { form_flag, form_text } from '@helpers/manage_forms'
 import { query_string } from '@helpers/string'
 import { refusal_text } from '@helpers/campaign_manage'
 
@@ -30,6 +30,7 @@ let data: CampaignRoles | null = null
 let fetch_error: Error | false = false
 let error_message = ''
 let open_kind = ''
+let send_mail = true
 
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
@@ -41,7 +42,8 @@ if (Astro.request.method === 'POST') {
         if (op === 'sync') {
             data = await change_campaign(slug, auth_token, 'POST', '/roles/sync') as CampaignRoles
         } else if (op === 'add' && open_kind) {
-            data = await change_campaign(slug, auth_token, 'POST', `/roles/${open_kind}/members`, { character_name: field('character_name') }) as CampaignRoles
+            send_mail = form_flag(form, 'send_mail')
+            data = await change_campaign(slug, auth_token, 'POST', `/roles/${open_kind}/members`, { character_name: field('character_name'), send_mail }) as CampaignRoles
         } else if (op === 'remove' && open_kind) {
             data = await change_campaign(slug, auth_token, 'DELETE', `/roles/${open_kind}/members/${parseInt(field('member_id'))}`) as CampaignRoles
         } else if (op === 'invite' && open_kind) {
@@ -77,6 +79,7 @@ import CampaignRolesPanel from '@components/blocks/CampaignRolesPanel.astro'
         part_url={PART_URL}
         search_url={SEARCH_URL}
         error_message={error_message}
+        send_mail={send_mail}
         open_kind={open_kind}
     />
 }

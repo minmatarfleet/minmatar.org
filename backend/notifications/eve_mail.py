@@ -104,12 +104,6 @@ def states(keys: Iterable[str]) -> dict[str, MailState]:
     }
 
 
-def was_mailed(key: str) -> bool:
-    return CharacterMail.objects.filter(
-        key=key, sent_at__isnull=False
-    ).exists()
-
-
 def _claim(character_id: int, type_key: str, context: dict, key: str, again):
     """The mail to queue, or None when it was sent or is on its way. One
     caller wins when two ask at once."""
@@ -155,11 +149,12 @@ def mail_character(
     ``render`` gets, or what its ``mail_context`` turns into that as the
     mail is sent. It is stored: keep it to plain JSON.
     """
+    ntype = get_type(type_key)
     if (
-        NotificationChannel.EVE_MAIL
-        not in get_type(type_key).allowed_channels()
+        NotificationChannel.EVE_MAIL not in ntype.allowed_channels()
+        and ntype.mail_context is None
     ):
-        raise ValueError(f"{type_key} has no EVE mail channel")
+        raise ValueError(f"{type_key} has no EVE mail")
     mail = _claim(character_id, type_key, context or {}, key, again)
     if mail is None:
         return False

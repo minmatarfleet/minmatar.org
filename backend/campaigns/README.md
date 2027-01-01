@@ -66,14 +66,14 @@ grant (`DISCORD_CAMPAIGN_BOT_REDIRECT_URL`), for our server and theirs, and
 asks only for what was picked first
 ([discord-bot-permissions.md](../../docs/auth/discord-bot-permissions.md)).
 Inviting a coordinator DMs the character's owner (notification type
-`campaigns.coordinator_invited`, on Discord, web push and Eve mail) with a
+`campaigns.coordinator_invited`, on Discord and web push) with a
 link to the campaign page; a character nobody owns yet gets it when someone
 signs in with it (`CampaignCoordinator.invite_notified_at`).
 
 ### EVE mail to people not on the site
 
-An invite to a character nobody on the site owns, by role or as a
-coordinator, is mailed to that character at once
+Only people who haven't signed in to the site are mailed. An invite to a
+character nobody on the site owns, by role or as a coordinator, is mailed to that character at once
 (`services/invite_mail.py`, through
 [EVE mail](../../docs/notifications/eve-mail.md)): who added them, to which
 campaign, what it lets them do, a link that signs them in (Discord, then
@@ -83,7 +83,9 @@ when they were mailed, "Sending mail" while it is on its way, or why EVE
 refused it, with "Send EVE mail" or "Mail again" (at most once an hour):
 `POST /{slug}/coordinators/{id}/invite`, or the role's own
 `POST /{slug}/roles/{kind}/members/{id}/invite`. Once they sign in, a
-pending invite gives them the notification, without a second mail.
+pending invite gives them the notification, without a mail. Each invite form
+has a switch for the mail, on by default (`send_mail` on both endpoints); with
+it off, "Send EVE mail" on their row still works.
 
 ## Deployment
 

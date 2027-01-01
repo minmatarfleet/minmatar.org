@@ -1,5 +1,6 @@
-"""People invited to a campaign get an Eve mail, above all those not on the
-site: what they were added to, how to sign in, and where to go."""
+"""People invited to a campaign who aren't on the site get an Eve mail,
+unless the inviter switched it off: what they were added to, how to sign in, and where to go.
+"""
 
 import html
 from datetime import timedelta
@@ -182,26 +183,53 @@ class InviteMailTestCase(TestCase):
         self.assertEqual(CampaignRoleMember.objects.get().discord_user_id, 222)
         self.mail.assert_not_called()
 
-    def test_reinviting_twice_in_an_hour_mails_once(self):
-        row = self._role_row()
-        self._signs_in()
-        path = f"roles/recon/members/{row.id}/invite"
-        mails = NotificationDelivery.objects.filter(channel="eve_mail")
-        before = mails.count()
-        self.assertEqual(self._post(path).status_code, 200)
-        self.assertEqual(mails.count(), before)
+    def test_nobody_is_mailed_with_the_switch_off(self):
+        suggestion = {**STRANGER, "discord_name": "Stranger"}
+        off = {"character_name": "Stranger", "send_mail": False}
+        with patch(
+            "campaigns.services.role_suggestions.find",
+            return_value=suggestion,
+        ), patch.object(coordinators, "lookup", return_value=STRANGER):
+            for path, payload in (
+                ("roles/recon/members", off),
+                ("roles/fc/members", {**off, "discord_user_id": "222"}),
+                ("coordinators", off),
+            ):
+                with self.subTest(path=path):
+                    response = self._post(path, payload)
+                    self.assertEqual(
+                        response.status_code, 200, response.content
+                    )
+        self.assertEqual(CampaignRoleMember.objects.count(), 2)
+        self.mail.assert_not_called()
+        # They can still be mailed from their row.
+        row = CampaignCoordinator.objects.get()
+        self.assertEqual(
+            self._post(f"coordinators/{row.id}/invite").status_code, 200
+        )
+        self.mail.assert_called_once()
 
-    def test_someone_on_the_site_gets_the_notification_by_mail_too(self):
-        self._role_row()
-        self.assertIn("eve_mail", self._signs_in())
+    def test_someone_on_the_site_is_never_mailed(self):
+        self._signs_in()
+        with patch.object(coordinators, "lookup", return_value=STRANGER):
+            self._post("roles/recon/members", {"character_name": "Stranger"})
+            self._post("coordinators", {"character_name": "Stranger"})
+        row = CampaignRoleMember.objects.get()
+        self._post(f"roles/recon/members/{row.id}/invite")
+        channels = set(
+            NotificationDelivery.objects.values_list("channel", flat=True)
+        )
+        self.assertIn("discord", channels)
+        self.assertNotIn("eve_mail", channels)
         self.mail.assert_not_called()
 
-    def test_signing_in_from_the_mail_sends_no_second_mail(self):
-        for row in (self._role_row(), self._coordinator()):
-            self._mailed(row, minutes=5)
+    def test_signing_in_later_sends_no_mail(self):
+        self._role_row()
+        self._coordinator()
         channels = self._signs_in()
         self.assertIn("discord", channels)
         self.assertNotIn("eve_mail", channels)
+        self.mail.assert_not_called()
 
     def test_nobody_is_mailed_once_the_campaign_is_over(self):
         row = self._coordinator()
@@ -317,15 +345,3 @@ class InviteMailTextTestCase(SimpleTestCase):
         )["eve_mail_body"]
         self.assertNotIn('x.example">', body)
         self.assertIn("You can see its sides, structures and timers.", body)
-
-    def test_someone_on_the_site_is_not_told_how_to_sign_in(self):
-        body = render_coordinator_invited(
-            {
-                "campaign_name": "Anvil",
-                "character_name": "Pilot",
-                "url": "https://my.minmatar.org/campaigns/anvil/",
-                "role": "fc",
-            }
-        )["eve_mail_body"]
-        self.assertIn("Open the campaign", body)
-        self.assertNotIn("sign in", body.lower())

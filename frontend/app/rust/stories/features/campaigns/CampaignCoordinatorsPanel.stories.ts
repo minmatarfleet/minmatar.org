@@ -60,6 +60,10 @@ export const Coalition = {
         // They can be sent a link to join the server; holders already on it can be re-invited.
         await expect(canvas.getByRole('button', { name: 'DM Mudaro Rogers a link to join the coordination Discord' })).toHaveTextContent('Invite to Discord')
         await expect(canvas.getByRole('button', { name: 'Send BearThatCares their role DM again' })).toHaveTextContent('Re-invite')
+        // Both ways to invite mail someone who isn't on the site, unless switched off.
+        const mail = canvas.getAllByRole('checkbox', { name: 'Send EVE mail if they haven\'t signed in' })
+        await expect(mail).toHaveLength(2)
+        for (const toggle of mail) await expect(toggle).toBeChecked()
     },
 }
 
