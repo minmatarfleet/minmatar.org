@@ -14,13 +14,14 @@ import { short_date } from '@helpers/corporations/about'
 import { corporation_member_characters, corporation_member_primary, days_since } from '@helpers/corporations/detail'
 import type { CorporationMemberRow, MemberActivityFocus, MemberSortMetric } from '@helpers/corporations/detail'
 import { member_labels } from '@helpers/corporations/member_labels'
-import { get_item_icon, get_player_icon } from '@helpers/eve_image'
+import { get_group_logo, get_item_icon, get_player_icon } from '@helpers/eve_image'
 import { format_standing, standing_tone } from '@helpers/standings'
 import { query_string } from '@helpers/string'
 
 import Button from '@components/blocks/Button.astro'
 import DialogActions from '@components/blocks/DialogActions.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
+import DualCitizenFlagButton from '@components/blocks/DualCitizenFlagButton.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import Textarea from '@components/blocks/Textarea.astro'
@@ -28,6 +29,7 @@ import TierScale from '@components/blocks/TierScale.astro'
 import TimezoneTags from '@components/blocks/TimezoneTags.astro'
 import TrialProgressBar from '@components/blocks/TrialProgressBar.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
+import NoPilotIcon from '@components/icons/NoPilotIcon.astro'
 import MemberSection from '@components/blocks/corporation_members/MemberSection.astro'
 
 interface Props {
@@ -77,6 +79,20 @@ const action_words = {
     leave: { label: t('trial.status_leave'), title: t('trial.status_leave_confirm') },
     restore: { label: restore_label, title: restore_confirm },
 }
+
+const { flag: dual_citizen = null, can_change: can_change_dual_citizen } = insights.dual_citizen
+const dual_character = dual_citizen?.character ?? null
+const dual_group = dual_character ? dual_character.alliance_id ?? dual_character.corporation_id ?? null : null
+const dual_flagged_by = dual_citizen?.flagged_by
+    ? (dual_citizen.assistant ? t('dual_citizen.by_with') : t('dual_citizen.by'))
+        .replace('~NAME', dual_citizen.flagged_by)
+        .replace('~ASSISTANT', dual_citizen.assistant ?? '')
+    : null
+// "Told us in voice. By Edda Karst."
+const dual_reason = [
+    dual_citizen?.said_yes ? t('dual_citizen.said_yes') : dual_citizen?.reason?.replace(/([^.!?])$/, '$1.'),
+    dual_flagged_by,
+].filter(Boolean).join(' ')
 
 interface CharacterLine {
     character_id: number
@@ -161,6 +177,22 @@ const character_lines: CharacterLine[] = [
             <MemberSection title={t('corporations.members.characters_title')}>
                 <span slot="note" class="member-detail__period">{t('corporations.members.access_standing')}</span>
                 <ul class="member-detail__list">
+                    {dual_citizen && (dual_character
+                        ? (
+                            <li>
+                                <img src={get_player_icon(dual_character.character_id, 64)} alt="" width="24" height="24" loading="lazy" />
+                                <span class="member-detail__name">{dual_character.character_name}</span>
+                                <span class="is-faded">{t('dual_citizen.tag')}</span>
+                                {dual_group && <img src={get_group_logo(dual_group, 32, dual_character.alliance_id ? 'alliance' : 'corporation')} alt="" width="24" height="24" loading="lazy" />}
+                            </li>
+                        )
+                        : (
+                            <li class={dual_citizen.linked ? 'is-faded' : 'is-warn'}>
+                                <NoPilotIcon class="member-detail__no-pilot" width="24" height="24" />
+                                {dual_citizen.linked ? t('dual_citizen.character_linked') : t('dual_citizen.character_not_linked')}
+                            </li>
+                        )
+                    )}
                     {character_lines.map((character) => (
                         <li>
                             <img src={get_player_icon(character.character_id, 64)} alt="" width="24" height="24" loading="lazy" />
@@ -209,6 +241,17 @@ const character_lines: CharacterLine[] = [
             </MemberSection>
 
             <MemberSection title={t('corporations.members.history')}>
+                {dual_citizen &&
+                    <>
+                        <dl class="member-detail__facts">
+                            <div>
+                                <dt>{t('dual_citizen.flagged_on')}</dt>
+                                <dd>{short_date(dual_citizen.flagged_at, lang)}</dd>
+                            </div>
+                        </dl>
+                        {dual_reason && <p class="member-detail__reason">{dual_reason}</p>}
+                    </>
+                }
                 <dl class="member-detail__facts">
                     {row.status_history.map((change) => (
                         <div>
@@ -277,6 +320,9 @@ const character_lines: CharacterLine[] = [
     </div>
 
     <div class="member-detail__foot">
+        {dual_citizen?.answer && !dual_citizen.linked &&
+            <p class="member-detail__reason"><strong>{t('dual_citizen.says_not').replace('~NAME', name)}</strong> {dual_citizen.answer}</p>
+        }
         {error && <p class="is-warn" role="alert">{error}</p>}
         <div class="member-detail__links" x-data="{ copied: false }">
             <StylessButton
@@ -290,6 +336,15 @@ const character_lines: CharacterLine[] = [
             <a class="member-detail__link" href={`https://zkillboard.com/character/${primary.character_id}/`} target="_blank" rel="noopener noreferrer">{t('corporations.members.zkillboard')}</a>
         </div>
         <div class="member-detail__buttons">
+            {row.linked && can_change_dual_citizen &&
+                <DualCitizenFlagButton
+                    name={name}
+                    flagged={dual_citizen !== null}
+                    reason_hint={t('dual_citizen.reason_hint')}
+                    flag={post('flag_dual_citizen')}
+                    remove={post('remove_dual_citizen')}
+                />
+            }
             {can_make_alumni &&
                 <DialogButton size="sm" variant="secondary" width="small">
                     {t('trial.status_alumni')}
@@ -581,6 +636,18 @@ const character_lines: CharacterLine[] = [
         flex-wrap: wrap;
         gap: var(--space-2xs);
         margin-inline-start: auto;
+    }
+
+    .member-detail__list :global(.member-detail__no-pilot) {
+        flex: none;
+        color: var(--border-color-hover);
+    }
+
+    .member-detail__reason {
+        margin: 0;
+        font-size: var(--step--1);
+        overflow-wrap: anywhere;
+        white-space: pre-line;
     }
 
     .member-detail__alumni h3 {

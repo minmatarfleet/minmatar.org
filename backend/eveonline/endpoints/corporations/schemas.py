@@ -7,6 +7,7 @@ from typing import List, Literal, Optional
 from ninja import Field, Schema
 
 from discord.schemas import DiscordBotAccess
+from dual_citizens.leaders import DualCitizenSummary
 from eveonline.models import EveCorporation
 
 from timezones.schemas import TimezoneTag
@@ -312,6 +313,8 @@ class CorporationMemberDetails(Schema):
     # The latest of a fleet, a mining day or a buyback contract.
     last_active_at: Optional[str] = None
     tribe_groups: List[str] = []
+    # Flagged as a dual citizen: the person, repeated on each character.
+    dual_citizen: Optional[DualCitizenSummary] = None
     status_history: List["CorporationMemberStatusChange"] = []
     # From the latest alliance health snapshot's trial review.
     trial_ready: bool = False

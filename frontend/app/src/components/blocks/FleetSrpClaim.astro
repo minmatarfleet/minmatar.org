@@ -6,13 +6,13 @@ import type { SRP } from '@dtypes/api.minmatar.org'
 import { eve_day_short } from '@helpers/date'
 import { get_player_icon } from '@helpers/eve_image'
 import { format_isk } from '@helpers/numbers'
-import { killmail_link, SRP_DECIDED } from '@helpers/srp_claim'
+import { approved_text, killmail_link, paid_text, payment_unknown, SRP_DECIDED } from '@helpers/srp_claim'
 import { query_string } from '@helpers/string'
 
 /**
  * One SRP claim, for whoever decides it: the site's checks, what the pilot
  * wrote and their combat log, then Approve (SRP team only) and Reject with a
- * reason. The server says who may reject (`can_deny`). What people wrote is
+ * reason, and Mark as paid once the ISK is sent. The server says who may reject (`can_deny`). What people wrote is
  * rendered as text, never as HTML.
  */
 interface Props {
@@ -35,16 +35,27 @@ const decides = (status:'approved' | 'rejected') => ({
     [`hx-on:${SRP_DECIDED}`]: 'close_modal()',
 })
 
+// Answers with this dialog again, and the list behind it.
+const marks = (paid:boolean) => ({
+    'hx-patch': `${translatePath('/partials/fleet_srp_review_component/')}?${query_string({ fleet_id, reimbursement_id: request.id, paid: String(paid) })}`,
+    'hx-target': 'closest .srp-dialog',
+    'hx-swap': 'outerHTML',
+    'hx-indicator': '.loader',
+    'hx-disabled-elt': 'this',
+})
+
 const amount = format_isk(request.amount)
 const approvable = can_approve && !replaced && ['pending', 'rejected'].includes(request.status)
 // Paying in game happens before or after Approve.
-const payable = approvable || (can_approve && request.status === 'approved')
+const paid = paid_text(t, lang, request)
+const payable = !paid && (approvable || (can_approve && request.status === 'approved'))
 const history = [
     request.status === 'rejected' && request.denial_reason ? t('srp.fleet_review.reason').replace('{reason}', () => request.denial_reason ?? '') : null,
     request.status === 'rejected' && request.denied_by_name ?
         `${t('srp.fleet_review.rejected_by').replace('{name}', request.denied_by_name)}${request.denied_at ? `, ${eve_day_short(lang, request.denied_at)}` : ''}` : null,
     request.status !== 'rejected' && request.denial_reversed_by_name ? t('srp.fleet_review.reversed_by').replace('{name}', request.denial_reversed_by_name) : null,
-    request.status === 'approved' ? t('srp.fleet_review.status_approved') : null,
+    approved_text(t, lang, request),
+    can_approve && payment_unknown(request) ? t('srp.fleet_review.payment_unknown') : null,
     request.status === 'withdrawn' ? t('srp.fleet_review.status_withdrawn') : null,
 ].filter((line) => line !== null)
 
@@ -86,11 +97,19 @@ import Textarea from '@components/blocks/Textarea.astro'
 
         {history.map((text) => <p>{text}</p>)}
 
+        {paid &&
+            <p class="[ srp-review__paid ]">
+                <span>{paid}</span>
+                {can_approve && <StylessButton type="button" class="[ srp-review__no ]" {...marks(false)}>{t('srp.fleet_review.not_paid')}</StylessButton>}
+            </p>
+        }
+
         {payable &&
             <div class="[ srp-review__pay ]">
                 <span>{t('srp.fleet_review.pay').replace('{name}', request.primary_character_name)}</span>
                 <ClipboardButton id="srp-review-name" type="button" iconed={false} narrow={true} text={t('copy_name')} copied_text={t('name_copied')}>{request.primary_character_name}</ClipboardButton>
                 <ClipboardButton id="srp-review-amount" type="button" iconed={false} narrow={true} text={t('srp.fleet_review.copy_amount')}>{request.amount}</ClipboardButton>
+                {['pending', 'approved'].includes(request.status) && <Button type="button" size="sm" narrow={true} {...marks(true)}>{t('srp.fleet_review.mark_paid')}</Button>}
             </div>
         }
 
@@ -145,6 +164,7 @@ import Textarea from '@components/blocks/Textarea.astro'
     }
 
     .srp-review__links,
+    .srp-review__paid,
     .srp-review__pay {
         display: flex;
         flex-wrap: wrap;

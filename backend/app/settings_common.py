@@ -92,6 +92,7 @@ INSTALLED_APPS = [
     "surveys.apps.SurveysConfig",
     # Pilots leaving tracked corporations (#3198)
     "exits.apps.ExitsConfig",
+    "dual_citizens.apps.DualCitizensConfig",
     "achievements",
     "idle_assets",
     # Live multi-system Faction Warfare campaigns

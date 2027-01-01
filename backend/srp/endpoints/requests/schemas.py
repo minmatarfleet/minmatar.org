@@ -40,6 +40,11 @@ class UpdateSrpRequest(BaseModel):
     )
 
 
+class SrpPaidRequest(BaseModel):
+    # False takes back a payment marked by mistake.
+    paid: bool
+
+
 class SrpPatchResult(BaseModel):
     database_update_status: str
     evemail_status: str
@@ -92,6 +97,12 @@ class SrpRequestResponse(BaseModel):
     denied_by_name: Optional[str] = None
     denial_reversed_at: Optional[datetime] = None
     denial_reversed_by_name: Optional[str] = None
+    # Additive: when it was approved and paid. Who did shows to SRP processors
+    # only; the approver is null on requests approved before January 2027.
+    approved_at: Optional[datetime] = None
+    approved_by_name: Optional[str] = None
+    paid_at: Optional[datetime] = None
+    paid_by_name: Optional[str] = None
     # True when the caller may reject this request as the fleet's FC.
     can_deny: bool = False
     # Additive: checked when the claim was submitted. Null on older claims;

@@ -9,7 +9,12 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import can_use_feature
 from onboarding.srp_gate import require_current_srp_onboarding
-from srp.endpoints.requests.helpers import can_fleet_deny, can_update
+from srp.endpoints.requests.helpers import (
+    OWN_REQUEST_DETAIL,
+    already,
+    can_fleet_deny,
+    can_update,
+)
 from srp.endpoints.requests.schemas import SrpPatchResult, UpdateSrpRequest
 from srp.helpers import (
     DecisionMailFailed,
@@ -39,7 +44,9 @@ ROUTE_SPEC = {
         "rejection needs a reason (400 without one), which goes in the "
         "pilot's rejection mail. The FC of a fleet (srp.fleet_deny, and the "
         "fleet is one they created) may only reject a pending request, with "
-        "a reason of 10 to 500 characters; they can never approve."
+        "a reason of 10 to 500 characters; they can never approve. "
+        "Approving or rejecting again, or turning down a paid request, "
+        "answers 400 with who did it."
     ),
 }
 
@@ -139,8 +146,27 @@ def _own_request_denied(user, reimbursement, payload):
         )
         and not user.is_superuser
     ):
-        return 403, {"detail": "You cannot decide your own request"}
+        return 403, {"detail": OWN_REQUEST_DETAIL}
     return None
+
+
+def _already_decided(user, reimbursement, status: str):
+    """The 400 when someone else got there first, or None.
+
+    Deciding the same again, from a tab left open, would mail the pilot a
+    second time. A paid claim can't be turned down or withdrawn: the loss
+    could then be claimed, and paid, again. Only the SRP team is told who.
+    """
+    team = can_use_feature(user, "srp.process")
+    if reimbursement.paid_at and status in ("rejected", "withdrawn"):
+        detail = already("paid", reimbursement.paid_by if team else None)
+    elif status == reimbursement.status == "approved":
+        detail = already("approved", reimbursement.approved_by)
+    elif status == reimbursement.status == "rejected":
+        detail = already("rejected", reimbursement.denied_by)
+    else:
+        return None
+    return 400, {"detail": detail}
 
 
 def _replaced(reimbursement, status: str):
@@ -167,6 +193,7 @@ def _apply_decision(user, reimbursement, status: str, reason: str) -> None:
     reimbursement.status = status
     if status == "approved" and old_status != "approved":
         reimbursement.approved_at = timezone.now()
+        reimbursement.approved_by = user
     if status == "rejected" and old_status != "rejected":
         reimbursement.denied_by = user
         reimbursement.denied_at = timezone.now()
@@ -236,9 +263,11 @@ def _decide(request, request_id: int, payload: UpdateSrpRequest):
             "",
         )
 
-    replaced = _replaced(reimbursement, payload.status)
-    if replaced:
-        return replaced, None, False, ""
+    refused = _already_decided(
+        request.user, reimbursement, payload.status
+    ) or _replaced(reimbursement, payload.status)
+    if refused:
+        return refused, None, False, ""
 
     if fleet_denial:
         # Conditional update: two decisions at once cannot both win.

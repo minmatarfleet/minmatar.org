@@ -82,6 +82,24 @@ class EveFleetShipReimbursement(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True, null=True, blank=True)
     approved_at = models.DateTimeField(null=True, blank=True)
+    # Null on claims approved before January 2027: nobody wrote it down.
+    approved_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    # Who sent the ISK in game, and when. People pay before or after the
+    # approval, so this is beside the status, not one of them.
+    paid_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    paid_at = models.DateTimeField(null=True, blank=True)
 
     # Who rejected it, when and why (FLT-64). An FC of the fleet or an SRP
     # processor rejects; only a processor reverses it back to pending.
@@ -107,6 +125,28 @@ class EveFleetShipReimbursement(models.Model):
         indexes = [
             models.Index(fields=["status", "fleet", "user"]),
         ]
+
+
+class ReimbursementAmountChange(models.Model):
+    """A claim's amount was recalculated: what it was, and who changed it."""
+
+    reimbursement = models.ForeignKey(
+        EveFleetShipReimbursement,
+        on_delete=models.CASCADE,
+        related_name="amount_changes",
+    )
+    old_amount = models.BigIntegerField()
+    new_amount = models.BigIntegerField()
+    changed_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.old_amount:,} to {self.new_amount:,} ISK"
 
 
 class ShipReimbursementProgram(models.Model):

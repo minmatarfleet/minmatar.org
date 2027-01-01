@@ -14,6 +14,7 @@ const pilots: SummaryCharacter[] = [
     alliance_name: "Test Alliance",
     esi_token: "",
     token_status: "ACTIVE",
+    is_dual_citizen: false,
     flags: [],
     requested_groups: [],
     actual_groups: [],

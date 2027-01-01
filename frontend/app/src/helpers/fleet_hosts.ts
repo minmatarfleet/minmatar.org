@@ -51,8 +51,6 @@ export interface ScheduleFilters {
     buttons:    FleetKind[];
     /** The kinds an old `?host=` link opens with. */
     old_links:  Record<string, FleetKind[]>;
-    /** What a picked `mine` means: the same as `tribe` while every tribe fleet is one of the viewer's groups'. */
-    mine:       FleetKind;
 }
 
 export function schedule_filters(
@@ -73,7 +71,6 @@ export function schedule_filters(
             tribe: ['tribe'],
             mine: count('mine') > 0 ? [mine] : [],
         },
-        mine,
     }
 }
 

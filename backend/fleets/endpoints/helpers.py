@@ -183,6 +183,7 @@ def make_fleet_response(
         "hide_volunteers": fleet.hide_volunteers,
         "track_mining": fleet.track_mining,
         "status": fixup_fleet_status(fleet, tracking),
+        "cancelled_at": fleet.cancelled_at,
         "doctrine_id": fleet.doctrine.id if fleet.doctrine else None,
         "doctrine_name": fleet.doctrine.name if fleet.doctrine else None,
         "aar_link": fleet.aar_link,

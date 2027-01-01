@@ -24,8 +24,25 @@ const {
 
 import { number_name } from '@helpers/numbers.ts';
 import { query_string } from '@helpers/string';
+import { paid_text } from '@helpers/srp_claim'
 
 const SRP_TABLE_PARTIAL_URL = `${translatePath('/partials/srp_table_component')}`
+
+const paid = paid_text(t, lang, srp)
+const marks = (is_paid:boolean) => ({
+    'hx-patch': `${SRP_TABLE_PARTIAL_URL}?${query_string({
+        fleet_id: srp.fleet_id ?? 0,
+        reimbursement_id: srp.id,
+        remove_table: remove_table,
+        fleet_title: fleet_title,
+        filterable: filterable,
+        paid: is_paid,
+    })}`,
+    'hx-target': target,
+    'hx-swap': 'outerHTML transition:true',
+    'hx-indicator': '.loader',
+    'x-on:click': 'close_dialog()',
+})
 
 const WrapperElement = readonly ? 'div' : StylessButton
 // Rejecting needs a reason; it goes in the pilot's mail.
@@ -100,7 +117,7 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                 </FixedFluid>
             }
 
-            {readonly &&
+            {readonly && !paid &&
                 <Button
                     size='sm'
                     slot="actions"
@@ -140,6 +157,7 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                     <small>{srp.character_name}’s {srp.ship_name}</small>
                 </FixedFluid>
                 <h3>{srp.amount > 0 ? `${srp.amount.toLocaleString()} ${t('isk')}` : t('no_srp_value')}</h3>
+                {paid && <small>{paid}</small>}
             </Flexblock>
         </CharacterCard>
     </WrapperElement>
@@ -201,6 +219,11 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                         </FlexInline>
                     </Flexblock>
                     
+                    <FlexInline>
+                        {paid && <span>{paid}</span>}
+                        <Button type="button" size="sm" {...marks(!paid)}>{t(paid ? 'srp.fleet_review.not_paid' : 'srp.fleet_review.mark_paid')}</Button>
+                    </FlexInline>
+
                     {srp.fleet_id === 0 && <p>{t('non_fleet_srp_warning')}</p> }
                     {srp.fleet_id !== 0 &&
                         <SrpChecks
@@ -231,7 +254,7 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                     }
                 </Flexblock>
 
-                <Flexblock gap='var(--space-3xs)'>
+                {!paid && <Flexblock gap='var(--space-3xs)'>
                     <label for={reason_id}>{t('srp.reject_reason_label')}</label>
                     <Textarea
                         id={reason_id}
@@ -241,11 +264,11 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                         placeholder={t('srp.reject_reason_placeholder')}
                         x-model="reject_reason"
                     />
-                </Flexblock>
+                </Flexblock>}
 
                 <DialogActions phone_cancel={false}>
                     <span slot="start" class="[ dialog-actions__start ]"><ClipboardButton text={t('copy_all')} id={`srp-dialog-copy-${srp.id}`}>{`${srp.primary_character_name} ${srp.amount}`}</ClipboardButton></span>
-                    <Button
+                    {!paid && <Button
                         variant="danger"
                         type="button"
                         size='sm'
@@ -266,7 +289,7 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                         hx-indicator=".loader"
                     >
                         {t('rejected')}
-                    </Button>
+                    </Button>}
                     <Button
                         data-main
                         size='sm'

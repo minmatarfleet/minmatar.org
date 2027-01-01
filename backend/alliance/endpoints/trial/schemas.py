@@ -5,6 +5,8 @@ from typing import Optional
 
 from ninja import Schema
 
+from dual_citizens.leaders import DualCitizenState
+
 
 class TrialProgressResponse(Schema):
     day: Optional[int] = None
@@ -88,5 +90,6 @@ class MemberInsightsResponse(Schema):
     trial: Optional[TrialProgressResponse] = None
     compare: Optional[list[TrialCompareResponse]] = None
     academy: bool = False
+    dual_citizen: DualCitizenState
     ships: TrialShipsResponse
     kills: TrialKillsResponse

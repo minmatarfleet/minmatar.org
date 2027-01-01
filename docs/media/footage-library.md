@@ -16,11 +16,11 @@ Ask Claude, on the computer that has the files, to store a folder in the footage
 3. runs `python footage_upload.py FOLDER` with the code in `FOOTAGE_UPLOAD_CODE`.
 
 The files go straight from the computer to storage in parts of 100 MB, three at a time. They don't pass through the site or
-through Claude, and the computer holds no storage key. After a stop, run the script again: it sends only the missing
+through Claude, and the computer holds no storage key. A part that makes no progress for 2 minutes is sent again. After a stop, run the script again: it sends only the missing
 parts. Storage drops an unfinished file 7 days after it began, and that file then starts over. Files are up to 200 GB each and 200 a call.
 
 **Keep the originals until the script says every file of the upload is stored**, and lists no other videos. It names the videos in
-the folder that the code didn't cover (more than 200, added later, or a type we don't keep). It compares the checksum of every part
+the folder that the code didn't cover (more than 200, added later, a type we don't keep, or without an extension). It compares the checksum of every part
 with the file on the computer, and the site refuses to join a file with a part that differs. It never changes, moves or
 deletes a file.
 

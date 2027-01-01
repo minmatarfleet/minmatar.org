@@ -21,4 +21,4 @@ def post_recalculate_outstanding(request, ship_type_id: Optional[int] = None):
     denied = require_feature(request.user, "srp.programs.manage")
     if denied:
         return denied
-    return recalculate_outstanding(ship_type_id=ship_type_id)
+    return recalculate_outstanding(request.user, ship_type_id=ship_type_id)

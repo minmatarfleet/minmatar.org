@@ -2,13 +2,14 @@ import { useTranslations } from '@i18n/utils';
 
 const t = useTranslations('en');
 
-import type { EveCharacterProfile, HistoryEntry } from '@dtypes/api.minmatar.org'
+import type { DualCitizenState, EveCharacterProfile, HistoryEntry } from '@dtypes/api.minmatar.org'
 import type { CorporationApplications, ApplicationBasic, ApplicationDetail, CorporationStatusType } from '@dtypes/layout_components'
 import {
     get_corporation_applications,
     get_corporation_applications_by_id,
 } from '@helpers/api.minmatar.org/applications'
 import type { ApplicationsScope } from '@helpers/corporations/applications_access'
+import { get_applicant_dual_citizen } from '@helpers/api.minmatar.org/dual_citizens'
 import { get_application_history } from '@helpers/api.minmatar.org/exits'
 import { get_user_character, get_users_character } from '@helpers/fetching/characters'
 import { get_alliance_corporations_with_extraction } from '@helpers/fetching/corporations'
@@ -107,11 +108,13 @@ export async function get_application_by_id(access_token:string, corporation_id:
 export async function get_application_recruiter_context(
     access_token: string,
     application_id: number,
-): Promise<{ history: HistoryEntry[] | null; show_activity: boolean }> {
+): Promise<{ history: HistoryEntry[] | null; show_activity: boolean; dual_citizen: DualCitizenState | null }> {
+    // Refused for who doesn't review it; the page is fine without it.
+    const dual_citizen_promise = get_applicant_dual_citizen(access_token, application_id).catch(() => null)
     try {
         const history = await get_application_history(access_token, application_id)
-        return { history, show_activity: history !== null }
+        return { history, show_activity: history !== null, dual_citizen: await dual_citizen_promise }
     } catch {
-        return { history: null, show_activity: true }
+        return { history: null, show_activity: true, dual_citizen: await dual_citizen_promise }
     }
 }

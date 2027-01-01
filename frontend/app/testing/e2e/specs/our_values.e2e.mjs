@@ -53,7 +53,7 @@ async function open_viewer(page) {
     await page.evaluate((path) => window.dispatchEvent(new CustomEvent('content-viewer-open', {
         detail: { title: 'Our values', href: path },
     })), PATH)
-    await page.evaluate(() => window.htmx.ajax('GET', '/partials/content_viewer_component/?source=values&id=', { target: '#content-viewer-body', swap: 'innerHTML' }))
+    await page.evaluate(() => { window.htmx.ajax('GET', '/partials/content_viewer_component/?source=values&id=', { target: '#content-viewer-body', swap: 'innerHTML' }) })
     const viewer = page.locator('dialog.content-viewer')
     await viewer.locator('.value-card').first().waitFor()
     await page.waitForLoadState('networkidle')

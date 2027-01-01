@@ -605,6 +605,8 @@ export interface FleetItem {
     location?:                      string;
     tracking?:                      Tracking;
     status?:                        TrackingStatus;
+    /** When it was cancelled (ISO); null unless it is. */
+    cancelled_at?:                  string | null;
     campaign_slug?:                 string | null;
     campaign_name?:                 string | null;
     aar_link?:                      string | null;
@@ -639,6 +641,8 @@ export interface FleetUI {
     hide_volunteers:        boolean;
     track_mining?:          boolean;
     status?:                TrackingStatus;
+    /** When it was cancelled (ISO); null unless it is. */
+    cancelled_at?:          string | null;
     aar_link:               string;
     roam_report_url?:       string;
     /** The #aars forum, where the FC writes the AAR. */
@@ -912,6 +916,9 @@ export interface SRPUI {
     killmail_time?:             string | null;
     solar_system_name?:         string;
     fit_check?:                 SrpFitCheck | null;
+    /** When the SRP team marked it paid, and who did (only they are told). */
+    paid_at?:                   string | null;
+    paid_by_name?:              string | null;
 }
 
 export interface FleetSRPUI {

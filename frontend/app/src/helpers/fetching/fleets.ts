@@ -102,6 +102,7 @@ export function add_fleet_info(
         type: fleet.type,
         tracking: fleet.tracking as unknown as FleetItem['tracking'],  // same: the view-model's Dates are ISO strings
         status: fleet.status,
+        cancelled_at: fleet.cancelled_at ?? null,
         aar_link: fleet.aar_link ?? null,
         host_group: host_group_ref(fleet.host_group),
         open_to_alliance: fleet.open_to_alliance ?? false,
@@ -171,6 +172,7 @@ async function fleet_ui(access_token:string, fleet:FleetDetail):Promise<FleetUI>
         hide_volunteers: fleet.hide_volunteers,
         track_mining: fleet.track_mining ?? false,
         status: fleet.status,
+        cancelled_at: fleet.cancelled_at ?? null,
         aar_link: fleet.aar_link ?? '',
         roam_report_url: fleet.roam_report_url ?? '',
         aar_forum_url: fleet.aar_forum_url ?? '',

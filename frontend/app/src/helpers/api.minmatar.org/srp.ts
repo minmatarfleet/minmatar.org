@@ -12,6 +12,7 @@ import type {
     SRPRecalculationPreview,
     SRPRecalculationResult,
     SRPPatchResult,
+    SRPPaidRequest,
     SRPList,
     SrpClaimableLoss,
     SrpFleetRole,
@@ -87,6 +88,16 @@ export async function update_fleet_srp(access_token:string, status:SRPStatus, re
             ...(reason && { reason }),
         },
         error: 'Error updating fleet SRP',
+    })
+}
+
+/** Records that a claim was paid in game, or takes that back. Fails with who paid it when someone already did. */
+export async function set_srp_paid(access_token:string, reimbursement_id:number, paid:boolean) {
+    return await api_request<SRP>(`${API_ENDPOINT}/v2/requests/${reimbursement_id}/paid`, {
+        method: 'PATCH',
+        token: access_token,
+        body: { paid } satisfies SRPPaidRequest,
+        error: 'Error saving the SRP payment',
     })
 }
 

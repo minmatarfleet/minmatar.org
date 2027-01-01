@@ -307,8 +307,8 @@ class EveFleet(models.Model):
         """Stamp ``cancelled_at`` when the fleet becomes cancelled.
 
         A queryset ``update(status=...)`` skips this, and a cancelled fleet
-        without ``cancelled_at`` drops off the board at once: cancel with
-        ``save()``.
+        without ``cancelled_at`` drops off the board at its start time, without
+        the day it should get: cancel with ``save()``.
         """
         cancelled = self.status == "cancelled"
         if cancelled != (self.cancelled_at is not None):

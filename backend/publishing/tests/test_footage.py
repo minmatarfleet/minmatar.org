@@ -1,10 +1,12 @@
 """The footage library: big uploads in parts, and who may send them."""
 
+import http.server
 import importlib.util
 import io
 import json
 import shutil
 import tempfile
+import threading
 import urllib.error
 from contextlib import ExitStack
 from datetime import timedelta
@@ -367,7 +369,7 @@ class UploaderScriptTests(FootageTestCase):
                 self.fail_puts -= 1
                 raise urllib.error.URLError("connection reset")
             self.puts.append(url)
-            self.put(url, request.data)
+            self.put(url, b"".join(request.data))
             return b"", {}
         path = urlparse(url).path
         kwargs = {"HTTP_AUTHORIZATION": request.get_header("Authorization")}
@@ -442,16 +444,80 @@ class UploaderScriptTests(FootageTestCase):
         code, _ = self.begin()
         (self.folder / "later.mp4").write_bytes(b"new")
         (self.folder / "old.avi").write_bytes(b"old")
-        self.assertEqual(self.run_it(code), 2)
+        # No extension, but it begins like an MKV, and like an MP4.
+        (self.folder / "titans").write_bytes(b"\x1aE\xdf\xa3 video")
+        (self.folder / "dreads").write_bytes(b"\0\0\0 ftypisom")
+        (self.folder / "readme").write_bytes(b"not a video")
+        self.assertEqual(self.run_it(code), 4)
         said = "\n".join(self.said)
         self.assertIn("later.mp4", said)
         self.assertIn("old.avi", said)
+        self.assertIn("titans", said)
+        self.assertIn("dreads", said)
+        self.assertNotIn("readme", said)
 
     def test_a_file_that_changed_is_not_sent(self):
         code, _ = self.begin()
         (self.folder / "Dec" / "fight.MKV").write_bytes(b"short")
         self.assertEqual(self.run_it(code), 1)
         self.assertEqual(self.puts, [])
+
+
+class SendPartTests(SimpleTestCase):
+    """One part over a real connection."""
+
+    def setUp(self):
+        self.uploader = load_uploader()
+        self.got = []
+        self.answers = True
+        self.done = threading.Event()
+        test = self
+
+        class Storage(http.server.BaseHTTPRequestHandler):
+            def do_PUT(self):  # pylint: disable=invalid-name
+                size = int(self.headers["Content-Length"])
+                test.got.append((dict(self.headers), self.rfile.read(size)))
+                if test.answers:
+                    self.send_response(200)
+                    self.end_headers()
+                else:
+                    test.done.wait(10)
+
+            def log_message(self, *args):  # pylint: disable=arguments-differ
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Storage)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.addCleanup(self.done.set)
+        self.url = f"http://127.0.0.1:{server.server_port}/part"
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        self.file = folder / "fight.mkv"
+        self.data = bytes(range(256)) * 10
+        self.file.write_bytes(self.data)
+
+    def send_it(self):
+        part = {"number": 1, "size": len(self.data), "url": self.url}
+        with mock.patch.object(self.uploader, "PIECE", 1000), mock.patch(
+            "builtins.print"
+        ):
+            return self.uploader.send_part(self.file, part, len(self.data))
+
+    def test_a_part_arrives_whole_with_its_size(self):
+        self.assertTrue(self.send_it())
+        self.assertEqual(len(self.got), 1)
+        headers, body = self.got[0]
+        self.assertEqual(body, self.data)
+        # Storage refuses a part sent without its size up front.
+        self.assertNotIn("Transfer-Encoding", headers)
+
+    def test_a_stuck_part_is_given_up_to_be_sent_again(self):
+        self.assertLessEqual(self.uploader.STALL, 120)
+        self.answers = False
+        with mock.patch.object(self.uploader, "STALL", 0.3):
+            self.assertFalse(self.send_it())
 
 
 class RealStorageTests(SimpleTestCase):

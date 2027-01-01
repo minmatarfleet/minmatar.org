@@ -6,7 +6,6 @@ import {
     formatL3arnApplicationActivitySummary,
     formatL3arnApplicationCorpConsideration,
     formatL3arnApplicationDescription,
-    formatL3arnApplicationDisclosure,
     formatL3arnApplicationHowFound,
     formatL3arnApplicationRequirements,
     formatL3arnApplicationRoles,
@@ -49,10 +48,6 @@ const completeAnswers = {
     how_found: 'reddit_post_seen',
     how_found_other: '',
     other_corporations: ['Rattini Tribe', 'Ironfleet Protocol'],
-    is_existing_player_alt: false,
-    is_other_alliance_member: false,
-    main_character_name: '',
-    other_alliance_affiliation: '',
     agree_tenets: true,
     confirm_omega: true,
     confirm_auth_chars: true,
@@ -387,9 +382,8 @@ test('formatL3arnApplicationDescription renders questionnaire sections for Disco
     expect(description).toContain('Requirements confirmed:');
     expect(description).toContain('- ✅ Currently or intending to obtain Omega status');
     expect(description).not.toContain('Comfortable asking questions and on comms');
-    expect(description).toContain('Affiliation disclosure:');
-    expect(description).toContain('- Alt of existing player: No');
-    expect(description).toContain('- Member of another alliance: No');
+    // Whether they are a dual citizen is asked, and kept, apart from the text.
+    expect(description).not.toContain('Affiliation disclosure');
 });
 
 test('formatL3arnApplicationWebDescription includes how found for recruiter web view', () => {
@@ -427,47 +421,6 @@ test('formatL3arnApplicationRequirements renders checkmarks for confirmed items'
             agree_tenets: false,
         }),
     ).toEqual([]);
-});
-
-test('formatL3arnApplicationDisclosure renders optional disclosure details', () => {
-    expect(formatL3arnApplicationDisclosure(completeAnswers)).toEqual([
-        '- Alt of existing player: No',
-        '- Member of another alliance: No',
-    ]);
-    expect(
-        formatL3arnApplicationDisclosure({
-            is_existing_player_alt: true,
-            is_other_alliance_member: false,
-            main_character_name: 'Main Pilot',
-            other_alliance_affiliation: '',
-        }),
-    ).toEqual([
-        '- Alt of existing player: Yes (main character: Main Pilot)',
-        '- Member of another alliance: No',
-    ]);
-    expect(
-        formatL3arnApplicationDisclosure({
-            is_existing_player_alt: false,
-            is_other_alliance_member: true,
-            main_character_name: '',
-            other_alliance_affiliation: 'Pandemic Horde',
-        }),
-    ).toEqual([
-        '- Alt of existing player: No',
-        '- Member of another alliance: Yes (Pandemic Horde)',
-    ]);
-});
-
-test('isL3arnApplicationComplete does not require disclosure fields', () => {
-    expect(
-        isL3arnApplicationComplete({
-            ...completeAnswers,
-            is_existing_player_alt: true,
-            is_other_alliance_member: true,
-            main_character_name: '',
-            other_alliance_affiliation: '',
-        }),
-    ).toBe(true);
 });
 
 test('isL3arnApplicationComplete requires user_timezone', () => {
@@ -582,8 +535,8 @@ test('isL3arnApplicationFieldWithinLimit enforces per-field maxlength', () => {
     ).toBe(false);
     expect(
         isL3arnApplicationFieldWithinLimit(
-            'main_character_name',
-            'x'.repeat(L3ARN_APPLICATION_FIELD_LIMITS.main_character_name),
+            'how_found_other',
+            'x'.repeat(L3ARN_APPLICATION_FIELD_LIMITS.how_found_other),
         ),
     ).toBe(true);
 });
@@ -608,10 +561,6 @@ test('isL3arnApplicationWithinLimits rejects over-limit formatted descriptions',
             { length: 20 },
             (_, index) => `Corp Name Here ${String(index + 1).padStart(2, '0')}`,
         ),
-        is_existing_player_alt: true,
-        is_other_alliance_member: true,
-        main_character_name: 'x'.repeat(37),
-        other_alliance_affiliation: 'x'.repeat(40),
     };
 
     expect(

@@ -1224,6 +1224,7 @@ export type SRP = ApiResponse<'SrpRequestResponse'>
 export type SRPList = ApiResponse<'SrpRequestListSchema'>
 /** PATCH /api/srp/{id}: the decision saved; `evemail_status` is "Success", "Queued" (EVE's spam limit blocked it, sent later), "N/A" or why the pilot's mail failed. */
 export type SRPPatchResult = ApiResponse<'SrpPatchResult'>
+export type SRPPaidRequest = ApiRequest<'SrpPaidRequest'>
 
 /** One of the pilot's ships lost in a fleet, and where its SRP claim stands. */
 export type FleetSrpLoss = ApiResponse<'EveFleetSrpLossResponse'>
@@ -1274,6 +1275,12 @@ export type ESITokenStatus = typeof esi_token_status[number]
 export const character_errors = [ 'MAIN_NOT_IN_FL33T', 'NO_TOKEN_LEVEL', 'ESI_SUSPENDED', 'NO_MAIN_SET', 'NO_TAGS' ] as const
 export type CharacterErrors = typeof character_errors[number]
 /** UserCharacter, plus the ESI scope groups get_characters_summary_sorted (fetching/characters.ts) adds from the token info, and the role titles get_account_characters adds. */
+/** The caller's dual citizen flag: what their account page asks for. */
+export type MyDualCitizen = ApiResponse<'MyDualCitizenResponse'>
+/** A pilot's flag as leaders and recruiters see it, and whether they may change it. */
+export type DualCitizenState = ApiResponse<'DualCitizenState'>
+export type DualCitizenFlag = NonNullable<DualCitizenState['flag']>
+
 export type SummaryCharacter = ApiResponse<'UserCharacter'> & {
     requested_groups?:  string[];
     actual_groups?:     string[];

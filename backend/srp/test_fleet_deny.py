@@ -5,6 +5,7 @@ from unittest.mock import patch
 from django.contrib.auth.models import Group, User
 from django.db.models import signals
 from django.test import Client
+from django.utils import timezone
 
 from app.test import TestCase
 from app.testing import make_token
@@ -178,6 +179,21 @@ class FleetDenyTestCase(TestCase):
         self.assertEqual(self.fc, self.request_row.denied_by)
         self.assertIsNotNone(self.request_row.denied_at)
         self.assertEqual(REASON, self.request_row.denial_reason)
+
+    def test_fc_cannot_reject_a_paid_request(self):
+        self.request_row.paid_at = timezone.now()
+        self.request_row.save()
+        items = self._list(self.fc, f"?fleet_id={self.fleet.id}").json()[
+            "items"
+        ]
+        self.assertFalse(
+            any(i["can_deny"] for i in items if i["id"] == self.request_row.id)
+        )
+        response = self._patch(
+            self.request_row, {"status": "rejected", "reason": REASON}, self.fc
+        )
+        self.assertEqual(400, response.status_code)
+        self.assertEqual("Already paid", response.json()["detail"])
 
     def test_legacy_patch_route_follows_the_same_rules(self):
         with patch("notifications.service._enqueue_delivery"):

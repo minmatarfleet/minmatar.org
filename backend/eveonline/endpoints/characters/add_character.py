@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.utils.http import url_has_allowed_host_and_scheme
 from app.links import site_url
 from esi.decorators import token_required
+from dual_citizens.helpers import asks_public_only
 from eveonline.endpoints.characters._helpers import (
     discord_account_mismatch_redirect,
     handle_add_character_esi_callback,
@@ -49,6 +50,7 @@ def add_character(
     character_id: str = None,
     account_user_id: Optional[int] = None,
     scope_groups: Optional[str] = None,
+    dual_citizen: bool = False,
 ):
     reset_api_session_if_unbound_for_esi_add(request)
     redirect_url = add_character_return_url(request, redirect_url)
@@ -78,6 +80,10 @@ def add_character(
         token_type = TokenType.BASIC
 
     extra_groups = parse_scope_groups(scope_groups)
+    if dual_citizen or asks_public_only(character):
+        # Public scopes only, also when they log in with it again.
+        token_type = TokenType.PUBLIC
+        extra_groups = []
     set_or_remove_session_value(
         request,
         "add_scope_groups",
@@ -88,6 +94,8 @@ def add_character(
     @login_required()
     @token_required(scopes=scopes, new=True)
     def wrapped(request, token):
-        return handle_add_character_esi_callback(request, token, token_type)
+        return handle_add_character_esi_callback(
+            request, token, token_type, dual_citizen
+        )
 
     return wrapped(request)  # pylint: disable=no-value-for-parameter
