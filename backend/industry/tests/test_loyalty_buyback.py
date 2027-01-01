@@ -36,6 +36,7 @@ from discord.models import (
 from discord.testing import alliance_rule
 from industry.helpers.lp_buyback_discord import (
     _awaiting_isk_message,
+    _stalled_reminder_message,
     _awaiting_lp_message,
     notify_order_created,
     notify_order_status_changed,
@@ -1831,6 +1832,80 @@ class LpBuybackSideAwareMessagingTestCase(AppTestCase):
         self.assertIn("<@1001>", msg)
         self.assertIn("Pay **800,000 ISK** to **BearThatCares**", msg)
         self.assertIn("1,000 LP @ 800 ISK/LP", msg)
+
+    def _split_order(self, side, parts):
+        """An order waiting for its ISK, shared by the pilots in `parts`."""
+        order = IndustryLoyaltyPointMarketOrder.objects.create(
+            loyalty_point=self.currency,
+            side=side,
+            quantity=sum(amount for _, amount, _ in parts),
+            isk_per_lp=800,
+            status=IndustryLoyaltyPointMarketOrder.Status.AWAITING_ISK,
+            created_by=self.seller,
+            claimed_by=parts[0][0],
+        )
+        for pilot, amount, corporation in parts:
+            IndustryLoyaltyPointMarketOrderClaim.objects.create(
+                order=order,
+                amount=amount,
+                destination_corporation_name=corporation,
+                claimed_by=pilot,
+            )
+        return order
+
+    def _second_claimer(self):
+        pilot = User.objects.create(username="second_claimer")
+        DiscordUser.objects.create(
+            id=1003, discord_tag="second#0001", user=pilot
+        )
+        return pilot
+
+    def test_split_sale_asks_each_buyer_for_their_part(self):
+        order = self._split_order(
+            IndustryLoyaltyPointMarketOrder.Side.SELL,
+            [
+                (self.claimer, 1000, "Corp A"),
+                (self._second_claimer(), 250, "Corp B"),
+            ],
+        )
+        reminder = _stalled_reminder_message(order, waited_hours=48)
+        for msg in (_awaiting_isk_message(order), reminder):
+            self.assertIn(
+                "<@1002>: pay **800,000 ISK** to **WTS Pilot** (1,000 LP", msg
+            )
+            self.assertIn(
+                "<@1003>: pay **200,000 ISK** to **WTS Pilot** (250 LP", msg
+            )
+            self.assertNotIn("1,000,000", msg)
+            # The button completes the whole order.
+            self.assertIn(
+                "<@1002>: press **ISK sent** once every part is paid.", msg
+            )
+
+    def test_split_purchase_lists_what_each_seller_gets(self):
+        order = self._split_order(
+            IndustryLoyaltyPointMarketOrder.Side.BUY,
+            [
+                (self.claimer, 1000, "Seller ISK Corp"),
+                (self._second_claimer(), 250, ""),
+            ],
+        )
+        msg = _awaiting_isk_message(order)
+        self.assertIn(
+            "<@1001>: pay **800,000 ISK** to **Seller ISK Corp**", msg
+        )
+        self.assertIn(
+            "<@1001>: pay **200,000 ISK** to **second_claimer**", msg
+        )
+
+    def test_a_sale_split_many_ways_fits_in_a_message(self):
+        order = self._split_order(
+            IndustryLoyaltyPointMarketOrder.Side.SELL,
+            [(self.claimer, 999_999_999, "Corp")] * 40,
+        )
+        msg = _awaiting_isk_message(order)
+        self.assertLess(len(msg), 2000)
+        self.assertIn("…and 30 more on the site", msg)
 
     def test_wts_awaiting_isk_includes_isk_amount(self):
         order = IndustryLoyaltyPointMarketOrder.objects.create(
