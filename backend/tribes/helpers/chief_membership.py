@@ -4,7 +4,7 @@ import logging
 
 from django.utils import timezone
 
-from tribes.helpers.offboarding import may_lead_group
+from tribes.helpers.offboarding import may_belong_to_group
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 
 logger = logging.getLogger(__name__)
@@ -40,7 +40,7 @@ def ensure_tribe_chiefs_have_group_memberships() -> int:
     for tribe in tribes:
         chief = tribe.chief
         for tg in groups_by_tribe.get(tribe.pk, ()):
-            if not may_lead_group(chief, tg):
+            if not may_belong_to_group(chief, tg):
                 continue
             membership, created = TribeGroupMembership.objects.get_or_create(
                 user=chief,

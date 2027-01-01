@@ -4,10 +4,14 @@ from django.contrib.auth.models import Group, User
 from django.db.models import signals as django_signals
 from django.test import Client, TestCase, TransactionTestCase
 
+from discord.exceptions import DiscordRoleAssignmentError
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter
 from eveonline.signals import populate_eve_character_public_data
-from groups.helpers.feature_access import clear_feature_cache
+from groups.helpers.feature_access import (
+    clear_feature_cache,
+    get_user_feature_codes,
+)
 from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
 )
@@ -22,7 +26,9 @@ from tribes.helpers.chief_membership import (
     ensure_tribe_chiefs_have_group_memberships,
 )
 from tribes.helpers.offboarding import (
+    inactivate_tribe_membership,
     offboard_tribe_memberships_without_feature,
+    restore_memberships_after_leave,
 )
 from tribes.models import (
     TribeConfigChange,
@@ -31,6 +37,7 @@ from tribes.models import (
     TribeGroup,
     TribeGroupMembership,
     TribeGroupMembershipHistory,
+    TribeGroupRank,
 )
 from tribes.tasks import remove_tribe_members_without_permission
 from app.testing import make_token
@@ -330,6 +337,213 @@ class TribeGroupAffiliationGateTestCase(TestCase):
         self._check_with_status(UserCommunityStatus.STATUS_ALUMNI)
         self.assertIsNone(self.tribe.chief)
         self.assertEqual(self._led_group_ids(), set())
+
+    def _membership(self, group, status=TribeGroupMembership.STATUS_ACTIVE):
+        return TribeGroupMembership.objects.create(
+            user=self.user, tribe_group=group, status=status
+        )
+
+    def _set_status(self, status):
+        row, _ = UserCommunityStatus.objects.get_or_create(user=self.user)
+        row.status = status
+        with self.captureOnCommitCallbacks(execute=True):
+            row.save()
+
+    def _go_on_leave(self):
+        self._set_status(UserCommunityStatus.STATUS_ON_LEAVE)
+        remove_tribe_members_without_permission()
+
+    def _assert_status(self, membership, status):
+        membership.refresh_from_db()
+        self.assertEqual(membership.status, status)
+
+    def test_back_from_leave_gets_tribes_roles_and_rank_back(self):
+        role = Group.objects.create(name="Dreads role")
+        rank_role = Group.objects.create(name="Dreads rank role")
+        self.alliance_only.group = role
+        self.alliance_only.save()
+        rank = TribeGroupRank.objects.create(
+            tribe_group=self.alliance_only, name="Veteran", group=rank_role
+        )
+        member = self._membership(self.alliance_only)
+        member.rank = rank
+        member.save()
+        applied = self._membership(
+            self.open_group, TribeGroupMembership.STATUS_PENDING
+        )
+        self._go_on_leave()
+        # Leave still takes the roles away while it lasts.
+        self._assert_status(member, TribeGroupMembership.STATUS_INACTIVE)
+        self._assert_status(applied, TribeGroupMembership.STATUS_INACTIVE)
+        self.assertFalse(self.user.groups.filter(pk=role.pk).exists())
+
+        self._set_status(UserCommunityStatus.STATUS_ACTIVE)
+        self._assert_status(member, TribeGroupMembership.STATUS_ACTIVE)
+        self._assert_status(applied, TribeGroupMembership.STATUS_PENDING)
+        self.assertIsNone(member.left_at)
+        self.assertEqual(
+            set(
+                self.user.groups.filter(
+                    pk__in=[role.pk, rank_role.pk]
+                ).values_list("pk", flat=True)
+            ),
+            {role.pk, rank_role.pk},
+        )
+
+    def test_back_from_leave_to_trial_gets_tribes_back(self):
+        member = self._membership(self.alliance_only)
+        self._go_on_leave()
+        self._set_status(UserCommunityStatus.STATUS_TRIAL)
+        self._assert_status(member, TribeGroupMembership.STATUS_ACTIVE)
+
+    def test_leave_to_alumni_gives_nothing_back(self):
+        member = self._membership(self.alliance_only)
+        self._go_on_leave()
+        self._set_status(UserCommunityStatus.STATUS_ALUMNI)
+        self._assert_status(member, TribeGroupMembership.STATUS_INACTIVE)
+
+    def test_back_from_leave_only_to_groups_still_open_to_them(self):
+        closed = self._membership(self.alliance_only)
+        still_open = self._membership(self.open_group)
+        self._go_on_leave()
+        UserAffiliation.objects.filter(user=self.user).update(
+            affiliation=self.associate
+        )
+        self._set_status(UserCommunityStatus.STATUS_ACTIVE)
+        self._assert_status(closed, TribeGroupMembership.STATUS_INACTIVE)
+        self._assert_status(still_open, TribeGroupMembership.STATUS_ACTIVE)
+
+    def test_places_ended_by_a_person_or_before_leave_stay_ended(self):
+        before = self._membership(self.open_group)
+        inactivate_tribe_membership(before)
+        by_chief = self._membership(self.alliance_only)
+        self._set_status(UserCommunityStatus.STATUS_ON_LEAVE)
+        by_chief.history_changed_by = User.objects.create_user("aff_chief")
+        inactivate_tribe_membership(by_chief)
+        self._set_status(UserCommunityStatus.STATUS_ACTIVE)
+        self._assert_status(before, TribeGroupMembership.STATUS_INACTIVE)
+        self._assert_status(by_chief, TribeGroupMembership.STATUS_INACTIVE)
+
+    def test_second_leave_does_not_bring_back_what_ended_between(self):
+        self._go_on_leave()
+        self._set_status(UserCommunityStatus.STATUS_ACTIVE)
+        member = self._membership(self.alliance_only)
+        inactivate_tribe_membership(member)
+        self._go_on_leave()
+        self._set_status(UserCommunityStatus.STATUS_ACTIVE)
+        self._assert_status(member, TribeGroupMembership.STATUS_INACTIVE)
+
+    def _end_through_site(self, membership, user):
+        response = self.client.delete(
+            f"{BASE_URL}/{self.tribe.pk}/groups/{membership.tribe_group_id}"
+            f"/memberships/{membership.pk}",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(user)}",
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_leaving_or_removed_during_leave_stays_ended(self):
+        left = self._membership(self.alliance_only)
+        removed = self._membership(self.open_group)
+        self._go_on_leave()
+        # Both were already ended by the clean-up.
+        self._end_through_site(left, self.user)
+        self._end_through_site(
+            removed, User.objects.create_superuser("aff_leave_admin")
+        )
+        self._set_status(UserCommunityStatus.STATUS_ACTIVE)
+        self._assert_status(left, TribeGroupMembership.STATUS_INACTIVE)
+        self._assert_status(removed, TribeGroupMembership.STATUS_INACTIVE)
+
+    def test_discord_refusing_one_role_is_tried_again(self):
+        refused = self._membership(self.alliance_only)
+        fine = self._membership(self.open_group)
+        self._go_on_leave()
+        UserCommunityStatus.objects.filter(user=self.user).update(
+            status=UserCommunityStatus.STATUS_ACTIVE
+        )
+        user = User.objects.get(pk=self.user.pk)
+
+        def refuse(sender, instance, **kwargs):
+            if instance.pk == refused.pk:
+                raise DiscordRoleAssignmentError("no")
+
+        django_signals.post_save.connect(refuse, sender=TribeGroupMembership)
+        try:
+            with self.assertRaises(DiscordRoleAssignmentError):
+                restore_memberships_after_leave(user)
+        finally:
+            django_signals.post_save.disconnect(
+                refuse, sender=TribeGroupMembership
+            )
+        self._assert_status(refused, TribeGroupMembership.STATUS_INACTIVE)
+        self._assert_status(fine, TribeGroupMembership.STATUS_ACTIVE)
+        self.assertEqual(restore_memberships_after_leave(user), 1)
+        self._assert_status(refused, TribeGroupMembership.STATUS_ACTIVE)
+
+    def test_clean_up_that_read_the_pilot_on_leave_keeps_them(self):
+        """The pilot comes back while the clean-up is working on them."""
+        member = self._membership(self.alliance_only)
+        self._set_status(UserCommunityStatus.STATUS_ON_LEAVE)
+        stale = User.objects.select_related("community_status").get(
+            pk=self.user.pk
+        )
+        self._set_status(UserCommunityStatus.STATUS_ACTIVE)
+        self.assertEqual(offboard_tribe_memberships_without_feature(stale), 0)
+        self._assert_status(member, TribeGroupMembership.STATUS_ACTIVE)
+
+    def test_back_from_leave_while_applications_are_off(self):
+        self.open_group.allowed_affiliations.clear()
+        member = self._membership(self.open_group)
+        self._go_on_leave()
+        self._switch_applications_off()
+        self._set_status(UserCommunityStatus.STATUS_ACTIVE)
+        self._assert_status(member, TribeGroupMembership.STATUS_ACTIVE)
+
+    def _switch_applications_off(self):
+        feature = PilotFeature.objects.get(code="tribes.apply")
+        feature.is_active = False
+        feature.save(update_fields=["is_active"])
+
+    def test_switching_applications_off_removes_nobody(self):
+        # One group with its own affiliations, one with the feature's.
+        self.open_group.allowed_affiliations.clear()
+        own = self._membership(self.alliance_only)
+        inherited = self._membership(self.open_group)
+        self._lead(self.open_group)
+        Tribe.objects.filter(pk=self.tribe.pk).update(chief=self.user)
+        self._switch_applications_off()
+        remove_tribe_members_without_permission()
+        self._assert_status(own, TribeGroupMembership.STATUS_ACTIVE)
+        self._assert_status(inherited, TribeGroupMembership.STATUS_ACTIVE)
+        self.assertEqual(self._led_group_ids(), {self.open_group.pk})
+        self.tribe.refresh_from_db()
+        self.assertEqual(self.tribe.chief, self.user)
+
+    def test_switch_off_still_refuses_applications(self):
+        self._switch_applications_off()
+        response = self.client.post(
+            f"{BASE_URL}/{self.tribe.pk}/groups/{self.open_group.pk}/memberships",
+            data={"character_ids": []},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn("tribes.apply", get_user_feature_codes(self.user))
+
+    def test_leaving_the_alliance_ends_places_while_switched_off(self):
+        member = self._membership(self.alliance_only)
+        self._lead(self.alliance_only)
+        self._switch_applications_off()
+        self._change_affiliation()
+        self._assert_status(member, TribeGroupMembership.STATUS_INACTIVE)
+        self.assertEqual(self._led_group_ids(), set())
+
+    def test_chief_on_leave_keeps_seat_while_switched_off(self):
+        self.open_group.allowed_affiliations.clear()
+        self._lead(self.open_group)
+        self._switch_applications_off()
+        self._go_on_leave()
+        self.assertEqual(self._led_group_ids(), {self.open_group.pk})
 
     def test_log_says_automatic_when_a_seat_ends_by_itself(self):
         self._lead(self.alliance_only)

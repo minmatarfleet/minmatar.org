@@ -72,6 +72,8 @@ class EveFleetResponse(BaseModel):
     hide_volunteers: bool = False
     track_mining: bool = False
     status: Optional[str] = None
+    # When it was cancelled; None once it is restored.
+    cancelled_at: Optional[datetime] = None
     aar_link: Optional[str] = None
     campaign_id: Optional[int] = None
     campaign_slug: Optional[str] = None

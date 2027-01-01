@@ -182,6 +182,10 @@ The same people read it per type, for the affiliation types page: `GET /api/eveo
 
 When affiliation changes, signals re-evaluate `tribes.apply` **per membership** (`tribe_group=`). Memberships (pending or active) the user can no longer apply to are inactivated (`tribes/helpers/offboarding.py`). A Celery task (`remove_tribe_members_without_permission`) runs the same per-group check as a safety net. Chief seats end under the same rule (`docs/tribes/interim-chiefs.md`, "When a seat ends by itself").
 
+**Switching `tribes.apply` off** (`is_active` in the Django admin) only pauses new applications. Members and chiefs are checked with `can_use_feature(..., ignore_switch=True)`, as if the feature were on: nobody loses a place because of the switch, and someone who leaves the alliance meanwhile still does.
+
+**Leave** pauses memberships. The clean-up ends the memberships and applications of a pilot On Leave, so their tribe roles go with them. When their status goes from On Leave to active or trial, the `restore_tribe_memberships_after_leave` task puts back what the clean-up ended since that leave started, with the rank and roles, in each active group they may still belong to. What a chief ended, what the pilot left themselves, and anything that ended before the leave stays ended. Leave that turns into alumni gives nothing back.
+
 `TribeGroup.allowed_affiliations` (admin M2M) overrides the `tribes.apply` affiliation list for that group when non-empty. Empty inherits the feature's affiliations (default Alliance + Associate).
 
 ## Gating a new endpoint
