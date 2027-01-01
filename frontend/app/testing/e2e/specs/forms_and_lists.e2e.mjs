@@ -11,12 +11,13 @@ test('a list to pick several fittings from stays clear of the label under it', a
         const { page } = await visit('admin', '/ships/doctrines/propose/', { width })
         await page.locator('select[multiple]').first().scrollIntoViewIfNeeded()
         await shot(page, `propose-${width}`)
-        const overlaps = await page.evaluate(() => [...document.querySelectorAll('select[multiple]')].flatMap((select) => {
-            const next = [...document.querySelectorAll('main label')].find((label) =>
+        // The Navy ships have lists of their own, hidden until they are shown.
+        const overlaps = await page.evaluate(() => [...document.querySelectorAll('select[multiple]')].filter((select) => select.checkVisibility()).flatMap((select) => {
+            const next = [...document.querySelectorAll('main label')].filter((label) => label.checkVisibility()).find((label) =>
                 select.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING)
             return next && next.getBoundingClientRect().top < select.getBoundingClientRect().bottom ? [select.name] : []
         }))
-        assert.ok(await page.locator('select[multiple]').count() > 1, 'the form has no lists to pick from')
+        assert.ok(await page.locator('select[multiple]').filter({ visible: true }).count() > 1, 'the form has no lists to pick from')
         assert.deepEqual(overlaps, [], `lists over the next label (${width})`)
     }
 })
