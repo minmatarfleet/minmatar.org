@@ -78,7 +78,7 @@ import StandingSides from '@components/blocks/affiliations/StandingSides.astro'
             <div class="[ standing-terms__row ]">
                 <StylessButton type="button" class="[ standing-terms__name ]" x-on:click="both($el.closest('.standing-terms__row'))">
                     <img src={get_type_render(target.picture, 64)} alt="" width="24" height="24" loading="lazy" />
-                    {label}<span class="[ sr-only ]">, {t('intel.standings.both_sides')}</span>
+                    {label}<span class="[ sr-only ]">({t('intel.standings.both_sides')})</span>
                 </StylessButton>
                 {sides.map((side) => (
                     <RadioCheckInput
@@ -102,7 +102,7 @@ import StandingSides from '@components/blocks/affiliations/StandingSides.astro'
     <template x-for="region in regions" x-bind:key="region.id">
         <div class="[ standing-terms__row ]">
             <StylessButton type="button" class="[ standing-terms__name ]" x-on:click="both($el.closest('.standing-terms__row'))">
-                <span><span x-text="region.name"></span><span class="[ sr-only ]">, {t('intel.standings.both_sides')}</span></span>
+                <span><span x-text="region.name"></span><span class="[ sr-only ]">({t('intel.standings.both_sides')})</span></span>
             </StylessButton>
             {sides.map((side) => (
                 <RadioCheckInput
@@ -129,7 +129,7 @@ import StandingSides from '@components/blocks/affiliations/StandingSides.astro'
         />
     </div>
     <div class="[ standing-terms__row standing-terms__kind ]">
-        <StylessButton type="button" class="[ standing-terms__name ]" x-on:click="both($el.closest('.standing-terms__row'))">{t('intel.standings.no_warmongering')}<span class="[ sr-only ]">, {t('intel.standings.both_sides')}</span></StylessButton>
+        <StylessButton type="button" class="[ standing-terms__name ]" x-on:click="both($el.closest('.standing-terms__row'))">{t('intel.standings.no_warmongering')}<span class="[ sr-only ]">({t('intel.standings.both_sides')})</span></StylessButton>
         {sides.map((side) => (
             <RadioCheckInput type="checkbox" name={side.id} value="no_warmongering" checked={side.promises?.no_warmongering}>
                 <span class="[ sr-only ]">{tick_label(side.id, t('intel.standings.no_warmongering'))}</span>

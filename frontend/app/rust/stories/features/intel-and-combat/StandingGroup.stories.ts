@@ -134,7 +134,7 @@ export const ChangeAnAgreement = {
         await expect(box('We: XL structures')).toBeChecked()
         await expect(box('They: XL structures')).not.toBeChecked()
         await expect(box('They: Eastmark')).toBeChecked()
-        await userEvent.click(dialog.getByRole('button', { name: 'XL structures, both sides' }))
+        await userEvent.click(dialog.getByRole('button', { name: /^XL structures/ }))
         await expect(box('They: XL structures')).toBeChecked()
         await userEvent.click(box('They: Everything'))
         await waitFor(() => expect(box('They: XL structures')).toBeDisabled())
