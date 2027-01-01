@@ -46,6 +46,8 @@ class UserCharacter(BaseModel):
     esi_token: Optional[str] = None
     token_status: Optional[str] = None
     flags: List[str] = []
+    # The character they fly in their other group (docs/dual-citizens.md).
+    is_dual_citizen: bool = False
 
 
 class UserCharacterResponse(BaseModel):

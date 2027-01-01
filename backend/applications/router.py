@@ -10,6 +10,8 @@ from pydantic import BaseModel, Field
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from dual_citizens.helpers import flag_pilot
+from dual_citizens.models import DualCitizenFlag
 from eveonline.helpers.corporations.applications import (
     can_review_corporation_applications,
 )
@@ -106,6 +108,9 @@ class CorporationApplicationRequest(BaseModel):
     override_requirements: bool = False
     # The code of the recruitment link they came through (/go/<code>/quiz).
     via: str = ""
+    # "Yes, I also fly in another group": their account page then asks for
+    # that character (docs/dual-citizens.md).
+    dual_citizen: bool = False
 
 
 class TransferCorporationApplicationRequest(BaseModel):
@@ -259,6 +264,8 @@ def create_corporation_application(
             outreach=outreach_for_code(payload.via),
         )
         apply_application_prime_time(request.user, payload.description)
+        if payload.dual_citizen:
+            flag_pilot(request.user, DualCitizenFlag.Source.APPLICATION)
 
     logger.info(
         "Application to %s submitted by %s%s",

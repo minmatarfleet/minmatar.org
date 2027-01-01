@@ -20,6 +20,7 @@ function fill(form: Record<string, any>) {
     form.activity_period = 'evening'
     form.roles = ['fleet_damage']
     form.how_found = 'reddit_post_seen'
+    form.dual_citizen = 'no'
     form.agree_tenets = true
     form.confirm_auth_chars = true
     form.answer_changed()
@@ -32,7 +33,7 @@ beforeEach(() => localStorage.clear())
 describe('what is still missing', () => {
     it('lists the required answers in page order until each is given', () => {
         const form = state()
-        expect(form.missing()).toEqual(['introduction', 'activity_period', 'roles', 'agree_tenets', 'confirm_auth_chars', 'how_found'])
+        expect(form.missing()).toEqual(['introduction', 'activity_period', 'roles', 'dual_citizen', 'agree_tenets', 'confirm_auth_chars', 'how_found'])
         fill(form)
         expect(form.missing()).toEqual([])
         form.roles = ['not-a-role']
@@ -48,13 +49,11 @@ describe('what is still missing', () => {
         expect(form.missing()).toEqual(['introduction'])
     })
 
-    it('a ticked disclosure, and Other as the source, need their name', () => {
+    it('Other as the source needs its name', () => {
         const form = state()
         fill(form)
-        form.is_existing_player_alt = true
-        form.is_other_alliance_member = true
         form.how_found = 'other'
-        expect(form.missing()).toEqual(['main_character_name', 'other_alliance_affiliation', 'how_found_other'])
+        expect(form.missing()).toEqual(['how_found_other'])
     })
 
     it('the Academy also asks for goals and Omega, and counts corporations in the length', () => {
@@ -129,7 +128,7 @@ describe('kept answers', () => {
         const form = state()
         form.introduction = 'Hello'
         form.answer_changed()
-        expect(saved().drafts[CORPORATION].left).toBe(5)
+        expect(saved().drafts[CORPORATION].left).toBe(6)
         expect(state().introduction).toBe('Hello')
         expect(state(CORPORATION_APPLICATION_FORM, { user_id: 8, corporation_id: CORPORATION }).introduction).toBe('')
         expect(state(CORPORATION_APPLICATION_FORM, { user_id: USER, corporation_id: 98000002 }).introduction).toBe('')
@@ -165,32 +164,5 @@ describe('kept answers', () => {
         fill(form)
         expect(form.missing()).toEqual([])
         refuse.mockRestore()
-    })
-})
-
-describe('the disclosure fields', () => {
-    it('are filled from the account when ticked and empty, and cleared when unticked', () => {
-        const form = state()
-        form.prefill = { main: 'Main Pilot', alliance: 'Other Alliance' }
-        form.is_existing_player_alt = true
-        form.onExistingPlayerAltChange()
-        expect(form.main_character_name).toBe('Main Pilot')
-        form.main_character_name = 'Typed Name'
-        form.onExistingPlayerAltChange()
-        expect(form.main_character_name).toBe('Typed Name')
-        form.is_existing_player_alt = false
-        form.onExistingPlayerAltChange()
-        expect(form.main_character_name).toBe('')
-
-        form.is_other_alliance_member = true
-        form.onOtherAllianceMemberChange()
-        expect(form.other_alliance_affiliation).toBe('Other Alliance')
-    })
-
-    it('stay empty without account data', () => {
-        const form = state()
-        form.is_existing_player_alt = true
-        form.onExistingPlayerAltChange()
-        expect(form.main_character_name).toBe('')
     })
 })

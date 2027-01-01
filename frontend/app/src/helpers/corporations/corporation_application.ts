@@ -2,7 +2,6 @@ import {
     DISCORD_MESSAGE_MAX_LENGTH,
     L3ARN_APPLICATION_COUNTER_THRESHOLD_OFFSET,
     L3ARN_APPLICATION_DISCORD_METADATA_OVERHEAD,
-    formatL3arnApplicationDisclosure,
     formatL3arnApplicationHowFound,
     formatL3arnApplicationRoles,
     formatL3arnApplicationTimezoneLine,
@@ -32,8 +31,6 @@ export const CORPORATION_APPLICATION_FIELD_LIMITS = {
     introduction: 300,
     doctrines: 250,
     how_found_other: 80,
-    main_character_name: 37,
-    other_alliance_affiliation: 40,
 } as const;
 
 export type CorporationApplicationLimitedField =
@@ -67,10 +64,6 @@ export interface CorporationApplicationAnswers {
     doctrine_readiness?: string | null;
     how_found: string;
     how_found_other: string;
-    is_existing_player_alt: boolean;
-    is_other_alliance_member: boolean;
-    main_character_name: string;
-    other_alliance_affiliation: string;
     agree_tenets: boolean;
     confirm_auth_chars: boolean;
 }
@@ -193,9 +186,6 @@ export function formatCorporationApplicationDescription(
         `- Roles interested in: ${formatL3arnApplicationRoles(answers.roles)}`,
         ...formatCorporationApplicationDoctrines(answers),
         '',
-        'Affiliation disclosure:',
-        ...formatL3arnApplicationDisclosure(answers),
-        '',
         'Requirements confirmed:',
         ...formatCorporationApplicationRequirements(answers),
     ];
@@ -216,9 +206,6 @@ export function formatCorporationApplicationWebDescription(
         `- Roles interested in: ${formatL3arnApplicationRoles(answers.roles)}`,
         ...formatCorporationApplicationDoctrines(answers),
         `- How I found you: ${formatL3arnApplicationHowFound(answers)}`,
-        '',
-        'Affiliation disclosure:',
-        ...formatL3arnApplicationDisclosure(answers),
         '',
         'Requirements confirmed:',
         ...formatCorporationApplicationRequirements(answers),
@@ -268,24 +255,6 @@ export function corporationAnswersFromFormData(
         how_found_other: String(
             formData.get(
                 `${CORPORATION_APPLICATION_FORM_PREFIX}how_found_other`,
-            ) ?? '',
-        ),
-        is_existing_player_alt:
-            formData.get(
-                `${CORPORATION_APPLICATION_FORM_PREFIX}is_existing_player_alt`,
-            ) === 'on',
-        is_other_alliance_member:
-            formData.get(
-                `${CORPORATION_APPLICATION_FORM_PREFIX}is_other_alliance_member`,
-            ) === 'on',
-        main_character_name: String(
-            formData.get(
-                `${CORPORATION_APPLICATION_FORM_PREFIX}main_character_name`,
-            ) ?? '',
-        ),
-        other_alliance_affiliation: String(
-            formData.get(
-                `${CORPORATION_APPLICATION_FORM_PREFIX}other_alliance_affiliation`,
             ) ?? '',
         ),
         agree_tenets:

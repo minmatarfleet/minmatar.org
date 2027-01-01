@@ -75,6 +75,7 @@ test('a pilot applies, comes back to finish it, and moves it (phone)', async ({ 
     await introduction.fill('Small gangs with the same people every week.')
     await choice(page, 'Evenings').click()
     await choice(page, 'Remote repair').click()
+    await choice(page, 'Yes, I also fly in another group').click()
     await choice(page, 'I agree to the').locator('.choice').click({ position: { x: 20, y: 20 } })
     await choice(page, "I've added all my characters").click()
     await no_sideways_scroll(page)
@@ -101,5 +102,10 @@ test('a pilot applies, comes back to finish it, and moves it (phone)', async ({ 
     await button(page, 'Move application').click()
     await heading(page, 'Application sent').waitFor()
     assert.equal(new URL(page.url()).pathname, MEGACORP)
+    await no_sideways_scroll(page)
+
+    // They said they also fly in another group, so their account asks for that character (#4232).
+    await page.goto('/account/')
+    await heading(page, 'Link your dual citizen character').waitFor()
     await no_sideways_scroll(page)
 })

@@ -12,12 +12,14 @@ import {
     L3ARN_APPLICATION_HOW_FOUND_OPTIONS,
     L3ARN_APPLICATION_REGIONS,
     L3ARN_APPLICATION_ROLES,
+    L3ARN_FORM_PREFIX,
     L3ARN_REGION_PERIOD_TO_TIMEZONE,
 } from '@helpers/corporations/l3arn_application';
 import {
     CORPORATION_APPLICATION_DESCRIPTION_FIXED_OVERHEAD,
     CORPORATION_APPLICATION_DESCRIPTION_MAX_LENGTH,
     CORPORATION_APPLICATION_FIELD_LIMITS,
+    CORPORATION_APPLICATION_FORM_PREFIX,
 } from '@helpers/corporations/corporation_application';
 import { application_draft_members } from '@helpers/corporations/application_drafts';
 
@@ -48,6 +50,11 @@ const CONFIRMATIONS = ['agree_tenets', 'confirm_omega', 'confirm_auth_chars'];
 /** Filled in for the pilot: on their own they aren't an answer worth keeping. */
 const DETECTED = ['activity_region', 'user_timezone', 'timezone'];
 
+/** "Yes, I also fly in another group": sent beside the application's text, and flags the account. */
+export const says_dual_citizen = (data: FormData) =>
+    [L3ARN_FORM_PREFIX, CORPORATION_APPLICATION_FORM_PREFIX]
+        .some((prefix) => data.get(`${prefix}dual_citizen`) === 'yes');
+
 /** Alpine `x-data` object source for an application form. */
 export function applicationAlpineState(
     config: ApplicationFormConfig,
@@ -74,10 +81,6 @@ ${stateFields}        // Send was pressed: what is missing shows from then on.
         tried: false,
         sending: false,
         failed: false,
-        // The main's name and alliance from the account, set by the
-        // application prefill partial; they fill a disclosure field when its
-        // box is ticked and it is still empty (#3225).
-        prefill: {},
 ${application_draft_members(viewer.user_id)}
         detectActivityRegion() {
             try {
@@ -192,22 +195,6 @@ ${required}                ['length', this.descriptionWithinLimit()],
             else delete saved.drafts[${viewer.corporation_id}];
             this.drafts_write(saved);
         },
-        onExistingPlayerAltChange() {
-            if (!this.is_existing_player_alt) {
-                this.main_character_name = '';
-            } else if (!this.main_character_name && this.prefill.main) {
-                this.main_character_name = this.prefill.main;
-            }
-            this.answer_changed();
-        },
-        onOtherAllianceMemberChange() {
-            if (!this.is_other_alliance_member) {
-                this.other_alliance_affiliation = '';
-            } else if (!this.other_alliance_affiliation && this.prefill.alliance) {
-                this.other_alliance_affiliation = this.prefill.alliance;
-            }
-            this.answer_changed();
-        },
         // Sends it, or takes the pilot to the first answer that is missing.
         send(form) {
             this.tried = true;
@@ -243,10 +230,6 @@ ${required}                ['length', this.descriptionWithinLimit()],
 }
 
 const role_given = `this.roles.some((role) => [${quoted_list(L3ARN_APPLICATION_ROLES)}].includes(role))`;
-const DISCLOSURE = [
-    ['main_character_name', `(!this.is_existing_player_alt || ${filled('main_character_name')})`],
-    ['other_alliance_affiliation', `(!this.is_other_alliance_member || ${filled('other_alliance_affiliation')})`],
-] as const;
 const HOW_FOUND = [
     ['how_found', `[${quoted_list(L3ARN_APPLICATION_HOW_FOUND_OPTIONS)}].includes(this.how_found)`],
     ['how_found_other', `(this.how_found !== 'other' || ${filled('how_found_other')})`],
@@ -263,10 +246,7 @@ export const CORPORATION_APPLICATION_FORM: ApplicationFormConfig = {
         ['doctrines', "''"],
         ['how_found', "''"],
         ['how_found_other', "''"],
-        ['is_existing_player_alt', 'false'],
-        ['is_other_alliance_member', 'false'],
-        ['main_character_name', "''"],
-        ['other_alliance_affiliation', "''"],
+        ['dual_citizen', "''"],
         ['agree_tenets', 'false'],
         ['confirm_auth_chars', 'false'],
     ],
@@ -279,7 +259,7 @@ export const CORPORATION_APPLICATION_FORM: ApplicationFormConfig = {
         ['introduction', filled('introduction')],
         ['activity_period', 'this.timezone'],
         ['roles', role_given],
-        ...DISCLOSURE,
+        ['dual_citizen', 'this.dual_citizen'],
         ['agree_tenets', 'this.agree_tenets'],
         ['confirm_auth_chars', 'this.confirm_auth_chars'],
         ...HOW_FOUND,
@@ -298,10 +278,7 @@ export const L3ARN_APPLICATION_FORM: ApplicationFormConfig = {
         ['how_found', "''"],
         ['how_found_other', "''"],
         ['other_corporations', '[]'],
-        ['is_existing_player_alt', 'false'],
-        ['is_other_alliance_member', 'false'],
-        ['main_character_name', "''"],
-        ['other_alliance_affiliation', "''"],
+        ['dual_citizen', "''"],
         ['agree_tenets', 'false'],
         ['confirm_omega', 'false'],
         ['confirm_auth_chars', 'false'],
@@ -315,7 +292,7 @@ export const L3ARN_APPLICATION_FORM: ApplicationFormConfig = {
         ['introduction', filled('introduction')],
         ['activity_period', 'this.timezone'],
         ['roles', role_given],
-        ...DISCLOSURE,
+        ['dual_citizen', 'this.dual_citizen'],
         ['agree_tenets', 'this.agree_tenets'],
         ['confirm_omega', 'this.confirm_omega'],
         ['confirm_auth_chars', 'this.confirm_auth_chars'],

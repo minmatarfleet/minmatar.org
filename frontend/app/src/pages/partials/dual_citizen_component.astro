@@ -1,0 +1,51 @@
+---
+// The dual citizen box on the account page: link the character it offers, or
+// send "I'm not a dual citizen" to the pilot's CEO.
+// no-error-refetch: a repeat could send twice; the box comes back with the reason.
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { MyDualCitizen } from '@dtypes/api.minmatar.org'
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_404_Not_Found, login_redirect, partial_redirect } from '@helpers/http_responses'
+import { answer_dual_citizen, get_my_dual_citizen, link_dual_citizen } from '@helpers/api.minmatar.org/dual_citizens'
+import { get_primary_characters } from '@helpers/api.minmatar.org/characters'
+import { asks_for_dual_citizen, dual_citizen_login_url } from '@helpers/dual_citizens'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return login_redirect(Astro)
+
+const action = Astro.url.searchParams.get('action')
+if (Astro.request.method !== 'POST' || (action !== 'link' && action !== 'answer')) return HTTP_404_Not_Found()
+
+const ACCOUNT = translatePath('/account/')
+const data = await Astro.request.formData()
+let dual_citizen: MyDualCitizen | null = null
+let error: string | null = null
+
+try {
+    dual_citizen = action === 'link'
+        ? await link_dual_citizen(auth_token, parseInt(String(data.get('character_id'))))
+        : await answer_dual_citizen(auth_token, String(data.get('answer') ?? ''))
+    // The list below and the counts change too, so the page loads again.
+    if (action === 'link') return partial_redirect(Astro.request, `${ACCOUNT}?dual_citizen=linked`)
+} catch (reason) {
+    error = reason instanceof Error ? reason.message : t('account.dual_citizen.not_checked')
+}
+
+const [now, main] = await Promise.all([
+    dual_citizen ?? get_my_dual_citizen(auth_token).catch(() => null),
+    get_primary_characters(auth_token).catch(() => null),
+])
+// A leader removed the flag meanwhile.
+if (now && !asks_for_dual_citizen(now)) return partial_redirect(Astro.request, ACCOUNT)
+
+import DualCitizenBlock from '@components/blocks/DualCitizenBlock.astro'
+---
+
+<DualCitizenBlock
+    dual_citizen={now ?? { flagged: true, linked: null, suggested: null, answered: false }}
+    main_name={main?.character_name}
+    login_url={dual_citizen_login_url(auth_token, ACCOUNT)}
+    error={error}
+/>

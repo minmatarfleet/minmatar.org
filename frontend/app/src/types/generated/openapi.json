@@ -16420,6 +16420,11 @@
             "title": "Description",
             "type": "string"
           },
+          "dual_citizen": {
+            "default": false,
+            "title": "Dual Citizen",
+            "type": "boolean"
+          },
           "override_requirements": {
             "default": false,
             "title": "Override Requirements",
@@ -25065,6 +25070,60 @@
           }
         },
         "title": "DoneResponse",
+        "type": "object"
+      },
+      "DualCitizenAnswerRequest": {
+        "properties": {
+          "answer": {
+            "maxLength": 500,
+            "title": "Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "title": "DualCitizenAnswerRequest",
+        "type": "object"
+      },
+      "DualCitizenCharacter": {
+        "properties": {
+          "alliance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Id"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "DualCitizenCharacter",
         "type": "object"
       },
       "EntityProfileResponse": {
@@ -46642,6 +46701,19 @@
         "title": "LegacyGatesSchema",
         "type": "object"
       },
+      "LinkDualCitizenRequest": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "character_id"
+        ],
+        "title": "LinkDualCitizenRequest",
+        "type": "object"
+      },
       "LinkInfo": {
         "properties": {
           "link": {
@@ -56900,6 +56972,45 @@
           "characters"
         ],
         "title": "MyCorporationRequirements",
+        "type": "object"
+      },
+      "MyDualCitizenResponse": {
+        "description": "What the pilot may see: never who flagged them, or why.",
+        "properties": {
+          "answered": {
+            "default": false,
+            "title": "Answered",
+            "type": "boolean"
+          },
+          "flagged": {
+            "title": "Flagged",
+            "type": "boolean"
+          },
+          "linked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DualCitizenCharacter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DualCitizenCharacter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "flagged"
+        ],
+        "title": "MyDualCitizenResponse",
         "type": "object"
       },
       "MyFleetFittingResponse": {
@@ -88304,6 +88415,11 @@
             "title": "Flags",
             "type": "array"
           },
+          "is_dual_citizen": {
+            "default": false,
+            "title": "Is Dual Citizen",
+            "type": "boolean"
+          },
           "is_primary": {
             "title": "Is Primary",
             "type": "boolean"
@@ -102325,6 +102441,137 @@
         ]
       }
     },
+    "/api/dual-citizens/me": {
+      "get": {
+        "operationId": "dual_citizens_endpoints_get_me_get_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDualCitizenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Your dual citizen flag, and the character you linked",
+        "tags": [
+          "Dual citizens"
+        ]
+      }
+    },
+    "/api/dual-citizens/me/answer": {
+      "post": {
+        "operationId": "dual_citizens_endpoints_post_me_answer_post_me_answer",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DualCitizenAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDualCitizenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Say you aren't a dual citizen; your CEO decides",
+        "tags": [
+          "Dual citizens"
+        ]
+      }
+    },
+    "/api/dual-citizens/me/character": {
+      "post": {
+        "operationId": "dual_citizens_endpoints_post_me_character_post_me_character",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkDualCitizenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDualCitizenResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Link a character on your account as your dual citizen one",
+        "tags": [
+          "Dual citizens"
+        ]
+      }
+    },
     "/api/esi-health/corporations": {
       "get": {
         "operationId": "esi_health_router_get_corporations",
@@ -102821,6 +103068,16 @@
                 }
               ],
               "title": "Scope Groups"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dual_citizen",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Dual Citizen",
+              "type": "boolean"
             }
           }
         ],

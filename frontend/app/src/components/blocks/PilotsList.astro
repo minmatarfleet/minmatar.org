@@ -7,6 +7,7 @@ import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
 import { account_user_id_query } from '@helpers/account_user_query'
 import { get_request_user } from '@helpers/request_user'
 import { get_public_api_url, get_app_url } from '@helpers/env'
+import { dual_citizen_login_url } from '@helpers/dual_citizens'
 import type { Alert } from '@dtypes/layout_components'
 
 interface Props {
@@ -32,6 +33,7 @@ const account_user_query = account_user_id_query(get_request_user(Astro).auth_to
 // const ADD_PRIMARY_CHARACTER_URL = `${get_public_api_url()}/api/eveonline/characters/primary/add?redirect_url=${get_app_url()}${translatePath('/redirects/add_primary_character')}&token_type=Basic`
 const ADD_CHARACTER_URL = `${translatePath('/redirects/add_character_init')}?redirect=${translatePath('/account')}`
 const FIX_CHARACTER_URL = `${get_public_api_url()}/api/eveonline/characters/add?redirect_url=${get_app_url()}${translatePath('/account')}${account_user_query}`
+const DUAL_CITIZEN_URL = dual_citizen_login_url(get_request_user(Astro).auth_token, translatePath('/account/'))
 const PILOTS_LIST_PARTIAL_URL = `${get_app_url()}${translatePath('/partials/pilots_list_component')}`
 const SET_MAIN_CHARACTER_PARTIAL_URL = translatePath('/partials/set_primary_character')
 
@@ -173,6 +175,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     <span class="[ pilot-list__main ]" title={t('main_character')}>{t('account.main_tag')}</span>
                                 }
                             </FlexInline>
+                            {pilot.is_dual_citizen &&
+                                <small class="[ pilot-list__muted ]">{t('account.dual_citizen.tag')}</small>
+                            }
                             {(pilot.role_titles ?? []).length > 0 &&
                                 <small class="[ pilot-list__muted ][ truncate ]">{(pilot.role_titles ?? []).join(' · ')}</small>
                             }
@@ -224,7 +229,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     </div>
 
                     <div class="[ pilot-list__actions ]">
-                        {!readonly &&
+                        {!readonly && pilot.is_dual_citizen &&
+                            <a class="[ pilot-list__change ]" href={DUAL_CITIZEN_URL} aria-label={t('account.dual_citizen.change_label')}>{t('account.dual_citizen.change')}</a>
+                        }
+                        {!readonly && !pilot.is_dual_citizen &&
                             <ActionMenu
                                 variant="button"
                                 color="transparent"
@@ -328,6 +336,12 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
     .pilot-list__muted {
         color: var(--faded);
+    }
+
+    .pilot-list__change {
+        color: var(--highlight);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
     }
 
     .pilot-list__attention {

@@ -1,4 +1,4 @@
-import type { CharacterRoles, CharacterTag } from '@dtypes/api.minmatar.org'
+import type { CharacterRoles, CharacterTag, MyDualCitizen } from '@dtypes/api.minmatar.org'
 
 const role = (id: number, title: string, description: string): CharacterTag => ({ id, title, description, image_name: null })
 
@@ -25,3 +25,12 @@ export const characters_with_roles: CharacterRoles[] = [
 ]
 
 export const new_character = pilot(123459, 'Teo Harrowind', [2, 3], { filled_from_skills: true })
+
+/** A pilot flagged as a dual citizen, with no other character on the account. */
+export const dual_citizen_asked: MyDualCitizen = { flagged: true, linked: null, suggested: null, answered: false }
+
+/** The same, with an invented alt that flies in another group already on the account. */
+export const dual_citizen_suggested: MyDualCitizen = {
+    ...dual_citizen_asked,
+    suggested: { character_id: 2112954534, character_name: 'Ivo Marr', corporation_id: 98423201, alliance_id: 99011978 },
+}

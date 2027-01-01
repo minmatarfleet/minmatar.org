@@ -104,6 +104,8 @@ It doesn't stop a message: the sender checks who may get one.
 | `industry.refining.asked` | A member with "Refine for others" on, when another member asks them from the [build planner](../industry/build-profit.md): the pilot's own words, at most ten an hour each | Discord (on) |
 | `industry.plan.ready` | The pilot, once a step, when the jobs of their [saved build plan](../industry/build-profit.md#saved-plans) are ready and its switch is on | Discord (on) |
 | `campaigns.coordinator_invited` | The owner of a character invited to a campaign, by role or as a coordinator ([campaigns](../../backend/campaigns/README.md#eve-mail-to-people-not-on-the-site)). A character nobody on the site owns is mailed directly instead ([EVE mail](eve-mail.md)) | Discord (on), Web (on), Eve mail (on) |
+| `dual_citizens.flagged` | A pilot, once, when they are flagged as a [dual citizen](../dual-citizens.md) | Discord (on) |
+| `dual_citizens.not_one` | Their CEO, once for each flag, when the pilot says they aren't one, in their own words | Discord (on) |
 | `fleets.closed` | The FC, when tracking stops | Web (on), Eve mail (on) |
 | `fleets.cancelled` | Each pilot who signed up for a fleet on the site, once, when the FC cancels it (`fleets/helpers/cancel_notice.py`, Fleet page button). Never sent before a fleet | Discord (on) |
 | `fleets.ships_picked` | Each pilot who said I'm coming before the fleet had ships, once, when the FC picks them (`fleets/helpers/coming.py`, Pick your ship button) | Discord (on) |
