@@ -106,7 +106,7 @@ Rules for the code:
 
 ## One-off actions
 
-Built so far: `start_gang` and `publish_commander_order` (the pilot), `change_timer` (Fleet Commanders chiefs), `set_main_alliance` (Diplomacy
+Built so far: `start_gang`, `publish_commander_order` and adding a product with `change_product_strategy` (the pilot: only industry chiefs and superusers have that tool), `change_timer` (Fleet Commanders chiefs), `set_main_alliance` (Diplomacy
 chiefs), `change_campaign_people` and `change_campaign_status` (superusers).
 
 Cancelling an event, inviting pilots or sending an application isn't a field on a row, so it isn't in `ACTIONS`. It is an ordinary

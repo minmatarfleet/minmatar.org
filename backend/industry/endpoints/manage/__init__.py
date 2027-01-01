@@ -9,6 +9,7 @@ from industry.endpoints.manage import (
     patch_delivery_location,
     patch_pricing,
     post_delivery_location,
+    post_pricing,
 )
 
 router = Router(tags=["Industry - Manage"])
@@ -19,6 +20,7 @@ _ROUTES = (
     post_delivery_location,
     patch_delivery_location,
     get_pricing,
+    post_pricing,
     patch_pricing,
 )
 for module in _ROUTES:

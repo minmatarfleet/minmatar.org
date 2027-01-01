@@ -51313,6 +51313,24 @@
         "title": "ManageOnboardingSchema",
         "type": "object"
       },
+      "ManageProductAdd": {
+        "properties": {
+          "type_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Type Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type_ids"
+        ],
+        "title": "ManageProductAdd",
+        "type": "object"
+      },
       "ManageProductList": {
         "properties": {
           "products": {
@@ -123292,6 +123310,76 @@
           }
         ],
         "summary": "Catalog entries and their sourcing strategy",
+        "tags": [
+          "Industry",
+          "Industry - Manage"
+        ]
+      },
+      "post": {
+        "operationId": "industry_endpoints_manage_post_pricing_post_pricing",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManageProductAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ManageProductResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Add products we build, so pilots can order them",
         "tags": [
           "Industry",
           "Industry - Manage"

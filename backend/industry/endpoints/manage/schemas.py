@@ -35,6 +35,10 @@ class ManageProductPatch(Schema):
     strategy: str = Field(max_length=16)
 
 
+class ManageProductAdd(Schema):
+    type_ids: List[int] = Field(min_length=1, max_length=20)
+
+
 class ManageProductList(Schema):
     products: List[ManageProductResponse]
     strategies: List[str]

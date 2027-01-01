@@ -14471,7 +14471,7 @@ export const ui = {
         'mcp.tool.prices.change_srp_amount': 'Puts what SRP pays for a ship on your draft. Never approves or pays a claim.',
         'mcp.tool.prices.change_buyback': 'Puts a buyback rate, or whether we take an item, on your draft. A rate needs evidence.',
         'mcp.tool.prices.change_lp_price': 'Puts what we pay or ask for LP on your draft. A price needs evidence.',
-        'mcp.tool.supply.change_product_strategy': 'Puts how we source a product on your draft. A chief approves it.',
+        'mcp.tool.supply.change_product_strategy': 'Puts how we source a product on your draft, or adds products we build. A chief or you approve it on the site.',
         'mcp.tool.supply.change_delivery_location': 'Adds, renames or switches a place where orders deliver.',
         'mcp.tool.requests.list_requests': 'Your draft, and what is waiting, approved or turned down.',
         'mcp.tool.requests.send_request': 'Sends your draft for approval. Nothing changes until a person approves it on the site.',
