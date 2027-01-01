@@ -41,6 +41,7 @@ const line = (request:SRP) => [
     request.ship_name,
     request.fit_check && request.fit_check.status !== 'match' ? t('srp.fleet_review.different_fit') : null,
     status_labels[request.status],
+    request.paid_at ? t('srp.fleet_review.status_paid') : null,
 ].filter((part) => part).join(' · ')
 
 import EmptyState from '@components/blocks/EmptyState.astro'

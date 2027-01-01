@@ -14075,9 +14075,29 @@ export interface paths {
         head?: never;
         /**
          * Patch Srp Request
-         * @description Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail. The FC of a fleet (srp.fleet_deny, and the fleet is one they created) may only reject a pending request, with a reason of 10 to 500 characters; they can never approve.
+         * @description Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail. The FC of a fleet (srp.fleet_deny, and the fleet is one they created) may only reject a pending request, with a reason of 10 to 500 characters; they can never approve. Approving or rejecting again, or turning down a paid request, answers 400 with who did it.
          */
         patch: operations["srp_endpoints_requests_patch_request_patch_srp_request"];
+        trace?: never;
+    };
+    "/api/srp/v2/requests/{request_id}/paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Srp Request Paid
+         * @description Record that the ISK for an SRP request was sent in game, or take that back. SRP processors only (srp.process), never on their own request. A request someone already paid answers 400 with their name.
+         */
+        patch: operations["srp_endpoints_requests_patch_request_paid_patch_srp_request_paid"];
         trace?: never;
     };
     "/api/srp/{reimbursement_id}": {
@@ -49097,6 +49117,11 @@ export interface components {
          * @enum {string}
          */
         SrpFleetRole: "damage" | "remote-repair" | "fleet-support" | "dreadnoughts" | "carriers" | "force-auxiliaries" | "fleet-disruption" | "cynos" | "capacitor-warfare";
+        /** SrpPaidRequest */
+        SrpPaidRequest: {
+            /** Paid */
+            paid: boolean;
+        };
         /** SrpPatchResult */
         SrpPatchResult: {
             /** Database Update Status */
@@ -49140,6 +49165,10 @@ export interface components {
         SrpRequestResponse: {
             /** Amount */
             amount: number;
+            /** Approved At */
+            approved_at?: string | null;
+            /** Approved By Name */
+            approved_by_name?: string | null;
             /**
              * Can Deny
              * @default false
@@ -49186,6 +49215,10 @@ export interface components {
              * @default false
              */
             not_tracked_in_fleet?: boolean;
+            /** Paid At */
+            paid_at?: string | null;
+            /** Paid By Name */
+            paid_by_name?: string | null;
             /** Primary Character Id */
             primary_character_id: number;
             /** Primary Character Name */
@@ -88974,6 +89007,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SrpPatchResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    srp_endpoints_requests_patch_request_paid_patch_srp_request_paid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SrpPaidRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SrpRequestResponse"];
                 };
             };
             /** @description Bad Request */

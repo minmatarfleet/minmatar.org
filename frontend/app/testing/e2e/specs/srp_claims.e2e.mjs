@@ -87,6 +87,26 @@ test('SRP: every loss on the fleet says what became of it', async ({ visit }) =>
     await shot(phone, 'answers-phone')
 }, SDE)
 
+test('SRP: a claim is marked paid, taken back, and never paid from two tabs', async ({ visit }) => {
+    const open = async () => {
+        const { page } = await visit('admin', `${ONE_LOSS}#srp`, { width: 'phone' })
+        await page.locator('#fleet-srp-review').getByRole('button', { name: /Front Coordinator/ }).click()
+        return page
+    }
+    const [ page, old_tab ] = [ await open(), await open() ]
+    await dialog(page).getByRole('button', { name: 'Mark as paid' }).click()
+    await dialog(page).getByText(/^Paid by /).waitFor()
+    await shot(page, 'claim-paid')
+    // The dialog stays open to approve it, and the list behind it is up to date.
+    await dialog(page).getByRole('button', { name: /^Approve/ }).waitFor()
+    await page.locator('#fleet-srp-review').getByText(/ · Paid/).waitFor()
+    await dialog(old_tab).getByRole('button', { name: 'Mark as paid' }).click()
+    await old_tab.getByText(/Already paid by/).waitFor()
+
+    await dialog(page).getByRole('button', { name: 'Not paid' }).click()
+    await dialog(page).getByRole('button', { name: 'Mark as paid' }).waitFor()
+}, SDE)
+
 test('SRP: the team reads a claim, approves one and rejects one with a reason', async ({ visit }) => {
     const { page } = await visit('admin', `${ONE_LOSS}#srp`, { width: 'desktop' })
     const claims = page.locator('#fleet-srp-review')

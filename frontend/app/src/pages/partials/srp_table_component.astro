@@ -21,7 +21,7 @@ const can_process_srp =
 import { should_redirect_to_srp_onboarding } from '@helpers/onboarding/srpRedirect'
 
 import { fetch_fleet_srps } from '@helpers/fetching/srp'
-import { decision_mail_error, update_fleet_srp } from '@helpers/api.minmatar.org/srp'
+import { decision_mail_error, set_srp_paid, update_fleet_srp } from '@helpers/api.minmatar.org/srp'
 import type { SRPStatus, EveCharacterProfile } from '@dtypes/api.minmatar.org'
 import { srp_status } from '@dtypes/api.minmatar.org'
 import type { SRPUI, Alert, FleetUI } from '@dtypes/layout_components'
@@ -56,8 +56,19 @@ let alert:Alert | false = false
 let user_character:EveCharacterProfile | null = null
 let fleet:FleetUI | false = false
 
-if (Astro.request.method === "PATCH") {
-    const reimbursement_id = parseInt(Astro.url.searchParams.get('reimbursement_id') ?? '0')
+const reimbursement_id = parseInt(Astro.url.searchParams.get('reimbursement_id') ?? '0')
+const paid = Astro.request.method === 'PATCH' ? Astro.url.searchParams.get('paid') : null
+
+if (paid !== null) {
+    try {
+        await set_srp_paid(auth_token as string, reimbursement_id, paid === 'true')
+    } catch (error) {
+        alert = {
+            title: t('srp.fleet_review.payment_failed_title'),
+            content: error instanceof Error ? error.message : String(error),
+        }
+    }
+} else if (Astro.request.method === "PATCH") {
     const status = Astro.url.searchParams.get('status') as SRPStatus
 
     try {

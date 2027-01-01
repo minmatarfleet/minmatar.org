@@ -4,7 +4,7 @@ from django.db.models import Sum
 from django.utils.safestring import mark_safe
 from eveuniverse.models import EveType
 
-from .helpers import OUTSTANDING_STATUS, recalculate_outstanding
+from .helpers import outstanding_claims, recalculate_outstanding
 from .models import (
     EveFleetShipReimbursement,
     PodReimbursementProgram,
@@ -28,7 +28,7 @@ def recalculate_selected_amounts(modeladmin, request, queryset):
         request,
         f"Recalculated {updated} request(s)."
         + (
-            f" Left {skipped} alone: only pending requests change."
+            f" Left {skipped} alone: only pending, unpaid requests change."
             if skipped
             else ""
         ),
@@ -76,9 +76,7 @@ class SrpAdmin(admin.ModelAdmin):
     inlines = [AmountChangeInline]
 
     def changelist_view(self, request, extra_context=None):
-        outstanding = EveFleetShipReimbursement.objects.filter(
-            status=OUTSTANDING_STATUS
-        )
+        outstanding = outstanding_claims()
         agg = outstanding.aggregate(total=Sum("amount"))
         extra_context = extra_context or {}
         extra_context["outstanding_count"] = outstanding.count()

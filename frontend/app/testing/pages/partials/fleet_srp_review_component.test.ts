@@ -2,7 +2,7 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { claims } from "../../../rust/fixtures/features/srp_claims";
+import { approved_claim, claims, old_claim, paid_claim } from "../../../rust/fixtures/features/srp_claims";
 
 const viewer = vi.hoisted(() => ({ processes: false }));
 vi.mock("@helpers/request_user", () => ({ get_request_user: () => ({ auth_token: "token", user: { user_id: 1 } }) }));
@@ -16,10 +16,11 @@ vi.mock("@helpers/api.minmatar.org/srp", async (original) => ({
   ...(await original<typeof import("@helpers/api.minmatar.org/srp")>()),
   get_fleet_srp_review: vi.fn(),
   update_fleet_srp: vi.fn(),
+  set_srp_paid: vi.fn(),
 }));
 
 import Partial from "../../../src/pages/partials/fleet_srp_review_component.astro";
-import { get_fleet_srp_review, update_fleet_srp } from "@helpers/api.minmatar.org/srp";
+import { get_fleet_srp_review, set_srp_paid, update_fleet_srp } from "@helpers/api.minmatar.org/srp";
 
 const render = async (query: string, init?: RequestInit) => {
   const container = await AstroContainer.create();
@@ -31,7 +32,11 @@ const render = async (query: string, init?: RequestInit) => {
 const decide = (status: string, reason = "") =>
   render(`&reimbursement_id=1&status=${status}`, { method: "PATCH", body: new URLSearchParams({ reason }) });
 
+const mark = (paid: string) => render(`&reimbursement_id=1&paid=${paid}`, { method: "PATCH" });
+const shows = (...items: unknown[]) => vi.mocked(get_fleet_srp_review).mockResolvedValue({ can_review_fleet: true, items } as never);
+
 beforeEach(() => {
+  vi.mocked(set_srp_paid).mockReset();
   viewer.processes = false;
   vi.mocked(get_fleet_srp_review).mockResolvedValue({ can_review_fleet: true, items: claims } as never);
   vi.mocked(update_fleet_srp).mockReset().mockResolvedValue({ database_update_status: "Success", evemail_status: "Success" } as never);
@@ -106,4 +111,71 @@ it("keeps the name and amount to copy after approving", async () => {
   const { html } = await render("&reimbursement_id=1");
   expect(html).toContain("Pay Rens Runner");
   expect(html).not.toContain("Approve 300M\u00a0ISK");
+});
+
+it("shows the SRP team who approved it, and offers Mark as paid", async () => {
+  viewer.processes = true;
+  shows(approved_claim);
+  const { html } = await render("&reimbursement_id=1");
+  expect(html).toContain("Approved by Ayla Ren, 21 Dec");
+  expect(html).toContain("paid=true");
+  expect(html).not.toContain("Check the wallet");
+});
+
+it("shows who paid it in place of the payment buttons", async () => {
+  viewer.processes = true;
+  for (const claim of [paid_claim, { ...paid_claim, status: "pending" }]) {
+    shows(claim);
+    const { html } = await render("&reimbursement_id=1");
+    expect(html).toContain("Paid by Brin Oko, 21 Dec");
+    expect(html).toContain("paid=false");
+    expect(html).not.toContain("paid=true");
+    expect(html).not.toContain("Copy amount");
+  }
+});
+
+it("warns that an old approval may be paid already", async () => {
+  viewer.processes = true;
+  shows(old_claim);
+  expect((await render("&reimbursement_id=1")).html).toContain("Check the wallet before you pay.");
+});
+
+it("doesn't offer to pay a rejected claim before it is approved", async () => {
+  viewer.processes = true;
+  shows({ ...claims[2], id: 1 });
+  const { html } = await render("&reimbursement_id=1");
+  expect(html).toContain("Approve 300M");
+  expect(html).not.toContain("paid=true");
+});
+
+it("gives an FC the day it was paid and no button", async () => {
+  shows({ ...paid_claim, paid_by_name: null, approved_by_name: null });
+  const { html } = await render("&reimbursement_id=1");
+  expect(html).toContain("Paid 21 Dec");
+  expect(html).not.toContain("paid=false");
+  expect((await mark("true")).response.status).toBe(403);
+  expect(set_srp_paid).not.toHaveBeenCalled();
+});
+
+it("marks a claim paid, keeps the dialog open and refreshes the list", async () => {
+  viewer.processes = true;
+  shows({ ...paid_claim, status: "pending" });
+  const { response, html } = await mark("true");
+  expect(set_srp_paid).toHaveBeenCalledWith("token", 1, true);
+  expect(update_fleet_srp).not.toHaveBeenCalled();
+  expect(response.headers.get("HX-Trigger")).toBeNull();
+  expect(html).toContain("Approve 300M");
+  expect(html).toMatch(/id="fleet-srp-review"[^>]*hx-swap-oob="true"/);
+  expect(html).toContain("Guardian · Different fit · Paid");
+  await mark("false");
+  expect(set_srp_paid).toHaveBeenLastCalledWith("token", 1, false);
+});
+
+it("says who paid it when someone else got there first", async () => {
+  viewer.processes = true;
+  shows(paid_claim);
+  vi.mocked(set_srp_paid).mockRejectedValue(new Error("Already paid by Brin Oko"));
+  const { html } = await mark("true");
+  expect(html).toContain("Already paid by Brin Oko");
+  expect(html).toContain("The payment wasn");
 });

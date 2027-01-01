@@ -67,7 +67,7 @@ test('Fleet Schedule: an old link opens filtered, and the refresh keeps it', asy
     assert.deepEqual(await picked(page), ['tribe fleets 2'])
 
     const refreshed = page.waitForResponse(/upcoming_fleets_component/)
-    await page.evaluate(() => window.htmx.ajax('GET', '/partials/upcoming_fleets_component/', { target: '#upcoming-fleets', swap: 'innerHTML' }))
+    await page.evaluate(() => { window.htmx.ajax('GET', '/partials/upcoming_fleets_component/', { target: '#upcoming-fleets', swap: 'innerHTML' }) })
     await refreshed
     await page.getByText('just now').first().waitFor()
     await shows(page, 2)
@@ -78,7 +78,7 @@ for (const width of ['desktop', 'phone']) {
     test(`Fleet Schedule: the refresh notes its time under the list, clear of the tabs (${width})`, async ({ visit }) => {
         const { page } = await visit('member', SCHEDULE, { width })
         await shows(page, 4)
-        await page.evaluate(() => window.htmx.ajax('GET', '/partials/upcoming_fleets_component/', { target: '#upcoming-fleets', swap: 'innerHTML' }))
+        await page.evaluate(() => { window.htmx.ajax('GET', '/partials/upcoming_fleets_component/', { target: '#upcoming-fleets', swap: 'innerHTML' }) })
         const note = page.getByText('Updated just now')
         await note.waitFor()
         await shows(page, 4)
@@ -114,7 +114,7 @@ for (const width of ['desktop', 'phone']) {
             await page.waitForFunction(() => localStorage.getItem('fleets.cancelled_seen')?.includes('4075@'))
 
             // The refresh isn't a new visit.
-            await page.evaluate(() => window.htmx.ajax('GET', '/partials/upcoming_fleets_component/', { target: '#upcoming-fleets', swap: 'innerHTML' }))
+            await page.evaluate(() => { window.htmx.ajax('GET', '/partials/upcoming_fleets_component/', { target: '#upcoming-fleets', swap: 'innerHTML' }) })
             await page.getByText('Updated just now').waitFor()
             await shows(page, 4)
             assert.equal(await show.filter({ visible: true }).count(), 0)
