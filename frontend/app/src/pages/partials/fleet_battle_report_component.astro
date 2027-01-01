@@ -1,6 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 
@@ -28,6 +28,7 @@ import {
 } from '@helpers/api.minmatar.org/fleets'
 import { scope_params, type BattleScope } from '@helpers/fleet_fights'
 import { query_string } from '@helpers/string'
+import { toast_trigger } from '@helpers/toast'
 
 // The scope to render: a segment, a window, or the whole fleet.
 const read_scope = (params: { get: (name: string) => FormDataEntryValue | string | null }): BattleScope => ({
@@ -51,6 +52,7 @@ if (form) {
                 form.get('end')?.toString() ?? '',
             )
             scope = { segment: segment.id }
+            Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('fleets.toast.report') }))
         } else if (form.get('action') === 'delete') {
             const segment_id = parseInt(form.get('segment_id')?.toString() ?? '')
             await delete_fleet_battle_segment(auth_token as string, fleet_id, segment_id)

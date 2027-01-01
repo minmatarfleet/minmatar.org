@@ -11,7 +11,7 @@
  * most, the newest at the bottom. It can carry one link or one button (Undo,
  * Try again). A dialog that opens closes the ones that are done; one sent while
  * a dialog is open stands over it, above its buttons on a phone. What is still
- * on screen when another page opens shows there for the time it had left.
+ * on screen when the pilot goes to another page shows there.
  *
  * Everything that copies uses `copy_text(text, said)`, which this adds to the
  * window, or `ClipboardButton`.
@@ -53,10 +53,21 @@ delete attributes.class
         placing: null,
         busy: false,
         carry: null,
+        wait: null,
+        // The request whose answer is being read. What its header says is shown before the next one.
+        answered: null,
+        answered_by: null,
         init() {
             this.root = this.$el
             this.home = this.root.parentElement
             this.carry = () => window.toasts.carry(Alpine.raw(this.toasts))
+            // A slow page doesn't use up the time of what it is to show. When none opens (a download), it runs again.
+            this.wait = () => this.toasts.forEach(({ id }) => {
+                this.stay(id)
+                this.timers[id] = setTimeout(() => this.leave_soon(id), 10000)
+            })
+            window.addEventListener('beforeunload', this.wait)
+            document.addEventListener('astro:before-preparation', this.wait)
             window.addEventListener('pagehide', this.carry)
             document.addEventListener('astro:before-swap', this.carry)
             this.show_carried()
@@ -64,7 +75,11 @@ delete attributes.class
         show_carried() {
             window.toasts?.carried().forEach(({ message, left }) => this.show(message, left))
         },
-        show(message, left) {
+        show({ elt, ...message }, left) {
+            if (message.action?.repeat) message.action = this.answered && {
+                label: message.action.label,
+                run: window.toasts.repeat(this.answered, this.answered_by),
+            }
             const toast = { tone: 'done', portraits: [], link: null, action: null, ...message, id: this.next_id++ }
             this.toasts = window.toasts.add(this.toasts, toast)
             this.leave_soon(toast.id, left)
@@ -133,6 +148,8 @@ delete attributes.class
         destroy() {
             Object.values(this.timers).forEach(clearTimeout)
             clearInterval(this.placing)
+            window.removeEventListener('beforeunload', this.wait)
+            document.removeEventListener('astro:before-preparation', this.wait)
             window.removeEventListener('pagehide', this.carry)
             document.removeEventListener('astro:before-swap', this.carry)
             // The dialog it stood in was taken out of the page: go back, with what was on screen.
@@ -144,6 +161,7 @@ delete attributes.class
     }`}
     x-bind:data-showing="toasts.length > 0"
     x-on:toast:show.window="show($event.detail)"
+    x-on:htmx:before-on-load.window="answered = $event.detail; answered_by = $event.target"
     x-on:toasts:ready.window="show_carried()"
     x-on:dialog:opened.window="close_done()"
 >
@@ -185,9 +203,9 @@ delete attributes.class
 </div>
 
 <script>
-    import { add_toast, carried_toasts, carry_toasts, copy_text, toast_place } from '@helpers/toast'
+    import { add_toast, carried_toasts, carry_toasts, copy_text, repeat_request, toast_place } from '@helpers/toast'
 
-    const toasts = { add: add_toast, carry: carry_toasts, carried: carried_toasts, place: toast_place }
+    const toasts = { add: add_toast, carry: carry_toasts, carried: carried_toasts, place: toast_place, repeat: repeat_request }
 
     declare global {
         interface Window {

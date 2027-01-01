@@ -1,5 +1,5 @@
 ---
-import { i18n, dynamic_key, t_key } from '@helpers/i18n'
+import { i18n, t_key } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
@@ -10,6 +10,7 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user) return login_redirect(Astro)
 
 import { query_string } from '@helpers/string';
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
 const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
 const character_id = parseInt(Astro.url.searchParams.get('character_id') ?? '0')
@@ -18,7 +19,7 @@ const role = Astro.url.searchParams.get('role')
 const subtype = Astro.url.searchParams.get('subtype')
 const can_assign = Astro.url.searchParams.get('can_assign') === 'true'
 
-import type { FleetRoles, FleetRolesSubtypes, Alert } from '@dtypes/layout_components'
+import type { FleetRoles, FleetRolesSubtypes } from '@dtypes/layout_components'
 import { fleet_roles, fleet_roles_subtypes } from '@dtypes/layout_components'
 
 if (
@@ -42,7 +43,6 @@ import {
 let fetch_error: Error | false = false
 let pilots: SummaryCharacter[] = []
 let role_volunteers: FleetRoleVolunteer[] = []
-let alert:Alert | false = false
 
 if (Astro.request.method === 'POST') {
     /*const qty = data.get('quantity')
@@ -56,12 +56,7 @@ if (Astro.request.method === 'POST') {
             quantity: /*quantity ?? */null,
         })
     } catch (error) {
-        const create_fleet_role_volunteer_error = error.message
-        
-        alert = {
-            title: subtype ? (t(t_key('', subtype, '_links')) ?? subtype) : (t(dynamic_key(role)) ?? role),
-            content: create_fleet_role_volunteer_error as string,
-        }
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('fleets.toast.role_failed'), error)))
     }
 }
 
@@ -76,12 +71,7 @@ if (Astro.request.method === 'DELETE') {
 
         await delete_fleet_role_volunteer(auth_token as string, fleet_id, parseInt(remove_id as string))
     } catch (error) {
-        const delete_fleet_role_volunteer_error = error.message
-
-        alert = {
-            title: subtype ? (t(t_key('', subtype, '_links')) ?? subtype) : (t(dynamic_key(role)) ?? role),
-            content: delete_fleet_role_volunteer_error as string,
-        }
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('fleets.toast.role_remove_failed'), error)))
     }
 }
 
@@ -122,12 +112,9 @@ const wanted = role === 'cyno' ? 2 : 1
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import FleetRoleItem from '@components/blocks/FleetRoleItem.astro';
-import ShowAlert from '@components/blocks/ShowAlert.astro';
 
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 ---
-
-{alert && <ShowAlert alert={alert} /> }
 
 {fetch_error ?
     <ErrorRefetch

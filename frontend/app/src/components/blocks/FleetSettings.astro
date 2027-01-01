@@ -97,7 +97,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                 }
                 {tracking_active &&
                     <SettingRow title={t('refresh_motd')}>
-                        <form method="post" action={translatePath(`/fleets/upcoming/${fleet.id}/refresh-motd`)}>
+                        <form hx-post={translatePath(`/fleets/upcoming/${fleet.id}/refresh-motd`)} hx-swap="none">
                             <Button type="submit" size="sm">{t('refresh_motd')}</Button>
                         </form>
                     </SettingRow>

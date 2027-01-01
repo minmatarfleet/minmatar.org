@@ -13,7 +13,7 @@ const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
 const readonly = JSON.parse(Astro.url.searchParams.get('readonly') ?? 'true') as boolean
 const is_fleet_commander = Astro.url.searchParams.get('is_fleet_commander') === 'true'
 
-import type { Alert } from '@dtypes/layout_components'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
 import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
 import { get_characters_summary_sorted } from '@helpers/fetching/characters'
@@ -30,7 +30,6 @@ let fetch_error: Error | false = false
 let pilots: SummaryCharacter[] = []
 let roles: FleetRoleCoverage | null = null
 let composition: FleetCompositionEntry[] = []
-let alert:Alert | false = false
 let history:boolean = false
 
 // FC assigns (or clears) a cyno pilot's system; the API DMs the pilot.
@@ -49,10 +48,7 @@ if (Astro.request.method === 'PATCH') {
             { solar_system_id: isNaN(solar_system_id) ? null : solar_system_id, solar_system_name: solar_system_name }
         )
     } catch (error) {
-        alert = {
-            title: t('assign_cyno_system'),
-            content: error.message as string,
-        }
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('fleets.toast.system_failed'), error)))
     }
 }
 
@@ -75,11 +71,6 @@ try {
     }
 } catch (error) {
     fetch_error = error
-
-    alert = {
-        title: t('refresh_fleet_roles'),
-        content: error.message,
-    }
 }
 
 import { query_string } from '@helpers/string';
@@ -91,12 +82,9 @@ const FLEET_ROLES_PARTIAL_URL = translatePath(`/partials/fleet_role_component?${
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import FleetRoles from '@components/blocks/FleetRoles.astro';
-import ShowAlert from '@components/blocks/ShowAlert.astro';
 
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 ---
-
-{alert && <ShowAlert alert={alert} /> }
 
 {fetch_error ?
     <ErrorRefetch

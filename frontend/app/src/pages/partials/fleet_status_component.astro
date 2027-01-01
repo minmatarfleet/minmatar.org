@@ -23,10 +23,10 @@ import { fetch_fleet_by_id } from '@helpers/fetching/fleets'
 import { get_user_character } from '@helpers/fetching/characters'
 import { start_fleet, update_fleet } from '@helpers/api.minmatar.org/fleets'
 import { send_active_fleet_notification } from '@helpers/notifications'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
 let fetch_fleets_error: Error | false = false
 let start_fleet_error:string | false = false
-let end_fleet_tracking_error:string | false = false
 let fleet:FleetUI | null = null
 let user_character:EveCharacterProfile | null = null
 let alert:Alert | false = false
@@ -53,12 +53,7 @@ if (Astro.request.method === "PATCH") {
 
         await update_fleet(auth_token as string, { status: status }, fleet_id)
     } catch (error) {
-        end_fleet_tracking_error = error.message
-
-        alert = {
-            title: t('stop_tracking_dialog_title'),
-            content: escape_html(end_fleet_tracking_error as string),
-        }
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('fleets.toast.tracking_failed'), error)))
     }
 }
 

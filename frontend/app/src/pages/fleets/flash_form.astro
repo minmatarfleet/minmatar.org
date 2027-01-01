@@ -20,6 +20,7 @@ if (!can_view_page)
     return HTTP_403_Forbidden()
 
 import { create_fleet, get_audiences, start_fleet } from '@helpers/api.minmatar.org/fleets'
+import { toast_after_redirect } from '@helpers/toast'
 import { flash_confirm_text } from '@helpers/flash_form'
 import type { FleetRequest } from '@dtypes/api.minmatar.org'
 import { send_active_fleet_notification } from '@helpers/notifications'
@@ -64,6 +65,7 @@ if (!confirming) {
                 Astro.cookies.set('fleet_tracking_error', start_fleet_error, { path: '/' })
             }
 
+            toast_after_redirect(Astro.cookies, t('fleets.toast.scheduled'))
             return Astro.redirect(translatePath(`/fleets/upcoming/${new_fleet?.id}`), 303)
         }
     } catch (error) {

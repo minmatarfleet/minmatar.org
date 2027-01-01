@@ -18,6 +18,8 @@ if (!fleet_id)
 import { resolve_fleet_invite_names, type FleetResolvedPilot } from '@helpers/api.minmatar.org/fleets'
 import { is_skipped, skip_note } from '@helpers/fleet_invites'
 
+import { counted, toast_trigger } from '@helpers/toast'
+
 let matched:FleetResolvedPilot[] = []
 let not_found:string[] = []
 let error:string | false = false
@@ -30,6 +32,7 @@ if (Astro.request.method === 'POST') {
             const result = await resolve_fleet_invite_names(auth_token as string, fleet_id, text)
             matched = result.matched
             not_found = result.not_found
+            if (matched.length) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: counted(t, matched.length, 'fleets.toast.pasted_one', 'fleets.toast.pasted') }))
         }
     } catch (e) {
         error = e.message
@@ -66,12 +69,6 @@ const picks_json = JSON.stringify(matched
 
     {!error && matched.length === 0 && not_found.length === 0 &&
         <small class="[ text-muted ]">{t('fleets.private.paste_empty')}</small>
-    }
-
-    {matched.length > 0 &&
-        <small>
-            {t('fleets.private.paste_added').replace('{count}', matched.length.toString())}
-        </small>
     }
 
     {not_found.length > 0 &&

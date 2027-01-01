@@ -265,7 +265,11 @@ with a tick or up to three portraits (`helpers/toast.ts`). The rules and the mes
   that doesn't work; the answer's own toast says what was done. `action: { label, run }` calls a function on the page (Try again).
 - **Copying:** `ClipboardButton` with `copied_text`, or `copy_text(text, said)` on the page (`copy_expression` writes it for Alpine). A new copy
   takes the place of the last one (`key`), and the button's own words don't change.
-- **Changing page:** send the toast, then open the page. What is still on screen shows there for the time it had left, except what failed.
+- **It didn't work:** from a partial, `toast_trigger(failed_toast(t, "The fleet wasn't cancelled", error))`. It offers Try again, which sends the
+  same request again; when the backend refused, it says why instead. Answer with the button as it was, or `only_trigger(...)`.
+- **Counting:** `counted(t, n, 'key_one', 'key')`.
+- **Changing page:** send the toast, then open the page (`HX-Redirect`, `HX-Refresh`, `navigate()`). What is still on screen shows there, except
+  what failed. A page that answers a form's POST with a redirect calls `toast_after_redirect(Astro.cookies, text)`.
 - A dialog that opens closes the toasts that are done, so they never cover its buttons. One sent while a dialog is open stands over it, above
   the buttons of a phone drawer. A component that calls `showModal()` also dispatches `dialog:opened`.
 

@@ -24,6 +24,7 @@ import { send_fleet_log_link, share_fleet_screenshots, share_fleet_video, type F
 import { as_share_view, LOGS_MAX, LOGS_SENT, media_error } from '@helpers/fleet_media'
 import { forwarded_for } from '@helpers/forwarded_for'
 import { b64_to_Uint8Array } from '@helpers/string'
+import { counted, toast_trigger } from '@helpers/toast'
 
 const token = auth_token as string
 const params = Astro.url.searchParams
@@ -67,8 +68,15 @@ if (posted) {
             await share_logs(data.getAll('logs').map(String).filter(Boolean).slice(0, LOGS_MAX))
         else if (view === 'screenshots')
             await share_fleet_screenshots(token, fleet_id, data.getAll('ids').map(Number).filter(Number.isInteger))
-        if (!checking && !sending_link)
+        if (!checking && !sending_link) {
+            const count = view === 'log' ? data.getAll('logs').filter(Boolean).slice(0, LOGS_MAX).length : data.getAll('ids').length
+            Astro.response.headers.set('HX-Trigger', toast_trigger({
+                text: view === 'video' ? t('fleets.toast.video')
+                    : view === 'log' ? counted(t, count, 'fleets.toast.logs_one', 'fleets.toast.logs')
+                    : counted(t, count, 'fleets.toast.screenshots_one', 'fleets.toast.screenshots'),
+            }))
             Astro.response.headers.set('HX-Refresh', 'true')
+        }
     } catch (error) {
         refusal = media_error(t, error)
         if (refusal === 'no_dm') refusal = t('fleets.media.log_form.no_dm')
