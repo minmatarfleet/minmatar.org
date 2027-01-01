@@ -1,6 +1,6 @@
 # Agreements with other groups: terms for each side, and who sees them
 
-Status: approved ([#ISSUE](https://github.com/minmatarfleet/minmatar.org/issues/ISSUE)), not built yet. The screens are the images in this folder: the site's own code with
+Status: approved ([#4253](https://github.com/minmatarfleet/minmatar.org/issues/4253)), not built yet. The screens are the images in this folder: the site's own code with
 invented groups, regions, systems, pilots and terms. Real agreements never go on GitHub. It builds on
 [Affiliations](../affiliations/README.md), which moves to Universe in [retiring the Intel page](../retire-intel/README.md).
 
