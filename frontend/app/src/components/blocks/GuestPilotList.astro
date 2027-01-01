@@ -7,13 +7,11 @@ import type { Character } from '@dtypes/api.minmatar.org'
 import { account_user_id_query } from '@helpers/account_user_query'
 import { get_request_user } from '@helpers/request_user'
 import { get_public_api_url, get_app_url } from '@helpers/env'
-import type { Alert } from '@dtypes/layout_components'
 
 interface Props {
     pilots?:            Array<Character>;
     readonly?:          boolean;
     removed_character?: number | false;
-    alert?:             Alert | false;
     [propName: string]: any;
 }
 
@@ -21,7 +19,6 @@ const {
     pilots = [],
     readonly = true,
     removed_character = false,
-    alert = false,
     ...attributes
 } = Astro.props
 
@@ -60,7 +57,6 @@ delete attributes.class
         },
         pilot_list_init() {
             ${removed_character !== false ? `stop_remove_animation(${removed_character})` : ''}
-            ${alert !== false ? `const root_data = Alpine.$data(document.body); if (root_data && root_data.show_alert_dialog) root_data.show_alert_dialog(${JSON.stringify(alert)})` : ''}
         }
     }`}
     x-init="pilot_list_init()"

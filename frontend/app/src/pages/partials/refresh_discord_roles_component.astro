@@ -13,51 +13,30 @@ const { auth_token, user } = is_friend ? get_guest_user(Astro) : get_request_use
 if (!user)
     return HTTP_403_Forbidden()
 
+import { failed_toast, toast_trigger } from '@helpers/toast'
 import { sync_user_with_discord } from '@helpers/api.minmatar.org/authentication'
-
-let sync_user_with_discord_error
-let updated = false
 
 if (Astro.request.method === "POST") {
     try {
         await sync_user_with_discord(auth_token as string, user.user_id)
-        updated = true
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('discord_roles_updated') }))
     } catch (error) {
-        sync_user_with_discord_error = error.message
-    }
-}
-
-import type { Alert } from '@dtypes/layout_components'
-
-let alert:Alert | false = false
-if (sync_user_with_discord_error) {
-    alert = {
-        title: t('sync_user_with_discord'),
-        content: sync_user_with_discord_error,
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('account.toast.roles_failed'), error)))
     }
 }
 
 const REFRESH_DISCORD_ROLES_PARTIAL_URL = `${translatePath('/partials/refresh_discord_roles_component/')}?is_friend=${is_friend}`
 
-const ROLES_UPDATED_LABEL_TIME_MS = 2000
-
 import Button from '@components/blocks/Button.astro';
 ---
 
-{/* no-error-refetch: a failed sync opens the alert dialog from the button's init */}
+{/* no-error-refetch: the answer is said in a toast */}
 <Button
     size='sm'
     type="button"
     hx-post={REFRESH_DISCORD_ROLES_PARTIAL_URL}
     hx-swap="outerHTML transition:true"
     hx-disabled-elt="this"
-    x-data={`{
-        button_label: '${updated ? t('discord_roles_updated') : t('refresh_discord_roles')}',
-        init() {
-            ${updated} && setTimeout(() => this.button_label = '${t('refresh_discord_roles')}', ${ROLES_UPDATED_LABEL_TIME_MS})
-            ${alert !== false ? `show_alert_dialog(${JSON.stringify(alert)})` : ''}
-        }
-    }`}
 >
-    <span x-text="button_label">{updated ? t('discord_roles_updated') : t('refresh_discord_roles')}</span>
+    {t('refresh_discord_roles')}
 </Button>

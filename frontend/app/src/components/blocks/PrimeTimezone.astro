@@ -11,15 +11,12 @@ interface Props {
     prime_time:     null | PrimeTime;
     /** In an Account settings row, which has its own title and description. */
     in_row?:        boolean;
-    /** The choice was just saved. */
-    saved?:         boolean;
 }
 
 const {
     nickname,
     prime_time,
     in_row = false,
-    saved = false,
 } = Astro.props
 
 const PRIME_TIMEZONE_PARTIAL_URL = translatePath(`/partials/prime_timezone_component?${query_string({
@@ -51,6 +48,5 @@ import Select from '@components/blocks/Select.astro';
                 <option value={timezone} selected={timezone === prime_time ? 'selected' : undefined}>{t(dynamic_key(timezone)) ?? timezone}</option>
             )}
         </Select>
-        {saved && <small role="status">{t('account.saved')}</small>}
     </FlexInline>
 </Flexblock>

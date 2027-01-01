@@ -118,6 +118,14 @@ export function repeat_request({ target, requestConfig, etc }: AnsweredRequest, 
     }
 }
 
+/** The Alpine expression (`x-init`) for what an address says when its page opens. `params` leave it, so a reload doesn't say it again. */
+export const page_toast = (message: ToastMessage, params: string[]) => `
+    const url = new URL(location.href)
+    for (const param of ${JSON.stringify(params)}) url.searchParams.delete(param)
+    history.replaceState(history.state, '', url)
+    $nextTick(() => $dispatch('${TOAST_EVENT}', ${JSON.stringify(message)}))
+`
+
 /** A partial's answer that swaps nothing: the page only hears the events. */
 export const only_trigger = (trigger: string) =>
     new Response('', { status: 200, headers: { 'HX-Trigger': trigger, 'HX-Reswap': 'none' } })

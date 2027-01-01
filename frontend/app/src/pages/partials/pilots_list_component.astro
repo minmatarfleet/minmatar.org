@@ -10,30 +10,28 @@ const { auth_token, user } = get_request_user(Astro)
 
 if (!auth_token || !user) return login_redirect(Astro)
 
-import type { Alert } from '@dtypes/layout_components'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
 import {  delete_characters } from '@helpers/api.minmatar.org/characters'
 import { get_account_characters } from '@helpers/fetching/characters'
-import { query_string } from '@helpers/string';
 
 let redirect:string | false = false
-let status = true
+let removed = false
 let removed_character_id:number | false = false
-let removed_character_name:string | false = false
-let alert:Alert | false = false
 
 if (Astro.request.method === "DELETE") {
     removed_character_id = parseInt(Astro.url.searchParams.get('id') as string)
-    removed_character_name = Astro.url.searchParams.get('character_name') as string
-    let delete_character_error:string | false = false
+    const name = Astro.url.searchParams.get('character_name') || t('account.toast.character')
+    const said = (key:'account.toast.removed' | 'account.toast.remove_failed') => t(key).replace('{name}', () => name)
 
     try {
-        status = await delete_characters(auth_token, removed_character_id)
+        removed = await delete_characters(auth_token, removed_character_id)
+        Astro.response.headers.set('HX-Trigger', toast_trigger(removed ? { text: said('account.toast.removed') } : failed_toast(t, said('account.toast.remove_failed'))))
     } catch (error) {
-        delete_character_error = error.message
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, said('account.toast.remove_failed'), error)))
     }
 
-    if (status) {
+    if (removed) {
         const primary_character = Astro.cookies.has('primary_pilot') ? JSON.parse(Astro.cookies.get('primary_pilot')?.value as string) : null
         const primary_character_id = primary_character ? parseInt(primary_character.character_id) : null
 
@@ -41,18 +39,6 @@ if (Astro.request.method === "DELETE") {
             Astro.cookies.delete('primary_pilot', { path: '/' })
 
             redirect = translatePath('/account')
-        }
-    } else if (delete_character_error) {
-        const params = query_string({
-            id: removed_character_id.toString(),
-            character_name: removed_character_name,
-            message: delete_character_error,
-        })
-
-        alert = {
-            title: t('remove_pilot_dialog_title'),
-            content: delete_character_error,
-            partial: `${translatePath('/partials/dialog_with_character/')}?${params}`,
         }
     }
 }
@@ -82,7 +68,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
         readonly={readonly}
         empty_text={get_characters_error ? get_characters_error : t('empty_pilots_text')}
         removed_character={removed_character_id}
-        alert={alert}
     >
         <ErrorRefetch
             args={{
@@ -99,7 +84,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
         readonly={readonly}
         empty_text={get_characters_error ? get_characters_error : t('empty_pilots_text')}
         removed_character={removed_character_id}
-        alert={alert}
     />
 }
 

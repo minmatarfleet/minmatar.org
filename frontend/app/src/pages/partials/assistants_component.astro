@@ -16,6 +16,7 @@ import {
     get_assistants,
 } from '@helpers/api.minmatar.org/assistants'
 import { get_gates, can } from '@helpers/gates'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 import type { Assistants, AssistantCall } from '@dtypes/api.minmatar.org'
 
 const { auth_token } = get_request_user(Astro)
@@ -27,18 +28,18 @@ if (Astro.request.method === 'POST' && !is_htmx_request(Astro.request)) return H
 const PARTIAL_URL = translatePath('/partials/assistants_component/')
 const ROOT_ID = 'assistants'
 
-let action_error: string | null = null
-
 if (Astro.request.method === 'POST') {
     const action = Astro.url.searchParams.get('action')
     const id = parseInt(Astro.url.searchParams.get('id') ?? '')
+    const said = (key: 'account.toast.disconnected' | 'account.toast.disconnect_failed') => t(key).replace('{name}', () => Astro.url.searchParams.get('name') || t('account.toast.assistant'))
     try {
         if (action === 'disconnect_app' && Number.isInteger(id)) {
-            if (!await disconnect_assistant_app(auth_token, id)) action_error = t('assistants.action_failed')
+            if (!await disconnect_assistant_app(auth_token, id)) throw new Error('Not disconnected')
+            Astro.response.headers.set('HX-Trigger', toast_trigger({ text: said('account.toast.disconnected') }))
         }
     } catch (error) {
         console.log(error)
-        action_error = t('assistants.action_failed')
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, said('account.toast.disconnect_failed'), error)))
     }
 }
 
@@ -74,7 +75,7 @@ import SettingRow from '@components/blocks/SettingRow.astro'
             <SettingsGroup title={t('assistants.setup_title')}>
                 <small class="[ assistants__text ]">{t('assistants.setup_intro')}</small>
                 <SettingRow title={t('assistants.mcp_url')} description={t('assistants.mcp_url_hint')}>
-                    <ClipboardButton id="copy-mcp-url">{assistants.mcp_url}</ClipboardButton>
+                    <ClipboardButton id="copy-mcp-url" copied_text={t('copied_address')}>{assistants.mcp_url}</ClipboardButton>
                 </SettingRow>
                 <ol class="[ assistants__text assistants__steps ]">
                     <li><strong>Claude</strong>: {t('assistants.step_claude')}</li>
@@ -85,7 +86,6 @@ import SettingRow from '@components/blocks/SettingRow.astro'
             </SettingsGroup>
 
             <SettingsGroup title={t('assistants.apps_title')}>
-                {action_error && <p class="[ assistants__text ]" role="alert">{action_error}</p>}
                 {assistants.apps.length === 0 ?
                     <EmptyState title={t('assistants.apps_empty')} />
                     :
@@ -98,7 +98,7 @@ import SettingRow from '@components/blocks/SettingRow.astro'
                                 <Button
                                     size="sm"
                                     color="fleet-red"
-                                    hx-post={`${PARTIAL_URL}?action=disconnect_app&id=${app.id}`}
+                                    hx-post={`${PARTIAL_URL}?action=disconnect_app&id=${app.id}&name=${encodeURIComponent(app.name)}`}
                                     hx-target={`#${ROOT_ID}`}
                                     hx-swap="outerHTML"
                                 >
