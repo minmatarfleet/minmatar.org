@@ -113,6 +113,9 @@ Rules:
 - **Backblaze B2**: the media worker reads a video once for the spec check, once for the frame sheet and once for the
   YouTube upload; cost and API-call terms are in [the design](../media/member-uploads-design.md), section 11. Signed links last 10 minutes (an hour for
   Instagram's fetch). Deletes are version-aware, so a deleted file is gone, not hidden.
+- **Backblaze B2, footage library**: recordings are sent in 100 MB parts (B2 takes 10,000 a file, 5 MB to 5 GB each), from
+  the computer to the bucket, never through our servers. A file costs the site about one request per 20 parts. Storage
+  grows for good; the account's daily caps are shared with the backups ([the doc](../media/footage-library.md)).
 - **YouTube Data API**: since June 2026 uploads have their own bucket of 100 a day [verify]; the alliance makes a few
   a week. Uploads go in 32 MB chunks, each run sending for at most 40 minutes, and resume from the saved session.
   Videos over 15 minutes need the channel verified by phone. The rest of the Google project's 10,000 units a day is

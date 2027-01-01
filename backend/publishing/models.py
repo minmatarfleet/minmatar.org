@@ -715,3 +715,62 @@ class SubmitterQuota(models.Model):
     user = models.OneToOneField(
         User, on_delete=models.CASCADE, related_name="+"
     )
+
+
+class FootageStatus(models.TextChoices):
+    UPLOADING = "uploading", "Uploading"
+    READY = "ready", "Ready"
+
+
+class Footage(models.Model):
+    """One original recording in the footage library's bucket
+    (docs/media/footage-library.md). Nothing deletes these files."""
+
+    batch = models.UUIDField(
+        db_index=True,
+        help_text="The upload it was last asked for in; its code names this.",
+    )
+    status = models.CharField(
+        max_length=12,
+        choices=FootageStatus.choices,
+        default=FootageStatus.UPLOADING,
+        db_index=True,
+    )
+    object_key = models.CharField(max_length=200, unique=True)
+    # Backblaze's id for the upload in parts, until it is finished.
+    upload_id = models.CharField(max_length=300, blank=True)
+    # The checksum of each part of the stored file.
+    part_md5s = models.JSONField(default=list, blank=True)
+    file_name = models.CharField(
+        max_length=300, help_text="Its path on the computer it came from."
+    )
+    content_type = models.CharField(max_length=64)
+    size_bytes = models.BigIntegerField()
+    recorded_by = models.CharField(
+        max_length=100, blank=True, help_text="Credited on screen."
+    )
+    solar_system = models.CharField(max_length=64, blank=True)
+    recorded_on = models.DateField(null=True, blank=True)
+    description = models.TextField(blank=True)
+    shows_interface = models.BooleanField(
+        null=True, blank=True, help_text="Is the game's interface visible?"
+    )
+    tags = models.JSONField(default=list, blank=True)
+    added_by = models.ForeignKey(
+        User, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    agent_key = models.ForeignKey(
+        "agent_access.AgentKey",
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    uploaded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-recorded_on", "-id"]
+        verbose_name_plural = "Footage"
+
+    def __str__(self):
+        return str(self.file_name)

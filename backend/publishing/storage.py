@@ -59,40 +59,42 @@ class StorageNotConfigured(Exception):
 
 
 class StorageError(Exception):
-    pass
+    def __init__(self, message: str = "", code: str = ""):
+        super().__init__(message)
+        self.code = code  # B2's own error code, e.g. NoSuchUpload
 
 
 def new_key(prefix: str, extension: str) -> str:
     return f"{prefix}/{uuid.uuid4().hex}.{extension.lstrip('.').lower()}"
 
 
-def configured() -> bool:
+def configured(settings_prefix: str = "PUBLISHING_B2") -> bool:
     return all(
-        getattr(settings, name, "")
-        for name in (
-            "PUBLISHING_B2_ENDPOINT",
-            "PUBLISHING_B2_KEY_ID",
-            "PUBLISHING_B2_APPLICATION_KEY",
-            "PUBLISHING_B2_BUCKET",
-        )
+        getattr(settings, f"{settings_prefix}_{name}", "")
+        for name in ("ENDPOINT", "KEY_ID", "APPLICATION_KEY", "BUCKET")
     )
 
 
 class B2Storage:
+    settings_prefix = "PUBLISHING_B2"
+
+    def _setting(self, name: str) -> str:
+        return getattr(settings, f"{self.settings_prefix}_{name}", "")
+
     def __init__(self):
-        if not configured():
+        if not configured(self.settings_prefix):
             raise StorageNotConfigured("The B2 bucket settings are not set")
         # pylint: disable=import-outside-toplevel
         import boto3
         from botocore.config import Config
 
-        self.bucket = settings.PUBLISHING_B2_BUCKET
+        self.bucket = self._setting("BUCKET")
         self.client = boto3.client(
             "s3",
-            endpoint_url=settings.PUBLISHING_B2_ENDPOINT,
-            region_name=getattr(settings, "PUBLISHING_B2_REGION", "") or None,
-            aws_access_key_id=settings.PUBLISHING_B2_KEY_ID,
-            aws_secret_access_key=settings.PUBLISHING_B2_APPLICATION_KEY,
+            endpoint_url=self._setting("ENDPOINT"),
+            region_name=self._setting("REGION") or None,
+            aws_access_key_id=self._setting("KEY_ID"),
+            aws_secret_access_key=self._setting("APPLICATION_KEY"),
             config=Config(
                 signature_version="s3v4",
                 connect_timeout=10,
@@ -109,7 +111,7 @@ class B2Storage:
             return call(*args, **kwargs)
         except ClientError as e:
             code = e.response.get("Error", {}).get("Code", "")
-            raise StorageError(f"B2 refused: {code or e}") from e
+            raise StorageError(f"B2 refused: {code or e}", code) from e
         except BotoCoreError as e:
             raise StorageError(f"B2 unreachable: {e}") from e
 
@@ -133,15 +135,14 @@ class B2Storage:
         )
 
     def size(self, key: str) -> int | None:
-        # pylint: disable=import-outside-toplevel
-        from botocore.exceptions import ClientError
-
         try:
-            head = self.client.head_object(Bucket=self.bucket, Key=key)
-        except ClientError as e:
-            if e.response.get("Error", {}).get("Code") in ("404", "NoSuchKey"):
+            head = self._wrap(
+                self.client.head_object, Bucket=self.bucket, Key=key
+            )
+        except StorageError as e:
+            if e.code in ("404", "NoSuchKey"):
                 return None
-            raise StorageError(f"B2 refused: {e}") from e
+            raise
         return int(head["ContentLength"])
 
     def etag(self, key: str) -> str | None:

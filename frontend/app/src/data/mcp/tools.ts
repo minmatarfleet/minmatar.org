@@ -55,7 +55,7 @@ export const GROUP_TOOLS = {
     discord: ['read_messages', 'list_active_threads', 'send_message', 'create_thread', 'add_thread_members', 'close_help_ticket', 'find_corporation_ceo', 'get_channel_settings', 'create_channel', 'edit_channel', 'set_channel_permissions', 'create_role', 'edit_role'],
     esi: ['list_characters', 'esi_get', 'esi_post'],
     reddit: ['list_new', 'search', 'get_post'],
-    media: ['list_pending', 'add_review', 'draft_post', 'draft_story', 'list_schedule', 'post_stats'],
+    media: ['list_pending', 'add_review', 'draft_post', 'draft_story', 'list_schedule', 'post_stats', 'start_footage_upload', 'find_footage', 'describe_footage'],
 } as const
 
 export type McpGroup = keyof typeof GROUP_TOOLS

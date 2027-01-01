@@ -12964,6 +12964,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/publishing/footage/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The files of a footage upload, by its upload code */
+        get: operations["publishing_endpoints_get_footage_upload_get_footage_upload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/footage/upload/{footage_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish a recording's upload once every part matches */
+        post: operations["publishing_endpoints_post_footage_finish_post_footage_finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/footage/upload/{footage_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signed links for the parts of a recording not yet stored */
+        post: operations["publishing_endpoints_post_footage_links_post_footage_links"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/publishing/out": {
         parameters: {
             query?: never;
@@ -33432,6 +33483,69 @@ export interface components {
             ready: boolean;
             /** Unlocked */
             unlocked: boolean;
+        };
+        /** FootageFileOut */
+        FootageFileOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
+            /** Status */
+            status: string;
+        };
+        /** FootageFinishIn */
+        FootageFinishIn: {
+            /** Md5S */
+            md5s: string[];
+        };
+        /** FootageFinishOut */
+        FootageFinishOut: {
+            /** Redo */
+            redo: number[];
+            /** Status */
+            status: string;
+        };
+        /** FootageHeldPart */
+        FootageHeldPart: {
+            /** Md5 */
+            md5: string;
+            /** Number */
+            number: number;
+        };
+        /** FootageLinksIn */
+        FootageLinksIn: {
+            /**
+             * Redo
+             * @default []
+             */
+            redo?: number[];
+        };
+        /** FootageLinksOut */
+        FootageLinksOut: {
+            /** Held */
+            held: components["schemas"]["FootageHeldPart"][];
+            /** Send */
+            send: components["schemas"]["FootageSendPart"][];
+            /** Status */
+            status: string;
+        };
+        /** FootageSendPart */
+        FootageSendPart: {
+            /** Number */
+            number: number;
+            /** Size */
+            size: number;
+            /** Url */
+            url: string;
+        };
+        /** FootageUploadOut */
+        FootageUploadOut: {
+            /** Files */
+            files: components["schemas"]["FootageFileOut"][];
+            /** Part Bytes */
+            part_bytes: number;
         };
         /** FormResponse */
         FormResponse: {
@@ -85869,6 +85983,141 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_get_footage_upload_get_footage_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootageUploadOut"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_footage_finish_post_footage_finish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                footage_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FootageFinishIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootageFinishOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_footage_links_post_footage_links: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                footage_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FootageLinksIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootageLinksOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

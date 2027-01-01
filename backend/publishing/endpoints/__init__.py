@@ -7,6 +7,7 @@ from publishing.endpoints import (
     delete_credential,
     get_approvals,
     get_connect,
+    get_footage_upload,
     get_instagram_callback,
     get_my_submissions,
     get_out,
@@ -20,6 +21,8 @@ from publishing.endpoints import (
     post_approve,
     post_deny,
     post_discard,
+    post_footage_finish,
+    post_footage_links,
     post_make_public,
     post_posted,
     post_retry,
@@ -63,6 +66,9 @@ for module in (
     get_youtube_callback,
     get_instagram_callback,
     get_tiktok_callback,
+    get_footage_upload,
+    post_footage_links,
+    post_footage_finish,
 ):
     handler = getattr(module, module.__name__.rsplit(".", 1)[1])
     getattr(router, module.METHOD)(module.PATH, **module.ROUTE_SPEC)(handler)

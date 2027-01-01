@@ -19,7 +19,7 @@ transport as the Discord, ESI and Reddit endpoints.
 - a superuser's own admin sign-in to the pilot MCP (`/api/agent/mcp`), where the tools appear among the admin tools.
 
 **Agent media settings** (Django admin, one row) holds the kill switch (`enabled`), the writes switch
-(`writes_enabled`: off makes `add_review`, `start_upload` and `draft_post` refuse) and `calls_per_minute` (30). Every call is an
+(`writes_enabled`: off makes `add_review`, `start_upload`, `draft_post` and the footage writes refuse, and stops footage upload codes) and `calls_per_minute` (30). Every call is an
 **Agent media call** row: the key or sign-in, the tool, the submission, whether it was refused, and how long it took.
 
 ## Tools
@@ -31,6 +31,9 @@ transport as the Discord, ESI and Reddit endpoints.
 | `get_media` | Read | A video's or clip's frame sheet (an image the agent sees) and a 10-minute link to the file, or the exact JPEGs Instagram would post |
 | `add_review` | Write, nothing public | The checklist (`spec`, `frames`, `personal_details`, `music`, `copy`), a recommendation (`approve`, `deny`, `needs_changes`), notes, and drafted title, description and tags, or caption |
 | `start_upload` | Write, nothing public | Presigned PUT links into the bucket for files the agent made itself (MP4 or MOV up to 5 GB, PNG or JPEG up to 30 MB, 1 to 10 a call), the same links a member's browser gets. Keys go under `agent/k<key id>/` or `agent/u<user id>/`, and `draft_post` takes only the caller's own. The agent PUTs each file (`curl -T FILE -H 'Content-Type: TYPE' URL`) within the hour; a key no draft uses is swept with the other orphans after 30 days. The agent's network must reach the bucket's host (`PUBLISHING_B2_ENDPOINT`) |
+| `start_footage_upload` | Write, nothing public | An upload code for original recordings (MP4, MOV, MKV), kept in the [footage library](../media/footage-library.md). `scripts/footage_upload.py` sends the files with it |
+| `find_footage` | Read | The footage library: search, or one recording with a 6-hour link |
+| `describe_footage` | Write, nothing public | A recording's details: who recorded it, system, date, what happens, whether the interface shows, tags |
 | `draft_story` | Write, nothing public | A story: its title, where it came from (a note and a link), the Discord #news text and a proposed time. Returns `story_id` |
 | `list_schedule` | Read | What goes out this week and next, and the stories sent back to this key in the last 14 days with the approver's note, so a new time is spaced against the rest |
 | `post_stats` | Read | Views, likes and comments (plus reach and saves on Instagram) of the YouTube and Instagram posts the site published, newest first, with each one's story, link and publish time. Filters: `published_from`, `published_to` (days or times, EVE time), `platform`, `story_id`. `history` adds each post's number per day over the last 90 days (at most 25 posts). `problems` says when a platform couldn't be read or Instagram's insights aren't granted ([../media/README.md](../media/README.md), "Post stats") |
