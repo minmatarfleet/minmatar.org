@@ -342,7 +342,9 @@ def _delete_other_character_tokens(
 
 def apply_token_to_existing_character(
     character, token, token_type, user=None, extra_groups=()
-):
+) -> bool:
+    """False when the login wasn't kept, because a dual citizen character
+    stays on public scopes."""
     # pylint: disable-next=import-outside-toplevel
     from dual_citizens.helpers import stays_public
 
@@ -356,7 +358,7 @@ def apply_token_to_existing_character(
         # Logged in through "Add additional character": the dual citizen
         # character keeps its public login, and the wider one isn't kept.
         token.delete()
-        return
+        return False
     group_name = token_type_str(token_type)
 
     new_scope_count = token.scopes.count()
@@ -390,7 +392,7 @@ def apply_token_to_existing_character(
             old_token.scopes.count(),
         )
         token.delete()
-        return
+        return True
 
     character.esi_scope_groups = merged_groups
     character.esi_token_level = level
@@ -416,6 +418,7 @@ def apply_token_to_existing_character(
         # grants (wallet, orders, contracts) is read now, not on the next
         # schedule. Recruiters see an applicant's data straight away.
         character_sync.queue_full_sync(character)
+    return True
 
 
 def maybe_populate_ceo_corporation(character, token_type):
@@ -466,9 +469,15 @@ def handle_add_character_esi_callback(
         character = EveCharacter.objects.get(character_id=token.character_id)
         if dual_citizen:
             forget_dead_login(owner, character)
-        apply_token_to_existing_character(
+        kept = apply_token_to_existing_character(
             character, token, token_type, user=owner, extra_groups=extra_groups
         )
+        if not kept:
+            return redirect(
+                redirect_with_params(
+                    request.session["redirect_url"], dual_citizen="public"
+                )
+            )
     else:
         character = EveCharacter.objects.create(
             character_id=token.character_id,

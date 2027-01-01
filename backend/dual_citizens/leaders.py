@@ -19,6 +19,7 @@ from dual_citizens.helpers import (
     flag_pilot,
 )
 from dual_citizens.models import DualCitizenFlag
+from eveonline.helpers.alliances import member_corporations
 from eveonline.helpers.characters import user_primary_character
 from eveonline.helpers.corporations.applications import (
     can_review_corporation_applications,
@@ -122,12 +123,14 @@ def _view(
         flagged_at=flag.flagged_at,
         answered=flag.answered_at is not None,
         character=character_view(character) if reveal_characters else None,
-        answer=flag.answer,
     )
+    if reveal_characters:
+        view.answer = flag.answer
     # A leader who is flagged themselves doesn't learn who did it, or why.
     if viewer.pk != flag.user_id:
         view.said_yes = flag.source == DualCitizenFlag.Source.APPLICATION
-        view.reason = flag.reason
+        # People write the character's name in it.
+        view.reason = flag.reason if reveal_characters else ""
         view.assistant = flag.assistant
         view.flagged_by = _name(flag.flagged_by)
     return view
@@ -212,7 +215,8 @@ def find_member(
 def find_applicant(
     viewer: User, application_id: int
 ) -> EveCorporationApplication | tuple[int, str]:
-    """An application this viewer reviews; never their own."""
+    """An application this viewer reviews; never their own, nor an old one
+    of a pilot who now flies with a corporation the viewer doesn't see."""
     application = (
         EveCorporationApplication.objects.filter(pk=application_id)
         .select_related("user")
@@ -224,4 +228,24 @@ def find_applicant(
         can_review_corporation_applications(viewer, application.corporation_id)
     ):
         return 403, "You do not have permission to view this application."
+    if application.status != "pending" and not _may_still_see(
+        viewer, application.user
+    ):
+        return 403, "They fly with another corporation now."
     return application
+
+
+def _may_still_see(viewer: User, pilot: User) -> bool:
+    """The flag is the pilot's, not the application's: once they are with us
+    it is for who may see that corporation's characters."""
+    corporations = list(
+        member_corporations().filter(
+            corporation_id__in=EveCharacter.objects.filter(
+                user=pilot, corporation_id__isnull=False
+            ).values("corporation_id")
+        )
+    )
+    return not corporations or any(
+        can_view_member_characters(viewer, corporation)
+        for corporation in corporations
+    )

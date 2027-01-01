@@ -161,15 +161,13 @@ export function member_labels(t: Translate, now: Date = new Date()) {
             case 'token_missing': return { text: t('corporations.members.attention_token_missing'), tone: 'warn' }
             default:
         }
-        if (row.dual_citizen)
-            return row.dual_citizen.linked
-                ? { text: t('dual_citizen.tag'), tone: 'muted' }
-                : { text: t('dual_citizen.tag_not_linked'), tone: 'warn' }
+        if (row.dual_citizen && !row.dual_citizen.linked)
+            return { text: t('dual_citizen.tag_not_linked'), tone: 'warn' }
         switch (row.community_status) {
             case 'trial': return { text: t('corporations.members.on_trial'), tone: 'muted' }
             case 'on_leave':
             case 'alumni': return { text: status(row.community_status), tone: 'muted' }
-            default: return null
+            default: return row.dual_citizen ? { text: t('dual_citizen.tag'), tone: 'muted' } : null
         }
     }
 

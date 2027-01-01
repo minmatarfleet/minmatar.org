@@ -27,6 +27,9 @@ def notify_flagged(flag: DualCitizenFlag) -> None:
 def notify_ceo(flag: DualCitizenFlag) -> None:
     corporation, url = _where_decided(flag.user)
     ceo = ceo_user(corporation) if corporation else None
+    if ceo == flag.user:
+        # Nobody decides about themselves.
+        ceo = flag.flagged_by
     if ceo is None:
         # Leaders still see the answer on the Members tab.
         logger.info("No CEO to tell about dual citizen flag %s", flag.pk)

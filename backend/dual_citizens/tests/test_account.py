@@ -119,6 +119,15 @@ class DualCitizenAccountTestCase(DualCitizenTestCase):
         self.flag()
         self.assertEqual(404, self.link(2).status_code)
 
+    def test_a_ceos_own_answer_goes_to_who_flagged_them(self):
+        self.corporation.ceo = self.main
+        self.corporation.save()
+        director = self.make_user("director", 1004)
+        self.flag(by=director)
+        self.assertTrue(self.answer("I left.").json()["answered"])
+        sent = NotificationDelivery.objects.get(notification_type=NOT_ONE_KEY)
+        self.assertEqual(director, sent.user)
+
     def test_the_answer_goes_to_the_ceo_once(self):
         ceo = self.make_user("ceo", 1003)
         self.corporation.ceo = self.make_pilot(ceo, 9, "Edda", OUR_CORP)

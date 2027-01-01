@@ -42,6 +42,7 @@ describe('what the EVE login answered', () => {
         expect(answer('error=dual_citizen_not_checked')).toMatchObject({ error: 'not_checked', character_name: null })
         expect(answer('dual_citizen=linked').outcome).toBe('linked')
         expect(answer('dual_citizen=off').outcome).toBe('off')
+        expect(answer('dual_citizen=public').outcome).toBe('public')
         expect(answer('dual_citizen=hello&error=other')).toEqual({ error: null, character_name: null, outcome: null })
     })
 })

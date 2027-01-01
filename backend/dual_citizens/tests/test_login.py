@@ -184,6 +184,11 @@ class DualCitizenLoginTestCase(DualCitizenTestCase):
         self.assertEqual(
             public, self.asked_scopes(character_id="2", scope_groups="Market")
         )
+        # Also once that login is dead: the page asks them to log in again.
+        EveCharacter.objects.filter(character_id=2).update(
+            esi_suspended=True, token=None
+        )
+        self.assertEqual(public, self.asked_scopes(character_id="2"))
         # Anyone else's public login still widens to Basic.
         EveCharacter.objects.filter(pk=self.main.pk).update(
             esi_token_level="Public"
@@ -195,7 +200,8 @@ class DualCitizenLoginTestCase(DualCitizenTestCase):
         first = self.login(2, "Kell Varo")
         self.callback(first)
         wide = self.login(2, "Kell Varo", TokenType.BASIC)
-        self.callback(wide, TokenType.BASIC, dual_citizen=False)
+        url = self.callback(wide, TokenType.BASIC, dual_citizen=False)
+        self.assertIn("dual_citizen=public", url)
         character = self.linked()
         self.assertEqual(
             (first, "Public"),

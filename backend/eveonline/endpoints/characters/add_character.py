@@ -7,7 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.utils.http import url_has_allowed_host_and_scheme
 from app.links import site_url
 from esi.decorators import token_required
-from dual_citizens.helpers import stays_public
+from dual_citizens.helpers import asks_public_only
 from eveonline.endpoints.characters._helpers import (
     discord_account_mismatch_redirect,
     handle_add_character_esi_callback,
@@ -80,7 +80,7 @@ def add_character(
         token_type = TokenType.BASIC
 
     extra_groups = parse_scope_groups(scope_groups)
-    if dual_citizen or stays_public(character):
+    if dual_citizen or asks_public_only(character):
         # Public scopes only, also when they log in with it again.
         token_type = TokenType.PUBLIC
         extra_groups = []

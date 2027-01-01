@@ -17,6 +17,8 @@ export type DualCitizenLoginError = 'ours' | 'main' | 'not_checked'
 
 const LOGIN_ERRORS: DualCitizenLoginError[] = ['ours', 'main', 'not_checked']
 
+const LOGIN_OUTCOMES = ['linked', 'off', 'public'] as const
+
 /** Longest name EVE allows, and only what a name can hold: it comes from the address. */
 const CHARACTER_NAME = /^[A-Za-z0-9'. -]{1,37}$/
 
@@ -27,11 +29,11 @@ export function dual_citizen_login_answer(params: URLSearchParams) {
         ? LOGIN_ERRORS.find((known) => code === `dual_citizen_${known}`) ?? null
         : null
     const name = params.get('character') ?? ''
-    const outcome = params.get('dual_citizen')
+    const outcome = LOGIN_OUTCOMES.find((known) => known === params.get('dual_citizen')) ?? null
     return {
         error,
         character_name: (error === 'ours' || error === 'main') && CHARACTER_NAME.test(name) ? name : null,
-        outcome: outcome === 'linked' || outcome === 'off' ? outcome : null,
+        outcome,
     }
 }
 

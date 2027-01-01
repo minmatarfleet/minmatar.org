@@ -11,6 +11,7 @@ from applications.models import EveCorporationApplication
 from dual_citizens.helpers import active_flag, answer_not_one, link_character
 from dual_citizens.models import DualCitizenFlag
 from dual_citizens.tests.helpers import (
+    ASSOCIATE_CORP,
     OTHER_CORP,
     OUR_CORP,
     DualCitizenTestCase,
@@ -161,8 +162,9 @@ class MemberFlagTestCase(LeadersTestCase):
 
     def test_who_cannot_see_characters_only_sees_that_one_is_linked(self):
         other = self.make_other()
-        self.flag()
+        self.flag(reason=REASON, by=self.ceo)
         link_character(self.user, other)
+        self.assertEqual(REASON, self.insights(self.ceo)["flag"]["reason"])
         self.assertEqual(
             "Kell Varo",
             self.insights(self.ceo)["flag"]["character"]["character_name"],
@@ -172,6 +174,8 @@ class MemberFlagTestCase(LeadersTestCase):
             flag = self.insights(people)["flag"]
         self.assertTrue(flag["linked"])
         self.assertIsNone(flag["character"])
+        # The reason often names the character.
+        self.assertEqual("", flag["reason"])
 
     def in_people_team(self, user):
         return patch(
@@ -262,3 +266,31 @@ class ApplicantFlagTestCase(LeadersTestCase):
         )
         response = self.call(self.recruiter, "post", self.path, reason=REASON)
         self.assertEqual(400, response.status_code)
+
+    def test_an_old_application_doesnt_open_another_corporations_pilot(self):
+        """They fly with the associates now: their leaders decide."""
+        self.flag(reason=REASON, by=self.ceo)
+        self.make_pilot(self.user, 31, "Builder Pilot", ASSOCIATE_CORP)
+        self.assertEqual(
+            200, self.call(self.recruiter, "get", self.path).status_code
+        )
+        for status in ("accepted", "rejected"):
+            self.application.status = status
+            self.application.save()
+            for method, body in (
+                ("get", {}),
+                ("post", {"reason": REASON}),
+                ("delete", {}),
+            ):
+                response = self.call(self.recruiter, method, self.path, **body)
+                self.assertEqual(403, response.status_code)
+        self.assertIsNotNone(active_flag(self.user))
+
+    def test_an_accepted_applicant_who_joined_them_stays_open(self):
+        self.flag()
+        self.application.status = "accepted"
+        self.application.save()
+        self.make_pilot(self.user, 31, "Joined Pilot", OUR_CORP)
+        self.assertEqual(
+            200, self.call(self.recruiter, "get", self.path).status_code
+        )

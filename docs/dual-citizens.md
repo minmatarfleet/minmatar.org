@@ -20,16 +20,19 @@ While the flag is on and no character is linked, `/account/` shows `DualCitizenB
 one thing to fix. `GET /api/dual-citizens/me` is what it reads. It never includes who flagged them or why.
 
 - **A character already on the account** in another group is offered first ("Is Ivo Marr your dual citizen character?").
-  Characters in NPC corporations aren't. Nor is the main of someone with no character with us yet: an applicant's main
+  Characters in NPC corporations aren't, but can be linked: leaders see where the character is. Nor is the main of someone with no character with us yet: an applicant's main
   is usually still in the corporation they are leaving.
 - **Log in with EVE** goes through the ordinary add-character login with `dual_citizen=true`, which always asks for
   public scopes only. `login.py` checks with EVE where the character is before anything is saved, and answers in the
   address: `error=dual_citizen_ours`, `error=dual_citizen_main` (the main of someone with nobody else with us), `error=dual_citizen_not_checked`, or `dual_citizen=linked`.
-- **I'm not a dual citizen** sends the pilot's words to their CEO (`dual_citizens.not_one`), once for each flag. The ask
+- **I'm not a dual citizen** sends the pilot's words to their CEO (`dual_citizens.not_one`), once for each flag; a CEO's own go to whoever flagged
+  them. The ask
   stays until a leader removes the flag.
 
 The linked character keeps public scopes. A wider login that still works is kept, because the callback never swaps a
-login for a narrower one, and a main still needs its full login. It doesn't count as needing more access, and can be changed but not removed while linked.
+login for a narrower one, and a main still needs its full login. The character doesn't
+count as needing more access, asks for public scopes again when its login stops working, and can be changed but not
+removed while linked.
 
 ## What leaders and recruiters see
 
@@ -40,7 +43,9 @@ login for a narrower one, and a main still needs its full login. It doesn't coun
 | A corporation's Members tab | Whoever may open it: leaders, recruiters, the People and Tech teams | A line under the name, the "Dual citizens not linked" group in Needs attention, and, once opened, the character, when and why they were flagged, by whom, and the pilot's answer |
 | An application | Whoever reviews it | The character above the applicant's own ones, or that it isn't linked yet, and the pilot's answer |
 
-- Who can't see which characters belong to a member only sees that one is linked.
+- Who can't see which characters belong to a member (the People and Tech teams) only sees that one is linked, not the
+  reason or the pilot's answer.
+- An old application of a pilot who now flies with another of our corporations no longer shows or changes the flag.
 - Nobody flags themselves or removes their own flag, superusers aside. A flagged leader doesn't see who did it, or why.
 - A denied applicant can't be flagged any more, but a flag they have can be removed.
 

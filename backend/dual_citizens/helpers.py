@@ -66,18 +66,26 @@ def linked_character_ids(user_ids: Iterable[int]) -> set[int]:
     return {c.character_id for c in linked if c is not None}
 
 
-def stays_public(character: EveCharacter | None) -> bool:
+def asks_public_only(character: EveCharacter | None) -> bool:
     """A linked character that gave public scopes only is never asked for
-    more, also when the pilot logs in with it again. Their main is, and so is
-    one whose login stopped working: whatever they give next counts."""
+    more, also when its login stopped working. Their main is."""
     return (
         character is not None
         and character.user_id is not None
         and character.esi_token_level == TokenType.PUBLIC.value
-        and not character.esi_suspended
-        and character.token_id is not None
         and dual_citizen_character_id(character.user) == character.character_id
         and user_primary_character(character.user) != character
+    )
+
+
+def stays_public(character: EveCharacter | None) -> bool:
+    """Its public login works, so a wider one they chose elsewhere on the
+    site isn't kept. Once it is dead, whatever they give next counts."""
+    return (
+        character is not None
+        and not character.esi_suspended
+        and character.token_id is not None
+        and asks_public_only(character)
     )
 
 

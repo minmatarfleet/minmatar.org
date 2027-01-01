@@ -647,6 +647,7 @@ describe('dual citizens (#4232)', () => {
         pilot(2, 'Says No', { dual_citizen: flagged(false, true) }),
         pilot(3, 'Linked', { dual_citizen: flagged(true) }),
         pilot(4, 'Nobody', {}),
+        pilot(5, 'Away', { dual_citizen: flagged(true), community_status: 'on_leave' }),
     ])
     const by_name = (name: string) => rows.find((row) => row.character_name === name)!
 
@@ -654,6 +655,8 @@ describe('dual citizens (#4232)', () => {
         expect(labels.note(by_name('Asked'))).toEqual({ text: 'Dual citizen, not linked', tone: 'warn' })
         expect(labels.note(by_name('Linked'))).toEqual({ text: 'Dual citizen', tone: 'muted' })
         expect(labels.note(by_name('Nobody'))).toBeNull()
+        // Leave matters more than a character that is already linked.
+        expect(labels.note(by_name('Away'))?.text).toBe('On leave')
     })
 
     it('lists those still to link under Needs attention, with what they said', () => {

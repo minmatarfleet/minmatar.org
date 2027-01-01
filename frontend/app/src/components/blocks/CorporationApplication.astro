@@ -284,7 +284,7 @@ const rejection_label = is_application_rejection_reason(application?.rejection_r
                     <DualCitizenFlagButton
                         name={application.character_name}
                         flagged={Boolean(dual_citizen.flag)}
-                        reason_hint={t('dual_citizen.reason_hint_recruiters')}
+                        reason_hint={t('dual_citizen.reason_hint')}
                         flag={dual_citizen_post('flag_dual_citizen')}
                         remove={dual_citizen_post('remove_dual_citizen')}
                         link={true}

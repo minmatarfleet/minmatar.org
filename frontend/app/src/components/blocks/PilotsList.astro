@@ -232,7 +232,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         {!readonly && pilot.is_dual_citizen &&
                             <a class="[ pilot-list__change ]" href={DUAL_CITIZEN_URL} aria-label={t('account.dual_citizen.change_label')}>{t('account.dual_citizen.change')}</a>
                         }
-                        {!readonly && !pilot.is_dual_citizen &&
+                        {!readonly && (!pilot.is_dual_citizen || pilot.is_primary) &&
                             <ActionMenu
                                 variant="button"
                                 color="transparent"
@@ -277,33 +277,35 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 <div class="[ action-menu-item-host ]">
                                     <FixESITokenButton character={pilot} fix={pilot.token_status !== 'ACTIVE'} />
                                 </div>
-                                <ActionMenuItem
-                                    variant="danger"
-                                    x-data={`{
-                                        show_remove_character_dialog() {
-                                            const root_data = Alpine.$data(document.body)
-                                            if (!root_data || !root_data.show_destructive_confirm) return Promise.resolve(false)
-                                            return root_data.show_destructive_confirm({
-                                                action_label: ${JSON.stringify(t('remove_pilot_dialog_title'))},
-                                                target: ${JSON.stringify(pilot.character_name)},
-                                                consequence: ${JSON.stringify(t('remove_pilot_dialog_text'))},
-                                                return_on_accept: ${pilot.character_id},
-                                                hx: {
-                                                    method: 'delete',
-                                                    url: ${JSON.stringify(`${PILOTS_LIST_PARTIAL_URL}?${query_string({
-                                                        id: pilot.character_id.toString(),
-                                                        character_name: pilot.character_name
-                                                    })}`)},
-                                                    target: '#pilots-list',
-                                                    swap: 'outerHTML transition:true'
-                                                }
-                                            }).then((character_id) => start_remove_animation(character_id))
-                                        }
-                                    }`}
-                                    x-on:click="close(); show_remove_character_dialog()"
-                                >
-                                    {t('account.remove_character')}
-                                </ActionMenuItem>
+                                {!pilot.is_dual_citizen &&
+                                    <ActionMenuItem
+                                        variant="danger"
+                                        x-data={`{
+                                            show_remove_character_dialog() {
+                                                const root_data = Alpine.$data(document.body)
+                                                if (!root_data || !root_data.show_destructive_confirm) return Promise.resolve(false)
+                                                return root_data.show_destructive_confirm({
+                                                    action_label: ${JSON.stringify(t('remove_pilot_dialog_title'))},
+                                                    target: ${JSON.stringify(pilot.character_name)},
+                                                    consequence: ${JSON.stringify(t('remove_pilot_dialog_text'))},
+                                                    return_on_accept: ${pilot.character_id},
+                                                    hx: {
+                                                        method: 'delete',
+                                                        url: ${JSON.stringify(`${PILOTS_LIST_PARTIAL_URL}?${query_string({
+                                                            id: pilot.character_id.toString(),
+                                                            character_name: pilot.character_name
+                                                        })}`)},
+                                                        target: '#pilots-list',
+                                                        swap: 'outerHTML transition:true'
+                                                    }
+                                                }).then((character_id) => start_remove_animation(character_id))
+                                            }
+                                        }`}
+                                        x-on:click="close(); show_remove_character_dialog()"
+                                    >
+                                        {t('account.remove_character')}
+                                    </ActionMenuItem>
+                                }
                             </ActionMenu>
                         }
                     </div>

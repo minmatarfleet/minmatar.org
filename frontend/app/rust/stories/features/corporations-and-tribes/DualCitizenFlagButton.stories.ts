@@ -22,7 +22,7 @@ export default {
     args: {
         name: 'Torvin Hale',
         flagged: false,
-        reason_hint: 'Only leaders see this.',
+        reason_hint: 'Only leaders and recruiters see this.',
         flag: { 'hx-post': '/partials/example/?action=flag_dual_citizen' },
         remove: { 'hx-post': '/partials/example/?action=remove_dual_citizen' },
     },
@@ -38,7 +38,7 @@ const open = async ({ canvasElement }: Play, label: string) => {
 export const Flag = {
     play: async (context: Play) => {
         const page = await open(context, 'Flag as dual citizen')
-        await waitFor(() => expect(page.getByText('Is Torvin Hale a dual citizen?')).toBeVisible())
+        await waitFor(() => expect(page.getByRole('heading', { name: 'Is Torvin Hale a dual citizen?' })).toBeVisible())
         await expect(page.getByLabelText(/How do you know/)).toBeRequired()
     },
 }
@@ -47,15 +47,15 @@ export const Remove = {
     args: { flagged: true },
     play: async (context: Play) => {
         const page = await open(context, 'Not a dual citizen')
-        await waitFor(() => expect(page.getByText("Torvin Hale isn't a dual citizen?")).toBeVisible())
+        await waitFor(() => expect(page.getByRole('heading', { name: "Torvin Hale isn't a dual citizen?" })).toBeVisible())
         await expect(page.queryByLabelText(/How do you know/)).toBeNull()
     },
 }
 
 export const Link = {
-    args: { link: true, reason_hint: 'Only recruiters and leaders see this.' },
+    args: { link: true },
     play: async (context: Play) => {
         const page = await open(context, 'Flag as dual citizen')
-        await waitFor(() => expect(page.getByText('Only recruiters and leaders see this.')).toBeVisible())
+        await waitFor(() => expect(page.getByText('Only leaders and recruiters see this.')).toBeVisible())
     },
 }

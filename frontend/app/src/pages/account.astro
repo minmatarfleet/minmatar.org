@@ -71,8 +71,8 @@ const dual_citizen_login = dual_citizen_login_answer(Astro.url.searchParams)
 const linked = dual_citizen?.linked ?? null
 const dual_citizen_toast = dual_citizen_login.outcome === 'linked' && linked
     ? { text: t('account.dual_citizen.linked').replace('~NAME', linked.character_name), portraits: [get_player_icon(linked.character_id, 64)] }
-    : dual_citizen_login.outcome === 'off'
-        ? { text: t('account.dual_citizen.off') }
+    : dual_citizen_login.outcome === 'off' || dual_citizen_login.outcome === 'public'
+        ? { text: t(`account.dual_citizen.${dual_citizen_login.outcome}`) }
         // They were changing the character, so there is no box to say it in.
         : dual_citizen_login.error && !asks_dual_citizen
             ? { text: dual_citizen_login_problem(t, dual_citizen_login.error, dual_citizen_login.character_name) }
