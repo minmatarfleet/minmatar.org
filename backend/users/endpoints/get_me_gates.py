@@ -14,6 +14,7 @@ from eveonline.models import EvePlayer
 from groups.helpers.feature_access import get_user_feature_codes
 from tribes.helpers.executor import user_is_executor_q
 from tribes.models import TribeGroup
+from universe.access import is_alliance_member
 from users.helpers import permissions_of
 
 GATE_SOURCES = ("legacy", "shadow", "features")
@@ -42,6 +43,8 @@ class UserGatesSchema(Schema):
     features: List[str]
     legacy: LegacyGatesSchema
     gate_source: str
+    # In the alliance itself: not an associate, a guest or an alumnus.
+    is_alliance_member: bool = False
     # Corporations the user is CEO or a director of (not the holding
     # corporation). The main character's corporation comes first when they
     # lead it, then other CEO corporations, then director corporations by
@@ -80,6 +83,7 @@ def get_me_gates(request):
             is_superuser=user.is_superuser,
         ),
         gate_source=frontend_gate_source(),
+        is_alliance_member=is_alliance_member(user),
         led_corporations=led_corporations(user.id),
         led_tribe_groups=led_tribe_groups(user.id),
     )

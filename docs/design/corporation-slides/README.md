@@ -14,7 +14,7 @@ The ask was to limit the description so nothing runs into the row of logos. A sh
 | Name | Two lines, letters sized to the longer line | "Minmatar Extraction Company" took three lines at full size |
 | Name, logo, gaps | Also a share of the window's height | A laptop's window is about 700px tall, not 900 |
 | Logo | Hidden under 680px tall | The same logo is lit in the row below |
-| Buttons | One line, narrower padding first | "View associates corporations" pushed the quiz button to a second line |
+| Buttons | One: Learn more | The quiz moved beside the logos ([our-corporations-page](../our-corporations-page/README.md)) |
 
 The headline field in the edit form has the same limit, so leaders choose their own line. The slide shortens the older, longer ones.
 

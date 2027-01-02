@@ -19,6 +19,7 @@ function gates(overrides: Partial<GateContext> = {}): GateContext {
         gate_source: 'features',
         led_corporations: [],
         led_tribe_groups: [],
+        is_alliance_member: false,
         ...overrides,
     }
 }

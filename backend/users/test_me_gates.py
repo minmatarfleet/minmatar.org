@@ -1,6 +1,6 @@
 """GET /api/users/me/gates."""
 
-from django.contrib.auth.models import Permission, User
+from django.contrib.auth.models import Group, Permission, User
 from django.db import connection
 from django.test import Client, override_settings
 from django.test.utils import CaptureQueriesContext
@@ -21,6 +21,7 @@ from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
 )
+from groups.models import AffiliationType, UserAffiliation
 from tribes.models import Tribe, TribeGroup, TribeGroupChief
 from users.helpers import get_user_permissions
 
@@ -54,15 +55,15 @@ class MeGatesTestCase(TestCase):
             self.assertEqual(self._get().status_code, 200)
         with CaptureQueriesContext(connection) as warm:
             self.assertEqual(self._get().status_code, 200)
-        # Measured: 14 for the request (auth, the pilot's
-        # lookups, led corporations, led tribe groups) and 4 for the rebuild. Before it, the
-        # rebuild added 3 for each of the registry's features. One of the 14
+        # Measured: 15 for the request (auth, the pilot's
+        # lookups, whether they are in the alliance, led corporations, led tribe groups) and 4 for the rebuild. Before it, the
+        # rebuild added 3 for each of the registry's features. One of the 15
         # reads the pilot's tribe memberships, once, because a seeded group
         # (intel.scouts) is wired to a feature, and one reads the pilot's
         # auth groups, because a seeded group (Media Submitters, #3654) is. One reads which features
         # the pilot's characters were added to.
-        self.assertEqual(len(warm), 14)
-        self.assertEqual(len(cold), 18)
+        self.assertEqual(len(warm), 15)
+        self.assertEqual(len(cold), 19)
 
     def test_returns_features_and_legacy_permissions(self):
         self.user.user_permissions.add(
@@ -96,6 +97,27 @@ class MeGatesTestCase(TestCase):
                 self.assertEqual(self._get().json()["gate_source"], value)
         with override_settings(FRONTEND_GATE_SOURCE="typo"):
             self.assertEqual(self._get().json()["gate_source"], "legacy")
+
+    def test_only_the_alliance_affiliation_is_an_alliance_member(self):
+        self.assertIs(self._get().json()["is_alliance_member"], False)
+        # In bulk, so that no signal hands out Discord roles.
+        (group,) = Group.objects.bulk_create([Group(name="Affiliation")])
+        (affiliation,) = AffiliationType.objects.bulk_create(
+            [AffiliationType(name="Alliance", group=group, priority=1)]
+        )
+        UserAffiliation.objects.bulk_create(
+            [UserAffiliation(user=self.user, affiliation=affiliation)]
+        )
+        for name, expected in (
+            ("Alliance", True),
+            ("Associate", False),
+            ("Militia", False),
+        ):
+            AffiliationType.objects.update(name=name)
+            with self.subTest(name):
+                self.assertIs(
+                    self._get().json()["is_alliance_member"], expected
+                )
 
     def test_deleted_user_is_unauthorised(self):
         User.objects.filter(pk=self.user.pk).delete()
