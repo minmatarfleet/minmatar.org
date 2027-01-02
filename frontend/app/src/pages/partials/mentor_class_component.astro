@@ -17,7 +17,7 @@ const login_href = is_guest ? login_url(Astro, login_return_url(Astro.request)) 
 import type { MentorClassDetail } from '@dtypes/api.minmatar.org'
 import { get_mentor_class } from '@helpers/api.minmatar.org/mentors'
 import { MENTOR_CLASS_PARTIAL, mentor_class_edit_path, mentors_url } from '@helpers/mentors'
-import { handle_mentor_post } from '@helpers/mentors_actions'
+import { handle_mentor_post, mentor_notice } from '@helpers/mentors_actions'
 
 const slug = Astro.url.searchParams.get('slug') ?? ''
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
@@ -27,6 +27,7 @@ if (!slug)
     return HTTP_404_Not_Found()
 
 const result = is_guest ? null : await handle_mentor_post(Astro.request, Astro.url, token)
+mentor_notice(Astro.response.headers, result)
 
 let detail: MentorClassDetail | null = null
 let fetch_error: Error | false = false
@@ -53,7 +54,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Grid from '@components/compositions/Grid.astro'
 import Tag from '@components/blocks/Tag.astro'
 import MentorCard from '@components/blocks/mentors/MentorCard.astro'
-import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
 import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
 ---
 
@@ -62,8 +62,6 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
         <ErrorRefetch args={{ partial: self_url, error: fetch_error || new Error(''), delay, target: '#mentor-class' }} />
         :
         <>
-            <MentorsNotice result={result} />
-
             <header class="[ mentor-class__head ]">
                 <div>
                     <p class="[ mentor-class__eyebrow ]">

@@ -16,11 +16,10 @@ interface Props {
     /** Which request to show (clamped to the queue). */
     index?:             number;
     error?:             string | null;
-    notice?:            string | null;
     [propName: string]: any;
 }
 
-const { items, index: requested_index = 0, error = null, notice = null } = Astro.props
+const { items, index: requested_index = 0, error = null } = Astro.props
 
 const PARTIAL_URL = translatePath('/partials/reddit_review_component')
 const index = items.length ? Math.min(Math.max(0, requested_index), items.length - 1) : 0
@@ -65,7 +64,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
 <section id="reddit-review-queue" class="[ reddit-review ]" aria-live="polite">
     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
-    {notice && <p class="[ manage-saved ]" role="status">{notice}</p>}
 
     {item === null ?
         <EmptyState title={t('reddit_review.queue.empty')} hint={t('admin_content.reddit.empty_hint')}>

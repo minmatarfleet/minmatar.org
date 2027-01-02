@@ -13,6 +13,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { toast_trigger } from '@helpers/toast'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
@@ -70,6 +71,7 @@ if (part === 'save' && Astro.request.method === 'POST') {
     try {
         await save_manage_guide(auth_token, posted_original, posted)
         saved_slug = slug
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('learning_admin.guide_saved') }))
     } catch (error) {
         save_error = error_text(error, t('learning_manage.error_save'))
     }
@@ -188,7 +190,6 @@ const row_guide = saved_guide ?? (posted_original ? guides.find((guide) => guide
                 original_slug={saved_guide ? saved_guide.slug : posted_original}
                 row_id={posted_row_id}
                 post_url={save_url}
-                saved={saved_slug !== null}
                 error={save_error}
             />
         </LearningGuideRow>

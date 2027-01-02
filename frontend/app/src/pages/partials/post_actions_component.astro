@@ -2,6 +2,7 @@
 import { i18n, dynamic_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { failed_toast, toast_trigger, type ToastMessage } from '@helpers/toast'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 
 import { get_request_user } from '@helpers/request_user'
@@ -28,38 +29,30 @@ if (!can_manage_posts)
 let post:PostListUI | null = null
 let fetch_user_posts_error: Error | false = false
 
-let alert:Alert | false = false
+/** What the toast says each new state is called once a post is in it. */
+const STATE_DONE = { published: 'post_published', draft: 'post_unpublished', trash: 'post_trashed' } as const
+const say = (message: ToastMessage) => Astro.response.headers.set('HX-Trigger', toast_trigger(message))
 const post_id = parseInt(Astro.url.searchParams.get('id') as string)
 
 let card_desaturation:( 'mild' | 'full' | 'no' | 'keep' ) = 'keep'
 let post_deleted = false
 
 if (Astro.request.method === "DELETE") {
-    let delete_post_error:string | false = false
-
     try {
         if (isNaN(post_id))
             throw new Error('invalid_post_id')
 
         await delete_post(auth_token as string, post_id)
+        say({ text: t('post_deleted') })
 
         post_deleted = true
         card_desaturation = 'full'
     } catch (error) {
-        delete_post_error = error.message
-    }
-    
-    if (delete_post_error) {
-        alert = {
-            title: t('remove_post_dialog_title'),
-            content: delete_post_error,
-        }
+        say(failed_toast(t, t('post_not_deleted'), error))
     }
 }
 
 if (Astro.request.method === "PATCH") {
-    let patch_post_error:string | false = false
-
     try {
         const new_state = Astro.url.searchParams.get('new_state')
 
@@ -67,17 +60,11 @@ if (Astro.request.method === "PATCH") {
             throw new Error('invalid_post_state')
 
         await update_post(auth_token as string, post_id, { state: new_state as PostStates })
+        say({ text: t(STATE_DONE[new_state as PostStates]) })
 
         card_desaturation = new_state === 'trash' ? 'mild' : 'no'
     } catch (error) {
-        patch_post_error = error.message
-    }
-    
-    if (patch_post_error) {
-        alert = {
-            title: t('trash_post_dialog_title'),
-            content: patch_post_error,
-        }
+        say(failed_toast(t, t('post_not_changed'), error))
     }
 }
 
@@ -123,8 +110,6 @@ import Tag from '@components/blocks/Tag.astro';
 <div
     x-data={`{
         init() {
-            ${alert ? `show_alert_dialog(${JSON.stringify(alert)})` : ''}
-            
             ${card_desaturation === 'mild' ?
                 `const $card = $el.closest('.card') || $el.closest('.youtube-wrapper')
                 

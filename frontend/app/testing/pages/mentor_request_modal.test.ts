@@ -69,7 +69,7 @@ test('a refused mentor request shows its error inside the modal', async () => {
     expect(headers.get('HX-Trigger')).toBeNull()
 })
 
-test('a sent mentor request replaces the form and refreshes the page', async () => {
+test('a sent mentor request closes the modal, says so in a toast and refreshes the page', async () => {
     api.create.mockResolvedValue({ mentor: { name: 'Orion' } })
 
     const { headers, html } = await render('POST')
@@ -77,6 +77,8 @@ test('a sent mentor request replaces the form and refreshes the page', async () 
     expect(api.create).toHaveBeenCalledWith(AUTH_TOKEN, expect.objectContaining({ mentor_id: 7, class_id: 1, note: 'Evenings please' }))
     expect(headers.get('HX-Retarget')).toBe('#mentor-request-form')
     expect(headers.get('HX-Reswap')).toBe('outerHTML')
-    expect(headers.get('HX-Trigger')).toBe('mentors-changed')
-    expect(html).toContain('Request sent. Orion has a Discord DM.')
+    const events = JSON.parse(headers.get('HX-Trigger') ?? '{}')
+    expect(events['mentors-changed']).toBe(true)
+    expect(events['toast:show']).toEqual({ text: 'Orion has your request', link: { label: 'Your classes', href: '/learning/mentors/' } })
+    expect(html).toContain('close_modal()')
 })
