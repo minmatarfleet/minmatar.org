@@ -28,7 +28,7 @@ for (const width of ['desktop', 'phone']) {
         const doctrine_url = page.url()
         await card.getByRole('heading').click()
         const fit = page.getByRole('dialog', { name: 'AC Rifter' })
-        await fit.getByRole('heading', { name: 'High', exact: true }).waitFor()
+        await fit.locator('.fitting-ring__stage').waitFor()
         assert.ok(await fit.getByRole('button', { name: 'Copy fit', exact: true }).isVisible())
         await page.goBack()
         await fit.waitFor({ state: 'hidden' })
@@ -47,14 +47,11 @@ for (const width of ['desktop', 'phone']) {
     }, SDE)
 }
 
-test('hovering a ship on a desktop offers Copy', async ({ visit }) => {
+test('a click in the middle of a ship opens its fit: no Copy in the way', async ({ visit }) => {
     const { page } = await visit('member', '/ships/doctrines/1/', { width: 'desktop', expect_status: 200 })
     const card = page.locator('.doctrine-ship').first()
     await card.hover()
-    const copy = card.getByRole('button', { name: /^Copy fit/ })
-    assert.equal(await copy.evaluate((button) => getComputedStyle(button).opacity), '1')
-    await page.evaluate(() => { navigator.clipboard.writeText = async () => {} })
-    await copy.click()
-    await page.locator('.toasts').getByText(/ copied$/).waitFor()
-    assert.equal(await copy.innerText(), 'Copy')
+    assert.equal(await card.getByRole('button').count(), 0)
+    await card.locator('.doctrine-ship__picture').click()
+    await page.getByRole('dialog', { name: 'AC Rifter' }).getByRole('tab', { name: 'Purchase' }).waitFor()
 }, SDE)

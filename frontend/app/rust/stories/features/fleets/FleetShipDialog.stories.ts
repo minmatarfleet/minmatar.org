@@ -9,7 +9,7 @@ type PlayArgs = { canvasElement: HTMLElement }
 export default {
     title: 'Features/Fleets/FleetShipDialog',
     component: FleetShipDialog,
-    parameters: { docs: { description: { component: 'One of the fleet\'s ships, in the page\'s modal: how many are coming, what SRP pays, whether the viewer has one, stock at staging, and Fly this. The FC also gets Refit, and Remove on a ship they added.' } } },
+    parameters: { docs: { description: { component: 'One of the fleet\'s ships, in the page\'s modal: how many are coming, what SRP pays, whether the viewer has one, stock at staging, and Fly this. View fit opens the fit, where Copy is; a ship added by hand has no fit, so it has Copy here. The FC also gets Refit, and Remove on a ship they added.' } } },
     argTypes: {
         view: { control: 'object', description: 'The fleet\'s ships, who is coming in them and what the viewer brings (`FleetShipsView`).' },
         ship: { control: 'object', description: 'The ship, from `role_cards`.' },
@@ -28,6 +28,8 @@ export const Pilot = {
         await expect(canvas.getByText('Amamake')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Fly this' })).toBeEnabled()
         await expect(canvas.queryByRole('button', { name: 'Refit' })).toBeNull()
+        await expect(canvas.queryByRole('button', { name: 'Copy fit' })).toBeNull()
+        await expect(canvas.getByRole('link', { name: 'View fit' })).toHaveAttribute('hx-target', '#fitting-view-body')
     },
 }
 
@@ -44,5 +46,15 @@ export const FleetCommander = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('button', { name: 'Refit' })).toBeVisible()
+    },
+}
+
+export const AddedByHand = {
+    name: 'A ship added by hand has Copy',
+    args: { ship: { ...ship, entry: { ...fleet_ships_composition[0], fitting_id: null } } },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('button', { name: 'Copy fit' })).toBeVisible()
+        await expect(canvas.queryByRole('link', { name: 'View fit' })).toBeNull()
     },
 }

@@ -68,6 +68,13 @@ for (const width of ['desktop', 'phone']) {
         await link.waitFor()
         assert.match(await link.getAttribute('href'), /\/ships\/fittings\/normal\/\d+-ac-wolf\//)
         await no_sideways_scroll(page)
+        // The fit opens over the list, which stays as it was.
+        await link.click()
+        const fit = page.getByRole('dialog', { name: 'AC Wolf' })
+        await fit.getByRole('heading', { name: 'AC Wolf' }).waitFor()
+        await fit.getByRole('button', { name: 'Close' }).click()
+        await fit.waitFor({ state: 'hidden' })
+        assert.ok(await link.isVisible())
     })
 
     test(`Contracts are only for Alliance and Associate pilots @${width}`, async ({ visit }) => {

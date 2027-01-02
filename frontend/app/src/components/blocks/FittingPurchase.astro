@@ -1,0 +1,129 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/**
+ * The Purchase tab of an opened fit: how many are for sale where we live, on
+ * contract and as parts on the market, and from how much. A row for the home
+ * staging and each deployment the viewer may know about. The contracts column
+ * is there only for who may see contracts.
+ */
+import type { FittingOffer, FittingSupplyPlace } from '@dtypes/api.minmatar.org'
+import { format_isk } from '@helpers/numbers'
+
+interface Props {
+    /** Null when it couldn't be read. */
+    places: FittingSupplyPlace[] | null;
+}
+
+const { places } = Astro.props
+
+const with_contracts = places?.some(({ contracts }) => contracts) ?? false
+const offers = ({ contracts, market }:FittingSupplyPlace):(FittingOffer | null | undefined)[] => with_contracts ? [contracts, market] : [market]
+---
+
+{places === null ? <p>{t('fitting_purchase.failed')}</p> :
+places.length === 0 ? <p>{t('fitting_purchase.nowhere')}</p> :
+    <table class="[ fitting-purchase ]">
+        <thead>
+            <tr>
+                <td></td>
+                {with_contracts && <th scope="col">{t('fitting_purchase.on_contract')}</th>}
+                <th scope="col">{t('fitting_purchase.on_market')}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {places.map((place) =>
+                <tr>
+                    <th scope="row">
+                        <span class="[ fitting-purchase__place ]">{place.name}</span>
+                        <small>{t(t_key('fitting_purchase.', place.kind))}</small>
+                    </th>
+                    {offers(place).map((offer) =>
+                        <td>
+                            {offer ?
+                                <span class:list={['[ fitting-purchase__count ]', { 'is-none': offer.for_sale === 0 }]}>{offer.for_sale}</span> :
+                                <small>{t('fitting_purchase.unknown')}</small>
+                            }
+                            {offer?.lowest_price && <small>{t('fitting_purchase.from').replace('{price}', format_isk(offer.lowest_price, { unit: false }))}</small>}
+                        </td>
+                    )}
+                </tr>
+            )}
+        </tbody>
+    </table>
+}
+
+<style lang="scss">
+    p {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+
+    table {
+        width: 100%;
+        max-width: 32rem;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: var(--step--1);
+    }
+
+    th,
+    td {
+        padding: 0 var(--space-2xs) var(--space-m) 0;
+        border: 0;
+        background: none;
+        text-align: left;
+        vertical-align: top;
+        font-weight: normal;
+        text-transform: none;
+    }
+
+    thead th,
+    small {
+        color: var(--neutral-400);
+        font-family: var(--content-font);
+        font-size: var(--step--1);
+    }
+
+    small {
+        display: block;
+    }
+
+    .fitting-purchase__place {
+        display: block;
+        padding-top: 0.5em;
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        line-height: 1.2;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+    }
+
+    .fitting-purchase__count {
+        display: block;
+        color: var(--fleet-yellow);
+        font-family: var(--heading-font);
+        font-size: 2.5rem;
+        line-height: 1;
+
+        &.is-none {
+            color: var(--neutral-500);
+        }
+    }
+
+    @media (max-width: 60rem) {
+        tbody tr {
+            border-top: 1px solid var(--border-color);
+        }
+
+        tbody :is(th, td) {
+            padding-block: var(--space-s);
+        }
+
+        thead :is(th, td) {
+            padding-bottom: var(--space-2xs);
+        }
+    }
+</style>

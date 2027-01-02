@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FittingChange, FittingChangeSwap } from '@dtypes/api.minmatar.org'
-import { fitting_change_summary, fitting_swap_text } from '@helpers/fitting_history'
+import { fitting_change_picture, fitting_change_summary, fitting_swap_text } from '@helpers/fitting_history'
 import { useTranslations } from '@i18n/utils'
 
 const t = useTranslations('en')
@@ -30,6 +30,27 @@ describe('fitting_change_summary', () => {
         expect(fitting_change_summary(change({ cargo, new_name: 'X' }), t)).toBe('Cargo')
         expect(fitting_change_summary(change({ new_name: 'X', description: 'changed' }), t)).toBe('Name')
         expect(fitting_change_summary(change({ description: 'removed' }), t)).toBe('Description')
+    })
+})
+
+describe('fitting_change_picture', () => {
+    const of = (type_id:number | null) => ({ type_id, name: 'x', count: 1 })
+    const swapped = (old:number | null, now:number | null) => ({ in_slot: true, old: old === null ? null : of(old), new: now === null ? null : of(now) })
+    const refits = [{ name: 'Omni', change: 'added' as const }]
+
+    it('is the first module that changed, the new one or else the one taken off', () => {
+        expect(fitting_change_picture(change({ modules: [swapped(1, 2), swapped(3, 4)], cargo: [swapped(5, 6)] }))).toBe(2)
+        expect(fitting_change_picture(change({ modules: [swapped(1, null)] }))).toBe(1)
+    })
+
+    it('is the first cargo item when no module changed', () => {
+        expect(fitting_change_picture(change({ cargo: [swapped(null, 6)] }))).toBe(6)
+    })
+
+    it('is the ship for a new name, text or refit, and for an item we do not know', () => {
+        expect(fitting_change_picture(change({ new_name: 'X' }))).toBeNull()
+        expect(fitting_change_picture(change({ refits, cargo: [swapped(null, 6)] }))).toBeNull()
+        expect(fitting_change_picture(change({ modules: [{ in_slot: true, old: null, new: of(null) }] }))).toBeNull()
     })
 })
 

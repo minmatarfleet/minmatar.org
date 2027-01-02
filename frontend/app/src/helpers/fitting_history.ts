@@ -21,6 +21,12 @@ export function fitting_change_summary(change:FittingChange, t:Translate):string
     return new_name ? t('fitting_history.name') : t('fitting_history.description')
 }
 
+/** The type whose picture a row has: the first module or cargo item that changed, or null for the ship. */
+export function fitting_change_picture({ modules, refits, cargo }:FittingChange):number | null {
+    const swap = modules[0] ?? (refits.length === 0 ? cargo[0] : undefined)
+    return swap?.new?.type_id ?? swap?.old?.type_id ?? null
+}
+
 export interface FittingSwapText {
     old:        string
     old_id:     number | null

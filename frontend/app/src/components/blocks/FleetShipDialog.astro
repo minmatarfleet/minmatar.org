@@ -1,11 +1,11 @@
 ---
 import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n } from '@helpers/i18n'
-import { fitting_path } from '@helpers/ship_paths'
 const { t, translatePath } = i18n(Astro.url)
 import { copied_named } from '@helpers/toast'
 
 import { get_item_icon } from '@helpers/eve_image'
+import { fitting_view_attributes } from '@helpers/fitting_view'
 import { parse_eft, swappable_cargo } from '@helpers/eft'
 import { format_isk } from '@helpers/numbers'
 import { query_string } from '@helpers/string'
@@ -25,7 +25,8 @@ import {
 /**
  * One ship of the fleet: how many are coming, what SRP pays, whether the
  * viewer owns one, and what staging has for sale. Fly this signs a character
- * up in it. The FC also refits it here and takes a ship they added off.
+ * up in it. View fit opens the fit, where Copy is; a ship added by hand has none,
+ * so it has Copy here. The FC also refits it here and takes a ship they added off.
  */
 interface Props {
     view:       FleetShipsView;
@@ -127,7 +128,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                 </>
             }
             <div class="[ dialog-actions__start fleet-ship__actions ]">
-                {entry.eft_format &&
+                {!entry.fitting_id && entry.eft_format &&
                     <StylessButton
                         type="button"
                         x-data
@@ -136,7 +137,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                         {t('fleets.ship.copy_fit')}
                     </StylessButton>
                 }
-                {entry.fitting_id && <a href={translatePath(fitting_path(entry.fitting_id, entry.name))}>{t('fleets.ship.view_fit')}</a>}
+                {entry.fitting_id && <a {...fitting_view_attributes({ fitting_id: entry.fitting_id, fitting_name: entry.name, translatePath })}>{t('fleets.ship.view_fit')}</a>}
                 {Boolean(entry.srp_amount) && <StylessButton type="button" {...turns_modal(translatePath('/partials/srp_rules_component/'))}>{t('fleets.ship.how_srp_works')}</StylessButton>}
                 {can_refit && <StylessButton type="button" {...turns_modal(REFIT_URL)}>{t('refit_label')}</StylessButton>}
                 {editable && entry.fleet_fitting_id !== null &&

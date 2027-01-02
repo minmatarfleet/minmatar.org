@@ -178,7 +178,7 @@ describe('the fitting page of a structure', () => {
                 request: new Request('http://localhost/ships/fittings/normal/1-home-staging/'),
             })
 
-            for (const part of ['See swaps', 'fitting-ring__numbers"', 'Who flies it']) expect(html).not.toContain(part)
+            for (const part of ['See swaps', 'Who flies it']) expect(html).not.toContain(part)
         } finally {
             Object.assign(request_user, { auth_token: null, user: null })
         }

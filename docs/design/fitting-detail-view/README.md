@@ -10,7 +10,7 @@ Since then the line with the price, the stock and SRP was removed from the page 
 It replaces the detail page designed in [fittings-page](../fittings-page/README.md) and the separate 3D page for very wide screens.
 The list and the way in stay as they are, and so does the History tab from [fitting-history](../fitting-history/README.md).
 
-The next version is approved and not built yet: [fitting-viewer](../fitting-viewer/README.md).
+The newer version is built, and wins where they differ: [fitting-viewer](../fitting-viewer/README.md).
 
 ## Redrawn on 2026-12-30
 

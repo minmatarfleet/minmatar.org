@@ -5136,7 +5136,7 @@ export interface paths {
         };
         /**
          * Where a fitting is for sale
-         * @description Contracts for the fitting, and how many the sell orders cover, in the home staging and in the deployments the viewer may know about.
+         * @description Contracts for the fitting, for viewers with market.contracts.view, and how many complete ships the sell orders could build, in the home staging and in the deployments the viewer may know about. Contracts priced at 0 or far too high aren't counted.
          */
         get: operations["fittings_endpoints_eve_fittings_get_fitting_supply_get_fitting_supply"];
         put?: never;
@@ -31367,14 +31367,10 @@ export interface components {
              */
             srp_amount?: number;
         };
-        /** FittingMarketSupply */
-        FittingMarketSupply: {
+        /** FittingOffer */
+        FittingOffer: {
             /** For Sale */
             for_sale: number;
-            /** Items Listed */
-            items_listed: number;
-            /** Items Total */
-            items_total: number;
             /** Lowest Price */
             lowest_price?: number | null;
         };
@@ -31475,8 +31471,7 @@ export interface components {
         };
         /** FittingSupplyPlace */
         FittingSupplyPlace: {
-            /** For Sale */
-            for_sale: number;
+            contracts?: components["schemas"]["FittingOffer"] | null;
             /**
              * Kind
              * @enum {string}
@@ -31484,9 +31479,7 @@ export interface components {
             kind: "home" | "deployed";
             /** Location Id */
             location_id: number;
-            /** Lowest Price */
-            lowest_price?: number | null;
-            market?: components["schemas"]["FittingMarketSupply"] | null;
+            market?: components["schemas"]["FittingOffer"] | null;
             /** Name */
             name: string;
         };

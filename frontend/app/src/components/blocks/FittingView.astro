@@ -4,7 +4,8 @@ const { t } = i18n(Astro.url)
 
 /**
  * Shows a fitting without leaving the page: its ring beside what it
- * is for, who flies it and your skill plan.
+ * is for, your skill plan, where it is for sale and what changed. One height
+ * for every tab: on a desktop only the open tab scrolls.
  * Put one on a page and open it with a FittingViewLink (a Fleet Roles ship
  * card's "View fitting" and "View skill plan"): a plain click opens the
  * dialog and htmx loads `/partials/fitting_view_component` into it; a
@@ -167,7 +168,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
         isolation: isolate;
         display: flex;
         flex-direction: column;
-        max-height: calc(100dvh - var(--space-xl) * 2);
+        height: min(44rem, calc(100dvh - var(--space-xl) * 2));
         // The same nebula as the fit's own page, dark on the left, where the words are.
         background:
             linear-gradient(to right, color-mix(in srgb, var(--black) var(--tint-heavy), transparent), color-mix(in srgb, var(--black) var(--tint-strong), transparent)),
@@ -175,14 +176,11 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
     }
 
     .fitting-view__header {
-        position: sticky;
-        top: 0;
+        flex: none;
         display: flex;
         align-items: center;
         gap: var(--space-s);
-        padding: var(--space-s) var(--space-m);
-        border-bottom: 1px solid var(--border-color);
-        background: var(--background);
+        padding: var(--space-m) var(--space-m) 0;
     }
 
     .fitting-view__heading {
@@ -199,7 +197,8 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
             white-space: nowrap;
             font-family: var(--heading-font);
             font-weight: normal;
-            font-size: var(--step-1);
+            font-size: 2.5rem;
+            line-height: 1.1;
             color: var(--highlight);
         }
 
@@ -256,6 +255,44 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro'
         .skel-line { height: var(--step-0); width: 60%; }
         .skel-line--short { width: 35%; }
         .skel-block { height: calc(var(--space-3xl) * 2); width: 100%; }
+    }
+
+    // Beside each other, the ring stays and the open tab scrolls. On a short window the ring is smaller.
+    @media (min-width: 60.01rem) {
+        .fitting-view__body {
+            flex: 1;
+            min-height: 0;
+            padding-top: var(--space-s);
+        }
+
+        .fitting-view-content,
+        .fitting-view .fitting-details {
+            height: 100%;
+        }
+
+        .fitting-view .fitting-details {
+            grid-template-rows: minmax(0, 1fr);
+        }
+
+        .fitting-view .fitting-ring {
+            --ring-width: max(16rem, calc(100dvh - var(--space-xl) * 2 - 10.5rem));
+        }
+
+        .fitting-view .fitting-details__main,
+        .fitting-view .section-tabs {
+            flex: 1;
+            min-height: 0;
+        }
+
+        .fitting-view .section-tabs-bar {
+            flex: none;
+        }
+
+        .fitting-view .section-tabs-panel {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+        }
     }
 
     // Phones and tablets: the drawer at its full height.

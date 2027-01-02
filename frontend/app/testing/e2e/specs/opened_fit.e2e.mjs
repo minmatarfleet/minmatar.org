@@ -1,5 +1,5 @@
 // One opened fit (#3802, #4062), in the viewer and on its own page: its ring,
-// what it is over by, what it costs, the skill plan and who flies it. "Fitter Main" is short of CPU, "Fitter Alt" isn't.
+// what it is over by, the skill plan, where it is for sale, who flies it and what changed. "Fitter Main" is short of CPU, "Fitter Alt" isn't.
 
 import { assert, test } from '../harness.mjs'
 
@@ -33,7 +33,6 @@ for (const width of ['desktop', 'phone']) {
         await page.getByRole('heading', { name: NAME, level: 1 }).waitFor()
         const over = page.locator('#fitting-over')
         assert.match(await over.innerText(), /^[\d.]+ CPU( and [\d,.]+ PG)? over for Fitter Main/)
-        assert.equal(await page.locator('.fitting-ring__number--cpu.is-over').count(), 1)
         await over.getByRole('button', { name: 'See swaps' }).click()
         assert.equal(await page.getByRole('tab', { name: 'Skill plan' }).getAttribute('aria-selected'), 'true')
         const swaps = page.locator('#fitting-swaps')
@@ -64,16 +63,8 @@ for (const width of ['desktop', 'phone']) {
         assert.ok(slots.every(({ on_top }) => on_top), 'a slot is covered')
     }, SDE)
 
-    test(`Copy is in reach, and EFT opens under the ring @${width}`, async ({ visit }) => {
+    test(`Copy is in reach @${width}`, async ({ visit }) => {
         const { page } = await open_page(visit, 'fitter', { width })
-        const eft = page.locator('.fitting-extras__eft')
-        await eft.waitFor({ state: 'hidden' })
-        await page.getByText('EFT', { exact: true }).click()
-        await eft.waitFor()
-        assert.match(await eft.innerText(), /^\[Brutix Navy Issue, /)
-        await page.locator('.fitting-ring__stage').waitFor()
-        await page.getByText('EFT', { exact: true }).click()
-        await eft.waitFor({ state: 'hidden' })
         const copy = page.getByRole('button', { name: 'Copy fit', exact: true }).locator('visible=true').first()
         const box = await copy.boundingBox()
         assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height, 'Copy is off the screen')
@@ -112,7 +103,6 @@ test('another character is checked in place, and Copy turns red', async ({ visit
     await page.getByRole('tab', { name: 'Skill plan' }).click()
     await pick(page, 'Fitter Main', 'Fitter Alt')
     await page.locator('.fitting-over').waitFor({ state: 'detached' })
-    assert.equal(await page.locator('.fitting-ring__number.is-over').count(), 0)
     assert.equal(await page.locator('#fitting-copy-header').getByRole('button', { name: 'Copy with swaps' }).count(), 0)
     assert.equal(await variant(), 'primary')
     assert.equal(await page.getByRole('tab', { name: 'Skill plan' }).getAttribute('aria-selected'), 'true')
@@ -151,7 +141,7 @@ test('the viewer shows the same, with Copy and Share in its header', async ({ vi
     await dialog.locator('header').getByRole('button', { name: 'Copy fit' }).waitFor()
     await dialog.locator('header').getByRole('button', { name: 'Copy a link to this fit' }).waitFor()
     await dialog.getByRole('heading', { name: 'Who flies it' }).waitFor()
-    assert.deepEqual((await dialog.getByRole('tab').allInnerTexts()).map((name) => name.trim().toLowerCase()), ['overview', 'skill plan', 'history'])
+    assert.deepEqual((await dialog.getByRole('tab').allInnerTexts()).map((name) => name.trim().toLowerCase()), ['overview', 'skill plan', 'purchase', 'history'])
 }, SDE)
 
 test('the viewer on a phone keeps Copy in reach and closes', async ({ visit }) => {

@@ -7,7 +7,8 @@ import type { RoleFit, RoleShip } from '@helpers/fleet_role_ships'
 import RoleShipFitActions from '@components/blocks/role-guide/RoleShipFitActions.astro'
 import type { TrainingHullReadiness, TrainingRoleHullUsage } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
-import { doctrine_path, fitting_path } from '@helpers/ship_paths'
+import { fitting_view_attributes } from '@helpers/fitting_view'
+import { doctrine_path } from '@helpers/ship_paths'
 
 interface Props {
     ship: RoleShip
@@ -84,7 +85,7 @@ const subtitle = [role_name, job].filter(Boolean).join(' · ')
                 </p>
             )}
             {readiness?.fitting_id && (
-                <a href={translatePath(fitting_path(readiness.fitting_id, readiness.fitting_name ?? ''))}>{t('fleet_roles.doctrine_fit')}</a>
+                <a {...fitting_view_attributes({ fitting_id: readiness.fitting_id, fitting_name: readiness.fitting_name ?? '', translatePath })}>{t('fleet_roles.doctrine_fit')}</a>
             )}
         </div>
     )}

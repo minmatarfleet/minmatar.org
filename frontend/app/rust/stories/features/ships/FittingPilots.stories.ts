@@ -6,7 +6,7 @@ import { hull_pilots } from '../../../fixtures/features/ships'
 export default {
     title: 'Features/Ships/FittingPilots',
     component: FittingPilots,
-    parameters: { docs: { description: { component: 'The alliance’s top five in a fit’s hull over the last 90 days. Alliance pilots only. From `GET /api/fittings/{id}/pilots`.' } } },
+    parameters: { docs: { description: { component: 'The alliance’s top five in a fit’s hull over the last 90 days, by face and name. Alliance pilots only. From `GET /api/fittings/{id}/pilots`.' } } },
     argTypes: {
         pilots: { control: 'object', description: 'The pilots (`HullPilot[]`), most kills first.' },
     },
@@ -18,6 +18,8 @@ export const Pilots = {
         const view = within(canvasElement)
         await expect(view.getAllByRole('listitem')).toHaveLength(2)
         await expect(view.getByText('Senna Vakir')).toBeVisible()
+        // No kills or losses.
+        await expect(canvasElement.textContent).not.toMatch(/\d/)
     },
 }
 
