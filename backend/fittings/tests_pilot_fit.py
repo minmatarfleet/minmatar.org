@@ -483,11 +483,13 @@ class SupplyEndpointTestCase(OpenedFitTestCase):
         self.sell(40)
         user = self.member()
         self.get("supply", user)
-        with CaptureQueriesContext(connection) as one:
+        with CaptureQueriesContext(connection) as queries:
             self.get("supply", user)
+        for_one_place = len(queries)
         self.sell(50, location=self.deploy(market_active=True))
+        cache.clear()  # Where we stage is kept for a while.
         self.get("supply", user)
-        with self.assertNumQueries(len(one)):
+        with self.assertNumQueries(for_one_place):
             self.assertEqual(len(self.get("supply", user)), 2)
 
     def test_an_untracked_deployment_is_unknown_not_empty(self):
