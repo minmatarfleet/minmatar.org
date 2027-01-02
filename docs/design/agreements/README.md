@@ -4,6 +4,8 @@ Status: built ([#4253](https://github.com/minmatarfleet/minmatar.org/issues/4253
 invented groups, regions, systems, pilots and terms. Real agreements never go on GitHub. It builds on
 [Affiliations](../affiliations/README.md), which moved to Universe in [retiring the Intel page](../retire-intel/README.md).
 
+The next round is approved and not built yet: [one list of every agreement, a simpler tab, and coalitions](../coalitions/README.md).
+
 Before, an agreement was a kind (non-aggression pact, non-interference, other) and a box of text, shown in the group's Overview. It couldn't say that one side
 promised more than the other, and its audiences were everyone in the alliance, Fleet Commanders and Recon, or Diplomats.
 

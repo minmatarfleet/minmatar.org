@@ -200,6 +200,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   private canvas. Swap every name, logo, system and pilot for an invented one with a script, then search the visible text, the
   search fields and the quotes for the old ones, and look at each sheet.
   Do this for anything only members can see, such as timers: change the times and the number of rows too.
+  For agreements, invent the terms, the audience, the dates and the standings too. An invented name over the real terms still gives them away.
   For a fleet that hasn't flown yet, change the kinds of ship, how many, the day and the place. A new name alone still shows the plan.
   Which real servers gave us more access than needed is sensitive too: leave it out of the issue as well as the pictures.
   *Why:* the swapped screens still had a real group's name typed in a search box, and another's in the name of a structure. Later a real
@@ -1069,6 +1070,17 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw each page while it loads.** Show the same boxes and headings, with bars only where fetched numbers will be. Check that
   nothing moves when they arrive.
   *Why:* the Market Report's boards had no loading state. The build filled in three plain blocks, and the page jumped.
+- **Look at the page again once people have put real entries in it.** Load them into the boards, and read each label, gap and filler line
+  against them. Expect to remove some.
+  *Why:* an agreements table was approved with long made-up terms. Real ones were one or two promises, so most of the page was row labels and
+  "No promise".
+- **When a page shows one of something, draw the place that shows all of them.** Do it in the same round, with who may see each row.
+  *Why:* each group had its own agreements tab, and nobody could read every agreement without opening every group.
+- **Run each kind of entry through every short form of it.** Write out what the tile, the row and the search result say for each kind.
+  *Why:* the list had words for two of the three promises, and a promise not to warmonger showed nothing.
+- **When people can group things, follow one member everywhere it shows.** Draw the group, then the member's own page, its search result, its
+  old place in the list, what it had before, and how it leaves.
+  *Why:* most of a coalition's questions were about the alliances in it, such as whose standing counts.
 - **One rule behind every label.** When a list chip and a detail pane both say "qualified", they come from the same
   check, with the same inputs (here, where the hull is).
   *Why:* the first build's chip ignored location, so a pilot showed qualified in the list and "doesn't count" in
