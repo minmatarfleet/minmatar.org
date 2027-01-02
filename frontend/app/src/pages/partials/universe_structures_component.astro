@@ -12,6 +12,7 @@ const { t, translatePath } = i18n(Astro.url)
 import type { FilterSet } from '@dtypes/layout_components'
 
 import type { UniverseStructure, UniverseStructureCondition } from '@dtypes/api.minmatar.org'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
@@ -39,8 +40,9 @@ const CONDITIONS: Exclude<Condition, ''>[] = ['reinforced', 'low_power', 'abando
 // Empty is "Nothing unusual": it clears the record.
 const CHOICES: Condition[] = ['', ...CONDITIONS]
 
-let action_error: string | null = null
+let done: 'universe.structures.confirmed' | 'universe.structures.targeted' | 'universe.structures.untargeted' | 'saved_named' = 'saved_named'
 let opened: number | null = null
+let refused: unknown = null
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData().catch(() => new FormData())
     const id = String(form.get('structure_id') ?? '')
@@ -50,12 +52,14 @@ if (Astro.request.method === 'POST') {
     const structure_id = Number(id)
     let act: () => Promise<unknown>
     if (action === 'confirm') {
+        done = 'universe.structures.confirmed'
         act = () => confirm_universe_structure(auth_token, structure_id)
     } else if (action === 'visibility') {
         act = () => set_universe_structure_visibility(auth_token, structure_id, String(form.get('visibility') ?? ''))
     } else if (action === 'target' || action === 'untarget') {
         if (!can_target) return HTTP_403_Forbidden()
         const is_target = action === 'target'
+        done = is_target ? 'universe.structures.targeted' : 'universe.structures.untargeted'
         const note = is_target ? String(form.get('note') ?? '').trim() : ''
         act = () => set_universe_structure_target(auth_token, structure_id, { is_target, note })
     } else if (action === 'condition') {
@@ -71,7 +75,7 @@ if (Astro.request.method === 'POST') {
     try {
         await act()
     } catch (failure) {
-        action_error = (failure as Error).message
+        refused = failure
     }
 }
 
@@ -82,6 +86,10 @@ try {
 } catch (failure) {
     fetch_error = failure as Error
 }
+
+const acted_on = structures.find((row) => row.id === opened)
+if (refused) Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('universe.structures.not_changed'), refused)))
+else if (opened !== null) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(done).replace('{name}', () => acted_on?.name ?? t('universe.structures.the_structure')) }))
 
 const reinforced = (row: UniverseStructure) => row.state.endsWith('_reinforce')
 // The filter also takes what a scout saw; the timer column stays ESI's.
@@ -158,7 +166,6 @@ import FilterLine from '@components/blocks/FilterLine.astro'
                 <StructureReportDialog slot="end" />
             </FilterLine>
 
-            {action_error && <p class="[ manage-field__error ]" role="alert">{action_error}</p>}
 
             {structures.length === 0
                 ? <EmptyState title={t('universe.structures.empty')} hint={t('universe.structures.empty_hint')}>

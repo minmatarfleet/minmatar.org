@@ -7,12 +7,10 @@
 interface Props {
     /** Rifter, Slasher, Scythe amounts. */
     values?:    string[];
-    saved?:     boolean;
 }
 
 const {
     values = ['1500000', '800000', '18000000'],
-    saved = false,
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -68,6 +66,5 @@ const HULLS = [
             ))}
         </tbody>
     </ManageTable>
-    {saved && <p class="[ manage-saved ]">{t('manage.kit.saved')}</p>}
     <SaveBar label_one={t('manage.kit.demo_hull_changed')} label_many={t('manage.kit.demo_hulls_changed')} />
 </form>

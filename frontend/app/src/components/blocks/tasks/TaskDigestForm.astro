@@ -13,11 +13,10 @@ import { task_date } from '@helpers/tasks'
 
 interface Props {
     digest:     TaskDigest;
-    saved?:     boolean;
     error?:     string | null;
 }
 
-const { digest, saved = false, error = null } = Astro.props
+const { digest, error = null } = Astro.props
 
 const SAVE_URL = translatePath('/partials/tasks_digest_component/')
 // 2024-01-01 was a Monday, the API's day 0.
@@ -54,7 +53,6 @@ import StatCard from '@components/blocks/StatCard.astro'
             <p class="[ manage-muted ]">{t('tasks.settings.weekly_rules')}</p>
             <div class="[ manage-actions ]">
                 <Button type="submit" size="sm" color="fleet-red" hx-disabled-elt="this">{t('tasks.settings.save')}</Button>
-                {saved && <span class="[ manage-saved ]">{t('tasks.settings.saved')}</span>}
                 {error && <span class="[ manage-field__error ]" role="alert">{error}</span>}
             </div>
         </form>

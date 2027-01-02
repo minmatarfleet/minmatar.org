@@ -19,13 +19,12 @@ interface Props {
     timer:              StructureTimer;
     colspan:            number;
     open?:              boolean;
-    saved?:             boolean;
     deleted?:           boolean;
     error?:             string | null;
     [propName: string]: any;
 }
 
-const { timer, colspan, open = false, saved = false, deleted = false, error = null } = Astro.props
+const { timer, colspan, open = false, deleted = false, error = null } = Astro.props
 
 const row_id = timer_row_id(timer.id)
 const type_id = get_structure_id(timer.type)
@@ -84,7 +83,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         }
     </td>
     {open && !deleted &&
-        <StructureTimerForm slot="detail" timer={timer} saved={saved} error={error} />
+        <StructureTimerForm slot="detail" timer={timer} error={error} />
     }
 </ExpandRow>
 

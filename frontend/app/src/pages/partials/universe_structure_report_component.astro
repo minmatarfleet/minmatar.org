@@ -9,10 +9,11 @@
  * without the campaign (the default) or add it anyway.
  */
 // no-error-refetch: a form step; errors show inside the dialog.
-import { i18n } from '@helpers/i18n'
+import { i18n, type TranslationKey } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import type { UniverseMoonChoice, UniverseStructure } from '@dtypes/api.minmatar.org'
+import { toast_trigger } from '@helpers/toast'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import type { CampaignStructureOwnerCheck } from '@dtypes/api.minmatar.org'
@@ -70,8 +71,15 @@ let moon_choices: UniverseMoonChoice[] | null = null
 let error: string | null = null
 const METENOX_MOON_DRILL = get_structure_id('metenox_moon_drill')
 let owner_check: CampaignStructureOwnerCheck | null = null
-let sent_to_campaign = false
+/** The report is in, or the drill is off the moon: the pop-up closes on an empty first step. */
+let done = false
 const go = text('go') || 'find'
+let said: TranslationKey = 'universe.report.sent'
+const say = (key: TranslationKey) => {
+    Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(key) }))
+    done = true
+    step = 'find'
+}
 
 // The structures in that system like the one described, or an error for an unknown system.
 const find_candidates = async () => {
@@ -219,9 +227,9 @@ try {
                 reinforce_hour: report.reinforce_hour,
                 confirm_not_enemy: campaign_choice === 'confirm',
             })
-            sent_to_campaign = true
+            said = 'universe.report.sent_to_campaign'
         }
-        step = 'sent'
+        say(said)
     } else if (go === 'clear-confirm') {
         if (!state.can_clear_drill || state.moon_id === null) {
             throw new Error(t('universe.report.cannot_clear_drill'))
@@ -232,7 +240,7 @@ try {
             throw new Error(t('universe.report.cannot_clear_drill'))
         }
         await clear_universe_moon_drill(auth_token, state.moon_id)
-        step = 'cleared'
+        say('universe.moons.drill_cleared')
     }
 } catch (failure) {
     error = (failure as Error).message
@@ -253,4 +261,16 @@ if (step === 'reinforce' && state.campaign_slug && state.corporation_name) {
 }
 ---
 
-<UniverseReportSteps step={step} state={state} candidates={candidates} picked={picked} moon_choices={moon_choices} error={error} owner_check={owner_check} sent_to_campaign={sent_to_campaign} selected_item={error && step === 'find' ? text('selected_item') : ''} />
+{/* On the next tick, once htmx is done with what it swapped. */}
+{done && <span
+    hidden
+    x-init="setTimeout(() => close_dialog())"
+    {...(go === 'clear' && state.moons_list_url && {
+        'hx-get': state.moons_list_url,
+        'hx-trigger': 'load',
+        'hx-target': '#universe-moons',
+        'hx-swap': 'outerHTML',
+        'hx-select': '#universe-moons',
+    })}
+></span>}
+<UniverseReportSteps step={step} state={done ? { campaign_slug: state.campaign_slug } : state} candidates={candidates} picked={picked} moon_choices={moon_choices} error={error} owner_check={owner_check} selected_item={error && step === 'find' ? text('selected_item') : ''} />

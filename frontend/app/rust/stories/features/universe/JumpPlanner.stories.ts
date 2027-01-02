@@ -146,13 +146,6 @@ export const CantAsk = {
     },
 }
 
-export const AskFailed = {
-    args: { page: fixtures.ask_failed },
-    play: async ({ canvasElement }: Play) => {
-        await expect(within(canvasElement).getByRole('alert')).toHaveTextContent('That time has passed')
-    },
-}
-
 export const WaitingToUndock = {
     args: { page: fixtures.watching },
     play: async ({ canvasElement }: Play) => {

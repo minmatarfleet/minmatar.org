@@ -1,31 +1,29 @@
 ---
 /**
  * The My tasks list. GET re-renders it ("tasks-changed", or a retry);
- * POST with task_id and action acts on a task first.
+ * POST with task_id and action acts on a task first, and a toast says what was done.
  */
-import { i18n } from '@helpers/i18n'
+import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { MyTasks } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
-import { hx_trigger, toast_trigger } from '@helpers/toast'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 import { get_my_tasks, is_task_action, post_task_action } from '@helpers/api.minmatar.org/tasks'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 
-let action_error: string | null = null
 if (Astro.request.method === 'POST') {
     const task_id = parseInt(Astro.url.searchParams.get('task_id') ?? '0')
     const action = Astro.url.searchParams.get('action')
     if (task_id && is_task_action(action)) {
         try {
             await post_task_action(auth_token, task_id, action)
-            const counted = { 'tasks-count-changed': {} }
-            Astro.response.headers.set('HX-Trigger', action === 'not_now' ? toast_trigger({ text: t('tasks.toast.not_now') }, counted) : hx_trigger(counted))
+            Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(t_key('tasks.toast.', action)) }, { 'tasks-count-changed': {} }))
         } catch (failure) {
-            action_error = (failure as Error).message
+            Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('tasks.toast.failed'), failure)))
         }
     }
 }
@@ -44,7 +42,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 
 {board
     ? (
-        <MyTaskList board={board} action_error={action_error} />
+        <MyTaskList board={board} />
     )
     : (
         <div id="tasks-mine">

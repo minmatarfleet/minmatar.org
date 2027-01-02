@@ -118,6 +118,7 @@ for (const width of ['desktop', 'phone']) {
         await page.reload()
         await stops(page).getByText('Asked 2').filter({ visible: true }).waitFor()
         await page.getByRole('button', { name: 'Take back the ask' }).click()
+        await page.getByRole('status').getByText('Ask taken back').waitFor()
         await page.getByRole('button', { name: 'Ask for cynos' }).waitFor()
         assert.equal(await stops(page).getByText('Asked 2').count(), 0)
     }, SDE)

@@ -75,3 +75,29 @@ test('the old timers page opens the board', async ({ visit }) => {
     await page.waitForURL('**/universe/timers/')
     await section(page, 'Active now').waitFor()
 })
+
+for (const width of ['desktop', 'phone']) {
+    test(`an added timer closes the pop-up, says so in a toast and is on the board @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', UNIVERSE, { width })
+        const name = `Toast ${width}`
+        const day = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10).replaceAll('-', '.')
+        await add_timer(page).first().click()
+        const dialog = page.getByRole('dialog').filter({ has: page.locator('form.timer-add'), visible: true })
+        await dialog.locator('textarea[name="text"]').fill(`Amamake - ${name}\n102 km\nReinforced until ${day} 10:44:05`)
+        await dialog.getByRole('button', { name: 'Next' }).click()
+        await dialog.locator('select[name="structure_type"]').selectOption('fortizar')
+        await dialog.locator('select[name="state"]').selectOption('armor')
+        await dialog.getByRole('button', { name: 'Next' }).click()
+        await dialog.locator('input[name="corporation_name"]').fill('Ember Forge')
+        await dialog.getByRole('button', { name: 'Add timer' }).click()
+        await page.getByRole('status').getByText('Timer added', { exact: true }).waitFor()
+        await dialog.waitFor({ state: 'hidden' })
+        await row(page, name).first().waitFor()
+        await fits(page)
+        await shot(page, `timers-added-${width}`)
+
+        // It opens on an empty first step.
+        await add_timer(page).first().click()
+        assert.equal(await dialog.locator('textarea[name="text"]').inputValue(), '')
+    })
+}

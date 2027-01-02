@@ -22,6 +22,7 @@ import { get_gates, can } from '@helpers/gates'
 import { get_manage_summary } from '@helpers/api.minmatar.org/manage'
 import { manage_screen, waiting_queues } from '@helpers/manage'
 import { query_string } from '@helpers/string'
+import { toast_trigger } from '@helpers/toast'
 
 import EmptyState from '@components/blocks/EmptyState.astro'
 import HtmxPager from '@components/blocks/HtmxPager.astro'
@@ -78,6 +79,7 @@ const row_key = params.get('key') ?? field('key')
 const row_screen = manage_screen(row_key)
 const saved = is_post
 const removed = is_post && field('action') === 'remove'
+if (saved) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(removed ? 'manage.kit.demo_removed' : 'manage.kit.saved') }))
 const picked_corporation = { id: field('corporation_id'), name: field('corporation_name') }
 const picked_system = { id: field('system_id'), name: field('system_name') }
 const when = field('when')
@@ -153,7 +155,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 <ExpandRow id={`kit-row-${row_screen.key}`} colspan={COLUMNS.length + 1} label={label_of(row_screen.key)} dim={true}>
                     <td><span class="[ manage-who__name ]">{label_of(row_screen.key)}</span></td>
                     <td class="[ is-wide ]">{t(t_key('admin.area_', row_screen.group))}</td>
-                    <td class="num"><span class="[ manage-saved ]">{t('manage.kit.demo_removed')}</span></td>
+                    <td class="num">{t('manage.kit.demo_removed')}</td>
                     <p slot="detail" class="[ manage-muted ]">{t('manage.kit.demo_removed')}</p>
                 </ExpandRow>
             </RowSwapFrame>
@@ -174,7 +176,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 </div>
                 <div class="[ manage-actions ]">
                     <Button type="submit" size="sm">{t('manage.kit.save')}</Button>
-                    {saved && <span class="[ manage-saved ]">{t('manage.kit.saved')}</span>}
                     <span class="[ manage-actions__end ]">
                         <ConfirmAction
                             label={t('manage.kit.demo_remove')}
@@ -220,7 +221,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         </div>
         <div class="[ manage-actions ]">
             <Button type="submit" size="sm">{t('manage.kit.save')}</Button>
-            {saved && <span class="[ manage-saved ]">{t('manage.kit.saved')}</span>}
         </div>
         {saved && <SectionSummary section_id="kit-section-lazy" text={section_text || t('manage.kit.demo_not_set')} />}
     </form>
@@ -231,5 +231,5 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 }
 
 {part === 'grid' &&
-    <KitGrid values={[field('rifter'), field('slasher'), field('scythe')]} saved={true} />
+    <KitGrid values={[field('rifter'), field('slasher'), field('scythe')]} />
 }

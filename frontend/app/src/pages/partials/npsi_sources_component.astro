@@ -17,6 +17,7 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { named, toast_trigger } from '@helpers/toast'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
 
@@ -56,7 +57,7 @@ const failure_of = (failure: unknown) => failure as Error
 const form = is_post && part !== 'try' ? await Astro.request.formData() : null
 const text = (key: string) => String(form?.get(key) ?? '').trim()
 
-let note: 'saved' | 'added' | null = null
+let done: 'saved_named' | 'added_named' | null = null
 let row_error: string | null = null
 let draft: NpsiFeedDraft | null = null
 let draft_error: string | null = null
@@ -73,7 +74,7 @@ try {
             fc_character_name: text('fc_character_name'),
             default_audience_id: audience ? parseInt(audience) : null,
         })
-        note = 'saved'
+        done = 'saved_named'
     } else if (part === 'toggle') {
         await update_npsi_source(auth_token, source_id, { enabled: !!text('enabled') })
     } else if (part === 'create') {
@@ -92,6 +93,7 @@ try {
         })
         added_id = created?.id ?? null
         draft = null
+        done = 'added_named'
     } else if (part === 'try') {
         tried = await try_npsi_source(auth_token, source_id)
     }
@@ -119,6 +121,7 @@ if (part !== 'try') {
 }
 
 const source = list.sources.find((row) => row.id === source_id)
+if (done) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: named(t, done, source?.name ?? text('name')) }))
 const view_param = params.get('view') ?? (text('view') || null)
 const view: NpsiFeedView = view_param === 'on' || view_param === 'failing' ? view_param : 'all'
 
@@ -174,7 +177,6 @@ const try_text = (result: NpsiTryResult) => {
             list={list}
             colspan={COLSPAN}
             open={part === 'row'}
-            note={note}
             error={row_error}
             events={events}
         />
