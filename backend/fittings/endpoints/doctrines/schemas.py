@@ -88,7 +88,7 @@ class BoardDoctrineResponse(BaseModel):
 class DoctrinePlaceResponse(BaseModel):
     """Doctrines flown from one place."""
 
-    kind: Literal["deployed", "home", "elsewhere"]
+    kind: Literal["deployed", "home"]
     # Null when this viewer may not be told where it is.
     name: str | None = None
     doctrines: List[BoardDoctrineResponse]

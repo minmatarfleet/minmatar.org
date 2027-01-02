@@ -137,7 +137,7 @@ test('the skill plan is what the pilot has left, for either goal', async ({ visi
 }, SDE)
 
 async function open_viewer(visit, who, width) {
-    const list = await visit(who, '/ships/doctrines/list/', { expect_status: 200 })
+    const list = await visit(who, '/ships/doctrines/?tab=home', { expect_status: 200 })
     const href = await list.page.getByRole('link', { name: 'Rail Links' }).first().getAttribute('href')
     const { page } = await visit(who, href, { width, expect_status: 200 })
     await page.locator('.doctrine-ship').first().getByRole('heading').click()

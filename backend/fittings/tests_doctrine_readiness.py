@@ -414,23 +414,32 @@ class PlacesTests(DoctrineReadinessTestCase):
     def _join(self):
         make_coordinator(self.campaign, self.user)
 
-    def test_each_doctrine_is_under_one_place_the_deployment_first(self):
+    def test_a_doctrine_is_under_every_place_it_is_flown_from(self):
         self._join()
         nowhere = self.make_doctrine("Loose")
+        other = self.make_doctrine(
+            "Far", make_location(FORWARD + 1, "Far Base", "Far")
+        )
         self.assertEqual(
             self.listed(),
             [
                 ("deployed", "Forward", [self.away.pk, self.both.pk]),
-                ("home", "Amamake", [self.doctrine.pk]),
-                ("elsewhere", None, [nowhere.pk]),
+                (
+                    "home",
+                    "Amamake",
+                    [self.doctrine.pk, self.both.pk, nowhere.pk, other.pk],
+                ),
             ],
         )
 
     def test_the_deployment_has_no_name_for_everyone_else(self):
         for signed_in in (True, False):
             self.assertEqual(
-                self.listed(signed_in)[0],
-                ("deployed", None, [self.away.pk, self.both.pk]),
+                self.listed(signed_in),
+                [
+                    ("deployed", None, [self.away.pk, self.both.pk]),
+                    ("home", "Amamake", [self.doctrine.pk, self.both.pk]),
+                ],
             )
 
     def test_signed_out_has_no_state(self):
@@ -449,8 +458,11 @@ class PlacesTests(DoctrineReadinessTestCase):
         self.assertEqual(
             self.listed(),
             [
-                ("home", "Amamake", [self.doctrine.pk, self.both.pk]),
-                ("elsewhere", None, [self.away.pk]),
+                (
+                    "home",
+                    "Amamake",
+                    [self.doctrine.pk, self.away.pk, self.both.pk],
+                ),
             ],
         )
 
@@ -462,8 +474,11 @@ class PlacesTests(DoctrineReadinessTestCase):
             self.assertEqual(
                 self.listed(signed_in),
                 [
-                    ("home", "Amamake", [self.doctrine.pk, self.both.pk]),
-                    ("elsewhere", None, [self.away.pk]),
+                    (
+                        "home",
+                        "Amamake",
+                        [self.doctrine.pk, self.away.pk, self.both.pk],
+                    ),
                 ],
             )
 
@@ -517,13 +532,48 @@ class PlacesTests(DoctrineReadinessTestCase):
         self._join()
         self.assertEqual(self.readiness(self.both)["to_name"], "Forward")
 
+    def test_each_deployment_is_a_place(self):
+        self._join()
+        second = make_location(
+            FORWARD + 2, "Second Base", "Second", deployment_active=True
+        )
+        self.both.locations.add(second)
+        self.assertEqual(
+            self.listed(),
+            [
+                ("deployed", "Forward", [self.away.pk, self.both.pk]),
+                ("deployed", "Second", [self.both.pk]),
+                ("home", "Amamake", [self.doctrine.pk, self.both.pk]),
+            ],
+        )
+
+    def test_an_unnamed_deployment_beside_a_named_one(self):
+        """Not the campaign's member: one place has a name, the other none."""
+        second = make_location(
+            FORWARD + 2, "Second Base", "Second", deployment_active=True
+        )
+        self.both.locations.add(second)
+        self.assertEqual(
+            self.listed(),
+            [
+                ("deployed", "Second", [self.both.pk]),
+                ("deployed", None, [self.away.pk, self.both.pk]),
+                ("home", "Amamake", [self.doctrine.pk, self.both.pk]),
+            ],
+        )
+
     def test_nothing_deployed_is_one_place(self):
         self.forward.deployment_active = False
         self.forward.save()
-        self.away.delete()
         self.assertEqual(
             self.listed(),
-            [("home", "Amamake", [self.doctrine.pk, self.both.pk])],
+            [
+                (
+                    "home",
+                    "Amamake",
+                    [self.doctrine.pk, self.away.pk, self.both.pk],
+                )
+            ],
         )
 
     def test_more_doctrines_in_the_list_cost_no_more_queries(self):

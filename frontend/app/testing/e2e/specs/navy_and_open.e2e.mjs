@@ -12,7 +12,7 @@ const shot = async (page, name) => {
 }
 
 const open_doctrine = async (visit, path, as = 'member', width = 'desktop', doctrine = 'Warzone Phoons') => {
-    const { page } = await visit(as, '/ships/doctrines/', { width, expect_status: 200 })
+    const { page } = await visit(as, '/ships/doctrines/?tab=home', { width, expect_status: 200 })
     const href = await page.locator('.doctrine-tile', { hasText: doctrine }).getByRole('link').first().getAttribute('href')
     const id = href.match(/doctrines\/(\d+)/)[1]
     return (await visit(as, path(id), { width, expect_status: 200 })).page

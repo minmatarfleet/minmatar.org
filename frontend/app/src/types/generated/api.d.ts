@@ -3069,7 +3069,7 @@ export interface paths {
         };
         /**
          * The doctrines by where they are flown from.
-         * @description Each deployment, then the home staging, then the rest, with every doctrine once. A deployment this viewer may not see has no name. Signed in, each doctrine says whether the pilot is ready for it.
+         * @description Each deployment, then the home staging. A doctrine flown from several is in each, and one flown from none of them is under home. A deployment this viewer may not see has no name. Signed in, each doctrine says whether the pilot is ready for it.
          */
         get: operations["fittings_endpoints_doctrines_get_doctrine_board_get_doctrine_board"];
         put?: never;
@@ -28272,7 +28272,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "deployed" | "home" | "elsewhere";
+            kind: "deployed" | "home";
             /** Name */
             name?: string | null;
         };

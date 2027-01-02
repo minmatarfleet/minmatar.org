@@ -11,13 +11,12 @@ from typing import Literal
 from fittings.models import EveDoctrine
 from structures.stagings import ViewerStagings
 
-PlaceKind = Literal["deployed", "home", "elsewhere"]
+PlaceKind = Literal["deployed", "home"]
 
 
 @dataclass
 class DoctrinePlace:
-    """A place and the doctrines listed under it. ``elsewhere`` holds the
-    doctrines flown from neither the home staging nor a deployment."""
+    """A place and the doctrines listed under it."""
 
     kind: PlaceKind
     name: str | None = None
@@ -41,8 +40,9 @@ def _named(kind: PlaceKind, row: dict) -> DoctrinePlace:
 def doctrine_places(
     doctrines, stagings: ViewerStagings
 ) -> list[DoctrinePlace]:
-    """The doctrines by place: each deployment, home, then the rest. A
-    doctrine flown from several places is under the first of them only."""
+    """The doctrines by place: each deployment, then home. A doctrine flown
+    from several places is under each of them, and one flown from none that
+    this viewer may know about is under home."""
     deployments = [_named("deployed", row) for row in stagings.deployments]
     unnamed = DoctrinePlace(kind="deployed")
     home = (
@@ -50,19 +50,18 @@ def doctrine_places(
         if stagings.home
         else DoctrinePlace(kind="home")
     )
-    elsewhere = DoctrinePlace(kind="elsewhere")
+    unnamed_ids = stagings.deployed_ids - {
+        place.location_id for place in deployments
+    }
     for doctrine in doctrines:
         ids = {location.location_id for location in doctrine.locations.all()}
-        place = next(
-            (place for place in deployments if place.location_id in ids), None
-        )
-        if place is None and ids & stagings.deployed_ids:
-            place = unnamed
-        if place is None and home.location_id in ids:
-            place = home
-        (place or elsewhere).doctrines.append(doctrine)
+        places = [place for place in deployments if place.location_id in ids]
+        if ids & unnamed_ids:
+            places.append(unnamed)
+        if home.location_id in ids or not places:
+            places.append(home)
+        for place in places:
+            place.doctrines.append(doctrine)
     return [
-        place
-        for place in (*deployments, unnamed, home, elsewhere)
-        if place.doctrines
+        place for place in (*deployments, unnamed, home) if place.doctrines
     ]

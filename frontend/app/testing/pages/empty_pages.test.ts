@@ -23,7 +23,6 @@ import ApplicationsPage from '@/pages/alliance/corporations/applications.astro'
 import AssetsListAlpine from '@components/blocks/AssetsListAlpine.astro'
 import CorporationApplicationsList from '@components/blocks/CorporationApplicationsList.astro'
 import CorporationMembersList from '@components/blocks/CorporationMembersList.astro'
-import DoctrineSearch from '@components/blocks/DoctrineSearch.astro'
 import FleetHistoryList from '@components/blocks/FleetHistoryList.astro'
 import LearningSkillsets from '@components/blocks/LearningSkillsets.astro'
 import LoyaltyOrderHistory from '@components/blocks/LoyaltyOrderHistory.astro'
@@ -122,10 +121,6 @@ describe('nothing matches', () => {
         expect(pictured(filtered).pose).toBe('capacitor')
         expect(filtered.querySelector('.empty-state-pictured button')?.getAttribute('hx-get')).toContain('status=all')
         expect((await render(LoyaltyOrderHistory, loyalty('all'))).querySelector('.empty-state-pictured button')).toBeNull()
-    })
-
-    test('clearing the doctrine search also empties its box', async () => {
-        expect((await render(DoctrineSearch)).querySelector('input')?.getAttribute('x-on:doctrine-search.window')).toContain("$el.value = ''")
     })
 
     test('assets: one line inside another list, the picture on a page of its own', async () => {

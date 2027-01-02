@@ -1081,6 +1081,10 @@ def seed_market_restock(pilot: User):
         deployment_active=True,
         market_active=True,
     )
+    # Flown from home too, so it is in both tabs of the doctrine list.
+    doctrine.locations.set(
+        [EveLocation.objects.get(staging_active=True), deployment]
+    )
     wanted = fit("Arty Maelstrom", 24694)
     EveMarketContractExpectation.objects.create(
         location=deployment, fitting=wanted, quantity=45

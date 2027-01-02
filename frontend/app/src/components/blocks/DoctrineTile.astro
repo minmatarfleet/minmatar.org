@@ -1,11 +1,10 @@
 ---
 /**
  * A doctrine on the list: its key ship (`doctrine_cover`) with its name on it, the type icon, and
- * Ready or Not ready for a signed-in pilot. While the list's search is on, it
- * shows the ship that matched (DoctrinesList's `match`).
+ * Ready or Not ready for a signed-in pilot.
  */
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { translatePath } = i18n(Astro.url)
 
 import type { DoctrineListItem } from '@helpers/doctrine_board'
 import { doctrine_cover } from '@helpers/doctrine_cover'
@@ -22,30 +21,19 @@ const picture = get_type_render((doctrine_cover(doctrine) ?? doctrine_fittings(d
 
 import DoctrineState from '@components/blocks/DoctrineState.astro'
 import DoctrineTypeIcon from '@components/blocks/DoctrineTypeIcon.astro'
-import NotificationBadge from '@components/blocks/NotificationBadge.astro'
 ---
 
-<li class="[ doctrine-tile ]" x-show={`match(${doctrine.id})`}>
-    <a href={translatePath(doctrine_path(doctrine.id, doctrine.name))} x-bind:class="{ 'is-match': words.length > 0 }">
+<li class="[ doctrine-tile ]">
+    <a href={translatePath(doctrine_path(doctrine.id, doctrine.name))}>
         <img
             src={picture}
-            x-effect={`$el.src = match(${doctrine.id}).ship_id ? render_url(match(${doctrine.id}).ship_id) : ${JSON.stringify(picture)}`}
             alt=""
             width="512"
             height="512"
             loading="lazy"
         />
         <span class="[ doctrine-tile__text ]">
-            <h2>
-                {doctrine.name}
-                {doctrine.location_ids.length > 1 &&
-                    <NotificationBadge
-                        class="[ inline-flex! ]"
-                        number={doctrine.location_ids.length}
-                        data-tippy-content={t('doctrine_multiple_locations')}
-                    />
-                }
-            </h2>
+            <h2>{doctrine.name}</h2>
             {ready !== null && <DoctrineState ready={ready} />}
         </span>
     </a>
@@ -65,10 +53,6 @@ import NotificationBadge from '@components/blocks/NotificationBadge.astro'
         overflow: hidden;
         border: 1px solid var(--border-color);
         background: var(--background);
-
-        &.is-match {
-            border-color: var(--fleet-yellow);
-        }
 
         @media (hover: hover) {
             &:hover {
@@ -95,9 +79,6 @@ import NotificationBadge from '@components/blocks/NotificationBadge.astro'
     }
 
     h2 {
-        display: flex;
-        align-items: center;
-        gap: var(--space-3xs);
         font-size: var(--doctrine-tile-name, var(--step-0));
         line-height: 1.1;
         overflow-wrap: anywhere;
