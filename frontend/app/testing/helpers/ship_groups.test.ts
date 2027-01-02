@@ -44,7 +44,7 @@ const LEGACY_CAPITALS_REAL = [
     'Capital Industrial Ship', 'Freighter', 'Jump Freighter',
 ]
 
-const SDE_PATHS = ['src/data/sde-3409592.sqlite', 'src/data/sde-3316380.sqlite']
+const SDE_PATHS = ['src/data/sde-3857798.sqlite', 'src/data/sde-3409592.sqlite', 'src/data/sde-3316380.sqlite']
 
 describe('ship group table', () => {
     it('only uses group names that exist in the SDE', () => {

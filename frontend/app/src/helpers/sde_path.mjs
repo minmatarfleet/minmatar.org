@@ -13,15 +13,15 @@ import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 /** The SDE build the site expects. Bump it together with the file on every host. */
-export const SDE_BUILD = 3409592
+export const SDE_BUILD = 3857798
 
 /**
  * Older builds still accepted (with a warning) while hosts are upgraded.
  * Empty this once every host has sde-<SDE_BUILD>.sqlite.
  */
-export const SDE_FALLBACK_BUILDS = [3316380]
+export const SDE_FALLBACK_BUILDS = [3409592, 3316380]
 
-/** File name for a build, e.g. sde-3409592.sqlite. */
+/** File name for a build, e.g. sde-3857798.sqlite. */
 export const sde_file_name = (build) => `sde-${build}.sqlite`
 
 const usable = (path) => {

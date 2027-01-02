@@ -1,6 +1,6 @@
 {
     "generated_by": "scripts/extract_role_sim_constants.mjs",
-    "sde_build": 3316380,
+    "sde_build": 3857798,
     "note": "Generated from the SDE. Do not edit by hand; re-run the script.",
     "values": {
         "probe_radius_km": {
@@ -9,7 +9,7 @@
             "type_id": 22778,
             "type_name": "Warp Disrupt Probe",
             "attribute_id": 103,
-            "attribute_name": "Warp Disruption Range",
+            "attribute_name": "warpScrambleRange",
             "sde_value": 20000
         },
         "mobile_large_bubble_radius_km": {
@@ -18,7 +18,7 @@
             "type_id": 12200,
             "type_name": "Mobile Large Warp Disruptor I",
             "attribute_id": 103,
-            "attribute_name": "Warp Disruption Range",
+            "attribute_name": "warpScrambleRange",
             "sde_value": 26500
         },
         "hic_bubble_radius_km": {
@@ -27,7 +27,7 @@
             "type_id": 4248,
             "type_name": "Warp Disruption Field Generator II",
             "attribute_id": 103,
-            "attribute_name": "Warp Disruption Range",
+            "attribute_name": "warpScrambleRange",
             "sde_value": 20000
         },
         "hic_bubble_duration_s": {
@@ -36,7 +36,7 @@
             "type_id": 4248,
             "type_name": "Warp Disruption Field Generator II",
             "attribute_id": 73,
-            "attribute_name": "Activation time / duration",
+            "attribute_name": "duration",
             "sde_value": 30000
         },
         "web_probe_radius_km": {
@@ -45,7 +45,7 @@
             "type_id": 56748,
             "type_name": "Stasis Webification Probe",
             "attribute_id": 2279,
-            "attribute_name": "AOE Range",
+            "attribute_name": "doomsdayAOERange",
             "sde_value": 15000
         },
         "web_probe_duration_s": {
@@ -54,7 +54,7 @@
             "type_id": 56748,
             "type_name": "Stasis Webification Probe",
             "attribute_id": 2280,
-            "attribute_name": "AOE Duration",
+            "attribute_name": "doomsdayAOEDuration",
             "sde_value": 30000
         },
         "web_probe_velocity_bonus_percent": {
@@ -63,7 +63,7 @@
             "type_id": 56748,
             "type_name": "Stasis Webification Probe",
             "attribute_id": 20,
-            "attribute_name": "Maximum Velocity Bonus"
+            "attribute_name": "speedFactor"
         },
         "mjfg_radius_km": {
             "value": 6,
@@ -71,7 +71,7 @@
             "type_id": 37479,
             "type_name": "Micro Jump Field Generator",
             "attribute_id": 2067,
-            "attribute_name": "Area Effect Radius",
+            "attribute_name": "mjfgRadius",
             "sde_value": 6000
         },
         "mjfg_spool_s": {
@@ -80,7 +80,7 @@
             "type_id": 37479,
             "type_name": "Micro Jump Field Generator",
             "attribute_id": 73,
-            "attribute_name": "Activation time / duration",
+            "attribute_name": "duration",
             "sde_value": 9000
         },
         "mjfg_distance_km": {
@@ -89,7 +89,7 @@
             "type_id": 37479,
             "type_name": "Micro Jump Field Generator",
             "attribute_id": 2066,
-            "attribute_name": "Jump Distance",
+            "attribute_name": "mjdJumpRange",
             "sde_value": 100000
         },
         "mjfg_max_ships": {
@@ -98,7 +98,7 @@
             "type_id": 37479,
             "type_name": "Micro Jump Field Generator",
             "attribute_id": 2832,
-            "attribute_name": "Maximum Ship Jump cap"
+            "attribute_name": "mjdShipJumpCap"
         },
         "mjfg_reactivation_s": {
             "value": 160,
@@ -106,7 +106,7 @@
             "type_id": 37479,
             "type_name": "Micro Jump Field Generator",
             "attribute_id": 669,
-            "attribute_name": "Reactivation Delay",
+            "attribute_name": "moduleReactivationDelay",
             "sde_value": 160000
         },
         "heavy_neut_amount_gj": {
@@ -115,7 +115,7 @@
             "type_id": 12271,
             "type_name": "Heavy Energy Neutralizer II",
             "attribute_id": 97,
-            "attribute_name": "Neutralization Amount"
+            "attribute_name": "energyNeutralizerAmount"
         },
         "heavy_neut_optimal_km": {
             "value": 20,
@@ -123,7 +123,7 @@
             "type_id": 12271,
             "type_name": "Heavy Energy Neutralizer II",
             "attribute_id": 54,
-            "attribute_name": "Optimal Range",
+            "attribute_name": "maxRange",
             "sde_value": 20000
         },
         "heavy_neut_falloff_km": {
@@ -132,7 +132,7 @@
             "type_id": 12271,
             "type_name": "Heavy Energy Neutralizer II",
             "attribute_id": 2044,
-            "attribute_name": "Effectiveness Falloff",
+            "attribute_name": "falloffEffectiveness",
             "sde_value": 10000
         },
         "heavy_neut_cycle_s": {
@@ -141,7 +141,7 @@
             "type_id": 12271,
             "type_name": "Heavy Energy Neutralizer II",
             "attribute_id": 73,
-            "attribute_name": "Activation time / duration",
+            "attribute_name": "duration",
             "sde_value": 24000
         },
         "medium_neut_amount_gj": {
@@ -150,7 +150,7 @@
             "type_id": 12267,
             "type_name": "Medium Energy Neutralizer II",
             "attribute_id": 97,
-            "attribute_name": "Neutralization Amount"
+            "attribute_name": "energyNeutralizerAmount"
         },
         "medium_neut_optimal_km": {
             "value": 10,
@@ -158,7 +158,7 @@
             "type_id": 12267,
             "type_name": "Medium Energy Neutralizer II",
             "attribute_id": 54,
-            "attribute_name": "Optimal Range",
+            "attribute_name": "maxRange",
             "sde_value": 10000
         },
         "medium_neut_falloff_km": {
@@ -167,7 +167,7 @@
             "type_id": 12267,
             "type_name": "Medium Energy Neutralizer II",
             "attribute_id": 2044,
-            "attribute_name": "Effectiveness Falloff",
+            "attribute_name": "falloffEffectiveness",
             "sde_value": 5000
         },
         "medium_neut_cycle_s": {
@@ -176,7 +176,7 @@
             "type_id": 12267,
             "type_name": "Medium Energy Neutralizer II",
             "attribute_id": 73,
-            "attribute_name": "Activation time / duration",
+            "attribute_name": "duration",
             "sde_value": 12000
         },
         "large_rar_amount_hp": {
@@ -185,7 +185,7 @@
             "type_id": 26914,
             "type_name": "Large Remote Armor Repairer II",
             "attribute_id": 84,
-            "attribute_name": "Armor Hitpoints Repaired"
+            "attribute_name": "armorDamageAmount"
         },
         "large_rar_cycle_s": {
             "value": 6,
@@ -193,7 +193,7 @@
             "type_id": 26914,
             "type_name": "Large Remote Armor Repairer II",
             "attribute_id": 73,
-            "attribute_name": "Activation time / duration",
+            "attribute_name": "duration",
             "sde_value": 6000
         },
         "large_rar_cap_gj": {
@@ -202,7 +202,7 @@
             "type_id": 26914,
             "type_name": "Large Remote Armor Repairer II",
             "attribute_id": 6,
-            "attribute_name": "Activation Cost"
+            "attribute_name": "capacitorNeed"
         },
         "large_rar_optimal_km": {
             "value": 14.4,
@@ -210,7 +210,7 @@
             "type_id": 26914,
             "type_name": "Large Remote Armor Repairer II",
             "attribute_id": 54,
-            "attribute_name": "Optimal Range",
+            "attribute_name": "maxRange",
             "sde_value": 14400
         },
         "large_rar_falloff_km": {
@@ -219,7 +219,7 @@
             "type_id": 26914,
             "type_name": "Large Remote Armor Repairer II",
             "attribute_id": 2044,
-            "attribute_name": "Effectiveness Falloff",
+            "attribute_name": "falloffEffectiveness",
             "sde_value": 4200
         },
         "large_rct_amount_gj": {
@@ -228,7 +228,7 @@
             "type_id": 12102,
             "type_name": "Large Remote Capacitor Transmitter II",
             "attribute_id": 90,
-            "attribute_name": "Energy transfer amount"
+            "attribute_name": "powerTransferAmount"
         },
         "large_rct_cycle_s": {
             "value": 5,
@@ -236,7 +236,7 @@
             "type_id": 12102,
             "type_name": "Large Remote Capacitor Transmitter II",
             "attribute_id": 73,
-            "attribute_name": "Activation time / duration",
+            "attribute_name": "duration",
             "sde_value": 5000
         },
         "large_rct_cap_gj": {
@@ -245,7 +245,7 @@
             "type_id": 12102,
             "type_name": "Large Remote Capacitor Transmitter II",
             "attribute_id": 6,
-            "attribute_name": "Activation Cost"
+            "attribute_name": "capacitorNeed"
         },
         "large_rct_optimal_km": {
             "value": 9.75,
@@ -253,7 +253,7 @@
             "type_id": 12102,
             "type_name": "Large Remote Capacitor Transmitter II",
             "attribute_id": 54,
-            "attribute_name": "Optimal Range",
+            "attribute_name": "maxRange",
             "sde_value": 9750
         },
         "multispectral_ecm_gravimetric_strength": {
@@ -262,7 +262,7 @@
             "type_id": 2567,
             "type_name": "Multispectral ECM II",
             "attribute_id": 238,
-            "attribute_name": "Gravimetric ECM Jammer Strength"
+            "attribute_name": "scanGravimetricStrengthBonus"
         },
         "ladar_ecm_gravimetric_strength": {
             "value": 1.3,
@@ -270,7 +270,7 @@
             "type_id": 2559,
             "type_name": "Ladar ECM II",
             "attribute_id": 238,
-            "attribute_name": "Gravimetric ECM Jammer Strength"
+            "attribute_name": "scanGravimetricStrengthBonus"
         },
         "radar_ecm_gravimetric_strength": {
             "value": 1.3,
@@ -278,7 +278,7 @@
             "type_id": 2575,
             "type_name": "Radar ECM II",
             "attribute_id": 238,
-            "attribute_name": "Gravimetric ECM Jammer Strength"
+            "attribute_name": "scanGravimetricStrengthBonus"
         },
         "gravimetric_ecm_gravimetric_strength": {
             "value": 4,
@@ -286,7 +286,7 @@
             "type_id": 2571,
             "type_name": "Gravimetric ECM II",
             "attribute_id": 238,
-            "attribute_name": "Gravimetric ECM Jammer Strength"
+            "attribute_name": "scanGravimetricStrengthBonus"
         },
         "magnetometric_ecm_gravimetric_strength": {
             "value": 1.3,
@@ -294,7 +294,7 @@
             "type_id": 2563,
             "type_name": "Magnetometric ECM II",
             "attribute_id": 238,
-            "attribute_name": "Gravimetric ECM Jammer Strength"
+            "attribute_name": "scanGravimetricStrengthBonus"
         },
         "multispectral_ecm_ladar_strength": {
             "value": 2.6,
@@ -302,7 +302,7 @@
             "type_id": 2567,
             "type_name": "Multispectral ECM II",
             "attribute_id": 239,
-            "attribute_name": "Ladar ECM Jammer Strength"
+            "attribute_name": "scanLadarStrengthBonus"
         },
         "ladar_ecm_ladar_strength": {
             "value": 4,
@@ -310,7 +310,7 @@
             "type_id": 2559,
             "type_name": "Ladar ECM II",
             "attribute_id": 239,
-            "attribute_name": "Ladar ECM Jammer Strength"
+            "attribute_name": "scanLadarStrengthBonus"
         },
         "radar_ecm_ladar_strength": {
             "value": 1.3,
@@ -318,7 +318,7 @@
             "type_id": 2575,
             "type_name": "Radar ECM II",
             "attribute_id": 239,
-            "attribute_name": "Ladar ECM Jammer Strength"
+            "attribute_name": "scanLadarStrengthBonus"
         },
         "gravimetric_ecm_ladar_strength": {
             "value": 1.3,
@@ -326,7 +326,7 @@
             "type_id": 2571,
             "type_name": "Gravimetric ECM II",
             "attribute_id": 239,
-            "attribute_name": "Ladar ECM Jammer Strength"
+            "attribute_name": "scanLadarStrengthBonus"
         },
         "magnetometric_ecm_ladar_strength": {
             "value": 1.3,
@@ -334,7 +334,7 @@
             "type_id": 2563,
             "type_name": "Magnetometric ECM II",
             "attribute_id": 239,
-            "attribute_name": "Ladar ECM Jammer Strength"
+            "attribute_name": "scanLadarStrengthBonus"
         },
         "multispectral_ecm_magnetometric_strength": {
             "value": 2.6,
@@ -342,7 +342,7 @@
             "type_id": 2567,
             "type_name": "Multispectral ECM II",
             "attribute_id": 240,
-            "attribute_name": "Magnetometric ECM Jammer Strength"
+            "attribute_name": "scanMagnetometricStrengthBonus"
         },
         "ladar_ecm_magnetometric_strength": {
             "value": 1.3,
@@ -350,7 +350,7 @@
             "type_id": 2559,
             "type_name": "Ladar ECM II",
             "attribute_id": 240,
-            "attribute_name": "Magnetometric ECM Jammer Strength"
+            "attribute_name": "scanMagnetometricStrengthBonus"
         },
         "radar_ecm_magnetometric_strength": {
             "value": 1.3,
@@ -358,7 +358,7 @@
             "type_id": 2575,
             "type_name": "Radar ECM II",
             "attribute_id": 240,
-            "attribute_name": "Magnetometric ECM Jammer Strength"
+            "attribute_name": "scanMagnetometricStrengthBonus"
         },
         "gravimetric_ecm_magnetometric_strength": {
             "value": 1.3,
@@ -366,7 +366,7 @@
             "type_id": 2571,
             "type_name": "Gravimetric ECM II",
             "attribute_id": 240,
-            "attribute_name": "Magnetometric ECM Jammer Strength"
+            "attribute_name": "scanMagnetometricStrengthBonus"
         },
         "magnetometric_ecm_magnetometric_strength": {
             "value": 4,
@@ -374,7 +374,7 @@
             "type_id": 2563,
             "type_name": "Magnetometric ECM II",
             "attribute_id": 240,
-            "attribute_name": "Magnetometric ECM Jammer Strength"
+            "attribute_name": "scanMagnetometricStrengthBonus"
         },
         "multispectral_ecm_radar_strength": {
             "value": 2.6,
@@ -382,7 +382,7 @@
             "type_id": 2567,
             "type_name": "Multispectral ECM II",
             "attribute_id": 241,
-            "attribute_name": "RADAR ECM Jammer Strength"
+            "attribute_name": "scanRadarStrengthBonus"
         },
         "ladar_ecm_radar_strength": {
             "value": 1.3,
@@ -390,7 +390,7 @@
             "type_id": 2559,
             "type_name": "Ladar ECM II",
             "attribute_id": 241,
-            "attribute_name": "RADAR ECM Jammer Strength"
+            "attribute_name": "scanRadarStrengthBonus"
         },
         "radar_ecm_radar_strength": {
             "value": 4,
@@ -398,7 +398,7 @@
             "type_id": 2575,
             "type_name": "Radar ECM II",
             "attribute_id": 241,
-            "attribute_name": "RADAR ECM Jammer Strength"
+            "attribute_name": "scanRadarStrengthBonus"
         },
         "gravimetric_ecm_radar_strength": {
             "value": 1.3,
@@ -406,7 +406,7 @@
             "type_id": 2571,
             "type_name": "Gravimetric ECM II",
             "attribute_id": 241,
-            "attribute_name": "RADAR ECM Jammer Strength"
+            "attribute_name": "scanRadarStrengthBonus"
         },
         "magnetometric_ecm_radar_strength": {
             "value": 1.3,
@@ -414,7 +414,7 @@
             "type_id": 2563,
             "type_name": "Magnetometric ECM II",
             "attribute_id": 241,
-            "attribute_name": "RADAR ECM Jammer Strength"
+            "attribute_name": "scanRadarStrengthBonus"
         },
         "multispectral_ecm_optimal_km": {
             "value": 23.04,
@@ -422,7 +422,7 @@
             "type_id": 2567,
             "type_name": "Multispectral ECM II",
             "attribute_id": 54,
-            "attribute_name": "Optimal Range",
+            "attribute_name": "maxRange",
             "sde_value": 23040
         },
         "multispectral_ecm_falloff_km": {
@@ -431,7 +431,7 @@
             "type_id": 2567,
             "type_name": "Multispectral ECM II",
             "attribute_id": 2044,
-            "attribute_name": "Effectiveness Falloff",
+            "attribute_name": "falloffEffectiveness",
             "sde_value": 21600
         },
         "multispectral_ecm_cycle_s": {
@@ -440,7 +440,7 @@
             "type_id": 2567,
             "type_name": "Multispectral ECM II",
             "attribute_id": 73,
-            "attribute_name": "Activation time / duration",
+            "attribute_name": "duration",
             "sde_value": 20000
         },
         "racial_ecm_optimal_km": {
@@ -449,7 +449,7 @@
             "type_id": 2559,
             "type_name": "Ladar ECM II",
             "attribute_id": 54,
-            "attribute_name": "Optimal Range",
+            "attribute_name": "maxRange",
             "sde_value": 34560
         },
         "racial_ecm_falloff_km": {
@@ -458,7 +458,7 @@
             "type_id": 2559,
             "type_name": "Ladar ECM II",
             "attribute_id": 2044,
-            "attribute_name": "Effectiveness Falloff",
+            "attribute_name": "falloffEffectiveness",
             "sde_value": 32400
         },
         "racial_ecm_cycle_s": {
@@ -467,7 +467,7 @@
             "type_id": 2559,
             "type_name": "Ladar ECM II",
             "attribute_id": 73,
-            "attribute_name": "Activation time / duration",
+            "attribute_name": "duration",
             "sde_value": 20000
         },
         "guardian_radar_strength": {
@@ -476,7 +476,7 @@
             "type_id": 11987,
             "type_name": "Guardian",
             "attribute_id": 208,
-            "attribute_name": "RADAR Sensor Strength"
+            "attribute_name": "scanRadarStrength"
         },
         "guardian_ladar_strength": {
             "value": 0,
@@ -484,7 +484,7 @@
             "type_id": 11987,
             "type_name": "Guardian",
             "attribute_id": 209,
-            "attribute_name": "Ladar Sensor Strength"
+            "attribute_name": "scanLadarStrength"
         },
         "guardian_magnetometric_strength": {
             "value": 0,
@@ -492,7 +492,7 @@
             "type_id": 11987,
             "type_name": "Guardian",
             "attribute_id": 210,
-            "attribute_name": "Magnetometric Sensor Strength"
+            "attribute_name": "scanMagnetometricStrength"
         },
         "guardian_gravimetric_strength": {
             "value": 0,
@@ -500,7 +500,7 @@
             "type_id": 11987,
             "type_name": "Guardian",
             "attribute_id": 211,
-            "attribute_name": "Gravimetric Sensor Strength"
+            "attribute_name": "scanGravimetricStrength"
         },
         "guardian_signature_m": {
             "value": 70,
@@ -508,7 +508,7 @@
             "type_id": 11987,
             "type_name": "Guardian",
             "attribute_id": 552,
-            "attribute_name": "Signature Radius"
+            "attribute_name": "signatureRadius"
         },
         "guardian_max_velocity_ms": {
             "value": 209,
@@ -516,7 +516,7 @@
             "type_id": 11987,
             "type_name": "Guardian",
             "attribute_id": 37,
-            "attribute_name": "Maximum Velocity"
+            "attribute_name": "maxVelocity"
         },
         "guardian_cap_gj": {
             "value": 2250,
@@ -524,7 +524,7 @@
             "type_id": 11987,
             "type_name": "Guardian",
             "attribute_id": 482,
-            "attribute_name": "Capacitor Capacity"
+            "attribute_name": "capacitorCapacity"
         },
         "guardian_cap_recharge_s": {
             "value": 500,
@@ -532,7 +532,7 @@
             "type_id": 11987,
             "type_name": "Guardian",
             "attribute_id": 55,
-            "attribute_name": "Capacitor Recharge time",
+            "attribute_name": "rechargeRate",
             "sde_value": 500000
         },
         "guardian_armor_hp": {
@@ -541,7 +541,7 @@
             "type_id": 11987,
             "type_name": "Guardian",
             "attribute_id": 265,
-            "attribute_name": "Armor Hitpoints"
+            "attribute_name": "armorHP"
         },
         "guardian_shield_hp": {
             "value": 1055,
@@ -549,7 +549,7 @@
             "type_id": 11987,
             "type_name": "Guardian",
             "attribute_id": 263,
-            "attribute_name": "Shield Capacity"
+            "attribute_name": "shieldCapacity"
         },
         "guardian_scan_resolution_mm": {
             "value": 385,
@@ -557,7 +557,7 @@
             "type_id": 11987,
             "type_name": "Guardian",
             "attribute_id": 564,
-            "attribute_name": "Scan Resolution"
+            "attribute_name": "scanResolution"
         },
         "scimitar_radar_strength": {
             "value": 0,
@@ -565,7 +565,7 @@
             "type_id": 11978,
             "type_name": "Scimitar",
             "attribute_id": 208,
-            "attribute_name": "RADAR Sensor Strength"
+            "attribute_name": "scanRadarStrength"
         },
         "scimitar_ladar_strength": {
             "value": 17,
@@ -573,7 +573,7 @@
             "type_id": 11978,
             "type_name": "Scimitar",
             "attribute_id": 209,
-            "attribute_name": "Ladar Sensor Strength"
+            "attribute_name": "scanLadarStrength"
         },
         "scimitar_magnetometric_strength": {
             "value": 0,
@@ -581,7 +581,7 @@
             "type_id": 11978,
             "type_name": "Scimitar",
             "attribute_id": 210,
-            "attribute_name": "Magnetometric Sensor Strength"
+            "attribute_name": "scanMagnetometricStrength"
         },
         "scimitar_gravimetric_strength": {
             "value": 0,
@@ -589,7 +589,7 @@
             "type_id": 11978,
             "type_name": "Scimitar",
             "attribute_id": 211,
-            "attribute_name": "Gravimetric Sensor Strength"
+            "attribute_name": "scanGravimetricStrength"
         },
         "scimitar_signature_m": {
             "value": 65,
@@ -597,7 +597,7 @@
             "type_id": 11978,
             "type_name": "Scimitar",
             "attribute_id": 552,
-            "attribute_name": "Signature Radius"
+            "attribute_name": "signatureRadius"
         },
         "scimitar_max_velocity_ms": {
             "value": 253,
@@ -605,7 +605,7 @@
             "type_id": 11978,
             "type_name": "Scimitar",
             "attribute_id": 37,
-            "attribute_name": "Maximum Velocity"
+            "attribute_name": "maxVelocity"
         },
         "scimitar_cap_gj": {
             "value": 1750,
@@ -613,7 +613,7 @@
             "type_id": 11978,
             "type_name": "Scimitar",
             "attribute_id": 482,
-            "attribute_name": "Capacitor Capacity"
+            "attribute_name": "capacitorCapacity"
         },
         "scimitar_cap_recharge_s": {
             "value": 390,
@@ -621,7 +621,7 @@
             "type_id": 11978,
             "type_name": "Scimitar",
             "attribute_id": 55,
-            "attribute_name": "Capacitor Recharge time",
+            "attribute_name": "rechargeRate",
             "sde_value": 390000
         },
         "scimitar_armor_hp": {
@@ -630,7 +630,7 @@
             "type_id": 11978,
             "type_name": "Scimitar",
             "attribute_id": 265,
-            "attribute_name": "Armor Hitpoints"
+            "attribute_name": "armorHP"
         },
         "scimitar_shield_hp": {
             "value": 1618,
@@ -638,7 +638,7 @@
             "type_id": 11978,
             "type_name": "Scimitar",
             "attribute_id": 263,
-            "attribute_name": "Shield Capacity"
+            "attribute_name": "shieldCapacity"
         },
         "scimitar_scan_resolution_mm": {
             "value": 400,
@@ -646,7 +646,7 @@
             "type_id": 11978,
             "type_name": "Scimitar",
             "attribute_id": 564,
-            "attribute_name": "Scan Resolution"
+            "attribute_name": "scanResolution"
         },
         "typhoon_radar_strength": {
             "value": 0,
@@ -654,7 +654,7 @@
             "type_id": 644,
             "type_name": "Typhoon",
             "attribute_id": 208,
-            "attribute_name": "RADAR Sensor Strength"
+            "attribute_name": "scanRadarStrength"
         },
         "typhoon_ladar_strength": {
             "value": 19,
@@ -662,7 +662,7 @@
             "type_id": 644,
             "type_name": "Typhoon",
             "attribute_id": 209,
-            "attribute_name": "Ladar Sensor Strength"
+            "attribute_name": "scanLadarStrength"
         },
         "typhoon_magnetometric_strength": {
             "value": 0,
@@ -670,7 +670,7 @@
             "type_id": 644,
             "type_name": "Typhoon",
             "attribute_id": 210,
-            "attribute_name": "Magnetometric Sensor Strength"
+            "attribute_name": "scanMagnetometricStrength"
         },
         "typhoon_gravimetric_strength": {
             "value": 0,
@@ -678,7 +678,7 @@
             "type_id": 644,
             "type_name": "Typhoon",
             "attribute_id": 211,
-            "attribute_name": "Gravimetric Sensor Strength"
+            "attribute_name": "scanGravimetricStrength"
         },
         "typhoon_signature_m": {
             "value": 330,
@@ -686,7 +686,7 @@
             "type_id": 644,
             "type_name": "Typhoon",
             "attribute_id": 552,
-            "attribute_name": "Signature Radius"
+            "attribute_name": "signatureRadius"
         },
         "typhoon_max_velocity_ms": {
             "value": 130,
@@ -694,7 +694,7 @@
             "type_id": 644,
             "type_name": "Typhoon",
             "attribute_id": 37,
-            "attribute_name": "Maximum Velocity"
+            "attribute_name": "maxVelocity"
         },
         "typhoon_cap_gj": {
             "value": 5400,
@@ -702,7 +702,7 @@
             "type_id": 644,
             "type_name": "Typhoon",
             "attribute_id": 482,
-            "attribute_name": "Capacitor Capacity"
+            "attribute_name": "capacitorCapacity"
         },
         "typhoon_cap_recharge_s": {
             "value": 1100,
@@ -710,7 +710,7 @@
             "type_id": 644,
             "type_name": "Typhoon",
             "attribute_id": 55,
-            "attribute_name": "Capacitor Recharge time",
+            "attribute_name": "rechargeRate",
             "sde_value": 1100000
         },
         "typhoon_armor_hp": {
@@ -719,7 +719,7 @@
             "type_id": 644,
             "type_name": "Typhoon",
             "attribute_id": 265,
-            "attribute_name": "Armor Hitpoints"
+            "attribute_name": "armorHP"
         },
         "typhoon_shield_hp": {
             "value": 7150,
@@ -727,7 +727,7 @@
             "type_id": 644,
             "type_name": "Typhoon",
             "attribute_id": 263,
-            "attribute_name": "Shield Capacity"
+            "attribute_name": "shieldCapacity"
         },
         "typhoon_scan_resolution_mm": {
             "value": 150,
@@ -735,7 +735,7 @@
             "type_id": 644,
             "type_name": "Typhoon",
             "attribute_id": 564,
-            "attribute_name": "Scan Resolution"
+            "attribute_name": "scanResolution"
         },
         "vagabond_radar_strength": {
             "value": 0,
@@ -743,7 +743,7 @@
             "type_id": 11999,
             "type_name": "Vagabond",
             "attribute_id": 208,
-            "attribute_name": "RADAR Sensor Strength"
+            "attribute_name": "scanRadarStrength"
         },
         "vagabond_ladar_strength": {
             "value": 21,
@@ -751,7 +751,7 @@
             "type_id": 11999,
             "type_name": "Vagabond",
             "attribute_id": 209,
-            "attribute_name": "Ladar Sensor Strength"
+            "attribute_name": "scanLadarStrength"
         },
         "vagabond_magnetometric_strength": {
             "value": 0,
@@ -759,7 +759,7 @@
             "type_id": 11999,
             "type_name": "Vagabond",
             "attribute_id": 210,
-            "attribute_name": "Magnetometric Sensor Strength"
+            "attribute_name": "scanMagnetometricStrength"
         },
         "vagabond_gravimetric_strength": {
             "value": 0,
@@ -767,7 +767,7 @@
             "type_id": 11999,
             "type_name": "Vagabond",
             "attribute_id": 211,
-            "attribute_name": "Gravimetric Sensor Strength"
+            "attribute_name": "scanGravimetricStrength"
         },
         "vagabond_signature_m": {
             "value": 115,
@@ -775,7 +775,7 @@
             "type_id": 11999,
             "type_name": "Vagabond",
             "attribute_id": 552,
-            "attribute_name": "Signature Radius"
+            "attribute_name": "signatureRadius"
         },
         "vagabond_max_velocity_ms": {
             "value": 295,
@@ -783,7 +783,7 @@
             "type_id": 11999,
             "type_name": "Vagabond",
             "attribute_id": 37,
-            "attribute_name": "Maximum Velocity"
+            "attribute_name": "maxVelocity"
         },
         "vagabond_cap_gj": {
             "value": 1200,
@@ -791,7 +791,7 @@
             "type_id": 11999,
             "type_name": "Vagabond",
             "attribute_id": 482,
-            "attribute_name": "Capacitor Capacity"
+            "attribute_name": "capacitorCapacity"
         },
         "vagabond_cap_recharge_s": {
             "value": 245,
@@ -799,7 +799,7 @@
             "type_id": 11999,
             "type_name": "Vagabond",
             "attribute_id": 55,
-            "attribute_name": "Capacitor Recharge time",
+            "attribute_name": "rechargeRate",
             "sde_value": 245000
         },
         "vagabond_armor_hp": {
@@ -808,7 +808,7 @@
             "type_id": 11999,
             "type_name": "Vagabond",
             "attribute_id": 265,
-            "attribute_name": "Armor Hitpoints"
+            "attribute_name": "armorHP"
         },
         "vagabond_shield_hp": {
             "value": 1800,
@@ -816,7 +816,7 @@
             "type_id": 11999,
             "type_name": "Vagabond",
             "attribute_id": 263,
-            "attribute_name": "Shield Capacity"
+            "attribute_name": "shieldCapacity"
         },
         "vagabond_scan_resolution_mm": {
             "value": 330,
@@ -824,7 +824,7 @@
             "type_id": 11999,
             "type_name": "Vagabond",
             "attribute_id": 564,
-            "attribute_name": "Scan Resolution"
+            "attribute_name": "scanResolution"
         },
         "caracal_radar_strength": {
             "value": 0,
@@ -832,7 +832,7 @@
             "type_id": 621,
             "type_name": "Caracal",
             "attribute_id": 208,
-            "attribute_name": "RADAR Sensor Strength"
+            "attribute_name": "scanRadarStrength"
         },
         "caracal_ladar_strength": {
             "value": 0,
@@ -840,7 +840,7 @@
             "type_id": 621,
             "type_name": "Caracal",
             "attribute_id": 209,
-            "attribute_name": "Ladar Sensor Strength"
+            "attribute_name": "scanLadarStrength"
         },
         "caracal_magnetometric_strength": {
             "value": 0,
@@ -848,7 +848,7 @@
             "type_id": 621,
             "type_name": "Caracal",
             "attribute_id": 210,
-            "attribute_name": "Magnetometric Sensor Strength"
+            "attribute_name": "scanMagnetometricStrength"
         },
         "caracal_gravimetric_strength": {
             "value": 16,
@@ -856,7 +856,7 @@
             "type_id": 621,
             "type_name": "Caracal",
             "attribute_id": 211,
-            "attribute_name": "Gravimetric Sensor Strength"
+            "attribute_name": "scanGravimetricStrength"
         },
         "caracal_signature_m": {
             "value": 125,
@@ -864,7 +864,7 @@
             "type_id": 621,
             "type_name": "Caracal",
             "attribute_id": 552,
-            "attribute_name": "Signature Radius"
+            "attribute_name": "signatureRadius"
         },
         "caracal_max_velocity_ms": {
             "value": 230,
@@ -872,7 +872,7 @@
             "type_id": 621,
             "type_name": "Caracal",
             "attribute_id": 37,
-            "attribute_name": "Maximum Velocity"
+            "attribute_name": "maxVelocity"
         },
         "caracal_cap_gj": {
             "value": 1250,
@@ -880,7 +880,7 @@
             "type_id": 621,
             "type_name": "Caracal",
             "attribute_id": 482,
-            "attribute_name": "Capacitor Capacity"
+            "attribute_name": "capacitorCapacity"
         },
         "caracal_cap_recharge_s": {
             "value": 445,
@@ -888,7 +888,7 @@
             "type_id": 621,
             "type_name": "Caracal",
             "attribute_id": 55,
-            "attribute_name": "Capacitor Recharge time",
+            "attribute_name": "rechargeRate",
             "sde_value": 445000
         },
         "caracal_armor_hp": {
@@ -897,7 +897,7 @@
             "type_id": 621,
             "type_name": "Caracal",
             "attribute_id": 265,
-            "attribute_name": "Armor Hitpoints"
+            "attribute_name": "armorHP"
         },
         "caracal_shield_hp": {
             "value": 1700,
@@ -905,7 +905,7 @@
             "type_id": 621,
             "type_name": "Caracal",
             "attribute_id": 263,
-            "attribute_name": "Shield Capacity"
+            "attribute_name": "shieldCapacity"
         },
         "caracal_scan_resolution_mm": {
             "value": 270,
@@ -913,7 +913,7 @@
             "type_id": 621,
             "type_name": "Caracal",
             "attribute_id": 564,
-            "attribute_name": "Scan Resolution"
+            "attribute_name": "scanResolution"
         },
         "rifter_radar_strength": {
             "value": 0,
@@ -921,7 +921,7 @@
             "type_id": 587,
             "type_name": "Rifter",
             "attribute_id": 208,
-            "attribute_name": "RADAR Sensor Strength"
+            "attribute_name": "scanRadarStrength"
         },
         "rifter_ladar_strength": {
             "value": 8,
@@ -929,7 +929,7 @@
             "type_id": 587,
             "type_name": "Rifter",
             "attribute_id": 209,
-            "attribute_name": "Ladar Sensor Strength"
+            "attribute_name": "scanLadarStrength"
         },
         "rifter_magnetometric_strength": {
             "value": 0,
@@ -937,7 +937,7 @@
             "type_id": 587,
             "type_name": "Rifter",
             "attribute_id": 210,
-            "attribute_name": "Magnetometric Sensor Strength"
+            "attribute_name": "scanMagnetometricStrength"
         },
         "rifter_gravimetric_strength": {
             "value": 0,
@@ -945,7 +945,7 @@
             "type_id": 587,
             "type_name": "Rifter",
             "attribute_id": 211,
-            "attribute_name": "Gravimetric Sensor Strength"
+            "attribute_name": "scanGravimetricStrength"
         },
         "rifter_signature_m": {
             "value": 35,
@@ -953,7 +953,7 @@
             "type_id": 587,
             "type_name": "Rifter",
             "attribute_id": 552,
-            "attribute_name": "Signature Radius"
+            "attribute_name": "signatureRadius"
         },
         "rifter_max_velocity_ms": {
             "value": 365,
@@ -961,7 +961,7 @@
             "type_id": 587,
             "type_name": "Rifter",
             "attribute_id": 37,
-            "attribute_name": "Maximum Velocity"
+            "attribute_name": "maxVelocity"
         },
         "rifter_cap_gj": {
             "value": 250,
@@ -969,7 +969,7 @@
             "type_id": 587,
             "type_name": "Rifter",
             "attribute_id": 482,
-            "attribute_name": "Capacitor Capacity"
+            "attribute_name": "capacitorCapacity"
         },
         "rifter_cap_recharge_s": {
             "value": 125,
@@ -977,7 +977,7 @@
             "type_id": 587,
             "type_name": "Rifter",
             "attribute_id": 55,
-            "attribute_name": "Capacitor Recharge time",
+            "attribute_name": "rechargeRate",
             "sde_value": 125000
         },
         "rifter_armor_hp": {
@@ -986,7 +986,7 @@
             "type_id": 587,
             "type_name": "Rifter",
             "attribute_id": 265,
-            "attribute_name": "Armor Hitpoints"
+            "attribute_name": "armorHP"
         },
         "rifter_shield_hp": {
             "value": 450,
@@ -994,7 +994,7 @@
             "type_id": 587,
             "type_name": "Rifter",
             "attribute_id": 263,
-            "attribute_name": "Shield Capacity"
+            "attribute_name": "shieldCapacity"
         },
         "rifter_scan_resolution_mm": {
             "value": 660,
@@ -1002,7 +1002,7 @@
             "type_id": 587,
             "type_name": "Rifter",
             "attribute_id": 564,
-            "attribute_name": "Scan Resolution"
+            "attribute_name": "scanResolution"
         },
         "howitzer_1400_optimal_km": {
             "value": 48,
@@ -1010,7 +1010,7 @@
             "type_id": 2961,
             "type_name": "1400mm Howitzer Artillery II",
             "attribute_id": 54,
-            "attribute_name": "Optimal Range",
+            "attribute_name": "maxRange",
             "sde_value": 48000
         },
         "howitzer_1400_falloff_km": {
@@ -1019,7 +1019,7 @@
             "type_id": 2961,
             "type_name": "1400mm Howitzer Artillery II",
             "attribute_id": 158,
-            "attribute_name": "Accuracy falloff",
+            "attribute_name": "falloff",
             "sde_value": 35000
         },
         "howitzer_1400_tracking": {
@@ -1028,7 +1028,7 @@
             "type_id": 2961,
             "type_name": "1400mm Howitzer Artillery II",
             "attribute_id": 160,
-            "attribute_name": "Turret Tracking"
+            "attribute_name": "trackingSpeed"
         },
         "howitzer_1400_damage_multiplier": {
             "value": 12.807,
@@ -1036,7 +1036,7 @@
             "type_id": 2961,
             "type_name": "1400mm Howitzer Artillery II",
             "attribute_id": 64,
-            "attribute_name": "Damage Modifier"
+            "attribute_name": "damageMultiplier"
         },
         "howitzer_1400_signature_resolution_m": {
             "value": 40000,
@@ -1044,7 +1044,7 @@
             "type_id": 2961,
             "type_name": "1400mm Howitzer Artillery II",
             "attribute_id": 620,
-            "attribute_name": "Signature Resolution"
+            "attribute_name": "optimalSigRadius"
         },
         "howitzer_1400_rate_of_fire_s": {
             "value": 40.163,
@@ -1052,7 +1052,7 @@
             "type_id": 2961,
             "type_name": "1400mm Howitzer Artillery II",
             "attribute_id": 51,
-            "attribute_name": "Rate of fire",
+            "attribute_name": "speed",
             "sde_value": 40163
         },
         "republic_fleet_emp_l_range_multiplier": {
@@ -1061,7 +1061,7 @@
             "type_id": 21894,
             "type_name": "Republic Fleet EMP L",
             "attribute_id": 120,
-            "attribute_name": "Range bonus"
+            "attribute_name": "weaponRangeMultiplier"
         },
         "republic_fleet_emp_l_tracking_multiplier": {
             "value": 1,
@@ -1069,7 +1069,7 @@
             "type_id": 21894,
             "type_name": "Republic Fleet EMP L",
             "attribute_id": 244,
-            "attribute_name": "Tracking Speed Multiplier"
+            "attribute_name": "trackingSpeedMultiplier"
         },
         "republic_fleet_emp_l_em_damage": {
             "value": 41.4,
@@ -1077,7 +1077,7 @@
             "type_id": 21894,
             "type_name": "Republic Fleet EMP L",
             "attribute_id": 114,
-            "attribute_name": "EM damage"
+            "attribute_name": "emDamage"
         },
         "republic_fleet_emp_l_explosive_damage": {
             "value": 9.2,
@@ -1085,7 +1085,7 @@
             "type_id": 21894,
             "type_name": "Republic Fleet EMP L",
             "attribute_id": 116,
-            "attribute_name": "Explosive damage"
+            "attribute_name": "explosiveDamage"
         },
         "republic_fleet_emp_l_kinetic_damage": {
             "value": 4.6,
@@ -1093,7 +1093,7 @@
             "type_id": 21894,
             "type_name": "Republic Fleet EMP L",
             "attribute_id": 117,
-            "attribute_name": "Kinetic damage"
+            "attribute_name": "kineticDamage"
         },
         "republic_fleet_emp_l_thermal_damage": {
             "value": 0,
@@ -1101,7 +1101,7 @@
             "type_id": 21894,
             "type_name": "Republic Fleet EMP L",
             "attribute_id": 118,
-            "attribute_name": "Thermal damage"
+            "attribute_name": "thermalDamage"
         },
         "hail_l_range_multiplier": {
             "value": 0.5,
@@ -1109,7 +1109,7 @@
             "type_id": 12779,
             "type_name": "Hail L",
             "attribute_id": 120,
-            "attribute_name": "Range bonus"
+            "attribute_name": "weaponRangeMultiplier"
         },
         "hail_l_tracking_multiplier": {
             "value": 0.75,
@@ -1117,7 +1117,7 @@
             "type_id": 12779,
             "type_name": "Hail L",
             "attribute_id": 244,
-            "attribute_name": "Tracking Speed Multiplier"
+            "attribute_name": "trackingSpeedMultiplier"
         },
         "hail_l_em_damage": {
             "value": 0,
@@ -1125,7 +1125,7 @@
             "type_id": 12779,
             "type_name": "Hail L",
             "attribute_id": 114,
-            "attribute_name": "EM damage"
+            "attribute_name": "emDamage"
         },
         "hail_l_explosive_damage": {
             "value": 55.7,
@@ -1133,7 +1133,7 @@
             "type_id": 12779,
             "type_name": "Hail L",
             "attribute_id": 116,
-            "attribute_name": "Explosive damage"
+            "attribute_name": "explosiveDamage"
         },
         "hail_l_kinetic_damage": {
             "value": 15.2,
@@ -1141,7 +1141,7 @@
             "type_id": 12779,
             "type_name": "Hail L",
             "attribute_id": 117,
-            "attribute_name": "Kinetic damage"
+            "attribute_name": "kineticDamage"
         },
         "hail_l_thermal_damage": {
             "value": 0,
@@ -1149,7 +1149,7 @@
             "type_id": 12779,
             "type_name": "Hail L",
             "attribute_id": 118,
-            "attribute_name": "Thermal damage"
+            "attribute_name": "thermalDamage"
         },
         "barrage_l_range_multiplier": {
             "value": 1,
@@ -1157,7 +1157,7 @@
             "type_id": 12775,
             "type_name": "Barrage L",
             "attribute_id": 120,
-            "attribute_name": "Range bonus"
+            "attribute_name": "weaponRangeMultiplier"
         },
         "barrage_l_tracking_multiplier": {
             "value": 0.75,
@@ -1165,7 +1165,7 @@
             "type_id": 12775,
             "type_name": "Barrage L",
             "attribute_id": 244,
-            "attribute_name": "Tracking Speed Multiplier"
+            "attribute_name": "trackingSpeedMultiplier"
         },
         "barrage_l_em_damage": {
             "value": 0,
@@ -1173,7 +1173,7 @@
             "type_id": 12775,
             "type_name": "Barrage L",
             "attribute_id": 114,
-            "attribute_name": "EM damage"
+            "attribute_name": "emDamage"
         },
         "barrage_l_explosive_damage": {
             "value": 24,
@@ -1181,7 +1181,7 @@
             "type_id": 12775,
             "type_name": "Barrage L",
             "attribute_id": 116,
-            "attribute_name": "Explosive damage"
+            "attribute_name": "explosiveDamage"
         },
         "barrage_l_kinetic_damage": {
             "value": 20,
@@ -1189,7 +1189,7 @@
             "type_id": 12775,
             "type_name": "Barrage L",
             "attribute_id": 117,
-            "attribute_name": "Kinetic damage"
+            "attribute_name": "kineticDamage"
         },
         "barrage_l_thermal_damage": {
             "value": 0,
@@ -1197,7 +1197,7 @@
             "type_id": 12775,
             "type_name": "Barrage L",
             "attribute_id": 118,
-            "attribute_name": "Thermal damage"
+            "attribute_name": "thermalDamage"
         },
         "nuclear_l_range_multiplier": {
             "value": 1.6,
@@ -1205,7 +1205,7 @@
             "type_id": 195,
             "type_name": "Nuclear L",
             "attribute_id": 120,
-            "attribute_name": "Range bonus"
+            "attribute_name": "weaponRangeMultiplier"
         },
         "nuclear_l_tracking_multiplier": {
             "value": 1.05,
@@ -1213,7 +1213,7 @@
             "type_id": 195,
             "type_name": "Nuclear L",
             "attribute_id": 244,
-            "attribute_name": "Tracking Speed Multiplier"
+            "attribute_name": "trackingSpeedMultiplier"
         },
         "nuclear_l_em_damage": {
             "value": 0,
@@ -1221,7 +1221,7 @@
             "type_id": 195,
             "type_name": "Nuclear L",
             "attribute_id": 114,
-            "attribute_name": "EM damage"
+            "attribute_name": "emDamage"
         },
         "nuclear_l_explosive_damage": {
             "value": 16,
@@ -1229,7 +1229,7 @@
             "type_id": 195,
             "type_name": "Nuclear L",
             "attribute_id": 116,
-            "attribute_name": "Explosive damage"
+            "attribute_name": "explosiveDamage"
         },
         "nuclear_l_kinetic_damage": {
             "value": 4,
@@ -1237,7 +1237,7 @@
             "type_id": 195,
             "type_name": "Nuclear L",
             "attribute_id": 117,
-            "attribute_name": "Kinetic damage"
+            "attribute_name": "kineticDamage"
         },
         "nuclear_l_thermal_damage": {
             "value": 0,
@@ -1245,7 +1245,7 @@
             "type_id": 195,
             "type_name": "Nuclear L",
             "attribute_id": 118,
-            "attribute_name": "Thermal damage"
+            "attribute_name": "thermalDamage"
         },
         "tremor_l_range_multiplier": {
             "value": 1.8,
@@ -1253,7 +1253,7 @@
             "type_id": 12765,
             "type_name": "Tremor L",
             "attribute_id": 120,
-            "attribute_name": "Range bonus"
+            "attribute_name": "weaponRangeMultiplier"
         },
         "tremor_l_tracking_multiplier": {
             "value": 0.25,
@@ -1261,7 +1261,7 @@
             "type_id": 12765,
             "type_name": "Tremor L",
             "attribute_id": 244,
-            "attribute_name": "Tracking Speed Multiplier"
+            "attribute_name": "trackingSpeedMultiplier"
         },
         "tremor_l_em_damage": {
             "value": 0,
@@ -1269,7 +1269,7 @@
             "type_id": 12765,
             "type_name": "Tremor L",
             "attribute_id": 114,
-            "attribute_name": "EM damage"
+            "attribute_name": "emDamage"
         },
         "tremor_l_explosive_damage": {
             "value": 20,
@@ -1277,7 +1277,7 @@
             "type_id": 12765,
             "type_name": "Tremor L",
             "attribute_id": 116,
-            "attribute_name": "Explosive damage"
+            "attribute_name": "explosiveDamage"
         },
         "tremor_l_kinetic_damage": {
             "value": 12,
@@ -1285,7 +1285,7 @@
             "type_id": 12765,
             "type_name": "Tremor L",
             "attribute_id": 117,
-            "attribute_name": "Kinetic damage"
+            "attribute_name": "kineticDamage"
         },
         "tremor_l_thermal_damage": {
             "value": 0,
@@ -1293,7 +1293,7 @@
             "type_id": 12765,
             "type_name": "Tremor L",
             "attribute_id": 118,
-            "attribute_name": "Thermal damage"
+            "attribute_name": "thermalDamage"
         },
         "barrage_l_falloff_multiplier": {
             "value": 1.5,
@@ -1301,7 +1301,7 @@
             "type_id": 12775,
             "type_name": "Barrage L",
             "attribute_id": 517,
-            "attribute_name": "Falloff Modifier"
+            "attribute_name": "fallofMultiplier"
         },
         "hail_l_falloff_multiplier": {
             "value": 0.75,
@@ -1309,7 +1309,7 @@
             "type_id": 12779,
             "type_name": "Hail L",
             "attribute_id": 517,
-            "attribute_name": "Falloff Modifier"
+            "attribute_name": "fallofMultiplier"
         },
         "cruise_launcher_rate_of_fire_s": {
             "value": 16.54,
@@ -1317,7 +1317,7 @@
             "type_id": 19739,
             "type_name": "Cruise Missile Launcher II",
             "attribute_id": 51,
-            "attribute_name": "Rate of fire",
+            "attribute_name": "speed",
             "sde_value": 16540
         },
         "inferno_cruise_thermal_damage": {
@@ -1326,7 +1326,7 @@
             "type_id": 204,
             "type_name": "Inferno Cruise Missile",
             "attribute_id": 118,
-            "attribute_name": "Thermal damage"
+            "attribute_name": "thermalDamage"
         },
         "inferno_cruise_explosion_radius_m": {
             "value": 330,
@@ -1334,7 +1334,7 @@
             "type_id": 204,
             "type_name": "Inferno Cruise Missile",
             "attribute_id": 654,
-            "attribute_name": "Explosion Radius"
+            "attribute_name": "aoeCloudSize"
         },
         "inferno_cruise_explosion_velocity_ms": {
             "value": 69,
@@ -1342,7 +1342,7 @@
             "type_id": 204,
             "type_name": "Inferno Cruise Missile",
             "attribute_id": 653,
-            "attribute_name": "Explosion Velocity"
+            "attribute_name": "aoeVelocity"
         },
         "inferno_cruise_drf": {
             "value": 0.882,
@@ -1358,7 +1358,7 @@
             "type_id": 204,
             "type_name": "Inferno Cruise Missile",
             "attribute_id": 37,
-            "attribute_name": "Maximum Velocity"
+            "attribute_name": "maxVelocity"
         },
         "inferno_cruise_flight_time_s": {
             "value": 14,
@@ -1366,7 +1366,7 @@
             "type_id": 204,
             "type_name": "Inferno Cruise Missile",
             "attribute_id": 281,
-            "attribute_name": "Maximum Flight Time",
+            "attribute_name": "explosionDelay",
             "sde_value": 14000
         },
         "inferno_fury_cruise_thermal_damage": {
@@ -1375,7 +1375,7 @@
             "type_id": 2621,
             "type_name": "Inferno Fury Cruise Missile",
             "attribute_id": 118,
-            "attribute_name": "Thermal damage"
+            "attribute_name": "thermalDamage"
         },
         "inferno_fury_cruise_explosion_radius_m": {
             "value": 567,
@@ -1383,7 +1383,7 @@
             "type_id": 2621,
             "type_name": "Inferno Fury Cruise Missile",
             "attribute_id": 654,
-            "attribute_name": "Explosion Radius"
+            "attribute_name": "aoeCloudSize"
         },
         "inferno_fury_cruise_explosion_velocity_ms": {
             "value": 58,
@@ -1391,7 +1391,7 @@
             "type_id": 2621,
             "type_name": "Inferno Fury Cruise Missile",
             "attribute_id": 653,
-            "attribute_name": "Explosion Velocity"
+            "attribute_name": "aoeVelocity"
         },
         "inferno_fury_cruise_drf": {
             "value": 0.908,
@@ -1407,7 +1407,7 @@
             "type_id": 2621,
             "type_name": "Inferno Fury Cruise Missile",
             "attribute_id": 37,
-            "attribute_name": "Maximum Velocity"
+            "attribute_name": "maxVelocity"
         },
         "inferno_fury_cruise_flight_time_s": {
             "value": 10.5,
@@ -1415,7 +1415,7 @@
             "type_id": 2621,
             "type_name": "Inferno Fury Cruise Missile",
             "attribute_id": 281,
-            "attribute_name": "Maximum Flight Time",
+            "attribute_name": "explosionDelay",
             "sde_value": 10500
         },
         "inferno_precision_cruise_thermal_damage": {
@@ -1424,7 +1424,7 @@
             "type_id": 2637,
             "type_name": "Inferno Precision Cruise Missile",
             "attribute_id": 118,
-            "attribute_name": "Thermal damage"
+            "attribute_name": "thermalDamage"
         },
         "inferno_precision_cruise_explosion_radius_m": {
             "value": 297,
@@ -1432,7 +1432,7 @@
             "type_id": 2637,
             "type_name": "Inferno Precision Cruise Missile",
             "attribute_id": 654,
-            "attribute_name": "Explosion Radius"
+            "attribute_name": "aoeCloudSize"
         },
         "inferno_precision_cruise_explosion_velocity_ms": {
             "value": 83,
@@ -1440,7 +1440,7 @@
             "type_id": 2637,
             "type_name": "Inferno Precision Cruise Missile",
             "attribute_id": 653,
-            "attribute_name": "Explosion Velocity"
+            "attribute_name": "aoeVelocity"
         },
         "inferno_precision_cruise_drf": {
             "value": 0.735,
@@ -1456,7 +1456,7 @@
             "type_id": 2637,
             "type_name": "Inferno Precision Cruise Missile",
             "attribute_id": 37,
-            "attribute_name": "Maximum Velocity"
+            "attribute_name": "maxVelocity"
         },
         "inferno_precision_cruise_flight_time_s": {
             "value": 7,
@@ -1464,7 +1464,7 @@
             "type_id": 2637,
             "type_name": "Inferno Precision Cruise Missile",
             "attribute_id": 281,
-            "attribute_name": "Maximum Flight Time",
+            "attribute_name": "explosionDelay",
             "sde_value": 7000
         },
         "griffin_ecm_strength_bonus_per_level": {

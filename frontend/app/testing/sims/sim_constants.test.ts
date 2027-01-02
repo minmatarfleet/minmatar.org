@@ -6,7 +6,7 @@ import constants from '@/data/fleet-roles/sim_constants.json'
 import { SIM } from '@helpers/sims/constants'
 import { extract_role_sim_constants } from '../../scripts/extract_role_sim_constants.mjs'
 
-const SDE_PATHS = [process.env.SDE_PATH, 'src/data/sde-3409592.sqlite', 'src/data/sde-3316380.sqlite']
+const SDE_PATHS = [process.env.SDE_PATH, 'src/data/sde-3857798.sqlite', 'src/data/sde-3409592.sqlite', 'src/data/sde-3316380.sqlite']
     .filter((path): path is string => Boolean(path))
 const sde_path = SDE_PATHS.find((path) => existsSync(path))
 

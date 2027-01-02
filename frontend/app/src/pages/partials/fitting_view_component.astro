@@ -19,6 +19,7 @@ import { load_fitting_details, type FittingDetails as Details } from '@helpers/f
 import { fitting_contents, type FittingContents } from '@helpers/fitting_contents'
 import { fitting_path } from '@helpers/ship_paths'
 import { get_request_user } from '@helpers/request_user'
+import { parse_eft } from '@helpers/eft'
 import { get_ship_info } from '@helpers/sde/ships'
 import { query_string } from '@helpers/string'
 
@@ -65,7 +66,7 @@ if (fitting_id > 0) {
 const away = at_doctrine?.to_name ? at_doctrine.away.find((ship) => ship.fitting_id === fitting_id) : undefined
 if (away && fitting) {
     try {
-        ship_name = (await get_ship_info(fitting.ship_id))?.name ?? ''
+        ship_name = (await get_ship_info(fitting.ship_id))?.name || parse_eft(fitting.eft_format).ship
     } catch (error) {
         console.log(`Hull lookup failed for fitting ${fitting_id}: ${error.message}`)
     }
