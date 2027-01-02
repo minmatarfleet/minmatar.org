@@ -30,6 +30,7 @@ export const Closed = {
 export const Neither = {
     name: 'No pods or refits',
     args: { pods: [], refits: [] },
+    parameters: { rust: { allow_empty: true } },
     play: async ({ canvasElement }: PlayArgs) => {
         await expect(canvasElement.querySelector('.fitting-extras')).toBeNull()
     },

@@ -1291,6 +1291,7 @@ export const ui = {
         'phone_report.items_sign_in': 'Sign in to see more items',
         'phone_report.sold_in_amamake': 'Sold in Amamake',
         'phone_report.lost_in_warzone': 'Lost in the warzone',
+        'fitting_purchase.place': 'Place',
         'fitting_purchase.on_contract': 'On contract',
         'fitting_purchase.on_market': 'On market',
         'fitting_purchase.home': 'Staging',

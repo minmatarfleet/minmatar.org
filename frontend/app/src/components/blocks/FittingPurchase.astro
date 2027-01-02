@@ -11,6 +11,8 @@ const { t } = i18n(Astro.url)
 import type { FittingOffer, FittingSupplyPlace } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
 
+import DataGrid from '@components/blocks/DataGrid.astro'
+
 interface Props {
     /** Null when it couldn't be read. */
     places: FittingSupplyPlace[] | null;
@@ -20,38 +22,30 @@ const { places } = Astro.props
 
 const with_contracts = places?.some(({ contracts }) => contracts) ?? false
 const offers = ({ contracts, market }:FittingSupplyPlace):(FittingOffer | null | undefined)[] => with_contracts ? [contracts, market] : [market]
+const columns = [t('fitting_purchase.place'), ...(with_contracts ? [t('fitting_purchase.on_contract')] : []), t('fitting_purchase.on_market')]
 ---
 
 {places === null ? <p>{t('fitting_purchase.failed')}</p> :
 places.length === 0 ? <p>{t('fitting_purchase.nowhere')}</p> :
-    <table class="[ fitting-purchase ]">
-        <thead>
-            <tr>
-                <td></td>
-                {with_contracts && <th scope="col">{t('fitting_purchase.on_contract')}</th>}
-                <th scope="col">{t('fitting_purchase.on_market')}</th>
-            </tr>
-        </thead>
-        <tbody>
-            {places.map((place) =>
-                <tr>
-                    <th scope="row">
-                        <span class="[ fitting-purchase__place ]">{place.name}</span>
-                        <small>{t(t_key('fitting_purchase.', place.kind))}</small>
-                    </th>
-                    {offers(place).map((offer) =>
-                        <td>
-                            {offer ?
-                                <span class:list={['[ fitting-purchase__count ]', { 'is-none': offer.for_sale === 0 }]}>{offer.for_sale}</span> :
-                                <small>{t('fitting_purchase.unknown')}</small>
-                            }
-                            {offer?.lowest_price && <small>{t('fitting_purchase.from').replace('{price}', format_isk(offer.lowest_price, { unit: false }))}</small>}
-                        </td>
-                    )}
-                </tr>
-            )}
-        </tbody>
-    </table>
+    <DataGrid class="[ fitting-purchase ]" columns={columns} hidden_columns={[0]} template={`repeat(${columns.length}, minmax(0, 1fr))`} min_width="0">
+        {places.map((place) =>
+            <div class="[ data-grid-row ]" role="row">
+                <div role="rowheader">
+                    <span class="[ fitting-purchase__place ]">{place.name}</span>
+                    <small>{t(t_key('fitting_purchase.', place.kind))}</small>
+                </div>
+                {offers(place).map((offer) =>
+                    <div role="cell">
+                        {offer ?
+                            <span class:list={['[ fitting-purchase__count ]', { 'is-none': offer.for_sale === 0 }]}>{offer.for_sale}</span> :
+                            <small>{t('fitting_purchase.unknown')}</small>
+                        }
+                        {offer?.lowest_price && <small>{t('fitting_purchase.from').replace('{price}', format_isk(offer.lowest_price, { unit: false }))}</small>}
+                    </div>
+                )}
+            </div>
+        )}
+    </DataGrid>
 }
 
 <style lang="scss">
@@ -60,34 +54,10 @@ places.length === 0 ? <p>{t('fitting_purchase.nowhere')}</p> :
         font-size: var(--step--1);
     }
 
-    table {
-        width: 100%;
-        max-width: 32rem;
-        border-collapse: collapse;
-        table-layout: fixed;
-        font-size: var(--step--1);
-    }
-
-    th,
-    td {
-        padding: 0 var(--space-2xs) var(--space-m) 0;
-        border: 0;
-        background: none;
-        text-align: left;
-        vertical-align: top;
-        font-weight: normal;
-        text-transform: none;
-    }
-
-    thead th,
-    small {
-        color: var(--neutral-400);
-        font-family: var(--content-font);
-        font-size: var(--step--1);
-    }
-
     small {
         display: block;
+        color: var(--neutral-400);
+        font-size: var(--step--1);
     }
 
     .fitting-purchase__place {
@@ -112,18 +82,19 @@ places.length === 0 ? <p>{t('fitting_purchase.nowhere')}</p> :
             color: var(--neutral-500);
         }
     }
+</style>
 
-    @media (max-width: 60rem) {
-        tbody tr {
-            border-top: 1px solid var(--border-color);
+<style lang="scss" is:global>
+    .fitting-purchase {
+        max-width: 32rem;
+
+        .data-grid-row {
+            align-items: start;
+            padding-inline: 0;
         }
 
-        tbody :is(th, td) {
+        .data-grid-row:not(.data-grid-head) {
             padding-block: var(--space-s);
-        }
-
-        thead :is(th, td) {
-            padding-bottom: var(--space-2xs);
         }
     }
 </style>

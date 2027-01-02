@@ -13,7 +13,7 @@ export default {
     args: { places: fit_supply },
 }
 
-const rows = (canvas: HTMLElement) => [...canvas.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent?.replace(/\s+/g, ' ').trim()))
+const rows = (canvas: HTMLElement) => [...canvas.querySelectorAll('.data-grid-row:not(.data-grid-head)')].map((row) => [...row.children].map((cell) => [...cell.children].map((part) => part.textContent?.trim()).join(' ')))
 
 export const TwoPlaces = {
     name: 'Home and a deployment',
