@@ -340,7 +340,7 @@ describe('get_gates()', () => {
             features: ['fleets.view'],
             legacy: { permissions: ['fleets.view_evefleet'], is_superuser: true },
             gate_source: 'shadow',
-            led_corporations: [], led_tribe_groups: [],
+            is_alliance_member: true, led_corporations: [], led_tribe_groups: [],
         })
         const request = astro(token({ user_id: 3, username: 'pilot', is_superuser: false }))
 
@@ -353,6 +353,7 @@ describe('get_gates()', () => {
         // The JWT claim, like the inline checks, not the live flag.
         expect(first.is_superuser).toBe(false)
         expect(first.gate_source).toBe('shadow')
+        expect(first.is_alliance_member).toBe(true)
     })
 
     it('ignores the superuser claim when the API call fails: the token is unproven', async () => {
@@ -363,6 +364,7 @@ describe('get_gates()', () => {
         expect(ctx.legacy_permissions).toEqual([])
         expect(ctx.gate_source).toBe('legacy')
         expect(ctx.is_superuser).toBe(false)
+        expect(ctx.is_alliance_member).toBe(false)
         expect(can(ctx, 'fleets.view')).toBe(false)
     })
 
@@ -374,7 +376,7 @@ describe('get_gates()', () => {
     it('falls back to legacy for an unknown gate source', () => {
         const ctx = gate_context_from(
             { user_id: 1, username: 'x', avatar: '', is_superuser: false, permissions: [] },
-            { features: [], legacy: { permissions: [], is_superuser: false }, gate_source: 'nonsense' as any, led_corporations: [], led_tribe_groups: [] },
+            { features: [], legacy: { permissions: [], is_superuser: false }, gate_source: 'nonsense' as any, is_alliance_member: true, led_corporations: [], led_tribe_groups: [] },
         )
         expect(ctx.gate_source).toBe('legacy')
     })
@@ -385,7 +387,7 @@ describe('get_gates()', () => {
         const led = [{ corporation_id: 98000001, name: 'Fosfo Test' }]
         const led_groups = [{ group_id: 4, tribe_id: 2, name: 'Dreads' }]
 
-        const context = gate_context_from(user, { features: [], legacy, gate_source: 'legacy', led_corporations: led, led_tribe_groups: led_groups })
+        const context = gate_context_from(user, { features: [], legacy, gate_source: 'legacy', is_alliance_member: false, led_corporations: led, led_tribe_groups: led_groups })
         expect(context.led_corporations).toEqual(led)
         expect(context.led_tribe_groups).toEqual(led_groups)
         expect(gate_context_from(user, { features: [], legacy, gate_source: 'legacy' } as any).led_tribe_groups).toEqual([])

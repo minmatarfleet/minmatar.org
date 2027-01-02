@@ -89635,6 +89635,11 @@
             "title": "Gate Source",
             "type": "string"
           },
+          "is_alliance_member": {
+            "default": false,
+            "title": "Is Alliance Member",
+            "type": "boolean"
+          },
           "led_corporations": {
             "default": [],
             "items": {
