@@ -36,8 +36,6 @@ if (auth_token) {
     }
 }
 
-const posted = Astro.url.searchParams.get('posted') === '1'
-
 import Viewport from '@layouts/Viewport.astro'
 import PageLayout from '@components/page/PageLayout.astro'
 import LoyaltyOrderTracker from '@components/blocks/LoyaltyOrderTracker.astro'
@@ -70,7 +68,6 @@ const breadcrumbs = [
             order={order}
             current_user_id={user ? Number(user.user_id) : 0}
             can_manage={can_manage}
-            posted={posted}
         />
     </PageLayout>
 </Viewport>

@@ -4,6 +4,7 @@ import { date_box } from '@helpers/date_box'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
+import { toast_after_redirect } from '@helpers/toast'
 
 import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
 
@@ -207,6 +208,7 @@ if (Astro.request.method === 'POST') {
             idempotency_key: order_idempotency_key(order),
         })
 
+        toast_after_redirect(Astro.cookies, t('industry.toast.order_created'))
         return Astro.redirect(
             translatePath(`/industry/orders/${created.order_id}/`)
         )

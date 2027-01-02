@@ -11,6 +11,7 @@ import { tlf_currency } from '@helpers/loyalty_order_stats'
 import { page_under_prices, parse_prices, PRICES_PARTIAL, type LoyaltyPrices } from '@helpers/loyalty_prices'
 import { error_text } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
+import { toast_trigger } from '@helpers/toast'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token || !can(await get_gates(Astro), 'industry.loyalty.settings')) return HTTP_403_Forbidden()
@@ -28,7 +29,9 @@ try {
         prices = parse_prices(await Astro.request.formData())
         try {
             await patch_loyalty_currency(auth_token, currency.id, prices)
-            return partial_redirect(Astro.request, page_under_prices(Astro.request.headers.get('HX-Current-URL'), translatePath('/industry/loyalty/')))
+            const saved = partial_redirect(Astro.request, page_under_prices(Astro.request.headers.get('HX-Current-URL'), translatePath('/industry/loyalty/')))
+            saved.headers.set('HX-Trigger', toast_trigger({ text: t('industry.loyalty.toast.prices_saved') }))
+            return saved
         } catch (e) {
             error = error_text(e, t('manage.kit.confirm_failed'))
         }

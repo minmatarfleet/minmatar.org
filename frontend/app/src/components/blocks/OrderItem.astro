@@ -3,7 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { OrderClaimCharacters, RootSingleItem } from '@dtypes/api.minmatar.org'
-import type { Alert, IndustryOrderUI } from '@dtypes/layout_components'
+import type { IndustryOrderUI } from '@dtypes/layout_components'
 
 interface Props {
     order:                  IndustryOrderUI;
@@ -12,7 +12,6 @@ interface Props {
     claim_disabled_reason?: string | null;
     claim_characters?:      OrderClaimCharacters | null;
     location_name:          string | undefined;
-    alert?:                 Alert | null;
 }
 
 const {
@@ -22,7 +21,6 @@ const {
     claim_disabled_reason = null,
     claim_characters = null,
     location_name,
-    alert = null,
 } = Astro.props
 
 import {
@@ -64,7 +62,6 @@ import TippyOrderItem from './TippyOrderItem.astro';
 
 <div
     id={`order-item-${order.id}`}
-    x-init={alert ? `show_alert_dialog(${JSON.stringify(alert)})` : undefined}
 >
     <a
         href={order_detail_href}

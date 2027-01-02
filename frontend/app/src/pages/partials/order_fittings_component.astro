@@ -16,6 +16,7 @@ import { HTTP_400_Bad_Request, HTTP_403_Forbidden, partial_redirect } from '@hel
 import { error_text } from '@helpers/manage_forms'
 import { read_order_fittings } from '@helpers/order_fittings'
 import { get_request_user } from '@helpers/request_user'
+import { toast_trigger } from '@helpers/toast'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token || !can(await get_gates(Astro), 'market.fitting_buy_orders.create')) return HTTP_403_Forbidden()
@@ -33,7 +34,9 @@ if (Astro.request.method === 'POST') {
     try {
         if (lines.length === 0) throw new Error(t('order_fittings.pick_one'))
         const made = await make_order_purchase_list(auth_token, order_id, lines)
-        return partial_redirect(Astro.request, translatePath(`/industry/orders/${order_id}/fittings/${made.id}/`))
+        const list = partial_redirect(Astro.request, translatePath(`/industry/orders/${order_id}/fittings/${made.id}/`))
+        list.headers.set('HX-Trigger', toast_trigger({ text: t('industry.toast.fittings_added') }))
+        return list
     } catch (caught) {
         error = error_text(caught, t('manage.kit.confirm_failed'))
     }

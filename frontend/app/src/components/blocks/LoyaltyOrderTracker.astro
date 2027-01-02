@@ -31,12 +31,9 @@ interface Props {
     order: LoyaltyMarketOrder
     current_user_id: number
     can_manage: boolean
-    /** Just posted: show the "order is live" banner. */
-    posted?: boolean
-    error?: string | false
 }
 
-const { order, current_user_id, can_manage, posted = false, error = false } = Astro.props
+const { order, current_user_id, can_manage } = Astro.props
 
 const PARTIAL_URL = `${translatePath('/partials/loyalty_order_tracker_component')}?order_id=${order.id}`
 
@@ -127,13 +124,6 @@ if (order.status === 'cancelled')
     hx-swap="outerHTML"
     hx-indicator=".loader"
 >
-    {posted && (
-        <p class="[ loyalty-tracker__banner ]" role="status">
-            {t('industry.loyalty.tracker.posted_banner').replace('{id}', String(order.id))}
-        </p>
-    )}
-    {error && <p class="[ loyalty-tracker__error ]" role="alert">{error}</p>}
-
     <header class="[ loyalty-tracker__header ]">
         <div class="[ loyalty-tracker__meta ]">
             <img
@@ -150,6 +140,7 @@ if (order.status === 'cancelled')
         <span class:list={['loyalty-tracker__state', { 'is-your-move': your_move, 'is-done': order.status === 'completed', 'is-cancelled': order.status === 'cancelled' }]}>
             {state_text}
         </span>
+        {can_cancel && <small>{t('industry.loyalty.tracker.claim_ping')}</small>}
     </header>
 
     <FluidFixed width="20rem" gap="var(--space-l)" class="[ loyalty-tracker__body ]">
@@ -348,20 +339,6 @@ if (order.status === 'cancelled')
         display: flex;
         flex-direction: column;
         gap: var(--space-l);
-    }
-
-    .loyalty-tracker__banner,
-    .loyalty-tracker__error {
-        margin: 0;
-        padding: var(--space-s) var(--space-m);
-        border: 1px solid var(--green);
-        background-color: color-mix(in srgb, var(--green) var(--tint-soft), transparent);
-        color: var(--highlight);
-    }
-
-    .loyalty-tracker__error {
-        border-color: var(--fleet-red);
-        background-color: color-mix(in srgb, var(--fleet-red) var(--tint-soft), transparent);
     }
 
     .loyalty-tracker__header {

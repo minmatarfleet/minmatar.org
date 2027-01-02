@@ -1,13 +1,13 @@
 ---
-/** Sends a member the pilot's message (POST, from AskRefiner) and answers with where to go from there. no-error-refetch: the message stays in the dialog, under an alert. */
+/** Sends a member the pilot's message (POST, from AskRefiner) and answers with where to go from there. no-error-refetch: the message stays in the dialog, under a toast. */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { Alert } from '@dtypes/layout_components'
 import { ask_refiner } from '@helpers/api.minmatar.org/industry'
 import { build_page_url, parse_build_choice } from '@helpers/build_profit'
 import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
+import { failed_toast, only_trigger, toast_trigger } from '@helpers/toast'
 
 if (Astro.request.method !== 'POST') return HTTP_404_Not_Found()
 const { auth_token } = get_request_user(Astro)
@@ -19,25 +19,16 @@ const character_id = parseInt(text('character_id')) || 0
 const choice = parse_build_choice(new URLSearchParams(text('query')))
 if (!character_id || !choice) return HTTP_404_Not_Found()
 
-let alert: Alert | null = null
 try {
     await ask_refiner(auth_token, character_id, text('message').replace(/\r\n/g, '\n'))
+    Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('industry.planner.ask_sent').replace('{name}', () => text('name')) }))
 } catch (error) {
-    alert = { title: t('industry.planner.ask_failed'), content: (error as Error).message }
     // The message stays in the dialog, to send again.
-    Astro.response.headers.set('HX-Reswap', 'beforeend')
+    return only_trigger(toast_trigger(failed_toast(t, t('industry.planner.ask_failed'), error)))
 }
 
 import Button from '@components/blocks/Button.astro'
-import ShowAlert from '@components/blocks/ShowAlert.astro'
 ---
 
-{alert ? <ShowAlert alert={alert} /> :
-    <>
-    <div role="status">
-        <h2>{t('industry.planner.ask_sent').replace('{name}', text('name'))}</h2>
-        <p>{t('industry.planner.ask_sent_text')}</p>
-    </div>
-    <Button size="sm" variant="primary" href={build_page_url(translatePath, choice)}>{t('industry.planner.plan_with_help').replace('{yield}', text('yield'))}</Button>
-    </>
-}
+<h2>{t('industry.planner.ask_sent_text')}</h2>
+<Button size="sm" variant="primary" href={build_page_url(translatePath, choice)}>{t('industry.planner.plan_with_help').replace('{yield}', text('yield'))}</Button>

@@ -6,10 +6,8 @@ import { get_request_user } from '@helpers/request_user'
 
 const { auth_token } = get_request_user(Astro)
 
-import type { Alert } from '@dtypes/layout_components'
 import { mark_assignment } from '@helpers/api.minmatar.org/industry'
-
-let alert:Alert | null = null
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
 const order_id = parseInt(Astro.url.searchParams.get('order_id') ?? '')
 const item_id = parseInt(Astro.url.searchParams.get('item_id') ?? '')
@@ -19,16 +17,16 @@ const delivery = JSON.parse(Astro.url.searchParams.get('delivery') ?? '')
 if (Astro.request.method === "PATCH") {
     try {
         if (isNaN(order_id))
-            throw new Error(t('invalid_order_id'))
+            throw new Error(t('invalid_order_id'), { cause: 400 })
 
         if (isNaN(item_id))
-            throw new Error(t('invalid_item_id'))
+            throw new Error(t('invalid_item_id'), { cause: 400 })
 
         if (isNaN(assignment_id))
-            throw new Error(t('invalid_assignment_id'))
+            throw new Error(t('invalid_assignment_id'), { cause: 400 })
 
         if (delivery !== true && delivery !== false)
-            throw new Error(t('invalid_delivery_state'))
+            throw new Error(t('invalid_delivery_state'), { cause: 400 })
 
         await mark_assignment(
             auth_token as string,
@@ -37,11 +35,9 @@ if (Astro.request.method === "PATCH") {
             assignment_id,
             delivery,
         )
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(delivery ? 'industry.toast.delivered' : 'industry.toast.not_delivered_yet') }))
     } catch (error) {
-        alert = {
-            title: t('mark_assignment'),
-            content: error.message,
-        }
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('industry.toast.not_marked'), error)))
     }
 }
 
@@ -81,12 +77,9 @@ const ORDER_DELIVERY_BUTTON_PARTIAL_URL = translatePath(`/partials/order_deliver
 })}`)
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import ShowAlert from '@components/blocks/ShowAlert.astro'
 import DeliveryButton from '@components/blocks/DeliveryButton.astro'
 import DebugTag from '@components/blocks/DebugTag.astro'
 ---
-
-{alert && <ShowAlert alert={alert} /> }
 
 {fetching_error !== false ?
     <ErrorRefetch

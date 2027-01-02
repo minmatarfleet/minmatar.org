@@ -162,9 +162,12 @@ test('a builder picks ships, sees LP and blueprint prices, and orders; the LP te
     await shot(desk, 'desk-desktop')
     await row.getByRole('button', { name: 'ISK received' }).click()
     await confirm(desk, 'ISK received')
+    await desk.getByRole('status').getByText('ISK marked received').waitFor()
     await row.getByRole('button', { name: 'ISK sent back' }).waitFor()
     await row.getByRole('button', { name: 'LP sent' }).click()
     await confirm(desk, 'LP sent')
+    await desk.getByRole('status').getByText(/^LP sent to /).waitFor()
+    await shot(desk, 'desk-sent-desktop')
     await row.waitFor({ state: 'detached' })
 
     await page.reload()
@@ -174,6 +177,30 @@ test('a builder picks ships, sees LP and blueprint prices, and orders; the LP te
     await page.getByRole('button', { name: 'Buy more LP' }).click()
     await page.getByRole('button', { name: 'More Tempest Fleet Issue' }).waitFor()
 })
+
+for (const width of ['desktop', 'phone']) {
+    test(`the LP desk posts an order, and says what is wrong in the form (${width})`, async ({ visit, allow }) => {
+        allow(/Failed to load resource/)
+        const { page } = await visit('admin', DESK, { width, expect_status: 200 })
+        await page.getByRole('button', { name: 'Purchase Loyalty Points' }).filter({ visible: true }).first().click()
+        const dialog = page.locator('.loyalty-orders__post-dialog')
+        await dialog.getByLabel('Quantity').fill('1000000')
+        const post = dialog.getByRole('button', { name: 'Purchase Loyalty Points' })
+
+        // Refused once: the reason is in the form, and what was typed is still there.
+        await page.route('**/api/industry/loyalty/orders', (route) => route.fulfill({ status: 400, json: { detail: 'You have too many open orders' } }), { times: 1 })
+        await post.click()
+        await dialog.getByRole('alert').getByText('You have too many open orders').waitFor()
+        assert.equal(await dialog.getByLabel('Quantity').inputValue(), '1,000,000')
+        await shot(page, `desk-refused-${width}`)
+
+        await post.click()
+        await page.waitForURL(/\/industry\/loyalty\/orders\/\d+\/$/)
+        await page.getByRole('status').getByText('Order placed').waitFor()
+        await shot(page, `desk-placed-${width}`)
+        await page.getByText("You'll get a ping when a converter claims it.").waitFor()
+    })
+}
 
 test('a buyer from outside the alliance gets a ticket', async ({ visit }) => {
     const { page } = await visit('coordinator', BUY, { expect_status: 200 })
@@ -211,6 +238,7 @@ for (const width of ['desktop', 'phone']) {
         await dialog.getByRole('textbox', { name: 'ISK per LP' }).nth(2).fill('720')
         await dialog.getByRole('button', { name: 'Save' }).click()
         await page.waitForURL((url) => url.pathname === BUY && !url.search)
+        await page.getByRole('status').getByText('Prices saved').waitFor()
         await page.getByText('20M+').waitFor()
 
         // And away again.

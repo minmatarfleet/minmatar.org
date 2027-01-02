@@ -17,7 +17,7 @@ import {
 import { HTTP_400_Bad_Request } from '@helpers/http_responses'
 import { get_order_volunteer } from '@helpers/order_page'
 import { get_request_user } from '@helpers/request_user'
-import type { Alert } from '@dtypes/layout_components'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
 const ROLES = {
     blueprints: { save: post_order_blueprint_coordinator, remove: delete_order_blueprint_coordinator },
@@ -31,24 +31,23 @@ const order_id = Number(params.get('order_id')) || 0
 if (order_id <= 0) return HTTP_400_Bad_Request()
 
 const { method } = Astro.request
-let alert: Alert | null = null
 
 if (method === 'POST' || method === 'DELETE') {
     const role = ROLES[params.get('role') as keyof typeof ROLES]
     if (!role) return HTTP_400_Bad_Request()
 
     try {
-        if (!auth_token) throw new Error(t('industry.orders.coordinators.login_required'))
+        if (!auth_token) throw new Error(t('industry.orders.coordinators.login_required'), { cause: 403 })
         if (method === 'DELETE') {
             await role.remove(auth_token, order_id, Number(params.get('coordinator_id')) || 0)
         } else {
             const data = await Astro.request.formData()
             const eve_type_ids = data.getAll('eve_type_ids').map(Number).filter((id) => id > 0)
-            if (eve_type_ids.length === 0) throw new Error(t('industry.orders.coordinators.none_selected'))
+            if (eve_type_ids.length === 0) throw new Error(t('industry.orders.coordinators.none_selected'), { cause: 400 })
             await role.save(auth_token, order_id, { character_id: Number(data.get('character_id')) || 0, eve_type_ids })
         }
     } catch (error) {
-        alert = { title: t('industry.orders.coordinators.title'), content: (error as Error).message }
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('industry.toast.not_coordinators'), error)))
     }
 }
 
@@ -74,7 +73,6 @@ const partial = translatePath(`/partials/order_coordinators_component?order_id=$
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import OrderCoordinators from '@components/blocks/OrderCoordinators.astro'
-import ShowAlert from '@components/blocks/ShowAlert.astro'
 ---
 
 {data ?
@@ -82,4 +80,3 @@ import ShowAlert from '@components/blocks/ShowAlert.astro'
     :
     <ErrorRefetch args={{ partial, error: fetch_error ?? new Error(t('invalid_order_id')), delay: 0 }} />
 }
-{alert && <ShowAlert alert={alert} />}

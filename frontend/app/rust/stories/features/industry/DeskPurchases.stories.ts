@@ -25,7 +25,6 @@ export default {
     parameters: { docs: { description: { component: 'The LP desk\'s orders from buyers (`/industry/loyalty/desk/`), each with the LP team\'s next step. Each step past taking the order asks first. "Can\'t fill it" is offered until the ISK arrives, "ISK sent back" after.' } } },
     argTypes: {
         purchases: { control: 'object', description: 'Open orders, oldest first.' },
-        error: { control: 'text', description: 'Why the last press didn\'t work.' },
     },
     args: { purchases: [{ ...loyalty_purchase, id: 4181, reference: 'LP 4181', status: 'answering', contract_to: '' }, loyalty_purchase, blueprints] },
 }
