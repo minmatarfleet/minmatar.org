@@ -5232,6 +5232,14 @@
       },
       "BlueWarning": {
         "properties": {
+          "alliances": {
+            "description": "On a coalition's page: those that differ.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Alliances",
+            "type": "array"
+          },
           "ended_on": {
             "anyOf": [
               {
@@ -5255,7 +5263,8 @@
         },
         "required": [
           "state",
-          "ended_on"
+          "ended_on",
+          "alliances"
         ],
         "title": "BlueWarning",
         "type": "object"
@@ -15401,6 +15410,112 @@
           "days"
         ],
         "title": "ClosestCharacterResponse",
+        "type": "object"
+      },
+      "CoalitionMemberRequest": {
+        "properties": {
+          "alliance_id": {
+            "title": "Alliance Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "alliance_id"
+        ],
+        "title": "CoalitionMemberRequest",
+        "type": "object"
+      },
+      "CoalitionOptionsResponse": {
+        "properties": {
+          "agreements": {
+            "description": "The alliances picked whose agreement will cover them all, as far as this pilot can see.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Agreements",
+            "type": "array"
+          },
+          "flies_with": {
+            "description": "The first alliance picked.",
+            "title": "Flies With",
+            "type": "string"
+          },
+          "offered": {
+            "description": "Who flies with it and isn't in a coalition, surest first.",
+            "items": {
+              "$ref": "#/components/schemas/OfferedAlliance"
+            },
+            "title": "Offered",
+            "type": "array"
+          }
+        },
+        "required": [
+          "flies_with",
+          "offered",
+          "agreements"
+        ],
+        "title": "CoalitionOptionsResponse",
+        "type": "object"
+      },
+      "CoalitionRequest": {
+        "properties": {
+          "alliance_ids": {
+            "description": "In order: the first one's logo is the coalition's.",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 60,
+            "title": "Alliance Ids",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 60,
+            "title": "Name",
+            "type": "string"
+          },
+          "standing": {
+            "enum": [
+              "friend",
+              "frenemy",
+              "developing",
+              "enemy",
+              "neutral"
+            ],
+            "title": "Standing",
+            "type": "string"
+          },
+          "talking_about": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Talking About"
+          }
+        },
+        "required": [
+          "name",
+          "standing",
+          "alliance_ids"
+        ],
+        "title": "CoalitionRequest",
+        "type": "object"
+      },
+      "CoalitionResponse": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "CoalitionResponse",
         "type": "object"
       },
       "ColonyEntry": {
@@ -41743,6 +41858,14 @@
             "title": "Adds",
             "type": "array"
           },
+          "alliances": {
+            "description": "Every alliance in it, when this is a coalition.",
+            "items": {
+              "$ref": "#/components/schemas/StandingGroupRef"
+            },
+            "title": "Alliances",
+            "type": "array"
+          },
           "blue_warning": {
             "anyOf": [
               {
@@ -41757,6 +41880,17 @@
           "can_edit": {
             "title": "Can Edit",
             "type": "boolean"
+          },
+          "coalition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StandingGroupRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The one this alliance is in. Its standing and agreements count."
           },
           "fights_in": {
             "anyOf": [
@@ -41782,10 +41916,23 @@
           "kind": {
             "enum": [
               "alliance",
-              "corporation"
+              "corporation",
+              "coalition"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "logo_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A coalition's only: the alliance whose logo it has.",
+            "title": "Logo Id"
           },
           "main_alliance": {
             "title": "Main Alliance",
@@ -41882,6 +42029,8 @@
           "name",
           "standing",
           "talking_about",
+          "coalition",
+          "alliances",
           "can_edit",
           "adds",
           "saves_for",
@@ -41907,7 +42056,8 @@
           "kind": {
             "enum": [
               "alliance",
-              "corporation"
+              "corporation",
+              "coalition"
             ],
             "title": "Kind",
             "type": "string"
@@ -46757,6 +46907,10 @@
             ],
             "title": "Last Seen"
           },
+          "owner": {
+            "title": "Owner",
+            "type": "string"
+          },
           "place": {
             "title": "Place",
             "type": "string"
@@ -46811,7 +46965,8 @@
           "state",
           "timer",
           "last_seen",
-          "audience"
+          "audience",
+          "owner"
         ],
         "title": "KnownStructure",
         "type": "object"
@@ -59326,6 +59481,36 @@
         "title": "OfferRun",
         "type": "object"
       },
+      "OfferedAlliance": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "share"
+        ],
+        "title": "OfferedAlliance",
+        "type": "object"
+      },
       "OnboardingCount": {
         "properties": {
           "bucket": {
@@ -69621,7 +69806,7 @@
                 "items": {
                   "$ref": "#/components/schemas/GroupRef"
                 },
-                "maxItems": 20,
+                "maxItems": 80,
                 "type": "array"
               },
               {
@@ -69751,6 +69936,11 @@
       },
       "RecordOut": {
         "properties": {
+          "about": {
+            "description": "The group it was saved on: on a coalition's page also one of its alliances.",
+            "title": "About",
+            "type": "string"
+          },
           "agreed_with": {
             "title": "Agreed With",
             "type": "string"
@@ -69996,6 +70186,7 @@
           "until",
           "ended_on",
           "agreed_with",
+          "about",
           "groups",
           "character_id",
           "character_name",
@@ -70066,7 +70257,7 @@
                 "items": {
                   "$ref": "#/components/schemas/GroupRef"
                 },
-                "maxItems": 20,
+                "maxItems": 80,
                 "type": "array"
               },
               {
@@ -80950,8 +81141,91 @@
         "title": "Stagings",
         "type": "object"
       },
+      "StandingAgreement": {
+        "properties": {
+          "audience": {
+            "enum": [
+              "alliance",
+              "members",
+              "leaders",
+              "strategic"
+            ],
+            "title": "Audience",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/StandingGroupRef"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "they_promised": {
+            "$ref": "#/components/schemas/Promises"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last day it holds.",
+            "title": "Until"
+          },
+          "we_promised": {
+            "$ref": "#/components/schemas/Promises"
+          }
+        },
+        "required": [
+          "id",
+          "groups",
+          "we_promised",
+          "they_promised",
+          "until",
+          "audience"
+        ],
+        "title": "StandingAgreement",
+        "type": "object"
+      },
+      "StandingAgreementsResponse": {
+        "properties": {
+          "agreements": {
+            "description": "Those that hold and this pilot may see, the one that ends first on top.",
+            "items": {
+              "$ref": "#/components/schemas/StandingAgreement"
+            },
+            "title": "Agreements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "agreements"
+        ],
+        "title": "StandingAgreementsResponse",
+        "type": "object"
+      },
       "StandingGroup": {
         "properties": {
+          "alliance_count": {
+            "title": "Alliance Count",
+            "type": "integer"
+          },
+          "alliances": {
+            "description": "A coalition's only: the first five in it.",
+            "items": {
+              "$ref": "#/components/schemas/StandingGroupRef"
+            },
+            "title": "Alliances",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -80959,10 +81233,23 @@
           "kind": {
             "enum": [
               "alliance",
-              "corporation"
+              "corporation",
+              "coalition"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "logo_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A coalition's only: the alliance whose logo it has.",
+            "title": "Logo Id"
           },
           "name": {
             "title": "Name",
@@ -81016,7 +81303,9 @@
           "talking_about",
           "we_promised",
           "stagings",
-          "structures"
+          "structures",
+          "alliances",
+          "alliance_count"
         ],
         "title": "StandingGroup",
         "type": "object"
@@ -81030,10 +81319,23 @@
           "kind": {
             "enum": [
               "alliance",
-              "corporation"
+              "corporation",
+              "coalition"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "logo_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A coalition's only: the alliance whose logo it has.",
+            "title": "Logo Id"
           },
           "name": {
             "title": "Name",
@@ -81112,6 +81414,12 @@
       },
       "StandingSearchResult": {
         "properties": {
+          "coalition": {
+            "default": "",
+            "description": "The coalition this alliance is in.",
+            "title": "Coalition",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -81119,10 +81427,23 @@
           "kind": {
             "enum": [
               "alliance",
-              "corporation"
+              "corporation",
+              "coalition"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "logo_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A coalition's only: the alliance whose logo it has.",
+            "title": "Logo Id"
           },
           "name": {
             "title": "Name",
@@ -81308,10 +81629,23 @@
           "kind": {
             "enum": [
               "alliance",
-              "corporation"
+              "corporation",
+              "coalition"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "logo_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A coalition's only: the alliance whose logo it has.",
+            "title": "Logo Id"
           },
           "name": {
             "title": "Name",
@@ -130706,6 +131040,44 @@
         ]
       }
     },
+    "/api/intel/standings/agreements": {
+      "get": {
+        "operationId": "intel_endpoints_standings_get_agreements_get_standing_agreements",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandingAgreementsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Every agreement that holds and this pilot may see",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
     "/api/intel/standings/campaign": {
       "post": {
         "operationId": "intel_endpoints_standings_post_campaign_post_campaign_standings",
@@ -130758,6 +131130,339 @@
           }
         ],
         "summary": "Add the groups on a campaign's sides",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/standings/coalitions": {
+      "post": {
+        "description": "Its standing counts for every alliance in it, and agreements they had cover them all.",
+        "operationId": "intel_endpoints_standings_post_coalition_post_coalition",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoalitionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoalitionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Make a coalition",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/standings/coalitions/options": {
+      "get": {
+        "operationId": "intel_endpoints_standings_get_coalition_options_get_coalition_options",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Ids",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoalitionOptionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Alliances to add to a coalition, with these picked so far",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/standings/coalitions/{coalition_id}": {
+      "delete": {
+        "description": "Its alliances have no standing any more. Its agreements go on with each of them, and its notes go to the first.",
+        "operationId": "intel_endpoints_standings_delete_coalition_delete_coalition",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "coalition_id",
+            "required": true,
+            "schema": {
+              "title": "Coalition Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Break up a coalition",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      },
+      "patch": {
+        "description": "Send the whole form. An alliance left out has no standing any more.",
+        "operationId": "intel_endpoints_standings_patch_coalition_patch_coalition",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "coalition_id",
+            "required": true,
+            "schema": {
+              "title": "Coalition Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoalitionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Change a coalition",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/standings/coalitions/{coalition_id}/leave": {
+      "post": {
+        "description": "It has no standing until someone gives it one.",
+        "operationId": "intel_endpoints_standings_post_coalition_leave_post_coalition_leave",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "coalition_id",
+            "required": true,
+            "schema": {
+              "title": "Coalition Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoalitionMemberRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Take an alliance out of a coalition",
         "tags": [
           "Intel",
           "Intel"
@@ -131018,7 +131723,7 @@
     },
     "/api/intel/standings/search": {
       "get": {
-        "description": "Part of the name finds a group the site has seen; the full name finds any alliance or corporation in EVE.",
+        "description": "Part of the name finds a group the site has seen; the full name finds any alliance or corporation in EVE. A coalition is found by its name; kind leaves the others out.",
         "operationId": "intel_endpoints_standings_get_search_get_standing_search",
         "parameters": [
           {
@@ -131028,6 +131733,16 @@
             "schema": {
               "default": "",
               "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Kind",
               "type": "string"
             }
           }
@@ -131100,6 +131815,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "content": {
