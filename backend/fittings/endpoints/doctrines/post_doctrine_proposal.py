@@ -17,9 +17,18 @@ ROUTE_SPEC = {
 
 def post_doctrine_proposal(request, payload: DoctrineProposalBody):
     """Propose a NEW doctrine. Approval makes it live."""
+    return doctrine_proposal(request, payload)
+
+
+def doctrine_proposal(
+    request, payload: DoctrineProposalBody, *, location_ids=()
+):
+    """The answer to a new doctrine, flown from ``location_ids``."""
 
     def action():
-        _, change_request = propose_new_doctrine(request.user, payload)
+        _, change_request = propose_new_doctrine(
+            request.user, payload, location_ids
+        )
         if change_request is None:
             return {"diffs": []}
         data = serialize_request(request.user, "doctrine", change_request)
