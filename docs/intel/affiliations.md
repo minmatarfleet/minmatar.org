@@ -54,7 +54,8 @@ All code is in `backend/intel/affiliations/`. Thresholds and their reasons are i
 - **Flies with** reads the group's bloc. A suggestion shows as "likely" until someone confirms it.
 - **The first day**, when no group has a standing, an editor can start from the sides of the running campaign.
 - An editor or Recon who opens a group that was never investigated queues it. Ordinary pilots, and assistants, create nothing by looking.
-- A pilot's AI assistant reads and changes it with `get_affiliations`, `change_standing` and `save_group_record`
+- A pilot's AI assistant reads and changes it with `get_affiliations`, `change_standing` and `save_group_record`, and asks a
+  Diplomacy chief to make a coalition or change its alliances with `change_coalition`
   ([agent pilot sign-in](../auth/agent-pilot-sign-in.md#tools-that-change-something)).
 - A **main alliance** can't fly under another one, and a group others are confirmed under can't get one: every reader takes blocs as one level.
 - **Add group** beside the list's title finds a group, sets its standing and opens its page. It is for editors, as setting a standing is.
@@ -74,6 +75,28 @@ Agreements have audiences of their own ([below](#agreements-and-blue-in-eve)). I
 A writer always sees their own records. A pilot who can't see a record gets **no hint that it exists**: read records only through `visible_records()`, and build counts, lines and search from its answer. On an enemy, a neutral group or one with no standing, pilots who can add them get an empty card for missing stagings and ship caches, which opens the form.
 
 The review queue, a group's evidence and the members check moved to `/universe/affiliations/review/`, still for `intel.affiliations` only.
+
+### Coalitions
+
+Many alliances under one standing and one set of agreements. The design is in [docs/design/coalitions](../design/coalitions/README.md). Code:
+`backend/intel/standings/coalitions.py` (making and changing them) and `members.py` (what the rest asks about them).
+
+- A coalition is an `IntelEntity` of the kind `coalition`. Its `eve_id` is its own primary key: EVE knows nothing of it, so never send that id to
+  ESI, zKillboard or the image server. Its standing and records are ordinary `IntelStanding` and `IntelRecord` rows. Its alliances are
+  `IntelCoalitionMember` rows: 2 to 60, each alliance in one coalition at most, and the first one's logo is the coalition's.
+- It isn't an `IntelBloc`. A bloc is a guess from kills and a coalition is what a person decided. Blocs only supply the alliances the form offers.
+- **Its standing always counts.** An alliance in it has no standing or agreement of its own and can't get one: ask `members.standing_of`, never
+  `IntelStanding`, for where we stand with a group. A standing it had before is kept unused and deleted when it leaves.
+- **Joining** moves the agreements an alliance has to the coalition. The form names those the editor can see. One they can't see moves too, and
+  no answer says so.
+- **Leaving** leaves an alliance with no standing and no agreement. Its structures, stagings and notes were saved on it and stay there.
+- **Breaking up** leaves every alliance without a standing. The coalition's agreements stay, with each alliance that was in it, and its other
+  records go to the first alliance.
+- Its page lists what is saved about it and about each of its alliances, with whose it is. Capitals and recommendations stay on each alliance's page.
+- Editors make and change them. Assistants need a Diplomacy chief's approval, as leaving can't be undone.
+- A form says which alliances it was opened with. When someone else changed them since, saving is refused.
+- An agreement that moved doesn't go back when its alliance leaves. The app log says where it came from (`Agreement 12 of [34] moved to coalition 56`).
+- Before a rollback to a release from before coalitions, break them all up: the older code can't list a group of that kind.
 
 ### Agreements, and blue in EVE
 
@@ -97,13 +120,16 @@ An agreement is a record with one or more groups (`IntelRecord.entity` and `part
   A Fleet Commander or the intel team can save one for pilots they aren't one of, and sees it as its writer only. There is no feature of its own
   for this: `Viewer.agreement_audiences` reads the roles above.
 - It holds through its last day (`until`, EVE time) or until someone ends it. Ended ones are kept behind a link and can't be changed.
-- The list has what **we** have to keep to with a group, joined over the active agreements the viewer can see (`we_promised`), and not what they promised. No warmongering is left to the group's page.
+- The list has what **we** have to keep to with a group, joined over the active agreements the viewer can see (`we_promised`), and not what they promised.
+- **Every agreement in one list** is `/universe/affiliations/agreements/` (`GET /api/intel/standings/agreements`): those that hold and the viewer can
+  see, the one that ends first on top. Nothing there says that there may be more.
 - `intel.tasks.read_alliance_contacts` stores our alliance's contacts (`IntelContactList`) every 15 minutes, but only while an
   agreement says a group should be blue. It uses a pilot of ours who granted `esi-alliances.read_contacts.v1` (Executor), the executor
   corporation's first.
 - Editors, not Recon, get a warning on a group's page: **Not blue in EVE** when an agreement they see says so and our contacts don't, **Still blue in
   EVE** when that agreement ended. A corporation without a contact of its own is blue with its alliance, which the task asks EVE for. No warning for a friend who
-  stays blue, when an agreement the viewer can't see keeps them blue, or when the contacts are older than six hours.
+  stays blue, when an agreement the viewer can't see keeps them blue, or when the contacts are older than six hours. On a coalition's page it
+  names the alliances that differ.
 
 ### What they probably own, and where they fight
 
@@ -129,7 +155,10 @@ the result on `IntelGroupRead`: the systems they got their kills in, and the fin
 - After either answer, a structure destroyed later is new evidence and is recommended again. The other rules see the same
   events every day, so one answer to those stands.
 - What the viewer already finds on the page isn't recommended. A record they may not see changes nothing for them.
-- "Fights in" is for everyone. For a very busy group it counts fewer than 30 days, and says how many.
+- "Fights in" is for everyone. For a very busy group it counts fewer than 30 days, and says how many. A coalition's is counted from its
+  alliances' kills (`fights.py`), each kill once, over the days all of them were read for.
+- The alliances in a coalition are read like groups with a standing, never the coalition itself. Alliances that fly together in one don't make
+  a station "busy" for each other.
 
 ## Reading it
 

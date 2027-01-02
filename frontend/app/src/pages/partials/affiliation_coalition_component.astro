@@ -1,0 +1,84 @@
+---
+/**
+ * Coalitions on Affiliations.
+ *
+ * POST action=save (name, standing, talking_about, alliances; coalition_id to
+ *                   change one, with was_alliances, those it had when the form
+ *                   was opened): opens its page, or answers with the refusal.
+ *      action=break_up (coalition_id, coalition_name): back to the list.
+ *      action=take_out (coalition_id, coalition_name, alliance_id, alliance_name):
+ *                   the alliance's page again.
+ *
+ * no-error-refetch: a refused save is said in the form, and the rest in a toast.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { break_up_coalition, change_coalition, leave_coalition, make_coalition } from '@helpers/api.minmatar.org/intel_standings'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { parse_id } from '@helpers/intel_affiliations'
+import { parse_standing, standing_group_path } from '@helpers/intel_standings'
+import { error_text, form_int, form_text } from '@helpers/manage_forms'
+import { get_request_user } from '@helpers/request_user'
+import { failed_toast, named, only_trigger, toast_trigger } from '@helpers/toast'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (Astro.request.method !== 'POST') return HTTP_400_Bad_Request()
+
+const form = await Astro.request.formData()
+const action = form_text(form, 'action')
+const coalition_id = form_int(form, 'coalition_id')
+
+/** Opens the page and says there what was done. */
+const done = (where: Record<string, string>, text: string) =>
+    new Response(null, { status: 200, headers: { ...where, 'HX-Trigger': toast_trigger({ text }) } })
+
+let refusal = ''
+if (action === 'save') {
+    const standing = parse_standing(form_text(form, 'standing'))
+    const name = form_text(form, 'name')
+    const alliance_ids = (key: string) => form.getAll(key).map(parse_id).filter((id) => id !== null)
+    if (!standing) refusal = t('intel.standings.pick_standing')
+    else {
+        const body = {
+            name,
+            standing,
+            talking_about: form_text(form, 'talking_about'),
+            alliance_ids: alliance_ids('alliances'),
+        }
+        try {
+            if (coalition_id) {
+                await change_coalition(auth_token, coalition_id, { ...body, was_alliance_ids: alliance_ids('was_alliances') })
+                return done({ 'HX-Refresh': 'true' }, named(t, 'saved_named', name))
+            }
+            const { id } = await make_coalition(auth_token, body)
+            return done({ 'HX-Redirect': translatePath(standing_group_path('coalition', id)) }, named(t, 'added_named', name))
+        } catch (error) {
+            refusal = error_text(error, t('intel.standings.failed'))
+        }
+    }
+} else if (action === 'break_up' && coalition_id) {
+    const say = (key: 'broken_up' | 'not_broken_up') => t(`intel.standings.coalition.${key}`).replace('~NAME', () => form_text(form, 'coalition_name'))
+    try {
+        await break_up_coalition(auth_token, coalition_id)
+        return done({ 'HX-Redirect': translatePath('/universe/affiliations/') }, say('broken_up'))
+    } catch (error) {
+        return only_trigger(toast_trigger(failed_toast(t, say('not_broken_up'), error)))
+    }
+} else {
+    const alliance_id = form_int(form, 'alliance_id')
+    if (action !== 'take_out' || !coalition_id || !alliance_id) return HTTP_400_Bad_Request()
+    const say = (key: 'taken_out' | 'not_taken_out') => t(`intel.standings.coalition.${key}`)
+        .replace('~ALLIANCE', () => form_text(form, 'alliance_name'))
+        .replace('~NAME', () => form_text(form, 'coalition_name'))
+    try {
+        await leave_coalition(auth_token, coalition_id, alliance_id)
+        return done({ 'HX-Refresh': 'true' }, say('taken_out'))
+    } catch (error) {
+        return only_trigger(toast_trigger(failed_toast(t, say('not_taken_out'), error)))
+    }
+}
+---
+
+{refusal}

@@ -24,6 +24,7 @@ from intel.models import (
     IntelStanding,
 )
 from intel.standings.access import about
+from intel.standings.members import alliances_in, is_coalition, standing_of
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +56,8 @@ def blue_warning(
     """Where our alliance contacts disagree with what we agreed.
 
     ``agreements`` are those the pilot may see: a warning must not tell
-    them about another one.
+    them about another one. For a coalition it names the alliances that
+    differ.
     """
     contacts = IntelContactList.objects.filter(
         alliance_id=MINMATAR_FLEET_ALLIANCE_ID,
@@ -63,18 +65,29 @@ def blue_warning(
     ).first()
     if contacts is None:
         return None
-    blue = _is_blue(entity, contacts)
+    groups = alliances_in(entity) if is_coalition(entity) else [entity]
     wanted = [r for r in agreements if r.blue]
-    if any(ended_on(r) is None for r in wanted):
-        if blue is False:
-            return {"state": "not_blue", "ended_on": None}
-        return None
     ended = [day for r in wanted if (day := ended_on(r))]
-    # Blue through its alliance isn't left over from this agreement.
-    own = contacts.standings.get(f"{entity.kind}:{entity.eve_id}", 0) > 0
-    if not (own and ended) or _blue_anyway(entity):
+    if len(ended) < len(wanted):
+        state, day = "not_blue", None
+        differ = [g for g in groups if _is_blue(g, contacts) is False]
+    elif ended and not _blue_anyway(entity):
+        state, day = "still_blue", max(ended)
+        # Blue through its alliance isn't left over from this agreement.
+        differ = [
+            g
+            for g in groups
+            if contacts.standings.get(f"{g.kind}:{g.eve_id}", 0) > 0
+        ]
+    else:
         return None
-    return {"state": "still_blue", "ended_on": max(ended)}
+    if not differ:
+        return None
+    return {
+        "state": state,
+        "ended_on": day,
+        "alliances": [g.name for g in differ] if is_coalition(entity) else [],
+    }
 
 
 def _is_blue(entity: IntelEntity, contacts: IntelContactList) -> bool | None:
@@ -109,7 +122,8 @@ def _alliances_of(records) -> dict[str, int | None]:
 
 def _blue_anyway(entity: IntelEntity) -> bool:
     """A friend, or a group with a blue agreement this pilot can't see."""
-    if IntelStanding.objects.filter(entity=entity, standing="friend").exists():
+    standing = standing_of(entity)
+    if standing and standing.standing == IntelStanding.Standing.FRIEND:
         return True
     others = IntelRecord.objects.filter(
         about(entity), kind=IntelRecord.Kind.AGREEMENT, blue=True

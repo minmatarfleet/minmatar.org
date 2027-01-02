@@ -1,14 +1,14 @@
-import type { IntelPromises, IntelFliesWith, IntelRecommendation, IntelKnownStructure, IntelRecord, IntelStandingGroup, IntelStandingGroupPage, IntelStandings } from '@dtypes/api.minmatar.org'
+import type { IntelPromises, IntelFliesWith, IntelRecommendation, IntelKnownStructure, IntelRecord, IntelStandingGroup, IntelStandingGroupPage, IntelStandingAgreement, IntelStandings } from '@dtypes/api.minmatar.org'
 
 // Every group, pilot, place and agreement here is invented.
 
 export const promises = (fields: Partial<IntelPromises> = {}): IntelPromises => ({ no_shooting: [], regions: [], no_warmongering: false, ...fields })
 
 const group = (id: number, name: string, standing: IntelStandingGroup['standing'], stagings: string[] = [], structures = 0): IntelStandingGroup => ({
-    kind: 'alliance', id, name, standing, talking_about: '', we_promised: promises(), stagings, structures,
+    kind: 'alliance', id, name, standing, talking_about: '', we_promised: promises(), stagings, structures, alliances: [], alliance_count: 0, logo_id: null,
 })
 
-const side = (id: number, name: string, standing: 'friend' | 'enemy') => ({ kind: 'alliance' as const, id, name, standing })
+const side = (id: number, name: string, standing: 'friend' | 'enemy') => ({ kind: 'alliance' as const, id, name, standing, logo_id: null })
 
 const enemies = ['Glass Lantern', 'Copper Wake', 'Salt Wardens', 'Hollow Bell', 'Gravel Pact', 'Night Ferry', 'Tin Harvest', 'Broad Arrow',
     'Wet Slate', 'Low Lantern', 'Amber Drift', 'Cold Harbour', 'Long Furrow', 'Pale Anvil', 'Rust Choir', 'Stone Ledger',
@@ -23,6 +23,21 @@ export const standings: IntelStandings = {
         { ...group(103, 'Quiet Orbit', 'developing', ['Tama']), talking_about: 'docking in Huola' },
         ...enemies.map((name, index) => group(110 + index, name, 'enemy', index === 0 ? ['Huola', 'Lamaa'] : [], index === 0 ? 72 : 0)),
         group(140, 'Paper Kite', null, ['Kamela']),
+    ],
+}
+
+const ally = (id: number, name: string) => ({ kind: 'alliance' as const, id, name, logo_id: null })
+
+/** In the order they joined: the first one's logo is the coalition's. */
+const allied = ['Hearthguard Federation', 'Tallow Street Team', 'Young Masons Benevolent Association', 'Lime Kiln', 'Gull Point', 'Saddlers', 'Sons of Birch', 'Granite Rising', 'Slate Society']
+    .map((name, index) => ally(160 + index, name))
+const league = { kind: 'coalition' as const, id: 9, name: 'The Birch League', logo_id: 160 }
+
+export const standings_with_a_coalition: IntelStandings = {
+    ...standings,
+    groups: [
+        { ...group(9, league.name, 'frenemy'), ...league, we_promised: promises({ regions: [{ id: 4, name: 'Duskreach' }, { id: 3, name: 'Highfell' }] }), alliances: allied.slice(0, 5), alliance_count: allied.length },
+        group(110, 'Glass Lantern', 'enemy'),
     ],
 }
 
@@ -51,6 +66,7 @@ const record = (id: number, kind: IntelRecord['kind'], fields: Partial<IntelReco
     until: null,
     ended_on: null,
     agreed_with: '',
+    about: '',
     groups: [],
     character_id: null,
     character_name: '',
@@ -72,7 +88,7 @@ const flies = (id: number, name: string, relation: string, likely: boolean, shar
 })
 
 const structure = (type_id: number, type_name: string, system_name: string, fields: Partial<IntelKnownStructure> = {}): IntelKnownStructure => ({
-    record_id: null, type_id, type_name, system_name, place: '', state: '', timer: null, last_seen: '2026-12-22T10:00:00Z', audience: 'alliance', ...fields,
+    record_id: null, type_id, type_name, system_name, place: '', state: '', timer: null, last_seen: '2026-12-22T10:00:00Z', audience: 'alliance', owner: '', ...fields,
 })
 
 const kill = (killmail_id: number, at: string, type_id: number, type_name: string, place = ''): IntelRecommendation['proof'][number] => ({
@@ -105,6 +121,9 @@ export const enemy: IntelStandingGroupPage = {
     name: 'Glass Lantern',
     standing: 'enemy',
     talking_about: '',
+    logo_id: null,
+    coalition: null,
+    alliances: [],
     can_edit: true,
     adds: ['structure', 'staging', 'ship_cache', 'agreement', 'contact', 'note'],
     saves_for: ['alliance', 'fleet_commanders', 'diplomats'],
@@ -154,14 +173,14 @@ export const enemy_for_recon: IntelStandingGroupPage = {
     records: enemy.records.filter((row) => row.kind === 'note').map((row) => ({ ...row, can_change: row.id === 5 })),
 }
 
-const harbor = { kind: 'alliance' as const, id: 101, name: 'Harbor Lights' }
+const harbor = ally(101, 'Harbor Lights')
 
 export const friend: IntelStandingGroupPage = {
     ...enemy,
     id: 101,
     name: 'Harbor Lights',
     standing: 'friend',
-    blue_warning: { state: 'not_blue', ended_on: null },
+    blue_warning: { state: 'not_blue', ended_on: null, alliances: [] },
     fights_in: null,
     recommendations: { ready: true, items: [], decided: [] },
     structures: [],
@@ -174,7 +193,7 @@ export const friend: IntelStandingGroupPage = {
         }),
         record(12, 'agreement', {
             we_promised: promises({ no_shooting: ['miners'] }), they_promised: promises({ no_shooting: ['miners'] }),
-            text: 'Until the ice runs out.', audience: 'strategic', groups: [harbor, { kind: 'alliance', id: 102, name: 'Paper Wolves' }],
+            text: 'Until the ice runs out.', audience: 'strategic', groups: [harbor, { kind: 'alliance', id: 102, name: 'Paper Wolves', logo_id: 102 }],
         }),
         record(13, 'agreement', { we_promised: promises(), they_promised: promises({ no_warmongering: true }), ended_on: '2026-11-30', groups: [harbor] }),
         record(7, 'contact', { character_id: 202, character_name: 'Edda Tarn', role: 'Their diplomat', our_character_name: 'Wick Tender', discord_name: 'eddatarn', discord_id: '1', audience: 'diplomats' }),
@@ -205,4 +224,55 @@ export const pact_only: IntelStandingGroupPage = {
     records: [
         record(14, 'agreement', { we_promised: promises({ no_shooting: ['everything'], no_warmongering: true }), they_promised: promises({ no_shooting: ['everything'], no_warmongering: true }), blue: true, groups: [harbor], can_change: false }),
     ],
+}
+
+const league_pact = (can_change: boolean) => record(40, 'agreement', {
+    we_promised: promises({ regions: [{ id: 4, name: 'Duskreach' }, { id: 3, name: 'Highfell' }] }),
+    they_promised: promises({ no_shooting: ['drills', 'miners'] }),
+    agreed_with: 'Kael Ordane', audience: 'members', about: league.name, groups: [league], can_change,
+})
+
+export const coalition: IntelStandingGroupPage = {
+    ...enemy,
+    ...league,
+    standing: 'frenemy',
+    alliances: allied,
+    recommendations: null,
+    flies_with: [],
+    blue_warning: { state: 'not_blue', ended_on: null, alliances: ['Tallow Street Team', 'Lime Kiln'] },
+    fights_in: { days: 5, systems: [{ system_id: 30003067, name: 'Huola', kills: 440 }, { system_id: 30003063, name: 'Lamaa', kills: 290 }] },
+    records: [
+        league_pact(true),
+        record(41, 'staging', { system_id: 30003067, system_name: 'Huola', purpose: 'main', about: 'Lime Kiln' }),
+        record(42, 'note', { text: 'They vote on everything.', about: league.name }),
+    ],
+    structures: [structure(35833, 'Fortizar', 'Huola', { owner: 'Lime Kiln' }), structure(35832, 'Astrahus', 'Lamaa', { owner: 'Gull Point' })],
+}
+
+export const alliance_in_a_coalition: IntelStandingGroupPage = {
+    ...enemy,
+    id: 161,
+    name: 'Tallow Street Team',
+    standing: 'frenemy',
+    coalition: league,
+    records: [league_pact(true)],
+    structures: [],
+    fights_in: null,
+}
+
+const agreement = (id: number, fields: Partial<IntelStandingAgreement>): IntelStandingAgreement => ({
+    id, groups: [harbor], we_promised: promises(), they_promised: promises(), until: null, audience: 'alliance', ...fields,
+})
+
+export const agreements: IntelStandingAgreement[] = [
+    agreement(1, { we_promised: promises({ no_shooting: ['xl_structures', 'l_structures', 'm_structures', 'drills'] }), they_promised: promises({ no_shooting: ['m_structures'] }), until: '2028-03-14' }),
+    agreement(2, { groups: [ally(104, 'Tideline-Prime')], we_promised: promises({ regions: [{ id: 2, name: 'Eastmark' }] }), they_promised: promises({ regions: [{ id: 2, name: 'Eastmark' }] }), until: '2028-04-02' }),
+    agreement(3, { groups: [ally(105, 'Lowland.'), ally(106, 'Overtide.')], we_promised: promises({ no_shooting: ['pocos'] }), until: '2028-05-20', audience: 'leaders' }),
+    agreement(4, { groups: [league], we_promised: promises({ no_shooting: ['xl_structures', 'l_structures'] }), they_promised: promises({ no_warmongering: true }), audience: 'members' }),
+]
+
+export const coalition_options = {
+    flies_with: 'Hearthguard Federation',
+    offered: [{ id: 161, name: 'Tallow Street Team', share: 0.76 }, { id: 162, name: 'Young Masons Benevolent Association', share: 0.74 }, { id: 163, name: 'Lime Kiln', share: null }],
+    agreements: ['Hearthguard Federation'],
 }

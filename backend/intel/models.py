@@ -61,6 +61,9 @@ class IntelEntity(models.Model):
         ALLIANCE = "alliance", "Alliance"
         CORPORATION = "corporation", "Corporation"
         CHARACTER = "character", "Character"
+        # Ours, not EVE's: many alliances under one standing. Its alliances
+        # are in IntelCoalitionMember and its eve_id is its own pk.
+        COALITION = "coalition", "Coalition"
 
     class Status(models.TextChoices):
         NEW = "new", "New"
@@ -388,6 +391,35 @@ class IntelStanding(models.Model):
 
     def __str__(self) -> str:
         return f"{self.entity}: {self.standing}"
+
+
+class IntelCoalitionMember(models.Model):
+    """An alliance in a coalition, which a person made.
+
+    Not a bloc: ``IntelBloc`` is a guess from kills. The coalition is an
+    ``IntelEntity``, so it holds a standing and records as any group does,
+    and they count for every alliance in it (``intel.standings.members``).
+    """
+
+    coalition = models.ForeignKey(
+        IntelEntity,
+        on_delete=models.CASCADE,
+        related_name="coalition_members",
+    )
+    # In one coalition at most.
+    entity = models.OneToOneField(
+        IntelEntity,
+        on_delete=models.CASCADE,
+        related_name="coalition_membership",
+    )
+    # The first one's logo is the coalition's.
+    position = models.PositiveSmallIntegerField()
+
+    class Meta:
+        ordering = ["position"]
+
+    def __str__(self) -> str:
+        return f"{self.entity} in {self.coalition}"
 
 
 class IntelContactList(models.Model):

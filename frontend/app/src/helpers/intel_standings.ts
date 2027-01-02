@@ -10,13 +10,17 @@ import type {
     IntelRecordPatch,
     IntelRecommendation,
     IntelVerdict,
+    IntelStandingAgreement,
     IntelStandingGroup,
+    IntelStandingGroupPage,
+    IntelStandingRef,
     IntelStandingValue,
 } from '@dtypes/api.minmatar.org'
 import { semantic_list } from '@helpers/array'
-import { eve_day_short, month_year, format_date_time } from '@helpers/date'
+import { eve_day, eve_day_month, eve_day_short, month_year, format_date_time } from '@helpers/date'
 import { form_int, form_text } from '@helpers/manage_forms'
-import { format_share } from '@helpers/intel_affiliations'
+import type { EvEImageServiceSize } from '@dtypes/layout_components'
+import { format_share, intel_entity_image } from '@helpers/intel_affiliations'
 import { t_key, type TranslationKey } from '@helpers/i18n'
 
 type Translate = (key: TranslationKey) => string
@@ -72,9 +76,17 @@ export const PROMISE_TARGETS: { id: IntelPromiseTarget, picture: number }[] = [
 ]
 const STRUCTURE_SIZES: IntelPromiseTarget[] = ['xl_structures', 'l_structures', 'm_structures']
 
+const SIZES = { xl_structures: 'XL', l_structures: 'L', m_structures: 'M' } as Record<IntelPromiseTarget, string>
+
+/** A group's page, or a coalition's: that one is ours, so its id isn't EVE's. */
+const GROUP_KINDS: IntelStandingRef['kind'][] = ['alliance', 'corporation', 'coalition']
+/** A form takes as many as the API does. */
+export const MAX_ALLIANCES = 60
+
 const pick = <T extends string>(options: readonly T[], value: string | null | undefined): T | null =>
     options.find((option) => option === value) ?? null
 
+export const parse_group_kind = (value: string | null | undefined) => pick(GROUP_KINDS, value)
 export const parse_standing = (value: string | null | undefined) => pick(STANDINGS, value)
 export const parse_record_kind = (value: string | null | undefined) => pick(RECORD_KINDS, value)
 
@@ -86,13 +98,19 @@ export const is_spaced_out = (name: string): boolean => /^\S( \S){2,}$/.test(nam
 
 export const standing_group_path = (kind: string, id: number) => `/universe/affiliations/${kind}/${id}/`
 
+type Linked = Pick<IntelStandingRef, 'kind' | 'id'> & { logo_id?: number | null }
+
+/** A group's logo; a coalition has its first alliance's. */
+export const standing_logo = (group: Linked, size: EvEImageServiceSize = 32): string =>
+    group.kind === 'coalition' ? intel_entity_image('alliance', group.logo_id ?? 1, size) : intel_entity_image(group.kind, group.id, size)
+
 type Group = Pick<IntelRecord['groups'][number], 'kind' | 'id'>
 
 /** A group as a form field: "alliance:99000001". */
 export const group_ref = (group: { kind: string, id: number }): string => `${group.kind}:${group.id}`
 
 export function parse_group_ref(value: string): Group | null {
-    const match = /^(alliance|corporation):(\d{1,12})$/.exec(value)
+    const match = /^(alliance|corporation|coalition):(\d{1,12})$/.exec(value)
     return match ? { kind: match[1] as Group['kind'], id: Number(match[2]) } : null
 }
 
@@ -100,21 +118,50 @@ export function parse_group_ref(value: string): Group | null {
 export const other_groups = (record: Pick<IntelRecord, 'groups'>, group: { kind: string, id: number }) =>
     record.groups.filter((other) => group_ref(other) !== group_ref(group))
 
+/** An agreement's day: "1 Jul", and "1 Jul 2028" when it isn't this year. It is months away: the weekday says nothing. */
+export const agreement_day = (lang: string, day: string, now: Date = new Date()): string =>
+    eve_day(day).slice(0, 4) === eve_day(now).slice(0, 4) ? eve_day_month(lang, day) : eve_day_short(lang, day, now)
+
 export const until_line = (until: string | null, t: Translate, lang: string): string =>
-    until ? t('intel.standings.until').replace('~DAY', eve_day_short(lang, until)) : t('intel.standings.no_end')
+    until ? t('intel.standings.until').replace('~DAY', agreement_day(lang, until)) : t('intel.standings.no_end')
+
+/** Who an agreement is with, on a page: a coalition's counts for the alliance whose page it is, and is the coalition's to change. */
+export function agreement_with(record: Pick<IntelRecord, 'groups'>, group: Pick<IntelStandingGroupPage, 'kind' | 'id' | 'name' | 'coalition' | 'logo_id'>) {
+    const { coalition } = group
+    const from = coalition && record.groups.some((other) => group_ref(other) === group_ref(coalition)) ? coalition : null
+    return { from, groups: [from ?? group, ...other_groups(record, from ?? group)] }
+}
+
+/** "Harbor Lights", "Harbor Lights and Copper Wake", "Harbor Lights and 11 more". */
+export const group_names = (groups: { name: string }[], t: Translate, lang: string): string =>
+    groups.length > 2
+        ? t('intel.standings.groups_more').replace('~NAME', () => groups[0].name).replace('~N', String(groups.length - 1))
+        : semantic_list(lang, groups.map((group) => group.name))
+
+/** Whether both sides promised the same: on a phone that is one line. */
+export function same_promises({ we_promised, they_promised }: Pick<IntelStandingAgreement, 'we_promised' | 'they_promised'>): boolean {
+    const terms = (promises: IntelPromises) =>
+        JSON.stringify([[...promises.no_shooting].sort(), promises.regions.map((region) => region.id).sort((a, b) => a - b), promises.no_warmongering])
+    return terms(we_promised) === terms(they_promised)
+}
+
+/** On a coalition's page, the alliance something was saved on; empty for the page's own. */
+export const saved_on = (record: Pick<IntelRecord, 'about'>, group: Pick<IntelStandingGroupPage, 'kind' | 'name'>): string =>
+    group.kind === 'coalition' && record.about !== group.name ? record.about : ''
 
 /** "XL structures" and "POCOs" keep their capitals inside a sentence. */
 const in_sentence = (label: string): string => /^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label
 
-/** What we have to keep to, a line each: "Don't shoot structures and drills", "Stay out of fights in The Forge". */
+/** What a side has to keep to, a line each: "Don't shoot XL and L structures", "Stay out of fights in The Forge", "No warmongering". */
 export function promise_lines(promises: IntelPromises, t: Translate, lang: string): string[] {
-    const { no_shooting, regions } = promises
-    const every_size = STRUCTURE_SIZES.every((size) => no_shooting.includes(size))
+    const { no_shooting, regions, no_warmongering } = promises
+    const sizes = STRUCTURE_SIZES.filter((size) => no_shooting.includes(size))
+    const structures = sizes.length === STRUCTURE_SIZES.length
+        ? t('intel.standings.target.structures')
+        : t('intel.standings.target.structures_sized').replace('~SIZES', () => semantic_list(lang, sizes.map((size) => SIZES[size])))
     const targets = [
-        ...(every_size ? [t('intel.standings.target.structures')] : []),
-        ...no_shooting
-            .filter((target) => !every_size || !STRUCTURE_SIZES.includes(target))
-            .map((target) => t(t_key('intel.standings.target.', target))),
+        ...(sizes.length > 0 ? [structures] : []),
+        ...no_shooting.filter((target) => !STRUCTURE_SIZES.includes(target)).map((target) => t(t_key('intel.standings.target.', target))),
     ].map(in_sentence)
     return [
         no_shooting.includes('everything')
@@ -123,6 +170,7 @@ export function promise_lines(promises: IntelPromises, t: Translate, lang: strin
         regions.length > 0
             ? t('intel.standings.stay_out_where').replace('~REGIONS', () => semantic_list(lang, regions.map((region) => region.name)))
             : '',
+        no_warmongering ? t('intel.standings.no_warmongering') : '',
     ].filter(Boolean)
 }
 

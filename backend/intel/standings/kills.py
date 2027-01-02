@@ -171,6 +171,7 @@ def _forget() -> None:
         IntelGroupRead.objects.filter(
             Q(wanted_at__isnull=True) | Q(wanted_at__lt=since),
             entity__standing__isnull=True,
+            entity__coalition_membership__isnull=True,
         ).values_list("entity_id", flat=True)
     )
     if unused:
@@ -179,21 +180,28 @@ def _forget() -> None:
 
 
 def due_groups() -> list[IntelEntity]:
-    """Groups whose kills are a day old, longest ago first."""
+    """Groups whose kills are a day old, longest ago first.
+
+    Those never read come last: a first read can take minutes, and a new
+    coalition brings dozens of them.
+    """
     now = timezone.now()
     unfinished = Q(group_read__read_at__isnull=True) | Q(
         group_read__read_at__lt=F("group_read__tried_at")
     )
     return list(
         IntelEntity.objects.filter(
-            Q(standing__isnull=False) | Q(group_read__isnull=False)
+            Q(standing__isnull=False)
+            | Q(group_read__isnull=False)
+            | Q(coalition_membership__isnull=False)
         )
+        .exclude(kind=IntelEntity.Kind.COALITION)
         .filter(
             Q(group_read__tried_at__isnull=True)
             | Q(group_read__tried_at__lt=now - READ_EVERY)
             | (unfinished & Q(group_read__tried_at__lt=now - RETRY_AFTER))
         )
-        .order_by(F("group_read__tried_at").asc(nulls_first=True), "pk")
+        .order_by(F("group_read__tried_at").asc(nulls_last=True), "pk")
     )
 
 

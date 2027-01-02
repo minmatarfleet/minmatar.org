@@ -10418,6 +10418,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intel/standings/agreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every agreement that holds and this pilot may see */
+        get: operations["intel_endpoints_standings_get_agreements_get_standing_agreements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/intel/standings/campaign": {
         parameters: {
             query?: never;
@@ -10429,6 +10446,87 @@ export interface paths {
         put?: never;
         /** Add the groups on a campaign's sides */
         post: operations["intel_endpoints_standings_post_campaign_post_campaign_standings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/coalitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a coalition
+         * @description Its standing counts for every alliance in it, and agreements they had cover them all.
+         */
+        post: operations["intel_endpoints_standings_post_coalition_post_coalition"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/coalitions/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Alliances to add to a coalition, with these picked so far */
+        get: operations["intel_endpoints_standings_get_coalition_options_get_coalition_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/standings/coalitions/{coalition_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Break up a coalition
+         * @description Its alliances have no standing any more. Its agreements go on with each of them, and its notes go to the first.
+         */
+        delete: operations["intel_endpoints_standings_delete_coalition_delete_coalition"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a coalition
+         * @description Send the whole form. An alliance left out has no standing any more.
+         */
+        patch: operations["intel_endpoints_standings_patch_coalition_patch_coalition"];
+        trace?: never;
+    };
+    "/api/intel/standings/coalitions/{coalition_id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take an alliance out of a coalition
+         * @description It has no standing until someone gives it one.
+         */
+        post: operations["intel_endpoints_standings_post_coalition_leave_post_coalition_leave"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10502,7 +10600,7 @@ export interface paths {
         };
         /**
          * Find a group by name, with where we stand
-         * @description Part of the name finds a group the site has seen; the full name finds any alliance or corporation in EVE.
+         * @description Part of the name finds a group the site has seen; the full name finds any alliance or corporation in EVE. A coalition is found by its name; kind leaves the others out.
          */
         get: operations["intel_endpoints_standings_get_search_get_standing_search"];
         put?: never;
@@ -19919,6 +20017,11 @@ export interface components {
         };
         /** BlueWarning */
         BlueWarning: {
+            /**
+             * Alliances
+             * @description On a coalition's page: those that differ.
+             */
+            alliances: string[];
             /** Ended On */
             ended_on: string | null;
             /**
@@ -24436,6 +24539,73 @@ export interface components {
             days: number;
             /** Name */
             name: string;
+        };
+        /** CoalitionChangeRequest */
+        CoalitionChangeRequest: {
+            /**
+             * Alliance Ids
+             * @description In order: the first one's logo is the coalition's.
+             */
+            alliance_ids: number[];
+            /** Name */
+            name: string;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
+            /** Talking About */
+            talking_about?: string | null;
+            /**
+             * Was Alliance Ids
+             * @description Its alliances when the form was opened, in any order. Refused when they changed since, so that nobody takes one out without knowing it was there.
+             */
+            was_alliance_ids: number[];
+        };
+        /** CoalitionMemberRequest */
+        CoalitionMemberRequest: {
+            /** Alliance Id */
+            alliance_id: number;
+        };
+        /** CoalitionOptionsResponse */
+        CoalitionOptionsResponse: {
+            /**
+             * Agreements
+             * @description The alliances picked whose agreement will cover them all, as far as this pilot can see.
+             */
+            agreements: string[];
+            /**
+             * Flies With
+             * @description The first alliance picked.
+             */
+            flies_with: string;
+            /**
+             * Offered
+             * @description Who flies with it and isn't in a coalition, surest first.
+             */
+            offered: components["schemas"]["OfferedAlliance"][];
+        };
+        /** CoalitionRequest */
+        CoalitionRequest: {
+            /**
+             * Alliance Ids
+             * @description In order: the first one's logo is the coalition's.
+             */
+            alliance_ids: number[];
+            /** Name */
+            name: string;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
+            /** Talking About */
+            talking_about?: string | null;
+        };
+        /** CoalitionResponse */
+        CoalitionResponse: {
+            /** Id */
+            id: number;
         };
         /**
          * ColonyEntry
@@ -34760,10 +34930,17 @@ export interface components {
              * @description What this pilot can add here; empty for who only reads.
              */
             adds: ("structure" | "staging" | "ship_cache" | "agreement" | "contact" | "note")[];
+            /**
+             * Alliances
+             * @description Every alliance in it, when this is a coalition.
+             */
+            alliances: components["schemas"]["StandingGroupRef"][];
             /** @description Our contacts in EVE disagree with an agreement. None for pilots who can't change it. */
             blue_warning: components["schemas"]["BlueWarning"] | null;
             /** Can Edit */
             can_edit: boolean;
+            /** @description The one this alliance is in. Its standing and agreements count. */
+            coalition: components["schemas"]["StandingGroupRef"] | null;
             fights_in: components["schemas"]["FightsIn"] | null;
             /** Flies With */
             flies_with: components["schemas"]["FliesWith"][];
@@ -34773,7 +34950,12 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "alliance" | "corporation";
+            kind: "alliance" | "corporation" | "coalition";
+            /**
+             * Logo Id
+             * @description A coalition's only: the alliance whose logo it has.
+             */
+            logo_id?: number | null;
             /** Main Alliance */
             main_alliance: string;
             /** Name */
@@ -34815,7 +34997,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "alliance" | "corporation";
+            kind: "alliance" | "corporation" | "coalition";
         };
         /**
          * GroupRulesPatch
@@ -36665,6 +36847,8 @@ export interface components {
             audience: "alliance" | "fleet_commanders" | "diplomats";
             /** Last Seen */
             last_seen: string | null;
+            /** Owner */
+            owner: string;
             /** Place */
             place: string;
             /**
@@ -41452,6 +41636,15 @@ export interface components {
             /** Type Id */
             type_id: number;
         };
+        /** OfferedAlliance */
+        OfferedAlliance: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Share */
+            share: number | null;
+        };
         /** OnboardingCount */
         OnboardingCount: {
             /** Bucket */
@@ -45502,6 +45695,11 @@ export interface components {
         };
         /** RecordOut */
         RecordOut: {
+            /**
+             * About
+             * @description The group it was saved on: on a coalition's page also one of its alliances.
+             */
+            about: string;
             /** Agreed With */
             agreed_with: string;
             /** Audience */
@@ -49874,15 +50072,54 @@ export interface components {
             deployments?: components["schemas"]["StagingLocation"][];
             home?: components["schemas"]["StagingLocation"] | null;
         };
+        /** StandingAgreement */
+        StandingAgreement: {
+            /**
+             * Audience
+             * @enum {string}
+             */
+            audience: "alliance" | "members" | "leaders" | "strategic";
+            /** Groups */
+            groups: components["schemas"]["StandingGroupRef"][];
+            /** Id */
+            id: number;
+            they_promised: components["schemas"]["Promises"];
+            /**
+             * Until
+             * @description The last day it holds.
+             */
+            until: string | null;
+            we_promised: components["schemas"]["Promises"];
+        };
+        /** StandingAgreementsResponse */
+        StandingAgreementsResponse: {
+            /**
+             * Agreements
+             * @description Those that hold and this pilot may see, the one that ends first on top.
+             */
+            agreements: components["schemas"]["StandingAgreement"][];
+        };
         /** StandingGroup */
         StandingGroup: {
+            /** Alliance Count */
+            alliance_count: number;
+            /**
+             * Alliances
+             * @description A coalition's only: the first five in it.
+             */
+            alliances: components["schemas"]["StandingGroupRef"][];
             /** Id */
             id: number;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "alliance" | "corporation";
+            kind: "alliance" | "corporation" | "coalition";
+            /**
+             * Logo Id
+             * @description A coalition's only: the alliance whose logo it has.
+             */
+            logo_id?: number | null;
             /** Name */
             name: string;
             /** Stagings */
@@ -49910,7 +50147,12 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "alliance" | "corporation";
+            kind: "alliance" | "corporation" | "coalition";
+            /**
+             * Logo Id
+             * @description A coalition's only: the alliance whose logo it has.
+             */
+            logo_id?: number | null;
             /** Name */
             name: string;
         };
@@ -49939,13 +50181,24 @@ export interface components {
         };
         /** StandingSearchResult */
         StandingSearchResult: {
+            /**
+             * Coalition
+             * @description The coalition this alliance is in.
+             * @default
+             */
+            coalition?: string;
             /** Id */
             id: number;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "alliance" | "corporation";
+            kind: "alliance" | "corporation" | "coalition";
+            /**
+             * Logo Id
+             * @description A coalition's only: the alliance whose logo it has.
+             */
+            logo_id?: number | null;
             /** Name */
             name: string;
             /** Standing */
@@ -50007,7 +50260,12 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "alliance" | "corporation";
+            kind: "alliance" | "corporation" | "coalition";
+            /**
+             * Logo Id
+             * @description A coalition's only: the alliance whose logo it has.
+             */
+            logo_id?: number | null;
             /** Name */
             name: string;
             /**
@@ -80073,6 +80331,35 @@ export interface operations {
             };
         };
     };
+    intel_endpoints_standings_get_agreements_get_standing_agreements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandingAgreementsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     intel_endpoints_standings_post_campaign_post_campaign_standings: {
         parameters: {
             query?: never;
@@ -80106,6 +80393,234 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_post_coalition_post_coalition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoalitionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoalitionResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_get_coalition_options_get_coalition_options: {
+        parameters: {
+            query?: {
+                ids?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoalitionOptionsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_delete_coalition_delete_coalition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                coalition_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_patch_coalition_patch_coalition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                coalition_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoalitionChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_standings_post_coalition_leave_post_coalition_leave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                coalition_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoalitionMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -80292,6 +80807,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                kind?: string;
             };
             header?: never;
             path?: never;
@@ -80433,6 +80949,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DoneResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */

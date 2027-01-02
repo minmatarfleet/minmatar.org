@@ -3,7 +3,7 @@
  * Stagings or ship caches as picture cards; who may change one opens it.
  * With none saved, one dim card opens the form (`kind`): the gap is the request.
  */
-import type { IntelRecord, IntelRecordAudience, IntelStandingValue } from '@dtypes/api.minmatar.org'
+import type { IntelRecord, IntelRecordAudience, IntelStandingGroupPage, IntelStandingValue } from '@dtypes/api.minmatar.org'
 
 interface Props {
     title:      string;
@@ -12,22 +12,25 @@ interface Props {
     saves_for:  IntelRecordAudience[];
     standing:   IntelStandingValue | null;
     url:        string;
+    /** Whose page it is. A coalition's also lists what is saved about its alliances. */
+    group:      Pick<IntelStandingGroupPage, 'kind' | 'name'>;
 }
 
-const { title, kind, records, saves_for, standing, url } = Astro.props
+const { title, kind, records, saves_for, standing, url, group } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
 import { eve_day_short } from '@helpers/date'
 import { get_type_render } from '@helpers/eve_image'
-import { ABADDON, FORTIZAR, KEEPSTAR, ships_line } from '@helpers/intel_standings'
+import { ABADDON, FORTIZAR, KEEPSTAR, saved_on, ships_line } from '@helpers/intel_standings'
 
 const cards = records.map((record) => {
     const staging = record.kind === 'staging'
     const day = eve_day_short(lang, record.updated_at)
     return {
         record,
+        whose: saved_on(record, group),
         picture: staging ? (record.purpose === 'main' ? KEEPSTAR : FORTIZAR) : (record.ships[0]?.type_id ?? FORTIZAR),
         what: staging ? t(t_key('intel.standings.purpose.', record.purpose || 'other')) : ships_line(record.ships, t),
         where: record.place ? t('intel.standings.place_seen').replace('~PLACE', record.place).replace('~DAY', day) : t('intel.standings.seen').replace('~DAY', day),
@@ -60,7 +63,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                 </div>
             </li>
         }
-        {cards.map(({ record, picture, what, where }) => (
+        {cards.map(({ record, whose, picture, what, where }) => (
             <li class="[ standing-place ]">
                 <img src={get_type_render(picture, 512)} alt="" width="512" height="288" loading="lazy" />
                 <div>
@@ -75,6 +78,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                             : record.system_name
                         }
                     </strong>
+                    {whose && <span>{whose}</span>}
                     <span>{what}</span>
                     <small>{where}</small>
                 </div>

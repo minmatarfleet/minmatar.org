@@ -34,6 +34,15 @@ export const EveryStanding = {
     },
 }
 
+export const WithACoalition = {
+    args: { standings: fixtures.standings_with_a_coalition },
+    play: async ({ canvasElement }: Play) => {
+        const tile = within(canvasElement).getByRole('link', { name: /The Birch League/ })
+        await expect(tile).toHaveAttribute('href', '/universe/affiliations/coalition/9/')
+        await expect(tile).toHaveTextContent(/\+4.*9 alliances.*Stay out of fights in Duskreach and Highfell/s)
+    },
+}
+
 export const FirstDay = {
     args: { standings: fixtures.first_day },
     play: async ({ canvasElement }: Play) => {

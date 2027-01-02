@@ -1,0 +1,95 @@
+---
+/** The alliances in a coalition, the one whose logo it has first. On phones six, then the rest behind Show all. */
+import type { IntelStandingGroupPage } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    alliances: IntelStandingGroupPage['alliances'];
+}
+
+const { alliances } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { standing_group_path, standing_logo } from '@helpers/intel_standings'
+
+const SHOWN_ON_PHONES = 6
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<section class="[ standing-section standing-alliances ]" x-data="{ all: false }" x-bind:data-all="all ? '' : null">
+    <h2>{t('intel.standings.coalition.alliances')}</h2>
+    <ul role="list">
+        {alliances.map((alliance, index) => (
+            <li data-more={index >= SHOWN_ON_PHONES ? '' : undefined}>
+                <a href={translatePath(standing_group_path(alliance.kind, alliance.id))}>
+                    <img src={standing_logo(alliance, 64)} alt="" width="36" height="36" loading="lazy" />
+                    <strong>{alliance.name}</strong>
+                </a>
+            </li>
+        ))}
+    </ul>
+    {alliances.length > SHOWN_ON_PHONES &&
+        <div class="[ standing-alliances__more ]">
+            <StylessButton type="button" class="[ standing-link ]" x-on:click="all = true">{t('intel.standings.show_all').replace('~N', String(alliances.length))}</StylessButton>
+        </div>
+    }
+</section>
+
+<style lang="scss">
+    .standing-alliances ul {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        @media (max-width: 75rem) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    .standing-alliances a {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        height: 100%;
+        min-height: 4rem;
+        padding: var(--space-2xs) var(--space-xs);
+        background: var(--component-background);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        text-decoration: none;
+
+        &:is(:hover, :focus-visible) { background: var(--neutral-800); }
+
+        img { flex: none; }
+
+        strong {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .standing-alliances__more { display: none; }
+
+    @media (max-width: 48rem) {
+        .standing-alliances ul {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+        }
+
+        .standing-alliances a {
+            min-height: 3.25rem;
+            padding-inline: 0;
+            border-bottom: 1px solid var(--border-color);
+            background: none;
+            font-size: var(--step-0);
+        }
+
+        .standing-alliances:not([data-all]) {
+            [data-more] { display: none; }
+            .standing-alliances__more { display: block; }
+        }
+    }
+</style>

@@ -411,7 +411,11 @@ class BlueInEveTests(AgreementsTestCase):
         self.call("post", f"/records/{saved['id']}/end", self.fc)
         self.assertEqual(
             self.warning(),
-            {"state": "still_blue", "ended_on": self.today.isoformat()},
+            {
+                "state": "still_blue",
+                "ended_on": self.today.isoformat(),
+                "alliances": [],
+            },
         )
         # A friend stays blue without an agreement.
         IntelStanding.objects.create(entity=self.foe, standing="friend")

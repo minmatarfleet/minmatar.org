@@ -39,5 +39,6 @@ def post_end(request, record_id: int):
     if ended_on(record) is None:
         record.ended_at = timezone.now()
         record.updated_by = request.user
-        record.save()
+        # Only these: it may be moving to a coalition right now.
+        record.save(update_fields=["ended_at", "updated_by", "updated_at"])
     return {"ok": True}

@@ -28,7 +28,7 @@ export const GROUP_TOOLS = {
     scouting: ['work_intel_task', 'change_intel_records', 'change_timer'],
     campaigning: ['change_campaign_details', 'change_campaign_plan', 'write_commander_order', 'publish_commander_order', 'change_campaign_people', 'change_campaign_status'],
     affiliations: ['change_standing', 'save_group_record'],
-    main_alliances: ['set_main_alliance'],
+    main_alliances: ['set_main_alliance', 'change_coalition'],
     prices: ['change_freight', 'change_srp_amount', 'change_buyback', 'change_lp_price'],
     supply: ['change_product_strategy', 'change_delivery_location'],
     orders: ['place_industry_order', 'cancel_industry_order'],

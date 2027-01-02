@@ -1,0 +1,21 @@
+---
+/** "Edit coalition" at the bottom of a coalition's page, with its window. */
+import type { IntelStandingGroupPage } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    group: IntelStandingGroupPage;
+}
+
+const { group } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import StandingCoalitionForm from '@components/blocks/affiliations/StandingCoalitionForm.astro'
+---
+
+<DialogButton styless color={undefined} class="[ standing-link ]">
+    {t('intel.standings.coalition.edit')}
+    <StandingCoalitionForm slot="dialog" coalition={group} />
+</DialogButton>

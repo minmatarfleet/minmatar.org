@@ -10,7 +10,7 @@ import type { IntelPromises, IntelStandingGroupPage } from '@dtypes/api.minmatar
 
 interface Props {
     id:     string;
-    group:  Pick<IntelStandingGroupPage, 'kind' | 'id' | 'name'>;
+    group:  Pick<IntelStandingGroupPage, 'kind' | 'id' | 'name' | 'logo_id'>;
     we?:    IntelPromises | null;
     they?:  IntelPromises | null;
 }

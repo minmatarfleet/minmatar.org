@@ -2,6 +2,7 @@
 /**
  * The form in the Affiliations list's "Add group" window: find a group, pick
  * the standing, and its page opens. One that has a standing opens at once.
+ * "Make a coalition" asks the window for that form (`standing:coalition`).
  */
 interface Props {
     /** The list's partial, which saves the group. */
@@ -66,6 +67,7 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
             size="sm"
             pick_first
         />
+        <StylessButton type="button" class="[ standing-new__change standing-new__coalition ]" x-on:click="$dispatch('standing:coalition')">{t('intel.standings.coalition.make')}</StylessButton>
     </div>
     <template x-if="group">
         <div class="[ standing-new__group ]">
@@ -128,6 +130,8 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
         text-decoration: underline;
         text-underline-offset: 0.2em;
     }
+
+    :global(.standing-new__coalition) { margin-block-start: var(--space-s); }
 
     .standing-new__error {
         margin: 0;

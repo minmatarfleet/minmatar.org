@@ -1,0 +1,37 @@
+---
+/** At the bottom of an alliance's page while it is in a coalition, in place of Edit group. */
+import type { IntelStandingGroupPage } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    group:      Pick<IntelStandingGroupPage, 'id' | 'name'>;
+    coalition:  NonNullable<IntelStandingGroupPage['coalition']>;
+}
+
+const { group, coalition } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+
+const label = t('intel.standings.coalition.take_out').replace('~NAME', () => coalition.name)
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<StylessButton
+    type="button"
+    class="[ standing-link ]"
+    hx-post={translatePath('/partials/affiliation_coalition_component/')}
+    hx-swap="none"
+    hx-vals={JSON.stringify({ action: 'take_out', coalition_id: coalition.id, coalition_name: coalition.name, alliance_id: group.id, alliance_name: group.name })}
+    hx-disabled-elt="this"
+    {...destructive_confirm_attributes({
+        action_label: label,
+        target: group.name,
+        consequence: t('intel.standings.coalition.take_out_consequence'),
+        cancel_label: t('intel.standings.keep'),
+    })}
+>
+    {label}
+</StylessButton>

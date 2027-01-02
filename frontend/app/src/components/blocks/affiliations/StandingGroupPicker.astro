@@ -12,10 +12,9 @@ const { id, groups } = Astro.props
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { intel_entity_image } from '@helpers/intel_affiliations'
-import { group_ref } from '@helpers/intel_standings'
+import { group_ref, standing_logo } from '@helpers/intel_standings'
 
-const picked = groups.map((group) => ({ value: group_ref(group), label: group.name, icon: intel_entity_image(group.kind, group.id, 64) }))
+const picked = groups.map((group) => ({ value: group_ref(group), label: group.name, icon: standing_logo(group, 64) }))
 
 import Combobox from '@components/blocks/Combobox.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'

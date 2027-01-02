@@ -17,8 +17,7 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import { get_alliance_logo, get_type_render } from '@helpers/eve_image'
-import { intel_entity_image } from '@helpers/intel_affiliations'
-import { ABADDON, FLEET_ALLIANCE, FORTIZAR, KEEPSTAR, RECORD_KINDS } from '@helpers/intel_standings'
+import { ABADDON, FLEET_ALLIANCE, FORTIZAR, KEEPSTAR, RECORD_KINDS, standing_logo } from '@helpers/intel_standings'
 
 const kinds = RECORD_KINDS.filter((kind) => adds.includes(kind))
 const pictures: Partial<Record<IntelRecordKind, number>> = { structure: FORTIZAR, staging: KEEPSTAR, ship_cache: ABADDON }
@@ -40,7 +39,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                         <li>
                             <StylessButton type="button" class="[ standing-add__kind ]" x-on:click={`kind = '${kind}'`}>
                                 {kind === 'agreement'
-                                    ? <span class="[ standing-add__icon standing-add__icon--pair ]"><img src={get_alliance_logo(FLEET_ALLIANCE, 128)} alt="" width="56" height="56" loading="lazy" /><img src={intel_entity_image(group.kind, group.id, 128)} alt="" width="56" height="56" loading="lazy" /></span>
+                                    ? <span class="[ standing-add__icon standing-add__icon--pair ]"><img src={get_alliance_logo(FLEET_ALLIANCE, 128)} alt="" width="56" height="56" loading="lazy" /><img src={standing_logo(group, 128)} alt="" width="56" height="56" loading="lazy" /></span>
                                     : pictures[kind]
                                     ? <img src={get_type_render(pictures[kind], 256)} alt="" width="256" height="144" loading="lazy" />
                                     : kind === 'contact'

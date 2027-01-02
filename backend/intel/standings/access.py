@@ -30,6 +30,7 @@ from eveonline.helpers.characters.identity import owned_by_q
 from groups.helpers.feature_access import can_use_feature
 from groups.models import UserCommunityStatus
 from intel.models import IntelEntity, IntelRecord
+from intel.standings.members import coalition_of
 from tribes.helpers.executor import executor_user_id
 
 VIEW_FEATURE = "intel.standings"
@@ -233,9 +234,17 @@ def has_records(viewer: Viewer) -> Q:
     )
 
 
-def about(entity: IntelEntity) -> Q:
-    """Records about a group. An agreement is about every group in it."""
+def _naming(entity: IntelEntity) -> Q:
     shared = IntelRecord.parties.through.objects.filter(
         intelentity_id=entity.pk
     )
     return Q(entity=entity) | Q(pk__in=shared.values("intelrecord_id"))
+
+
+def about(entity: IntelEntity) -> Q:
+    """Records about a group. An agreement is about every group in it, and
+    a coalition's about every alliance in the coalition."""
+    coalition = coalition_of(entity)
+    if coalition is None:
+        return _naming(entity)
+    return _naming(entity) | (Q(kind=Kind.AGREEMENT) & _naming(coalition))

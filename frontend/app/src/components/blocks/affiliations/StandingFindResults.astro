@@ -12,8 +12,7 @@ const { results, query } = Astro.props
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { intel_entity_image } from '@helpers/intel_affiliations'
-import { standing_group_path } from '@helpers/intel_standings'
+import { standing_group_path, standing_logo } from '@helpers/intel_standings'
 ---
 
 {query.length >= 3 &&
@@ -21,9 +20,9 @@ import { standing_group_path } from '@helpers/intel_standings'
         {results.length === 0 && <p>{t('intel.standings.find_nothing')}</p>}
         {results.map((group) => (
             <a href={translatePath(standing_group_path(group.kind, group.id))}>
-                <img src={intel_entity_image(group.kind, group.id, 64)} alt="" width="32" height="32" />
+                <img src={standing_logo(group, 64)} alt="" width="32" height="32" />
                 <strong>{group.name}</strong>
-                <small>{group.standing ? t(t_key('intel.standings.standing.', group.standing)) : t('intel.standings.find_unsaved')}</small>
+                <small>{group.coalition ? t('intel.standings.coalition.in').replace('~NAME', () => group.coalition) : group.standing ? t(t_key('intel.standings.standing.', group.standing)) : t('intel.standings.find_unsaved')}</small>
             </a>
         ))}
     </div>

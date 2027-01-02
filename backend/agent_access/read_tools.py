@@ -133,6 +133,9 @@ from intel.endpoints.affiliations.get_blocs import get_blocs
 from intel.endpoints.affiliations.get_entity import get_entity
 from intel.endpoints.affiliations.get_review import get_affiliation_review
 from intel.endpoints.capitals.get_targets import get_targets
+from intel.endpoints.standings.get_agreements import (
+    get_standing_agreements,
+)
 from intel.endpoints.standings.get_group import get_standing_group
 from intel.endpoints.standings.get_search import get_standing_search
 from intel.endpoints.standings.get_standings import get_standings
@@ -908,18 +911,23 @@ READ_TOOLS = (
     ReadTool(
         "get_affiliations",
         AgentArea.STRUCTURES,
-        "Where the alliance stands with other alliances and corporations. "
+        "Where the alliance stands with other alliances, corporations and "
+        "coalitions. A coalition is many alliances with one standing and one "
+        "set of agreements. "
         "Sections: groups (default: every group with a standing or "
         "something saved about it, what we promised them and stagings), group (one, with what we know: "
         "structures, stagings, agreements, contacts, notes, who it flies "
         "with, where it fights, and recommendations for who may decide on "
-        "them), search (find a group and its id by name).",
+        "them), agreements (every one that holds and the pilot may see, the "
+        "one that ends first on top), search (find a group and its id by "
+        "name).",
         {
             # Whose sides to start from is for the site: it adds them all.
             "groups": Section(
                 get_standings, without=("campaign",), written=ABOUT_GROUPS
             ),
             "group": Section(get_standing_group, written=ABOUT_GROUPS),
+            "agreements": Section(get_standing_agreements),
             "search": Section(
                 get_standing_search,
                 names={"search": "q"},
@@ -927,8 +935,10 @@ READ_TOOLS = (
             ),
         },
         {
-            "kind": _choice("What eve_id is.", "alliance", "corporation"),
-            "eve_id": _id("The group's EVE id, from groups or search."),
+            "kind": _choice(
+                "What eve_id is.", "alliance", "corporation", "coalition"
+            ),
+            "eve_id": _id("The group's id, from groups or search."),
             "search": _text("At least 3 letters of the group's name."),
         },
     ),

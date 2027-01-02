@@ -1,0 +1,252 @@
+---
+/**
+ * A coalition's name, standing and alliances: new, in the Affiliations list's
+ * "Add group" window, or changed from its page. Picking an alliance offers
+ * those that fly with the first one (StandingCoalitionOffers). Saving opens its
+ * page; a refusal is said in the form, which keeps what was picked.
+ */
+import type { IntelStandingGroupPage } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    /** The one to change; none to make one. */
+    coalition?: IntelStandingGroupPage;
+}
+
+const { coalition } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { STANDINGS, standing_logo } from '@helpers/intel_standings'
+
+const id = coalition ? 'coalition-edit' : 'coalition-new'
+const url = translatePath('/partials/affiliation_coalition_component/')
+const picked = (coalition?.alliances ?? []).map((alliance) => ({ id: alliance.id, name: alliance.name, icon: standing_logo(alliance, 64) }))
+
+import Button from '@components/blocks/Button.astro'
+import Combobox from '@components/blocks/Combobox.astro'
+import DialogActions from '@components/blocks/DialogActions.astro'
+import Input from '@components/blocks/Input.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro'
+import StandingCoalitionOffers from '@components/blocks/affiliations/StandingCoalitionOffers.astro'
+---
+
+<form
+    id={id}
+    class="[ coalition-form ]"
+    hx-post={url}
+    hx-target={`#${id}-error`}
+    hx-swap="innerHTML"
+    hx-disabled-elt="find button[type='submit']"
+    x-data={`{
+        alliances: ${JSON.stringify(picked)},
+        refused: '',
+        search() { return $root.querySelector('[role=combobox]') },
+        add(alliances) {
+            this.refused = ''
+            for (const alliance of alliances)
+                if (!this.alliances.some((one) => one.id === alliance.id)) this.alliances.push(alliance)
+            this.offer()
+        },
+        found({ value, label, data }) {
+            const id = Number(value.split(':')[1])
+            const search = this.search()
+            search.value = ''
+            search.setCustomValidity('')
+            search.focus()
+            if (this.alliances.some((alliance) => alliance.id === id)) return
+            if (data.coalition && data.coalition !== ${JSON.stringify(coalition?.name ?? '')})
+                this.refused = ${JSON.stringify(t('intel.standings.coalition.in_another'))}.replace('~ALLIANCE', () => label).replace('~NAME', () => data.coalition)
+            else this.add([{ id, name: label, icon: data.icon }])
+        },
+        remove(id) {
+            this.alliances = this.alliances.filter((alliance) => alliance.id !== id)
+            this.search().focus()
+            this.offer()
+        },
+        offer() { $nextTick(() => htmx.trigger($refs.offers, 'alliances:changed')) },
+        // A name typed but not picked would be left out without a word.
+        typed(search) { search.setCustomValidity(search.value.trim() ? ${JSON.stringify(t('intel.standings.coalition.alliances_pick'))} : '') },
+    }`}
+    x-on:combobox:select="found($event.detail)"
+    x-on:input="if ($event.target === search()) typed($event.target)"
+    x-init="if ('button_dialog_open' in $data) $watch('button_dialog_open', (open) => { if (open && alliances.length > 0) offer() })"
+>
+    <h2>{coalition ? t('intel.standings.coalition.edit') : t('intel.standings.coalition.new')}</h2>
+    {coalition && <input type="hidden" name="coalition_id" value={coalition.id} />}
+    {picked.map((alliance) => <input type="hidden" name="was_alliances" value={alliance.id} />)}
+    <label>
+        <span>{t('intel.standings.coalition.name')}</span>
+        <Input size="sm" name="name" maxlength="60" autocomplete="off" required value={coalition?.name} />
+    </label>
+    <StandingChoice
+        name="standing"
+        label={t('intel.standings.field.standing')}
+        value={coalition?.standing ?? null}
+        options={STANDINGS.map((standing) => ({ value: standing, label: t(t_key('intel.standings.standing.', standing)) }))}
+    />
+    <label class="[ coalition-form__talks ]">
+        <span>{t('intel.standings.field.talking_about')}</span>
+        <Input size="sm" name="talking_about" maxlength="80" autocomplete="off" value={coalition?.talking_about} placeholder={t('intel.standings.field.talking_about_placeholder')} />
+    </label>
+    <div>
+        <Combobox
+            id={`${id}-alliances`}
+            name="group_search"
+            label={t('intel.standings.coalition.alliances')}
+            placeholder={t('intel.standings.coalition.alliances_placeholder')}
+            search_url={translatePath('/partials/affiliation_group_options_component/?kind=alliance')}
+            min_chars={3}
+            size="sm"
+            pick_first
+        />
+        <p class="[ coalition-form__refused ]" role="alert" x-text="refused"></p>
+        <ul class="[ coalition-form__picked ]" role="list" aria-label={t('intel.standings.coalition.alliances')} x-show="alliances.length > 0" x-cloak>
+            <template x-for="alliance in alliances" x-bind:key="alliance.id">
+                <li>
+                    <img x-bind:src="alliance.icon" alt="" width="24" height="24" />
+                    <span x-text="alliance.name"></span>
+                    <input type="hidden" name="alliances" x-bind:value="alliance.id" />
+                    <StylessButton
+                        type="button"
+                        x-on:click="remove(alliance.id)"
+                        x-bind:aria-label={`${JSON.stringify(t('intel.standings.remove_named'))}.replace('~NAME', () => alliance.name)`}
+                    >
+                        <span aria-hidden="true">×</span>
+                    </StylessButton>
+                </li>
+            </template>
+        </ul>
+    </div>
+    <div
+        class="[ coalition-form__offers ]"
+        x-ref="offers"
+        hx-get={translatePath('/partials/affiliation_coalition_offers_component/')}
+        hx-trigger="alliances:changed"
+        hx-vals={`js:{ids: Array.from(document.querySelectorAll('#${id} [name=alliances]')).map((alliance) => alliance.value).join()}`}
+        hx-target="this"
+        hx-swap="innerHTML"
+        hx-sync="this:replace"
+        hx-disabled-elt="unset"
+        hx-params="ids"
+    >
+        <StandingCoalitionOffers options={null} />
+    </div>
+    <p id={`${id}-error`} class="[ coalition-form__refused ]" role="alert"></p>
+    <DialogActions>
+        {coalition &&
+            <Button
+                slot="start"
+                class="[ dialog-actions__start ]"
+                type="button"
+                size="sm"
+                variant="tertiary"
+                hx-post={url}
+                hx-swap="none"
+                hx-params="action,coalition_id,coalition_name"
+                hx-vals={JSON.stringify({ action: 'break_up', coalition_id: coalition.id, coalition_name: coalition.name })}
+                hx-disabled-elt="this"
+                {...destructive_confirm_attributes({
+                    action_label: t('intel.standings.coalition.break_up'),
+                    target: coalition.name,
+                    consequence: t('intel.standings.coalition.break_up_consequence'),
+                    cancel_label: t('intel.standings.keep'),
+                })}
+            >
+                {t('intel.standings.coalition.break_up')}
+            </Button>
+        }
+        <Button size="sm" type="submit" variant="primary" name="action" value="save">{coalition ? t('intel.standings.save') : t('intel.standings.coalition.make')}</Button>
+    </DialogActions>
+</form>
+
+<style lang="scss">
+    .coalition-form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        h2 { margin: 0; }
+
+        label > span {
+            display: block;
+            margin-bottom: var(--space-3xs);
+            color: var(--highlight);
+            font-size: var(--step--1);
+        }
+    }
+
+    /* Only while Developing is picked; the server drops it with any other standing. */
+    .coalition-form:not(:has(:global([name="standing"][value="developing"]:checked))) .coalition-form__talks { display: none; }
+
+    .coalition-form__refused {
+        margin: 0;
+        color: var(--fleet-red-300);
+        font-size: var(--step--1);
+
+        &:empty { display: none; }
+    }
+
+    .coalition-form__picked {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-2xs);
+        margin: var(--space-2xs) 0 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            padding-left: var(--space-2xs);
+            background: var(--neutral-800);
+            color: var(--highlight);
+            font-size: var(--step--1);
+        }
+
+        img { flex: none; }
+
+        span {
+            flex: 1;
+            min-width: 0;
+            line-height: 1.2;
+            overflow-wrap: break-word;
+        }
+
+        li :global(button) {
+            display: grid;
+            flex: none;
+            place-items: center;
+            min-width: 2rem;
+            min-height: 2rem;
+        }
+    }
+
+    .coalition-form__offers:not(:has(:global(*))) { display: none; }
+
+    .coalition-form :global(.standing-groups__option) {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+    }
+
+    .coalition-form :global(.standing-groups__option small) {
+        flex: none;
+        margin-left: auto;
+        color: var(--neutral-400);
+    }
+
+    @media (max-width: 48rem) {
+        .coalition-form__picked { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (pointer: coarse) {
+        .coalition-form__picked li :global(button) {
+            min-width: 2.75rem;
+            min-height: 2.75rem;
+        }
+    }
+</style>

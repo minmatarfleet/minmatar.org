@@ -1,8 +1,9 @@
 ---
 /**
- * Groups to pick from: for an agreement (StandingGroupPicker) and for Add group
+ * Groups to pick from: for an agreement (StandingGroupPicker), for Add group
  * (StandingAddGroup), which opens the page (`data-path`) of a group that has a
- * standing already. GET ?q=, three letters or more.
+ * standing already, and with ?kind=alliance for a coalition (StandingCoalitionForm).
+ * `data-coalition` names the one an alliance is in. GET ?q=, three letters or more.
  *
  * no-error-refetch: the next letter typed searches again; the failure is a line in the list.
  */
@@ -12,19 +13,19 @@ const { t, translatePath } = i18n(Astro.url)
 import type { IntelStandingResult } from '@dtypes/api.minmatar.org'
 import { find_groups } from '@helpers/api.minmatar.org/intel_standings'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
-import { intel_entity_image } from '@helpers/intel_affiliations'
-import { group_ref, standing_group_path } from '@helpers/intel_standings'
+import { group_ref, standing_group_path, standing_logo } from '@helpers/intel_standings'
 import { get_request_user } from '@helpers/request_user'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 
 const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 100)
+const kind = Astro.url.searchParams.get('kind') === 'alliance' ? 'alliance' : undefined
 let results: IntelStandingResult[] = []
 let message = t('intel.standings.find_nothing')
 if (query.length >= 3) {
     try {
-        results = await find_groups(auth_token, query)
+        results = await find_groups(auth_token, query, kind)
     } catch (error) {
         if ((error as Error).cause === 403) return HTTP_403_Forbidden()
         message = t('intel.standings.failed')
@@ -35,7 +36,7 @@ if (query.length >= 3) {
 {results.length === 0
     ? <li role="presentation"><p>{message}</p></li>
     : results.map((group) => {
-        const icon = intel_entity_image(group.kind, group.id, 64)
+        const icon = standing_logo(group, 64)
         return (
             <li
                 class="[ standing-groups__option ]"
@@ -43,11 +44,12 @@ if (query.length >= 3) {
                 data-value={group_ref(group)}
                 data-label={group.name}
                 data-icon={icon}
+                data-coalition={group.coalition || undefined}
                 data-path={group.standing ? translatePath(standing_group_path(group.kind, group.id)) : undefined}
             >
                 <img src={icon} alt="" width="32" height="32" />
                 <span>{group.name}</span>
-                <small>{group.standing ? t(t_key('intel.standings.standing.', group.standing)) : t(t_key('intel.standings.group_kind.', group.kind))}</small>
+                <small>{group.coalition ? t('intel.standings.coalition.in').replace('~NAME', () => group.coalition) : group.standing ? t(t_key('intel.standings.standing.', group.standing)) : t(t_key('intel.standings.group_kind.', group.kind))}</small>
             </li>
         )
     })

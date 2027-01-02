@@ -22,6 +22,7 @@ from intel.models import (
     IntelStanding,
 )
 from intel.standings.access import Viewer, visible_records
+from intel.standings.members import standing_of
 from intel.standings.structures import STRUCTURE_TYPES, structures_of
 from structures.reported import normalise_name
 
@@ -206,10 +207,9 @@ def starting_audience(entity: IntelEntity, kind: str) -> str:
     """The same choice the Add form starts with."""
     if kind == Kind.STRUCTURE:
         return Audience.ALLIANCE
-    friend = IntelStanding.objects.filter(
-        entity=entity, standing=IntelStanding.Standing.FRIEND
-    )
-    if kind == Kind.STAGING and friend.exists():
+    standing = standing_of(entity)
+    friend = standing and standing.standing == IntelStanding.Standing.FRIEND
+    if kind == Kind.STAGING and friend:
         return Audience.ALLIANCE
     return Audience.FLEET_COMMANDERS
 
@@ -270,7 +270,7 @@ def decide(
 ) -> None:
     # Two FCs pressing Confirm together must not save it twice.
     IntelEntity.objects.select_for_update().get(pk=entity.pk)
-    structures = structures_of(user, viewer, entity)
+    structures = structures_of(user, viewer, [entity])
     finding = next(
         (
             f

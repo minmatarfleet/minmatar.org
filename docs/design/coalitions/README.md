@@ -1,6 +1,6 @@
 # Coalitions, and every agreement in one place
 
-Status: approved, not built ([#4278](https://github.com/minmatarfleet/minmatar.org/issues/4278)). The screens are the images in this folder: the site's own code with invented groups, regions, systems, pilots,
+Status: built ([#4278](https://github.com/minmatarfleet/minmatar.org/issues/4278)). The screens are the images in this folder: the site's own code with invented groups, regions, systems, pilots,
 terms and numbers. Real agreements never go on GitHub. It builds on [Affiliations](../affiliations/README.md) and on
 [agreements with terms for each side](../agreements/README.md). How Affiliations works now: [Affiliations](../../intel/affiliations.md).
 
@@ -60,10 +60,15 @@ Whoever can add a group and change its standing today can do the same for a coal
 New: the Agreements page and its table, the coalition form, and a coalition in the data. `IntelBloc` isn't one: a bloc is a guess from kills, and
 a coalition is what a person decided. Blocs only supply the alliances to offer.
 
-## Still open
+## Decided while building
 
-- **Can an alliance in a coalition have its own standing or agreement?** Drawn: no. This is the easiest part to change.
-- **What does an alliance have after it leaves?** Not drawn. Suggested: no standing, until someone gives it one.
-- **Is a pilot who can't see an agreement told there is one?** Open since the first agreements design. Drawn: no sign of it.
-- **The "Blue in EVE" warning** is about one alliance at a time. Not drawn for a coalition. Suggested: name the alliances that differ.
-- **Capitals and Recommendations** aren't on the coalition's page. They stay on each alliance's.
+The first four are the answers this design drew or suggested. Each is easy to change.
+
+- **An alliance in a coalition has no standing or agreement of its own.** The coalition's always count.
+- **An alliance that leaves has no standing**, until someone gives it one.
+- **A pilot who can't see an agreement isn't told there is one.** That goes for the editor too: an agreement they can't see moves to the
+  coalition without a word.
+- **The "Blue in EVE" warning** names the alliances that differ.
+- **Capitals and Recommendations** stay on each alliance's page.
+- **Breaking up keeps the agreements**, with every alliance that was in the coalition.
+- **A coalition has at least two alliances.** Below that it is broken up instead.

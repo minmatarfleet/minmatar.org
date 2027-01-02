@@ -1,0 +1,200 @@
+---
+/**
+ * Every agreement this pilot may see, a row each: who it is with, what each
+ * side keeps to, and until when. The whole row opens the group's Agreements
+ * tab; it loads in full (`data-astro-reload`), as a page swapped in draws its
+ * tabs before the address says which one is open. Nothing says that there may
+ * be more.
+ */
+import type { IntelStandingAgreement } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    agreements: IntelStandingAgreement[];
+}
+
+const { agreements } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import { FLEET_ALLIANCE, agreement_day, group_names, promise_lines, same_promises, standing_group_path, standing_logo } from '@helpers/intel_standings'
+import { get_alliance_logo } from '@helpers/eve_image'
+import { sneak_picture } from '@helpers/sneak'
+
+const rows = agreements.map((agreement) => ({
+    ...agreement,
+    first: agreement.groups[0],
+    name: group_names(agreement.groups, t, lang),
+    same: same_promises(agreement),
+    sides: [
+        { id: 'we', label: t('intel.standings.we'), lines: promise_lines(agreement.we_promised, t, lang) },
+        { id: 'they', label: t('intel.standings.they'), lines: promise_lines(agreement.they_promised, t, lang) },
+    ],
+})).filter((row) => row.first)
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import LockIcon from '@components/icons/LockIcon.astro'
+---
+
+{rows.length === 0
+    ? (
+        <EmptyState title={t('intel.standings.no_agreements')}>
+            <img slot="picture" {...sneak_picture('lens')} />
+        </EmptyState>
+    )
+    : (
+        <div class="[ agreement-rows ]">
+            <div class="[ agreement-rows__head ]" aria-hidden="true">
+                <span></span>
+                <span><img src={get_alliance_logo(FLEET_ALLIANCE, 64)} alt="" width="20" height="20" />{t('intel.standings.we')}</span>
+                <span>{t('intel.standings.they')}</span>
+                <span>{t('intel.standings.field.until')}</span>
+            </div>
+            <ul role="list" aria-label={t('intel.standings.agreements_list')}>
+                {rows.map((row) => (
+                    <li>
+                        <a href={`${translatePath(standing_group_path(row.first.kind, row.first.id))}#agreements`} data-astro-reload data-same={row.same ? '' : undefined}>
+                            <span class="[ agreement-rows__group ]">
+                                <img src={standing_logo(row.first, 128)} alt="" width="48" height="48" loading="lazy" />
+                                <strong>{row.name}</strong>
+                                {row.audience !== 'alliance' &&
+                                    <span class="[ agreement-rows__lock ]" title={t('intel.standings.not_everyone')}><LockIcon aria-hidden="true" /><span class="[ sr-only ]">{t('intel.standings.not_everyone')}</span></span>
+                                }
+                            </span>
+                            {row.sides.map((side) => (
+                                <span class:list={['[ agreement-rows__side ]', `agreement-rows__side--${side.id}`]}>
+                                    <span class="[ agreement-rows__label ]">{side.label}</span>
+                                    {row.same && side.id === 'we' && <span class="[ agreement-rows__label agreement-rows__label--both ]">{t('intel.standings.both_promised')}</span>}
+                                    <span class="[ agreement-rows__lines ]">
+                                        {side.lines.length > 0
+                                            ? side.lines.map((line) => <span>{line}</span>)
+                                            : <span class="[ agreement-rows__none ]">{t('intel.standings.no_promise')}</span>
+                                        }
+                                    </span>
+                                </span>
+                            ))}
+                            <span class="[ agreement-rows__until ]">
+                                {row.until
+                                    ? <Fragment><span class="[ agreement-rows__label ]">{t('intel.standings.field.until')}</span> {agreement_day(lang, row.until)}</Fragment>
+                                    : <span class="[ agreement-rows__none ]">{t('intel.standings.no_end')}</span>
+                                }
+                            </span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    )
+}
+
+<style lang="scss">
+    @mixin for-screen-readers {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .agreement-rows__head,
+    .agreement-rows a {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 7rem;
+        gap: var(--space-s) var(--space-m);
+        padding-inline: var(--space-s);
+    }
+
+    .agreement-rows__head {
+        padding-block-end: var(--space-2xs);
+        font-size: var(--step--1);
+
+        span {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+        }
+    }
+
+    .agreement-rows ul {
+        margin: 0;
+        padding: 0;
+        background: var(--component-background);
+        list-style: none;
+    }
+
+    .agreement-rows li + li { border-top: 1px solid var(--border-color); }
+
+    .agreement-rows a {
+        position: relative;
+        align-items: center;
+        padding-block: var(--space-s);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        text-decoration: none;
+
+        &:is(:hover, :focus-visible) { background: var(--neutral-800); }
+    }
+
+    .agreement-rows__group {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        min-width: 0;
+
+        img { flex: none; }
+
+        strong {
+            min-width: 0;
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            line-height: 1.15;
+            overflow-wrap: break-word;
+            text-transform: uppercase;
+        }
+    }
+
+    .agreement-rows__lock { flex: none; }
+
+    .agreement-rows__lines {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .agreement-rows__label { color: var(--foreground); }
+    .agreement-rows__none { color: var(--neutral-400); }
+
+    // The column's heading says it.
+    @media (min-width: 48.001rem) {
+        .agreement-rows a .agreement-rows__label { @include for-screen-readers; }
+        .agreement-rows a .agreement-rows__label--both { display: none; }
+    }
+
+    // Name and day on one line, then a line for each side; one line when both promised the same.
+    @media (max-width: 48rem) {
+        .agreement-rows__head { display: none; }
+        .agreement-rows ul { background: none; }
+
+        .agreement-rows a {
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: var(--space-2xs) var(--space-s);
+            padding-inline: 0;
+        }
+
+        .agreement-rows__until {
+            grid-row: 1;
+            grid-column: 2;
+        }
+
+        .agreement-rows__side {
+            display: grid;
+            grid-column: 1 / -1;
+            grid-template-columns: 5.5rem minmax(0, 1fr);
+            gap: var(--space-2xs);
+        }
+
+        [data-same] .agreement-rows__side--they,
+        [data-same] .agreement-rows__side--we .agreement-rows__label:not(.agreement-rows__label--both) { display: none; }
+    }
+</style>

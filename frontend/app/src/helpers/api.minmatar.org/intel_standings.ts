@@ -1,7 +1,11 @@
 import type {
+    IntelCoalitionBody,
+    IntelCoalitionChange,
+    IntelCoalitionOptions,
     IntelRecommendationBody,
     IntelRecordBody,
     IntelRecordPatch,
+    IntelStandingAgreement,
     IntelStandingBody,
     IntelStandingGroupPage,
     IntelStandingResult,
@@ -21,8 +25,26 @@ const change = (token: string, method: Method, url: string, body?: object) =>
 
 export const get_standings = (token: string) => api_request<IntelStandings>(STANDINGS, { token })
 
-export const find_groups = async (token: string, q: string) =>
-    (await api_request<{ results: IntelStandingResult[] }>(`${STANDINGS}/search?${new URLSearchParams({ q })}`, { token })).results
+/** Every agreement that holds and this pilot may see, the one that ends first on top. */
+export const get_agreements = async (token: string) =>
+    (await api_request<{ agreements: IntelStandingAgreement[] }>(`${STANDINGS}/agreements`, { token })).agreements
+
+export const find_groups = async (token: string, q: string, kind?: 'alliance') =>
+    (await api_request<{ results: IntelStandingResult[] }>(`${STANDINGS}/search?${new URLSearchParams({ q, ...(kind ? { kind } : {}) })}`, { token })).results
+
+/** What the coalition form offers with these alliances picked so far. */
+export const get_coalition_options = (token: string, ids: number[]) =>
+    api_request<IntelCoalitionOptions>(`${STANDINGS}/coalitions/options?${new URLSearchParams({ ids: ids.join() })}`, { token })
+
+export const make_coalition = (token: string, body: IntelCoalitionBody) =>
+    api_request<{ id: number }>(`${STANDINGS}/coalitions`, { method: 'POST', token, body })
+
+export const change_coalition = (token: string, id: number, body: IntelCoalitionChange) => change(token, 'PATCH', `${STANDINGS}/coalitions/${id}`, body)
+
+export const break_up_coalition = (token: string, id: number) => change(token, 'DELETE', `${STANDINGS}/coalitions/${id}`)
+
+export const leave_coalition = (token: string, id: number, alliance_id: number) =>
+    change(token, 'POST', `${STANDINGS}/coalitions/${id}/leave`, { alliance_id })
 
 export const get_standing_group = (token: string, kind: string, id: number) =>
     api_request<IntelStandingGroupPage>(group_url(kind, id), { token })

@@ -10,6 +10,7 @@ from django.utils import timezone
 from intel.models import (
     IntelAffiliation,
     IntelBloc,
+    IntelCoalitionMember,
     IntelEntity,
     IntelGroupRead,
     IntelRecord,
@@ -21,6 +22,19 @@ FRIEND, FRENEMY, DEVELOPING, ENEMY, PET, UNSAVED = range(99000921, 99000927)
 # For the specs of the second round (#4191), one of each for each width.
 BARE, BARE_PHONE, NO_STANDING, SPACED = range(99000927, 99000931)
 TO_ADD, TO_ADD_PHONE = 99000931, 99000932
+# Coalitions (#4278): one that is only read, and two alliances for each width
+# to make one of.
+TALLOW_FIRST = 99000940
+TO_ALLY, TO_ALLY_PHONE = 99000951, 99000961
+TALLOW = (
+    "Hearthguard Federation",
+    "Tallow Street Team",
+    "Young Masons Benevolent Association",
+    "Lime Kiln",
+    "Gull Point",
+    "Saddlers",
+    "Sons of Birch",
+)
 AMAMAKE, HUOLA, KOURMONEN, LAMAA = 30002537, 30003067, 30003068, 30003063
 FORTIZAR, ATHANOR = 35833, 35835
 
@@ -253,4 +267,56 @@ def seed_standings(admin: User, fc: User) -> None:
         confidence=0.8,
         evidence={"share": 0.62},
         first_month=timezone.now().date().replace(month=1, day=1),
+    )
+    _seed_coalition(fc)
+    for first, names in (
+        (TO_ALLY, ("Slate Society", "Greenway")),
+        (TO_ALLY_PHONE, ("Silver Grove", "Duskfall")),
+    ):
+        _seed_partners(first, *names)
+
+
+def _seed_coalition(fc: User) -> None:
+    league = IntelEntity.objects.create(
+        kind=IntelEntity.Kind.COALITION, eve_id=-1, name="The Birch League"
+    )
+    league.eve_id = league.pk
+    league.save(update_fields=["eve_id"])
+    IntelStanding.objects.create(entity=league, standing="frenemy")
+    for position, name in enumerate(TALLOW):
+        IntelCoalitionMember.objects.create(
+            coalition=league,
+            entity=_group(TALLOW_FIRST + position, name),
+            position=position,
+        )
+    IntelRecord.objects.create(
+        entity=league,
+        kind=Kind.AGREEMENT,
+        audience=Audience.ALLIANCE,
+        created_by=fc,
+        agreed_with="Kael Ordane",
+        we_promised={
+            "no_shooting": ["xl_structures", "l_structures"],
+            "regions": [],
+            "no_warmongering": False,
+        },
+        they_promised={
+            "no_shooting": ["drills", "miners"],
+            "regions": [],
+            "no_warmongering": True,
+        },
+    )
+
+
+def _seed_partners(first: int, name: str, partner: str) -> None:
+    """Two alliances that fly together."""
+    entity = _group(first, name, "neutral")
+    IntelAffiliation.objects.create(
+        entity=_group(first + 1, partner),
+        bloc=IntelBloc.objects.create(name=name, anchor=entity),
+        relation=IntelAffiliation.Relation.ALLY,
+        status=IntelAffiliation.Status.CONFIRMED,
+        source=IntelAffiliation.Source.MANUAL,
+        confidence=0.9,
+        evidence={"share": 0.76},
     )

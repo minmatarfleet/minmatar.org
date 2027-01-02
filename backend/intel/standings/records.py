@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from itertools import chain
 
 from django.db import transaction
 from django.utils import timezone
@@ -21,6 +22,7 @@ from intel.services.ships import hull_list, summarize_dscan, type_info
 from intel.standings.access import Viewer, can_change
 from intel.standings.agreements import ended_on, groups_in
 from intel.standings.groups import EsiUnavailable, entity_for, is_us
+from intel.standings.members import group_refs, joined_problem, logos_of
 from intel.standings.promises import any_promised, read_promises, together
 from intel.standings.structures import STRUCTURE_TYPES
 
@@ -218,10 +220,43 @@ def _groups(record: IntelRecord, payload) -> list[IntelEntity] | None:
     return list(groups.values())
 
 
+def check_groups(groups: list[IntelEntity]) -> None:
+    """An alliance in a coalition has no agreement of its own."""
+    for group in groups:
+        if problem := joined_problem(group):
+            raise RecordError(problem)
+
+
 def save(record: IntelRecord, payload) -> IntelRecord:
     fill(record, payload)
     groups = _groups(record, payload)
     with transaction.atomic():
+        # A new record's group, or the agreement's.
+        named = groups or ([] if record.pk else [record.entity])
+        if named:
+            # Joining a coalition locks them too (``coalitions.lock``), and
+            # breaking one up deletes it.
+            held = list(
+                IntelEntity.objects.select_for_update()
+                .filter(pk__in=[g.pk for g in named])
+                .order_by("pk")
+            )
+            if len(held) != len({g.pk for g in named}):
+                raise RecordError(
+                    "Someone else changed this. Load the page again."
+                )
+        if groups:
+            check_groups(groups)
+        if record.pk:
+            # It moves when a coalition is made or broken up.
+            record.entity = (
+                IntelRecord.all_objects.select_for_update()
+                .select_related("entity")
+                .get(pk=record.pk)
+                .entity
+            )
+        elif record.kind == Kind.AGREEMENT and groups is None:
+            check_groups([record.entity])
         if groups and record.entity not in groups:
             record.entity = groups[0]
         record.save()
@@ -259,6 +294,8 @@ def records_out(records: list[IntelRecord], viewer: Viewer) -> list[dict]:
         {r.created_by_id for r in records if r.created_by_id}
     )
     accounts = discord_of(r.character_id for r in records)
+    groups = {r.id: groups_in(r) for r in records if r.kind == Kind.AGREEMENT}
+    logos = logos_of(chain.from_iterable(groups.values()))
     found = []
     for record in records:
         writer = writers.get(record.created_by_id)
@@ -287,13 +324,9 @@ def records_out(records: list[IntelRecord], viewer: Viewer) -> list[dict]:
                 "until": record.until,
                 "ended_on": ended_on(record),
                 "agreed_with": record.agreed_with,
+                "about": record.entity.name,
                 "groups": (
-                    [
-                        {"kind": g.kind, "id": g.eve_id, "name": g.name}
-                        for g in groups_in(record)
-                    ]
-                    if agreement
-                    else []
+                    group_refs(groups[record.id], logos) if agreement else []
                 ),
                 "character_id": record.character_id,
                 "character_name": record.character_name,

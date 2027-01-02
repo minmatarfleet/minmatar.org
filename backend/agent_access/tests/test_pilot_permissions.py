@@ -221,9 +221,14 @@ CONTENT_STAFF_TOOLS = frozenset(
 )
 SURVEY_TOOLS = frozenset({"get_survey_results"})
 # Fleet Commanders, Diplomats and the intel team; Recon has all but
-# set_main_alliance (test_affiliation_tools).
+# set_main_alliance and change_coalition (test_affiliation_tools).
 AFFILIATION_TOOLS = frozenset(
-    {"change_standing", "save_group_record", "set_main_alliance"}
+    {
+        "change_standing",
+        "save_group_record",
+        "set_main_alliance",
+        "change_coalition",
+    }
 )
 # Freighters chiefs, and staff who set SRP amounts.
 FREIGHT_CHIEF_TOOLS = frozenset({"change_freight"})

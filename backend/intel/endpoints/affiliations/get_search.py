@@ -52,9 +52,11 @@ def get_entity_search(request, q: str = ""):
     if len(query) < 3:
         return EntitySearchListResponse(results=[])
     blocs = resolve.bloc_map()
-    rows = IntelEntity.objects.filter(name__icontains=query).order_by(
-        "-sightings"
-    )[:MAX_RESULTS]
+    rows = (
+        IntelEntity.objects.filter(name__icontains=query)
+        .exclude(kind=IntelEntity.Kind.COALITION)
+        .order_by("-sightings")[:MAX_RESULTS]
+    )
     results = [
         {
             **entity_ref(row),

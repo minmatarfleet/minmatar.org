@@ -13,8 +13,7 @@ const { groups, column = false } = Astro.props
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import { intel_entity_image } from '@helpers/intel_affiliations'
-import { FLEET_ALLIANCE } from '@helpers/intel_standings'
+import { FLEET_ALLIANCE, standing_logo } from '@helpers/intel_standings'
 
 const sides = [
     { label: t('intel.standings.we'), groups: [{ kind: 'alliance' as const, id: FLEET_ALLIANCE, name: '' }] },
@@ -26,7 +25,7 @@ const sides = [
     <div class:list={['[ standing-side ]', { 'standing-side--column': column }]}>
         <span>
             {side.groups.map((group) => (
-                <img src={intel_entity_image(group.kind, group.id, 64)} alt={side.groups.length > 1 ? group.name : ''} title={group.name || undefined} width="24" height="24" loading="lazy" />
+                <img src={standing_logo(group, 64)} alt={side.groups.length > 1 ? group.name : ''} title={group.name || undefined} width="24" height="24" loading="lazy" />
             ))}
             {side.label}
         </span>
