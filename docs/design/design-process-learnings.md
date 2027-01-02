@@ -27,7 +27,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 5. **Every number changes a decision.** Give it its context ("12 of 48 seats"), or remove it. If the live site already
    shows that number, yours must match it.
 6. **Their words:** the live page's names and the pilots' names for things, not new ones. A tab gets the shortest that is clear
-   ("Fittings", not "Fitting orders"). Does any button promise that someone else will do the work? Does a word already mean
+   ("Fittings", not "Fitting orders"), and says what the pilot does there ("Purchase", not "Market availability"). Does any button promise that someone else will do the work? Does a word already mean
    something else on the site, such as "main"? If you renamed anything the live page already names, put the old name back.
 7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. A column
    counts the same thing in every row (a result column can differ by kind, see "Fleets and doctrines"), and doesn't repeat
@@ -245,6 +245,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   earlier one. Open each thread in full, because a second comment can sit under the first, and look once more before you answer.
   *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back. Another time a list was
   redrawn when the second comment in its thread asked for it to go.
+- **Ask when a short message could mean add or remove.** "Also the X" follows on from the message before it, which may be a comment on the
+  canvas. If both readings fit, ask in one line before you draw either.
+  *Why:* "also the history tab" was read as bringing it back, then as taking it out. The second guess was drawn and shared, and was wrong.
 - **A full line typed in a comment is the text.** Use it as written, and fix only punctuation. When a comment gives the meaning instead,
   offer one line and expect theirs back.
 - **Read the comments again just before you share, ask for sign-off or write the issue.** New ones arrive while you draw. List every
@@ -426,6 +429,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   one that separates people best, and show it as a plain chance ("7 in 10") with the rule one click away. Say who may see it.
   *Why:* pilots to invite were sorted by where their ship was, then by name. Fleets flown at the same time of day told best who comes, and
   turned "invite some people" into "25 to fill it".
+- **"Can I buy it?" is a count for each place we live in.** One row a place, one column a way to buy, large counts and the lowest price
+  under them. Leave out the parts.
+  *Why:* the first tab listed every module with its price and stock. Two stacked lists came next, and were still slow to scan.
 - **When pilots weigh it differently, show the facts and leave out the verdict.** A verdict fits a check with one right answer, such as
   whether a ship fits. What to build or sell depends on the pilot, so show the amount and where it comes from.
   *Why:* two rounds sorted ships into groups such as "Running out". What was wanted was how much ISK moves, and how.
@@ -537,6 +543,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   Background / History tabs.
   *Why:* chiefs read one question at a time ("do they qualify?", "who are they?", "have we seen them before?").
 - **Hide a tab that would be empty.** With no earlier decisions, there is no History tab, not one that says "none".
+  The exception is a tab people look for on every item, such as a fit's History: keep it, with one line that says nothing has changed.
 - **One extra action gets one line.** Put the example in the field as its hint, name the action on the button, and stop there: no
   heading, card or list of suggestions. Each state is the same line with a different button. On a phone it is only the button.
   *Why:* a banner for asking Claude came with all of those, and was sent back to be streamlined.
@@ -601,7 +608,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* the page for one fitting was drawn on its own first, and the way back to the list had to be asked for.
 - **Label a group once.** When neighbours share a highlight, put one outline and one label around all of them. The highlight is
   for telling items apart, so it goes away on the item's own page.
-- **Fold what only some pilots need.** Cargo, refits and missing skills are closed rows with a count, not blocks of text.
+- **Fold what only some pilots need.** Refits and missing skills are closed rows with a count, not blocks of text.
+- **Leave out what the main button already carries.** When Copy brings something along, don't list it as well. Keep a row only for what
+  has a Copy of its own.
+  *Why:* a fit's cargo was a closed row in two designs. "It can just be in the copy fit, they don't need to view it."
 - **Give the thing its room and the answers a fixed column.** On a detail page, the long list goes on the left and the panels
   that answer questions go in one fixed column on the right, in the order a pilot asks them.
 - **Use the picture pilots know from the game.** When the game already shows the same thing, such as a ship's fitting, draw it the
