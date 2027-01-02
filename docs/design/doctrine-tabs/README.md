@@ -1,6 +1,6 @@
 # Doctrines list in tabs: what changes, and what it builds on
 
-Status: approved, not built yet (#ISSUE). The screens are the images in this folder: the site's own code, with real doctrines and
+Status: approved, not built yet ([#4280](https://github.com/minmatarfleet/minmatar.org/issues/4280)). The screens are the images in this folder: the site's own code, with real doctrines and
 made-up Ready marks. "Forward base" stands in for the deployment's name.
 
 The list gets a tab for each place we fly from, and loses its search box and red outline. It replaces the list in
