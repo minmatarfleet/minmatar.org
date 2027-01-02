@@ -4965,7 +4965,7 @@ export const ui = {
         'training.none_yet': 'None yet',
         'training.done': '✓ Done',
         'training.ready_count': '{ready} of {total} ready',
-        'training.no_ships_yet': 'Nothing in training',
+        'training.no_ships_yet': 'No ship picked',
         'training.not_for_fleets': 'Not for fleets',
         'training.for_fleets': 'For fleets again',
         'training.add_ship': '+ Add a ship',

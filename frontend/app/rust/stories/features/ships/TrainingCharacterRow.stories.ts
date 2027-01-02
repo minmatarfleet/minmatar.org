@@ -53,7 +53,7 @@ export const NewCharacter = {
     args: { character: training_new },
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByText('Nothing in training')).toBeVisible()
+        await expect(canvas.getByText('No ship picked')).toBeVisible()
         await expect(canvas.getByText('None yet')).toBeVisible()
         await expect(canvas.getByRole('button', { name: '+ Pick a ship' })).toBeVisible()
     },
