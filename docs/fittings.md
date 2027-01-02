@@ -133,13 +133,15 @@ again rather than updating them.
 | Who flies it? | `GET /api/fittings/{id}/pilots` | Alliance pilots | `backend/fittings/helpers/hull_pilots.py` |
 | What changed? | `GET /api/fittings/{id}/changes` | Everyone | `backend/fittings/helpers/fitting_history.py`, see "The History tab" |
 
-The `FittingView` and the fitting page show the same `FittingDetails` ([design](design/fitting-viewer/README.md)); a part that
-fails says so, or is left out, and the fit still opens. The ring is on one side, and four tabs on the other, always there:
-Overview, Skill plan, Purchase and History. A click on a ship of a doctrine, a fleet, Fleet Roles or Market seeding opens the
-viewer; its Copy fit is the one way to copy (a ship added to a fleet by hand, without a fit, keeps Copy in its row). When the fit is over for the pilot, one red line under the ring says by how much and leads to the swaps. "Copy fit" is
-always there and red when the fit works; "Copy with swaps" joins it, red, when only the swaps do. Picking another character
-on the Skill plan tab asks `fitting_check_component` again, which sends the ring, the red line, the Copy buttons and that
-character's skill plan. The old 3D page (`/ships/fittings/render/{id}`) redirects to the fitting page.
+The `FittingView` and the fitting page show the same `FittingDetails` ([design](design/fitting-viewer/README.md)); a
+part that fails says so, or is left out, and the fit still opens. The ring is on one side, and four tabs on the other,
+always there: Overview, Skill plan, Purchase and History. A click on a ship of a doctrine, a fleet, Fleet Roles or
+Market seeding opens the viewer; its Copy fit is the one way to copy (a ship added to a fleet by hand, without a fit,
+keeps Copy in its pop-up). When the fit is over for the pilot, one red line under the ring says by how much and leads to
+the swaps. "Copy fit" is always there and red when the fit works; "Copy with swaps" joins it, red, when only the swaps
+do. Picking another character on the Skill plan tab asks `fitting_check_component` again, which sends the ring, the red
+line, the Copy buttons and that character's skill plan. The old 3D page (`/ships/fittings/render/{id}`) redirects to the
+fitting page.
 
 - **The ring** (`FittingRing`, positions in `frontend/app/src/helpers/fitting_ring.ts`) has high slots at the top, mid on
   the right, low at the bottom, rigs on the left, and subsystems or services with them. Each slot is a piece cut
