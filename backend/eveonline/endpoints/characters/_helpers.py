@@ -46,6 +46,15 @@ ESI_ADD_READY_SESSION_KEY = "esi_add_ready"
 ESI_ACCOUNT_USER_ID_SESSION_KEY = "esi_account_user_id"
 
 
+def eve_login_in_progress(request) -> bool:
+    """Whether this session has an EVE login it must survive to finish."""
+    session_key = request.session.session_key
+    return bool(
+        session_key
+        and CallbackRedirect.objects.filter(session_key=session_key).exists()
+    )
+
+
 def reset_api_session_if_unbound_for_esi_add(request) -> None:
     """Drop a leftover API Django session before ESI SSO.
 
@@ -57,11 +66,7 @@ def reset_api_session_if_unbound_for_esi_add(request) -> None:
     Never log out while an ESI CallbackRedirect exists for this session —
     that would drop the in-flight SSO return.
     """
-    session_key = request.session.session_key
-    if (
-        session_key
-        and CallbackRedirect.objects.filter(session_key=session_key).exists()
-    ):
+    if eve_login_in_progress(request):
         return
     if request.session.get(ESI_ADD_READY_SESSION_KEY):
         return
@@ -78,6 +83,10 @@ def discord_account_mismatch_redirect(
     Every link says which site account it adds for (``account_user_id``);
     one that does not is refused, so a character is never attached to
     whichever account the API session happens to hold.
+
+    A mismatch also ends the API session, unless an EVE login is in
+    progress on it: the website's logout never clears it, so keeping it
+    would refuse every later try without asking Discord again.
     """
     if account_user_id is not None:
         request.session[ESI_ACCOUNT_USER_ID_SESSION_KEY] = int(account_user_id)
@@ -95,6 +104,8 @@ def discord_account_mismatch_redirect(
         request.user.id,
         expected,
     )
+    if not eve_login_in_progress(request):
+        logout(request)
     return redirect(
         redirect_with_params(redirect_url, error="wrong_discord_account")
     )
