@@ -53,10 +53,10 @@ beforeEach(() => {
 const GROUP = 'kind=alliance&eve_id=110'
 const page = { '/alliance/110': enemy }
 
-describe('A group\'s page', () => {
+describe("A group's page", () => {
     test.each<[string, Fields]>([
-        [`${enemy.name} set to Enemy`, { action: 'standing', standing: 'enemy' }],
-        [`Reading ${enemy.name}'s kills again`, { action: 'read' }],
+        ['Glass Lantern set to Enemy', { action: 'standing', standing: 'enemy' }],
+        ["Reading Glass Lantern's kills again", { action: 'read' }],
         ['Structure added', { action: 'save', kind: 'structure' }],
         ['Staging saved', { action: 'save', kind: 'staging', record_id: '4' }],
         ['Note removed', { action: 'delete', kind: 'note', record_id: '4' }],
@@ -109,7 +109,7 @@ describe('The list', () => {
         expect(response.headers.get('HX-Redirect')).toBe('/universe/affiliations/alliance/110/')
     })
 
-    test('a campaign\'s groups are added', async () => {
+    test("a campaign's groups are added", async () => {
         expect(toast(await post(List, '', { campaign_id: '3' }))).toEqual({ text: 'Groups added' })
         answers(refused)
         expect(toast(await post(List, '', { campaign_id: '3' }))).toBeNull()
