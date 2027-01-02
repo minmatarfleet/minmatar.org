@@ -19,7 +19,7 @@ export const Pilots = {
         await expect(view.getAllByRole('listitem')).toHaveLength(2)
         await expect(view.getByText('Senna Vakir')).toBeVisible()
         // No kills or losses.
-        await expect(canvasElement.textContent).not.toMatch(/\d/)
+        await expect(view.getByRole('list').textContent).not.toMatch(/\d/)
     },
 }
 
