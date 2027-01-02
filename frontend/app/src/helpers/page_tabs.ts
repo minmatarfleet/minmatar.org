@@ -63,6 +63,13 @@ export function timers_tabs(t: Translate, translatePath: TranslatePath, can_corr
     ]
 }
 
+export function affiliations_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'groups', label: t('page_tabs.groups'), href: translatePath('/universe/affiliations/') },
+        { id: 'agreements', label: t('page_tabs.agreements'), href: translatePath('/universe/affiliations/agreements/') },
+    ]
+}
+
 /** The Fleets hub. Campaigns shows for pilots with the campaigns.view gate. */
 export function fleets_hub_tabs(t: Translate, translatePath: TranslatePath, can_view_campaigns: boolean): PageHeadingTab[] {
     return [

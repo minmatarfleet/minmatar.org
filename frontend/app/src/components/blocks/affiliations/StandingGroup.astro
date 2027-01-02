@@ -18,9 +18,11 @@ interface Props {
 const { group, url, capitals_url = '' } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
-const { t, lang } = i18n(Astro.url)
+const { t, translatePath, lang } = i18n(Astro.url)
 
+import { semantic_list } from '@helpers/array'
 import { eve_day_short } from '@helpers/date'
+import { standing_group_path, standing_logo } from '@helpers/intel_standings'
 import { sneak_picture } from '@helpers/sneak'
 
 const { adds, can_edit, saves_for, standing } = group
@@ -30,7 +32,8 @@ const caches = of_kind('ship_cache')
 const contacts = of_kind('contact')
 const notes = of_kind('note')
 const agreements = of_kind('agreement')
-const { blue_warning } = group
+const { alliances, blue_warning, coalition } = group
+const is_coalition = group.kind === 'coalition'
 const saved = standing !== null || group.records.length > 0 || group.structures.length > 0
 const { recommendations, fights_in } = group
 // Friends and frenemies have them in their tab only.
@@ -42,10 +45,14 @@ const places = [
     { kind: 'ship_cache', title: t('intel.standings.ship_caches'), records: caches },
 ] as const
 const shown_places = places.filter(({ kind, records }) => records.length > 0 || (shows_gaps && adds.includes(kind)))
-const nothing = !fights_in && [stagings, caches, contacts, group.flies_with, top].every((rows) => rows.length === 0)
-const shared = { saves_for, standing, url }
+const nothing = !is_coalition && !fights_in && [stagings, caches, contacts, group.flies_with, top].every((rows) => rows.length === 0)
+const shared = { saves_for, standing, url, group }
 // With nothing else to show, the agreements take Overview's place.
 const overview = agreements.length === 0 || !nothing || group.reading || shown_places.length > 0
+
+const warning = blue_warning && t(t_key(`intel.standings.blue_warning_${blue_warning.alliances.length > 0 ? 'named' : 'hint'}.`, blue_warning.state))
+    .replace('~DAY', blue_warning.ended_on ? eve_day_short(lang, blue_warning.ended_on) : '')
+    .replace('~NAMES', () => semantic_list(lang, blue_warning.alliances))
 
 const tabs = [
     ...(overview ? [{ id: 'overview', label: t('intel.standings.tab.overview') }] : []),
@@ -66,6 +73,8 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import StandingAgreements from '@components/blocks/affiliations/StandingAgreements.astro'
+import StandingAlliances from '@components/blocks/affiliations/StandingAlliances.astro'
+import StandingCoalition from '@components/blocks/affiliations/StandingCoalition.astro'
 import StandingContacts from '@components/blocks/affiliations/StandingContacts.astro'
 import StandingEdit from '@components/blocks/affiliations/StandingEdit.astro'
 import StandingFliesWith from '@components/blocks/affiliations/StandingFliesWith.astro'
@@ -75,18 +84,28 @@ import StandingRecommendations from '@components/blocks/affiliations/StandingRec
 import StandingNotes from '@components/blocks/affiliations/StandingNotes.astro'
 import StandingPlaces from '@components/blocks/affiliations/StandingPlaces.astro'
 import StandingStructures from '@components/blocks/affiliations/StandingStructures.astro'
+import StandingTakeOut from '@components/blocks/affiliations/StandingTakeOut.astro'
 ---
 
 <div id="standing-group" class="[ standing-group ]">
     <div class="[ standing-group__about ]">
         <p>
             <strong data-standing={standing}>{standing ? t(t_key('intel.standings.standing.', standing)) : t('intel.standings.no_standing')}</strong>
-            <ExternalLink class="[ standing-group__external ]" href={`https://zkillboard.com/${group.kind}/${group.id}/`}>zKillboard<ExternalPageIcon size={16} /></ExternalLink>
+            {coalition &&
+                <a class="[ standing-group__coalition ]" href={translatePath(standing_group_path(coalition.kind, coalition.id))}>
+                    <img src={standing_logo(coalition, 64)} alt="" width="20" height="20" />
+                    {t('intel.standings.coalition.in').replace('~NAME', () => coalition.name)}
+                </a>
+            }
+            {is_coalition
+                ? <span>{t('intel.standings.coalition.alliance_count').replace('~N', String(alliances.length))}</span>
+                : <ExternalLink class="[ standing-group__external ]" href={`https://zkillboard.com/${group.kind}/${group.id}/`}>zKillboard<ExternalPageIcon size={16} /></ExternalLink>
+            }
         </p>
         {blue_warning &&
             <p class="[ standing-group__warning ]">
                 <strong>{t(t_key('intel.standings.blue_warning.', blue_warning.state))}</strong>
-                <span>{t(t_key('intel.standings.blue_warning_hint.', blue_warning.state)).replace('~DAY', blue_warning.ended_on ? eve_day_short(lang, blue_warning.ended_on) : '')}</span>
+                <span>{warning}</span>
             </p>
         }
     </div>
@@ -94,6 +113,7 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
     <SectionTabs tabs={tabs} aria_label={t('intel.standings.tabs').replace('~GROUP', group.name)} id_prefix="standing">
         {overview && <SectionTabPanel id="overview" id_prefix="standing" is_default={true}>
             <div class="[ standing-group__sections ]">
+                {is_coalition && <StandingAlliances alliances={alliances} />}
                 {contacts.length > 0 && <StandingContacts records={contacts} {...shared} />}
                 {shown_places.length > 0 &&
                     <div class="[ standing-group__places ]">
@@ -144,7 +164,16 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
         }
     </SectionTabs>
 
-    {can_edit && standing && <footer><StandingEdit group={group} url={url} /></footer>}
+    {can_edit && standing &&
+        <footer>
+            {coalition
+                ? <StandingTakeOut group={group} coalition={coalition} />
+                : is_coalition
+                    ? <StandingCoalition group={group} />
+                    : <StandingEdit group={group} url={url} />
+            }
+        </footer>
+    }
 </div>
 
 <style lang="scss">
@@ -170,6 +199,16 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
 
             strong { color: var(--fleet-red-300); }
         }
+    }
+
+    .standing-group__coalition {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        color: var(--foreground);
+        text-decoration: none;
+
+        &:is(:hover, :focus-visible) { text-decoration: underline; }
     }
 
     :global(.standing-group__external) {

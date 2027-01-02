@@ -19,7 +19,7 @@ interface Props {
     from?:      string;
     record?:    IntelRecord;
     /** The group whose page this is: an agreement needs it. */
-    group?:     Pick<IntelStandingGroupPage, 'kind' | 'id' | 'name'>;
+    group?:     Pick<IntelStandingGroupPage, 'kind' | 'id' | 'name' | 'logo_id'>;
 }
 
 const { kind, url, standing, saves_for, saves_agreements_for = [], from = 'new', record, group } = Astro.props

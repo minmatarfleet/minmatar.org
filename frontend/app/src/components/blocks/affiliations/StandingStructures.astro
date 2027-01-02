@@ -1,6 +1,6 @@
 ---
 /** Every structure we know, filtered on the page. */
-import type { IntelKnownStructure, IntelRecord, IntelRecordAudience, IntelStandingValue } from '@dtypes/api.minmatar.org'
+import type { IntelKnownStructure, IntelRecord, IntelRecordAudience, IntelStandingGroupPage, IntelStandingValue } from '@dtypes/api.minmatar.org'
 
 interface Props {
     structures: IntelKnownStructure[];
@@ -8,9 +8,11 @@ interface Props {
     saves_for:  IntelRecordAudience[];
     standing:   IntelStandingValue | null;
     url:        string;
+    /** Whose page it is. A coalition's lists the structures of all its alliances, each with its owner. */
+    group:      Pick<IntelStandingGroupPage, 'kind'>;
 }
 
-const { structures, records, saves_for, standing, url } = Astro.props
+const { structures, records, saves_for, standing, url, group } = Astro.props
 
 import { i18n } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
@@ -22,6 +24,7 @@ import { get_type_render } from '@helpers/eve_image'
 import { structure_place, structure_state } from '@helpers/intel_standings'
 
 const SHOWN = 11
+const shows_owner = group.kind === 'coalition'
 const unique = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b))
 const types = unique(structures.map((row) => row.type_name))
 const systems = unique(structures.map((row) => row.system_name))
@@ -31,7 +34,7 @@ const rows = structures.map((row) => ({
     where: structure_place(row),
     state: structure_state(row, t, lang),
 }))
-const search = (row: IntelKnownStructure) => `${row.type_name} ${row.system_name} ${row.place}`.toLowerCase()
+const search = (row: IntelKnownStructure) => `${row.type_name} ${row.system_name} ${row.place} ${shows_owner ? row.owner : ''}`.toLowerCase()
 
 const one_of = (model: string, label: string, all: string, values: string[]): FilterSet => ({
     label,
@@ -94,6 +97,7 @@ import FilterLine from '@components/blocks/FilterLine.astro'
                                     )
                                     : row.type_name
                                 }
+                                {shows_owner && row.owner && <small>{row.owner}</small>}
                             </strong>
                             {row.audience !== 'alliance' &&
                                 <span title={t('intel.standings.not_everyone')}><LockIcon aria-hidden="true" /><span class="[ sr-only ]">{t('intel.standings.not_everyone')}</span></span>
@@ -139,6 +143,7 @@ import FilterLine from '@components/blocks/FilterLine.astro'
         }
 
         strong { color: var(--highlight); }
+        strong small { display: block; font-weight: 400; }
         small { color: var(--neutral-400); }
     }
 

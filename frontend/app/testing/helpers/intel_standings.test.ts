@@ -15,7 +15,13 @@ import {
     group_lines,
     is_spaced_out,
     other_groups,
+    parse_group_kind,
     parse_group_ref,
+    agreement_with,
+    group_names,
+    same_promises,
+    saved_on,
+    standing_logo,
     PROMISE_TARGETS,
     promise_lines,
     parse_record_kind,
@@ -91,7 +97,7 @@ describe('the lines on a group card', () => {
     })
 
     it('lead with what we talk about, and leave out where they stage', () => {
-        const group = { kind: 'alliance' as const, id: 1, name: 'Quiet Orbit', standing: 'developing' as const, we_promised: promises(), stagings: ['Tama'], structures: 1 }
+        const group = { kind: 'alliance' as const, id: 1, name: 'Quiet Orbit', standing: 'developing' as const, we_promised: promises(), stagings: ['Tama'], structures: 1, alliances: [], alliance_count: 0, logo_id: null }
         const lines = (fields: object) => group_lines({ ...group, talking_about: '', ...fields }, t, 'en')
         expect(lines({})).toEqual(['Stages in Tama', '1 structure'])
         expect(lines({ talking_about: 'fees, $& and docking' })).toEqual(['Talking about fees, $& and docking', '1 structure'])
@@ -103,7 +109,9 @@ describe('the lines on a group card', () => {
     it('say what we have to keep to, one line for each kind', () => {
         const lines = (fields: object) => promise_lines(promises(fields), t, 'en')
         expect(lines({})).toEqual([])
-        expect(lines({ no_warmongering: true })).toEqual([])
+        expect(lines({ no_warmongering: true })).toEqual(['No warmongering'])
+        expect(lines({ no_shooting: ['l_structures', 'xl_structures'] })).toEqual(['Don\'t shoot XL and L structures'])
+        expect(lines({ no_shooting: ['xl_structures', 'm_structures', 'drills'] })).toEqual(['Don\'t shoot XL and M structures and drills'])
         expect(lines({ no_shooting: ['xl_structures', 'l_structures', 'm_structures', 'drills'] })).toEqual(['Don\'t shoot structures and drills'])
         expect(lines({ no_shooting: ['xl_structures', 'pocos'] })).toEqual(['Don\'t shoot XL structures and POCOs'])
         expect(lines({ no_shooting: ['miners'], regions: [{ id: 1, name: 'Northlight' }, { id: 2, name: 'Eastmark' }] }))
@@ -112,6 +120,25 @@ describe('the lines on a group card', () => {
 
     it('count structures, and say nothing for none', () => {
         expect([0, 1, 12].map((count) => structures_line(count, t))).toEqual(['', '1 structure', '12 structures'])
+    })
+})
+
+describe('a coalition', () => {
+    it('has the logo of its first alliance', () => {
+        expect(standing_logo({ kind: 'coalition', id: 9, logo_id: 99000001 }, 64)).toContain('/alliances/99000001/')
+        expect(standing_logo({ kind: 'corporation', id: 98000001, logo_id: null })).toContain('/corporations/98000001/')
+    })
+
+    it('says which of its alliances something was saved on', () => {
+        const league = { kind: 'coalition' as const, name: 'The League' }
+        expect(saved_on({ about: 'Two' }, league)).toBe('Two')
+        expect(saved_on({ about: 'The League' }, league)).toBe('')
+        expect(saved_on({ about: 'The League' }, { kind: 'alliance', name: 'Two' })).toBe('')
+    })
+
+    it('is a group in an address and in a form', () => {
+        expect([parse_group_kind('coalition'), parse_group_kind('alliance'), parse_group_kind('character')]).toEqual(['coalition', 'alliance', null])
+        expect(parse_group_ref('coalition:9')).toEqual({ kind: 'coalition', id: 9 })
     })
 })
 
@@ -221,10 +248,36 @@ describe('agreements', () => {
     it('say how long they hold', () => {
         expect(until_line(null, t, 'en')).toBe('No end date')
         expect(until_line('2027-01-03', t, 'en')).toBe('Until 3 Jan 2027')
+        expect(until_line('2026-12-31', t, 'en')).toBe('Until 31 Dec')
+    })
+
+    it('are the coalition\'s on the page of an alliance in it, and never name that alliance', () => {
+        const league = { kind: 'coalition' as const, id: 9, name: 'The League', logo_id: 1 }
+        const page = { kind: 'alliance' as const, id: 2, name: 'Two', logo_id: null, coalition: league }
+        const other = { kind: 'alliance' as const, id: 3, name: 'Three', logo_id: null }
+        expect(agreement_with({ groups: [other, league] }, page)).toEqual({ from: league, groups: [league, other] })
+        // One of its own, from before it joined.
+        expect(agreement_with({ groups: [page, other] }, page)).toEqual({ from: null, groups: [page, other] })
+        expect(agreement_with({ groups: [other, page] }, { ...page, coalition: null }).from).toBeNull()
+    })
+
+    it('name one or two groups, and count the rest', () => {
+        const names = (...all: string[]) => group_names(all.map((name) => ({ name })), t, 'en')
+        expect(names('A')).toBe('A')
+        expect(names('A', 'B')).toBe('A and B')
+        expect(names('$& A', 'B', 'C')).toBe('$& A and 2 more')
+    })
+
+    it('are one line on a phone only when both promised exactly the same', () => {
+        const same = (we: object, they: object) => same_promises({ we_promised: promises(we), they_promised: promises(they) })
+        const [north, east] = [{ id: 1, name: 'Northlight' }, { id: 2, name: 'Eastmark' }]
+        expect(same({ no_shooting: ['drills', 'pocos'], regions: [north, east] }, { no_shooting: ['pocos', 'drills'], regions: [east, north] })).toBe(true)
+        expect(same({ regions: [north] }, { regions: [east] })).toBe(false)
+        expect(same({ no_warmongering: true }, {})).toBe(false)
     })
 
     it('share a heading when they are with the same groups, in any order', () => {
-        const [a, b] = [{ kind: 'alliance' as const, id: 1, name: 'A' }, { kind: 'corporation' as const, id: 1, name: 'B' }]
+        const [a, b] = [{ kind: 'alliance' as const, id: 1, name: 'A', logo_id: null }, { kind: 'corporation' as const, id: 1, name: 'B', logo_id: null }]
         const rows = [{ id: 1, groups: [a, b] }, { id: 2, groups: [a] }, { id: 3, groups: [b, a] }]
         expect(by_groups(rows).map((some) => some.map((row) => row.id))).toEqual([[1, 3], [2]])
     })
@@ -232,7 +285,7 @@ describe('agreements', () => {
     it('reads groups from the form and leaves out the one whose page it is', () => {
         expect(parse_group_ref('alliance:99000001')).toEqual({ kind: 'alliance', id: 99000001 })
         expect([parse_group_ref('character:1'), parse_group_ref('alliance:x'), parse_group_ref('')]).toEqual([null, null, null])
-        const groups = [{ kind: 'alliance' as const, id: 1, name: 'A' }, { kind: 'corporation' as const, id: 1, name: 'B' }]
+        const groups = [{ kind: 'alliance' as const, id: 1, name: 'A', logo_id: null }, { kind: 'corporation' as const, id: 1, name: 'B', logo_id: null }]
         expect(other_groups({ groups }, { kind: 'alliance', id: 1 })).toEqual([groups[1]])
     })
 

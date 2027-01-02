@@ -16,12 +16,13 @@ const { standings, url, error } = Astro.props
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
 
-import { intel_entity_image } from '@helpers/intel_affiliations'
-import { LIST_SECTIONS, group_lines, is_spaced_out, standing_group_path } from '@helpers/intel_standings'
+import { LIST_SECTIONS, group_lines, is_spaced_out, standing_group_path, standing_logo } from '@helpers/intel_standings'
 import { sneak_picture } from '@helpers/sneak'
 
 // More than this in one section and the rest waits behind Show all.
 const SHOWN = 20
+// A coalition's tile shows these of its alliances, after the one whose logo it has.
+const SMALL_LOGOS = 4
 const { campaign, can_edit } = standings
 const sections = LIST_SECTIONS
     .map((standing) => ({ standing, id: `standing-${standing ?? 'none'}`, groups: standings.groups.filter((group) => group.standing === standing) }))
@@ -52,10 +53,19 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 {groups.map((group, index) => (
                     <li {...(index >= SHOWN ? { 'x-show': 'all', 'x-cloak': true } : {})}>
                         <a class="[ standing-card ]" href={translatePath(standing_group_path(group.kind, group.id))}>
-                            <img class="[ standing-card__glow ]" src={intel_entity_image(group.kind, group.id, 64)} alt="" width="64" height="64" loading="lazy" />
-                            <img class="[ standing-card__logo ]" src={intel_entity_image(group.kind, group.id, 256)} alt="" width="112" height="112" loading="lazy" />
+                            <img class="[ standing-card__glow ]" src={standing_logo(group, 64)} alt="" width="64" height="64" loading="lazy" />
+                            <img class="[ standing-card__logo ]" src={standing_logo(group, 256)} alt="" width="112" height="112" loading="lazy" />
                             <span class="[ standing-card__text ]">
                                 <strong data-spaced={is_spaced_out(group.name) ? '' : undefined}>{group.name}</strong>
+                                {group.alliance_count > 1 &&
+                                    <span class="[ standing-card__alliances ]">
+                                        {group.alliances.slice(1, SMALL_LOGOS + 1).map((alliance) => (
+                                            <img src={standing_logo(alliance, 32)} alt="" width="16" height="16" loading="lazy" />
+                                        ))}
+                                        {group.alliance_count > SMALL_LOGOS + 1 && <small aria-hidden="true">+{group.alliance_count - SMALL_LOGOS - 1}</small>}
+                                        <span class="[ sr-only ]">{t('intel.standings.coalition.alliance_count').replace('~N', String(group.alliance_count))}</span>
+                                    </span>
+                                }
                                 {group_lines(group, t, lang).map((line) => <small>{line}</small>)}
                             </span>
                         </a>
@@ -76,7 +86,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     <h3 data-standing={standing}>{t(t_key('intel.standings.heading.', standing))}</h3>
                     <ul class="[ standing-list__logos ]" role="list">
                         {groups.map((group) => (
-                            <li><img src={intel_entity_image(group.kind, group.id, 128)} alt={group.name} title={group.name} width="64" height="64" loading="lazy" /></li>
+                            <li><img src={standing_logo(group, 128)} alt={group.name} title={group.name} width="64" height="64" loading="lazy" /></li>
                         ))}
                     </ul>
                 </div>
@@ -210,6 +220,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             text-transform: uppercase;
         }
 
+        .standing-card__alliances {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-3xs);
+            padding-block: var(--space-3xs);
+        }
+
         strong[data-spaced] { white-space: nowrap; }
         small { font-size: var(--step--1); }
     }
@@ -263,6 +281,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             width: 3.25rem;
             height: 3.25rem;
         }
+
+        .standing-card__text .standing-card__alliances { justify-content: flex-start; }
 
         .standing-list__start {
             padding: 0;

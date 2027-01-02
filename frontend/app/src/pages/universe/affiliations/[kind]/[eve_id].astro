@@ -7,7 +7,8 @@ import { get_standing_group } from '@helpers/api.minmatar.org/intel_standings'
 import { capitals_tab_url } from '@helpers/capital_intel'
 import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
-import { intel_entity_image, intel_entity_path, parse_entity_kind, parse_id } from '@helpers/intel_affiliations'
+import { intel_entity_path, parse_id } from '@helpers/intel_affiliations'
+import { parse_group_kind, standing_logo } from '@helpers/intel_standings'
 import { get_request_user } from '@helpers/request_user'
 import { query_string } from '@helpers/string'
 
@@ -15,11 +16,11 @@ const { auth_token, user } = get_request_user(Astro)
 if (!auth_token || !user) return login_redirect(Astro)
 
 const gates = await get_gates(Astro)
-const kind = parse_entity_kind(Astro.params.kind)
 const eve_id = parse_id(Astro.params.eve_id)
-if (!kind || !eve_id) return HTTP_404_Not_Found()
 // Old links to a pilot's evidence.
-if (kind === 'character') return Astro.redirect(translatePath(intel_entity_path(kind, eve_id)))
+if (eve_id && Astro.params.kind === 'character') return Astro.redirect(translatePath(intel_entity_path('character', eve_id)))
+const kind = parse_group_kind(Astro.params.kind)
+if (!kind || !eve_id) return HTTP_404_Not_Found()
 // The intel team also works here, from any corporation.
 if (!can(gates, 'intel.standings') && !can(gates, 'intel.affiliations')) return HTTP_403_Forbidden()
 
@@ -63,7 +64,7 @@ import StandingGroup from '@components/blocks/affiliations/StandingGroup.astro'
         ]}
     >
         <Fragment slot="media">
-            {group && <img src={intel_entity_image(group.kind, group.id, 128)} alt="" width="48" height="48" />}
+            {group && <img src={standing_logo(group, 128)} alt="" width="48" height="48" />}
         </Fragment>
         <Fragment slot="primary">
             {group && group.adds.length > 0 && <StandingAction group={group} url={url} />}

@@ -1,5 +1,5 @@
 ---
-/** "Add group" on the Affiliations list, with its window. */
+/** "Add group" on the Affiliations list, with its window: one group, or from there a coalition of many alliances. */
 interface Props {
     /** The list's partial, which saves the group. */
     url: string;
@@ -11,10 +11,18 @@ import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import DialogButton from '@components/blocks/DialogButton.astro'
+import StandingCoalitionForm from '@components/blocks/affiliations/StandingCoalitionForm.astro'
 import StandingAddGroupForm from '@components/blocks/affiliations/StandingAddGroupForm.astro'
 ---
 
-<DialogButton variant="primary" size="sm" width="small" class="[ page-button ]">
+<DialogButton variant="primary" size="sm" class="[ page-button ]">
     {t('intel.standings.add_group')}
-    <StandingAddGroupForm slot="dialog" url={url} />
+    <div slot="dialog" x-data="{ coalition: false }" x-init="$watch('button_dialog_open', (open) => { if (open) coalition = false })">
+        <div x-show="!coalition" x-bind:data-dialog-width="coalition ? null : 'small'" x-on:standing:coalition="coalition = true; $nextTick(() => $root.querySelector('[name=name]').focus())">
+            <StandingAddGroupForm url={url} />
+        </div>
+        <div x-show="coalition" x-cloak>
+            <StandingCoalitionForm />
+        </div>
+    </div>
 </DialogButton>

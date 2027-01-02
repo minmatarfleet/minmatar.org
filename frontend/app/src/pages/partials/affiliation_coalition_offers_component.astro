@@ -1,0 +1,30 @@
+---
+/**
+ * What the coalition form offers with these alliances picked so far. GET ?ids=1,2.
+ *
+ * no-error-refetch: the next alliance picked asks again, and the form works without the offers.
+ */
+import type { IntelCoalitionOptions } from '@dtypes/api.minmatar.org'
+import { get_coalition_options } from '@helpers/api.minmatar.org/intel_standings'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { MAX_ALLIANCES } from '@helpers/intel_standings'
+import { parse_id } from '@helpers/intel_affiliations'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const ids = (Astro.url.searchParams.get('ids') ?? '').split(',').map(parse_id).filter((id) => id !== null).slice(0, MAX_ALLIANCES)
+let options: IntelCoalitionOptions | null = null
+if (ids.length > 0) {
+    try {
+        options = await get_coalition_options(auth_token, ids)
+    } catch (error) {
+        if ((error as Error).cause === 403) return HTTP_403_Forbidden()
+    }
+}
+
+import StandingCoalitionOffers from '@components/blocks/affiliations/StandingCoalitionOffers.astro'
+---
+
+<StandingCoalitionOffers options={options} />

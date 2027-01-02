@@ -1,21 +1,24 @@
 ---
 /** Notes, each with its writer and who can see it. */
-import type { IntelRecord, IntelRecordAudience, IntelStandingValue } from '@dtypes/api.minmatar.org'
+import type { IntelRecord, IntelRecordAudience, IntelStandingGroupPage, IntelStandingValue } from '@dtypes/api.minmatar.org'
 
 interface Props {
     records:    IntelRecord[];
     saves_for:  IntelRecordAudience[];
     standing:   IntelStandingValue | null;
     url:        string;
+    /** Whose page it is. A coalition's also lists what is saved about its alliances. */
+    group:      Pick<IntelStandingGroupPage, 'kind' | 'name'>;
 }
 
-const { records, saves_for, standing, url } = Astro.props
+const { records, saves_for, standing, url, group } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
 import { eve_day_short } from '@helpers/date'
 import { get_player_icon } from '@helpers/eve_image'
+import { saved_on } from '@helpers/intel_standings'
 
 import DialogButton from '@components/blocks/DialogButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -33,6 +36,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                     <div>
                         <header>
                             <strong>{record.writer_name || t('intel.standings.unknown_writer')}</strong>
+                            {saved_on(record, group) && <small>{saved_on(record, group)}</small>}
                             <small>{eve_day_short(lang, record.created_at)}</small>
                             {record.audience !== 'alliance' &&
                                 <small class="[ standing-notes__audience ]"><LockIcon size={14} aria-hidden="true" />{t(t_key('intel.standings.audience.', record.audience))}</small>

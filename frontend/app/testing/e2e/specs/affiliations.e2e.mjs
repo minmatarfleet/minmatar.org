@@ -162,7 +162,9 @@ for (const width of ['desktop', 'phone']) {
 
         await open_tab(group, 'Agreements')
         await group.getByText('Stay out of our fights in').waitFor()
-        assert.match(await group.locator('.standing-agreement__row', { hasText: 'Non-interference pact' }).textContent(), /No promise.*Stay out of our fights in\s*Metropolis/s)
+        // What a side left out isn't said while it promised something else.
+        assert.match(await group.locator('.standing-agreement').textContent(), /Don't shoot their.*Drills.*Miners.*Don't shoot our.*Drills.*Stay out of our fights in\s*Metropolis/s)
+        assert.equal(await group.getByText('No promise').count(), 0)
         await group.getByAltText('Harbor Lights').waitFor()
         await fits(page)
         await page.screenshot({ path: shot(`agreement-${width}`), fullPage: true })
@@ -198,7 +200,7 @@ for (const width of ['desktop', 'phone']) {
         await change.click()
         await dialog.getByRole('button', { name: 'End agreement' }).click()
         await confirm(page, 'Agreement with Copper Wake', 'End agreement')
-        await group.getByText(/^Ended \w+ \d/).waitFor()
+        await group.getByText(/^Ended \d+ \w+/).waitFor()
         await page.waitForTimeout(500)
         await page.screenshot({ path: shot(`agreements-ended-${width}`) })
         await group.getByRole('button', { name: 'Remove Agreement with Copper Wake' }).click()
@@ -389,3 +391,103 @@ test('a link shared before Affiliations moved to Universe opens the same group (
         items.map((item) => (item.querySelector('button, a') ?? item).textContent.trim()))
     assert.deepEqual(crumbs.slice(0, 2), ['Universe', 'Affiliations'])
 }, { read_only: true })
+
+const LEAGUE_ALLIANCE = '/universe/affiliations/alliance/99000941/'
+const toast_says = (page, text) => page.locator('.toasts__toast').filter({ hasText: text }).first().waitFor()
+
+for (const width of ['desktop', 'phone']) {
+    test(`a pilot reads a coalition, one of its alliances and every agreement @${width}`, async ({ visit }) => {
+        const { page } = await visit('member', '/universe/affiliations/', { width, expect_status: 200 })
+        const main = page.locator('main')
+        const tile = main.getByRole('link', { name: /The Birch League 7 alliances/ })
+        assert.match(await tile.textContent(), /7 alliances.*Don't shoot XL and L structures/s)
+        assert.doesNotMatch(await main.textContent(), /Tallow Street Team/, 'an alliance in a coalition has no tile of its own')
+        await main.getByRole('searchbox', { name: 'Find any group in EVE' }).pressSequentially('tallow str')
+        await page.locator('#standing-find-results').getByText('In The Birch League').waitFor()
+
+        const { page: league } = await visit('member', await tile.getAttribute('href'), { width, expect_status: 200 })
+        const group = league.locator('#standing-group')
+        await group.getByRole('link', { name: 'Hearthguard Federation' }).waitFor()
+        assert.equal(await group.getByRole('link', { name: 'Sons of Birch' }).isVisible(), width === 'desktop')
+        if (width === 'phone') {
+            await group.getByRole('button', { name: 'Show all 7' }).click()
+            await group.getByRole('link', { name: 'Sons of Birch' }).waitFor()
+        }
+        assert.equal(await league.getByRole('button', { name: 'Edit coalition' }).count(), 0)
+        await fits(league)
+        await league.screenshot({ path: shot(`coalition-${width}`), fullPage: true })
+
+        const { page: alliance } = await visit('member', LEAGUE_ALLIANCE, { width, expect_status: 200 })
+        await alliance.getByRole('link', { name: 'In The Birch League' }).waitFor()
+        await open_tab(alliance.locator('#standing-group'), 'Agreements')
+        await alliance.getByRole('link', { name: 'From The Birch League' }).waitFor()
+        await fits(alliance)
+        await alliance.screenshot({ path: shot(`coalition-alliance-${width}`), fullPage: true })
+
+        await page.getByRole('link', { name: 'Agreements', exact: true }).click()
+        await page.waitForURL('**/universe/affiliations/agreements/')
+        const rows = page.getByRole('list', { name: 'Every agreement' })
+        const row = rows.getByRole('link', { name: /The Birch League/ })
+        await row.waitFor()
+        await fits(page)
+        await page.screenshot({ path: shot(`agreements-all-${width}`), fullPage: true })
+        await row.click()
+        await page.waitForURL('**/universe/affiliations/coalition/*/#agreements')
+        await page.getByText('Agreed with Kael Ordane').waitFor()
+        await page.screenshot({ path: shot(`coalition-agreement-${width}`), fullPage: true })
+    })
+
+    test(`an FC makes a coalition, changes it and breaks it up @${width}`, async ({ visit }) => {
+        const [first, partner] = width === 'phone' ? ['Silver Grove', 'Duskfall'] : ['Slate Society', 'Greenway']
+        const name = `The ${first} Pact`
+        const { page } = await visit('fc', '/universe/affiliations/', { width, expect_status: 200 })
+        await page.getByRole('button', { name: 'Add group' }).first().click()
+        const dialog = page.getByRole('dialog').filter({ visible: true })
+        await page.waitForTimeout(400)
+        await page.screenshot({ path: shot(`add-group-${width}`) })
+        await dialog.getByRole('button', { name: 'Make a coalition' }).click()
+        await dialog.getByRole('textbox', { name: 'Name' }).fill(name)
+        await dialog.getByRole('radio', { name: 'Frenemy' }).check()
+        const search = dialog.getByRole('combobox', { name: 'Alliances' })
+        // One that is in a coalition already can't be added.
+        await search.fill('tallow str')
+        await dialog.getByRole('option', { name: /Tallow Street Team/ }).click()
+        await dialog.getByText('Tallow Street Team is in The Birch League already.').waitFor()
+        await search.fill(first)
+        await dialog.getByRole('option', { name: new RegExp(first) }).click()
+        await dialog.getByText(`Flies with ${first}`).waitFor()
+        await page.screenshot({ path: shot(`coalition-new-${width}`) })
+        // One alliance is no coalition: the form keeps what was typed.
+        await dialog.getByRole('button', { name: 'Make a coalition' }).click()
+        await dialog.getByText(/at least two alliances/i).waitFor()
+        await dialog.getByRole('button', { name: `Add ${partner}` }).click()
+        await dialog.getByRole('button', { name: `Remove ${partner}` }).waitFor()
+        await dialog.getByRole('button', { name: 'Make a coalition' }).click()
+        await page.waitForURL('**/universe/affiliations/coalition/*/')
+        await toast_says(page, `${name} added`)
+        await page.getByText('2 alliances', { exact: true }).waitFor()
+
+        await page.getByRole('button', { name: 'Edit coalition' }).click()
+        await dialog.getByRole('textbox', { name: 'Name' }).fill(`${name} Two`)
+        await dialog.getByRole('radio', { name: 'Enemy', exact: true }).check()
+        await page.waitForTimeout(400)
+        await page.screenshot({ path: shot(`coalition-edit-${width}`) })
+        await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+        await toast_says(page, `${name} Two saved`)
+        await page.getByRole('heading', { name: `${name} Two` }).waitFor()
+
+        // Two is the fewest: the last one can't be taken out.
+        const coalition_url = page.url()
+        await page.getByRole('link', { name: partner }).click()
+        await page.getByRole('button', { name: `Take out of ${name} Two` }).click()
+        await confirm(page, partner, `Take out of ${name} Two`)
+        await toast_says(page, `${partner} wasn't taken out of ${name} Two`)
+
+        await page.goto(coalition_url)
+        await page.getByRole('button', { name: 'Edit coalition' }).click()
+        await dialog.getByRole('button', { name: 'Break up coalition' }).click()
+        await confirm(page, `${name} Two`, 'Break up coalition')
+        await page.waitForURL('**/universe/affiliations/')
+        await toast_says(page, `${name} Two broken up`)
+    })
+}

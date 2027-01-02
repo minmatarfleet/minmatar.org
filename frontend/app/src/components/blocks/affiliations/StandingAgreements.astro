@@ -8,7 +8,7 @@ import type { IntelAgreementAudience, IntelRecord, IntelStandingGroupPage, Intel
 
 interface Props {
     records:    IntelRecord[];
-    group:      Pick<IntelStandingGroupPage, 'kind' | 'id' | 'name'>;
+    group:      Pick<IntelStandingGroupPage, 'kind' | 'id' | 'name' | 'logo_id' | 'coalition'>;
     saves_for:  IntelAgreementAudience[];
     standing:   IntelStandingValue | null;
     url:        string;

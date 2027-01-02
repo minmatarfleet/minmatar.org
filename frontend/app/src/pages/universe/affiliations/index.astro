@@ -6,6 +6,7 @@ import type { IntelStandings } from '@dtypes/api.minmatar.org'
 import { get_standings } from '@helpers/api.minmatar.org/intel_standings'
 import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { affiliations_tabs } from '@helpers/page_tabs'
 import { get_request_user } from '@helpers/request_user'
 
 const { auth_token, user } = get_request_user(Astro)
@@ -39,6 +40,9 @@ import StandingList from '@components/blocks/affiliations/StandingList.astro'
     <PageLayout
         layout="list"
         title={page_title}
+        tabs={affiliations_tabs(t, translatePath)}
+        tabs_label={t('page_tabs.affiliations_label')}
+        active_tab="groups"
         cover={{
             image: '/images/intel-cover.jpg',
             image_990: '/images/intel-cover-990.jpg',

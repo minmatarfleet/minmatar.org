@@ -1,0 +1,134 @@
+---
+/**
+ * Under the alliances picked for a coalition: those that fly with the first
+ * one, to add one by one or all at once, and whose agreement will cover them
+ * all. Its buttons call `add` of StandingCoalitionForm.
+ */
+import type { IntelCoalitionOptions } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    options: IntelCoalitionOptions | null;
+}
+
+const { options } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { semantic_list } from '@helpers/array'
+import { get_alliance_logo } from '@helpers/eve_image'
+import { format_share } from '@helpers/intel_affiliations'
+
+const offered = (options?.offered ?? []).map(({ id, name, share }) => ({ alliance: { id, name, icon: get_alliance_logo(id, 64) }, share }))
+const add = (rows: typeof offered) => `add(${JSON.stringify(rows.map((row) => row.alliance))})`
+const agreements = options?.agreements ?? []
+const covers = agreements.length === 0 ? '' : agreements.length === 1
+    ? t('intel.standings.coalition.covers_all').replace('~NAME', () => agreements[0])
+    : t('intel.standings.coalition.cover_all').replace('~NAMES', () => semantic_list(lang, agreements))
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+{options && offered.length > 0 &&
+    <section class="[ coalition-offers ]">
+        <header>
+            <h3>{t('intel.standings.coalition.flies_with').replace('~NAME', () => options.flies_with)}</h3>
+            {offered.length > 1 &&
+                <StylessButton type="button" x-on:click={add(offered)}>{t('intel.standings.coalition.add_all').replace('~N', String(offered.length))}</StylessButton>
+            }
+        </header>
+        <ul role="list">
+            {offered.map((row) => (
+                <li>
+                    <StylessButton type="button" x-on:click={add([row])} aria-label={t('intel.standings.coalition.add_named').replace('~NAME', () => row.alliance.name)}>
+                        <img src={row.alliance.icon} alt="" width="24" height="24" loading="lazy" />
+                        <span>{row.alliance.name}</span>
+                        {row.share !== null && <small>{format_share(row.share)}</small>}
+                        <b aria-hidden="true">+</b>
+                    </StylessButton>
+                </li>
+            ))}
+        </ul>
+    </section>
+}
+{covers && <p class="[ coalition-offers__covers ]">{covers}</p>}
+
+<style lang="scss">
+    .coalition-offers {
+        header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: var(--space-s);
+            margin-bottom: var(--space-3xs);
+            font-size: var(--step--1);
+        }
+
+        header :global(button) {
+            flex: none;
+            color: var(--foreground);
+        }
+
+        h3 {
+            margin: 0;
+            color: var(--highlight);
+            font-family: inherit;
+            font-size: inherit;
+            font-weight: 400;
+            text-transform: none;
+        }
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            column-gap: var(--space-s);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li { border-bottom: 1px solid var(--border-color); }
+
+        li :global(button) {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            width: 100%;
+            min-height: 2.25rem;
+            color: var(--highlight);
+            font-size: var(--step--1);
+            text-align: start;
+        }
+
+        li :global(button:is(:hover, :focus-visible)) { background: var(--neutral-800); }
+
+        img { flex: none; }
+
+        span {
+            flex: 1;
+            min-width: 0;
+            line-height: 1.2;
+            overflow-wrap: break-word;
+        }
+
+        small {
+            flex: none;
+            color: var(--neutral-400);
+        }
+    }
+
+    .coalition-offers__covers {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+
+    .coalition-offers + .coalition-offers__covers { margin-block-start: var(--space-s); }
+
+    @media (max-width: 48rem) {
+        .coalition-offers ul { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (pointer: coarse) {
+        .coalition-offers :global(button) { min-height: 2.75rem; }
+    }
+</style>

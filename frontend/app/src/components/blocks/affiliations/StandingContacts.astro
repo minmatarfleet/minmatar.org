@@ -1,20 +1,23 @@
 ---
 /** "Who to talk to": their pilot, the role, and who on our side does. */
-import type { IntelRecord, IntelRecordAudience, IntelStandingValue } from '@dtypes/api.minmatar.org'
+import type { IntelRecord, IntelRecordAudience, IntelStandingGroupPage, IntelStandingValue } from '@dtypes/api.minmatar.org'
 
 interface Props {
     records:    IntelRecord[];
     saves_for:  IntelRecordAudience[];
     standing:   IntelStandingValue | null;
     url:        string;
+    /** Whose page it is. A coalition's also lists what is saved about its alliances. */
+    group:      Pick<IntelStandingGroupPage, 'kind' | 'name'>;
 }
 
-const { records, saves_for, standing, url } = Astro.props
+const { records, saves_for, standing, url, group } = Astro.props
 
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import { get_player_icon } from '@helpers/eve_image'
+import { saved_on } from '@helpers/intel_standings'
 
 import DialogButton from '@components/blocks/DialogButton.astro'
 import LockIcon from '@components/icons/LockIcon.astro'
@@ -34,6 +37,7 @@ import StandingRecordForm from '@components/blocks/affiliations/StandingRecordFo
                 <img src={get_player_icon(record.character_id ?? 1, 128)} alt="" width="64" height="64" loading="lazy" />
                 <div>
                     <strong>{record.character_name}</strong>
+                    {saved_on(record, group) && <span>{saved_on(record, group)}</span>}
                     {record.role && <span>{record.role}</span>}
                     {record.our_character_name && <small>{t('intel.standings.talks_to').replace('~PILOT', record.our_character_name)}</small>}
                 </div>

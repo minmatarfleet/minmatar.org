@@ -2,6 +2,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import StandingGroup from '@components/blocks/affiliations/StandingGroup.astro'
 import * as fixtures from '../../../fixtures/features/affiliations'
 import { eve_day_short, format_date_time } from '@helpers/date'
+import { agreement_day } from '@helpers/intel_standings'
 
 export default {
     title: 'Features/Intel and combat/StandingGroup',
@@ -96,14 +97,14 @@ export const Friend = {
         await expect(canvas.getByText('Not blue in EVE')).toBeVisible()
         // Each side's promises are in their own tab, two cards for two sets of groups.
         await userEvent.click(canvas.getByRole('tab', { name: 'Agreements' }))
-        await waitFor(() => expect(canvas.getByText(`Until ${eve_day_short('en', '2026-12-27')}`)).toBeVisible())
+        await waitFor(() => expect(canvas.getByText(`Until ${agreement_day('en', '2026-12-27')}`)).toBeVisible())
         await expect(canvas.getByText('Eastmark and Highfell')).toBeVisible()
         await expect(canvas.getByText('No promise')).toBeVisible()
         await expect(canvas.getByAltText('Paper Wolves')).toBeVisible()
         await expect(canvas.getAllByText('We')).toHaveLength(2)
         const page = within(document.body)
         await userEvent.click(canvas.getByRole('button', { name: '1 ended' }))
-        await waitFor(() => expect(page.getByText(`Ended ${eve_day_short('en', '2026-11-30')}`)).toBeVisible())
+        await waitFor(() => expect(page.getByText(`Ended ${agreement_day('en', '2026-11-30')}`)).toBeVisible())
         await userEvent.keyboard('{Escape}')
     },
 }
@@ -150,5 +151,37 @@ export const ReadingTheirKills = {
         const canvas = within(canvasElement)
         await expect(canvas.getAllByText('Reading their kills')[0]).toBeVisible()
         await expect(canvas.queryByRole('tab', { name: 'Notes' })).toBeNull()
+    },
+}
+
+export const Coalition = {
+    args: { group: fixtures.coalition },
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        await overview(canvas)
+        await waitFor(() => expect(canvas.getByRole('heading', { name: 'Alliances' })).toBeVisible())
+        await expect(canvas.getByText('9 alliances')).toBeVisible()
+        await expect(canvas.queryByRole('link', { name: /zKillboard/ })).toBeNull()
+        await expect(canvas.getByText(/Pilots still see Tallow Street Team and Lime Kiln as a target/)).toBeVisible()
+        await expect(canvas.getByRole('link', { name: 'Gull Point' })).toHaveAttribute('href', '/universe/affiliations/alliance/164/')
+        await expect(canvas.queryByRole('tab', { name: 'Recommendations' })).toBeNull()
+        await expect(canvas.getByRole('button', { name: 'Edit coalition' })).toBeVisible()
+        await userEvent.click(canvas.getByRole('tab', { name: 'Structures' }))
+        await waitFor(() => expect(canvas.getByText('Gull Point', { selector: 'small' })).toBeVisible())
+        await overview(canvas)
+    },
+}
+
+export const AllianceInACoalition = {
+    args: { group: fixtures.alliance_in_a_coalition },
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('link', { name: 'In The Birch League' })).toHaveAttribute('href', '/universe/affiliations/coalition/9/')
+        await userEvent.click(canvas.getByRole('tab', { name: 'Agreements' }))
+        await waitFor(() => expect(canvas.getByRole('link', { name: 'From The Birch League' })).toBeVisible())
+        await expect(canvas.queryByRole('button', { name: /^Change/ })).toBeNull()
+        await expect(canvas.queryByRole('button', { name: 'Edit group' })).toBeNull()
+        await expect(canvas.getByRole('button', { name: 'Take out of The Birch League' })).toBeVisible()
+        await overview(canvas)
     },
 }
