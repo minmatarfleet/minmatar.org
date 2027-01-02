@@ -428,16 +428,16 @@ class IntelRecord(MinmatarSoftDeleteModel):
         # Recon reads these too, whenever they were saved.
         FLEET_COMMANDERS = "fleet_commanders", "Fleet Commanders and Recon"
         DIPLOMATS = "diplomats", "Diplomats"
+        # Agreements only, which have those of Alliance and these
+        # (``intel.standings.access.AGREEMENT_AUDIENCES``).
+        MEMBERS = "members", "Alliance, no trials"
+        LEADERS = "leaders", "CEOs and directors"
+        STRATEGIC = "strategic", "Strat FCs, executors and Diplomats"
 
     class Purpose(models.TextChoices):
         MAIN = "main", "Main staging"
         CAPITALS = "capitals", "Capitals"
         MILITIA = "militia", "Militia fleets"
-        OTHER = "other", "Other"
-
-    class Agreement(models.TextChoices):
-        NON_AGGRESSION = "non_aggression", "Non-aggression pact"
-        NON_INTERFERENCE = "non_interference", "Non-interference agreement"
         OTHER = "other", "Other"
 
     entity = models.ForeignKey(
@@ -458,25 +458,21 @@ class IntelRecord(MinmatarSoftDeleteModel):
     # Ship caches: [{"type_id", "name", "count"}], biggest ships first.
     ships = models.JSONField(default=list, blank=True)
     # Agreements: the other groups in it (an agreement is about each of them
-    # as much as about ``entity``), its kind, whether we set each other blue
-    # in EVE, its last day, and who we agreed it with.
+    # as much as about ``entity``), what each side promised
+    # (``intel.standings.promises``), whether we set each other blue in EVE,
+    # its last day, and who we agreed it with.
     parties = models.ManyToManyField(
         IntelEntity, blank=True, related_name="shared_records"
     )
-    agreement = models.CharField(
-        max_length=20,
-        choices=Agreement.choices,
-        blank=True,
-        default="",
-        db_default="",
-    )
+    we_promised = models.JSONField(null=True, blank=True)
+    they_promised = models.JSONField(null=True, blank=True)
     blue = models.BooleanField(default=False, db_default=False)
     until = models.DateField(null=True, blank=True)
     ended_at = models.DateTimeField(null=True, blank=True)
     agreed_with = models.CharField(
         max_length=100, blank=True, default="", db_default=""
     )
-    # Notes, and what was agreed.
+    # Notes, and anything else that was agreed.
     text = models.TextField(blank=True, default="")
     # Contacts: their pilot, what they do, and who on our side talks to them.
     character_id = models.BigIntegerField(null=True, blank=True)

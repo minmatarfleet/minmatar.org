@@ -910,7 +910,7 @@ READ_TOOLS = (
         AgentArea.STRUCTURES,
         "Where the alliance stands with other alliances and corporations. "
         "Sections: groups (default: every group with a standing or "
-        "something saved about it, its agreements and stagings), group (one, with what we know: "
+        "something saved about it, what we promised them and stagings), group (one, with what we know: "
         "structures, stagings, agreements, contacts, notes, who it flies "
         "with, where it fights, and recommendations for who may decide on "
         "them), search (find a group and its id by name).",

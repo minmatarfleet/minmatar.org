@@ -31,7 +31,7 @@ FORMS = {
     "staging": {"system_id": 30002537, "purpose": "main"},
     "ship_cache": {"system_id": 30002537, "ships": ""},
     "note": {"text": "They form at 19:00"},
-    "agreement": {"agreement": "other", "blue": False, "text": "A border"},
+    "agreement": {"we_promised": {"no_warmongering": True}, "blue": False},
     "contact": {"pilot": "Nobody"},
 }
 
@@ -118,7 +118,7 @@ class RolesTests(ReconMixin, StandingsTestCase):
         )
 
     def test_the_rest_is_refused_to_recon(self):
-        pact = self.record("alliance", "agreement", agreement="other")
+        pact = self.record("alliance", "agreement")
         bloc = IntelBloc.objects.create(
             name="Foes", anchor=self.foe, manual=True
         )
@@ -223,7 +223,7 @@ class NoStandingYetTests(ReconMixin, StandingsTestCase):
             kind="alliance", eve_id=PET, name="Others"
         )
         for _ in range(2):
-            pact = self.record("alliance", "agreement", agreement="other")
+            pact = self.record("alliance", "agreement")
             pact.parties.add(other)
         IntelStanding.objects.create(entity=other, standing="friend")
         self.assertEqual(

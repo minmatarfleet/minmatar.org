@@ -28,6 +28,7 @@ from intel.standings.campaign import starting_campaign
 from intel.standings.evidence import FIGHTS_DAYS
 from intel.standings.groups import is_waiting, read_history
 from intel.standings.kills import want
+from intel.standings.promises import together
 from intel.standings.recommendations import recommendations
 from intel.standings.records import records_out
 from intel.standings.structures import structure_counts, structures_of
@@ -56,7 +57,7 @@ def standings_list(user, viewer: Viewer) -> dict:
             # The main one is named first.
             main = record.purpose == IntelRecord.Purpose.MAIN
             names.insert(0 if main else len(names), record.system_name)
-    agreements: dict[int, list[dict]] = defaultdict(list)
+    promised: dict[int, list[dict]] = defaultdict(list)
     for record in (
         visible_records(viewer)
         .filter(kind=Kind.AGREEMENT)
@@ -66,9 +67,7 @@ def standings_list(user, viewer: Viewer) -> dict:
     ):
         if ended_on(record) is None:
             for party in groups_in(record):
-                agreements[party.pk].append(
-                    {"agreement": record.agreement, "until": record.until}
-                )
+                promised[party.pk].append(record.we_promised)
     counts = structure_counts(user, records, entities)
     groups = [
         {
@@ -77,7 +76,7 @@ def standings_list(user, viewer: Viewer) -> dict:
             "name": entity.name,
             "standing": s.standing if s else None,
             "talking_about": s.talking_about if s else "",
-            "agreements": agreements.get(entity.pk, []),
+            "we_promised": together(promised.get(entity.pk, [])),
             "stagings": stagings.get(entity.pk, []),
             "structures": counts.get(entity.pk, 0),
         }
@@ -137,6 +136,7 @@ def group_page(
         "can_edit": viewer.can_edit,
         "adds": viewer.adds,
         "saves_for": viewer.saves_for,
+        "saves_agreements_for": viewer.saves_agreements_for,
         "reading": reading,
         "main_alliance": main.bloc.anchor.name if main else "",
         "blue_warning": (

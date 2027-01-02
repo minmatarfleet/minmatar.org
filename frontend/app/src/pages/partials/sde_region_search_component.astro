@@ -1,0 +1,27 @@
+---
+/**
+ * Regions whose name contains `q`, as Combobox options (StandingTermsForm).
+ * Static data only, so no login is needed. Under 2 letters renders nothing.
+ *
+ * no-error-refetch: the next letter typed searches again; the failure is a line in the list.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { normalise_query, search_regions } from '@helpers/sde/search'
+
+const query = normalise_query(Astro.url.searchParams.get('q'))
+let regions: { region_id: number, region_name: string }[] = []
+let message = t('intel.standings.find_no_region')
+try {
+    regions = await search_regions(query)
+} catch (error) {
+    console.error('sde_region_search_component', error)
+    message = t('sde.search.error')
+}
+---
+
+{regions.length === 0
+    ? query.length >= 2 && <li role="presentation"><p>{message}</p></li>
+    : regions.map((region) => <li role="option" data-value={region.region_id} data-label={region.region_name}>{region.region_name}</li>)
+}

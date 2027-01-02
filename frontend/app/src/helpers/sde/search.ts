@@ -7,7 +7,7 @@
  * first, then shorter names, then alphabetical order.
  */
 import { sde_db } from '@helpers/sde_db'
-import { and, eq, gt, gte, inArray, lt, lte, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
+import { and, eq, gt, gte, inArray, lt, lte, notInArray, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import * as schema from '@/models/sde/schema.ts'
 
 import type { SdeSolarSystem, SdeType, ShipSlotCounts } from '@dtypes/sde'
@@ -22,6 +22,10 @@ export { SHIP_CATEGORY_ID }
 const WORMHOLE_MIN_ID = 31000000
 /** Abyssal pockets and other non-navigable systems start here. */
 const UNREACHABLE_MIN_ID = 32000000
+
+/** Known-space regions nobody can fly to: CCP's own, and the closed Jove space. */
+const CLOSED_REGIONS = [10000004, 10000017, 10000019]
+const WORMHOLE_REGION_MIN_ID = 10001000
 
 /** Dogma attribute ids of a hull's slot layout. */
 export const SLOT_ATTRIBUTES = {
@@ -177,6 +181,25 @@ export async function get_ship_slots(type_ids: number[]): Promise<Map<number, Sh
 export type SystemSecurityFilter = 'any' | 'high' | 'low' | 'null' | 'wormhole'
 
 export const SYSTEM_SECURITY_FILTERS: SystemSecurityFilter[] = ['any', 'high', 'low', 'null', 'wormhole']
+
+/** Regions of known space whose name contains the query. */
+export async function search_regions(query: string): Promise<{ region_id: number, region_name: string }[]> {
+    const term = normalise_query(query)
+    if (term.length < SEARCH_MIN_LENGTH)
+        return []
+
+    const region = schema.mapRegions
+    const rows = await sde_db.select({ region_id: region.regionId, region_name: region.regionName })
+        .from(region)
+        .where(and(
+            contains(region.regionName, term),
+            lt(region.regionId, WORMHOLE_REGION_MIN_ID),
+            notInArray(region.regionId, CLOSED_REGIONS),
+        ))
+        .orderBy(sql`CASE WHEN ${starts_with(region.regionName, term)} THEN 0 ELSE 1 END`, region.regionName)
+        .limit(SEARCH_DEFAULT_LIMIT)
+    return rows.map((row) => ({ region_id: row.region_id, region_name: row.region_name ?? '' }))
+}
 
 export interface SystemSearchOptions {
     query:          string;

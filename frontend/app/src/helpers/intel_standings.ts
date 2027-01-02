@@ -1,6 +1,9 @@
 import type {
+    IntelAgreementAudience,
     IntelFliesWith,
     IntelKnownStructure,
+    IntelPromises,
+    IntelPromiseTarget,
     IntelRecord,
     IntelRecordAudience,
     IntelRecordKind,
@@ -22,7 +25,8 @@ type Translate = (key: TranslationKey) => string
 export const STANDINGS: IntelStandingValue[] = ['friend', 'frenemy', 'developing', 'enemy', 'neutral']
 export const RECORD_KINDS: IntelRecordKind[] = ['structure', 'staging', 'ship_cache', 'agreement', 'contact', 'note']
 export const AUDIENCES: IntelRecordAudience[] = ['alliance', 'fleet_commanders', 'diplomats']
-export const AGREEMENTS = ['non_aggression', 'non_interference', 'other'] as const
+/** An agreement's own, from the fewest pilots to the most; each includes the ones before it. */
+export const AGREEMENT_AUDIENCES: IntelAgreementAudience[] = ['strategic', 'leaders', 'members', 'alliance']
 export const PURPOSES = ['main', 'capitals', 'militia', 'other'] as const
 
 /** What can be added as a structure; the names are EVE's own. */
@@ -47,6 +51,26 @@ export const STRUCTURE_TYPES: { id: number, name: string }[] = [
 export const FORTIZAR = 35833
 export const KEEPSTAR = 35834
 export const ABADDON = 24692
+/** Ours. */
+export const FLEET_ALLIANCE = 99011978
+const MOON_DRILL = 81826
+const CUSTOMS_OFFICE = 2233
+const ASTRAHUS = 35832
+const REVELATION = 19720
+const HULK = 22544
+
+/** What a side can promise not to shoot, in the form's order, and what each looks like. */
+export const PROMISE_TARGETS: { id: IntelPromiseTarget, picture: number }[] = [
+    { id: 'everything', picture: ABADDON },
+    { id: 'xl_structures', picture: KEEPSTAR },
+    { id: 'l_structures', picture: FORTIZAR },
+    { id: 'm_structures', picture: ASTRAHUS },
+    { id: 'drills', picture: MOON_DRILL },
+    { id: 'pocos', picture: CUSTOMS_OFFICE },
+    { id: 'miners', picture: HULK },
+    { id: 'capitals', picture: REVELATION },
+]
+const STRUCTURE_SIZES: IntelPromiseTarget[] = ['xl_structures', 'l_structures', 'm_structures']
 
 const pick = <T extends string>(options: readonly T[], value: string | null | undefined): T | null =>
     options.find((option) => option === value) ?? null
@@ -79,12 +103,38 @@ export const other_groups = (record: Pick<IntelRecord, 'groups'>, group: { kind:
 export const until_line = (until: string | null, t: Translate, lang: string): string =>
     until ? t('intel.standings.until').replace('~DAY', eve_day_short(lang, until)) : t('intel.standings.no_end')
 
-/** "Non-aggression pact until Dec 27", one after the other. */
-export const agreements_line = (agreements: IntelStandingGroup['agreements'], t: Translate, lang: string): string =>
-    agreements.map(({ agreement, until }) => {
-        const name = t(t_key('intel.standings.agreement.', agreement === 'other' ? 'other_line' : agreement))
-        return until ? t('intel.standings.agreement_until').replace('~KIND', name).replace('~DAY', eve_day_short(lang, until)) : name
-    }).join(', ')
+/** "XL structures" and "POCOs" keep their capitals inside a sentence. */
+const in_sentence = (label: string): string => /^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label
+
+/** What we have to keep to, a line each: "Don't shoot structures and drills", "Stay out of fights in The Forge". */
+export function promise_lines(promises: IntelPromises, t: Translate, lang: string): string[] {
+    const { no_shooting, regions } = promises
+    const every_size = STRUCTURE_SIZES.every((size) => no_shooting.includes(size))
+    const targets = [
+        ...(every_size ? [t('intel.standings.target.structures')] : []),
+        ...no_shooting
+            .filter((target) => !every_size || !STRUCTURE_SIZES.includes(target))
+            .map((target) => t(t_key('intel.standings.target.', target))),
+    ].map(in_sentence)
+    return [
+        no_shooting.includes('everything')
+            ? t('intel.standings.dont_shoot_anything')
+            : targets.length > 0 ? t('intel.standings.dont_shoot_what').replace('~WHAT', () => semantic_list(lang, targets)) : '',
+        regions.length > 0
+            ? t('intel.standings.stay_out_where').replace('~REGIONS', () => semantic_list(lang, regions.map((region) => region.name)))
+            : '',
+    ].filter(Boolean)
+}
+
+/** Agreements with the same groups, kept in their order: they share one We and They heading. */
+export function by_groups<T extends Pick<IntelRecord, 'groups'>>(records: T[]): T[][] {
+    const found = new Map<string, T[]>()
+    for (const record of records) {
+        const key = record.groups.map(group_ref).sort().join()
+        found.set(key, [...(found.get(key) ?? []), record])
+    }
+    return [...found.values()]
+}
 
 /** The one line under a group's name: where they stage. The gap is shown on their own page, to who can fill it. */
 export function staging_line(group: Pick<IntelStandingGroup, 'stagings'>, t: Translate): string {
@@ -98,11 +148,11 @@ export function staging_line(group: Pick<IntelStandingGroup, 'stagings'>, t: Tra
 export const structures_line = (count: number, t: Translate): string =>
     count === 0 ? '' : count === 1 ? t('intel.standings.structure_one') : t('intel.standings.structure_count').replace('~N', String(count))
 
-/** Under a group's name in the list: what we talk about, what we agreed or else where they stage, and their structures. */
+/** Under a group's name in the list: what we talk about, what we promised or else where they stage, and their structures. */
 export function group_lines(group: IntelStandingGroup, t: Translate, lang: string): string[] {
     const talks = group.talking_about ? t('intel.standings.talking_about').replace('~TOPIC', () => group.talking_about) : ''
-    const agreed = agreements_line(group.agreements, t, lang)
-    return [talks, agreed, talks || agreed ? '' : staging_line(group, t), structures_line(group.structures, t)].filter(Boolean)
+    const agreed = promise_lines(group.we_promised, t, lang)
+    return [talks, ...agreed, talks || agreed.length > 0 ? '' : staging_line(group, t), structures_line(group.structures, t)].filter(Boolean)
 }
 
 /** "40 Abaddon, 12 Damnation", and how many more hulls. */
@@ -141,17 +191,29 @@ export function structure_state(row: Pick<IntelKnownStructure, 'state' | 'timer'
 export const structure_place = (row: Pick<IntelKnownStructure, 'place' | 'system_name'>): string =>
     row.place.startsWith(`${row.system_name} - `) ? row.place.slice(row.system_name.length + 3) : row.place
 
+/** One side's ticks. */
+const read_promises = (form: FormData, side: 'we' | 'they') => {
+    const ticked = form.getAll(side).map(String)
+    return {
+        no_shooting: PROMISE_TARGETS.map(({ id }) => id).filter((target) => ticked.includes(target)),
+        region_ids: form.getAll(`${side}_regions`).map(Number).filter((id) => Number.isInteger(id) && id > 0),
+        no_warmongering: ticked.includes('no_warmongering'),
+    }
+}
+
 /** The form behind every Add and every change, as the API takes it. */
 export function read_record_form(form: FormData): IntelRecordPatch {
     return {
-        audience: pick(AUDIENCES, form_text(form, 'audience')) ?? 'fleet_commanders',
+        // The API refuses an agreement with this one: nobody picked who sees it.
+        audience: pick([...AUDIENCES, ...AGREEMENT_AUDIENCES], form_text(form, 'audience')) ?? 'fleet_commanders',
         system_id: form_int(form, 'system_id'),
         place: form_text(form, 'place'),
         type_id: form_int(form, 'type_id'),
         purpose: pick(PURPOSES, form_text(form, 'purpose')),
         ships: String(form.get('ships') ?? ''),
         text: form_text(form, 'text'),
-        agreement: pick(AGREEMENTS, form_text(form, 'agreement')),
+        we_promised: read_promises(form, 'we'),
+        they_promised: read_promises(form, 'they'),
         blue: form.has('blue') ? form_text(form, 'blue') === 'yes' : null,
         until: form_text(form, 'until') || null,
         agreed_with: form_text(form, 'agreed_with'),
@@ -163,10 +225,9 @@ export function read_record_form(form: FormData): IntelRecordPatch {
 }
 
 /** Who sees a new record unless the pilot picks someone else. */
-export function default_audience(kind: IntelRecordKind, standing: IntelStandingValue | null): IntelRecordAudience {
+export function default_audience(kind: Exclude<IntelRecordKind, 'agreement'>, standing: IntelStandingValue | null): IntelRecordAudience {
     if (kind === 'contact') return 'diplomats'
-    // Pilots have to know who they can't shoot.
-    if (kind === 'structure' || kind === 'agreement') return 'alliance'
+    if (kind === 'structure') return 'alliance'
     if (kind === 'staging' && standing === 'friend') return 'alliance'
     return 'fleet_commanders'
 }
@@ -174,12 +235,8 @@ export function default_audience(kind: IntelRecordKind, standing: IntelStandingV
 export const VERDICTS: IntelVerdict[] = ['confirmed', 'rejected']
 export const parse_verdict = (value: string | null | undefined) => pick(VERDICTS, value)
 
-const MOON_DRILL = 81826
-const CUSTOMS_OFFICE = 2233
 const SKYHOOK = 81080
 const ANSIBLEX = 35841
-const ASTRAHUS = 35832
-const REVELATION = 19720
 
 /** What each kind of evidence looks like in "How we work this out", in the order it is listed. */
 export const RULES = [
