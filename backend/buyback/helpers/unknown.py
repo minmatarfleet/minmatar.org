@@ -57,13 +57,14 @@ def take_hangar_snapshot(
 
 
 def _ledger_sum_by_type(
+    entries,
     *,
     reasons: list[str],
     after: datetime,
     until: datetime,
 ) -> dict[int, int]:
     rows = (
-        BuybackLedgerEntry.objects.filter(
+        entries.filter(
             reason__in=reasons,
             occurred_at__gt=after,
             occurred_at__lte=until,
@@ -90,12 +91,16 @@ def emit_unknown_from_snapshots(
     t0 = previous.taken_at
     t1 = current.taken_at
 
+    # A contract's items arrive once it is accepted, and leave the hangar as
+    # soon as it goes up.
     explained_in = _ledger_sum_by_type(
+        BuybackLedgerEntry.objects.accepted(),
         reasons=[BuybackLedgerEntry.Reason.IN_CONTRACT],
         after=t0,
         until=t1,
     )
     explained_out = _ledger_sum_by_type(
+        BuybackLedgerEntry.objects.not_returned(),
         reasons=[
             BuybackLedgerEntry.Reason.SOLD_ORDER,
             BuybackLedgerEntry.Reason.SOLD_CONTRACT,

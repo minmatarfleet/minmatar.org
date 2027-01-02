@@ -1,5 +1,6 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models.functions import Cast, StrIndex, Substr
 from django.utils import timezone
 
 from eveonline.models import EveCorporationContract, EveLocation
@@ -309,8 +310,63 @@ class BuybackAcceptedItem(models.Model):
         return f"{self.eve_type.name} ({self.category}, {status})"
 
 
+# ESI statuses of a contract that ended with its items back at the issuer.
+RETURNED_CONTRACT_STATUSES = (
+    "cancelled",
+    "deleted",
+    "failed",
+    "rejected",
+    "reversed",
+)
+
+
+class BuybackLedgerQuerySet(models.QuerySet):
+    """Items are recorded when a contract goes up, accepted or not.
+
+    A total picks which contracts count. Rows that aren't from a contract,
+    or whose contract we don't store, always count.
+    """
+
+    def _without_contracts(self, contracts):
+        contract_id = Cast(
+            Substr(
+                "source_id",
+                1,
+                StrIndex("source_id", models.Value(":")) - 1,
+            ),
+            models.BigIntegerField(),
+        )
+        return self.alias(_contract_id=contract_id).exclude(
+            models.Q(
+                reason__in=[
+                    BuybackLedgerEntry.Reason.IN_CONTRACT,
+                    BuybackLedgerEntry.Reason.SOLD_CONTRACT,
+                ]
+            )
+            & models.Exists(
+                contracts.filter(contract_id=models.OuterRef("_contract_id"))
+            )
+        )
+
+    def accepted(self):
+        """What changed hands: no open, expired or deleted contracts."""
+        return self._without_contracts(
+            EveCorporationContract.objects.exclude(status="finished")
+        )
+
+    def not_returned(self):
+        """What left the issuer: an open contract holds its items too."""
+        return self._without_contracts(
+            EveCorporationContract.objects.filter(
+                status__in=RETURNED_CONTRACT_STATUSES
+            )
+        )
+
+
 class BuybackLedgerEntry(models.Model):
     """Material movement for the buyback stock ledger."""
+
+    objects = BuybackLedgerQuerySet.as_manager()
 
     class Reason(models.TextChoices):
         IN_CONTRACT = "in_contract", "In (contract)"

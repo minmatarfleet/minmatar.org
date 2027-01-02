@@ -74,6 +74,6 @@ It follows the List and One thing layouts in [page-layouts](../page-layouts/READ
 - **Not counted:** public contracts, because we only see that they vanished, not that they sold.
 - **A resale counts again:** when an order's owner sells the ships on by contract, that is a second move.
 - **Builds** are finished jobs times blueprint amounts, without material savings, at the market price.
-- **Buyback** counts ore as the minerals it refines to. An ore without stored yields isn't counted.
+- **Buyback** counts ore as the minerals it refines to. An ore without stored yields isn't counted, and neither is a contract nobody accepted.
 - **Order prices** (`target_unit_price`) can be empty. The market price stands in.
 - **Components** on contract count when they are sold without a ship. With one, they are part of its price.
