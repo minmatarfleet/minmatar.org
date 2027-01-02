@@ -6,7 +6,9 @@ from datetime import timedelta
 
 from django.contrib.auth.models import Group
 from django.core.cache import cache
+from django.db import connection
 from django.test import Client, SimpleTestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
@@ -476,6 +478,17 @@ class SupplyEndpointTestCase(OpenedFitTestCase):
         self.list("Test Drone", 5, 1)
         self.types["Test Gun"].delete()
         self.assertEqual(self.market()["for_sale"], 0)
+
+    def test_another_place_asks_no_more_of_the_database(self):
+        self.sell(40)
+        user = self.member()
+        self.get("supply", user)
+        with CaptureQueriesContext(connection) as one:
+            self.get("supply", user)
+        self.sell(50, location=self.deploy(market_active=True))
+        self.get("supply", user)
+        with self.assertNumQueries(len(one)):
+            self.assertEqual(len(self.get("supply", user)), 2)
 
     def test_an_untracked_deployment_is_unknown_not_empty(self):
         self.deploy()

@@ -5,6 +5,14 @@ import { assert, test } from '../harness.mjs'
 
 const SDE = { needs_sde: true }
 
+// By name: the seed doesn't promise a doctrine its number.
+async function open_ac_rifters(visit, width) {
+    const { page } = await visit('member', '/ships/doctrines/', { width, expect_status: 200 })
+    await page.locator('.doctrine-tile', { hasText: 'AC Rifters' }).getByRole('link').click()
+    await page.getByRole('heading', { name: 'AC Rifters', level: 1 }).waitFor()
+    return page
+}
+
 for (const width of ['desktop', 'phone']) {
     test(`a doctrine is found by its ship @${width}`, async ({ visit }) => {
         const { page } = await visit('member', '/ships/doctrines/', { width, expect_status: 200 })
@@ -20,7 +28,7 @@ for (const width of ['desktop', 'phone']) {
     }, SDE)
 
     test(`a card opens the fit over the doctrine and Back closes it @${width}`, async ({ visit }) => {
-        const { page } = await visit('member', '/ships/doctrines/1/', { width, expect_status: 200 })
+        const page = await open_ac_rifters(visit, width)
         const card = page.locator('.doctrine-ship').first()
         const box = await card.boundingBox()
         assert.ok(box && box.x + box.width <= page.viewportSize().width + 1, 'a card overflows the page')
@@ -36,7 +44,7 @@ for (const width of ['desktop', 'phone']) {
     }, SDE)
 
     test(`the row of doctrines rests on the bottom of the window, over nothing @${width}`, async ({ visit }) => {
-        const { page } = await visit('member', '/ships/doctrines/1/', { width, expect_status: 200 })
+        const page = await open_ac_rifters(visit, width)
         const row = page.getByRole('navigation', { name: 'Other doctrines' })
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
         const box = await row.boundingBox()
@@ -48,7 +56,7 @@ for (const width of ['desktop', 'phone']) {
 }
 
 test('a click in the middle of a ship opens its fit: no Copy in the way', async ({ visit }) => {
-    const { page } = await visit('member', '/ships/doctrines/1/', { width: 'desktop', expect_status: 200 })
+    const page = await open_ac_rifters(visit, 'desktop')
     const card = page.locator('.doctrine-ship').first()
     await card.hover()
     assert.equal(await card.getByRole('button').count(), 0)
