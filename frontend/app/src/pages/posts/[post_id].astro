@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
+import { toast_after_redirect } from '@helpers/toast'
 
 const { auth_token, user } = get_request_user(Astro)
 
@@ -66,13 +67,14 @@ if (Astro.request.method === "POST") {
             ...post_publishing_params({ get: (name) => data.get(name), groups: publishable_groups }),
         } as PostParams
 
-        console.log(submitted_post_data)
-
+        const state_before = isNaN(submitted_post_id) ? null : await get_post(submitted_post_id, auth_token).then((before) => before.state, () => null)
         if (isNaN(submitted_post_id))
             post = await create_post(auth_token as string, submitted_post_data)
         else
             post = await update_post(auth_token as string, submitted_post_id, submitted_post_data)
 
+        const goes_live = submitted_post_data.state === 'published' && state_before !== 'published'
+        toast_after_redirect(Astro.cookies, t(goes_live ? 'post_published' : 'post_saved'))
         return Astro.redirect(translatePath(`/posts/${post?.post_id}`))
     } catch (error) {
         const create_post_error = error.message

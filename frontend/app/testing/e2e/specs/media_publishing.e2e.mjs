@@ -28,7 +28,7 @@ test('a superuser sends a story back to its agent with a note', async ({ visit }
     await main.getByRole('button', { name: 'Send back' }).click()
     const dialog = page.getByRole('dialog').filter({ hasText: 'drafts it again' })
     await dialog.getByRole('button', { name: 'Send back' }).click()
-    await main.getByText('Sent back with your note.').waitFor()
+    await main.page().getByRole('status').getByText('Story sent back').waitFor()
     await main.getByText('Nothing to approve').waitFor()
 })
 
@@ -44,7 +44,7 @@ test('a superuser marks a TikTok draft as posted on the Out tab', async ({ visit
     const before = await mark.count()
     await main.getByLabel('TikTok post link').first().fill('https://www.tiktok.com/@minmatarfleet/video/7300000000000000001')
     await mark.first().click()
-    await main.getByText('Marked as posted. The submitter was told.').waitFor()
+    await main.page().getByRole('status').getByText('Marked as posted').waitFor()
     assert.equal(await mark.count(), before - 1)
 })
 

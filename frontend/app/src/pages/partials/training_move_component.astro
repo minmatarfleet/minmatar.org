@@ -128,6 +128,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
         hx-swap="outerHTML"
         x-data={`{ selected: '${current}', conflicts: ${JSON.stringify(conflicts)} }`}
     >
+        <input type="hidden" name="moved" value={options.name} />
         <div class="[ training-move__head ]">
             <img src={get_player_icon(character_id, 64)} alt="" width="44" height="44" />
             <div>

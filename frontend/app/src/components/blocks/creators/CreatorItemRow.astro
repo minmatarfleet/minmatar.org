@@ -2,7 +2,7 @@
 /**
  * One item in an open creator row: its title, and Featured and Shown
  * switches that save when flipped (creators_moderation_component
- * part=item). The answer swaps the chip counts, the "Saved" note and the
+ * part=item). The answer swaps the chip counts and the
  * creator's featured count out of band; a refused save flips the switch back.
  */
 import type { CreatorModerationItem } from '@dtypes/api.minmatar.org'
@@ -14,7 +14,6 @@ interface Props {
     post_url:       string;
     /** The item filter form's id: its view and search go with each save. */
     filters_id:     string;
-    saved_id:       string;
     [propName: string]: any;
 }
 
@@ -23,7 +22,6 @@ const {
     account_id,
     post_url,
     filters_id,
-    saved_id,
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -38,13 +36,13 @@ const switches = [
         field: 'featured',
         checked: item.featured,
         label: t('creators_manage.featured_switch').replace('~TITLE', title),
-        oob: `#${filters_id}-counts,#${saved_id},#creator-${account_id}-featured-count`,
+        oob: `#${filters_id}-counts,#creator-${account_id}-featured-count`,
     },
     {
         field: 'shown',
         checked: !item.hidden,
         label: t('creators_manage.shown_switch').replace('~TITLE', title),
-        oob: `#${filters_id}-counts,#${saved_id}`,
+        oob: `#${filters_id}-counts`,
     },
 ]
 ---

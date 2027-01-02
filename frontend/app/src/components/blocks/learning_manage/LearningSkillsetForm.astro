@@ -14,7 +14,6 @@ interface Props {
     post_url:       string;
     /** The partial's skill-name typeahead (answers <option>s for ?q=). */
     search_url:     string;
-    saved?:         boolean;
     error?:         string | null;
     [propName: string]: any;
 }
@@ -26,7 +25,6 @@ const {
     row_id,
     post_url,
     search_url,
-    saved = false,
     error = null,
 } = Astro.props
 
@@ -151,7 +149,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     <div class="[ manage-actions ]">
         <Button type="submit" size="sm">{t('learning_manage.save')}</Button>
         <Button type="button" size="sm" color="transparent" narrow={true} x-on:click="$el.closest('form').reset(); open = false">{t('cancel')}</Button>
-        {saved && <span class="[ manage-saved ]">{t('learning_admin.saved')}</span>}
     </div>
 </form>
 

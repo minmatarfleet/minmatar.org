@@ -34,6 +34,7 @@ from app.limits import (
     MAX_NOTE_CHARS,
 )
 from app.links import site_url
+from eveonline.models import EveLocation
 from eveuniverse.models import EveType
 from fittings.eft import item_quantities, parse_eft_header
 from fittings.endpoints.change_requests.get_change_requests import (
@@ -59,7 +60,7 @@ from fittings.endpoints.doctrines.post_doctrine_change_request import (
     doctrine_change_request,
 )
 from fittings.endpoints.doctrines.post_doctrine_proposal import (
-    post_doctrine_proposal,
+    doctrine_proposal,
 )
 from fittings.endpoints.doctrines.post_doctrine_retire_proposal import (
     post_doctrine_retire_proposal,
@@ -115,8 +116,10 @@ from fittings.models import (
     EveFitting,
     FittingTag,
     composition_snapshot_for_doctrine,
+    location_ids_for_doctrine,
 )
 from groups.helpers.feature_access import can_use_feature, feature_batch
+from structures.stagings import known_location_ids
 
 REVIEW_FEATURE = "fittings.doctrine.approve"
 
@@ -215,10 +218,23 @@ def list_doctrines(user, args: dict):  # pylint: disable=unused-argument
 
 
 def doctrine_tool(user, args: dict):
-    return _answer(
+    output, error = _answer(
         get_doctrine(_site_request(user), args["doctrine_id"]),
         DoctrineResponse,
     )
+    if error:
+        return None, error
+    # Only the ones this pilot may know about: get_doctrine left out the rest.
+    names = dict(
+        EveLocation.objects.filter(pk__in=output["location_ids"]).values_list(
+            "pk", "location_name"
+        )
+    )
+    output["locations"] = [
+        {"id": location_id, "name": names.get(location_id, "")}
+        for location_id in output["location_ids"]
+    ]
+    return output, ""
 
 
 def fitting_tool(user, args: dict):
@@ -532,6 +548,28 @@ def _composition(args: dict, current: dict) -> dict:
     return composition
 
 
+def _locations(user, args: dict, current=()) -> list[int] | None:
+    """The whole new list of location ids; None when it was left out."""
+    if "locations" not in args:
+        return None
+    words = _words(args["locations"])
+    # A structure's id has 13 digits; 18 always fit the column.
+    if not all(
+        word.isascii() and word.isdigit() and len(word) <= 18 for word in words
+    ):
+        raise SpecError("locations must be location ids, such as 60004588")
+    wanted = {int(word) for word in words}
+    known = known_location_ids(user, wanted | set(current))
+    unknown = wanted - known
+    if unknown:
+        # The same words for one that is hidden from them, missing or retired.
+        raise SpecError(
+            "Unknown location: " + ", ".join(map(str, sorted(unknown)))
+        )
+    # The pilot can't mean to remove a location they can't see.
+    return sorted(wanted | (set(current) - known))
+
+
 @_proposal
 def propose_doctrine(user, args: dict):
     body = DoctrineProposalBody(
@@ -541,7 +579,13 @@ def propose_doctrine(user, args: dict):
         composition=_composition(args, {}),
         note=args["note"],
     )
-    return _file(user, lambda request: post_doctrine_proposal(request, body))
+    location_ids = _locations(user, args) or []
+    return _file(
+        user,
+        lambda request: doctrine_proposal(
+            request, body, location_ids=location_ids
+        ),
+    )
 
 
 @_proposal
@@ -558,11 +602,16 @@ def propose_doctrine_change(user, args: dict):
         ),
         note=args["note"],
     )
+    location_ids = _locations(user, args, location_ids_for_doctrine(doctrine))
     # An experimental doctrine's edits skip review on the site: never here.
     return _file(
         user,
         lambda request: doctrine_change_request(
-            request, doctrine.pk, body, always_review=True
+            request,
+            doctrine.pk,
+            body,
+            always_review=True,
+            location_ids=location_ids,
         ),
     )
 
@@ -622,6 +671,16 @@ def _role_properties(rule: str) -> dict:
     }
 
 
+def _locations_property(rule: str) -> dict:
+    return {
+        "locations": _text(
+            "Ids of the locations it is flown from, separated by commas: "
+            f"find them in list_structures, places. {rule}",
+            2000,
+        )
+    }
+
+
 _PENDING = (
     " Files a pending change request that a person reviews on the site: "
     "nothing changes until then. Only after the pilot agreed to it."
@@ -642,7 +701,7 @@ READ_SPECS = [
     (
         "get_doctrine",
         "One doctrine with every fitting by role (EFT included), its "
-        "description, SIGs and market locations. With a Navy variant, each "
+        "description, SIGs and the locations it is flown from. With a Navy variant, each "
         "fitting's variants say if it is a Navy or an Open ship, or both. "
         "Retired doctrines too.",
         {"doctrine_id": {**_ID, "description": "The doctrine's id."}},
@@ -805,6 +864,7 @@ PROPOSE_SPECS = [
                 "The guide text pilots read.", MAX_DESCRIPTION_LENGTH
             ),
             **_role_properties("Empty if left out."),
+            **_locations_property("None if left out."),
             "note": _NOTE,
         },
         ["name", "type", "note"],
@@ -813,7 +873,8 @@ PROPOSE_SPECS = [
     (
         "propose_doctrine_change",
         "Propose an edit to a doctrine: add, move or remove fittings, or "
-        "change its name, type or description. What you leave out stays as "
+        "change its name, type, description or the locations it is flown "
+        "from. What you leave out stays as "
         "it is. With a Navy variant this changes the Open ships only; the "
         "Navy ones are changed on the site." + _PENDING,
         {
@@ -826,6 +887,10 @@ PROPOSE_SPECS = [
             ),
             **_role_properties(
                 "The role's whole new list: read it with list_doctrines first."
+            ),
+            **_locations_property(
+                "The whole new list: read it with get_doctrine first. An "
+                "empty text removes them all."
             ),
             "note": _NOTE,
         },

@@ -2,6 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { toast_trigger } from '@helpers/toast'
 import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 
@@ -40,7 +41,7 @@ if (Astro.request.method === 'POST') {
             await add_training_goal(token, character_id, fitting_id)
         else if (mode === 'target')
             await update_training_goal(token, character_id, fitting_id, { target: params.get('target') ?? 'ready' })
-        Astro.response.headers.set('HX-Trigger', 'training-changed')
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('training.plan_saved') }, { 'training-changed': true }))
     } catch (error) {
         save_error = (error as Error).message || t('training.save_failed')
     }

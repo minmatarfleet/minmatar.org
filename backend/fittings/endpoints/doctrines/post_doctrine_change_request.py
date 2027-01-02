@@ -48,7 +48,9 @@ ROUTE_SPEC = {
 }
 
 
-def _doctrine_payload(doctrine: EveDoctrine, body: DoctrineChangeRequestBody):
+def _doctrine_payload(
+    doctrine: EveDoctrine, body: DoctrineChangeRequestBody, location_ids=None
+):
     composition = {
         role: sorted(set(getattr(body.composition, role)))
         for role in DOCTRINE_FITTING_ROLES
@@ -61,7 +63,11 @@ def _doctrine_payload(doctrine: EveDoctrine, body: DoctrineChangeRequestBody):
             doctrine.retired if body.retired is None else body.retired
         ),
         "composition": composition,
-        "location_ids": location_ids_for_doctrine(doctrine),
+        "location_ids": (
+            location_ids_for_doctrine(doctrine)
+            if location_ids is None
+            else sorted(location_ids)
+        ),
     }
     if body.fleet_roles is not None:
         proposed["fleet_roles"] = clean_fleet_roles(
@@ -115,9 +121,11 @@ def doctrine_change_request(
     payload: DoctrineChangeRequestBody,
     *,
     always_review: bool = False,
+    location_ids=None,
 ):
     """The answer to an edit. ``always_review`` files a request even for an
-    experimental doctrine, whose edits otherwise apply directly."""
+    experimental doctrine, whose edits otherwise apply directly.
+    ``location_ids`` replaces where it is flown from; None keeps it."""
     if not can_edit_doctrines(request.user):
         return 403, {"detail": "You cannot propose doctrine changes"}
     # all_objects so a removed doctrine can be brought back by id.
@@ -126,14 +134,14 @@ def doctrine_change_request(
         return 404, {"detail": "Doctrine not found"}
 
     try:
-        proposed = _doctrine_payload(doctrine, payload)
+        proposed = _doctrine_payload(doctrine, payload, location_ids)
     except SpecError as exc:
         return 400, {"detail": str(exc)}
     problem = _validation_problem(doctrine, proposed)
     if problem:
         return 400, {"detail": problem}
 
-    diffs = doctrine_diffs(doctrine, proposed)
+    diffs = doctrine_diffs(doctrine, proposed, request.user)
     if payload.preview:
         return {"diffs": diffs}
     needs_review = (

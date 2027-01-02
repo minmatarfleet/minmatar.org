@@ -13,16 +13,13 @@ import type { ManageColumn } from '@dtypes/layout_components'
  */
 interface Props {
     tags:               PostTagCount[];
-    /** The row a rename just saved (shows "Saved"). */
-    saved_id?:          number | null;
     /** A failed rename: its row opens again with the message. */
     row_error?:         { tag_id: number, message: string, value: string } | null;
     error?:             string | null;
-    notice?:            string | null;
     [propName: string]: any;
 }
 
-const { tags, saved_id = null, row_error = null, error = null, notice = null } = Astro.props
+const { tags, row_error = null, error = null } = Astro.props
 
 const PARTIAL_URL = translatePath('/partials/post_tags_component')
 
@@ -47,7 +44,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
 <section id="post-tags-manager" class="[ manage-list ]" aria-live="polite">
     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
-    {notice && <p class="[ manage-saved ]" role="status">{notice}</p>}
 
     {tags.length === 0 ?
         <EmptyState title={t('post_tags.manage.empty')} hint={t('admin_content.tags.empty_hint')}>
@@ -74,7 +70,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             </td>
                             <td class="[ num ]">
                                 {tag.post_count}
-                                {saved_id === tag.tag_id && <span class="[ manage-saved post-tags__saved ]">{t('manage.kit.saved')}</span>}
                             </td>
                             <td class="[ act ]">
                                 <div class="[ post-tags__actions ]">
@@ -181,7 +176,4 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         }
     }
 
-    .post-tags__saved {
-        margin-inline-start: var(--space-2xs);
-    }
 </style>

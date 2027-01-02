@@ -14,6 +14,7 @@
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { toast_trigger } from '@helpers/toast'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
@@ -80,6 +81,9 @@ if (part === 'item' && is_post) {
 if (part === 'status' && is_post) {
     try {
         await set_moderation_account_status(auth_token, account_id, field('status'))
+        Astro.response.headers.set('HX-Trigger', toast_trigger({
+            text: t(field('status') === 'suspended' ? 'creators_manage.suspended_done' : 'creators_manage.approved_done'),
+        }))
     } catch (error) {
         return new Response(error_text(error, t('creators_moderation.error_save')), { status: 400 })
     }
@@ -146,7 +150,6 @@ const ids = {
     list: `creator-${account_id}-items`,
     body: `creator-${account_id}-items-body`,
     more: `creator-${account_id}-more`,
-    saved: `creator-${account_id}-saved`,
 }
 const items_url = partial_url({ part: 'items', account: String(account_id) })
 const item_post_url = partial_url({ part: 'item', account: String(account_id) })
@@ -229,11 +232,7 @@ const first_page = part === 'item' || (part === 'items' && offset === 0)
                 label: t(t_key('creators_manage.item_view_', value)),
                 count: counts[value],
             }))}
-        >
-                <span id={ids.saved} class="[ creator-items__saved ]" aria-live="polite">
-                    {part === 'item' && <span class="[ manage-saved ]">{t('creators_manage.saved')}</span>}
-                </span>
-        </ViewChips>
+        />
 
         {part === 'item' && <span id={`creator-${account.id}-featured-count`}>{counts.featured}</span>}
 
@@ -254,7 +253,7 @@ const first_page = part === 'item' || (part === 'items' && offset === 0)
                         >
                             <tbody id={ids.body}>
                                 {items.map((item) => (
-                                    <CreatorItemRow item={item} account_id={account.id} post_url={item_post_url} filters_id={ids.filters} saved_id={ids.saved} />
+                                    <CreatorItemRow item={item} account_id={account.id} post_url={item_post_url} filters_id={ids.filters} />
                                 ))}
                             </tbody>
                         </ManageTable>
@@ -322,7 +321,7 @@ const first_page = part === 'item' || (part === 'items' && offset === 0)
         <RowSwapFrame>
             <tbody id={ids.body}>
                 {items.map((item) => (
-                    <CreatorItemRow item={item} account_id={account.id} post_url={item_post_url} filters_id={ids.filters} saved_id={ids.saved} />
+                    <CreatorItemRow item={item} account_id={account.id} post_url={item_post_url} filters_id={ids.filters} />
                 ))}
             </tbody>
         </RowSwapFrame>
@@ -357,7 +356,4 @@ const first_page = part === 'item' || (part === 'items' && offset === 0)
         align-items: center;
     }
 
-    .creator-items__saved:empty {
-        display: none;
-    }
 </style>

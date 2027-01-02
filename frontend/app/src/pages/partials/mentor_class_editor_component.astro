@@ -28,7 +28,8 @@ import {
     mentor_program_path,
     mentors_url,
 } from '@helpers/mentors'
-import { handle_mentor_post, type MentorActionResult } from '@helpers/mentors_actions'
+import { toast_trigger } from '@helpers/toast'
+import { mentor_notice, handle_mentor_post, type MentorActionResult } from '@helpers/mentors_actions'
 
 const params = Astro.url.searchParams
 const class_id = parseInt(params.get('class_id') ?? '0') || 0
@@ -78,13 +79,15 @@ if (Astro.request.method === 'POST' && (mode === 'create' || mode === 'save')) {
             const created = await create_mentor_class(token, posted)
             if (posted_published)
                 await set_mentor_class_status(token, created.id, 'published')
-            return partial_redirect(Astro.request, translatePath(mentor_class_edit_path(created.id)))
+            const opened = partial_redirect(Astro.request, translatePath(mentor_class_edit_path(created.id)))
+            opened.headers.set('HX-Trigger', toast_trigger({ text: t(posted_published ? 'mentors.editor.toast_published' : 'mentors.editor.toast_saved') }))
+            return opened
         }
         const saved = await save_mentor_class(token, class_id, posted)
         const status = next_status(saved.status, posted_published)
         if (status)
             await set_mentor_class_status(token, class_id, status)
-        result = { ok: true, message: t('mentors.settings.saved') }
+        result = { ok: true, message: t(status === 'published' ? 'mentors.editor.toast_published' : status ? 'mentors.editor.toast_hidden' : 'mentors.editor.toast_saved') }
         posted = null
         posted_published = null
     } catch (error) {
@@ -106,6 +109,8 @@ try {
 } catch (error) {
     fetch_error = error as Error
 }
+
+const notice = mentor_notice(Astro.response.headers, result, true)
 
 const values: MentorClassBody = posted ?? {
     title: edit?.title ?? '',
@@ -144,7 +149,7 @@ import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
         <ErrorRefetch args={{ partial: self_url, error: fetch_error || new Error(''), delay, target: '#mentor-class-editor' }} />
         :
         <>
-            <MentorsNotice result={result} />
+            <MentorsNotice result={notice} />
 
             <header class="[ class-editor__head ]">
                 <div>

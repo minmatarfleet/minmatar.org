@@ -17,13 +17,14 @@ import {
     mentor_class_path,
     mentors_url,
 } from '@helpers/mentors'
-import { handle_mentor_post } from '@helpers/mentors_actions'
+import { handle_mentor_post, mentor_notice } from '@helpers/mentors_actions'
 
 const token = auth_token as string
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
 const result = await handle_mentor_post(Astro.request, Astro.url, token)
 const saved = result?.ok && Astro.url.searchParams.get('mode') === 'save_settings'
+const notice = mentor_notice(Astro.response.headers, saved ? { ok: true, message: t('mentors.settings.saved') } : result, true)
 
 let settings: MentorSettings | null = null
 let fetch_error: Error | false = false
@@ -57,7 +58,7 @@ import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
         <ErrorRefetch args={{ partial: self_url, error: fetch_error || new Error(''), delay, target: '#mentors-settings' }} />
         :
         <>
-            <MentorsNotice result={saved ? { ok: true, message: t('mentors.settings.saved') } : result} />
+            <MentorsNotice result={notice} />
 
             {!profile ?
                 <EmptyState title={t('mentors.not_mentor')} hint={t('mentors.not_mentor_hint')} />

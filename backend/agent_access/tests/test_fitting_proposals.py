@@ -8,6 +8,7 @@ import json
 
 from django.contrib.auth.models import User
 from django.test import Client
+from eveonline.models import EveLocation
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from agent_access import fitting_tools
@@ -586,6 +587,212 @@ class FittingProposalsTest(PilotTestCase):
                     },
                     because,
                 )
+
+    # Where a doctrine is flown from ----------------------------------------
+
+    def location(self, name, **values):
+        # Structure ids have 13 digits.
+        return EveLocation.objects.create(
+            location_id=1_022_167_642_000 + EveLocation.all_objects.count(),
+            location_name=name,
+            solar_system_id=30002537,
+            solar_system_name=name.split(" ", maxsplit=1)[0],
+            **{"audience": EveLocation.AUDIENCE_PUBLIC, **values},
+        )
+
+    def propose_locations(self, locations):
+        filed = self.filed(
+            "propose_doctrine_change",
+            {
+                "doctrine_id": self.doctrine.pk,
+                "locations": locations,
+                "note": "why",
+            },
+        )
+        return filed["change_request"], EveDoctrineChangeRequest.objects.get()
+
+    def approve(self, row):
+        response = self.site(
+            self.chief,
+            "post",
+            f"doctrine/{row.pk}/review",
+            {"action": "approve"},
+        )
+        self.assertEqual(200, response.status_code, response.content)
+
+    def flown_from(self, doctrine):
+        return set(doctrine.locations.values_list("location_name", flat=True))
+
+    def test_a_new_doctrine_names_where_it_is_flown_from(self):
+        amamake = self.location("Amamake - Keepstar")
+        auga = self.location("Auga - Fortizar")
+        request = self.filed(
+            "propose_doctrine",
+            {
+                "name": "New doctrine",
+                "type": DOCTRINE_TYPE_STRATEGIC,
+                "primary": str(self.fitting.pk),
+                "locations": f"{amamake.pk}, {auga.pk}, {auga.pk}",
+                "note": "why",
+            },
+        )["change_request"]
+        self.assertIn(
+            {
+                "field": "location_ids",
+                "label": "staging locations",
+                "lines": [
+                    {"kind": "add", "text": "Amamake - Keepstar"},
+                    {"kind": "add", "text": "Auga - Fortizar"},
+                ],
+            },
+            request["diffs"],
+        )
+        self.approve(EveDoctrineChangeRequest.objects.get())
+        self.assertEqual(
+            {"Amamake - Keepstar", "Auga - Fortizar"},
+            self.flown_from(EveDoctrine.objects.get(name="New doctrine")),
+        )
+
+    def test_a_change_replaces_the_locations_once_approved(self):
+        kept = self.location("Amamake - Keepstar")
+        old = self.location("Auga - Fortizar")
+        new = self.location("Huola - Fortizar")
+        self.doctrine.locations.set([kept, old])
+        request, row = self.propose_locations(f"{kept.pk}, {new.pk}")
+        self.assertEqual(
+            [
+                {
+                    "field": "location_ids",
+                    "label": "staging locations",
+                    "lines": [
+                        {"kind": "del", "text": "Auga - Fortizar"},
+                        {"kind": "add", "text": "Huola - Fortizar"},
+                    ],
+                }
+            ],
+            request["diffs"],
+        )
+        self.assertEqual(
+            {"Amamake - Keepstar", "Auga - Fortizar"},
+            self.flown_from(self.doctrine),
+        )
+        self.approve(row)
+        self.assertEqual(
+            {"Amamake - Keepstar", "Huola - Fortizar"},
+            self.flown_from(self.doctrine),
+        )
+
+    def test_an_experimental_doctrines_locations_wait_too(self):
+        self.doctrine.type = DOCTRINE_TYPE_EXPERIMENTAL
+        self.doctrine.save()
+        self.propose_locations(str(self.location("Amamake - Keepstar").pk))
+        self.assertEqual(set(), self.flown_from(self.doctrine))
+
+    def test_left_out_keeps_the_locations_and_empty_clears_them(self):
+        self.doctrine.locations.set([self.location("Amamake - Keepstar")])
+        request = self.filed(
+            "propose_doctrine_change",
+            {
+                "doctrine_id": self.doctrine.pk,
+                "description": "new",
+                "note": "why",
+            },
+        )["change_request"]
+        self.assertEqual(
+            ["description"], [diff["field"] for diff in request["diffs"]]
+        )
+        self.approve(EveDoctrineChangeRequest.objects.get())
+        self.assertEqual(
+            {"Amamake - Keepstar"}, self.flown_from(self.doctrine)
+        )
+        EveDoctrineChangeRequest.objects.all().delete()
+
+        _, row = self.propose_locations("")
+        self.approve(row)
+        self.assertEqual(set(), self.flown_from(self.doctrine))
+
+    def test_a_location_the_pilot_cannot_use_is_refused(self):
+        retired = self.location("Auga - Fortizar")
+        retired.delete()
+        hidden = self.location(
+            "Siseide - Fortizar", audience=EveLocation.AUDIENCE_GROUPS
+        )
+        # On the doctrine already: naming it must not tell that it is there.
+        self.doctrine.locations.set([hidden])
+        for value, because in (
+            ("Amamake", "must be location ids"),
+            ("9" * 30, "must be location ids"),
+            ("99999", "Unknown location: 99999"),
+            (str(retired.pk), f"Unknown location: {retired.pk}"),
+            (str(hidden.pk), f"Unknown location: {hidden.pk}"),
+        ):
+            for name, arguments in (
+                ("propose_doctrine_change", {"doctrine_id": self.doctrine.pk}),
+                (
+                    "propose_doctrine",
+                    {"name": "New", "type": DOCTRINE_TYPE_STRATEGIC},
+                ),
+            ):
+                with self.subTest(name, value=value):
+                    self.refused(
+                        name,
+                        {**arguments, "locations": value, "note": "why"},
+                        because,
+                    )
+
+    def test_a_hidden_location_is_kept_and_never_named(self):
+        hidden = self.location(
+            "Siseide - Fortizar", audience=EveLocation.AUDIENCE_GROUPS
+        )
+        seen = self.location("Amamake - Keepstar")
+        self.doctrine.locations.set([hidden, seen])
+        request, row = self.propose_locations("")
+        self.assertEqual(
+            [{"kind": "del", "text": "Amamake - Keepstar"}],
+            request["diffs"][0]["lines"],
+        )
+        self.assertNotIn("Siseide", json.dumps(request))
+        self.assertNotIn(str(hidden.pk), json.dumps(request))
+        self.approve(row)
+        self.assertEqual(
+            {"Siseide - Fortizar"}, self.flown_from(self.doctrine)
+        )
+
+    def test_the_queue_names_only_locations_its_reader_may_see(self):
+        hidden = self.location(
+            "Siseide - Fortizar", audience=EveLocation.AUDIENCE_GROUPS
+        )
+        _, row = self.propose_locations(
+            str(self.location("Amamake - Keepstar").pk)
+        )
+        # As somebody who may see it would have proposed it.
+        row.payload["location_ids"].append(hidden.pk)
+        row.save()
+        listed = json.dumps(
+            self.tool("list_change_requests")["structuredContent"]
+        )
+        self.assertIn("Amamake - Keepstar", listed)
+        self.assertIn("A hidden or retired location", listed)
+        self.assertNotIn("Siseide", listed)
+
+    def test_reading_a_doctrine_names_its_locations(self):
+        seen = self.location("Amamake - Keepstar")
+        self.doctrine.locations.set(
+            [
+                seen,
+                self.location(
+                    "Siseide - Fortizar", audience=EveLocation.AUDIENCE_GROUPS
+                ),
+            ]
+        )
+        doctrine = self.tool(
+            "get_doctrine", {"doctrine_id": self.doctrine.pk}
+        )["structuredContent"]
+        self.assertEqual([seen.pk], doctrine["location_ids"])
+        self.assertEqual(
+            [{"id": seen.pk, "name": "Amamake - Keepstar"}],
+            doctrine["locations"],
+        )
 
     # Review ---------------------------------------------------------------
 

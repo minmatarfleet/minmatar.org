@@ -14,7 +14,6 @@ interface Props {
     original_slug:  string | null;
     row_id:         string;
     post_url:       string;
-    saved?:         boolean;
     error?:         string | null;
     [propName: string]: any;
 }
@@ -24,7 +23,6 @@ const {
     original_slug,
     row_id,
     post_url,
-    saved = false,
     error = null,
 } = Astro.props
 
@@ -133,7 +131,6 @@ const state = {
     <div class="[ manage-actions ]">
         <Button type="submit" size="sm">{t('learning_manage.save')}</Button>
         <Button type="button" size="sm" color="transparent" narrow={true} x-on:click="$el.closest('form').reset(); open = false">{t('cancel')}</Button>
-        {saved && <span class="[ manage-saved ]">{t('learning_admin.saved')}</span>}
         <span class="[ manage-actions__end ]">
             <ManageSwitch name="published" label={t('learning_manage.published')} checked={values.published ?? true} />
         </span>

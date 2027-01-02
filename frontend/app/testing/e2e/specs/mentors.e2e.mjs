@@ -119,7 +119,7 @@ test('a mentor accepts from the open row and closes a class that happened', asyn
     await row(page, 'Member Pilot').locator('summary').click()
     await row(page, 'Member Pilot').getByRole('button', { name: 'Change time' }).click()
     await page.getByRole('button', { name: 'Save the new time' }).click()
-    await page.locator('#mentors-home .mentors-notice').waitFor()
+    await page.getByRole('status').getByText(/^Saved\. You each have a DM|^That's already the time/).waitFor()
 })
 
 test('approving someone who asked to mentor takes the count off People', async ({ visit }) => {
@@ -147,4 +147,24 @@ test('a signed-out visitor sees the mentors, and signs in from a Discord link', 
     // The sign-in page keeps where they were going.
     const response = await page.request.get(new URL('/learning/mentors/mentees/', page.url()).href)
     assert.match(response.headers()['set-cookie'] ?? '', /redirect_after_auth=\/learning\/mentors\/mentees\//)
+})
+
+test('asking a mentor closes the pop-up and says so in a toast; asking twice says why in the pop-up', async ({ visit }) => {
+    const ask = async (width) => {
+        const { page } = await visit('member', '/learning/mentors/', { width })
+        await page.getByRole('button', { name: 'Request', exact: true }).last().click()
+        const dialog = page.getByRole('dialog').filter({ has: page.locator('#mentor-request-form'), visible: true })
+        await dialog.locator('label:has(input[name="weekday_brackets"]:not(:checked))').first().click()
+        await dialog.getByRole('button', { name: 'Send request' }).click()
+        return { page, dialog }
+    }
+    const first = await ask('desktop')
+    await first.page.getByRole('status').getByText(/has your request$/).waitFor()
+    await first.dialog.waitFor({ state: 'hidden' })
+    await shoot(first.page, 'asked-desktop')
+
+    const again = await ask('phone')
+    await again.dialog.getByText('You already have this class asked or booked.').waitFor()
+    assert.equal(await again.page.getByText(/has your request$/).count(), 0)
+    await shoot(again.page, 'asked-again-phone')
 })

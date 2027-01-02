@@ -25,10 +25,12 @@ from fittings.models import (
     capital_order_for_doctrine,
     default_variants_for_doctrine,
     fleet_roles_for_doctrine,
+    location_ids_for_doctrine,
     navy_composition_for_doctrine,
     navy_fleet_roles_for_doctrine,
 )
 from groups.helpers.feature_access import can_use_feature
+from structures.stagings import known_location_ids
 
 TIER_PERMISSIONS = (
     "fittings.change_doctrine_non_strategic",
@@ -196,6 +198,32 @@ def _default_variants_diff(doctrine: EveDoctrine, after: dict) -> dict | None:
     )
 
 
+def _location_diffs(before, after, viewer) -> list[dict]:
+    """The locations added and removed. One the viewer may not know about,
+    such as a campaign's deployment, is never named."""
+    before, after = set(before), set(after)
+    changed = before ^ after
+    if not changed:
+        return []
+    names = dict(
+        EveLocation.all_objects.filter(
+            pk__in=known_location_ids(viewer, changed)
+        ).values_list("pk", "location_name")
+    )
+    return [
+        _lines_diff(
+            "location_ids",
+            "staging locations",
+            *(
+                sorted(
+                    names.get(i, "A hidden or retired location") for i in side
+                )
+                for side in (before - after, after - before)
+            ),
+        )
+    ]
+
+
 def composition_label(field: str, role: str) -> str:
     """ "Core", or "Navy: Core" for a list of the Navy variant."""
     label = DOCTRINE_FITTING_ROLE_LABELS[role]
@@ -257,7 +285,10 @@ def _navy_ships_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
     ) + ([row] if row else [])
 
 
-def doctrine_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
+def doctrine_diffs(
+    doctrine: EveDoctrine, payload: dict, viewer=None
+) -> list[dict]:
+    """What the payload changes, as ``viewer`` may know it."""
     diffs = []
     for field in ("name", "type", "description"):
         current, proposed = getattr(doctrine, field), payload.get(field)
@@ -303,7 +334,14 @@ def doctrine_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
         row = _default_variants_diff(doctrine, payload["default_variants"])
         if row:
             diffs.append(row)
-    return diffs + _navy_ships_diffs(doctrine, payload)
+    current = location_ids_for_doctrine(doctrine)
+    return (
+        diffs
+        + _location_diffs(
+            current, payload.get("location_ids", current) or [], viewer
+        )
+        + _navy_ships_diffs(doctrine, payload)
+    )
 
 
 def _name(user) -> str | None:
@@ -372,10 +410,12 @@ def _fitting_request_diffs(target: EveFitting, change_request) -> list[dict]:
     return fitting_diffs(target, payload)
 
 
-def _doctrine_request_diffs(target: EveDoctrine, change_request) -> list:
+def _doctrine_request_diffs(
+    target: EveDoctrine, change_request, viewer
+) -> list:
     payload = change_request.payload
     if change_request.change_kind != "doctrine_create":
-        return doctrine_diffs(target, payload)
+        return doctrine_diffs(target, payload, viewer)
     # The placeholder row already carries the proposed values: diff the
     # payload against an empty doctrine instead.
     diffs = []
@@ -405,6 +445,7 @@ def _doctrine_request_diffs(target: EveDoctrine, change_request) -> list:
         )
         if row:
             diffs.append(row)
+    diffs += _location_diffs([], payload.get("location_ids") or [], viewer)
     for field in PLACEMENT_CHOICES:
         row = _placement_choices_diff(field, {}, payload.get(field) or {})
         if row:
@@ -415,7 +456,7 @@ def _doctrine_request_diffs(target: EveDoctrine, change_request) -> list:
 def serialize_request(user, kind: str, change_request) -> dict:
     if kind == "doctrine":
         target = EveDoctrine.all_objects.get(pk=change_request.doctrine_id)
-        diffs = _doctrine_request_diffs(target, change_request)
+        diffs = _doctrine_request_diffs(target, change_request, user)
     else:
         target = EveFitting.all_objects.get(pk=change_request.fitting_id)
         diffs = _fitting_request_diffs(target, change_request)
