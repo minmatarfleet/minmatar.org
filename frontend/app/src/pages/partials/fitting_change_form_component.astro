@@ -5,6 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
+import { toast_trigger, type ToastMessage } from '@helpers/toast'
 
 const { auth_token, user } = get_request_user(Astro)
 
@@ -26,6 +27,7 @@ const fitting_id = parseInt(Astro.url.searchParams.get('fitting_id') ?? '0')
 
 let result:DoctrineChangePreview | null = null
 let error_message:string | false = false
+const say = (message:ToastMessage) => Astro.response.headers.set('HX-Trigger', toast_trigger(message))
 
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
@@ -38,29 +40,23 @@ if (Astro.request.method === 'POST') {
             tags: form.getAll('tags').map(String),
             preview,
         })
+        if (result.applied) say({ text: t('doctrine_changes.tags_saved') })
+        else if (result.request) say(sent_toast({ t, translatePath }, 'review'))
     } catch (error) {
         error_message = error instanceof Error ? error.message : t('doctrine_changes.action_failed')
     }
 }
 
+import { sent_toast } from '@helpers/doctrine_toasts'
 import ChangeDiff from '@components/blocks/ChangeDiff.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
 <Flexblock gap="var(--space-s)">
     {error_message && <p role="alert">⚠️ {error_message}</p>}
-    {result &&
+    {result && !result.applied && !result.request &&
         <>
-            {result.applied ?
-                <p>✅ {t('doctrine_changes.tags_saved')}</p>
-            : result.request ?
-                <p>
-                    ✅ {t('doctrine_changes.submitted')}
-                    <a href={translatePath('/ships/doctrines/review/')}>{t('doctrine_changes.review_queue')}</a>
-                </p>
-                :
-                <strong>{t('doctrine_changes.preview_title')}</strong>
-            }
+            <strong>{t('doctrine_changes.preview_title')}</strong>
             <ChangeDiff diffs={result.diffs} />
         </>
     }

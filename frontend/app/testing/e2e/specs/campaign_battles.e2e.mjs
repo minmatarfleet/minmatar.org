@@ -107,3 +107,26 @@ test('on a phone the Filters sheet works and nothing overflows', async ({ visit 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     assert.ok(overflow <= 0, `the page overflows by ${overflow}px`)
 })
+
+for (const width of ['desktop', 'phone']) {
+    test(`a refused battle report says why in the pop-up, and a saved setting is a toast @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', `${PATH}#battles`, { width, expect_status: 200 })
+        await page.locator(PANEL).getByRole('button', { name: 'Add battle report' }).click()
+        const link = page.getByLabel('br.evetools or zKillboard related link').last()
+        await link.fill('https://example.com/not-a-report')
+        await page.getByRole('button', { name: 'Add report' }).last().click()
+        const reason = page.locator('#campaign-battles-report-error')
+        await reason.filter({ hasText: /\w/ }).waitFor()
+        assert.equal(await link.inputValue(), 'https://example.com/not-a-report', 'the link is kept')
+        assert.equal(await page.locator('.toasts__toast').count(), 0)
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/report-${width}.png` })
+
+        // A space at the end is trimmed, so the seeded campaign stays as it was.
+        const settings = (await visit('admin', `${PATH}?section=basics#settings`, { width, expect_status: 200 })).page
+        const tagline = settings.locator('[name="tagline"]')
+        await tagline.fill(`${await tagline.inputValue()} `)
+        await settings.getByRole('button', { name: 'Save', exact: true }).click()
+        await settings.getByRole('status').getByText('General settings saved').waitFor()
+        if (process.env.E2E_SHOTS) await settings.screenshot({ path: `${process.env.E2E_SHOTS}/settings-${width}.png` })
+    })
+}

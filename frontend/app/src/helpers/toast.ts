@@ -130,9 +130,9 @@ export function repeat_request({ target, requestConfig, etc }: AnsweredRequest, 
     }
 }
 
-/** "Amamake added": what was added, removed or saved, by its name. */
+/** "Amamake added": what was added, removed, saved, retired or restored, by its name. */
 export const named = (t: (key: NamedKey) => string, key: NamedKey, name: string) => t(key).replace('{name}', () => name)
-type NamedKey = 'added_named' | 'removed_named' | 'saved_named'
+type NamedKey = 'added_named' | 'removed_named' | 'saved_named' | 'retired_named' | 'restored_named'
 
 /** The Alpine expression (`x-init`) for what an address says when its page opens. `params` leave it, so a reload doesn't say it again. */
 export const page_toast = (message: ToastMessage, params: string[]) => `

@@ -233,19 +233,19 @@ import Tag from '@components/blocks/Tag.astro'
                             <span class="[ campaign-coordinators__action ]">
                                 {member.can_invite &&
                                     <Button type="button" size="sm" color="transparent" narrow
-                                        {...remove({ op: 'invite_role', kind: role.kind, member_id: String(member.id) })}
+                                        {...remove({ op: 'invite_role', kind: role.kind, member_id: String(member.id), done_name: name })}
                                         aria-label={t(member.on_server ? 'campaigns.roles.reinvite_label' : 'campaigns.roles.invite_discord_label').replace('{name}', name)}
                                     >{t(member.on_server ? 'campaigns.roles.reinvite' : 'campaigns.roles.invite_discord')}</Button>
                                 }
                                 {member.can_mail && !member.mail_sending &&
                                     <Button type="button" size="sm" color="transparent" narrow
-                                        {...remove({ op: 'invite_role', kind: role.kind, member_id: String(member.id) })}
+                                        {...remove({ op: 'invite_role', kind: role.kind, member_id: String(member.id), done_name: name })}
                                         hx-disabled-elt="this"
                                         aria-label={t('campaigns.coordinators.mail_label').replace('{name}', name)}
                                     >{t(member.mailed_at ? 'campaigns.coordinators.mail_again' : 'campaigns.coordinators.mail')}</Button>
                                 }
                                 <Button type="button" size="sm" color="transparent" narrow
-                                    {...remove({ op: 'remove_role', kind: role.kind, member_id: String(member.id) })}
+                                    {...remove({ op: 'remove_role', kind: role.kind, member_id: String(member.id), done_name: name })}
                                     {...destructive_confirm_attributes({ action_label: t('campaigns.roles.remove_action'), target: name, consequence: t('campaigns.roles.remove_confirm') })}
                                     aria-label={t('campaigns.coordinators.remove').replace('{name}', name)}
                                 >{t('campaigns.roles.remove_short')}</Button>
@@ -279,13 +279,13 @@ import Tag from '@components/blocks/Tag.astro'
                         <span class="[ campaign-coordinators__action ]">
                             {row.can_mail && !row.mail_sending &&
                                 <Button type="button" size="sm" color="transparent" narrow
-                                    {...remove({ op: 'mail', coordinator_id: String(row.id) })}
+                                    {...remove({ op: 'mail', coordinator_id: String(row.id), done_name: row.character_name })}
                                     hx-disabled-elt="this"
                                     aria-label={t('campaigns.coordinators.mail_label').replace('{name}', row.character_name)}
                                 >{t(row.mailed_at ? 'campaigns.coordinators.mail_again' : 'campaigns.coordinators.mail')}</Button>
                             }
                             <Button type="button" size="sm" color="transparent" narrow
-                                {...remove({ op: 'remove', coordinator_id: String(row.id) })}
+                                {...remove({ op: 'remove', coordinator_id: String(row.id), done_name: row.character_name })}
                                 aria-label={t('campaigns.coordinators.remove').replace('{name}', row.character_name)}
                             >{t('campaigns.roles.remove_short')}</Button>
                         </span>
@@ -440,7 +440,7 @@ import Tag from '@components/blocks/Tag.astro'
                                                         size="sm"
                                                         outline
                                                         hx-post={part_url}
-                                                        hx-vals={JSON.stringify({ op: 'invite_discord', discord_user_id: row.discord_user_id })}
+                                                        hx-vals={JSON.stringify({ op: 'invite_discord', discord_user_id: row.discord_user_id, done_name: name })}
                                                         hx-disabled-elt="this"
                                                         aria-label={t('campaigns.coordinators.invite_name').replace('{name}', name)}
                                                     >{t('campaigns.coordinators.invite')}</Button>

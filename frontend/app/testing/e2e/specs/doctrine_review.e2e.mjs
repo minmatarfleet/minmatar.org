@@ -78,7 +78,7 @@ test('the URL opens the same change again', async ({ visit }) => {
 test('approving opens the next change', async ({ visit }) => {
     const { page } = await visit('admin', PAGE, { expect_status: 200 })
     await page.getByRole('button', { name: 'Approve' }).click()
-    await page.getByRole('status').filter({ hasText: 'Approved: AC Rifter is updated.' }).waitFor()
+    await page.getByRole('status').filter({ hasText: 'Change to AC Rifter approved' }).waitFor()
     assert.equal(await queue_rows(page).count(), 1)
     assert.match(await page.locator('[aria-current="true"]').innerText(), /Home Fortizar/)
 })
@@ -88,7 +88,7 @@ async function approve_rifter(visit) {
     const { page } = await visit('admin', PAGE, { expect_status: 200 })
     if (await queue_rows(page).filter({ hasText: 'AC Rifter' }).count() === 0) return
     await page.getByRole('button', { name: 'Approve' }).click()
-    await page.getByRole('status').filter({ hasText: 'Approved: AC Rifter is updated.' }).waitFor()
+    await page.getByRole('status').filter({ hasText: 'Change to AC Rifter approved' }).waitFor()
 }
 
 for (const width of ['desktop', 'phone']) {
@@ -110,5 +110,22 @@ for (const width of ['desktop', 'phone']) {
         await first.getByText('- New guide text for AC Rifter').waitFor()
         const box = await page.locator('#change-history').boundingBox()
         assert.ok(box && box.x + box.width <= page.viewportSize().width + 1, 'the history overflows the page')
+    })
+}
+
+for (const width of ['desktop', 'phone']) {
+    test(`a fit is retired, and Undo in the toast brings it back @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', '/ships/fittings/edit/1/', { width, expect_status: 200 })
+        await page.getByRole('button', { name: 'Retire now' }).click()
+        await page.getByRole('dialog').getByRole('button', { name: 'Retire now' }).click()
+        await page.waitForURL('**/ships/fittings/retired/')
+        const row = page.locator('#retired-items').getByText('AC Rifter', { exact: true })
+        await row.waitFor()
+        const said = page.getByRole('status').filter({ hasText: 'AC Rifter retired' })
+        await said.waitFor()
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/retired-${width}.png`, animations: 'disabled' })
+        await said.getByRole('button', { name: 'Undo' }).click()
+        await page.getByRole('status').getByText('AC Rifter restored').waitFor()
+        await row.waitFor({ state: 'detached' })
     })
 }

@@ -21,7 +21,7 @@ test('an edit to the tags alone saves at once', async ({ visit }) => {
     const form = page.locator('form', { has: page.locator('#eft_format') })
     await form.getByLabel('Exploration').check({ force: true })
     await form.getByRole('button', { name: 'Submit' }).click()
-    await page.getByText('Tags saved.').waitFor()
+    await page.getByRole('status').getByText('Tags saved').waitFor()
 
     const again = await visit('admin', '/ships/fittings/edit/1/', { expect_status: 200 })
     const saved = again.page.locator('form', { has: again.page.locator('#eft_format') })

@@ -4,6 +4,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
+import { failed_toast, named, toast_trigger } from '@helpers/toast'
 
 const { auth_token, user } = get_request_user(Astro)
 
@@ -23,14 +24,19 @@ const PARTIAL_URL = translatePath('/partials/retired_items_component/')
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 const KINDS:CatalogKind[] = ['fittings', 'doctrines']
 
-let flash:string | false = false
-
 if (Astro.request.method === 'POST') {
+    const undo = Astro.url.searchParams.has('undo')
     const kind = Astro.url.searchParams.get('kind') === 'doctrines' ? 'doctrines' : 'fittings'
     try {
-        await restore_item(auth_token as string, kind, parseInt(Astro.url.searchParams.get('id') ?? '0'))
+        const { name } = await restore_item(auth_token as string, kind, parseInt(Astro.url.searchParams.get('id') ?? '0'))
+        const said = toast_trigger({ text: named(t, 'restored_named', name) })
+        // Undo of a retirement, pressed in the toast on any page.
+        if (undo) return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true', 'HX-Trigger': said } })
+        Astro.response.headers.set('HX-Trigger', said)
     } catch (error) {
-        flash = error instanceof Error ? error.message : t('doctrine_changes.action_failed')
+        // The toast says itself that Undo didn't work.
+        if (undo) return new Response('', { status: 400 })
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('doctrine_changes.toast.nothing_restored'), error)))
     }
 }
 
@@ -56,7 +62,6 @@ import FlexInline from '@components/compositions/FlexInline.astro'
     <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error, delay: delay, target: '#retired-items' }} />
     :
     <Flexblock gap="var(--space-m)">
-        {flash && <p role="alert">⚠️ {flash}</p>}
         {retired.fittings.length + retired.doctrines.length === 0 && <EmptyState title={t('doctrine_changes.retired_empty')} />}
         {KINDS.map((kind) => retired[kind].length > 0 &&
             <ComponentBlock>

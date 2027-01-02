@@ -15,6 +15,8 @@ import type { CampaignRoles } from '@dtypes/api.minmatar.org'
 import { form_flag, form_text } from '@helpers/manage_forms'
 import { query_string } from '@helpers/string'
 import { refusal_text } from '@helpers/campaign_manage'
+import { role_given } from '@helpers/campaign_toasts'
+import { named, toast_trigger } from '@helpers/toast'
 
 const { auth_token, user } = get_request_user(Astro)
 if (!user || !auth_token) return HTTP_403_Forbidden()
@@ -29,6 +31,7 @@ const KIND = /^(coordinator|fc|diplomat|recon|it)$/
 let data: CampaignRoles | null = null
 let fetch_error: Error | false = false
 let error_message = ''
+let done = ''
 let open_kind = ''
 let send_mail = true
 
@@ -41,16 +44,22 @@ if (Astro.request.method === 'POST') {
         const op = field('op')
         if (op === 'sync') {
             data = await change_campaign(slug, auth_token, 'POST', '/roles/sync') as CampaignRoles
+            done = t('campaigns.toast.roles_synced')
         } else if (op === 'add' && open_kind) {
             send_mail = form_flag(form, 'send_mail')
             data = await change_campaign(slug, auth_token, 'POST', `/roles/${open_kind}/members`, { character_name: field('character_name'), send_mail }) as CampaignRoles
+            done = role_given(t, open_kind, field('character_name'))
         } else if (op === 'remove' && open_kind) {
             data = await change_campaign(slug, auth_token, 'DELETE', `/roles/${open_kind}/members/${parseInt(field('member_id'))}`) as CampaignRoles
+            done = named(t, 'removed_named', field('done_name'))
         } else if (op === 'invite' && open_kind) {
             data = await change_campaign(slug, auth_token, 'POST', `/roles/${open_kind}/members/${parseInt(field('member_id'))}/invite`) as CampaignRoles
+            done = t('campaigns.toast.invited').replace('{name}', () => field('done_name'))
         } else if (op === 'map' && open_kind) {
             data = await change_campaign(slug, auth_token, 'PATCH', `/roles/${open_kind}`, { discord_role_id: field('discord_role_id') || null }) as CampaignRoles
+            done = t('campaigns.toast.discord_role_saved')
         }
+        if (done) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: done }))
     } catch (error) {
         error_message = refusal_text(error, t('campaigns.action_failed'))
     }

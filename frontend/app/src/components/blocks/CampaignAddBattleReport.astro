@@ -3,17 +3,18 @@
  * "Add battle report": a quiet button under a campaign's battles that
  * opens a form in a dialog. Managers, Coordinators and FCs use it; everyone
  * else sees it disabled. The form posts to `partial_url`, which re-renders
- * `target` with the report pending.
+ * `target` with the report pending. A link that is refused says why under
+ * the field (`report_refused`).
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
+
+import { report_error_id } from '@helpers/campaign_battles'
 
 interface Props {
     can_add:        boolean;
     partial_url:    string;
     target:         string;
-    message?:       string;
-    is_error?:      boolean;
     [propName: string]: any;
 }
 
@@ -21,8 +22,6 @@ const {
     can_add,
     partial_url,
     target,
-    message = '',
-    is_error = false,
     ...attributes
 } = Astro.props
 
@@ -38,7 +37,6 @@ import Input from '@components/blocks/Input.astro'
 ---
 
 <div class:list={['[ campaign-add-report ]', Astro.props.class]} {...attributes}>
-    {message && <p class:list={['[ campaign-add-report__message ]', { 'campaign-add-report__message--error': is_error }]} role="status">{message}</p>}
     {can_add ?
         <DialogButton size="sm" color="transparent" width="small">
             {t('campaigns.battles.add_report')}
@@ -54,6 +52,7 @@ import Input from '@components/blocks/Input.astro'
                         placeholder="https://br.evetools.org/br/…"
                     />
                     <small>{t('campaigns.battles.report_hint')}</small>
+                    <p id={report_error_id(target)} class="[ campaign-add-report__error ]" role="alert"></p>
                     <DialogActions phone_cancel={false}>
                         <Button type="submit" size="sm">{t('campaigns.battles.add_report_submit')}</Button>
                     </DialogActions>
@@ -76,13 +75,13 @@ import Input from '@components/blocks/Input.astro'
         gap: var(--space-xs);
     }
 
-    .campaign-add-report__message {
+    .campaign-add-report__error {
         margin: 0;
         font-size: var(--step--1);
-        color: var(--faded);
-    }
-
-    .campaign-add-report__message--error {
         color: var(--fleet-red-text);
+
+        &:empty {
+            display: none;
+        }
     }
 </style>
