@@ -75,7 +75,7 @@ function main_checkout(root) {
  * don't have the 550 MB file). Routes that need it are skipped without it.
  */
 export function sde_path(root) {
-    const builds = ['sde-3409592.sqlite', 'sde-3316380.sqlite']
+    const builds = ['sde-3857798.sqlite', 'sde-3409592.sqlite', 'sde-3316380.sqlite']
     const candidates = [
         process.env.SDE_PATH,
         ...[root, main_checkout(root)].flatMap((dir) => builds.map((name) => join(dir, 'frontend/app/src/data', name))),

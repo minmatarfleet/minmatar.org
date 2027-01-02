@@ -5,7 +5,7 @@ import Database from 'better-sqlite3'
 import ammo from '@/data/fleet-roles/ammo.json'
 import { extract_ammo, extract_targets } from '../../scripts/extract_ammo_charts.mjs'
 
-const SDE_PATHS = [process.env.SDE_PATH, 'src/data/sde-3409592.sqlite', 'src/data/sde-3316380.sqlite']
+const SDE_PATHS = [process.env.SDE_PATH, 'src/data/sde-3857798.sqlite', 'src/data/sde-3409592.sqlite', 'src/data/sde-3316380.sqlite']
     .filter((path): path is string => Boolean(path))
 const sde_path = SDE_PATHS.find((path) => existsSync(path))
 

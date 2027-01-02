@@ -5,6 +5,7 @@ const t = useTranslations('en');
 import type { FittingItem } from '@dtypes/layout_components'
 import type { Fitting } from '@dtypes/api.minmatar.org'
 import { get_fittings } from '@helpers/api.minmatar.org/ships'
+import { parse_eft } from '@helpers/eft'
 import { get_ship_info } from '@helpers/sde/ships'
 
 export async function fetch_fittings() {
@@ -28,7 +29,8 @@ export async function get_fitting_item(fitting:Fitting) {
         style: fitting.style ?? null,
         id: fitting.id,
         ship_id: fitting.ship_id,
-        ship_name: ship_info?.name ?? t('error_ship_parsing'),
+        // A hull newer than the SDE snapshot is still named in the fit's own header.
+        ship_name: ship_info?.name || parse_eft(fitting.eft_format).ship || t('error_ship_parsing'),
         ship_type: ship_info?.type ?? t('unknown'),
         eft_format: fitting.eft_format,
         ship_meta: ship_info?.meta,

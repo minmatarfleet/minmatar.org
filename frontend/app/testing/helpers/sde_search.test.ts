@@ -16,7 +16,7 @@ import {
 import { display_security, format_security, meta_group_token, security_band, security_token } from '@helpers/sde/display'
 
 // The SDE queries run against the local snapshot when there is one; CI has none and skips them.
-const SDE_PATHS = [process.env.SDE_PATH, 'src/data/sde-3409592.sqlite', 'src/data/sde-3316380.sqlite']
+const SDE_PATHS = [process.env.SDE_PATH, 'src/data/sde-3857798.sqlite', 'src/data/sde-3409592.sqlite', 'src/data/sde-3316380.sqlite']
     .filter((path): path is string => Boolean(path))
 const sde_path = SDE_PATHS.find((path) => existsSync(path))
 
