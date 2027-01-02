@@ -28,7 +28,7 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
     </div>
     <div class="[ srp-support__code ]">
         <b>{CODE}</b>
-        <ClipboardButton id="srp-support-code-dialog" type="button" variant="tertiary" iconed={false} narrow={true}>{CODE}</ClipboardButton>
+        <ClipboardButton id="srp-support-code-dialog" type="button" variant="tertiary" iconed={false} narrow={true} copied_text={t('copied_named').replace('{name}', CODE)}>{CODE}</ClipboardButton>
     </div>
     <div class="[ srp-support__actions ]">
         <Button href={translatePath('/markee/')} new_tab={true} variant="primary" size="sm">{t('srp.support.buy_plex')}</Button>

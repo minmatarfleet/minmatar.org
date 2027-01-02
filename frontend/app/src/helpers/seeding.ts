@@ -32,6 +32,8 @@ export const SEEDING_PARTIALS: Record<SeedingTab, string> = {
 export const SEEDING_DETAIL_PARTIAL = '/partials/seeding_detail_component'
 export const SEEDING_ORDER_PARTIAL = '/partials/seeding_order_component'
 export const SEEDING_SLOT = 'seeding-slot'
+/** The list of orders on a seeding tab. */
+export const SEEDING_ORDERS_ID = 'seeding-orders'
 /** Sent on the window when an order was made, listed or cancelled. */
 export const SEEDING_CHANGED = 'seeding-order-changed'
 

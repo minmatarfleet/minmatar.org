@@ -3,7 +3,7 @@
  * The Service settings section: the freight corporation (read-only unless
  * `settings.can_edit_corporation`: superusers), what a new route
  * starts with, and the quote disclaimer. It posts to the settings partial,
- * which answers with this form again (`saved` or `error`). When the boxes
+ * which answers with this form again (with `error` when it isn't saved). When the boxes
  * were refused the typed text stays in them (`values`).
  */
 import type { FreightServiceSettings } from '@dtypes/api.minmatar.org'
@@ -11,7 +11,6 @@ import type { FreightServiceSettings } from '@dtypes/api.minmatar.org'
 interface Props {
     settings:   FreightServiceSettings;
     url:        string;
-    saved?:     boolean;
     error?:     string;
     /** What was typed, when it was refused. */
     values?:    Record<string, string>;
@@ -20,7 +19,6 @@ interface Props {
 const {
     settings,
     url,
-    saved = false,
     error,
     values,
 } = Astro.props
@@ -96,7 +94,6 @@ const updated = settings.updated_by_name
     </SettingsGroup>
 
     {updated && <p class="[ manage-muted ]">{updated}</p>}
-    {saved && <p class="[ manage-saved ]" role="status">{t('manage.freight.service_saved')}</p>}
     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
     <SaveBar shown={!!error} save_label={t('manage.freight.service_save')} />
 </form>

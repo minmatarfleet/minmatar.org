@@ -136,6 +136,7 @@ each file again before you change it. Names and numbers in the new words are exa
 | Approve or reject a claim | Nothing said: The row changes | Toast: Claim approved | `srp_table`, `fleet_srp_review` |
 | Saved, but the mail failed | Pop-up: Saved, but the pilot wasn't told | Red toast: Claim approved, but Runa Sted wasn't told. Write to them yourself. | `srp_table`, `fleet_srp_review` |
 | Approve failed | Pop-up: The decision wasn't saved | Red toast: The claim wasn't approved. Try again. | `srp_table`, `fleet_srp_review` |
+| Mark a claim paid, or not paid | Nothing said: The button becomes who paid it | Stays: The open claim shows it, and a toast would cover "Not paid" | `srp_table`, `fleet_srp_review` |
 | Save SRP amounts | Line in the page: Saved: \~LIST. | Toast: 3 amounts saved | `srp_programs` |
 | Add a hull | Line in the page: Added \~NAME at \~AMOUNT. | Toast: Sabre added at 85M | `srp_programs` |
 | PLEX and game time support | Banner or card: Your PLEX pays for SRP | Stays: Part of the page | `SrpSupportBar` |

@@ -10,14 +10,12 @@ import type { BuybackEditorSettings } from '@helpers/market_settings'
 interface Props {
     settings:   Pick<BuybackEditorSettings, 'demand_jita_buy' | 'surplus_jita_buy' | 'ore_refine'>;
     url:        string;
-    saved?:     boolean;
     error?:     string;
 }
 
 const {
     settings,
     url,
-    saved = false,
     error,
 } = Astro.props
 
@@ -68,14 +66,6 @@ const pays = JSON.stringify(t('manage.buyback.rate_pays'))
         </div>
     ))}
     {error && <p class="[ manage-warn ]" role="alert">{error}</p>}
-    {/* Filled in after it is on the page, so a screen reader announces it. */}
-    <p
-        class="[ buyback-rates__saved ]"
-        role="status"
-        x-data="{ text: '' }"
-        x-init={saved ? `setTimeout(() => text = ${JSON.stringify(t('manage.kit.saved'))}, 100)` : undefined}
-        x-text="changed.length > 0 ? '' : text"
-    />
     <div class="[ buyback-rates__bar ]" x-show="changed.length > 0" x-cloak>
         <div class="[ buyback-rates__changes ]" aria-live="polite">
             <template x-for="rate in changed" x-bind:key="rate.name">
@@ -95,15 +85,6 @@ const pays = JSON.stringify(t('manage.buyback.rate_pays'))
         display: none !important;
     }
 
-    .buyback-rates__saved {
-        margin: 0;
-        color: var(--green-text);
-        font-size: var(--step--1);
-
-        &:not(:empty) {
-            margin-block-start: var(--space-xs);
-        }
-    }
 
     .buyback-rates__row {
         display: flex;

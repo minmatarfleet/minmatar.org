@@ -1,13 +1,12 @@
 ---
-import { escape_html } from '@helpers/string'
 import { i18n } from '@helpers/i18n'
 import { login_redirect } from '@helpers/http_responses'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { Alert } from '@dtypes/layout_components'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
 import { buyback_tabs } from '@helpers/page_tabs'
+import { failed_toast, page_toast, toast_after_redirect, type ToastMessage } from '@helpers/toast'
 import { buyback_history_params, buyback_history_query } from '@helpers/buyback_history'
 import {
     post_buyback_purchase_order_cancel,
@@ -26,40 +25,30 @@ if (!is_logged_in && (params.order || Astro.request.method === 'POST'))
 
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 
+let failed: ToastMessage | null = null
+
 if (Astro.request.method === 'POST') {
     const data = await Astro.request.formData()
     const action = String(data.get('action') ?? '').trim()
     const order_id = parseInt(String(data.get('order_id') ?? ''), 10)
-    let done = ''
     try {
         if (order_id > 0 && action === 'complete') {
             await post_buyback_purchase_order_complete(auth_token as string, order_id)
-            done = action
+            toast_after_redirect(Astro.cookies, t('buyback.purchase.orders.done_complete'))
         } else if (order_id > 0 && action === 'cancel') {
             await post_buyback_purchase_order_cancel(auth_token as string, order_id)
-            done = action
+            toast_after_redirect(Astro.cookies, t('buyback.purchase.orders.done_cancel'))
         }
-    } catch {
-        Astro.cookies.set('buyback_order_error', t('buyback.purchase.orders.mutation_error'), { path: '/' })
+    } catch (error) {
+        failed = failed_toast(t, t(action === 'complete' ? 'buyback.purchase.orders.not_complete' : 'buyback.purchase.orders.not_cancel'), error)
     }
-    const query = new URLSearchParams()
-    if (done) query.set('done', done)
-    if (order_id > 0) query.set('order', String(order_id))
-    return Astro.redirect(`${HISTORY_PATH}?${query}`)
+    // What didn't work is said on this answer, with the order still open.
+    if (!failed)
+        return Astro.redirect(order_id > 0 ? `${HISTORY_PATH}?order=${order_id}` : HISTORY_PATH)
+    params.order = order_id
 }
 
 const page_title = t('buyback_history.page_title')
-const alert_of = (content: string): Alert => ({ title: t('buyback.page_title'), content })
-
-let alert: Alert | null = null
-const done_action = Astro.url.searchParams.get('done')
-if (done_action === 'complete') alert = alert_of(t('buyback.purchase.orders.done_complete'))
-if (done_action === 'cancel') alert = alert_of(t('buyback.purchase.orders.done_cancel'))
-if (Astro.cookies.has('buyback_order_error')) {
-    alert = alert_of(escape_html(Astro.cookies.get('buyback_order_error')?.value as string))
-    Astro.cookies.delete('buyback_order_error', { path: '/' })
-}
-
 const can_manage = await get_gates(Astro).then((gates) => can(gates, 'buyback.manage')).catch(() => false)
 const breadcrumbs = [
     { page_title: t('market.page_title'), accumulated_path: '/market/' },
@@ -76,9 +65,6 @@ import BuybackHistorySkeleton from '@components/blocks/buyback/BuybackHistorySke
 <Viewport
     title={page_title}
     meta_description={t('buyback.history.meta_description')}
-    components={{
-        alert_dialog: true,
-    }}
 >
     <PageLayout
         layout="list"
@@ -94,12 +80,8 @@ import BuybackHistorySkeleton from '@components/blocks/buyback/BuybackHistorySke
             overlay: true,
         }}
         breadcrumbs={breadcrumbs}
-        x-data={`{
-            init() {
-                ${alert ? `show_alert_dialog(${JSON.stringify(alert)})` : ''}
-            }
-        }`}
     >
+        {failed && <div hidden x-data x-init={page_toast(failed, [])}></div>}
         <LazyPartial
             id="buyback-history"
             url={translatePath(`/partials/buyback_history_component/${buyback_history_query(params)}`)}

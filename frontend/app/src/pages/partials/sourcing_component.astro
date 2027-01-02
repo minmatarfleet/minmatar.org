@@ -12,9 +12,11 @@ import type { SourcingState } from '@dtypes/api.minmatar.org'
 import { claim_sourcing, get_sourcing, give_back_sourcing, post_sourcing } from '@helpers/api.minmatar.org/sourcing'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { error_text, form_int, form_text } from '@helpers/manage_forms'
+import { number_thousand_separator } from '@helpers/numbers'
 import { get_request_user } from '@helpers/request_user'
 import { sneak_picture } from '@helpers/sneak'
 import { read_posting } from '@helpers/sourcing'
+import { counted, toast_trigger } from '@helpers/toast'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -26,17 +28,23 @@ let error = ''
 
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
+    const say = (text: string) => Astro.response.headers.set('HX-Trigger', toast_trigger({ text }))
     const number = (name: string) => form_int(form, name) ?? 0
     try {
         switch (form_text(form, 'action')) {
-            case 'post':
-                state = await post_sourcing(auth_token, read_posting(form))
+            case 'post': {
+                const items = read_posting(form)
+                state = await post_sourcing(auth_token, items)
+                say(counted(t, items.length, 'sourcing.toast.posted_one', 'sourcing.toast.posted'))
                 break
+            }
             case 'claim':
                 state = await claim_sourcing(auth_token, number('item_id'), number('quantity'), number('price'))
+                say(t('sourcing.toast.claimed').replace('{n}', number_thousand_separator(number('quantity'))))
                 break
             case 'give_back':
                 state = await give_back_sourcing(auth_token, number('claim_id'))
+                say(t('sourcing.toast.given_back'))
                 break
         }
     } catch (caught) {

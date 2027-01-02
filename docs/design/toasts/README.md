@@ -1,6 +1,6 @@
 # Standard toasts: what changes, and what it builds on
 
-Status: approved ([#4243](https://github.com/minmatarfleet/minmatar.org/issues/4243)). The shared toast, the copy buttons and the Fleets, Account, Tribes and Corporations areas are built; the other areas follow in the order of the audit.
+Status: approved ([#4243](https://github.com/minmatarfleet/minmatar.org/issues/4243)). The shared toast, the copy buttons and the Fleets, Account, Tribes, Corporations, SRP and Market areas are built; the other areas follow in the order of the audit.
 How to use it is in `docs/frontend-design.md`, "Toasts". The screens are the images in this folder: the site's own code with test data, so don't use their figures to
 check a build. [audit.md](audit.md) lists all 261 messages by area, with today's words and the new ones.
 

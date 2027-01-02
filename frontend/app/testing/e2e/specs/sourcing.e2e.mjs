@@ -54,6 +54,7 @@ test('whoever runs it posts the recommended parts', async ({ visit }) => {
     await dialog.getByRole('button', { name: /^Take off Republic Fleet EM/ }).click()
     await dialog.getByRole('button', { name: 'Post 1 item' }).click()
     const posted = page.getByRole('region', { name: 'Posted' })
+    await page.getByRole('status').getByText('1 item posted').waitFor()
     await posted.getByText('Centum A-Type Kinetic Energized Membrane').waitFor()
     await no_sideways_scroll(page)
 })

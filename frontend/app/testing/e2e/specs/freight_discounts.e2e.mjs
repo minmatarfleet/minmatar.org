@@ -16,6 +16,7 @@ test('a manager makes a discount code and a pilot uses it', async ({ visit, allo
     await settings.page.locator('#freight-new-last-day').fill(next_month())
     await settings.page.getByRole('button', { name: 'Create code' }).click()
     await settings.page.getByRole('button', { name: 'E2ETEN', exact: true }).waitFor()
+    await settings.page.getByRole('status').getByText('E2ETEN created').waitFor()
 
     const { page } = await visit('member', '/market/freight/calculator/', { expect_status: 200 })
     assert.match(await page.locator('main').innerText(), /4\s*Discount code/i)

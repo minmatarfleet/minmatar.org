@@ -34,10 +34,14 @@ import { winter_code, winter_code_detail } from "../../rust/fixtures/features/fr
 
 const base = "http://localhost/partials/freight_settings_component/?part=discounts";
 
+let said: string | null = null;
+
 async function render(url: string, body?: Record<string, string>) {
   const container = await AstroContainer.create();
   const request = new Request(url, body ? { method: "POST", body: new URLSearchParams(body) } : undefined);
-  return container.renderToString(Partial, { request });
+  const response = await container.renderToResponse(Partial, { request });
+  said = response.headers.get("HX-Trigger");
+  return response.text();
 }
 
 const create = { action: "create", code: "spring15", percent: "15", last_day: "2099-01-31", scope: "all" };
@@ -57,7 +61,7 @@ describe("freight discount settings", () => {
   test("makes a code and says so", async () => {
     const html = await render(base, create);
     expect(add_freight_discount_code).toHaveBeenCalledWith("token", { code: "SPRING15", percent: 15, last_day: "2099-01-31", all_routes: true, route_ids: [] });
-    expect(html).toContain("SPRING15 created.");
+    expect(said).toContain("SPRING15 created");
   });
 
   test("keeps what was typed when a box can't be sent", async () => {

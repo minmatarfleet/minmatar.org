@@ -23,7 +23,7 @@ export default {
         picker: { control: 'object', description: 'What can be added: the EntityPicker\'s kind, field name and words.' },
         summary: { control: 'text', description: 'The section\'s value after a save.' },
         portraits: { control: 'boolean', description: 'Shows each pilot\'s portrait.' },
-        saved: { control: 'boolean', description: 'Says "Saved" after a save.' },
+        saved: { control: 'boolean', description: 'A change was just saved: the keyboard starts again at the hint.' },
         error: { control: 'text', description: 'Why a save was refused.' },
     },
     args: {

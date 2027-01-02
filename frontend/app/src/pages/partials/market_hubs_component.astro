@@ -14,7 +14,7 @@ import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { MarketHubExpectations } from '@dtypes/api.minmatar.org'
+import type { MarketHub, MarketHubExpectations } from '@dtypes/api.minmatar.org'
 import {
     add_market_hub,
     add_market_item_expectation,
@@ -28,7 +28,8 @@ import {
 import { get_item_icon } from '@helpers/eve_image'
 import { number_thousand_separator } from '@helpers/numbers'
 import { query_string } from '@helpers/string'
-import { hub_stock_summary } from '@helpers/market_hub_settings'
+import { named, toast_trigger } from '@helpers/toast'
+import { hub_stock_summary, market_hub_title } from '@helpers/market_hub_settings'
 
 import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
@@ -60,8 +61,10 @@ const amount_field = () => {
 }
 
 const PAGE_URL = translatePath('/market/ops/hubs/')
+/** What the page calls this hub, for the toasts. */
+const hub_name = params.get('name') || t('admin_hubs.hub')
 const part_url = (name: string, values: Record<string, string> = {}) =>
-    translatePath(`/partials/market_hubs_component/?${query_string({ part: name, location_id: String(location_id), ...values })}`)
+    translatePath(`/partials/market_hubs_component/?${query_string({ part: name, location_id: String(location_id), name: hub_name, ...values })}`)
 const error_text = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 const STOCK_ID = 'hub-stock-body'
@@ -70,14 +73,18 @@ if (part === 'add' && is_post) {
     const new_id = number_field('location_id')
     if (!new_id)
         return new Response(t('admin_hubs.add_pick_first'), { status: 200 })
+    let added: MarketHub | null
     try {
-        await add_market_hub(auth_token, { location_id: new_id, is_structure: true })
+        added = await add_market_hub(auth_token, { location_id: new_id, is_structure: true })
     } catch (error) {
         return new Response(error_text(error), { status: 200 })
     }
     return new Response(null, {
         status: 200,
-        headers: { 'HX-Redirect': `${PAGE_URL}?${query_string({ location_id: String(new_id) })}` },
+        headers: {
+            'HX-Redirect': `${PAGE_URL}?${query_string({ location_id: String(new_id) })}`,
+            'HX-Trigger': toast_trigger({ text: named(t, 'added_named', added ? market_hub_title(added) : hub_name) }),
+        },
     })
 }
 
@@ -87,7 +94,7 @@ if (part === 'remove' && is_post) {
     } catch (error) {
         return new Response(error_text(error), { status: 400 })
     }
-    return new Response(null, { status: 200, headers: { 'HX-Redirect': PAGE_URL } })
+    return new Response(null, { status: 200, headers: { 'HX-Redirect': PAGE_URL, 'HX-Trigger': toast_trigger({ text: named(t, 'removed_named', hub_name) }) } })
 }
 
 let sync_text = ''
@@ -104,7 +111,6 @@ if (part === 'sync' && is_post) {
 
 // part=stock
 let action_error: string | false = false
-let saved = false
 if (part === 'stock' && is_post) {
     const action = field('action')
     try {
@@ -136,7 +142,7 @@ if (part === 'stock' && is_post) {
                 await remove_market_item_expectation(auth_token, location_id, number_field('type_id'))
                 break
         }
-        saved = true
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: named(t, 'saved_named', hub_name) }))
     } catch (error) {
         action_error = error_text(error)
     }
@@ -205,7 +211,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     <div id={STOCK_ID} class="[ manage-section__body manage-form hub-stock ]">
         {is_post && <SectionSummary section_id="hub-stock" text={stock_summary} />}
         {action_error && <p class="[ manage-field__error ]" role="alert">{action_error}</p>}
-        {saved && <span class="[ manage-saved ]" role="status">{t('manage.kit.saved')}</span>}
 
         <section class="[ hub-stock__group ]" aria-labelledby="hub-stock-contracts">
             <div class="[ hub-stock__head ]">

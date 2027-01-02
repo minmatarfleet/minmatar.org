@@ -9,7 +9,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { get_item_icon, get_player_icon } from '@helpers/eve_image'
 import { number_thousand_separator } from '@helpers/numbers'
-import { line_key, seeding_isk, time_left } from '@helpers/seeding'
+import { line_key, SEEDING_ORDERS_ID, seeding_isk, time_left } from '@helpers/seeding'
 import { query_string } from '@helpers/string'
 import { fill } from '@helpers/text'
 
@@ -39,7 +39,7 @@ const cancel_confirm = {
 }
 ---
 
-<section class="[ seeding-box seeding-orders ]" aria-label={t('seeding.orders.title')} x-data={`{ open_order: ${own?.id ?? 0} }`}>
+<section id={SEEDING_ORDERS_ID} class="[ seeding-box seeding-orders ]" aria-label={t('seeding.orders.title')} x-data={`{ open_order: ${own?.id ?? 0} }`}>
     <div class="[ seeding-orders__head ]" aria-hidden="true">
         <span>{t('seeding.orders.title')}</span>
         <span>{t('seeding.orders.bringing')}</span>

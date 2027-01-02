@@ -14,7 +14,7 @@ export default {
         order: { control: 'object', description: '`MyShipOrder`.' },
         url: { control: 'text', description: 'The Your orders partial.' },
         today: { control: 'text', description: 'The EVE day, for "Today".' },
-        told: { control: 'text', description: 'What opening the contract in EVE came to.' },
+        told: { control: 'text', description: 'Why the contract didn’t open in EVE.' },
     },
     args: { order: ordered, url: '/partials/ship_orders_yours_component/', today: TODAY },
 }
@@ -36,7 +36,7 @@ export const BuyingParts = {
 }
 
 export const Ready = {
-    args: { order: ready, told: 'Opened in your EVE client.' },
+    args: { order: ready, told: 'Your EVE client isn’t running.' },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Contract from Kara Voss')).toBeVisible()

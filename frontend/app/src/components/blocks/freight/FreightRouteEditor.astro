@@ -144,7 +144,6 @@ const ends = [lane.from, lane.to]
     />
 
     <div class="[ manage-actions ]">
-        {saved && <span class="[ manage-saved ]" role="status">{t('manage.kit.saved')}</span>}
         {error && <span class="[ manage-field__error ]" role="alert">{error}</span>}
         {!route.active && !both &&
             <DestructiveConfirm

@@ -44,7 +44,7 @@ const live_switch = (route: FreightManageRoute) => ({
     'hx-trigger': 'change',
     'hx-include': '#freight-filters',
     'hx-swap': 'none',
-    'x-on:htmx:after-request': `if (!$event.detail.successful) { $el.checked = !$el.checked; if (typeof show_alert_dialog === 'function') show_alert_dialog({ title: ${JSON.stringify(t('manage.freight.live_failed'))}, content: $event.detail.xhr.responseText }) }`,
+    'x-on:htmx:after-request': 'if (!$event.detail.successful) $el.checked = !$el.checked',
 })
 const amount = (route: FreightManageRoute) => route.route_type === 'fixed'
     ? t('manage.freight.price_flat').replace('~FEE', isk_input_text(route.fixed_fee_millions * 1e6))
