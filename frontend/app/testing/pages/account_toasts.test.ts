@@ -111,5 +111,5 @@ it('a linked Reddit account opens the page again; a refused one says so in the f
 it('a task that is not asked again says so, and every action updates the count', async () => {
     const not_now = await call(Tasks, 'POST', 'task_id=4&action=not_now')
     expect(not_now.events).toEqual({ 'toast:show': { text: 'Stopped asking for this' }, 'tasks-count-changed': {} })
-    expect((await call(Tasks, 'POST', 'task_id=4&action=done')).events).toEqual({ 'tasks-count-changed': {} })
+    expect((await call(Tasks, 'POST', 'task_id=4&action=done')).events).toEqual({ 'toast:show': { text: 'Task done' }, 'tasks-count-changed': {} })
 })
