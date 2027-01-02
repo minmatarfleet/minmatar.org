@@ -2949,6 +2949,7 @@ export type IntelStandingResult = ApiResponse<'StandingSearchResult'>
 export type IntelStandingGroupPage = ApiResponse<'GroupPageResponse'>
 export type IntelStandingAgreement = ApiResponse<'StandingAgreement'>
 export type IntelCoalitionBody = ApiRequest<'CoalitionRequest'>
+export type IntelCoalitionChange = ApiRequest<'CoalitionChangeRequest'>
 export type IntelCoalitionOptions = ApiResponse<'CoalitionOptionsResponse'>
 export type IntelStandingRef = ApiResponse<'StandingGroupRef'>
 export type IntelStandingBody = ApiRequest<'StandingRequest'>

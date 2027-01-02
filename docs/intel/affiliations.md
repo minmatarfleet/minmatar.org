@@ -94,6 +94,8 @@ Many alliances under one standing and one set of agreements. The design is in [d
   records go to the first alliance.
 - Its page lists what is saved about it and about each of its alliances, with whose it is. Capitals and recommendations stay on each alliance's page.
 - Editors make and change them. Assistants need a Diplomacy chief's approval, as leaving can't be undone.
+- A form says which alliances it was opened with. When someone else changed them since, saving is refused.
+- An agreement that moved doesn't go back when its alliance leaves. The app log says where it came from (`Agreement 12 of [34] moved to coalition 56`).
 - Before a rollback to a release from before coalitions, break them all up: the older code can't list a group of that kind.
 
 ### Agreements, and blue in EVE

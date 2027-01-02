@@ -386,6 +386,14 @@ class CoalitionRequest(Schema):
     talking_about: str | None = Field(default=None, max_length=80)
 
 
+class CoalitionChangeRequest(CoalitionRequest):
+    was_alliance_ids: list[int] = Field(
+        description="Its alliances when the form was opened, in any order. "
+        "Refused when they changed since, so that nobody takes one out "
+        "without knowing it was there.",
+    )
+
+
 class CoalitionResponse(Schema):
     id: int
 

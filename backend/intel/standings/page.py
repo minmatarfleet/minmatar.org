@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from datetime import date
+from itertools import chain
 
 from django.db.models import Q
 from django.utils import timezone
@@ -36,6 +37,7 @@ from intel.standings.members import (
     coalition_of,
     every_coalition,
     group_refs,
+    logos_of,
     is_coalition,
     standing_of,
 )
@@ -146,10 +148,12 @@ def agreements_list(viewer: Viewer) -> list[dict]:
         if ended_on(record) is None
     ]
     records.sort(key=lambda r: (r.until or date.max, r.entity.name.lower()))
+    groups = {record.id: groups_in(record) for record in records}
+    logos = logos_of(chain.from_iterable(groups.values()))
     return [
         {
             "id": record.id,
-            "groups": group_refs(groups_in(record)),
+            "groups": group_refs(groups[record.id], logos),
             "we_promised": together([record.we_promised]),
             "they_promised": together([record.they_promised]),
             "until": record.until,

@@ -22,6 +22,7 @@ from django.utils import timezone
 from pydantic import ValidationError
 
 from eveuniverse.models import EveRegion, EveSolarSystem
+from intel.affiliations.names import know_groups
 from intel.endpoints.affiliations.post_decision import (
     post_affiliation_decision,
 )
@@ -37,6 +38,7 @@ from intel.endpoints.standings.post_record import post_record
 from intel.endpoints.standings.put_standing import put_standing
 from intel.endpoints.standings.schemas import (
     MAX_GROUPS,
+    CoalitionChangeRequest,
     CoalitionRequest,
     GroupRef,
     PromisesRequest,
@@ -782,6 +784,7 @@ def _coalition_words(standing: str, name: str, alliances: list[str]) -> str:
 
 def _named(ids: list[int]) -> list[str]:
     """The alliances by name; each must exist and be free to join."""
+    know_groups("alliance", ids)
     names = []
     for eve_id in ids:
         entity = entity_for("alliance", eve_id, save=False)
@@ -865,10 +868,11 @@ def _plan_change_coalition(user, args: dict) -> Plan:
             user,
             patch_coalition,
             coalition_id=args["coalition_id"],
-            payload=CoalitionRequest(
+            payload=CoalitionChangeRequest(
                 name=page["name"],
                 standing=page["standing"],
                 alliance_ids=list(wanted),
+                was_alliance_ids=list(saved),
             ),
         ),
         now=lambda: words(

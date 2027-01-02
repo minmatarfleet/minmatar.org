@@ -15412,6 +15412,63 @@
         "title": "ClosestCharacterResponse",
         "type": "object"
       },
+      "CoalitionChangeRequest": {
+        "properties": {
+          "alliance_ids": {
+            "description": "In order: the first one's logo is the coalition's.",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 60,
+            "title": "Alliance Ids",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 60,
+            "title": "Name",
+            "type": "string"
+          },
+          "standing": {
+            "enum": [
+              "friend",
+              "frenemy",
+              "developing",
+              "enemy",
+              "neutral"
+            ],
+            "title": "Standing",
+            "type": "string"
+          },
+          "talking_about": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Talking About"
+          },
+          "was_alliance_ids": {
+            "description": "Its alliances when the form was opened, in any order. Refused when they changed since, so that nobody takes one out without knowing it was there.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Was Alliance Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "standing",
+          "alliance_ids",
+          "was_alliance_ids"
+        ],
+        "title": "CoalitionChangeRequest",
+        "type": "object"
+      },
       "CoalitionMemberRequest": {
         "properties": {
           "alliance_id": {
@@ -131335,7 +131392,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CoalitionRequest"
+                "$ref": "#/components/schemas/CoalitionChangeRequest"
               }
             }
           },

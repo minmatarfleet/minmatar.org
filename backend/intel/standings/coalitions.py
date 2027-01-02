@@ -9,6 +9,7 @@ that just joined.
 
 from __future__ import annotations
 
+import logging
 import secrets
 from dataclasses import dataclass
 
@@ -17,6 +18,7 @@ from django.db.models import Q
 from django.utils import timezone
 from safedelete.config import DELETED_VISIBLE
 
+from intel.affiliations.names import know_groups
 from intel.models import (
     IntelCoalitionMember,
     IntelEntity,
@@ -29,6 +31,8 @@ from intel.standings.access import Viewer, visible_records
 from intel.standings.agreements import ended_on, groups_in
 from intel.standings.groups import EsiUnavailable, entity_for, is_us
 from intel.standings.members import COALITION, alliances_in, coalition_of
+
+logger = logging.getLogger(__name__)
 
 MIN_ALLIANCES = 2
 MAX_ALLIANCES = 60
@@ -51,6 +55,8 @@ class Form:
     alliance_ids: list[int]
     # None keeps the line of a developing one.
     talking_about: str | None = None
+    # Those in it when the form was opened; none for a new one.
+    was_alliance_ids: list[int] | None = None
 
 
 def _name(form: Form, coalition: IntelEntity | None) -> str:
@@ -71,6 +77,7 @@ def _alliances(form: Form) -> list[IntelEntity]:
         raise CoalitionError(
             f"A coalition has at most {MAX_ALLIANCES} alliances."
         )
+    know_groups("alliance", ids)
     found = []
     for eve_id in ids:
         if is_us("alliance", eve_id):
@@ -111,20 +118,34 @@ def _every_record():
     return IntelRecord.all_objects.all(force_visibility=DELETED_VISIBLE)
 
 
-def _agreements_naming(entity_ids: set[int]):
-    """Every agreement that names one of them, removed ones included."""
+def _agreements_naming(entity_ids: set[int]) -> list[IntelRecord]:
+    """Every agreement that names one of them, removed ones included, held
+    until the transaction ends. Someone may be saving one right now, so they
+    are read once they are held."""
     shared = IntelRecord.parties.through.objects.filter(
         intelentity_id__in=entity_ids
     )
-    return (
+    found = list(
         _every_record()
         .filter(kind=IntelRecord.Kind.AGREEMENT)
         .filter(
             Q(entity_id__in=entity_ids)
             | Q(pk__in=shared.values("intelrecord_id"))
         )
-        .prefetch_related("parties")
+        .values_list("pk", flat=True)
     )
+    held = (
+        _every_record()
+        .select_for_update()
+        .filter(pk__in=found)
+        .order_by("pk")
+        .prefetch_related("entity", "parties")
+    )
+    return [
+        record
+        for record in held
+        if entity_ids & {group.pk for group in groups_in(record)}
+    ]
 
 
 def _bring_agreements(coalition: IntelEntity, joined: set[int]) -> None:
@@ -143,6 +164,14 @@ def _bring_agreements(coalition: IntelEntity, joined: set[int]) -> None:
         # Not a change to the agreement: who wrote it last stays.
         IntelRecord.objects.filter(pk=record.pk).update(entity=coalition)
         record.parties.set(others)
+        # An alliance that leaves doesn't take it back, and the editor may
+        # not have seen it: this says where it came from.
+        logger.info(
+            "Agreement %s of %s moved to coalition %s",
+            record.pk,
+            sorted(joined & {g.pk for g in groups_in(record)}),
+            coalition.pk,
+        )
 
 
 def _leave(entity_ids: set[int]) -> None:
@@ -206,6 +235,9 @@ def change(coalition: IntelEntity, form: Form, user) -> None:
     try:
         with transaction.atomic():
             lock([coalition, *alliances, *alliances_in(coalition)])
+            there = {e.eve_id for e in alliances_in(coalition)}
+            if there != set(form.was_alliance_ids or []):
+                raise CoalitionError(CHANGED)
             IntelEntity.objects.filter(pk=coalition.pk).update(
                 name=name, updated_at=timezone.now()
             )

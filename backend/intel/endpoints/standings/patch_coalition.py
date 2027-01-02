@@ -5,7 +5,10 @@ from __future__ import annotations
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from intel.endpoints.standings.common import ESI_DOWN, NO_GROUP, endpoint
-from intel.endpoints.standings.schemas import CoalitionRequest, DoneResponse
+from intel.endpoints.standings.schemas import (
+    CoalitionChangeRequest,
+    DoneResponse,
+)
 from intel.standings.access import EDIT_FORBIDDEN, viewer_for
 from intel.standings.coalitions import CoalitionError, Form, change
 from intel.standings.groups import EsiUnavailable, entity_for
@@ -26,7 +29,9 @@ from intel.standings.groups import EsiUnavailable, entity_for
         404: ErrorResponse,
     },
 )
-def patch_coalition(request, coalition_id: int, payload: CoalitionRequest):
+def patch_coalition(
+    request, coalition_id: int, payload: CoalitionChangeRequest
+):
     if not viewer_for(request.user).can_edit:
         return 403, ErrorResponse(detail=EDIT_FORBIDDEN)
     coalition = entity_for("coalition", coalition_id)

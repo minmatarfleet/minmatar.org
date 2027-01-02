@@ -24540,6 +24540,28 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CoalitionChangeRequest */
+        CoalitionChangeRequest: {
+            /**
+             * Alliance Ids
+             * @description In order: the first one's logo is the coalition's.
+             */
+            alliance_ids: number[];
+            /** Name */
+            name: string;
+            /**
+             * Standing
+             * @enum {string}
+             */
+            standing: "friend" | "frenemy" | "developing" | "enemy" | "neutral";
+            /** Talking About */
+            talking_about?: string | null;
+            /**
+             * Was Alliance Ids
+             * @description Its alliances when the form was opened, in any order. Refused when they changed since, so that nobody takes one out without knowing it was there.
+             */
+            was_alliance_ids: number[];
+        };
         /** CoalitionMemberRequest */
         CoalitionMemberRequest: {
             /** Alliance Id */
@@ -80513,7 +80535,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CoalitionRequest"];
+                "application/json": components["schemas"]["CoalitionChangeRequest"];
             };
         };
         responses: {

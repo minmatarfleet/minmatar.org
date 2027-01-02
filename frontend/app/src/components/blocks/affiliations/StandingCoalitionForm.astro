@@ -76,6 +76,7 @@ import StandingCoalitionOffers from '@components/blocks/affiliations/StandingCoa
 >
     <h2>{coalition ? t('intel.standings.coalition.edit') : t('intel.standings.coalition.new')}</h2>
     {coalition && <input type="hidden" name="coalition_id" value={coalition.id} />}
+    {picked.map((alliance) => <input type="hidden" name="was_alliances" value={alliance.id} />)}
     <label>
         <span>{t('intel.standings.coalition.name')}</span>
         <Input size="sm" name="name" maxlength="60" autocomplete="off" required value={coalition?.name} />

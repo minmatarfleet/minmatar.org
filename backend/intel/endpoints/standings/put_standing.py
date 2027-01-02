@@ -8,12 +8,21 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from intel.endpoints.standings.common import ESI_DOWN, NO_GROUP, endpoint
 from intel.endpoints.standings.schemas import DoneResponse, StandingRequest
-from intel.models import IntelStanding
+from intel.models import IntelEntity, IntelStanding
 from intel.standings.access import EDIT_FORBIDDEN, viewer_for
 from intel.standings.flies_with import confirmed_main
 from intel.standings.groups import EsiUnavailable, alliance_named, entity_for
 from intel.standings.members import is_coalition, joined_problem
 from intel.standings.page import main_alliance_problem, set_main_alliance
+
+
+def _values(payload: StandingRequest, user) -> dict:
+    values = {"standing": payload.standing, "set_by": user}
+    if payload.standing != IntelStanding.Standing.DEVELOPING:
+        values["talking_about"] = ""
+    elif payload.talking_about is not None:
+        values["talking_about"] = " ".join(payload.talking_about.split())
+    return values
 
 
 @endpoint(
@@ -57,14 +66,13 @@ def put_standing(request, kind: str, eve_id: int, payload: StandingRequest):
             )
         if problem := main_alliance_problem(entity, main):
             return 400, ErrorResponse(detail=problem)
-    defaults = {"standing": payload.standing, "set_by": request.user}
-    if payload.standing != IntelStanding.Standing.DEVELOPING:
-        defaults["talking_about"] = ""
-    elif payload.talking_about is not None:
-        defaults["talking_about"] = " ".join(payload.talking_about.split())
     with transaction.atomic():
+        held = IntelEntity.objects.select_for_update().filter(pk=entity.pk)
+        if held.first() is None:
+            # A coalition that was just broken up.
+            return 404, ErrorResponse(detail=NO_GROUP)
         IntelStanding.objects.update_or_create(
-            entity=entity, defaults=defaults
+            entity=entity, defaults=_values(payload, request.user)
         )
         if not keep:
             set_main_alliance(entity, main, request.user)

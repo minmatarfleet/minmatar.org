@@ -8,9 +8,11 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from intel.affiliations import resolve
+from intel.affiliations import names, resolve
 from intel.models import (
     IntelAffiliation,
     IntelBloc,
@@ -53,6 +55,8 @@ class CoalitionTestCase(AgreementsTestCase):
             "name": LEAGUE,
             "standing": "frenemy",
             "alliance_ids": list(ids) or [FOE, OTHER],
+            # Read when one is changed: those ``make`` puts in it.
+            "was_alliance_ids": [FOE, OTHER],
             **fields,
         }
 
@@ -352,6 +356,104 @@ class LeavingTests(CoalitionTestCase):
         self.assertEqual([a["id"] for a in page["alliances"]], [THIRD, OTHER])
         self.assertEqual(len(page["records"]), 1)
         self.assertIsNone(self.page(self.pilot)["standing"])
+
+    def test_a_form_opened_before_someone_elses_change_is_refused(self):
+        self.one(THIRD)
+        league = self.make()
+        path = f"/coalitions/{league.eve_id}"
+        self.call("patch", path, self.fc, self.form(FOE, OTHER, THIRD))
+        self.assertIn(
+            "Someone else changed this",
+            self.refused("patch", path, self.form(name="Renamed")),
+        )
+        page = self.league(league)
+        self.assertEqual(page["name"], LEAGUE)
+        self.assertEqual(len(page["alliances"]), 3)
+        self.assertEqual(len(page["records"]), 1)
+
+    def test_saving_on_one_just_broken_up_is_refused(self):
+        league = self.make()
+        gone = IntelEntity.objects.get(pk=league.pk)
+        self.call("delete", f"/coalitions/{league.eve_id}", self.fc)
+        records = "intel.endpoints.standings.post_record.entity_for"
+        standing = "intel.endpoints.standings.put_standing.entity_for"
+        path = f"/coalition/{league.eve_id}"
+        with patch(records, return_value=gone):
+            detail = self.refused(
+                "post",
+                f"{path}/records",
+                {"kind": "note", "audience": "alliance", "text": "Late"},
+            )
+        self.assertIn("Someone else changed this", detail)
+        with patch(standing, return_value=gone):
+            response = self.call("put", path, self.fc, {"standing": "friend"})
+        self.assertEqual(response.status_code, 404)
+
+    def test_an_agreement_saved_meanwhile_stays_as_it_was_saved(self):
+        """Read before it is held, the alliance would still be in it."""
+        made = self.one(FOE, LONER)
+        record = IntelRecord.objects.get(pk=made["id"])
+        held = coalitions.groups_in
+
+        def edited(found):
+            record.parties.clear()
+            IntelRecord.objects.filter(pk=record.pk).update(entity=self.loner)
+            fresh = IntelRecord.objects.get(pk=found.pk)
+            return held(fresh)
+
+        with patch.object(coalitions, "groups_in", side_effect=edited):
+            self.make()
+        record.refresh_from_db()
+        self.assertEqual(record.entity, self.loner)
+        self.assertEqual(record.parties.count(), 0)
+
+    def test_the_log_says_where_an_agreement_came_from(self):
+        made = self.one(THIRD)
+        with self.assertLogs("intel.standings.coalitions", "INFO") as logs:
+            league = self.make(FOE, THIRD)
+        self.assertIn(
+            f"Agreement {made['id']} of [{self.third.pk}] moved to "
+            f"coalition {league.pk}",
+            logs.output[0],
+        )
+
+    def test_more_agreements_ask_no_more_of_the_database(self):
+        league = self.make()
+        paths = ("/agreements", f"/coalition/{league.eve_id}")
+
+        def queries() -> list[int]:
+            counts = []
+            for path in paths:
+                with CaptureQueriesContext(connection) as found:
+                    self.call("get", path, self.pilot)
+                counts.append(len(found))
+            return counts
+
+        def agree():
+            record = IntelRecord.objects.create(
+                entity=league,
+                kind="agreement",
+                audience="alliance",
+                we_promised={
+                    "no_shooting": ["miners"],
+                    "regions": [],
+                    "no_warmongering": False,
+                },
+            )
+            record.parties.add(self.loner)
+
+        agree()
+        queries()
+        few = queries()
+        for _ in range(4):
+            agree()
+        self.assertEqual(queries(), few)
+
+    def test_names_we_do_not_have_are_asked_in_one_call(self):
+        known = {99000081: "alliance Far", 99000082: "alliance Near"}
+        with patch.object(names, "_esi_groups", return_value=known) as asked:
+            self.make(*known)
+        self.assertEqual(asked.call_count, 1)
 
     def test_broken_up_its_agreement_goes_on_with_each(self):
         IntelStanding.objects.create(entity=self.foe, standing="enemy")

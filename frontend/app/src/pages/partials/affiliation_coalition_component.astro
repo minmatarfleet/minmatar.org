@@ -3,7 +3,8 @@
  * Coalitions on Affiliations.
  *
  * POST action=save (name, standing, talking_about, alliances; coalition_id to
- *                   change one): opens its page, or answers with the refusal.
+ *                   change one, with was_alliances, those it had when the form
+ *                   was opened): opens its page, or answers with the refusal.
  *      action=break_up (coalition_id, coalition_name): back to the list.
  *      action=take_out (coalition_id, coalition_name, alliance_id, alliance_name):
  *                   the alliance's page again.
@@ -37,17 +38,18 @@ let refusal = ''
 if (action === 'save') {
     const standing = parse_standing(form_text(form, 'standing'))
     const name = form_text(form, 'name')
+    const alliance_ids = (key: string) => form.getAll(key).map(parse_id).filter((id) => id !== null)
     if (!standing) refusal = t('intel.standings.pick_standing')
     else {
         const body = {
             name,
             standing,
             talking_about: form_text(form, 'talking_about'),
-            alliance_ids: form.getAll('alliances').map(parse_id).filter((id) => id !== null),
+            alliance_ids: alliance_ids('alliances'),
         }
         try {
             if (coalition_id) {
-                await change_coalition(auth_token, coalition_id, body)
+                await change_coalition(auth_token, coalition_id, { ...body, was_alliance_ids: alliance_ids('was_alliances') })
                 return done({ 'HX-Refresh': 'true' }, named(t, 'saved_named', name))
             }
             const { id } = await make_coalition(auth_token, body)

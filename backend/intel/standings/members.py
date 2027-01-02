@@ -10,6 +10,7 @@ Making and changing one is in ``intel.standings.coalitions``.
 from __future__ import annotations
 
 from collections import defaultdict
+from typing import Iterable
 
 from intel.models import IntelCoalitionMember, IntelEntity, IntelStanding
 
@@ -59,11 +60,10 @@ def standing_of(entity: IntelEntity) -> IntelStanding | None:
     ).first()
 
 
-def group_refs(entities: list[IntelEntity]) -> list[dict]:
-    """Groups as the site shows them, with the alliance whose logo a
-    coalition has."""
-    coalitions = [e.pk for e in entities if is_coalition(e)]
-    logos = (
+def logos_of(entities: Iterable[IntelEntity]) -> dict[int, int]:
+    """coalition pk -> the alliance whose logo it has."""
+    coalitions = {e.pk for e in entities if is_coalition(e)}
+    return (
         dict(
             IntelCoalitionMember.objects.filter(
                 coalition_id__in=coalitions, position=0
@@ -72,6 +72,15 @@ def group_refs(entities: list[IntelEntity]) -> list[dict]:
         if coalitions
         else {}
     )
+
+
+def group_refs(
+    entities: list[IntelEntity], logos: dict[int, int] | None = None
+) -> list[dict]:
+    """Groups as the site shows them. Ask ``logos_of`` once for a list of
+    these."""
+    if logos is None:
+        logos = logos_of(entities)
     return [
         {
             "kind": e.kind,

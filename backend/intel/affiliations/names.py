@@ -44,6 +44,21 @@ def group_name(kind: str, eve_id: int) -> str:
     return name if category == kind else ""
 
 
+def know_groups(kind: str, ids: Iterable[int]) -> None:
+    """Ask EVE in one call for those we have no name of yet, so that
+    ``group_name`` has them all."""
+    ids = set(ids)
+    unknown = ids - set(
+        IntelEntity.objects.filter(kind=kind, eve_id__in=ids)
+        .exclude(name="")
+        .values_list("eve_id", flat=True)
+    )
+    if len(unknown) > 1:
+        _cached_lookup(
+            sorted(unknown), "intel:group:", _esi_groups, ENTITY_NAME_TTL
+        )
+
+
 def names_for(ids: Iterable[int]) -> dict[int, str]:
     """The names we keep first, then ``esi_names``."""
     ids = {int(i) for i in ids if i}

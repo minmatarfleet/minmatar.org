@@ -1,5 +1,6 @@
 import type {
     IntelCoalitionBody,
+    IntelCoalitionChange,
     IntelCoalitionOptions,
     IntelRecommendationBody,
     IntelRecordBody,
@@ -38,7 +39,7 @@ export const get_coalition_options = (token: string, ids: number[]) =>
 export const make_coalition = (token: string, body: IntelCoalitionBody) =>
     api_request<{ id: number }>(`${STANDINGS}/coalitions`, { method: 'POST', token, body })
 
-export const change_coalition = (token: string, id: number, body: IntelCoalitionBody) => change(token, 'PATCH', `${STANDINGS}/coalitions/${id}`, body)
+export const change_coalition = (token: string, id: number, body: IntelCoalitionChange) => change(token, 'PATCH', `${STANDINGS}/coalitions/${id}`, body)
 
 export const break_up_coalition = (token: string, id: number) => change(token, 'DELETE', `${STANDINGS}/coalitions/${id}`)
 

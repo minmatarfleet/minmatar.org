@@ -31,9 +31,10 @@ test('a new one opens its page, in the order picked', async () => {
 })
 
 test('a changed one shows its page again', async () => {
-    const response = await post([...league, ['coalition_id', '9']])
+    const response = await post([...league, ['coalition_id', '9'], ['was_alliances', '1'], ['was_alliances', '3']])
     expect([response.headers.get('HX-Refresh'), toast(response).text]).toEqual(['true', 'The League saved'])
     expect(request.mock.calls[0][0]).toMatch(/coalitions\/9$/)
+    expect(request.mock.calls[0][1].body).toMatchObject({ alliance_ids: [1, 2], was_alliance_ids: [1, 3] })
 })
 
 test('what is refused is said in the form', async () => {
