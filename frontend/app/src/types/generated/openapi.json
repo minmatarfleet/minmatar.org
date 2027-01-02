@@ -851,7 +851,19 @@
         "type": "object"
       },
       "AddTargetRequest": {
+        "description": "One of the three.",
         "properties": {
+          "alliance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Id"
+          },
           "bloc_id": {
             "anyOf": [
               {
@@ -19964,6 +19976,24 @@
         "title": "CostIndicesSchema",
         "type": "object"
       },
+      "CountedBy": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "CountedBy",
+        "type": "object"
+      },
       "CreateActivityRecordRequest": {
         "properties": {
           "activity_type": {
@@ -38141,6 +38171,11 @@
       },
       "FleetScoutedPilotsResponse": {
         "properties": {
+          "count_capitals": {
+            "default": false,
+            "title": "Count Capitals",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -38230,6 +38265,13 @@
             "title": "Can Scout",
             "type": "boolean"
           },
+          "capital_groups": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutOption"
+            },
+            "title": "Capital Groups",
+            "type": "array"
+          },
           "fleet_id": {
             "title": "Fleet Id",
             "type": "integer"
@@ -38277,7 +38319,8 @@
           "silence",
           "requests",
           "locations",
-          "groups"
+          "groups",
+          "capital_groups"
         ],
         "title": "FleetScoutingResponse",
         "type": "object"
@@ -62470,6 +62513,13 @@
             "title": "Pilots",
             "type": "array"
           },
+          "scouted": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutedCount"
+            },
+            "title": "Scouted",
+            "type": "array"
+          },
           "synced_on": {
             "anyOf": [
               {
@@ -62489,7 +62539,8 @@
           "partial",
           "synced_on",
           "pilots",
-          "moved_on"
+          "moved_on",
+          "scouted"
         ],
         "title": "PilotListResponse",
         "type": "object"
@@ -75266,6 +75317,60 @@
         "title": "ScopeRolloutResponse",
         "type": "object"
       },
+      "ScoutCapitals": {
+        "description": "A group's capital pilots on one fleet; ``system_name`` is empty when\nthere was no sign of them.",
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "fleet_id": {
+            "title": "Fleet Id",
+            "type": "integer"
+          },
+          "fleet_name": {
+            "title": "Fleet Name",
+            "type": "string"
+          },
+          "hulls": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutHulls"
+            },
+            "title": "Hulls",
+            "type": "array"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "count",
+          "fleet_id",
+          "system_name",
+          "fleet_name",
+          "hulls"
+        ],
+        "title": "ScoutCapitals",
+        "type": "object"
+      },
       "ScoutClickRequest": {
         "properties": {
           "client_ip": {
@@ -75304,6 +75409,17 @@
           "count": {
             "title": "Count",
             "type": "integer"
+          },
+          "fleet_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Id"
           }
         },
         "required": [
@@ -75404,6 +75520,24 @@
         "title": "ScoutGroup",
         "type": "object"
       },
+      "ScoutHulls": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_id",
+          "count"
+        ],
+        "title": "ScoutHulls",
+        "type": "object"
+      },
       "ScoutOption": {
         "properties": {
           "alliance_id": {
@@ -75416,6 +75550,11 @@
               }
             ],
             "title": "Alliance Id"
+          },
+          "count_capitals": {
+            "default": false,
+            "title": "Count Capitals",
+            "type": "boolean"
           },
           "form_up": {
             "default": false,
@@ -75709,6 +75848,21 @@
             ],
             "title": "Alliance Id"
           },
+          "capitals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoutCapitals"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "count_capitals": {
+            "default": false,
+            "title": "Count Capitals",
+            "type": "boolean"
+          },
           "history": {
             "items": {
               "$ref": "#/components/schemas/ScoutCount"
@@ -75815,6 +75969,17 @@
             "title": "Count",
             "type": "integer"
           },
+          "fleet_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Id"
+          },
           "system_name": {
             "title": "System Name",
             "type": "string"
@@ -75828,12 +75993,65 @@
         "title": "ScoutSystem",
         "type": "object"
       },
+      "ScoutedCount": {
+        "description": "How many of them one fleet's scout counted.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "fleet_id": {
+            "title": "Fleet Id",
+            "type": "integer"
+          },
+          "fleet_name": {
+            "title": "Fleet Name",
+            "type": "string"
+          },
+          "scout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountedBy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "system_name",
+          "at",
+          "fleet_id",
+          "fleet_name",
+          "scout"
+        ],
+        "title": "ScoutedCount",
+        "type": "object"
+      },
       "ScoutedPilot": {
         "properties": {
           "group": {
             "default": "",
             "title": "Group",
             "type": "string"
+          },
+          "hulls": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Hulls",
+            "type": "array"
           },
           "id": {
             "anyOf": [

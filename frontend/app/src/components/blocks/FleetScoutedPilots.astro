@@ -1,8 +1,15 @@
 ---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
 import type { ScoutedPilots } from '@helpers/api.minmatar.org/fleets'
+import { CAPITAL_HULLS } from '@helpers/capital_intel'
 import { get_player_icon } from '@helpers/eve_image'
 
-/** Everyone a scout saw in Local, hostiles first, with a stripe in their side's colour. */
+/**
+ * Everyone a scout saw in Local, hostiles first, with a stripe in their side's
+ * colour; or the capital pilots among them, with what they fly.
+ */
 interface Props {
     scouted:            ScoutedPilots;
     /** How long ago the scout looked. */
@@ -10,6 +17,7 @@ interface Props {
 }
 
 const { scouted, when } = Astro.props
+const hull_names = (hulls: number[]) => CAPITAL_HULLS.filter(({ id }) => hulls.includes(id)).map(({ key }) => t(`capital_intel.hull.${key}`)).join(', ')
 ---
 
 <section class="[ scouted-pilots ]">
@@ -22,7 +30,7 @@ const { scouted, when } = Astro.props
             <li class={`scouted-pilots__${pilot.standing}`}>
                 {pilot.id ? <img src={get_player_icon(pilot.id, 64)} alt="" width="32" height="32" loading="lazy" /> : <span />}
                 <b>{pilot.name}</b>
-                <small>{pilot.group}</small>
+                <small>{scouted.count_capitals ? hull_names(pilot.hulls) : pilot.group}</small>
             </li>
         )}
     </ul>

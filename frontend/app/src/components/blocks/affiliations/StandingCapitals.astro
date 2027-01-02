@@ -1,0 +1,339 @@
+---
+/**
+ * The Capitals tab of a group's page, for Fleet Commanders and Recon: its
+ * capital pilots, what they fly and what scouts counted for a fleet. A group
+ * nobody tracks has one button. `url` takes `action=track` and `action=stop`
+ * and answers with the whole block.
+ */
+import type { CapitalPilotList } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    /** Null when the group isn't tracked. */
+    capitals:   CapitalPilotList | null;
+    url:        string;
+    /** Why the last change didn't save. */
+    refusal?:   string;
+}
+
+const { capitals, url, refusal = '' } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { FilterSet } from '@dtypes/layout_components'
+import { CAPITAL_HULLS, hull_counts, month_label } from '@helpers/capital_intel'
+import { eve_day_short } from '@helpers/date'
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+
+/** Rows before "Show all". */
+const SHOWN = 15
+
+const year_ago = new Date()
+year_ago.setUTCFullYear(year_ago.getUTCFullYear() - 1)
+const rows = [
+    ...(capitals?.pilots ?? []).map((pilot) => ({ pilot, view: pilot.status })),
+    ...(capitals?.moved_on ?? []).map((pilot) => ({ pilot, view: 'moved' })),
+].map(({ pilot, view }) => ({
+    pilot,
+    view,
+    hulls: CAPITAL_HULLS.filter((hull) => pilot.hulls.includes(hull.id)),
+    recent: !!pilot.last_capital_at && new Date(pilot.last_capital_at) >= year_ago,
+    search: `${pilot.name} ${pilot.corporation_name ?? ''}`.toLowerCase(),
+}))
+const active = rows.filter((row) => row.view === 'active')
+const first = new Set(active.slice(0, SHOWN))
+
+const count = (view: string) => rows.filter((row) => row.view === view).length
+const views = ['active', 'inactive', 'pending', 'moved'].filter((view) => view === 'active' || count(view) > 0)
+const status_filter: FilterSet = {
+    label: t('capital_intel.col.status'),
+    model: 'view',
+    picked: 'active',
+    options: views.map((view) => ({ value: view, label: t(t_key('capital_intel.status.', view as 'active')), count: count(view) })),
+}
+const menus: FilterSet[] = [
+    {
+        label: t('capital_intel.col.hulls'),
+        model: 'hull',
+        none: 'all',
+        options: [
+            { value: 'all', label: t('capital_intel.filter.all_hulls') },
+            ...CAPITAL_HULLS.map((hull) => ({ value: String(hull.id), label: t(`capital_intel.hull.${hull.key}`) })),
+        ],
+    },
+    {
+        label: t('capital_intel.col.time_zone'),
+        model: 'zone',
+        none: 'all',
+        options: [
+            { value: 'all', label: t('capital_intel.filter.any_zone') },
+            ...['EU', 'US', 'AU'].map((zone) => ({ value: zone, label: zone })),
+        ],
+    },
+    {
+        label: t('capital_intel.col.last_capital'),
+        model: 'recent',
+        none: 'any',
+        options: [
+            { value: 'any', label: t('capital_intel.filter.any_time') },
+            { value: 'year', label: t('capital_intel.filter.recent') },
+        ],
+    },
+]
+
+// Filtering and the CSV work on the rows already on the page; the CSV has
+// every match, also those behind "Show all". A click may have sorted them.
+const list = `{
+    view: 'active', hull: 'all', zone: 'all', recent: 'any', q: '', all: false, found: ${active.length},
+    matches() {
+        const q = this.q.trim().toLowerCase()
+        return [...this.$root.querySelectorAll('tr[data-view]')].filter((el) => el.dataset.view === this.view
+            && (this.hull === 'all' || el.dataset.hulls.split(' ').includes(this.hull))
+            && (this.zone === 'all' || el.dataset.zone === this.zone)
+            && (this.recent === 'any' || el.dataset.recent === 'true')
+            && el.dataset.search.includes(q))
+    },
+    show() {
+        const found = this.matches()
+        const shown = new Set(this.all ? found : found.slice(0, ${SHOWN}))
+        this.$root.querySelectorAll('tr[data-view]').forEach((el) => { el.style.display = shown.has(el) ? '' : 'none' })
+        this.found = found.length
+    },
+    export_csv() {
+        const quote = (text) => '"' + text.trim().replaceAll('"', '""').replace(/^([=+@\\t\\r-])/, "'$1") + '"'
+        const lines = [this.$root.querySelector('thead tr'), ...this.matches()]
+            .map((el) => [...el.cells].map((cell) => quote(cell.textContent.trim().replace(/\\s*\\n\\s*/g, ' / '))).join(','))
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(new Blob([lines.join('\\n')], { type: 'text/csv' }))
+        link.download = 'capital-pilots.csv'
+        link.click()
+        URL.revokeObjectURL(link.href)
+    },
+}`
+
+const change = (action: 'track' | 'stop') => ({
+    'hx-post': `${url}&action=${action}`,
+    'hx-target': '#standing-capitals',
+    'hx-swap': 'outerHTML',
+})
+
+import LockIcon from '@components/icons/LockIcon.astro'
+import Button from '@components/blocks/Button.astro'
+import CapitalHulls from '@components/blocks/CapitalHulls.astro'
+import DataTable from '@components/blocks/DataTable.astro'
+import FilterLine from '@components/blocks/FilterLine.astro'
+import FleetScoutPilot from '@components/blocks/FleetScoutPilot.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<div id="standing-capitals" class="[ standing-capitals ]">
+    {refusal && <p class="[ standing-capitals__note ]" role="alert">{refusal}</p>}
+
+    {!capitals ?
+        <div><Button type="button" variant="primary" hx-disabled-elt="this" {...change('track')}>{t('capital_intel.track')}</Button></div> :
+        <>
+            <div class="[ standing-capitals__sum ]">
+                <p>
+                    <b>{active.length}</b>
+                    <span>{t(active.length === 1 ? 'capital_intel.active_pilot' : 'capital_intel.active_pilots')}</span>
+                    <span class="[ standing-capitals__lock ]" title={t('capital_intel.sensitive')}><LockIcon size={14} /></span>
+                </p>
+                <CapitalHulls hulls={hull_counts(active.map(({ pilot }) => pilot))} />
+            </div>
+            {capitals.partial && <p class="[ standing-capitals__note ]">{t('capital_intel.partial')}</p>}
+
+            {capitals.scouted.length > 0 &&
+                <section class="[ standing-section ]">
+                    <h2>{t('capital_intel.scouted')}</h2>
+                    <ul class="[ standing-capitals__scouted ]" role="list">
+                        {capitals.scouted.map((row) =>
+                            <li>
+                                <span class="[ standing-capitals__count ]"><b>{row.count}</b> <small>{t('capital_intel.in_local')}</small></span>
+                                <span class="[ standing-capitals__fleet ]">
+                                    <a href={translatePath(`/fleets/upcoming/${row.fleet_id}/#scouting`)}>{row.fleet_name}</a>
+                                    <small>{row.system_name}</small>
+                                </span>
+                                <time datetime={row.at}>{eve_day_short(lang, row.at)}</time>
+                                {row.scout ? <FleetScoutPilot pilot={row.scout} /> : <span />}
+                            </li>
+                        )}
+                    </ul>
+                </section>
+            }
+
+            <section
+                class="[ standing-section ]"
+                x-data={list}
+                x-effect="show()"
+                x-on:click="if ($event.target.closest('thead')) $nextTick(() => show())"
+            >
+                <h2>{t('capital_intel.pilots')}</h2>
+                <FilterLine
+                    id="capital-pilots-line"
+                    role="search"
+                    search={{ label: t('capital_intel.filter.search'), 'x-model': 'q' }}
+                    filters={status_filter}
+                    menus={menus}
+                />
+                <DataTable
+                    caption={`${capitals.name}, ${t('capital_intel.pilots')}`}
+                    variant="report"
+                    columns={[
+                        { key: 'name', label: t('capital_intel.col.pilot'), sortable: true },
+                        { key: 'corp', label: t('capital_intel.col.corporation'), sortable: true },
+                        { key: 'hulls', label: t('capital_intel.col.hulls') },
+                        { key: 'last', label: t('capital_intel.col.last_capital'), sortable: true },
+                        { key: 'seen', label: t('capital_intel.col.last_active'), sortable: true },
+                        { key: 'zone', label: t('capital_intel.col.time_zone'), sortable: true },
+                    ]}
+                    is_empty={rows.length === 0}
+                    empty_title={t('capital_intel.empty_pilots')}
+                >
+                    {rows.map((row) =>
+                        <tr
+                            data-view={row.view}
+                            data-hulls={row.hulls.map((hull) => hull.id).join(' ')}
+                            data-zone={row.pilot.time_zone ?? ''}
+                            data-recent={String(row.recent)}
+                            data-search={row.search}
+                            style={first.has(row) ? undefined : 'display: none'}
+                        >
+                            <td>{row.pilot.name}</td>
+                            <td>
+                                {row.pilot.corporation_name ?? '—'}
+                                {row.view === 'moved' && <small class="[ standing-capitals__alliance ]">{row.pilot.alliance_name ?? t('capital_intel.no_alliance')}</small>}
+                            </td>
+                            <td>{row.hulls.map((hull) => t(`capital_intel.hull.${hull.key}`)).join(', ')}</td>
+                            <td data-sort-last={row.pilot.last_capital_at ?? ''}>{month_label(lang, row.pilot.last_capital_at)}</td>
+                            <td data-sort-seen={row.pilot.last_active_month ?? ''}>{month_label(lang, row.pilot.last_active_month)}</td>
+                            <td>{row.pilot.time_zone ?? '—'}</td>
+                        </tr>
+                    )}
+                </DataTable>
+                {rows.length > 0 && <p class="[ standing-capitals__none ]" x-cloak x-show="found === 0">{t('capital_intel.filter.none')}</p>}
+                <div x-show={`!all && found > ${SHOWN}`} x-cloak={active.length > SHOWN ? undefined : true}>
+                    <Button
+                        type="button"
+                        x-on:click="all = true"
+                        x-text={`${JSON.stringify(t('capital_intel.show_all'))}.replace('{count}', found)`}
+                    >{t('capital_intel.show_all').replace('{count}', String(active.length))}</Button>
+                </div>
+                <footer class="[ standing-capitals__foot ]">
+                    {rows.length > 0 && <StylessButton type="button" class="[ standing-link ]" x-on:click="export_csv()">{t('capital_intel.filter.export')}</StylessButton>}
+                    <StylessButton
+                        type="button"
+                        class="[ standing-link ]"
+                        data-destructive-confirm
+                        {...change('stop')}
+                        {...destructive_confirm_attributes({
+                            action_label: t('capital_intel.targets.stop'),
+                            target: capitals.name,
+                            consequence: t('capital_intel.targets.stop_text'),
+                        })}
+                    >{t('capital_intel.targets.stop')}</StylessButton>
+                </footer>
+            </section>
+        </>
+    }
+</div>
+
+<style lang="scss">
+    .standing-capitals {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+    }
+
+    .standing-capitals__note,
+    .standing-capitals__none {
+        margin: 0;
+        color: var(--fleet-yellow);
+    }
+
+    .standing-capitals__sum {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-s) var(--space-xl);
+        padding: var(--space-s) var(--space-m);
+        background-color: var(--component-background);
+
+        p {
+            display: flex;
+            align-items: baseline;
+            gap: var(--space-2xs);
+            margin: 0;
+            color: var(--highlight);
+        }
+
+        b {
+            font-family: var(--heading-font);
+            font-size: var(--step-4);
+            line-height: 1;
+        }
+    }
+
+    .standing-capitals__lock {
+        line-height: 1;
+    }
+
+    .standing-capitals__scouted {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: grid;
+            grid-template-columns: 7rem minmax(0, 1fr) 7rem minmax(0, 12rem);
+            align-items: center;
+            gap: var(--space-s);
+            padding-block: var(--space-2xs);
+            border-bottom: 1px solid var(--border-color);
+            font-size: var(--step--1);
+        }
+
+        // The pilot has a column of its own here.
+        li > :global(.scout-pilot) { max-width: 100%; }
+    }
+
+    .standing-capitals__count b {
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+    }
+
+    .standing-capitals__fleet {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        line-height: 1.25;
+
+        a {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+    }
+
+    .standing-capitals__alliance {
+        display: block;
+        color: var(--faded);
+    }
+
+    .standing-capitals__foot {
+        display: flex;
+        align-items: center;
+        gap: var(--space-m);
+    }
+
+    @media (max-width: 48rem) {
+        .standing-capitals__scouted li {
+            grid-template-columns: 5.5rem minmax(0, 1fr) auto auto;
+            gap: var(--space-2xs);
+        }
+
+        .standing-capitals__foot :global(button) {
+            min-height: 2.75rem;
+        }
+    }
+</style>

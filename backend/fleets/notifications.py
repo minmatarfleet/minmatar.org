@@ -214,10 +214,16 @@ def scout_result(
     resolved: bool,
     hostile: int,
     here: bool,
+    capitals: int | None = None,
 ) -> str:
     """What a scout's report found, in a few words. ``watched`` is how many
     of the alliance the FC asked for, None for a location; ``here`` whether
-    ``system`` is that location."""
+    ``system`` is that location. ``capitals`` is how many capital pilots
+    were found, where those were asked for."""
+    if capitals is not None:
+        pilots_word = "pilot" if capitals == 1 else "pilots"
+        found = f"{capitals} capital {pilots_word}" if capitals else "none"
+        return f"{found} in {system}"
     if watched is not None:
         return f"{watched} in {system}" if watched else "no sign of them"
     if not pilots:

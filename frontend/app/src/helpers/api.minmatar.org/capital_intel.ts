@@ -19,7 +19,7 @@ export async function get_capital_pilots(access_token: string, alliance_id: numb
 }
 
 // Mutations leave out the `error` label so a form shows the backend's own reason.
-export async function add_capital_target(access_token: string, body: { name?: string, bloc_id?: number }) {
+export async function add_capital_target(access_token: string, body: { name?: string, bloc_id?: number, alliance_id?: number }) {
     return await api_request<{ added: string[] }>(`${API_ENDPOINT}/targets`, {
         method: 'POST',
         token: access_token,

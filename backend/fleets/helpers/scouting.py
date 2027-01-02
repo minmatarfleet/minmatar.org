@@ -16,11 +16,13 @@ from django.utils import timezone
 from discord.outbox import on_commit_enqueue
 from eveonline.constants import MINMATAR_FACTION_ID, MINMATAR_FLEET_ALLIANCE_ID
 from fleets.helpers.fc_rights import is_fleet_fc
+from fleets.helpers.scouted_capitals import count_capitals, hull_counts
 from fleets.helpers.scouting_options import (
     NoAnswer,
     Option,
     find,
     option_for_key,
+    sees_capitals,
 )
 from fleets.helpers.visibility import alliance_fleets_q
 from fleets.models import (
@@ -49,6 +51,16 @@ MAX_REQUESTS = 50
 MAX_NOTE = 500
 # Rows a card has room for; everyone is on the pilot list.
 MAX_GROUPS = 12
+
+# As the site names them (``capital_intel.hull`` in its words).
+HULL_NAMES = {
+    485: "Dreads",
+    4594: "Lancers",
+    547: "Carriers",
+    1538: "FAX",
+    659: "Supers",
+    30: "Titans",
+}
 
 GONE = "The FC took this request back."
 
@@ -156,19 +168,21 @@ def ask(
     # Two asks at once would both pass the limit and race for a system.
     EveFleet.objects.select_for_update().get(pk=fleet.pk)
     existing = list(
-        fleet.scout_requests.values_list("solar_system_id", "alliance_id")
+        fleet.scout_requests.values_list(
+            "solar_system_id", "alliance_id", "count_capitals"
+        )
     )
     created = []
     for option in options:
-        target = (option.solar_system_id, option.alliance_id)
-        if target in existing:
+        if option.target in existing:
             continue
-        existing.append(target)
+        existing.append(option.target)
         created.append(
             EveFleetScoutRequest.objects.create(
                 eve_fleet=fleet,
                 solar_system_id=option.solar_system_id,
                 alliance_id=option.alliance_id,
+                count_capitals=option.count_capitals,
                 name=option.name,
                 timer=option.timer,
                 structure=option.structure,
@@ -245,10 +259,16 @@ def take(user, fleet: EveFleet, request_id: int) -> None:
         raise ScoutError(403, "Only Recon can take this.")
     _check_running(fleet)
     request = _locked(fleet, request_id)
+    _check_capitals(user, request)
     if request.taken_by_id not in (None, user.pk):
         raise ScoutError(409, "Someone already took this.")
     _hold(request, user)
     _update_post(fleet)
+
+
+def _check_capitals(user, request: EveFleetScoutRequest) -> None:
+    if request.count_capitals and not sees_capitals(user):
+        raise ScoutError(404, GONE)
 
 
 def _hold(request: EveFleetScoutRequest, user) -> None:
@@ -287,12 +307,13 @@ def report(
     request = fleet.scout_requests.filter(pk=request_id).first()
     if request is None:
         raise ScoutError(404, GONE)
+    _check_capitals(user, request)
     note = note.strip()
     if len(note) > MAX_NOTE:
         raise ScoutError(400, f"Keep the note to {MAX_NOTE} characters.")
     where = _where(request, system, nobody)
     # ESI is asked before the row is locked.
-    seen = {} if nobody else _count(fleet, local)
+    seen = {} if nobody else _count(fleet, request, local)
     with transaction.atomic():
         request = _own(user, fleet, request_id)
         saved = EveFleetScoutReport.objects.create(
@@ -324,7 +345,7 @@ def _where(
     return found
 
 
-def _count(fleet: EveFleet, local: str) -> dict:
+def _count(fleet: EveFleet, request: EveFleetScoutRequest, local: str) -> dict:
     if not local.strip():
         raise ScoutError(400, "Paste Local first.")
     if detect_kind(local) == DSCAN:
@@ -334,6 +355,16 @@ def _count(fleet: EveFleet, local: str) -> dict:
     except PasteError as error:
         raise ScoutError(400, str(error)) from error
     summary = summarize_local(names)
+    seen = _sides(fleet, names, summary)
+    if request.count_capitals:
+        seen |= count_capitals(
+            request.alliance_id, names, summary.get("characters", [])
+        )
+    return seen
+
+
+def _sides(fleet: EveFleet, names: list[str], summary: dict) -> dict:
+    """Everyone in Local, by side and group."""
     unknown = sum(
         pilot["standing"] is None for pilot in summary.get("characters", [])
     )
@@ -459,6 +490,16 @@ def _side(
     return HOSTILE
 
 
+def capitals_found(
+    request: EveFleetScoutRequest, saved: EveFleetScoutReport
+) -> int | None:
+    """How many capital pilots a report found; None when nobody asked, or
+    the group was nowhere to be seen."""
+    if not request.count_capitals or not saved.solar_system_id:
+        return None
+    return len(saved.capitals or [])
+
+
 def _tell_fc(
     fleet: EveFleet,
     request: EveFleetScoutRequest,
@@ -472,6 +513,14 @@ def _tell_fc(
         fleet.created_by, fleet
     ):
         return
+    groups = saved.groups
+    if request.count_capitals:
+        if not sees_capitals(fleet.created_by):
+            return
+        groups = [
+            {"count": row["count"], "name": HULL_NAMES[row["group_id"]]}
+            for row in hull_counts(saved)
+        ]
     count = None
     if request.alliance_id and saved.resolved:
         count = saved.alliances.get(str(request.alliance_id), 0)
@@ -480,13 +529,14 @@ def _tell_fc(
         "fleets.scout_report",
         {
             "fleet_id": fleet.pk,
-            "target": request.name,
+            "target": request.title,
             "watched": count,
             "system": saved.system_name,
             "pilots": saved.pilots,
             "resolved": saved.resolved,
             "hostile": saved.hostile,
-            "groups": saved.groups,
+            "groups": groups,
+            "capitals": capitals_found(request, saved),
             "note": saved.note,
         },
         idempotency_key=f"fleet-scout-report:{saved.pk}",

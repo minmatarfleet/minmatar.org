@@ -18278,8 +18278,13 @@ export interface components {
             /** Unknown */
             unknown: string[];
         };
-        /** AddTargetRequest */
+        /**
+         * AddTargetRequest
+         * @description One of the three.
+         */
         AddTargetRequest: {
+            /** Alliance Id */
+            alliance_id?: number | null;
             /** Bloc Id */
             bloc_id?: number | null;
             /** Name */
@@ -26243,6 +26248,13 @@ export interface components {
             /** Reaction */
             reaction: number;
         };
+        /** CountedBy */
+        CountedBy: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
         /** CreateActivityRecordRequest */
         CreateActivityRecordRequest: {
             /** Activity Type */
@@ -33334,6 +33346,11 @@ export interface components {
         /** FleetScoutedPilotsResponse */
         FleetScoutedPilotsResponse: {
             /**
+             * Count Capitals
+             * @default false
+             */
+            count_capitals?: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -33387,6 +33404,8 @@ export interface components {
             can_ask: boolean;
             /** Can Scout */
             can_scout: boolean;
+            /** Capital Groups */
+            capital_groups: components["schemas"]["ScoutOption"][];
             /** Fleet Id */
             fleet_id: number;
             /** Groups */
@@ -42679,6 +42698,8 @@ export interface components {
             partial: boolean;
             /** Pilots */
             pilots: components["schemas"]["PilotSchema"][];
+            /** Scouted */
+            scouted: components["schemas"]["ScoutedCount"][];
             /** Synced On */
             synced_on: string | null;
         };
@@ -47788,6 +47809,30 @@ export interface components {
             /** Updated */
             updated: number;
         };
+        /**
+         * ScoutCapitals
+         * @description A group's capital pilots on one fleet; ``system_name`` is empty when
+         *     there was no sign of them.
+         */
+        ScoutCapitals: {
+            /** Active */
+            active?: number | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Count */
+            count: number;
+            /** Fleet Id */
+            fleet_id: number;
+            /** Fleet Name */
+            fleet_name: string;
+            /** Hulls */
+            hulls: components["schemas"]["ScoutHulls"][];
+            /** System Name */
+            system_name: string;
+        };
         /** ScoutClickRequest */
         ScoutClickRequest: {
             /**
@@ -47814,6 +47859,8 @@ export interface components {
             at: string;
             /** Count */
             count: number;
+            /** Fleet Id */
+            fleet_id?: number | null;
         };
         /**
          * ScoutDiscordClaimReply
@@ -47853,10 +47900,22 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ScoutHulls */
+        ScoutHulls: {
+            /** Count */
+            count: number;
+            /** Group Id */
+            group_id: number;
+        };
         /** ScoutOption */
         ScoutOption: {
             /** Alliance Id */
             alliance_id?: number | null;
+            /**
+             * Count Capitals
+             * @default false
+             */
+            count_capitals?: boolean;
             /**
              * Form Up
              * @default false
@@ -48005,6 +48064,12 @@ export interface components {
         ScoutRequest: {
             /** Alliance Id */
             alliance_id?: number | null;
+            capitals?: components["schemas"]["ScoutCapitals"] | null;
+            /**
+             * Count Capitals
+             * @default false
+             */
+            count_capitals?: boolean;
             /** History */
             history: components["schemas"]["ScoutCount"][];
             /** Id */
@@ -48043,6 +48108,28 @@ export interface components {
             at: string;
             /** Count */
             count: number;
+            /** Fleet Id */
+            fleet_id?: number | null;
+            /** System Name */
+            system_name: string;
+        };
+        /**
+         * ScoutedCount
+         * @description How many of them one fleet's scout counted.
+         */
+        ScoutedCount: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Count */
+            count: number;
+            /** Fleet Id */
+            fleet_id: number;
+            /** Fleet Name */
+            fleet_name: string;
+            scout: components["schemas"]["CountedBy"] | null;
             /** System Name */
             system_name: string;
         };
@@ -48053,6 +48140,8 @@ export interface components {
              * @default
              */
             group?: string;
+            /** Hulls */
+            hulls?: number[];
             /** Id */
             id?: number | null;
             /** Name */

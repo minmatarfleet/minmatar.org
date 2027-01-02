@@ -1,6 +1,6 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { fc_reads, just_asked, nothing_asked, recon_opens, recon_reports } from '../../rust/fixtures/features/fleet_scouting'
+import { capitals_asked, capitals_counted, capitals_open, capitals_taken, fc_reads, just_asked, nothing_asked, recon_opens, recon_reports } from '../../rust/fixtures/features/fleet_scouting'
 
 const viewer = vi.hoisted(() => ({ auth_token: 'token' as string | false, user: { user_id: 1 } as { user_id: number } | false }))
 const api = vi.hoisted(() => ({ get: vi.fn(), pilots: vi.fn(), ask: vi.fn(), take_back: vi.fn(), take: vi.fn(), hand_back: vi.fn(), send: vi.fn() }))
@@ -130,7 +130,7 @@ describe('the Scouting tab', () => {
 
 test('See all lists everyone in Local, also a name EVE does not know', async () => {
     api.pilots.mockResolvedValue({ name: 'Siseide', created_at: new Date().toISOString(), pilots: [
-        { id: 634915984, name: 'Rurik Holt', group: 'Fraternity.', standing: 'hostile' },
+        { id: 634915984, name: 'Rurik Holt', group: 'Fraternity.', standing: 'hostile', hulls: [] },
         { id: null, name: 'Tovi Karsk', group: '', standing: 'neutral' },
     ] })
     const { html } = await render('fleet_id=3871&request_id=1', undefined, PilotsPartial)
@@ -159,6 +159,29 @@ test('rows: forms for what is yours, cards for what was found, locations first',
     const read = scouting_rows([...fc_reads.requests].reverse(), false)
     expect(read.cards.at(-1)?.name).toBe('Fraternity.')
     expect(read.waiting.map(({ name }) => name)).toEqual(['Amamake'])
+})
+
+test('capitals wait on a card once an earlier fleet counted them', () => {
+    expect(scouting_rows(capitals_asked.requests, false).cards).toHaveLength(1)
+    const mine = scouting_rows(capitals_taken.requests, true)
+    expect([mine.forms.length, mine.cards.length, mine.waiting.length]).toEqual([1, 0, 0])
+    const never = scouting_rows([{ ...capitals_asked.requests[0], capitals: null }], false)
+    expect([never.cards.length, never.waiting.length]).toEqual([0, 1])
+    expect(scouting_rows(capitals_counted.requests, false).cards.map(({ name }) => name)).toEqual(['Fraternity.', 'Siseide'])
+})
+
+test('a scout can take a capital count from its card', async () => {
+    api.get.mockResolvedValue(capitals_open)
+    const { html } = await render('fleet_id=3871')
+    expect(html).toContain('Take Capitals, Fraternity.')
+    expect(html).toContain('in Siseide last time')
+})
+
+test('See all of a capital count says what each pilot flies', async () => {
+    api.pilots.mockResolvedValue({ name: 'Siseide', created_at: new Date().toISOString(), count_capitals: true, pilots: [
+        { id: 634915984, name: 'Rurik Holt', group: 'Northlight Yards', standing: null, hulls: [547, 485] },
+    ] })
+    expect((await render('fleet_id=3871&request_id=1', undefined, PilotsPartial)).html).toContain('Dread, Carrier')
 })
 
 test('bars: the tallest fills the height, none is invisible', () => {

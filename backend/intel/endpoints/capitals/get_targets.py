@@ -8,11 +8,11 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from intel.affiliations.resolve import bloc_for, bloc_map, public_entry
 from intel.endpoints.affiliations.common import endpoint
+from intel.capitals.status import status
 from intel.endpoints.capitals.common import (
     FORBIDDEN,
     can_view,
     is_partial,
-    status,
 )
 from intel.endpoints.capitals.schemas import TargetListResponse
 from intel.models import CapitalPilot, CapitalTarget, IntelBloc

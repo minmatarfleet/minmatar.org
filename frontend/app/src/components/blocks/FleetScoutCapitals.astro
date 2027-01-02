@@ -1,0 +1,213 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { ScoutRequest } from '@helpers/api.minmatar.org/fleets'
+import { capitals_path } from '@helpers/capital_intel'
+import { eve_day_month, eve_day_short } from '@helpers/date'
+import { opens_modal } from '@helpers/fleet_coming'
+import { scout_title, scouted_ago, scouted_pilots_url, scouting_action } from '@helpers/fleet_scouting'
+
+/**
+ * A group's capital pilots on this fleet, next to what earlier fleets
+ * counted. Until a scout reports, the last fleet's count.
+ */
+interface Props {
+    fleet_id:           number;
+    /** One with `capitals`, or a report. */
+    request:            ScoutRequest;
+    can_ask?:           boolean;
+    can_scout?:         boolean;
+}
+
+const { fleet_id, request, can_ask = false, can_scout = false } = Astro.props
+
+const { report, capitals, history } = request
+const title = scout_title(t, request)
+const day = (at: string) => eve_day_short(lang, at)
+const bars = history.map(({ at, count }, index) => ({
+    count,
+    when: report && index === history.length - 1 ? t('fleets.scouting.now') : eve_day_month(lang, at),
+}))
+const count = capitals?.count ?? 0
+const in_system = (key: 'fleets.scouting.capitals_in' | 'fleets.scouting.capital_in' | 'fleets.scouting.last_time') =>
+    t(key).replace('{system}', () => capitals?.system_name ?? '')
+const everyone = count === 1 ? t('fleets.scouting.see_one') : t('fleets.scouting.see_all').replace('{count}', String(count))
+
+import Button from '@components/blocks/Button.astro'
+import CapitalHulls from '@components/blocks/CapitalHulls.astro'
+import FleetScoutBars from '@components/blocks/FleetScoutBars.astro'
+import FleetScoutCross from '@components/blocks/FleetScoutCross.astro'
+import FleetScoutName from '@components/blocks/FleetScoutName.astro'
+import FleetScoutPilot from '@components/blocks/FleetScoutPilot.astro'
+import FleetScoutReport from '@components/blocks/FleetScoutReport.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<article class="[ scout-capitals ]" aria-label={title} x-data="{ updating: false }">
+    <header>
+        <FleetScoutName watched={request} heading={true} />
+        <span class="[ scout-capitals__who ]">
+            {report ?
+                (report.scout ? <FleetScoutPilot pilot={report.scout} when={scouted_ago(t, lang, report.created_at)} /> : <small>{scouted_ago(t, lang, report.created_at)}</small>) :
+            request.scout ?
+                <FleetScoutPilot pilot={request.scout} /> :
+                <small>{t('fleets.scouting.waiting')}</small>
+            }
+            {can_ask && !report && <FleetScoutCross fleet_id={fleet_id} request={request} />}
+        </span>
+    </header>
+
+    <div class="[ scout-capitals__body ]">
+        <div class="[ scout-capitals__found ]">
+            {!capitals?.system_name ?
+                <p class="[ scout-capitals__count ]">{t('fleets.scouting.no_sign')}</p> :
+            report ?
+                <p class="[ scout-capitals__count ]">
+                    <b>{count}</b>
+                    <span>{in_system(count === 1 ? 'fleets.scouting.capital_in' : 'fleets.scouting.capitals_in')}</span>
+                    {capitals.active !== null && <small>{t('fleets.scouting.of_active').replace('{count}', String(capitals.active))}</small>}
+                </p> :
+                <p class="[ scout-capitals__count ]">
+                    <b>{count}</b>
+                    <span>{in_system('fleets.scouting.last_time')}</span>
+                    <small>{capitals.fleet_name}, {day(capitals.at)}</small>
+                </p>
+            }
+            {capitals && <CapitalHulls hulls={capitals.hulls} />}
+            {report?.note && <p class="[ scout-capitals__note ]">{report.note}</p>}
+        </div>
+        {bars.length > 1 && <FleetScoutBars label={t('fleets.scouting.capitals_history')} bars={bars} earlier={true} />}
+    </div>
+
+    <footer>
+        {report && count > 0 &&
+            <StylessButton type="button" class="[ scout-capitals__link ]" {...opens_modal(scouted_pilots_url(translatePath, fleet_id, request.id))}>{everyone}</StylessButton>
+        }
+        <a class="[ scout-capitals__link ]" href={translatePath(capitals_path(request.alliance_id as number))}>{t('fleets.scouting.all_capitals')}</a>
+        {can_scout && report && request.mine &&
+            <span class="[ scout-capitals__action ]" x-show="!updating">
+                <Button type="button" size="sm" x-on:click="updating = true">{t('fleets.scouting.update')}</Button>
+            </span>
+        }
+        {can_scout && !request.taken &&
+            <span class="[ scout-capitals__action ]">
+                <Button
+                    type="button"
+                    size="sm"
+                    aria-label={t('fleets.scouting.take_name').replace('{name}', () => title)}
+                    hx-disabled-elt="this"
+                    {...scouting_action(translatePath, fleet_id, 'take', request.id)}
+                >{t('fleets.scouting.take')}</Button>
+            </span>
+        }
+    </footer>
+
+    {can_scout && report && request.mine &&
+        <div x-show="updating" x-cloak>
+            <FleetScoutReport fleet_id={fleet_id} request={request} update={true} />
+        </div>
+    }
+</article>
+
+<style lang="scss">
+    .scout-capitals {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+
+        header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: var(--space-s);
+        }
+
+        footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-2xs) var(--space-m);
+        }
+
+        p {
+            margin: 0;
+        }
+    }
+
+    .scout-capitals__who {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--space-2xs);
+        max-width: 50%;
+
+        small {
+            color: var(--fleet-yellow);
+        }
+
+        > :global(.scout-pilot) {
+            max-width: 100%;
+        }
+    }
+
+    .scout-capitals__body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--space-s) var(--space-l);
+    }
+
+    .scout-capitals__found {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .scout-capitals__count {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 var(--space-2xs);
+        color: var(--highlight);
+
+        b {
+            font-family: var(--heading-font);
+            font-size: var(--step-4);
+            line-height: 1;
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .scout-capitals__note {
+        overflow-wrap: anywhere;
+    }
+
+    .scout-capitals :global(.scout-capitals__link) {
+        min-height: 1.5rem;
+        color: var(--highlight);
+        font-size: var(--step--1);
+        text-decoration: underline;
+    }
+
+    .scout-capitals__action {
+        margin-inline-start: auto;
+    }
+
+    @media (max-width: 48rem) {
+        .scout-capitals__body {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .scout-capitals :global(.scout-capitals__link) {
+            display: inline-flex;
+            align-items: center;
+            min-height: 2.75rem;
+        }
+    }
+</style>

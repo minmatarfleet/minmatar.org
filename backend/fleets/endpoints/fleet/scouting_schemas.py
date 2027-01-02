@@ -24,6 +24,8 @@ class ScoutOption(ScoutReason):
     # Set for a group.
     alliance_id: int | None = None
     form_up: bool = False
+    # Its capital pilots, not everyone.
+    count_capitals: bool = False
 
 
 class ScoutPilot(BaseModel):
@@ -57,10 +59,30 @@ class ScoutReport(BaseModel):
 class ScoutCount(BaseModel):
     at: datetime
     count: int
+    # The fleet it was counted for, when that can be another one.
+    fleet_id: int | None = None
 
 
 class ScoutSystem(ScoutCount):
     system_name: str
+
+
+class ScoutHulls(BaseModel):
+    # A capital ship group, as in PilotSchema.hulls.
+    group_id: int
+    count: int
+
+
+class ScoutCapitals(ScoutSystem):
+    """A group's capital pilots on one fleet; ``system_name`` is empty when
+    there was no sign of them."""
+
+    fleet_id: int
+    fleet_name: str
+    # How many the group had active then.
+    active: int | None = None
+    # The classes they were seen flying. One pilot can fly several.
+    hulls: List[ScoutHulls]
 
 
 class ScoutRequest(ScoutReason):
@@ -76,6 +98,11 @@ class ScoutRequest(ScoutReason):
     # Where a watched group is now, most pilots first.
     systems: List[ScoutSystem]
     history: List[ScoutCount]
+    # Set when only the group's capital pilots are counted: ``history`` is
+    # then one count a fleet.
+    count_capitals: bool = False
+    # This fleet's count, or the last one of an earlier fleet.
+    capitals: ScoutCapitals | None = None
 
 
 class FleetScoutingResponse(BaseModel):
@@ -88,6 +115,7 @@ class FleetScoutingResponse(BaseModel):
     requests: List[ScoutRequest]
     locations: List[ScoutOption]
     groups: List[ScoutOption]
+    capital_groups: List[ScoutOption]
 
 
 class FleetScoutingAskRequest(BaseModel):
@@ -113,9 +141,12 @@ class ScoutedPilot(BaseModel):
     # Their alliance, or corporation without one.
     group: str = ""
     standing: Literal["hostile", "neutral", "friendly"] | None = None
+    # Where capitals were counted, the ship groups they fly.
+    hulls: List[int] = Field(default_factory=list)
 
 
 class FleetScoutedPilotsResponse(BaseModel):
     name: str
     created_at: datetime
+    count_capitals: bool = False
     pilots: List[ScoutedPilot]

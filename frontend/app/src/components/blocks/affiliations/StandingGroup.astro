@@ -11,9 +11,11 @@ import type { IntelRecordKind, IntelStandingGroupPage } from '@dtypes/api.minmat
 interface Props {
     group:      IntelStandingGroupPage;
     url:        string;
+    /** Partial of the Capitals tab, for who may see it. */
+    capitals_url?: string;
 }
 
-const { group, url } = Astro.props
+const { group, url, capitals_url = '' } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
@@ -53,12 +55,14 @@ const tabs = [
         { id: 'structures', label: t('intel.standings.tab.structures') },
         { id: 'notes', label: t('intel.standings.tab.notes') },
     ] : []),
+    ...(capitals_url ? [{ id: 'capitals', label: t('intel.standings.tab.capitals') }] : []),
     ...(recommendations ? [{ id: 'recommendations', label: t('intel.standings.tab.recommendations') }] : []),
 ]
 
 import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ExternalLink from '@components/blocks/ExternalLink.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import StandingAgreements from '@components/blocks/affiliations/StandingAgreements.astro'
@@ -126,6 +130,11 @@ import StandingStructures from '@components/blocks/affiliations/StandingStructur
         {saved &&
             <SectionTabPanel id="notes" id_prefix="standing">
                 <StandingNotes records={notes} {...shared} />
+            </SectionTabPanel>
+        }
+        {capitals_url &&
+            <SectionTabPanel id="capitals" id_prefix="standing">
+                <LazyPartial url={capitals_url} trigger="reveal"><p role="status">{t('loading')}</p></LazyPartial>
             </SectionTabPanel>
         }
         {recommendations &&

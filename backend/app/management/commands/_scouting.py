@@ -1,7 +1,9 @@
 """Upcoming fleets to scout for, and a Recon pilot, for the scouting specs
 (#3871).
 
-Nothing is asked for on fleet 3795; Recon has reported on 3796. ESI isn't
+Nothing is asked for on fleet 3795; Recon has reported on 3796. Earlier
+fleets counted the capitals of "E2E Hostiles" (seed_capital_intel), so 3796
+can ask for them. ESI isn't
 there in the browser tests, so a pasted Local can't be sorted into sides:
 these reports are. The alliances are real, for their logos; the pilots and
 the counts are invented.
@@ -26,6 +28,7 @@ from tech import testdata
 from tribes.models import TribeGroup, TribeGroupMembership
 
 NOTHING_ASKED, REPORTED = 3795, 3796
+CAPITAL_ALLIANCE_ID = 99000901
 SCOUT_ID = 3871
 FRATERNITY = {"kind": "alliance", "id": 99003581, "name": "Fraternity."}
 INITIATIVE = {"kind": "alliance", "id": 1900696668, "name": "The Initiative."}
@@ -109,10 +112,52 @@ def _report(request, scout, minutes_ago, system, hostiles, **fields):
     )
 
 
+def _count_capitals(fc: User, scout: User) -> None:
+    """Two fleets of other days, each with its count."""
+    now = timezone.now()
+    for fleet_id, days, name, pilots in (
+        (42461, 9, "Clear the Siseide plex", 2),
+        (42462, 3, "Auga gate camp", 3),
+    ):
+        fleet = _fleet(fleet_id, name, fc)
+        at = now - timedelta(days=days)
+        EveFleet.objects.filter(pk=fleet_id).update(
+            status="complete", start_time=at
+        )
+        system_id, system = resolve_system("Siseide")
+        report = EveFleetScoutReport.objects.create(
+            request=EveFleetScoutRequest.objects.create(
+                eve_fleet=fleet,
+                name="E2E Hostiles",
+                alliance_id=CAPITAL_ALLIANCE_ID,
+                count_capitals=True,
+                created_by=fc,
+                taken_by=scout,
+            ),
+            user=scout,
+            solar_system_id=system_id,
+            system_name=system,
+            pilots=40,
+            hostile=40,
+            capitals=[
+                {
+                    "id": 95000001 + index,
+                    "name": f"Capital pilot {index + 1}",
+                    "group": "Hostile Heavy Industries",
+                    "hulls": [485, 547] if index else [30],
+                }
+                for index in range(pilots)
+            ],
+            capitals_active=12,
+        )
+        EveFleetScoutReport.objects.filter(pk=report.pk).update(created_at=at)
+
+
 def seed_scouting(fc: User, corp: EveCorporation) -> User:
     """After the FC joined Fleet Commanders. Returns the Recon pilot."""
     scout = _scout(corp)
     _fleet(NOTHING_ASKED, "Scout the Fortizar", fc)
+    _count_capitals(fc, scout)
     fleet = _fleet(REPORTED, "Hold the Fortizar", fc)
 
     def watch(name: str, taken: bool = True, **target):

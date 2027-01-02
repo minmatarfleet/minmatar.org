@@ -13,9 +13,9 @@ from campaigns.services.timers import TYPE_NAMES
 from eveonline.client import EsiClient
 from eveonline.constants import MINMATAR_FACTION_ID, MINMATAR_FLEET_ALLIANCE_ID
 from eveonline.models import EveAlliance
-from fleets.models import EveFleet
+from fleets.models import EveFleet, EveFleetScoutRequest
 from groups.helpers.feature_access import can_use_feature
-from intel.models import IntelBloc, IntelEntity
+from intel.models import CapitalTarget, IntelBloc, IntelEntity
 from intel.services.fixtures import load_map
 from intel.services.local import esi_available
 from intel.services.systems import resolve_system
@@ -23,6 +23,7 @@ from structures.models import EveStructure, EveStructureTimer
 from structures.reported import REPORTABLE_TYPES
 from universe.access import can_see_structure, visible_structures
 
+CAPITALS_FEATURE = "intel.capitals"
 TIMERS_FEATURE = "structures.timers.view"
 STRUCTURES_FEATURE = "structures.view"
 
@@ -46,6 +47,16 @@ class Option:
     timer: EveStructureTimer | None = None
     structure: EveStructure | None = None
     form_up: bool = False
+    count_capitals: bool = False
+
+    @property
+    def target(self) -> tuple[int | None, int | None, bool]:
+        """What a fleet can ask for once."""
+        return self.solar_system_id, self.alliance_id, self.count_capitals
+
+
+def sees_capitals(user) -> bool:
+    return can_use_feature(user, CAPITALS_FEATURE)
 
 
 def sees_timer(user, timer: EveStructureTimer) -> bool:
@@ -165,10 +176,9 @@ def locations(user, fleet: EveFleet) -> list[Option]:
     return picked
 
 
-def groups(places: list[Option]) -> list[Option]:
-    """The alliances that own the timers and targets offered, then the ones
-    intel sees most. Never ours or the Minmatar militia's."""
-    owners = {
+def _owners(places: list[Option]) -> set[str]:
+    """The alliances that own the timers and targets offered."""
+    return {
         place.timer.alliance_name or ""
         for place in places
         if place.timer is not None
@@ -176,11 +186,18 @@ def groups(places: list[Option]) -> list[Option]:
         place.structure.owner_alliance_name or ""
         for place in places
         if place.structure is not None
+    } - {
+        ""
     }
+
+
+def groups(places: list[Option]) -> list[Option]:
+    """The alliances that own the timers and targets offered, then the ones
+    intel sees most. Never ours or the Minmatar militia's."""
     entities = IntelEntity.objects.filter(
         kind=IntelEntity.Kind.ALLIANCE
     ).exclude(eve_id=MINMATAR_FLEET_ALLIANCE_ID)
-    owning = list(entities.filter(name__in=owners - {""}).order_by("name"))
+    owning = list(entities.filter(name__in=_owners(places)).order_by("name"))
     seen = (
         entities.filter(
             pk__in=IntelBloc.objects.values("anchor"),
@@ -195,6 +212,53 @@ def groups(places: list[Option]) -> list[Option]:
         _alliance(entity.eve_id, entity.name)
         for entity in list(rows.values())[:MAX_GROUPS]
     ]
+
+
+def capital_groups(
+    user, places: list[Option], asked: set[int]
+) -> list[Option]:
+    """The alliances whose capital pilots we track, without the ones already
+    ``asked`` for: the owners of what is offered, then the ones counted last,
+    then the ones intel sees most."""
+    if not sees_capitals(user):
+        return []
+    targets = list(
+        CapitalTarget.objects.filter(is_active=True).exclude(
+            alliance_id__in=asked
+        )
+    )
+    ids = [target.alliance_id for target in targets]
+    owners = _owners(places)
+    counted = dict(
+        EveFleetScoutRequest.objects.filter(
+            count_capitals=True, alliance_id__in=ids
+        )
+        .order_by("pk")
+        .values_list("alliance_id", "pk")
+    )
+    sightings = dict(
+        IntelEntity.objects.filter(
+            kind=IntelEntity.Kind.ALLIANCE, eve_id__in=ids
+        ).values_list("eve_id", "sightings")
+    )
+    targets.sort(
+        key=lambda target: (
+            target.name not in owners,
+            -counted.get(target.alliance_id, 0),
+            -sightings.get(target.alliance_id, 0),
+            target.name,
+        )
+    )
+    return [_capitals(target) for target in targets[:MAX_GROUPS]]
+
+
+def _capitals(target: CapitalTarget) -> Option:
+    return Option(
+        f"capitals:{target.alliance_id}",
+        target.name,
+        alliance_id=target.alliance_id,
+        count_capitals=True,
+    )
 
 
 def _alliance(alliance_id: int, name: str) -> Option:
@@ -217,6 +281,10 @@ def option_for_key(user, fleet: EveFleet, key: str) -> Option | None:
     if kind == "target":
         target = _targets(user).filter(pk=pk).first()
         return _target_option(target) if target else None
+    if kind == "capitals":
+        tracked = CapitalTarget.objects.filter(alliance_id=pk, is_active=True)
+        target = tracked.first() if sees_capitals(user) else None
+        return _capitals(target) if target else None
     if kind == "alliance":
         entity = (
             IntelEntity.objects.filter(

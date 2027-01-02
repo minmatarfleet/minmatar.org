@@ -30,6 +30,8 @@ import {
     set_standing,
     undo_recommendation,
 } from '@helpers/api.minmatar.org/intel_standings'
+import { capitals_tab_url } from '@helpers/capital_intel'
+import { get_gates } from '@helpers/gates'
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { parse_decision, parse_entity_kind, parse_id } from '@helpers/intel_affiliations'
 import { parse_group_ref, parse_record_kind, parse_standing, parse_verdict, read_record_form } from '@helpers/intel_standings'
@@ -115,6 +117,7 @@ if (!refusal) {
 }
 
 const url = translatePath(`/partials/affiliation_group_component/?${query_string({ kind, eve_id })}`)
+const capitals_url = capitals_tab_url(translatePath, await get_gates(Astro), kind, eve_id)
 
 import StandingAction from '@components/blocks/affiliations/StandingAction.astro'
 import StandingGroup from '@components/blocks/affiliations/StandingGroup.astro'
@@ -125,7 +128,7 @@ import StandingGroup from '@components/blocks/affiliations/StandingGroup.astro'
     : group
         ? (
             <Fragment>
-                <StandingGroup group={group} url={url} />
+                <StandingGroup group={group} url={url} capitals_url={capitals_url} />
                 {group.adds.length > 0 && <StandingAction group={group} url={url} open_at={open_at} oob={true} />}
             </Fragment>
         )

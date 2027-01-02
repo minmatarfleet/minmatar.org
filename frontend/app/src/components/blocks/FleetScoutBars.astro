@@ -1,0 +1,63 @@
+---
+import { bar_heights } from '@helpers/fleet_scouting'
+
+/** How a scout's count changed: a bar for each look, or for each fleet. */
+interface Props {
+    label:              string;
+    bars:               { count: number, when: string }[];
+    /** The last bar stands out; the others are of earlier fleets. */
+    earlier?:           boolean;
+}
+
+const { label, bars, earlier = false } = Astro.props
+const heights = bar_heights(bars.map(({ count }) => count))
+---
+
+<ol class:list={['[ scout-bars ]', { 'scout-bars--earlier': earlier }]} role="list" aria-label={label}>
+    {bars.map(({ count, when }, index) =>
+        <li>
+            <b>{count}</b>
+            <i style={`--height: ${heights[index]}`} aria-hidden="true" />
+            <small>{when}</small>
+        </li>
+    )}
+</ol>
+
+<style lang="scss">
+    .scout-bars {
+        display: flex;
+        align-items: flex-end;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            flex: 1 1 0;
+            flex-direction: column;
+            align-items: center;
+            width: 3rem;
+            font-size: var(--step--1);
+            line-height: 1.4;
+        }
+
+        b {
+            color: var(--highlight);
+        }
+
+        small {
+            white-space: nowrap;
+        }
+
+        i {
+            width: 100%;
+            height: calc(var(--height) * 0.035rem);
+            background-color: var(--fleet-red);
+        }
+    }
+
+    .scout-bars--earlier li:not(:last-child) i {
+        opacity: 0.6;
+    }
+</style>

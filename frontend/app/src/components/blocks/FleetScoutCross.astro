@@ -1,0 +1,55 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { ScoutRequest } from '@helpers/api.minmatar.org/fleets'
+import { scout_title, scouting_action } from '@helpers/fleet_scouting'
+
+/** The FC stops asking for something nobody reported on yet. */
+interface Props {
+    fleet_id:           number;
+    request:            ScoutRequest;
+}
+
+const { fleet_id, request } = Astro.props
+const label = t('fleets.scouting.take_back').replace('{name}', () => scout_title(t, request))
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<StylessButton
+    type="button"
+    class="[ scout-cross ]"
+    aria-label={label}
+    title={label}
+    hx-disabled-elt="this"
+    {...scouting_action(translatePath, fleet_id, 'take_back', request.id)}
+><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" /></svg></StylessButton>
+
+<style lang="scss">
+    :global(.scout-cross) {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 1.5rem;
+        height: 1.5rem;
+        color: var(--faded);
+
+        &:hover {
+            color: var(--highlight);
+        }
+
+        :global(svg) {
+            width: 0.75rem;
+            height: 0.75rem;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        :global(.scout-cross) {
+            width: 2.75rem;
+            height: 2.75rem;
+            margin-inline-end: calc(-1 * var(--space-s));
+        }
+    }
+</style>

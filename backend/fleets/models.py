@@ -1145,6 +1145,8 @@ class EveFleetScoutRequest(models.Model):
     # Exactly one of the two is set.
     solar_system_id = models.BigIntegerField(null=True, blank=True)
     alliance_id = models.BigIntegerField(null=True, blank=True)
+    # Count the alliance's capital pilots, not everyone: a request of its own.
+    count_capitals = models.BooleanField(default=False, db_default=False)
     # The system's or the alliance's.
     name = models.CharField(max_length=255)
     # Why this system, shown only to pilots who may see it.
@@ -1188,13 +1190,18 @@ class EveFleetScoutRequest(models.Model):
                 name="fleet_scout_system_once",
             ),
             models.UniqueConstraint(
-                fields=["eve_fleet", "alliance_id"],
-                name="fleet_scout_alliance_once",
+                fields=["eve_fleet", "alliance_id", "count_capitals"],
+                name="fleet_scout_group_once",
             ),
         ]
 
     def __str__(self):
-        return f"Scouting {self.name} for fleet {self.eve_fleet_id}"
+        return f"Scouting {self.title} for fleet {self.eve_fleet_id}"
+
+    @property
+    def title(self) -> str:
+        """Its name where the two requests for one alliance stand together."""
+        return f"Capitals, {self.name}" if self.count_capitals else self.name
 
 
 class EveFleetScoutReport(models.Model):
@@ -1227,6 +1234,10 @@ class EveFleetScoutReport(models.Model):
     alliances = models.JSONField(default=dict, blank=True)
     # Every pilot: [{id, name, group, standing}]. Large, so lists defer it.
     characters = models.JSONField(default=list, blank=True)
+    # Where capitals were asked for, the alliance's capital pilots seen:
+    # [{id, name, group, hulls}], and how many it had active that day.
+    capitals = models.JSONField(null=True, blank=True)
+    capitals_active = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ["pk"]

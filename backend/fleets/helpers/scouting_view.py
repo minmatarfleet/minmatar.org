@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from django.db.models import Q
+
 from eveonline.helpers.characters.identity import primary_refs_for_users
 from fleets.helpers import scouting, scouting_options
+from fleets.helpers.scouted_capitals import capitals_row, earlier_counts
+from fleets.helpers.visibility import visible_fleets_q
 from fleets.models import EveFleet, EveFleetScoutReport, EveFleetScoutRequest
 
 # Reports the "how it changed" bars show.
@@ -16,23 +20,32 @@ def _option(user, option) -> dict:
         "name": option.name,
         "alliance_id": option.alliance_id,
         "form_up": option.form_up,
+        "count_capitals": option.count_capitals,
         **scouting_options.reason(user, option),
     }
 
 
 def _options(user, fleet: EveFleet, requests) -> dict:
     """What the form offers, without what was already asked for."""
-    asked = {(row.solar_system_id, row.alliance_id) for row in requests}
+    asked = {
+        (row.solar_system_id, row.alliance_id, row.count_capitals)
+        for row in requests
+    }
+    counted = {row.alliance_id for row in requests if row.count_capitals}
     places = scouting_options.locations(user, fleet)
     return {
         kind: [
             _option(user, option)
             for option in options
-            if (option.solar_system_id, option.alliance_id) not in asked
+            if option.target not in asked
         ]
         for kind, options in (
             ("locations", places),
             ("groups", scouting_options.groups(places)),
+            (
+                "capital_groups",
+                scouting_options.capital_groups(user, places, counted),
+            ),
         )
     }
 
@@ -110,6 +123,36 @@ def _sightings(
     return systems, history
 
 
+def _capitals(
+    visible: Q,
+    fleet: EveFleet,
+    request: EveFleetScoutRequest,
+    own: list[EveFleetScoutReport],
+) -> tuple[dict | None, list[dict]]:
+    """The count to show, and how it changed from fleet to fleet."""
+    last = own[-1] if own else None
+    earlier = earlier_counts(
+        visible,
+        request.alliance_id,
+        limit=HISTORY,
+        fleet=fleet,
+        before=last.created_at if last else None,
+    )
+    shown = [
+        capitals_row(report, report.request.eve_fleet)
+        for report in reversed(earlier)
+    ]
+    if last:
+        shown.append(capitals_row(last, fleet))
+    return (
+        shown[-1] if shown else None,
+        [
+            {key: row[key] for key in ("at", "count", "fleet_id")}
+            for row in shown
+        ],
+    )
+
+
 def view(user, fleet: EveFleet) -> dict:
     asks = scouting.can_ask(user, fleet)
     scouts = scouting.can_scout(user)
@@ -119,6 +162,8 @@ def view(user, fleet: EveFleet) -> dict:
             "timer__structure__corporation", "structure__corporation"
         )
     )
+    if not scouting_options.sees_capitals(user):
+        requests = [row for row in requests if not row.count_capitals]
     reports = list(
         EveFleetScoutReport.objects.filter(request__eve_fleet=fleet).defer(
             "characters"
@@ -128,10 +173,19 @@ def view(user, fleet: EveFleet) -> dict:
     refs = primary_refs_for_users(
         ({*holders.values()} | {report.user_id for report in reports}) - {None}
     )
+    visible = (
+        visible_fleets_q(user)
+        if any(row.count_capitals for row in requests)
+        else Q()
+    )
     rows = []
     for request in requests:
         own = [row for row in reports if row.request_id == request.pk]
-        if request.alliance_id and own:
+        capitals = None
+        if request.count_capitals:
+            systems = []
+            capitals, history = _capitals(visible, fleet, request, own)
+        elif request.alliance_id and own:
             systems, history = _sightings(request, reports)
         else:
             systems, history = [], _location_history(own)
@@ -148,6 +202,8 @@ def view(user, fleet: EveFleet) -> dict:
                 "report": _report(own[-1], refs) if own else None,
                 "systems": systems,
                 "history": history,
+                "count_capitals": request.count_capitals,
+                "capitals": capitals,
             }
         )
     return {
@@ -160,6 +216,6 @@ def view(user, fleet: EveFleet) -> dict:
         **(
             _options(user, fleet, requests)
             if asks and not over
-            else {"locations": [], "groups": []}
+            else {"locations": [], "groups": [], "capital_groups": []}
         ),
     }

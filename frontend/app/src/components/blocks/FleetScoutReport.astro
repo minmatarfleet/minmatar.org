@@ -3,7 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { ScoutRequest } from '@helpers/api.minmatar.org/fleets'
-import { refusal_id, scouting_action } from '@helpers/fleet_scouting'
+import { refusal_id, scout_title, scouting_action } from '@helpers/fleet_scouting'
 
 /** The scout pastes Local for one request and sends it to the FC. For a group they also say where. */
 interface Props {
@@ -25,7 +25,7 @@ import Textarea from '@components/blocks/Textarea.astro'
 
 <form
     class:list={['[ scout-report ]', { 'scout-report--update': update }]}
-    aria-label={t('fleets.scouting.report').replace('{name}', request.name)}
+    aria-label={t('fleets.scouting.report').replace('{name}', () => scout_title(t, request))}
     hx-disabled-elt="find button[type='submit']"
     {...scouting_action(translatePath, fleet_id, 'report', request.id)}
 >

@@ -5,7 +5,7 @@ const { t } = i18n(Astro.url)
 import type { ScoutOption, ScoutRequest } from '@helpers/api.minmatar.org/fleets'
 import { scout_picture, scout_reason } from '@helpers/fleet_scouting'
 
-/** What a scout watches: its picture, name and why (a timer, a target). */
+/** What a scout watches: its picture, name and why (a timer, a target). Where a group's capitals are counted, that comes first. */
 interface Props {
     watched:            ScoutRequest | ScoutOption;
     /** The name as a heading, on its form or card. */
@@ -17,14 +17,15 @@ interface Props {
 const { watched, heading = false, plain = false } = Astro.props
 
 const picture = scout_picture(watched)
-const reason = scout_reason(t, watched)
+const name = watched.count_capitals ? t('fleets.scouting.capitals') : watched.name
+const reason = watched.count_capitals ? watched.name : scout_reason(t, watched)
 const Name = heading ? 'h2' : 'b'
 ---
 
 <span class:list={['[ scout-name ]', { 'scout-name--heading': heading }]}>
     {!plain && <img class={`[ scout-name__picture scout-name__picture--${picture.kind} ]`} src={picture.src} alt="" width="40" height="40" loading="lazy" />}
     <span class="[ scout-name__words ]">
-        <Name>{watched.name}</Name>
+        <Name>{name}</Name>
         {reason && <small>{reason}</small>}
     </span>
 </span>
