@@ -32,12 +32,9 @@ logger = logging.getLogger(__name__)
 
 
 def _open_contracts() -> dict[int, BuybackContract]:
-    """ESI leaves an expired contract outstanding, so the date decides."""
     return {
         contract.contract_id: contract
-        for contract in BuybackContract.objects.active().filter(
-            Q(date_expired__isnull=True) | Q(date_expired__gt=timezone.now())
-        )
+        for contract in BuybackContract.objects.active()
     }
 
 

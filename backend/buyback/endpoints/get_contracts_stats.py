@@ -38,7 +38,7 @@ def _average_processing_seconds(since) -> Optional[int]:
 def compute_contracts_stats() -> BuybackContractsStatsResponse:
     since = timezone.now() - timedelta(days=METRICS_WINDOW_DAYS)
 
-    outstanding = BuybackContract.objects.filter(status="outstanding")
+    outstanding = BuybackContract.objects.active().filter(status="outstanding")
     outstanding_isk = outstanding.aggregate(total=Sum("price"))["total"] or 0
 
     finished = BuybackContract.objects.finished().filter(
