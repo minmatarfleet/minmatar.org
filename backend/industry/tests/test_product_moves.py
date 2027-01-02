@@ -5,7 +5,11 @@ from datetime import date, timedelta
 from django.test import SimpleTestCase
 
 from buyback.models import BuybackLedgerEntry, EveBuybackSettings
-from eveonline.models import EveCharacterIndustryJob, EveCorporation
+from eveonline.models import (
+    EveCharacterIndustryJob,
+    EveCorporation,
+    EveCorporationContract,
+)
 from eveuniverse.models import EveIndustryActivityMaterial, EveTypeMaterial
 from fittings.models import EveFitting
 from industry.helpers.order_handovers import invoice_ids
@@ -337,6 +341,28 @@ class BuybackTestCase(SupplyChainFixture):
     def test_what_buyback_sold_on_is_not_counted(self):
         self.ledger(self.mineral, 50, reason="sold_order")
         self.assertEqual(self.way(self.mineral, "buyback"), (0, 0))
+
+    def test_a_contract_nobody_accepted_is_not_counted(self):
+        for contract_id, status in (
+            (501, "finished"),
+            (502, "outstanding"),
+            (503, "deleted"),
+        ):
+            EveCorporationContract.objects.create(
+                contract_id=contract_id,
+                corporation=self.corporation,
+                type="item_exchange",
+                status=status,
+                issuer_id=2001,
+            )
+            BuybackLedgerEntry.objects.create(
+                reason="in_contract",
+                eve_type=self.mineral,
+                quantity=50,
+                occurred_at=self.ago(3),
+                source_id=f"{contract_id}:1",
+            )
+        self.assertEqual(self.way(self.mineral, "buyback")[0], 50)
 
     def test_sources_are_base_ores_per_1000_m3(self):
         self.ore_type(990101, "Compressed Veldspar", 415, volume=0.001)

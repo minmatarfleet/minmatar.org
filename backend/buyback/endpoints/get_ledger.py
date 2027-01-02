@@ -47,8 +47,10 @@ def get_ledger(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0, le=MAX_OFFSET),
 ):
-    qs = BuybackLedgerEntry.objects.select_related("eve_type").order_by(
-        "-occurred_at", "-id"
+    qs = (
+        BuybackLedgerEntry.objects.accepted()
+        .select_related("eve_type")
+        .order_by("-occurred_at", "-id")
     )
     if reason:
         reasons = [part.strip() for part in reason.split(",") if part.strip()]

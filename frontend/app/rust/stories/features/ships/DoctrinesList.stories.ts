@@ -1,7 +1,10 @@
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 import DoctrinesList from '@components/blocks/DoctrinesList.astro'
 import type { PlayArgs } from './_helpers'
 import { doctrine_places_deployed, doctrine_places_home, doctrine_places_signed_out } from '../../../fixtures/features/ships'
+
+const [deployed, home] = doctrine_places_deployed
+const odd = home.items.slice(0, 3)
 
 export default {
     title: 'Features/Ships/DoctrinesList',
@@ -9,75 +12,59 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The body of `/ships/doctrines/`: every doctrine on one page, the deployed ones first and larger inside one red outline. DoctrineSearch above it filters by doctrine or ship, and a match by ship shows that ship. The scenarios show a signed-in pilot\'s view, the same signed out, a search by ship, one with no match, no deployment and no doctrines.',
+                component: 'One tab of `/ships/doctrines/`: the doctrines flown from one place, all the same size. The page draws the tabs. The scenarios show the home staging and the deployment as a signed-in pilot sees them, the list signed out, an odd number of doctrines on a phone (the last takes the full width) and no doctrines.',
             },
         },
     },
     argTypes: {
-        places: { control: 'object', description: 'The doctrines by where they are flown from (`DoctrinePlace[]`, from `fetch_doctrine_list`). `ready` is null signed out, `name` null when the viewer may not be told where a deployment is.' },
+        items: { control: 'object', description: 'The doctrines of the open place (`DoctrineListItem[]`, from `fetch_doctrine_list`). `ready` is null signed out.' },
     },
-    args: { places: doctrine_places_deployed },
+    args: { items: home.items },
 }
 
-const search = (text: string) => window.dispatchEvent(new CustomEvent('doctrine-search', { detail: text }))
-const shown = (canvasElement: HTMLElement) =>
-    within(canvasElement).queryAllByRole('heading', { level: 2 }).map((title) => title.firstChild?.textContent?.trim())
+const tiles = (canvasElement: HTMLElement) => [...canvasElement.querySelectorAll<HTMLElement>('.doctrine-tile')]
 
-export const DeployedAndHome = {
+export const Home = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
-        const deployed = canvas.getByRole('region', { name: 'Deployed to Providence' })
-        await expect(within(deployed).getAllByRole('link')).toHaveLength(2)
-        await expect(canvas.getAllByRole('link')).toHaveLength(6)
-        await expect(canvas.getAllByText('Ready')).toHaveLength(2)
-        await expect(canvas.getAllByText('Not ready')).toHaveLength(4)
+        await expect(canvas.getAllByRole('link')).toHaveLength(4)
+        await expect(canvas.getAllByText('Ready')).toHaveLength(1)
+        await expect(canvas.getAllByText('Not ready')).toHaveLength(3)
         await expect(canvas.getByRole('link', { name: /Rifter Frigate Roam/ }).getAttribute('href')).toBe('/ships/doctrines/12-rifter-frigate-roam/')
     },
 }
 
+export const Deployed = {
+    args: { items: deployed.items },
+    play: async ({ canvasElement }: PlayArgs) => {
+        await expect(tiles(canvasElement).map((tile) => tile.querySelector('h2')?.textContent)).toEqual(deployed.items.map(({ doctrine }) => doctrine.name))
+    },
+}
+
 export const SignedOut = {
-    args: { places: doctrine_places_signed_out },
+    args: { items: doctrine_places_signed_out[1].items },
     play: async ({ canvasElement }: PlayArgs) => {
-        const canvas = within(canvasElement)
-        await expect(canvas.getByRole('region', { name: 'Deployed' })).toBeVisible()
-        await expect(canvas.queryByText(/ready/i)).toBeNull()
+        await expect(within(canvasElement).queryByText(/ready/i)).toBeNull()
     },
 }
 
-export const SearchByShip = {
+export const PhoneOddNumber = {
+    args: { items: odd },
+    globals: { viewport: { value: 'mobile1' } },
     play: async ({ canvasElement }: PlayArgs) => {
-        search('scimitar')
-        await waitFor(() => expect(shown(canvasElement)).toEqual(['Hurricane Autocannon Fleet']))
-        // The ship that matched, not the doctrine's own.
-        const picture = canvasElement.querySelector('.doctrine-tile img') as HTMLImageElement
-        await waitFor(() => expect(picture.getAttribute('src')).toContain('/11978/'))
-        search('')
-        await waitFor(() => expect(shown(canvasElement)).toHaveLength(6))
-        await waitFor(() => expect(picture.getAttribute('src')).not.toContain('/11978/'))
-        search('Rifter FRIGATE')
-        await waitFor(() => expect(shown(canvasElement)).toEqual(['Rifter Frigate Roam']))
-        await waitFor(() => expect(within(canvasElement).queryByRole('region')).toBeNull())
+        await expect(tiles(canvasElement)).toHaveLength(3)
     },
 }
 
-export const NoMatch = {
+export const TwoDoctrines = {
+    args: { items: doctrine_places_home[0].items },
     play: async ({ canvasElement }: PlayArgs) => {
-        search('avatar')
-        await waitFor(() => expect(shown(canvasElement)).toEqual([]))
-        await expect(within(canvasElement).getByText('No doctrine or ship by that name.')).toBeVisible()
-    },
-}
-
-export const NothingDeployed = {
-    args: { places: doctrine_places_home },
-    play: async ({ canvasElement }: PlayArgs) => {
-        await expect(within(canvasElement).queryByRole('region')).toBeNull()
-        await expect(within(canvasElement).getAllByRole('link')).toHaveLength(2)
+        await expect(tiles(canvasElement)).toHaveLength(2)
     },
 }
 
 export const NoDoctrines = {
-    args: { places: [] },
+    args: { items: [] },
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('No doctrines yet.')).toBeInTheDocument()

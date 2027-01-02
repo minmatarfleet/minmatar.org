@@ -78,7 +78,10 @@ The rules are in `fittings/helpers/doctrine_variants.py` and `fittings/helpers/d
 ## Where a doctrine is flown, and who is ready
 
 `GET /api/doctrines/board` groups the doctrines by place for the list and the row at the foot of a doctrine's page:
-deployments first, then the home staging, then elsewhere, each doctrine once (`backend/fittings/helpers/doctrine_places.py`).
+deployments first, then the home staging (`backend/fittings/helpers/doctrine_places.py`). A doctrine flown from several is in
+each, and one with no location, or only ones the viewer doesn't get a place for, is under the home staging. The list
+(`/ships/doctrines/`) has a tab for each place, kept in the address as `?tab=`, and no tabs when there is one place. The row
+shows each doctrine once, under its first place.
 A deployment the viewer may not know about has no name; the rules are those of `GET /api/structures/locations/stagings`
 (`backend/structures/stagings.py`). Signed in, it also says whether the pilot is ready.
 The doctrines themselves (`GET /api/doctrines` and `/api/doctrines/{id}`) follow the same rules: `location_ids` leaves out

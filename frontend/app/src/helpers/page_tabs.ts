@@ -8,6 +8,7 @@ import { CONTENT_TABS } from '@helpers/our_content'
 import type { MentorsMe } from '@dtypes/api.minmatar.org'
 import type { PageHeadingTab } from '@dtypes/layout_components'
 import { PRODUCT_TABS, products_path } from '@helpers/products'
+import { doctrines_path, type DoctrineTab } from '@helpers/doctrine_board'
 import { FLEET_ROLES_PATH, LEARNING_HUB_PATH } from '@/data/guides/urls'
 import { MENTORS_PATH, MENTOR_SETTINGS_PATH, has_mentor_settings } from '@helpers/mentors'
 import { PRICES_PARAM } from '@helpers/loyalty_prices'
@@ -106,6 +107,15 @@ export function products_tabs(t: Translate, translatePath: TranslatePath): PageH
         id: tab,
         label: t(`industry.products.tab_${tab}`),
         href: translatePath(products_path(tab)),
+    }))
+}
+
+/** Doctrines by where they are flown from: one page filtered by `?tab=`, so pass `active_tab`. One place needs no tabs. */
+export function doctrines_tabs(t: Translate, translatePath: TranslatePath, tabs: DoctrineTab[]): PageHeadingTab[] {
+    return tabs.length < 2 ? [] : tabs.map(({ id, place }) => ({
+        id,
+        label: place.name ?? t(`doctrines.place.${place.kind}`),
+        href: translatePath(doctrines_path(id)),
     }))
 }
 
