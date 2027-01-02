@@ -10,7 +10,7 @@ async function put_on_leave(page) {
     let sent = null
     await page.route('**/partials/corporation_members_bulk_status_component/**', (route) => {
         sent = { url: route.request().url(), body: new URLSearchParams(route.request().postData() ?? '') }
-        return route.fulfill({ contentType: 'text/html', body: '<p>1 queued</p>' })
+        return route.fulfill({ contentType: 'text/html', body: '<p>The answer</p>' })
     })
     const panel = page.locator('#corporation-panel-members')
     await panel.locator('.member .member-check').first().waitFor()
@@ -18,6 +18,10 @@ async function put_on_leave(page) {
 
     const bar = page.getByRole('region', { name: 'Page actions' })
     await bar.getByText(/^\d+ selected$/).waitFor()
+    await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { window.copied = text } })
+    await bar.getByRole('button', { name: 'Copy names' }).click()
+    await page.getByText(/^\d+ names copied$/).waitFor()
+    assert.match(await page.evaluate(() => window.copied), /Mira Aldis/)
     const button = bar.getByRole('button', { name: 'Put on leave' })
     // One seeded pilot is on leave (_recruits.py): with them ticked both buttons fit somebody.
     const back = bar.getByRole('button', { name: 'Take off leave' })
@@ -32,7 +36,7 @@ async function put_on_leave(page) {
     await confirm.getByRole('listitem').first().waitFor()
     const named = await confirm.getByRole('listitem').count()
     await confirm.getByRole('button', { name: 'Put on leave' }).click()
-    await page.locator('#corporation-members-bulk-result', { hasText: '1 queued' }).waitFor()
+    await page.locator('#corporation-members-bulk-result', { hasText: 'The answer' }).waitFor()
     // The confirm closes once it has sent the change, and the ticks are gone.
     await confirm.waitFor({ state: 'hidden', timeout: 5000 })
     await bar.getByText(/selected$/).waitFor({ state: 'hidden' })

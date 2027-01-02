@@ -94,12 +94,52 @@ export const Friend = {
         await expect(canvas.getByText('Talks to Wick Tender')).toBeVisible()
         await expect(canvas.getByRole('link', { name: 'eddatarn on Discord' })).toHaveAttribute('href', 'https://discord.com/users/1')
         await expect(canvas.getByText('Not blue in EVE')).toBeVisible()
-        await expect(canvas.getByText(new RegExp(`^Until ${eve_day_short('en', '2026-12-27')}`))).toBeVisible()
+        // Each side's promises are in their own tab, two cards for two sets of groups.
+        await userEvent.click(canvas.getByRole('tab', { name: 'Agreements' }))
+        await waitFor(() => expect(canvas.getByText(`Until ${eve_day_short('en', '2026-12-27')}`)).toBeVisible())
+        await expect(canvas.getByText('Eastmark and Highfell')).toBeVisible()
+        await expect(canvas.getByText('No promise')).toBeVisible()
         await expect(canvas.getByAltText('Paper Wolves')).toBeVisible()
-        await expect(canvas.queryByText('They could dock at our Fortizar in Huola.')).toBeNull()
+        await expect(canvas.getAllByText('We')).toHaveLength(2)
         const page = within(document.body)
         await userEvent.click(canvas.getByRole('button', { name: '1 ended' }))
         await waitFor(() => expect(page.getByText(`Ended ${eve_day_short('en', '2026-11-30')}`)).toBeVisible())
+        await userEvent.keyboard('{Escape}')
+    },
+}
+
+/** Nothing but an agreement to show: its tab takes Overview's place. */
+export const OnlyAnAgreement = {
+    args: { group: fixtures.pact_only },
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        await userEvent.click(canvas.getByRole('tab', { name: 'Agreements' }))
+        await waitFor(() => expect(canvas.getByText('Don\'t shoot anything of theirs')).toBeVisible())
+        await expect(canvas.getByText('Everyone')).toBeVisible()
+        await expect(canvas.queryByRole('tab', { name: 'Overview' })).toBeNull()
+        await expect(canvas.queryByRole('button', { name: /Change|ended/ })).toBeNull()
+    },
+}
+
+/** Ticks for each side: a term's name ticks both, and Everything covers the rest. */
+export const ChangeAnAgreement = {
+    args: { group: fixtures.friend },
+    play: async ({ canvasElement }: Play) => {
+        const canvas = within(canvasElement)
+        await userEvent.click(canvas.getByRole('tab', { name: 'Agreements' }))
+        await userEvent.click((await canvas.findAllByRole('button', { name: /^Change Agreement with Harbor Lights/ }))[0])
+        const dialog = within(await within(document.body).findByRole('dialog'))
+        const box = (name: string) => dialog.getByRole('checkbox', { name })
+        await waitFor(() => expect(box('We: XL structures')).toBeVisible())
+        await expect(box('We: XL structures')).toBeChecked()
+        await expect(box('They: XL structures')).not.toBeChecked()
+        await expect(box('They: Eastmark')).toBeChecked()
+        await userEvent.click(dialog.getByRole('button', { name: /^XL structures/ }))
+        await expect(box('They: XL structures')).toBeChecked()
+        await userEvent.click(box('They: Everything'))
+        await waitFor(() => expect(box('They: XL structures')).toBeDisabled())
+        await expect(box('We: XL structures')).toBeEnabled()
+        await expect(dialog.getByRole('radio', { name: 'Alliance, no trials' })).toBeChecked()
         await userEvent.keyboard('{Escape}')
     },
 }

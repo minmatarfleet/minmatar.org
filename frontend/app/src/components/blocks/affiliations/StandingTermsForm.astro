@@ -1,0 +1,251 @@
+---
+/**
+ * What each side promises, as ticks: a row for each term, a column for We and
+ * one for They. Pressing a term's name ticks both. "Everything" covers the
+ * other things not to shoot, which fade while it is ticked. A region added
+ * from the search becomes a row, ticked for both sides; one left without a tick
+ * isn't saved.
+ */
+import type { IntelPromises, IntelStandingGroupPage } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    id:     string;
+    group:  Pick<IntelStandingGroupPage, 'kind' | 'id' | 'name'>;
+    we?:    IntelPromises | null;
+    they?:  IntelPromises | null;
+}
+
+const { id, group, we, they } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_type_render } from '@helpers/eve_image'
+import { PROMISE_TARGETS } from '@helpers/intel_standings'
+
+const sides = [
+    { id: 'we', promises: we },
+    { id: 'they', promises: they },
+] as const
+const regions = [...new Map([...(we?.regions ?? []), ...(they?.regions ?? [])].map((region) => [region.id, region])).values()].map((region) => ({
+    ...region,
+    we: we?.regions.some((other) => other.id === region.id) ?? false,
+    they: they?.regions.some((other) => other.id === region.id) ?? false,
+}))
+const everything = { we: we?.no_shooting.includes('everything') ?? false, they: they?.no_shooting.includes('everything') ?? false }
+const tick_label = (side: 'we' | 'they', term: string) =>
+    t('intel.standings.tick_side').replace('~SIDE', t(t_key('intel.standings.', side))).replace('~TERM', () => term)
+
+import Combobox from '@components/blocks/Combobox.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import StandingSides from '@components/blocks/affiliations/StandingSides.astro'
+---
+
+<div
+    class="[ standing-terms ]"
+    x-data={`{
+        everything: ${JSON.stringify(everything)},
+        regions: ${JSON.stringify(regions)},
+        both(row) {
+            const boxes = [...row.querySelectorAll('input:not(:disabled)')]
+            const on = !boxes.every((box) => box.checked)
+            boxes.filter((box) => box.checked !== on).forEach((box) => box.click())
+        },
+        add({ value, label }) {
+            if (!this.regions.some((region) => region.id === Number(value))) this.regions.push({ id: Number(value), name: label, we: true, they: true })
+            const search = $root.querySelector('[role=combobox]')
+            search.value = ''
+            search.setCustomValidity('')
+            search.focus()
+        },
+        // A name typed but not picked would be left out without a word.
+        typed(search) { search.setCustomValidity(search.value.trim() ? ${JSON.stringify(t('intel.standings.field.region_pick'))} : '') },
+    }`}
+>
+    <div class="[ standing-terms__row standing-terms__sides ]">
+        <span></span>
+        <StandingSides groups={[group]} column />
+    </div>
+    <div class="[ standing-terms__row standing-terms__kind ]">
+        <strong>{t('intel.standings.non_aggression')}<small>{t('intel.standings.dont_shoot')}</small></strong>
+        <span>{t('intel.standings.dont_shoot.we_short')}</span>
+        <span>{t('intel.standings.dont_shoot.they_short')}</span>
+    </div>
+    {PROMISE_TARGETS.map((target) => {
+        const label = t(t_key('intel.standings.target.', target.id))
+        return (
+            <div class="[ standing-terms__row ]">
+                <StylessButton type="button" class="[ standing-terms__name ]" x-on:click="both($el.closest('.standing-terms__row'))">
+                    <img src={get_type_render(target.picture, 64)} alt="" width="24" height="24" loading="lazy" />
+                    {label}<span class="[ sr-only ]">({t('intel.standings.both_sides')})</span>
+                </StylessButton>
+                {sides.map((side) => (
+                    <RadioCheckInput
+                        type="checkbox"
+                        name={side.id}
+                        value={target.id}
+                        checked={side.promises?.no_shooting.includes(target.id)}
+                        {...(target.id === 'everything'
+                            ? { 'x-model': `everything.${side.id}` }
+                            : { 'x-bind:disabled': `everything.${side.id}` })}
+                    >
+                        <span class="[ sr-only ]">{tick_label(side.id, label)}</span>
+                    </RadioCheckInput>
+                ))}
+            </div>
+        )
+    })}
+    <div class="[ standing-terms__row standing-terms__kind ]">
+        <strong>{t('intel.standings.non_interference')}<small>{t('intel.standings.stay_out')}</small></strong>
+    </div>
+    <template x-for="region in regions" x-bind:key="region.id">
+        <div class="[ standing-terms__row ]">
+            <StylessButton type="button" class="[ standing-terms__name ]" x-on:click="both($el.closest('.standing-terms__row'))">
+                <span><span x-text="region.name"></span><span class="[ sr-only ]">({t('intel.standings.both_sides')})</span></span>
+            </StylessButton>
+            {sides.map((side) => (
+                <RadioCheckInput
+                    type="checkbox"
+                    name={`${side.id}_regions`}
+                    x-bind:value="region.id"
+                    x-model={`region.${side.id}`}
+                >
+                    <span class="[ sr-only ]" x-text={`${JSON.stringify(tick_label(side.id, '~TERM'))}.replace('~TERM', () => region.name)`}></span>
+                </RadioCheckInput>
+            ))}
+        </div>
+    </template>
+    <div class="[ standing-terms__add ]" x-on:combobox:select="add($event.detail)" x-on:input="typed($event.target)">
+        <Combobox
+            id={`${id}-region`}
+            name="region_search"
+            label={t('intel.standings.field.region')}
+            hidden_label
+            placeholder={t('intel.standings.field.region')}
+            search_url={translatePath('/partials/sde_region_search_component/')}
+            size="sm"
+            pick_first
+        />
+    </div>
+    <div class="[ standing-terms__row standing-terms__kind ]">
+        <StylessButton type="button" class="[ standing-terms__name ]" x-on:click="both($el.closest('.standing-terms__row'))">{t('intel.standings.no_warmongering')}<span class="[ sr-only ]">({t('intel.standings.both_sides')})</span></StylessButton>
+        {sides.map((side) => (
+            <RadioCheckInput type="checkbox" name={side.id} value="no_warmongering" checked={side.promises?.no_warmongering}>
+                <span class="[ sr-only ]">{tick_label(side.id, t('intel.standings.no_warmongering'))}</span>
+            </RadioCheckInput>
+        ))}
+    </div>
+</div>
+
+<style lang="scss">
+    @use '../../../styles/mixins/drawer';
+
+    .standing-terms {
+        align-self: start;
+        font-size: var(--step--1);
+
+        :global(label) { justify-self: center; }
+
+        :global(.box) {
+            display: grid;
+            place-content: center;
+            width: 1.125rem;
+            height: 1.125rem;
+        }
+
+        // Two columns of boxes: a tick reads faster than a filled square.
+        :global(:checked + .box) {
+            border-width: 1px;
+            background: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+
+            &::after {
+                content: '';
+                width: 0.3rem;
+                height: 0.55rem;
+                margin-block-end: 0.15rem;
+                border: solid var(--fleet-yellow);
+                border-width: 0 2px 2px 0;
+                transform: rotate(45deg);
+            }
+        }
+
+        :global(:disabled + .box) { opacity: .35; }
+
+        :global(:focus-visible + .box) {
+            outline: 2px solid var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+
+        :global(.standing-terms__name) {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            width: 100%;
+            color: var(--fleet-yellow);
+            text-align: left;
+        }
+
+        :global(.standing-terms__name img) { object-fit: cover; }
+    }
+
+    .standing-terms__row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 4.5rem 4.5rem;
+        align-items: center;
+        padding-block: var(--space-3xs);
+
+        > span { justify-self: center; }
+    }
+
+    .standing-terms__kind {
+        align-items: end;
+
+        strong { grid-column: 1; }
+
+        :is(strong, :global(.standing-terms__name)) {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+
+        small {
+            display: block;
+            color: var(--foreground);
+            font-weight: 400;
+        }
+    }
+
+    .standing-terms__kind:has(strong) { padding-block-start: var(--space-2xs); }
+    .standing-terms__add { padding-block: var(--space-2xs); }
+
+    // Which column is whose stays in sight under the drawer's title.
+    @include drawer.phone {
+        .standing-terms__sides {
+            position: sticky;
+            inset-block-start: drawer.$bar_height;
+            z-index: 2;
+            background: var(--component-background);
+        }
+    }
+
+    // A finger's height for each row, and for the box its whole cell.
+    @media (max-width: 48rem) {
+        .standing-terms__row { border-block-end: 1px solid var(--border-color); }
+
+        .standing-terms {
+            :global(.standing-terms__name) { min-height: 2.75rem; }
+
+            .standing-terms__row :global(label) {
+                place-content: center;
+                align-items: center;
+                width: 100%;
+                min-height: 2.75rem;
+            }
+
+            :global(.box) {
+                width: 1.375rem;
+                height: 1.375rem;
+            }
+        }
+    }
+</style>

@@ -25,7 +25,7 @@ type Play = { canvasElement: HTMLElement }
 export const EveryStanding = {
     play: async ({ canvasElement }: Play) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getByRole('link', { name: /Harbor Lights Stages in Amamake/ })).toHaveAttribute('href', '/universe/affiliations/alliance/101/')
+        await expect(canvas.getByRole('link', { name: /Harbor Lights Don.t shoot anything/ })).toHaveAttribute('href', '/universe/affiliations/alliance/101/')
         await expect(canvas.getByRole('region', { name: 'No standing yet' })).toHaveTextContent('Paper Kite')
         await expect(canvas.getByText('Stages in Huola and Lamaa')).toBeVisible()
         await waitFor(() => expect(canvas.getByText('Grey Mile')).not.toBeVisible())

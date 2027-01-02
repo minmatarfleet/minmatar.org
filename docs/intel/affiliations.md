@@ -69,7 +69,7 @@ Who sees and does what (`access.py`, features in the [feature catalog](../auth/f
 | Fleet Commanders (`intel.standings.fleet_commanders`) and the intel team (`intel.affiliations`) | everyone, Fleet Commanders and Recon | everything, also confirms who flies with whom |
 | Diplomats (`intel.standings.diplomats`: the Diplomacy tribe group) | everyone, Fleet Commanders and Recon, Diplomats | everything, same |
 
-In code an editor is `Viewer.can_edit`; `Viewer.adds` and `Viewer.saves_for` say what a pilot can add and who for, and `can_change` and `change_refusal` decide on one record. The assistant tools ask the same functions. The audience `fleet_commanders` reads "Fleet Commanders and Recon": Recon reads everything saved for it, older notes included. Recon can't save for Diplomats, and can't change their own record once a Diplomat kept it for Diplomats.
+Agreements have audiences of their own ([below](#agreements-and-blue-in-eve)). In code an editor is `Viewer.can_edit`; `Viewer.adds` and `Viewer.saves_for` say what a pilot can add and who for, and `can_change` and `change_refusal` decide on one record. The assistant tools ask the same functions. The audience `fleet_commanders` reads "Fleet Commanders and Recon": Recon reads everything saved for it, older notes included. Recon can't save for Diplomats, and can't change their own record once a Diplomat kept it for Diplomats.
 
 A writer always sees their own records. A pilot who can't see a record gets **no hint that it exists**: read records only through `visible_records()`, and build counts, lines and search from its answer. On an enemy, a neutral group or one with no standing, pilots who can add them get an empty card for missing stagings and ship caches, which opens the form.
 
@@ -80,9 +80,24 @@ The review queue, a group's evidence and the members check moved to `/universe/a
 An agreement is a record with one or more groups (`IntelRecord.entity` and `parties`), so it shows on the page of each: find records with
 `access.about(entity)`. Code: `backend/intel/standings/agreements.py`.
 
-- **Kinds:** non-aggression pact, non-interference and other. BearThatCares settled them on #3875's question.
+- **What each side promised** is in `we_promised` and `they_promised` (`promises.py`): what it doesn't shoot (everything, XL, L and M
+  structures, drills, POCOs, miners, capitals), the regions where it stays out of the other's fights, and no warmongering. At least one side
+  promised something. What kind of pact it is follows from that, and one agreement can be several. Anything else goes in the text, which is optional.
+  The design is in [docs/design/agreements](../design/agreements/README.md).
+- **Who sees it** is one of four audiences, `AGREEMENT_AUDIENCES` in `access.py`, each including the ones above it in this table. Agreements
+  don't use the audiences of the other records, and those don't use these.
+
+  | Saved for | Who reads it |
+  | --- | --- |
+  | `strategic` | Strategic FCs (`fleets.manage_any`), the alliance executor (`ALLIANCE_EXECUTOR_CHARACTER_ID`) and Diplomats |
+  | `leaders` | the CEO and directors of each corporation in the alliance, not of Associates |
+  | `members` | full members: community status active, so never a trial. Pilots on leave can't open Affiliations at all |
+  | `alliance` | everyone who can open Affiliations |
+
+  A Fleet Commander or the intel team can save one for pilots they aren't one of, and sees it as its writer only. There is no feature of its own
+  for this: `Viewer.agreement_audiences` reads the roles above.
 - It holds through its last day (`until`, EVE time) or until someone ends it. Ended ones are kept behind a link and can't be changed.
-- The active ones are the line under a group's name in the list.
+- The list has what **we** have to keep to with a group, joined over the active agreements the viewer can see (`we_promised`), and not what they promised. No warmongering is left to the group's page.
 - `intel.tasks.read_alliance_contacts` stores our alliance's contacts (`IntelContactList`) every 15 minutes, but only while an
   agreement says a group should be blue. It uses a pilot of ours who granted `esi-alliances.read_contacts.v1` (Executor), the executor
   corporation's first.

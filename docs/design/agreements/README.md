@@ -1,15 +1,15 @@
 # Agreements with other groups: terms for each side, and who sees them
 
-Status: approved ([#4253](https://github.com/minmatarfleet/minmatar.org/issues/4253)), not built yet. The screens are the images in this folder: the site's own code with
+Status: built ([#4253](https://github.com/minmatarfleet/minmatar.org/issues/4253)). How it works now: [Affiliations](../../intel/affiliations.md). The screens are the images in this folder: the site's own code with
 invented groups, regions, systems, pilots and terms. Real agreements never go on GitHub. It builds on
-[Affiliations](../affiliations/README.md), which moves to Universe in [retiring the Intel page](../retire-intel/README.md).
+[Affiliations](../affiliations/README.md), which moved to Universe in [retiring the Intel page](../retire-intel/README.md).
 
-Today an agreement is a kind (non-aggression pact, non-interference, other) and a box of text, shown in the group's Overview. It can't say that one side
-promised more than the other, and its audiences are everyone in the alliance, Fleet Commanders and Recon, or Diplomats.
+Before, an agreement was a kind (non-aggression pact, non-interference, other) and a box of text, shown in the group's Overview. It couldn't say that one side
+promised more than the other, and its audiences were everyone in the alliance, Fleet Commanders and Recon, or Diplomats.
 
 ## What changes
 
-| Part | Today | Approved |
+| Part | Before | Approved |
 | --- | --- | --- |
 | Where it is | A section of Overview | An Agreements tab, second after Overview |
 | Kind | One choice | Follows from what is ticked. One agreement can hold all three |
@@ -48,19 +48,14 @@ Each audience includes the ones above it.
 - **The tab shows only when there is an agreement this pilot may see.** Never "No agreements" to someone who can't see one: it would be wrong,
   and they might shoot. When Overview has nothing else to show, the tab takes its place.
 
-**Open:** whether a pilot who can't see an agreement is told that there is one ("We have an agreement with them. Ask a Strat FC before you shoot."). The
-approved screens give no sign of it, as today. The line is drawn on the canvas.
+**Still open:** whether a pilot who can't see an agreement is told that there is one ("We have an agreement with them. Ask a Strat FC before you shoot.").
+It was built as the approved screens show it, with no sign of it. The line is drawn on the canvas, if that changes.
 
-## What the build needs
+## What the build settled
 
-- Terms for each side on the record, in place of `agreement` and the required text, and the four audiences for agreements only. On January 1, 2027 no
-  agreement was saved, so check again before building, but there should be nothing to convert.
-- The new audiences in `backend/intel/standings/access.py`, where every answer is built from what the viewer can see: counts, the list's lines, search and
-  the blue warnings included. Pilots on leave aren't trials: decide with the build that they read as full members.
-- The same rules in the pilot MCP (`backend/agent_access/affiliation_tools.py`), which reads and saves agreements too, and its public `/mcp/` page.
-- A permission that gives Strategic FCs, the executor, and CEOs and directors their audience. `backend/groups/features/registry.py` has one for
-  Diplomats and Fleet Commanders only.
-- On the page: `StandingGroup`, `StandingAgreements`, `StandingRecordForm` and `helpers/intel_standings.ts`.
-- Ending one says "Neither side has to keep to it from now on." Today's line for a non-aggression pact, "We can shoot each other again", is wrong for one
-  with other terms in it.
-- Update `docs/intel/affiliations.md`.
+- No agreement was saved in production, so nothing was converted. The `agreement` column is dropped in the release after this one.
+- A region added from the search starts ticked for both sides. One without a tick isn't saved.
+- "Everything" covers the other terms of its side, which fade while it is ticked.
+- There is no new permission: Strategic FCs, the executor, and CEOs and directors are read from the roles in the table above.
+- Pilots on leave can't open Affiliations at all, so the question whether they read as full members doesn't come up.
+- With only ended agreements left, the tab lists them instead of a link to them.

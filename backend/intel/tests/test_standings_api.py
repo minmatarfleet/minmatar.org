@@ -209,9 +209,7 @@ class WhoSeesWhatTests(StandingsTestCase):
                     system_name="Huola",
                 )
             self.record("alliance", writer=self.member(f"writer{number}"))
-            self.record(
-                "alliance", "agreement", agreement="other"
-            ).parties.add(entity)
+            self.record("alliance", "agreement").parties.add(entity)
 
         def cost(read):
             clear_feature_cache()

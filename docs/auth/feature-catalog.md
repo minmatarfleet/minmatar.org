@@ -149,7 +149,7 @@ Added to move frontend gating off Django permission strings ([frontend-feature-g
 
 | Code | Scope | Legacy permission | Default wiring |
 |------|-------|-------------------|----------------|
-| `fleets.manage_any` | `staff` | `fleets.manage_any_fleet` | staff permission |
+| `fleets.manage_any` | `staff` | `fleets.manage_any_fleet` | staff permission. Also reads agreements saved for Strategic FCs on [affiliations](../intel/affiliations.md#agreements-and-blue-in-eve) |
 | `tribes.roster.view` | `affiliation` | `eveonline.add_evecharactertag` | — |
 | `industry.industrialists.view` | `affiliation` | `eveonline.add_evecharactertag` | — |
 | `characters.readiness` | `affiliation` | `eveonline.add_evecharactertag` | — |

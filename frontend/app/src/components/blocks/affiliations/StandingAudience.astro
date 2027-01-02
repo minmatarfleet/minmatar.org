@@ -1,9 +1,9 @@
 ---
 /** "Who can see it", at the end of every form. */
-import type { IntelRecordAudience } from '@dtypes/api.minmatar.org'
+import type { IntelRecord, IntelRecordAudience } from '@dtypes/api.minmatar.org'
 
 interface Props {
-    value:      IntelRecordAudience;
+    value:      IntelRecord['audience'];
     /** Who this pilot can save it for: Recon isn't offered Diplomats. */
     audiences:  IntelRecordAudience[];
 }

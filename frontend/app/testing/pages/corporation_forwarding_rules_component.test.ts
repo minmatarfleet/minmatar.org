@@ -42,15 +42,18 @@ const SCHEDULE = {
   paused_reason: "",
 };
 
+let toast: unknown;
 async function render(form?: Record<string, string>) {
   const container = await AstroContainer.create();
-  return container.renderToString(Rules, {
+  const response = await container.renderToResponse(Rules, {
     request: new Request(URL, {
       method: form ? "POST" : "GET",
       headers: { cookie: `auth_token=${AUTH_TOKEN}` },
       body: form ? new URLSearchParams(form) : undefined,
     }),
   });
+  toast = JSON.parse(response.headers.get("HX-Trigger") ?? "{}")["toast:show"];
+  return response.text();
 }
 
 beforeEach(() => {
@@ -73,7 +76,8 @@ test("saving a picked channel registers it", async () => {
   const html = await render({ action: "save", event: "fleet_schedule", channel_id: "1", own_fleets_only: "on" });
 
   expect(save_rule).toHaveBeenCalledWith(AUTH_TOKEN, 98000001, "fleet_schedule", { channel_id: "1", own_fleets_only: true });
-  expect(html).toContain("Saved.");
+  expect(toast).toEqual({ text: "Channels saved" });
+  expect(html).not.toContain("Channels saved");
 });
 
 test("saving with no channel stops posting", async () => {

@@ -7,9 +7,11 @@
  * or a form can't send HX-Request, and another site's script can't without a
  * CORS preflight, which this site never answers. Never cached.
  */
+import { i18n } from '@helpers/i18n'
 import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 
+const { t } = i18n(Astro.url)
 const { auth_token } = get_request_user(Astro)
 
 if (!auth_token)
@@ -23,4 +25,4 @@ Astro.response.headers.set('Cache-Control', 'no-store')
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 ---
 
-<ClipboardButton id="copy-auth-token" color='transparent'>{auth_token}</ClipboardButton>
+<ClipboardButton id="copy-auth-token" color='transparent' copied_text={t('copied_token')}>{auth_token}</ClipboardButton>

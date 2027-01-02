@@ -7,6 +7,7 @@ import {
     escape_like,
     normalise_query,
     parse_ids,
+    search_regions,
     search_solar_systems,
     search_types,
     SEARCH_DEFAULT_LIMIT,
@@ -106,6 +107,16 @@ describe('search input helpers', () => {
 })
 
 describe.runIf(with_sde)('search over the local SDE snapshot', () => {
+    it('finds regions of known space, prefix first', async () => {
+        const names = async (query: string) => (await search_regions(query)).map((region) => region.region_name)
+        expect(await names('met')).toEqual(['Metropolis'])
+        expect(await names('m')).toEqual([])
+        expect((await names('the'))[0]).toMatch(/^The /)
+        // Wormhole regions ("A-R00001") and closed ones ("J7HZ-F") have no fights to stay out of.
+        expect(await names('R00')).toEqual([])
+        expect(await names('J7HZ')).toEqual([])
+    })
+
     it('returns nothing for a one-letter query', async () => {
         expect(await search_types({ query: 'R' })).toEqual([])
         expect(await search_solar_systems({ query: ' A ' })).toEqual([])

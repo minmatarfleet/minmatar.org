@@ -41,7 +41,7 @@ export async function external_guild_section(
     let data: TribeGroupExternalGuild | null = null
     let options: TribeGroupExternalGuildOptions | null = null
     // Set when Discord sends the People Team back from adding the bot.
-    const flash = request.method === 'POST' ? null : discord_bot_flash(params, false)
+    const flash = request.method === 'POST' ? null : discord_bot_flash(params)
     let status: ExternalGuildSection['status'] = flash && { kind: flash.kind, message: t(flash.key) }
     try {
         if (request.method === 'POST') {

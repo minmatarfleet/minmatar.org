@@ -25,7 +25,7 @@ export default {
         corporation_name: { control: 'text' },
         state: { control: 'inline-radio', options: ['open', 'answered', 'all'] },
         partial_url: { control: 'text' },
-        flash: { control: 'object' },
+        error: { control: 'text' },
         flagged_joins: { control: 'object', description: 'Pilots marked can\'t rejoin who joined: keep with a note, or remove in game.' },
     },
     args: {

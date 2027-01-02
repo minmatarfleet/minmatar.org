@@ -34,7 +34,8 @@ interface Props {
     /** The partial's URL; the filters and the form go back to it. */
     partial_url:      string;
     root_id?:         string;
-    flash?:           { kind: 'success' | 'error', text: string } | null;
+    /** Why the last answer wasn't saved. */
+    error?:           string;
     /** Pilots marked can't rejoin who joined (design 06, screen 4). */
     flagged_joins?:   FlaggedJoin[];
     [propName: string]: any;
@@ -46,7 +47,7 @@ const {
     state = 'open',
     partial_url,
     root_id = 'corporation-departures',
-    flash = null,
+    error = '',
     flagged_joins = [],
     ...attributes
 } = Astro.props
@@ -110,14 +111,7 @@ const confirm = JSON.stringify({
             <strong>{t('corporations.departures.notice_title')}</strong> {t('corporations.departures.notice')}
         </p>
 
-        {flash &&
-            <p
-                class:list={['[ corporation-departures__flash ]', { 'is-error': flash.kind === 'error' }]}
-                role={flash.kind === 'error' ? 'alert' : 'status'}
-            >
-                {flash.text}
-            </p>
-        }
+        {error && <p class="[ corporation-departures__error ]" role="alert">{error}</p>}
 
         {flagged_joins.length > 0 &&
             <ComponentBlock class="[ corporation-departures__joins ]" aria-labelledby={`${root_id}-joins`}>
@@ -389,7 +383,7 @@ const confirm = JSON.stringify({
         padding: var(--space-2xs) var(--space-s);
     }
 
-    .corporation-departures__flash.is-error,
+    .corporation-departures__error,
     .is-flagged {
         color: var(--fleet-red-text);
     }

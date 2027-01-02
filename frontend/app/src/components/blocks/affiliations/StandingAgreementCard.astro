@@ -1,0 +1,259 @@
+---
+/**
+ * Agreements with the same groups under one We and They heading: a row for
+ * each kind of promise, the two sides next to each other. A side that promised
+ * nothing of a kind says so. Used for what holds now and for the ended ones.
+ */
+import type { IntelAgreementAudience, IntelRecord, IntelStandingGroupPage, IntelStandingValue } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    /** All with the same groups. */
+    records:    IntelRecord[];
+    /** The group whose page this is. */
+    group:      Pick<IntelStandingGroupPage, 'kind' | 'id' | 'name'>;
+    saves_for:  IntelAgreementAudience[];
+    standing:   IntelStandingValue | null;
+    url:        string;
+    /** Where a refused removal of an ended one is said. */
+    error_id:   string;
+}
+
+const { records, group, saves_for, standing, url, error_id } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { semantic_list } from '@helpers/array'
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { eve_day_short } from '@helpers/date'
+import { get_type_render } from '@helpers/eve_image'
+import { PROMISE_TARGETS, other_groups, until_line } from '@helpers/intel_standings'
+
+const sides = (record: IntelRecord) => [
+    { id: 'we', promises: record.we_promised },
+    { id: 'they', promises: record.they_promised },
+] as const
+const has = (record: IntelRecord, kind: 'no_shooting' | 'regions' | 'no_warmongering') =>
+    sides(record).some(({ promises }) => {
+        const promised = promises?.[kind]
+        return Array.isArray(promised) ? promised.length > 0 : promised
+    })
+const details = (record: IntelRecord) => [
+    record.ended_on ? t('intel.standings.ended_on').replace('~DAY', eve_day_short(lang, record.ended_on)) : until_line(record.until, t, lang),
+    record.blue ? t('intel.standings.agreed_blue') : '',
+    record.agreed_with ? t('intel.standings.agreed_with').replace('~NAME', () => record.agreed_with) : '',
+].filter(Boolean)
+const name = t('intel.standings.agreement_with').replace('~GROUP', () => group.name)
+// Read aloud, so that two agreements with one group are told apart.
+const full_name = (record: IntelRecord) => `${name}: ${[
+    has(record, 'no_shooting') && t('intel.standings.non_aggression'),
+    has(record, 'regions') && t('intel.standings.non_interference'),
+    has(record, 'no_warmongering') && t('intel.standings.no_warmongering'),
+].filter(Boolean).join(', ')}`
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import LockIcon from '@components/icons/LockIcon.astro'
+import StandingRecordForm from '@components/blocks/affiliations/StandingRecordForm.astro'
+import StandingSides from '@components/blocks/affiliations/StandingSides.astro'
+---
+
+<article class="[ standing-agreement ]" aria-label={name}>
+    {records.map((record, index) => (
+        <Fragment>
+            <div class="[ standing-agreement__terms ]">
+                {index === 0 &&
+                    <div class="[ standing-agreement__row standing-agreement__row--sides ]">
+                        <span></span>
+                        <StandingSides groups={[group, ...other_groups(record, group)]} />
+                    </div>
+                }
+                {has(record, 'no_shooting') &&
+                    <div class="[ standing-agreement__row ]">
+                        <strong>{t('intel.standings.non_aggression')}</strong>
+                        {sides(record).map(({ id, promises }) => (
+                            <div>
+                                <span class="[ sr-only ]">{t(t_key('intel.standings.', id))}:</span>
+                                {!promises?.no_shooting.length
+                                    ? <span class="[ standing-agreement__none ]">{t('intel.standings.no_promise')}</span>
+                                    : promises.no_shooting.includes('everything')
+                                        ? t(t_key('intel.standings.dont_shoot_all.', id))
+                                        : (
+                                            <Fragment>
+                                                {t(t_key('intel.standings.dont_shoot.', id))}
+                                                <ul role="list">
+                                                    {PROMISE_TARGETS.filter((target) => promises.no_shooting.includes(target.id)).map((target) => (
+                                                        <li>
+                                                            <img src={get_type_render(target.picture, 64)} alt="" width="28" height="28" loading="lazy" />
+                                                            {t(t_key('intel.standings.target.', target.id))}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </Fragment>
+                                        )
+                                }
+                            </div>
+                        ))}
+                    </div>
+                }
+                {has(record, 'regions') &&
+                    <div class="[ standing-agreement__row ]">
+                        <strong>{t('intel.standings.non_interference')}</strong>
+                        {sides(record).map(({ id, promises }) => (
+                            <div>
+                                <span class="[ sr-only ]">{t(t_key('intel.standings.', id))}:</span>
+                                {promises?.regions.length
+                                    ? <Fragment>{t(t_key('intel.standings.stay_out.', id))} <em>{semantic_list(lang, promises.regions.map((region) => region.name))}</em></Fragment>
+                                    : <span class="[ standing-agreement__none ]">{t('intel.standings.no_promise')}</span>
+                                }
+                            </div>
+                        ))}
+                    </div>
+                }
+                {has(record, 'no_warmongering') &&
+                    <div class="[ standing-agreement__row ]">
+                        <strong>{t('intel.standings.no_warmongering')}</strong>
+                        {sides(record).map(({ id, promises }) => (
+                            <div>
+                                <span class="[ sr-only ]">{t(t_key('intel.standings.', id))}:</span>
+                                {promises?.no_warmongering
+                                    ? t('intel.standings.warmongering_agreed')
+                                    : <span class="[ standing-agreement__none ]">{t('intel.standings.no_promise')}</span>
+                                }
+                            </div>
+                        ))}
+                    </div>
+                }
+            </div>
+            {record.text && <p class="[ standing-agreement__text ]">{record.text}</p>}
+            <footer>
+                {details(record).map((detail) => <span>{detail}</span>)}
+                <span class="[ standing-agreement__audience ]">
+                    {record.audience !== 'alliance' && <LockIcon aria-hidden="true" />}
+                    {t(t_key('intel.standings.agreement_audience.', record.audience))}
+                </span>
+                {record.can_change && (record.ended_on
+                    ? (
+                        <Button
+                            type="button"
+                            variant="tertiary"
+                            size="sm"
+                            aria-label={t('intel.standings.remove_named').replace('~NAME', () => full_name(record))}
+                            hx-post={url}
+                            hx-target="#standing-group"
+                            hx-swap="outerHTML settle:0ms"
+                            hx-vals={JSON.stringify({ action: 'delete', record_id: record.id, error_id })}
+                            hx-disabled-elt="this"
+                            {...{ 'x-on:htmx:after-request': "$event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Retarget') && $data.close_dialog?.()" }}
+                            {...destructive_confirm_attributes({
+                                action_label: t('intel.standings.remove'),
+                                target: name,
+                                consequence: t('intel.standings.remove_consequence'),
+                                cancel_label: t('intel.standings.keep'),
+                            })}
+                        >
+                            {t('intel.standings.remove')}
+                        </Button>
+                    )
+                    : (
+                        <DialogButton styless width="large" class="[ standing-link ]" color={undefined} aria-label={t('intel.standings.change_named').replace('~NAME', () => full_name(record))}>
+                            {t('intel.standings.change')}
+                            <StandingRecordForm slot="dialog" saves_for={[]} saves_agreements_for={saves_for} kind="agreement" url={url} standing={standing} record={record} group={group} />
+                        </DialogButton>
+                    )
+                )}
+            </footer>
+        </Fragment>
+    ))}
+</article>
+
+<style lang="scss">
+    .standing-agreement {
+        padding: var(--space-2xs) var(--space-s);
+        background: var(--component-background);
+        font-size: var(--step--1);
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+            gap: var(--space-3xs) var(--space-s);
+            margin: var(--space-3xs) 0 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            color: var(--fleet-yellow);
+        }
+
+        li img { object-fit: cover; }
+
+        em {
+            display: block;
+            color: var(--fleet-yellow);
+            font-style: normal;
+        }
+
+        strong { color: var(--highlight); }
+
+        footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--space-3xs) var(--space-s);
+            padding-block: var(--space-2xs);
+            color: var(--neutral-400);
+        }
+
+        footer + .standing-agreement__terms { border-top: 1px solid var(--border-color-hover); }
+    }
+
+    .standing-agreement__row {
+        display: grid;
+        grid-template-columns: 12rem minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--space-3xs) var(--space-s);
+        padding-block: var(--space-2xs);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .standing-agreement__row > div {
+        color: var(--highlight);
+        overflow-wrap: anywhere;
+    }
+
+    .standing-agreement .standing-agreement__none { color: var(--neutral-400); }
+
+    .standing-agreement__text {
+        margin: 0;
+        padding-block: var(--space-2xs) 0;
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+    }
+
+    .standing-agreement__audience {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        margin-inline-start: auto;
+    }
+
+    // The kind above its two columns.
+    @media (max-width: 48rem) {
+        .standing-agreement__row {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+
+            > strong { grid-column: 1 / -1; }
+        }
+
+        .standing-agreement__row--sides > :first-child { display: none; }
+
+        // A line of its own, with Change at its end.
+        .standing-agreement__audience {
+            flex: 1 0 60%;
+            margin-inline: 0;
+        }
+    }
+</style>

@@ -34817,8 +34817,13 @@ export interface components {
             /** Records */
             records: components["schemas"]["RecordOut"][];
             /**
+             * Saves Agreements For
+             * @description Who this pilot can save an agreement for.
+             */
+            saves_agreements_for: ("alliance" | "members" | "leaders" | "strategic")[];
+            /**
              * Saves For
-             * @description Who this pilot can save it for.
+             * @description Who this pilot can save it for, agreements aside.
              */
             saves_for: ("alliance" | "fleet_commanders" | "diplomats")[];
             /** Standing */
@@ -37039,16 +37044,6 @@ export interface components {
             token_invalid: boolean;
             /** Username */
             username: string;
-        };
-        /** ListedAgreement */
-        ListedAgreement: {
-            /**
-             * Agreement
-             * @enum {string}
-             */
-            agreement: "non_aggression" | "non_interference" | "other";
-            /** Until */
-            until: string | null;
         };
         /** LiveSellOrderSupplyResponse */
         LiveSellOrderSupplyResponse: {
@@ -44656,6 +44651,49 @@ export interface components {
             /** Templates */
             templates: components["schemas"]["ProjectTemplateRowResponse"][];
         };
+        /** PromisedRegion */
+        PromisedRegion: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /**
+         * Promises
+         * @description What one side promised the other.
+         */
+        Promises: {
+            /**
+             * No Shooting
+             * @description What they don't shoot; everything stands alone.
+             */
+            no_shooting: ("everything" | "xl_structures" | "l_structures" | "m_structures" | "drills" | "pocos" | "miners" | "capitals")[];
+            /** No Warmongering */
+            no_warmongering: boolean;
+            /**
+             * Regions
+             * @description Where they stay out of the other's fights.
+             */
+            regions: components["schemas"]["PromisedRegion"][];
+        };
+        /** PromisesRequest */
+        PromisesRequest: {
+            /**
+             * No Shooting
+             * @default []
+             */
+            no_shooting?: ("everything" | "xl_structures" | "l_structures" | "m_structures" | "drills" | "pocos" | "miners" | "capitals")[];
+            /**
+             * No Warmongering
+             * @default false
+             */
+            no_warmongering?: boolean;
+            /**
+             * Region Ids
+             * @default []
+             */
+            region_ids?: number[];
+        };
         /**
          * ProtectionBody
          * @description The protection level is the doctrine's type.
@@ -45422,13 +45460,8 @@ export interface components {
              * @default
              */
             agreed_with?: string;
-            /** Agreement */
-            agreement?: ("non_aggression" | "non_interference" | "other") | null;
-            /**
-             * Audience
-             * @enum {string}
-             */
-            audience: "alliance" | "fleet_commanders" | "diplomats";
+            /** Audience */
+            audience: ("alliance" | "fleet_commanders" | "diplomats") | ("alliance" | "members" | "leaders" | "strategic");
             /** Blue */
             blue?: boolean | null;
             /**
@@ -45475,22 +45508,33 @@ export interface components {
              * @default
              */
             text?: string;
+            /**
+             * @default {
+             *       "no_shooting": [],
+             *       "no_warmongering": false,
+             *       "region_ids": []
+             *     }
+             */
+            they_promised?: components["schemas"]["PromisesRequest"];
             /** Type Id */
             type_id?: number | null;
             /** Until */
             until?: string | null;
+            /**
+             * @default {
+             *       "no_shooting": [],
+             *       "no_warmongering": false,
+             *       "region_ids": []
+             *     }
+             */
+            we_promised?: components["schemas"]["PromisesRequest"];
         };
         /** RecordOut */
         RecordOut: {
             /** Agreed With */
             agreed_with: string;
-            /** Agreement */
-            agreement: string;
-            /**
-             * Audience
-             * @enum {string}
-             */
-            audience: "alliance" | "fleet_commanders" | "diplomats";
+            /** Audience */
+            audience: ("alliance" | "fleet_commanders" | "diplomats") | ("alliance" | "members" | "leaders" | "strategic");
             /**
              * Blue
              * @description We agreed to be blue in EVE.
@@ -45549,6 +45593,8 @@ export interface components {
             system_name: string;
             /** Text */
             text: string;
+            /** @description Agreements only. */
+            they_promised: components["schemas"]["Promises"] | null;
             /** Type Id */
             type_id: number | null;
             /**
@@ -45561,6 +45607,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** @description Agreements only. */
+            we_promised: components["schemas"]["Promises"] | null;
             /** Writer Id */
             writer_id: number | null;
             /** Writer Name */
@@ -45573,13 +45621,8 @@ export interface components {
              * @default
              */
             agreed_with?: string;
-            /** Agreement */
-            agreement?: ("non_aggression" | "non_interference" | "other") | null;
-            /**
-             * Audience
-             * @enum {string}
-             */
-            audience: "alliance" | "fleet_commanders" | "diplomats";
+            /** Audience */
+            audience: ("alliance" | "fleet_commanders" | "diplomats") | ("alliance" | "members" | "leaders" | "strategic");
             /** Blue */
             blue?: boolean | null;
             /**
@@ -45631,10 +45674,26 @@ export interface components {
              * @default
              */
             text?: string;
+            /**
+             * @default {
+             *       "no_shooting": [],
+             *       "no_warmongering": false,
+             *       "region_ids": []
+             *     }
+             */
+            they_promised?: components["schemas"]["PromisesRequest"];
             /** Type Id */
             type_id?: number | null;
             /** Until */
             until?: string | null;
+            /**
+             * @default {
+             *       "no_shooting": [],
+             *       "no_warmongering": false,
+             *       "region_ids": []
+             *     }
+             */
+            we_promised?: components["schemas"]["PromisesRequest"];
         };
         /** RecruitResponse */
         RecruitResponse: {
@@ -49846,11 +49905,6 @@ export interface components {
         };
         /** StandingGroup */
         StandingGroup: {
-            /**
-             * Agreements
-             * @description Those that hold now.
-             */
-            agreements: components["schemas"]["ListedAgreement"][];
             /** Id */
             id: number;
             /**
@@ -49874,6 +49928,8 @@ export interface components {
              * @description Only while developing.
              */
             talking_about: string;
+            /** @description What we have to keep to, over every agreement that holds now. */
+            we_promised: components["schemas"]["Promises"];
         };
         /** StandingGroupRef */
         StandingGroupRef: {

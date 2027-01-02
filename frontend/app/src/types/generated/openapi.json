@@ -41852,8 +41852,22 @@
             "title": "Records",
             "type": "array"
           },
+          "saves_agreements_for": {
+            "description": "Who this pilot can save an agreement for.",
+            "items": {
+              "enum": [
+                "alliance",
+                "members",
+                "leaders",
+                "strategic"
+              ],
+              "type": "string"
+            },
+            "title": "Saves Agreements For",
+            "type": "array"
+          },
           "saves_for": {
-            "description": "Who this pilot can save it for.",
+            "description": "Who this pilot can save it for, agreements aside.",
             "items": {
               "enum": [
                 "alliance",
@@ -41905,6 +41919,7 @@
           "can_edit",
           "adds",
           "saves_for",
+          "saves_agreements_for",
           "reading",
           "main_alliance",
           "blue_warning",
@@ -47560,37 +47575,6 @@
           "token_invalid"
         ],
         "title": "LinkedRedditAccount",
-        "type": "object"
-      },
-      "ListedAgreement": {
-        "properties": {
-          "agreement": {
-            "enum": [
-              "non_aggression",
-              "non_interference",
-              "other"
-            ],
-            "title": "Agreement",
-            "type": "string"
-          },
-          "until": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Until"
-          }
-        },
-        "required": [
-          "agreement",
-          "until"
-        ],
-        "title": "ListedAgreement",
         "type": "object"
       },
       "LiveSellOrderSupplyResponse": {
@@ -67592,6 +67576,105 @@
         "title": "ProjectsResponse",
         "type": "object"
       },
+      "PromisedRegion": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "PromisedRegion",
+        "type": "object"
+      },
+      "Promises": {
+        "description": "What one side promised the other.",
+        "properties": {
+          "no_shooting": {
+            "description": "What they don't shoot; everything stands alone.",
+            "items": {
+              "enum": [
+                "everything",
+                "xl_structures",
+                "l_structures",
+                "m_structures",
+                "drills",
+                "pocos",
+                "miners",
+                "capitals"
+              ],
+              "type": "string"
+            },
+            "title": "No Shooting",
+            "type": "array"
+          },
+          "no_warmongering": {
+            "title": "No Warmongering",
+            "type": "boolean"
+          },
+          "regions": {
+            "description": "Where they stay out of the other's fights.",
+            "items": {
+              "$ref": "#/components/schemas/PromisedRegion"
+            },
+            "title": "Regions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "no_shooting",
+          "regions",
+          "no_warmongering"
+        ],
+        "title": "Promises",
+        "type": "object"
+      },
+      "PromisesRequest": {
+        "properties": {
+          "no_shooting": {
+            "default": [],
+            "items": {
+              "enum": [
+                "everything",
+                "xl_structures",
+                "l_structures",
+                "m_structures",
+                "drills",
+                "pocos",
+                "miners",
+                "capitals"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "No Shooting",
+            "type": "array"
+          },
+          "no_warmongering": {
+            "default": false,
+            "title": "No Warmongering",
+            "type": "boolean"
+          },
+          "region_ids": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 30,
+            "title": "Region Ids",
+            "type": "array"
+          }
+        },
+        "title": "PromisesRequest",
+        "type": "object"
+      },
       "ProtectionBody": {
         "description": "The protection level is the doctrine's type.",
         "properties": {
@@ -69527,30 +69610,27 @@
             "title": "Agreed With",
             "type": "string"
           },
-          "agreement": {
+          "audience": {
             "anyOf": [
               {
                 "enum": [
-                  "non_aggression",
-                  "non_interference",
-                  "other"
+                  "alliance",
+                  "fleet_commanders",
+                  "diplomats"
                 ],
                 "type": "string"
               },
               {
-                "type": "null"
+                "enum": [
+                  "alliance",
+                  "members",
+                  "leaders",
+                  "strategic"
+                ],
+                "type": "string"
               }
             ],
-            "title": "Agreement"
-          },
-          "audience": {
-            "enum": [
-              "alliance",
-              "fleet_commanders",
-              "diplomats"
-            ],
-            "title": "Audience",
-            "type": "string"
+            "title": "Audience"
           },
           "blue": {
             "anyOf": [
@@ -69649,6 +69729,18 @@
             "title": "Text",
             "type": "string"
           },
+          "they_promised": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PromisesRequest"
+              }
+            ],
+            "default": {
+              "no_shooting": [],
+              "no_warmongering": false,
+              "region_ids": []
+            }
+          },
           "type_id": {
             "anyOf": [
               {
@@ -69671,6 +69763,18 @@
               }
             ],
             "title": "Until"
+          },
+          "we_promised": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PromisesRequest"
+              }
+            ],
+            "default": {
+              "no_shooting": [],
+              "no_warmongering": false,
+              "region_ids": []
+            }
           }
         },
         "required": [
@@ -69685,18 +69789,27 @@
             "title": "Agreed With",
             "type": "string"
           },
-          "agreement": {
-            "title": "Agreement",
-            "type": "string"
-          },
           "audience": {
-            "enum": [
-              "alliance",
-              "fleet_commanders",
-              "diplomats"
+            "anyOf": [
+              {
+                "enum": [
+                  "alliance",
+                  "fleet_commanders",
+                  "diplomats"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "alliance",
+                  "members",
+                  "leaders",
+                  "strategic"
+                ],
+                "type": "string"
+              }
             ],
-            "title": "Audience",
-            "type": "string"
+            "title": "Audience"
           },
           "blue": {
             "description": "We agreed to be blue in EVE.",
@@ -69833,6 +69946,17 @@
             "title": "Text",
             "type": "string"
           },
+          "they_promised": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Promises"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Agreements only."
+          },
           "type_id": {
             "anyOf": [
               {
@@ -69862,6 +69986,17 @@
             "title": "Updated At",
             "type": "string"
           },
+          "we_promised": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Promises"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Agreements only."
+          },
           "writer_id": {
             "anyOf": [
               {
@@ -69889,7 +70024,8 @@
           "purpose",
           "ships",
           "text",
-          "agreement",
+          "we_promised",
+          "they_promised",
           "blue",
           "until",
           "ended_on",
@@ -69919,30 +70055,27 @@
             "title": "Agreed With",
             "type": "string"
           },
-          "agreement": {
+          "audience": {
             "anyOf": [
               {
                 "enum": [
-                  "non_aggression",
-                  "non_interference",
-                  "other"
+                  "alliance",
+                  "fleet_commanders",
+                  "diplomats"
                 ],
                 "type": "string"
               },
               {
-                "type": "null"
+                "enum": [
+                  "alliance",
+                  "members",
+                  "leaders",
+                  "strategic"
+                ],
+                "type": "string"
               }
             ],
-            "title": "Agreement"
-          },
-          "audience": {
-            "enum": [
-              "alliance",
-              "fleet_commanders",
-              "diplomats"
-            ],
-            "title": "Audience",
-            "type": "string"
+            "title": "Audience"
           },
           "blue": {
             "anyOf": [
@@ -70053,6 +70186,18 @@
             "title": "Text",
             "type": "string"
           },
+          "they_promised": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PromisesRequest"
+              }
+            ],
+            "default": {
+              "no_shooting": [],
+              "no_warmongering": false,
+              "region_ids": []
+            }
+          },
           "type_id": {
             "anyOf": [
               {
@@ -70075,6 +70220,18 @@
               }
             ],
             "title": "Until"
+          },
+          "we_promised": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PromisesRequest"
+              }
+            ],
+            "default": {
+              "no_shooting": [],
+              "no_warmongering": false,
+              "region_ids": []
+            }
           }
         },
         "required": [
@@ -80829,14 +80986,6 @@
       },
       "StandingGroup": {
         "properties": {
-          "agreements": {
-            "description": "Those that hold now.",
-            "items": {
-              "$ref": "#/components/schemas/ListedAgreement"
-            },
-            "title": "Agreements",
-            "type": "array"
-          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -80887,6 +81036,10 @@
             "description": "Only while developing.",
             "title": "Talking About",
             "type": "string"
+          },
+          "we_promised": {
+            "$ref": "#/components/schemas/Promises",
+            "description": "What we have to keep to, over every agreement that holds now."
           }
         },
         "required": [
@@ -80895,7 +81048,7 @@
           "name",
           "standing",
           "talking_about",
-          "agreements",
+          "we_promised",
           "stagings",
           "structures"
         ],

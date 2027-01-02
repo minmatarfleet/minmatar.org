@@ -57,7 +57,7 @@ const poll = parseInt(Astro.url.searchParams.get('poll') ?? '0') || 0
 let role_since = Astro.url.searchParams.get('since')
 
 // Set when Discord sends the chief back.
-let flash: { kind: 'success' | 'error'; key: UiKey } | null = poll ? null : discord_bot_flash(Astro.url.searchParams, false)
+let flash: { kind: 'success' | 'error'; key: UiKey } | null = poll ? null : discord_bot_flash(Astro.url.searchParams)
 
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
