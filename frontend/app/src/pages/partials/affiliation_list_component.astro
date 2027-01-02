@@ -1,7 +1,7 @@
 ---
 /**
  * POST campaign_id: start the Affiliations list from a campaign's sides.
- * POST group ("alliance:99000001"), standing: add one group, and open its page.
+ * POST group ("alliance:99000001"), group_name, standing: add one group, and open its page.
  *
  * no-error-refetch: answers one button press; the refusal is shown beside it.
  */
@@ -14,6 +14,7 @@ import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { parse_group_ref, parse_standing, standing_group_path } from '@helpers/intel_standings'
 import { error_text, form_int, form_text } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
+import { named, toast_trigger } from '@helpers/toast'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -31,13 +32,17 @@ if (Astro.request.method === 'POST') {
         if (!group || !standing) refusal = t('intel.standings.pick_standing')
         else try {
             await set_standing(auth_token, group.kind, group.id, { standing })
-            return new Response(null, { status: 200, headers: { 'HX-Redirect': translatePath(standing_group_path(group.kind, group.id)) } })
+            return new Response(null, { status: 200, headers: {
+                'HX-Redirect': translatePath(standing_group_path(group.kind, group.id)),
+                'HX-Trigger': toast_trigger({ text: named(t, 'added_named', form_text(form, 'group_name')) }),
+            } })
         } catch (caught) {
             refusal = error_text(caught, t('intel.standings.failed'))
         }
     } else {
         try {
             await start_from_campaign(auth_token, form_int(form, 'campaign_id') ?? 0)
+            Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('intel.standings.start_done') }))
         } catch (caught) {
             error = error_text(caught, t('intel.standings.failed'))
         }

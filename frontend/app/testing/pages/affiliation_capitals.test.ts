@@ -28,7 +28,8 @@ async function render(query: string, method = 'GET') {
         partial: true,
         request: new Request(`https://example.test/partials/affiliation_capitals_component/?${query}`, { method }),
     })
-    return { status: response.status, html: await response.text() }
+    const toast = JSON.parse(response.headers.get('HX-Trigger') ?? '{}')['toast:show'] ?? null
+    return { status: response.status, html: await response.text(), toast }
 }
 
 beforeEach(() => {
@@ -53,15 +54,17 @@ test('a group nobody tracks has one button, which tracks it', async () => {
     expect(html).toContain('Track their capitals')
     expect(html).not.toContain('<table')
 
-    expect((await render('alliance_id=110&action=track', 'POST')).html).toContain('Show all 18')
+    const now_tracked = await render('alliance_id=110&action=track', 'POST')
+    expect(now_tracked.html).toContain('Show all 18')
+    expect(now_tracked.toast).toEqual({ text: 'Tracking their capitals' })
     expect(api.track).toHaveBeenCalledWith('token', { alliance_id: 110 })
-    await render('alliance_id=110&action=stop', 'POST')
+    expect((await render('alliance_id=110&action=stop', 'POST')).toast).toEqual({ text: 'Stopped tracking their capitals' })
     expect(api.stop).toHaveBeenCalledWith('token', 110)
 })
 
-test('a refused change says why, an unknown one is not sent', async () => {
+test('a refused change is a red toast with why, an unknown one is not sent', async () => {
     api.track.mockRejectedValue(refused(400, 'No alliance by that name.'))
-    expect((await render('alliance_id=110&action=track', 'POST')).html).toContain('No alliance by that name.')
+    expect((await render('alliance_id=110&action=track', 'POST')).toast).toEqual({ text: 'Nothing was changed. No alliance by that name.', tone: 'failed' })
     expect((await render('alliance_id=110&action=forget', 'POST')).status).toBe(400)
     expect((await render('', 'GET')).status).toBe(404)
 })

@@ -15,7 +15,6 @@ export default {
     argTypes: {
         capitals: { control: 'object', description: 'The pilots and the counts (CapitalPilotList), or null for a group nobody tracks.' },
         url: { control: 'text', description: 'Partial that takes Track and Stop tracking.' },
-        refusal: { control: 'text', description: 'Why the last change didn\'t save.' },
     },
     args: { capitals: fixtures.tracked, url: '/partials/affiliation_capitals_component/?alliance_id=110' },
 }

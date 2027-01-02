@@ -23,7 +23,6 @@ import { RULES, decided_line, recommendation_picture, recommendation_place, reco
 import { sneak_picture } from '@helpers/sneak'
 
 const SHOWN = 8
-const ERROR_ID = 'standing-recommendations-error'
 const rows = items.map((row) => ({
     row,
     title: recommendation_title(row, t),
@@ -34,7 +33,7 @@ const undo = (decision_id: number) => ({
     'hx-target': '#standing-group',
     'hx-swap': 'outerHTML settle:0ms',
     'hx-disabled-elt': 'this',
-    'hx-vals': JSON.stringify({ action: 'undo', decision_id, error_id: ERROR_ID }),
+    'hx-vals': JSON.stringify({ action: 'undo', decision_id }),
 })
 
 import CaretIcon from '@components/icons/CaretIcon.astro'
@@ -66,7 +65,6 @@ import StandingVerdict from '@components/blocks/affiliations/StandingVerdict.ast
             </div>
         </DialogButton>
     </header>
-    <p id={ERROR_ID} class="[ standing-recs__error ]" role="alert"></p>
 
     {decided.length > 0 &&
         <ul class="[ standing-recs__decided ]" role="list">
@@ -104,7 +102,7 @@ import StandingVerdict from '@components/blocks/affiliations/StandingVerdict.ast
                     <span>{row.system_name}{recommendation_place(row) && <small>{recommendation_place(row)}</small>}</span>
                 </div>
                 <p class="[ standing-recs__why ]">{recommendation_why(row, t, lang)}</p>
-                <div class="[ standing-recs__buttons ]"><StandingVerdict row={row} url={url} error_id={ERROR_ID} /></div>
+                <div class="[ standing-recs__buttons ]"><StandingVerdict row={row} url={url} /></div>
                 <StylessButton
                     type="button"
                     class:list={['[ standing-recs__open ]', { 'has-no-kills': kills.length === 0 }]}
@@ -165,12 +163,6 @@ import StandingVerdict from '@components/blocks/affiliations/StandingVerdict.ast
         margin: 0;
         padding: 0;
         list-style: none;
-    }
-
-    .standing-recs__error {
-        color: var(--fleet-red-300);
-
-        &:empty { display: none; }
     }
 
     .standing-recs__decided li {

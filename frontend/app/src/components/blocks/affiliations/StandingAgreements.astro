@@ -23,7 +23,6 @@ import { by_groups } from '@helpers/intel_standings'
 
 const active = by_groups(records.filter((record) => !record.ended_on))
 const ended = records.filter((record) => record.ended_on).sort((a, b) => b.ended_on!.localeCompare(a.ended_on!))
-const error_id = 'standing-ended-error'
 
 import DialogButton from '@components/blocks/DialogButton.astro'
 import StandingAgreementCard from '@components/blocks/affiliations/StandingAgreementCard.astro'
@@ -36,18 +35,16 @@ import StandingAgreementCard from '@components/blocks/affiliations/StandingAgree
                 {t('intel.standings.agreements_ended').replace('~N', String(ended.length))}
                 <div slot="dialog" class="[ standing-agreements ]">
                     <h2>{t('intel.standings.agreements_ended_title')}</h2>
-                    {by_groups(ended).map((rows) => <StandingAgreementCard records={rows} error_id={error_id} {...shared} />)}
-                    <p id={error_id} role="alert"></p>
+                    {by_groups(ended).map((rows) => <StandingAgreementCard records={rows} {...shared} />)}
                 </div>
             </DialogButton>
         </div>
     }
-    {active.map((rows) => <StandingAgreementCard records={rows} error_id={error_id} {...shared} />)}
+    {active.map((rows) => <StandingAgreementCard records={rows} {...shared} />)}
     {active.length === 0 &&
         <Fragment>
             <h2>{t('intel.standings.agreements_ended_title')}</h2>
-            {by_groups(ended).map((rows) => <StandingAgreementCard records={rows} error_id={error_id} {...shared} />)}
-            <p id={error_id} role="alert"></p>
+            {by_groups(ended).map((rows) => <StandingAgreementCard records={rows} {...shared} />)}
         </Fragment>
     }
 </div>
@@ -61,13 +58,6 @@ import StandingAgreementCard from '@components/blocks/affiliations/StandingAgree
         h2 {
             margin: 0;
             font-size: var(--step-1);
-        }
-
-        [role='alert'] {
-            margin: 0;
-            color: var(--fleet-red-300);
-
-            &:empty { display: none; }
         }
     }
 

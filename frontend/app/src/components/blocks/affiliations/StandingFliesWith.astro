@@ -21,7 +21,7 @@ const decide = (row: IntelFliesWith, status: 'confirmed' | 'rejected') => ({
     'hx-post': url,
     'hx-target': '#standing-group',
     'hx-swap': 'outerHTML settle:0ms',
-    'hx-vals': JSON.stringify({ action: 'decide', affiliation_id: row.affiliation_id, status, error_id: 'flies-with-error' }),
+    'hx-vals': JSON.stringify({ action: 'decide', affiliation_id: row.affiliation_id, status, name: row.name }),
 })
 
 import Button from '@components/blocks/Button.astro'
@@ -36,7 +36,6 @@ import DialogButton from '@components/blocks/DialogButton.astro'
                 {t('intel.standings.see_why')}
                 <div slot="dialog">
                     <h2>{t('intel.standings.who_flies')}</h2>
-                    <p id="flies-with-error" class="[ standing-flies__error ]" role="alert"></p>
                     <ul class="[ standing-flies__why ]" role="list">
                         {groups.map((row) => (
                             <li>
@@ -116,11 +115,6 @@ import DialogButton from '@components/blocks/DialogButton.astro'
         }
 
         li:last-child a { border-bottom: 0; }
-    }
-
-    .standing-flies__error {
-        margin: 0;
-        color: var(--fleet-red-300);
     }
 
     .standing-flies__why {

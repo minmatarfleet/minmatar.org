@@ -261,7 +261,11 @@ each file again before you change it. Names and numbers in the new words are exa
 | Decide on an affiliation | Line in the page: A line in the row | Toast: Rusty Nail Union confirmed | `intel_affiliation_decision` |
 | Look into a group | Line in the page: Queued | Toast: Looking into Rusty Nail Union | `intel_entity_investigate` |
 | Add or remove an associate type | Nothing said: The list changes | Toast: Ember Forge added | `affiliation_type` |
-| Save capital targets | Line in the page: Updated | Toast: Targets saved | `capital_targets` |
+| Track or stop tracking a group's capitals | Nothing said: The tab changes | Toast: Tracking their capitals | `affiliation_capitals` |
+| Save, change or remove a record, or end an agreement | Nothing said: The page changes | Toast: Staging added | `affiliation_group` |
+| Answer a recommendation, or undo it | Line in the page: A line with Undo | Toast: Metenox Moon Drill, Lamaa confirmed, and the line with Undo | `affiliation_group` |
+| Start the list from a campaign | Nothing said: The list changes | Toast: Groups added | `affiliation_list` |
+| Merge two blocs | Nothing said: Opens the bloc | Toast: Blocs merged | `intel_bloc_settings` |
 | Share a scan | Line in the page: A line by the button | Toast: Scan shared | `dscan_share` |
 | Add a timer | Line in the page: Timer added, a last screen with Done | Toast: Timer added | `structure_timer_add` |
 | Change or check a timer | Line in the page: Saved | Toast: Gate Keep saved, verified or deleted | `StructureTimerForm` |

@@ -16,14 +16,15 @@ interface Props {
     bloc:               Pick<IntelBlocSummary, 'id' | 'name' | 'notes'>;
     /** Every other bloc, for the merge picker. */
     others:             Pick<IntelBlocSummary, 'id' | 'name'>[];
-    status?:            { kind: 'success' | 'error'; text: string } | null;
+    /** Why the last save or merge was refused. */
+    error?:             string | null;
     [propName: string]: any;
 }
 
 const {
     bloc,
     others,
-    status = null,
+    error = null,
     ...attributes
 } = Astro.props
 
@@ -57,9 +58,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         <Textarea id={`${id_prefix}-notes`} name="notes" rows="3" maxlength="2000">{bloc.notes}</Textarea>
         <div class="[ intel-bloc-settings__row ]">
             <Button size="sm" type="submit">{t('intel.affiliations.bloc.save')}</Button>
-            {status &&
-                <span class={`[ intel-bloc-settings__status intel-bloc-settings__status--${status.kind} ]`} role="status">{status.text}</span>
-            }
+            {error && <span class="[ intel-bloc-settings__error ]" role="alert">{error}</span>}
         </div>
     </form>
 
@@ -130,16 +129,8 @@ import Textarea from '@components/blocks/Textarea.astro'
         color: var(--faded);
     }
 
-    .intel-bloc-settings__status {
+    .intel-bloc-settings__error {
         font-size: var(--step--1);
-    }
-
-    .intel-bloc-settings__status--success {
-        color: var(--green-text);
-        filter: brightness(1.4);
-    }
-
-    .intel-bloc-settings__status--error {
         color: var(--fleet-red-text);
         filter: brightness(1.3);
     }

@@ -40,6 +40,9 @@ const confirm = async (page, target, action) => {
     await question.getByRole('button', { name: action, exact: true }).click()
 }
 
+/** The toast that says what was done. */
+const said = (page, text) => page.locator('.toasts').getByText(text, { exact: true }).waitFor()
+
 for (const width of ['desktop', 'phone']) {
     test(`a pilot reads the standings and finds a group @${width}`, async ({ visit }) => {
         const { page } = await visit('member', '/universe/affiliations/', { width, expect_status: 200 })
@@ -111,6 +114,8 @@ for (const width of ['desktop', 'phone']) {
         const panel = group.getByRole('tabpanel', { name: 'Recommendations' })
         await panel.getByRole('button', { name: 'Confirm Metenox Moon Drill, Lamaa' }).click()
         await panel.getByText('Metenox Moon Drill in Lamaa added to Structures').waitFor()
+        await said(page, 'Metenox Moon Drill, Lamaa confirmed')
+        await page.screenshot({ path: shot(`confirmed-${width}`) })
         await open_tab(group, 'Structures')
         await group.getByText('VII, moon 4').filter({ visible: true }).waitFor()
         await open_tab(group, 'Overview')
@@ -228,6 +233,8 @@ test('an FC adds stagings one after another, changes one and removes it', async 
     // Saved behind the form, which is open and empty again.
     await group.getByText('Dock Nine').waitFor()
     await dialog.getByRole('button', { name: 'Save and add another' }).waitFor()
+    await said(page, 'Staging added')
+    await page.screenshot({ path: shot('add-another') })
     assert.equal(await dialog.getByRole('textbox', { name: 'Where' }).inputValue(), '')
     await page.keyboard.press('Escape')
     await dialog.waitFor({ state: 'hidden' })
@@ -236,6 +243,7 @@ test('an FC adds stagings one after another, changes one and removes it', async 
     await dialog.getByRole('textbox', { name: 'Where' }).fill('Dock Ten')
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
     await group.getByText('Dock Ten').waitFor()
+    await said(page, 'Staging saved')
     await group.getByRole('button', { name: 'Huola' }).click()
     await dialog.getByRole('button', { name: 'Remove' }).click()
     await confirm(page, /Huola/, 'Remove')
@@ -288,6 +296,7 @@ test('an FC sets a standing, writes a note and takes the group off the list', as
     await dialog.getByRole('button', { name: 'Remove standing' }).click()
     await confirm(page, /Lantern Choir/, 'Remove standing')
     await page.waitForURL('**/universe/affiliations/')
+    await said(page, 'Lantern Choir removed')
     // The note is kept, so the group is still there, without a standing.
     const left = page.locator('#standing-list section').filter({ has: page.getByRole('heading', { name: 'No standing yet' }) })
     await left.getByRole('link', { name: /Lantern Choir/ }).waitFor()
@@ -331,6 +340,7 @@ for (const width of ['desktop', 'phone']) {
         await page.screenshot({ path: shot(`add-standing-${width}`) })
         await dialog.getByRole('button', { name: 'Add group' }).click()
         await page.waitForURL(`**${TO_ADD[width].path}`)
+        await said(page, `${TO_ADD[width].name} added`)
         await page.locator('#standing-group').getByText('Neutral').first().waitFor()
     })
 

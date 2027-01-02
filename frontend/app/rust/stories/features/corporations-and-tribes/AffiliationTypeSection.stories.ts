@@ -12,7 +12,7 @@ export default {
             },
         },
     },
-    args: { data: affiliation_type, save_failed: false },
+    args: { data: affiliation_type },
 }
 
 export const WithCorporations = {
@@ -32,12 +32,5 @@ export const Empty = {
         const html = canvasElement.innerHTML
         await expect(html).toContain('No corporations listed')
         await expect(html).toContain('No changes yet')
-    },
-}
-
-export const ChangeFailed = {
-    args: { save_failed: true },
-    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        await expect(canvasElement.querySelector('[role="alert"]')?.textContent).toContain('save the change')
     },
 }

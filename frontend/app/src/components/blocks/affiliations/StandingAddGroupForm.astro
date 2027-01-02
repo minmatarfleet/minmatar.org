@@ -74,6 +74,7 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
             <img x-bind:src="group.icon" alt="" width="56" height="56" />
             <strong x-text="group.label"></strong>
             <input type="hidden" name="group" x-bind:value="group.value" />
+            <input type="hidden" name="group_name" x-bind:value="group.label" />
             <StylessButton type="button" class="[ standing-new__change ]" x-on:click="again()">{t('intel.standings.change')}</StylessButton>
         </div>
     </template>

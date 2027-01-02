@@ -43,7 +43,8 @@ async function render(partial: any, name: string, query: string, init: { method?
     if (init.htmx ?? true) headers['hx-request'] = 'true'
     const url = `http://localhost:4321/partials/${name}/?${query}`
     const response = await container.renderToResponse(partial, { request: new Request(url, { method: init.method ?? 'GET', headers }) })
-    return { status: response.status, html: await response.text() }
+    const toast = JSON.parse(response.headers.get('HX-Trigger') ?? '{}')['toast:show'] ?? null
+    return { status: response.status, html: await response.text(), toast }
 }
 const change = 'affiliation_id=3&corporation_id=98000001&action=add'
 
@@ -68,7 +69,15 @@ describe('affiliation types partials', () => {
         const { html } = await render(TypePartial, 'affiliation_type_component', change, { method: 'POST' })
         expect(api.set).toHaveBeenCalledWith(AUTH_TOKEN, 98000001, 3, true)
         expect(html).toContain('id="affiliation-type-3"')
-        expect(html).not.toContain('save the change')
+    })
+
+    test('a toast names the corporation that was added or taken off', async () => {
+        api.type.mockResolvedValue({ ...DATA, corporations: [{ corporation_id: 98000001, name: 'Ember Forge', ticker: 'EMBR', registered_pilots: 3 }] })
+        expect((await render(TypePartial, 'affiliation_type_component', change, { method: 'POST' })).toast).toEqual({ text: 'Ember Forge added' })
+
+        api.type.mockResolvedValue({ ...DATA, history: [{ action: 'removed', corporation_name: 'Ember Forge', changed_by: null, changed_at: '2027-01-01T00:00:00Z' }] })
+        expect((await render(TypePartial, 'affiliation_type_component', change.replace('add', 'remove'), { method: 'POST' })).toast).toEqual({ text: 'Ember Forge removed' })
+        expect((await render(TypePartial, 'affiliation_type_component', 'affiliation_id=3')).toast).toBeNull()
     })
 
     test('a plain form post changes nothing', async () => {
@@ -77,11 +86,11 @@ describe('affiliation types partials', () => {
         expect(api.set).not.toHaveBeenCalled()
     })
 
-    test("a save the API errors on says Couldn't save over the current state", async () => {
+    test('a save the API errors on is a red toast over the current state', async () => {
         api.set.mockImplementation(async () => { throw new Error('Error 502') })
-        const { html } = await render(TypePartial, 'affiliation_type_component', change, { method: 'POST' })
+        const { html, toast } = await render(TypePartial, 'affiliation_type_component', change, { method: 'POST' })
         expect(html).toContain('id="affiliation-type-3"')
-        expect(html).toContain('t save the change. Try again.')
+        expect(toast).toMatchObject({ text: 'Nothing was changed', tone: 'failed' })
     })
 
     test('one letter searches for nothing', async () => {

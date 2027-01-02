@@ -22,9 +22,8 @@ export default {
         affiliation: { control: 'object', description: 'The API row: entity, bloc, relation, status, source, confidence, evidence.' },
         show_entity: { control: 'boolean', description: 'Leave the subject out (on its own profile page).' },
         show_bloc: { control: 'boolean', description: 'Leave the bloc out (on the bloc page).' },
-        status_message: { control: 'object', description: 'Success or error line after a decision.' },
     },
-    args: { affiliation: affiliation_suggested, show_entity: true, show_bloc: true, status_message: null },
+    args: { affiliation: affiliation_suggested, show_entity: true, show_bloc: true },
 }
 
 type Ctx = { canvasElement: HTMLElement }
@@ -106,15 +105,6 @@ export const OnBlocPageNoBloc = {
         await expect(canvas.getByRole('link', { name: 'Snuffed Out' })).toBeVisible()
         await expect(canvas.queryByRole('link', { name: /Goonswarm/ })).toBeNull()
         await expect(canvasElement.querySelector('.intel-affiliation__arrow')).toBeNull()
-    },
-}
-
-export const DecisionFeedback = {
-    args: { affiliation: affiliation_confirmed, status_message: { kind: 'error', text: 'Not saved: the bloc was merged.' } },
-    play: async ({ canvasElement }: Ctx) => {
-        const status = within(canvasElement).getByRole('status')
-        await expect(status).toHaveTextContent('Not saved: the bloc was merged.')
-        await expect(status).toHaveClass('intel-affiliation__message--error')
     },
 }
 

@@ -19,12 +19,10 @@ import AffiliationChangeButton from '@components/blocks/AffiliationChangeButton.
 
 interface Props {
     data:               AffiliationTypeDetail;
-    /** The last change failed. */
-    save_failed?:       boolean;
     [propName: string]: any;
 }
 
-const { data, save_failed = false, ...attributes } = Astro.props
+const { data, ...attributes } = Astro.props
 
 delete attributes.class
 
@@ -47,7 +45,6 @@ const others = t('affiliation_types.others')
         <Flexblock gap="var(--space-3xs)">
             <h2>{data.name}</h2>
             <p><small>{t(data.default ? 'affiliation_types.default_hint' : 'affiliation_types.priority_hint')}</small></p>
-            {save_failed && <p class="[ affiliation-type__error ]" role="alert">{t('affiliation_types.save_failed')}</p>}
         </Flexblock>
 
         <Flexblock gap="var(--space-2xs)">
@@ -105,9 +102,3 @@ const others = t('affiliation_types.others')
         </SettingsGroup>
     </Flexblock>
 </div>
-
-<style lang="scss">
-    .affiliation-type__error {
-        color: var(--fleet-red-text);
-    }
-</style>

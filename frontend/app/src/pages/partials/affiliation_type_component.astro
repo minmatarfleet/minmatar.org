@@ -1,14 +1,15 @@
 ---
 // One type's section on the affiliation types page (#3004). GET renders it;
 // the confirm dialog POSTs here with ?action=add|remove&corporation_id=, and
-// the section swaps back in with the result.
+// the section swaps back in, and a toast says what was done.
 import { i18n } from '@helpers/i18n'
-const { translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden, is_htmx_request } from '@helpers/http_responses'
 import { can, get_gates } from '@helpers/gates'
 import { query_string } from '@helpers/string'
+import { failed_toast, named, toast_trigger } from '@helpers/toast'
 import { get_affiliation_type } from '@helpers/api.minmatar.org/affiliation_types'
 import { set_corporation_affiliation } from '@helpers/api.minmatar.org/corporations'
 import type { AffiliationTypeDetail } from '@dtypes/api.minmatar.org'
@@ -27,22 +28,29 @@ const affiliation_id = parseInt(Astro.url.searchParams.get('affiliation_id') ?? 
 if (!affiliation_id) return HTTP_403_Forbidden()
 
 let data: AffiliationTypeDetail | null = null
-let save_failed = false
 let data_fetching_error: any = null
+let done: 'add' | 'remove' | 'failed' | null = null
 
 const action = Astro.url.searchParams.get('action')
 const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '')
 if (Astro.request.method === 'POST' && (action === 'add' || action === 'remove') && corporation_id) {
     // A 5xx or network error is still a failed save: say so over the current state.
-    save_failed = await set_corporation_affiliation(auth_token, corporation_id, affiliation_id, action === 'add')
+    const failed = await set_corporation_affiliation(auth_token, corporation_id, affiliation_id, action === 'add')
         .then((saved) => saved === null)
         .catch(() => true)
+    done = failed ? 'failed' : action
 }
 
 try {
     data = await get_affiliation_type(auth_token, affiliation_id)
 } catch (error) {
     data_fetching_error = error
+}
+
+if (done === 'failed') Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('affiliation_types.save_failed'))))
+else if (done) {
+    const name = data?.corporations.find((row) => row.corporation_id === corporation_id)?.name ?? data?.history[0]?.corporation_name ?? t('affiliation_types.the_corporation')
+    Astro.response.headers.set('HX-Trigger', toast_trigger({ text: named(t, done === 'add' ? 'added_named' : 'removed_named', name) }))
 }
 ---
 
@@ -56,6 +64,6 @@ try {
             }}
         />
     ) : (
-        <AffiliationTypeSection data={data} save_failed={save_failed} />
+        <AffiliationTypeSection data={data} />
     )
 }

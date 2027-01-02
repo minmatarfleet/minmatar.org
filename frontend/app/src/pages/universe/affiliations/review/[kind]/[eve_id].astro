@@ -116,7 +116,7 @@ import IntelPartnersTable from '@components/blocks/IntelPartnersTable.astro'
                 <p class="[ intel-entity__error ]" role="alert">{error_message}</p>
                 {error_message && is_group &&
                     <div class="[ intel-entity__investigate ]">
-                        <Button size="sm" hx-post={INVESTIGATE_URL} hx-target="this" hx-swap="outerHTML">{t('intel.affiliations.entity.investigate')}</Button>
+                        <Button size="sm" hx-post={INVESTIGATE_URL} hx-swap="none" hx-disabled-elt="this">{t('intel.affiliations.entity.investigate')}</Button>
                     </div>
                 }
             </Flexblock>
@@ -155,7 +155,7 @@ import IntelPartnersTable from '@components/blocks/IntelPartnersTable.astro'
                     <FlexInline gap="var(--space-xs)" class="[ intel-entity__actions ]">
                         {is_group &&
                             <div class="[ intel-entity__investigate ]">
-                                <Button size="sm" hx-post={INVESTIGATE_URL} hx-target="this" hx-swap="outerHTML" hx-disabled-elt="this">{t('intel.affiliations.entity.investigate')}</Button>
+                                <Button size="sm" hx-post={INVESTIGATE_URL} hx-vals={JSON.stringify({ name: profile.name })} hx-swap="none" hx-disabled-elt="this">{t('intel.affiliations.entity.investigate')}</Button>
                             </div>
                         }
                         <Button size="sm" color="transparent" href={zkillboard_url} new_tab={true}>{t('intel.affiliations.entity.zkillboard')}</Button>
@@ -304,17 +304,6 @@ import IntelPartnersTable from '@components/blocks/IntelPartnersTable.astro'
 
     .intel-entity__actions {
         align-items: center;
-    }
-
-    .intel-entity__investigate :global(.intel-investigate-status) {
-        font-size: var(--step--1);
-        color: var(--green-text);
-        filter: brightness(1.4);
-    }
-
-    .intel-entity__investigate :global(.intel-investigate-status--error) {
-        color: var(--fleet-red-text);
-        filter: brightness(1.3);
     }
 
     .intel-entity__section {

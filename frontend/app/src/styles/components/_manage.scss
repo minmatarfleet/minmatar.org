@@ -38,25 +38,6 @@
     color: var(--fleet-yellow);
 }
 
-// "Saved" after a save swaps a row or section back; fades so it never sticks.
-.manage-saved {
-    font-size: var(--step--1);
-    color: var(--green-text);
-    white-space: nowrap;
-    animation: manage-saved-fade 3s ease-in forwards;
-}
-
-@keyframes manage-saved-fade {
-    0%, 70% { opacity: 1; }
-    100% { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .manage-saved {
-        animation: none;
-    }
-}
-
 // SettingsSection: corp Settings' collapsible section.
 .manage-section {
     position: relative;

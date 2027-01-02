@@ -12,10 +12,12 @@ interface Props {
     url:        string;
     /** Open Add at this form, after "Save and add another". */
     open_at?:   IntelRecordKind;
+    /** What was just saved, for the toast once the form is open again. */
+    said?:      string;
     oob?:       boolean;
 }
 
-const { group, url, open_at, oob = false } = Astro.props
+const { group, url, open_at, said, oob = false } = Astro.props
 
 import StandingAdd from '@components/blocks/affiliations/StandingAdd.astro'
 import StandingEdit from '@components/blocks/affiliations/StandingEdit.astro'
@@ -23,7 +25,7 @@ import StandingEdit from '@components/blocks/affiliations/StandingEdit.astro'
 
 <div id="standing-action" class="[ standing-action ]" hx-swap-oob={oob ? 'true' : undefined}>
     {group.standing || !group.can_edit
-        ? <StandingAdd group={group} url={url} open_at={open_at} />
+        ? <StandingAdd group={group} url={url} open_at={open_at} said={said} />
         : <StandingEdit group={group} url={url} />
     }
 </div>

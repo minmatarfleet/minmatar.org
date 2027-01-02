@@ -69,7 +69,7 @@ import StandingChoice from '@components/blocks/affiliations/StandingChoice.astro
                     hx-post={url}
                     hx-target="#standing-group"
                     hx-swap="outerHTML settle:0ms"
-                    hx-vals={JSON.stringify({ action: 'remove' })}
+                    hx-vals={JSON.stringify({ action: 'remove', name: group.name })}
                     {...destructive_confirm_attributes({
                         action_label: t('intel.standings.remove_group'),
                         target: group.name,
