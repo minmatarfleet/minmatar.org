@@ -103,7 +103,7 @@ each file again before you change it. Names and numbers in the new words are exa
 | --- | --- | --- | --- |
 | Send an application | Nothing said: Opens the corporation with its state | Toast: Application sent | `corporation_application_send` |
 | Move an application | Nothing said: The page reloads | Toast: Application moved | `corporation_application_move` |
-| Accept or decline an applicant | Nothing said: The row changes | Toast: Runa Sted accepted | `corporation_application`, `corporation_application_item` |
+| Accept or decline an applicant | Nothing said: The row changes | Toast: what happened, in the answer's own words (Passed. The next mentor who fits has it) | `corporation_application`, `corporation_application_item` |
 | Accept or decline, failed | A pop-up | Red toast: Runa Sted wasn't accepted. Try again. | `corporation_application`, `corporation_application_item` |
 | Refresh corporation data | Line in the page: Refresh queued. New data shows once it runs. | Toast: Refreshing in the background | `corporation_refresh` |
 | Save corporation settings | Line in the page: Saved. | Toast: Settings saved | `corporation_settings` |
@@ -296,10 +296,10 @@ each file again before you change it. Names and numbers in the new words are exa
 | Ask a mentor | Line in the page: Request sent. {name} has a Discord DM. | Toast: Runa Sted has your request | `mentor_request_modal` |
 | Save or publish a class | Nothing said: Opens the class | Toast: Class published | `mentor_class_editor` |
 | Save mentor settings | Line in the page: Saved | Toast: Settings saved | `mentors_settings` |
-| Answer as a mentor | Line in the page: A green box above the tab | Toast: Runa Sted accepted | `MentorsNotice` |
+| Answer as a mentor | Line in the page: A green box above the tab | Toast: what happened, in the answer's own words (Passed. The next mentor who fits has it) | `MentorsNotice` |
 | Save a guide, certificate or skill plan | Line in the page: Saved | Toast: Guide saved | `learning_manage_*` |
 | Reorder certificates | Line in the page: Order saved | Stays: The new order shows it | `learning_manage_certificates` |
-| Bump the onboarding version | Nothing said: The row changes | Toast: Version 4 is live | `learning_manage_onboarding` |
+| Bump the onboarding version | Nothing said: The row changes | Toast: Everyone is asked to acknowledge SRP rules again | `learning_manage_onboarding` |
 | Save or publish a post | Nothing said: Opens the post | Toast: Post published | `propaganda/editor` |
 | Delete or unpublish a post | Nothing said: The post goes | Toast: Post deleted | `post_actions`, `user_post_list` |
 | Delete failed | A pop-up | Red toast: The post wasn't deleted. Try again. | `post_actions`, `user_post_list` |
@@ -307,7 +307,7 @@ each file again before you change it. Names and numbers in the new words are exa
 | Publish, or mark as posted | Line in the page: A line above the list | Toast: Marked as posted | `media_out` |
 | Save media channels | Line in the page: Channels saved. | Toast: Channels saved | `media_setup` |
 | Save creators | Line in the page: Approved / Saved | Toast: Creator approved | `creators_moderation` |
-| Approve a Reddit post | Line in the page: Approved. | Toast: Post approved | `reddit_review` |
+| Approve a Reddit post | Line in the page: Approved. | Toast: Approved. The CEO was messaged on Discord | `reddit_review` |
 | Add or rename a post tag | Line in the page: Added {tag}. | Toast: Lore added | `post_tags` |
 | Copy the caption | Button changes its words: Copied | Copy toast: Caption copied | `media_out` |
 | Send a survey | Pop-up: We've recorded your response. | Stays: It ends the survey | `surveys/fill` |

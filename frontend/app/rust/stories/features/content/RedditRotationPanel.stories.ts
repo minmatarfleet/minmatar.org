@@ -10,7 +10,7 @@ export default {
             description: {
                 component: [
                     'The Reddit rotation for corp recruitment posts: one table per month listing when each corp posts, the title and the delivery status, with Regenerate and Publish on a draft month and Submit now / Link to Discord on a post. Each action posts to the `reddit_review_component` partial and gets the panel back.',
-                    'It is the Rotation tab of `/admin/reddit-review/`. The scenarios show a published month with every post status, a draft month, an empty draft, no months at all, and the error and notice banners.',
+                    'It is the Rotation tab of `/admin/reddit-review/`. The scenarios show a published month with every post status, a draft month, an empty draft, no months at all, and the error banner. What worked is a toast.',
                 ].join('\n\n'),
             },
         },
@@ -18,9 +18,8 @@ export default {
     argTypes: {
         months: { control: 'object', description: 'The rotation months, newest first.' },
         error: { control: 'text', description: 'Error banner after a failed action.' },
-        notice: { control: 'text', description: 'Success notice after an action.' },
     },
-    args: { months: [rotation_draft, rotation_published], error: null, notice: null },
+    args: { months: [rotation_draft, rotation_published], error: null },
 }
 
 export const DraftAndPublished = {
@@ -67,11 +66,10 @@ export const NoMonths = {
     },
 }
 
-export const ErrorAndNotice = {
-    args: { months: [rotation_draft], error: 'Reddit refused the post: rate limited.', notice: 'Month published.' },
+export const ActionFailed = {
+    args: { months: [rotation_draft], error: 'Reddit refused the post: rate limited.' },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('alert')).toHaveTextContent('Reddit refused the post: rate limited.')
-        await expect(canvas.getByRole('status')).toHaveTextContent('Month published.')
     },
 }

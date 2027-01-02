@@ -1,12 +1,13 @@
 ---
-/** Retires a location from the manage table; answers with the row's outcome. */
-// no-error-refetch: a button action; the row says what went wrong.
+/** Retires a location from the manage table; a toast says so and the page reloads. */
+// no-error-refetch: a button action; a red toast says what went wrong.
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { retire_structure } from '@helpers/api.minmatar.org/structure_locations'
+import { failed_toast, only_trigger, toast_trigger, type ToastMessage } from '@helpers/toast'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token || Astro.request.method !== 'POST') return HTTP_403_Forbidden()
@@ -14,21 +15,14 @@ if (!auth_token || Astro.request.method !== 'POST') return HTTP_403_Forbidden()
 const form = await Astro.request.formData()
 const id = parseInt(String(form.get('id') ?? '0'))
 
-let message = ''
-let error: string | null = null
+let message: ToastMessage
 try {
     const row = await retire_structure(auth_token, id)
-    message = t('structures.retired').replace('~NAME', row.name)
+    message = { text: t('structures.retired').replace('~NAME', () => row.name) }
 } catch (failure) {
-    error = (failure as Error).message
+    return only_trigger(toast_trigger(failed_toast(t, t('structures.not_retired'), failure)))
 }
+// The page lists what is left, and the tables that change with it.
+Astro.response.headers.set('HX-Trigger', toast_trigger(message))
+Astro.response.headers.set('HX-Refresh', 'true')
 ---
-
-<tr id={`structure-location-${id}`}>
-    <td colspan="8">
-        {error
-            ? <p class="[ manage-field__error ]" role="alert">{error}</p>
-            : <p class="[ manage-saved ]">{message}</p>
-        }
-    </td>
-</tr>

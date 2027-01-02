@@ -2,6 +2,7 @@
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { toast_trigger } from '@helpers/toast'
 import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 
@@ -27,7 +28,7 @@ if (!mentor_id)
 
 // The form posts here, so the modal stays open with the pilot's note when
 // the request is refused; the error shows in the modal (#3458). On success
-// the form is replaced by the confirmation and the page behind refreshes.
+// the modal closes, a toast says so and the page behind refreshes.
 const modal_url = translatePath(mentors_url(MENTOR_REQUEST_MODAL, { mentor_id, class_id }))
 let sent: MentorActionResult | null = null
 let refused: MentorActionResult | null = null
@@ -37,7 +38,10 @@ if (Astro.request.method === 'POST') {
         sent = result
         Astro.response.headers.set('HX-Retarget', '#mentor-request-form')
         Astro.response.headers.set('HX-Reswap', 'outerHTML')
-        Astro.response.headers.set('HX-Trigger', 'mentors-changed')
+        Astro.response.headers.set('HX-Trigger', toast_trigger({
+            text: t('mentors.request.sent').replace('{name}', () => result.mentor_name ?? ''),
+            link: { label: t('mentors.your_classes'), href: translatePath(MENTORS_PATH) },
+        }, { 'mentors-changed': true }))
     } else {
         refused = result
     }
@@ -57,7 +61,7 @@ if (!sent && !refused) {
 const card = home?.mentors.find(row => row.mentor_id === mentor_id) ?? null
 const picked = card?.classes.find(row => row.id === class_id) ?? card?.classes[0] ?? null
 
-const name = card?.person.name ?? sent?.mentor_name ?? ''
+const name = card?.person.name ?? ''
 const steps = [
     t('mentors.request.next_1'),
     t('mentors.request.next_2'),
@@ -80,21 +84,7 @@ import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
 {refused ?
     <MentorsNotice result={refused} />
     : sent ?
-    <div id="mentor-request-form" class="[ mentor-modal ]">
-        <p role="status" class="[ mentor-request-sent ]">
-            {t('mentors.request.sent').replace('{name}', name)}
-            <a href={translatePath(MENTORS_PATH)}>{t('mentors.your_classes')}</a>
-        </p>
-        <div class="[ mentor-modal__next ]">
-            <strong>{t('mentors.request.next')}</strong>
-            <ol>
-                {steps.map(step => <li>{step}</li>)}
-            </ol>
-        </div>
-        <div class="[ mentor-modal__actions ]">
-            <Button type="button" size="sm" modal-action="cancel">{t('close')}</Button>
-        </div>
-    </div>
+    <div x-data x-init="close_modal()"></div>
     : fetch_error ?
     <ErrorRefetch
         args={{
@@ -173,14 +163,3 @@ import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
         </div>
     </form>
 }
-
-<style lang="scss">
-    .mentor-request-sent {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-xs);
-        padding: var(--space-xs) var(--space-s);
-        border: solid 1px var(--green);
-        font-size: var(--step--1);
-    }
-</style>

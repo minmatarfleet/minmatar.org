@@ -72,6 +72,9 @@ export function hx_trigger(events: Record<string, unknown>): string {
         .replace(/[\u007f-\uffff]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`)
 }
 
+/** A toast in the backend's own words, which are sentences: toasts have no full stop. */
+export const told = (text: string): ToastMessage => ({ text: text.trim().replace(/\.$/, '') })
+
 interface FormStatus { kind: 'success' | 'error'; message: string }
 
 /** A form's answer: what worked goes in a toast, what went wrong stays in the form. Returns what the form still shows. */

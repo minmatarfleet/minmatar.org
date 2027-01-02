@@ -12,6 +12,7 @@ const { t } = i18n(Astro.url)
 import type { StructureLocationDocked, StructureLocationModule } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { toast_trigger } from '@helpers/toast'
 import { parse_structure_paste, get_docked_characters, submit_structure } from '@helpers/api.minmatar.org/structure_locations'
 import type { StructureAddState } from '@components/blocks/structures/StructureAddSteps.astro'
 import StructureAddSteps from '@components/blocks/structures/StructureAddSteps.astro'
@@ -49,16 +50,15 @@ const state: StructureAddState = {
 }
 
 let go = text_field('go') || 'paste'
-let step: 'paste' | 'docked' | 'match' | 'fitting' | 'reinforce' | 'details' | 'sent' = 'paste'
+let step: 'paste' | 'docked' | 'match' | 'fitting' | 'reinforce' | 'details' = 'paste'
+/** Sent: a toast says so, the pop-up closes, and it opens on an empty first step next time. */
+let sent = false
 let error: string | null = null
 let docked: StructureLocationDocked[] = []
 
 try {
     if (go === 'paste') {
         step = 'paste'
-    } else if (go === 'paste_new') {
-        step = 'paste'
-        Object.assign(state, { text: '', fit_text: '', modules: [], parts: [], reinforce_hour: null })
     } else if (go === 'docked') {
         docked = await get_docked_characters(auth_token)
         step = 'docked'
@@ -133,8 +133,8 @@ try {
             good_for: form.getAll('good_for').map(String),
             description: text_field('description'),
         })
-        step = 'sent'
-        Astro.response.headers.set('HX-Trigger', JSON.stringify({ 'structures-changed': true }))
+        sent = true
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('structures.add.sent') }))
     }
 } catch (failure) {
     error = (failure as Error).message
@@ -142,5 +142,7 @@ try {
 }
 ---
 
-<StructureAddSteps step={step} state={state} docked={docked} error={error} />
+{/* On the next tick, once htmx is done with what it swapped. */}
+{sent && <span hidden x-init="setTimeout(() => close_dialog())"></span>}
+<StructureAddSteps step={step} state={sent ? {} : state} docked={docked} error={error} />
 

@@ -16,12 +16,13 @@ import type { MentorAdminClass, MentorsAdmin } from '@dtypes/api.minmatar.org'
 import { get_mentors_admin } from '@helpers/api.minmatar.org/mentors'
 import { get_player_icon } from '@helpers/eve_image'
 import { MENTORS_ADMIN_PARTIAL, brackets_text, class_time, mentor_class_cover, mentor_class_edit_path, mentor_program_section, mentor_program_tabs, mentors_url } from '@helpers/mentors'
-import { handle_mentor_post } from '@helpers/mentors_actions'
+import { handle_mentor_post, mentor_notice } from '@helpers/mentors_actions'
 
 const token = auth_token as string
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
 const result = await handle_mentor_post(Astro.request, Astro.url, token)
+mentor_notice(Astro.response.headers, result)
 
 let admin: MentorsAdmin | null = null
 let fetch_error: Error | false = false
@@ -52,7 +53,6 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 import Input from '@components/blocks/Input.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Tag from '@components/blocks/Tag.astro'
-import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SettingsGroup from '@components/blocks/SettingsGroup.astro'
@@ -63,8 +63,6 @@ import SettingsGroup from '@components/blocks/SettingsGroup.astro'
         <ErrorRefetch args={{ partial: self_url, error: fetch_error || new Error(''), delay, target: '#mentors-admin' }} />
         :
         <>
-            <MentorsNotice result={result} />
-
             {section === 'people' &&
                 <Flexblock gap="var(--space-l)">
                     {admin.applications.length > 0 &&

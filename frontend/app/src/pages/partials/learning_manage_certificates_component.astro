@@ -15,6 +15,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { toast_trigger } from '@helpers/toast'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
@@ -94,13 +95,14 @@ if (part === 'save' && form) {
         posted.sort_order = existing?.sort_order ?? Math.max(0, ...certificates_now.map((certificate) => certificate.sort_order)) + 1
         await save_manage_certificate(auth_token, posted_original, posted)
         saved_slug = posted.slug
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('learning_admin.certificate_saved') }))
     } catch (error) {
         save_error = error_text(error, t('learning_manage.error_save'))
     }
 }
 
 // part=award
-let award_message: { kind: 'good' | 'error'; text: string } | null = null
+let award_error: string | null = null
 if (part === 'award' && form) {
     const revoke = form_text(form, 'action') === 'revoke'
     try {
@@ -109,9 +111,9 @@ if (part === 'award' && form) {
             certificate_slug: form_text(form, 'certificate_slug'),
             reason: form_text(form, 'reason'),
         })
-        award_message = { kind: 'good', text: revoke ? t('learning_manage.award_revoked') : t('learning_manage.award_awarded') }
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(revoke ? 'learning_manage.award_revoked' : 'learning_manage.award_awarded') }))
     } catch (error) {
-        award_message = { kind: 'error', text: error_text(error, t('learning_manage.error_save')) }
+        award_error = error_text(error, t('learning_manage.error_save'))
     }
 }
 
@@ -239,7 +241,6 @@ const award_count = certificates.reduce((sum, certificate) => sum + certificate.
                 row_id={posted_row_id}
                 post_url={save_url}
                 guides={guide_options}
-                saved={saved_slug !== null}
                 error={save_error}
             />
         </LearningCertificateRow>
@@ -271,7 +272,7 @@ const award_count = certificates.reduce((sum, certificate) => sum + certificate.
                     </ManageField>
                 </div>
                 <p class="[ manage-field__hint ]">{t('learning_manage.award_hint')}</p>
-                {award_message?.kind === 'error' && <p class="[ manage-field__error ]" role="alert">{award_message.text}</p>}
+                {award_error && <p class="[ manage-field__error ]" role="alert">{award_error}</p>}
                 <div class="[ manage-actions ]">
                     <Button type="submit" size="sm" name="action" value="award">{t('learning_manage.award')}</Button>
                     {/* Revoking takes the certificate away: confirm first (#3458). */}
@@ -285,7 +286,6 @@ const award_count = certificates.reduce((sum, certificate) => sum + certificate.
                         include={`#${AWARD_FORM_ID}`}
                         target={`#${AWARD_FORM_ID}`}
                     />
-                    {award_message?.kind === 'good' && <span class="[ manage-saved ]">{award_message.text}</span>}
                 </div>
             </form>
         )

@@ -17,13 +17,14 @@ const login_href = is_guest ? login_url(Astro, login_return_url(Astro.request)) 
 import type { MentorRequest, MentoringView, MentorsHome } from '@dtypes/api.minmatar.org'
 import { get_mentoring, get_mentors_home, get_mentors_past } from '@helpers/api.minmatar.org/mentors'
 import { MENTORS_HOME_PARTIAL, MENTOR_ACCEPT_MODAL, MENTOR_FEEDBACK_MODAL, mentors_url, modal_click, needs_answer, your_classes } from '@helpers/mentors'
-import { handle_mentor_post } from '@helpers/mentors_actions'
+import { handle_mentor_post, mentor_notice } from '@helpers/mentors_actions'
 
 const token = auth_token || ''
 const view = Astro.url.searchParams.get('view') === 'past' ? 'past' : 'home'
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
 const result = is_guest ? null : await handle_mentor_post(Astro.request, Astro.url, token)
+mentor_notice(Astro.response.headers, result)
 
 let home: MentorsHome | null = null
 let mentoring: MentoringView | null = null
@@ -70,7 +71,6 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 import MentorCard from '@components/blocks/mentors/MentorCard.astro'
 import MentorClassRow from '@components/blocks/mentors/MentorClassRow.astro'
 import MentorCalendarMenu from '@components/blocks/mentors/MentorCalendarMenu.astro'
-import MentorsNotice from '@components/blocks/mentors/MentorsNotice.astro'
 import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
 ---
 
@@ -98,8 +98,6 @@ import MentorsSection from '@components/blocks/mentors/MentorsSection.astro'
                 {is_guest && home.mentors.length > 0 &&
                     <p class="[ mentors-muted ]"><a href={login_href}>{t('mentors.guest_lead')}</a></p>
                 }
-                <MentorsNotice result={result} />
-
                 {(classes.length > 0 || home.past_count > 0) &&
                     <MentorsSection title={t('mentors.your_classes')}>
                         {classes.length > 0 &&
