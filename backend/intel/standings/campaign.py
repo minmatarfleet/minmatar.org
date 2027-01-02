@@ -11,6 +11,7 @@ from campaigns.models import (
 )
 from intel.models import IntelEntity, IntelStanding
 from intel.standings.groups import is_us
+from intel.standings.members import coalition_of
 
 SIDES = {
     PartySide.ALLY: IntelStanding.Standing.FRIEND,
@@ -76,6 +77,8 @@ def add_standings(groups: list[dict], user) -> int:
         if not entity.name:
             entity.name = group["name"]
             entity.save(update_fields=["name", "updated_at"])
+        if coalition_of(entity):
+            continue
         _, created = IntelStanding.objects.get_or_create(
             entity=entity,
             defaults={"standing": group["standing"], "set_by": user},

@@ -82,15 +82,35 @@ def _covered(record: IntelRecord, reported: list[EveStructure]) -> bool:
     )
 
 
-def structures_of(user, viewer: Viewer, entity: IntelEntity) -> list[dict]:
-    owner = (
-        Q(owner_alliance_name__iexact=entity.name)
-        if entity.kind == IntelEntity.Kind.ALLIANCE
-        # One we track is linked, and its typed name left out.
-        else Q(owner_corporation_name__iexact=entity.name)
-        | Q(corporation__corporation_id=entity.eve_id)
-    )
-    reported = list(_reported(user).filter(owner)) if entity.name else []
+def _owners(entities: list[IntelEntity]) -> Q:
+    """Reported structures of any of them, by their typed owner."""
+    owner = Q(pk__in=[])
+    for entity in entities:
+        if not entity.name:
+            continue
+        if entity.kind == IntelEntity.Kind.ALLIANCE:
+            owner |= Q(owner_alliance_name__iexact=entity.name)
+        elif entity.kind == IntelEntity.Kind.CORPORATION:
+            # One we track is linked, and its typed name left out.
+            owner |= Q(owner_corporation_name__iexact=entity.name) | Q(
+                corporation__corporation_id=entity.eve_id
+            )
+    return owner
+
+
+def _owned_by(entity: IntelEntity, reported: list[EveStructure]):
+    """A coalition has alliances only: one other group is all there is."""
+    if entity.kind != IntelEntity.Kind.ALLIANCE:
+        return reported
+    name = _name(entity.name)
+    return [s for s in reported if _name(s.owner_alliance_name) == name]
+
+
+def structures_of(
+    user, viewer: Viewer, entities: list[IntelEntity]
+) -> list[dict]:
+    """Those of one group, or of a coalition and its alliances."""
+    reported = list(_reported(user).filter(_owners(entities)))
     timers = _timers(user, reported)
     rows = [
         {
@@ -105,15 +125,17 @@ def structures_of(user, viewer: Viewer, entity: IntelEntity) -> list[dict]:
             "timer": timers[s.id]["at"] if s.id in timers else None,
             "last_seen": _last_seen(s),
             "audience": IntelRecord.Audience.ALLIANCE,
+            "owner": s.owner_alliance_name or s.owner_corporation_name,
         }
         for s in reported
     ]
     saved = (
-        visible_records(viewer).filter(
-            entity=entity, kind=IntelRecord.Kind.STRUCTURE
+        visible_records(viewer)
+        .filter(
+            entity__in=[e for e in entities if e.pk],
+            kind=IntelRecord.Kind.STRUCTURE,
         )
-        if entity.pk
-        else []
+        .select_related("entity")
     )
     rows += [
         {
@@ -126,9 +148,10 @@ def structures_of(user, viewer: Viewer, entity: IntelEntity) -> list[dict]:
             "timer": None,
             "last_seen": record.updated_at,
             "audience": record.audience,
+            "owner": record.entity.name,
         }
         for record in saved
-        if not _covered(record, reported)
+        if not _covered(record, _owned_by(record.entity, reported))
     ]
     rows.sort(
         key=lambda r: r["last_seen"].timestamp() if r["last_seen"] else 0,

@@ -14,6 +14,8 @@ GROUP_KINDS = (
     IntelEntity.Kind.ALLIANCE.value,
     IntelEntity.Kind.CORPORATION.value,
 )
+# What can have a page: those, and the coalitions we made.
+PAGE_KINDS = (*GROUP_KINDS, IntelEntity.Kind.COALITION.value)
 ESI_KEYS = {"alliances": "alliance", "corporations": "corporation"}
 
 
@@ -56,8 +58,10 @@ def entity_for(
     """The group's row, or None when EVE has no such group.
 
     A group we have no row for gets one, unless ``save`` is off: a pilot
-    who only looks doesn't fill the table.
+    who only looks doesn't fill the table. A coalition is ours alone.
     """
+    if kind == IntelEntity.Kind.COALITION:
+        return IntelEntity.objects.filter(kind=kind, eve_id=eve_id).first()
     if kind not in GROUP_KINDS or is_us(kind, eve_id):
         return None
     entity = IntelEntity.objects.filter(kind=kind, eve_id=eve_id).first()

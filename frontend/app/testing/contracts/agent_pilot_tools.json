@@ -138,6 +138,12 @@
       "changes": true,
       "gate": "learning_manager"
     },
+    "change_coalition": {
+      "admin": false,
+      "area": "structures",
+      "changes": true,
+      "gate": "affiliations_editor"
+    },
     "change_corporation_page": {
       "admin": false,
       "area": "corporations",

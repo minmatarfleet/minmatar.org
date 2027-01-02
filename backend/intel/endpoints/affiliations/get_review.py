@@ -23,7 +23,9 @@ QUEUE_SHOWN = 10
 
 def queue_stats() -> dict:
     counts = dict(
-        IntelEntity.objects.exclude(kind=IntelEntity.Kind.CHARACTER)
+        IntelEntity.objects.exclude(
+            kind__in=[IntelEntity.Kind.CHARACTER, IntelEntity.Kind.COALITION]
+        )
         .values_list("status")
         .annotate(total=Count("id"))
         .values_list("status", "total")

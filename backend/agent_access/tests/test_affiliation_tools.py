@@ -163,7 +163,9 @@ class ReadingTest(AffiliationCase):
                     "kind": "alliance",
                     "id": FOE,
                     "name": "Foes",
+                    "logo_id": None,
                     "standing": "enemy",
+                    "coalition": "",
                 }
             ],
         )
@@ -824,3 +826,135 @@ class MainAllianceTest(AffiliationCase):
             main_alliance="Foes",
         )
         self.assertIn("its own main alliance", text)
+
+
+class CoalitionTest(AffiliationCase):
+    """Many alliances under one standing: a Diplomacy chief decides."""
+
+    def setUp(self):
+        super().setUp()
+        self.superuser()
+        self.pets = self.named(PET, "Pets")
+        self.ally = self.named(99000777, "Ally")
+
+    @staticmethod
+    def named(eve_id, name):
+        return IntelEntity.objects.create(
+            kind="alliance", eve_id=eve_id, name=name
+        )
+
+    def decided(self, user, **args):
+        """What a chief's yes saves."""
+        # pylint: disable-next=protected-access
+        plan = affiliation_tools.COALITION_PLANS[args["action"]](user, args)
+        plan.save()
+        self.assertEqual(plan.now(), plan.after)
+        return plan
+
+    def made(self):
+        self.decided(
+            self.diplomat,
+            action="make",
+            name="The League",
+            standing="frenemy",
+            alliances=f"{FOE}, {PET}",
+        )
+        return IntelEntity.objects.get(kind="coalition")
+
+    def test_making_one_waits_for_a_chief(self):
+        self.record(kind="agreement")
+        args = {
+            "action": "make",
+            "name": "The League",
+            "standing": "frenemy",
+            "alliances": f"{FOE}, {PET}",
+        }
+        preview = self.preview("change_coalition", **args)
+        self.assertIn("covers them all", json.dumps(preview))
+        self.assertIn("Foes, Pets", preview["after"])
+        data, result = self.result(
+            "change_coalition", **args, **self.confirmed(preview)
+        )
+        self.assertFalse(result["isError"], result)
+        request = AssistantRequest.objects.get(pk=data["request"])
+        self.assertEqual(request.approver_group, "support.diplomacy")
+        self.assertFalse(IntelEntity.objects.filter(kind="coalition").exists())
+
+    def test_alliances_come_and_go(self):
+        league = self.made()
+        self.decided(
+            self.pilot,
+            action="add",
+            coalition_id=league.eve_id,
+            alliances="99000777",
+        )
+        plan = self.decided(
+            self.pilot,
+            action="remove",
+            coalition_id=league.eve_id,
+            alliances=str(FOE),
+        )
+        self.assertEqual(plan.after, "Pets, Ally")
+
+    def test_an_alliance_in_one_has_nothing_of_its_own(self):
+        self.made()
+        for tool, args in (
+            (
+                "change_standing",
+                {"action": "set_standing", "standing": "enemy"},
+            ),
+            (
+                "save_group_record",
+                {
+                    "action": "add",
+                    "record": "agreement",
+                    "audience": "alliance",
+                    "we_promise": "drills",
+                },
+            ),
+            (
+                "set_main_alliance",
+                {"action": "set", "main_alliance": "Ally"},
+            ),
+        ):
+            text = self.refused("the site said no", tool, **GROUP, **args)
+            self.assertIn("The League", text)
+        text = self.refused(
+            "the site said no",
+            "change_coalition",
+            action="make",
+            name="Another",
+            standing="enemy",
+            alliances=f"{FOE}, 99000777",
+        )
+        self.assertIn("The League", text)
+
+    def test_a_coalition_takes_a_standing_and_an_agreement(self):
+        league = self.made()
+        group = {"kind": "coalition", "eve_id": league.eve_id}
+        self.change(
+            "change_standing",
+            action="set_standing",
+            standing="friend",
+            **group,
+        )
+        self.change(
+            "save_group_record",
+            action="add",
+            record="agreement",
+            audience="alliance",
+            we_promise="drills",
+            blue=False,
+            **group,
+        )
+        listed = self.data(
+            self.token(self.line), "get_affiliations", section="agreements"
+        )
+        self.assertIn("The League", json.dumps(listed))
+        page = self.data(
+            self.token(self.line),
+            "get_affiliations",
+            section="group",
+            **group,
+        )
+        self.assertEqual(page["standing"], "friend")

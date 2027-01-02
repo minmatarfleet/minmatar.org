@@ -762,6 +762,7 @@ CHANGE_GATES: dict[str, Gate] = {
     "add_timer": timer_adder,
     "change_timer": timer_corrector,
     "set_main_alliance": affiliations_editor,
+    "change_coalition": affiliations_editor,
     "report_structure": structure_viewer,
     "suggest_location": structure_viewer,
     "decide_location": place_manager,

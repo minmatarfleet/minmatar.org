@@ -10,7 +10,10 @@ from pydantic import Field
 
 from app.limits import MAX_PASTE_CHARS
 
-GroupKind = Literal["alliance", "corporation"]
+# A broken up coalition leaves its agreement with each of its alliances.
+MAX_GROUPS = 80
+# A coalition is one of ours: its id isn't EVE's.
+GroupKind = Literal["alliance", "corporation", "coalition"]
 Standing = Literal["friend", "frenemy", "developing", "enemy", "neutral"]
 RecordAudience = Literal["alliance", "fleet_commanders", "diplomats"]
 # An agreement has its own, each including the ones after it.
@@ -50,6 +53,10 @@ class StandingGroupRef(Schema):
     kind: GroupKind
     id: int
     name: str
+    logo_id: int | None = Field(
+        default=None,
+        description="A coalition's only: the alliance whose logo it has.",
+    )
 
 
 class PromisedRegion(Schema):
@@ -80,6 +87,10 @@ class StandingGroup(StandingGroupRef):
     )
     stagings: list[str]
     structures: int
+    alliances: list[StandingGroupRef] = Field(
+        description="A coalition's only: the first five in it."
+    )
+    alliance_count: int
 
 
 class StartingGroup(StandingGroupRef):
@@ -100,8 +111,27 @@ class StandingsResponse(Schema):
     )
 
 
+class StandingAgreement(Schema):
+    id: int
+    groups: list[StandingGroupRef]
+    we_promised: Promises
+    they_promised: Promises
+    until: date | None = Field(description="The last day it holds.")
+    audience: AgreementAudience
+
+
+class StandingAgreementsResponse(Schema):
+    agreements: list[StandingAgreement] = Field(
+        description="Those that hold and this pilot may see, the one that "
+        "ends first on top."
+    )
+
+
 class StandingSearchResult(StandingGroupRef):
     standing: Standing | None
+    coalition: str = Field(
+        default="", description="The coalition this alliance is in."
+    )
 
 
 class StandingSearchResponse(Schema):
@@ -131,6 +161,10 @@ class RecordOut(Schema):
     until: date | None = Field(description="The last day it holds.")
     ended_on: date | None = Field(description="None while it holds.")
     agreed_with: str
+    about: str = Field(
+        description="The group it was saved on: on a coalition's page also "
+        "one of its alliances."
+    )
     groups: list[StandingGroupRef] = Field(
         description="Every group in the agreement."
     )
@@ -162,6 +196,7 @@ class KnownStructure(Schema):
     timer: datetime | None
     last_seen: datetime | None
     audience: RecordAudience
+    owner: str
 
 
 class FliesWith(Schema):
@@ -234,11 +269,21 @@ class RecommendationRequest(Schema):
 class BlueWarning(Schema):
     state: Literal["not_blue", "still_blue"]
     ended_on: date | None
+    alliances: list[str] = Field(
+        description="On a coalition's page: those that differ."
+    )
 
 
 class GroupPageResponse(StandingGroupRef):
     standing: Standing | None
     talking_about: str = Field(description="Only while developing.")
+    coalition: StandingGroupRef | None = Field(
+        description="The one this alliance is in. Its standing and "
+        "agreements count."
+    )
+    alliances: list[StandingGroupRef] = Field(
+        description="Every alliance in it, when this is a coalition."
+    )
     can_edit: bool
     adds: list[RecordKind] = Field(
         description="What this pilot can add here; empty for who only reads."
@@ -306,7 +351,7 @@ class RecordFields(Schema):
     agreed_with: str = Field(default="", max_length=100)
     groups: list[GroupRef] | None = Field(
         default=None,
-        max_length=20,
+        max_length=MAX_GROUPS,
         description="Every group in the agreement; left out to keep them.",
     )
     pilot: str = Field(default="", max_length=64)
@@ -329,3 +374,38 @@ class CampaignStandingsRequest(Schema):
 
 class CampaignStandingsResponse(Schema):
     added: int
+
+
+class CoalitionRequest(Schema):
+    name: str = Field(max_length=60)
+    standing: Standing
+    alliance_ids: list[int] = Field(
+        max_length=60,
+        description="In order: the first one's logo is the coalition's.",
+    )
+    talking_about: str | None = Field(default=None, max_length=80)
+
+
+class CoalitionResponse(Schema):
+    id: int
+
+
+class CoalitionMemberRequest(Schema):
+    alliance_id: int
+
+
+class OfferedAlliance(Schema):
+    id: int
+    name: str
+    share: float | None
+
+
+class CoalitionOptionsResponse(Schema):
+    flies_with: str = Field(description="The first alliance picked.")
+    offered: list[OfferedAlliance] = Field(
+        description="Who flies with it and isn't in a coalition, surest first."
+    )
+    agreements: list[str] = Field(
+        description="The alliances picked whose agreement will cover them "
+        "all, as far as this pilot can see."
+    )

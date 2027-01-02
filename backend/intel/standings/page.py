@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import date
 
+from django.db.models import Q
 from django.utils import timezone
 
 from intel.affiliations import resolve
@@ -26,8 +28,17 @@ from intel.standings.access import (
 from intel.standings.agreements import blue_warning, ended_on, groups_in
 from intel.standings.campaign import starting_campaign
 from intel.standings.evidence import FIGHTS_DAYS
+from intel.standings.fights import fights_together
 from intel.standings.groups import is_waiting, read_history
 from intel.standings.kills import want
+from intel.standings.members import (
+    alliances_in,
+    coalition_of,
+    every_coalition,
+    group_refs,
+    is_coalition,
+    standing_of,
+)
 from intel.standings.promises import together
 from intel.standings.recommendations import recommendations
 from intel.standings.records import records_out
@@ -35,16 +46,24 @@ from intel.standings.structures import structure_counts, structures_of
 
 Kind = IntelRecord.Kind
 Status = IntelAffiliation.Status
+# A coalition's page has those of its alliances as well.
+PLACED_KINDS = (Kind.STRUCTURE, Kind.STAGING, Kind.SHIP_CACHE)
+# The big logo and four small ones.
+TILE_ALLIANCES = 5
 
 
 def standings_list(user, viewer: Viewer) -> dict:
     standings = {
         s.entity_id: s for s in IntelStanding.objects.select_related("entity")
     }
-    entities = [
-        *(s.entity for s in standings.values()),
+    coalitions = every_coalition()
+    # They are on their coalition's tile.
+    joined = {e.pk: e for es in coalitions.values() for e in es}
+    listed = [
+        *(s.entity for s in standings.values() if s.entity_id not in joined),
         *_without_standing(viewer),
     ]
+    entities = [*listed, *joined.values()]
     records = list(
         visible_records(viewer).filter(
             entity__in=entities, kind__in=[Kind.STAGING, Kind.STRUCTURE]
@@ -69,18 +88,29 @@ def standings_list(user, viewer: Viewer) -> dict:
             for party in groups_in(record):
                 promised[party.pk].append(record.we_promised)
     counts = structure_counts(user, records, entities)
+    for coalition_id, alliances in coalitions.items():
+        counts[coalition_id] = counts.get(coalition_id, 0)
+        for alliance in alliances:
+            counts[coalition_id] += counts.get(alliance.pk, 0)
+            stagings[coalition_id] += [
+                name
+                for name in stagings.get(alliance.pk, [])
+                if name not in stagings[coalition_id]
+            ]
     groups = [
         {
-            "kind": entity.kind,
-            "id": entity.eve_id,
-            "name": entity.name,
+            **ref,
             "standing": s.standing if s else None,
             "talking_about": s.talking_about if s else "",
+            "alliances": group_refs(
+                coalitions.get(entity.pk, [])[:TILE_ALLIANCES]
+            ),
+            "alliance_count": len(coalitions.get(entity.pk, [])),
             "we_promised": together(promised.get(entity.pk, [])),
             "stagings": stagings.get(entity.pk, []),
             "structures": counts.get(entity.pk, 0),
         }
-        for entity in entities
+        for entity, ref in zip(listed, group_refs(listed))
         for s in [standings.get(entity.pk)]
     ]
     groups.sort(key=lambda g: (-g["structures"], g["name"].lower()))
@@ -96,21 +126,51 @@ def _without_standing(viewer: Viewer) -> list[IntelEntity]:
     """Groups we saved something about that the viewer can see, and nobody
     set a standing for."""
     return list(
-        IntelEntity.objects.filter(has_records(viewer), standing__isnull=True)
+        IntelEntity.objects.filter(
+            has_records(viewer),
+            standing__isnull=True,
+            coalition_membership__isnull=True,
+        )
     )
+
+
+def agreements_list(viewer: Viewer) -> list[dict]:
+    """Every agreement that holds and the viewer can see, the one that ends
+    first on top."""
+    records = [
+        record
+        for record in visible_records(viewer)
+        .filter(kind=Kind.AGREEMENT)
+        .select_related("entity")
+        .prefetch_related("parties")
+        if ended_on(record) is None
+    ]
+    records.sort(
+        key=lambda r: (r.until or date.max, r.entity.name.lower())
+    )
+    return [
+        {
+            "id": record.id,
+            "groups": group_refs(groups_in(record)),
+            "we_promised": together([record.we_promised]),
+            "they_promised": together([record.they_promised]),
+            "until": record.until,
+            "audience": record.audience,
+        }
+        for record in records
+    ]
 
 
 def group_page(
     user, viewer: Viewer, entity: IntelEntity, *, queue: bool = True
 ) -> dict:
     """``queue`` off only looks: the group's kills aren't asked for."""
-    standing = (
-        IntelStanding.objects.filter(entity=entity).first()
-        if entity.pk
-        else None
-    )
+    standing = standing_of(entity)
+    coalition = coalition_of(entity)
+    alliances = alliances_in(entity) if is_coalition(entity) else []
     reading = False
-    if viewer.can_fill and entity.pk:
+    # A coalition has no kills of its own.
+    if viewer.can_fill and entity.pk and not is_coalition(entity):
         waiting = read_history(entity) if queue else is_waiting(entity)
         reading = waiting and entity.investigated_at is None
         if queue and standing is None:
@@ -118,7 +178,9 @@ def group_page(
     records = (
         list(
             visible_records(viewer)
-            .filter(about(entity))
+            .filter(
+                about(entity) | Q(entity__in=alliances, kind__in=PLACED_KINDS)
+            )
             .select_related("entity")
             .prefetch_related("parties")
         )
@@ -126,15 +188,20 @@ def group_page(
         else []
     )
     main = flying.confirmed_main(entity) if viewer.can_edit else None
-    structures = structures_of(user, viewer, entity)
+    structures = structures_of(user, viewer, [entity, *alliances])
     return {
-        "kind": entity.kind,
-        "id": entity.eve_id,
-        "name": entity.name,
+        **group_refs([entity])[0],
         "standing": standing.standing if standing else None,
         "talking_about": standing.talking_about if standing else "",
+        "coalition": group_refs([coalition])[0] if coalition else None,
+        "alliances": group_refs(alliances),
         "can_edit": viewer.can_edit,
-        "adds": viewer.adds,
+        # An alliance in a coalition has no agreement of its own.
+        "adds": [
+            kind
+            for kind in viewer.adds
+            if coalition is None or kind != Kind.AGREEMENT
+        ],
         "saves_for": viewer.saves_for,
         "saves_agreements_for": viewer.saves_agreements_for,
         "reading": reading,
@@ -151,9 +218,16 @@ def group_page(
         "flies_with": flying.flies_with(entity, with_why=viewer.can_edit),
         # That we read a group without a standing is for who fills it in only.
         "fights_in": (
-            _fights_in(entity) if standing or viewer.can_fill else None
+            (fights_together(alliances) if alliances else _fights_in(entity))
+            if standing or viewer.can_fill
+            else None
         ),
-        "recommendations": recommendations(user, viewer, entity, structures),
+        # Those of its alliances are on their own pages.
+        "recommendations": (
+            None
+            if is_coalition(entity)
+            else recommendations(user, viewer, entity, structures)
+        ),
     }
 
 

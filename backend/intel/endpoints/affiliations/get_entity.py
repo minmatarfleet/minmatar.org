@@ -23,7 +23,11 @@ from intel.endpoints.affiliations.schemas import EntityProfileResponse
 from intel.models import IntelCoAttack, IntelEntity, IntelSampleMonth
 
 MAX_ROWS = 25
-KINDS = {choice.value for choice in IntelEntity.Kind}
+KINDS = {
+    choice.value
+    for choice in IntelEntity.Kind
+    if choice != IntelEntity.Kind.COALITION
+}
 
 
 def _partner_rows(found, kills: int, blocs: dict) -> list[dict]:

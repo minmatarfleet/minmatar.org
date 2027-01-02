@@ -50,6 +50,7 @@ def names_for(ids: Iterable[int]) -> dict[int, str]:
     names = dict(
         IntelEntity.objects.filter(eve_id__in=ids)
         .exclude(name="")
+        .exclude(kind=IntelEntity.Kind.COALITION)
         .values_list("eve_id", "name")
     )
     names.update(esi_names(ids - names.keys()))

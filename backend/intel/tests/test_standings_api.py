@@ -498,7 +498,9 @@ class OpeningTests(StandingsTestCase):
                     "kind": "alliance",
                     "id": FOE,
                     "name": "Foes",
+                    "logo_id": None,
                     "standing": "enemy",
+                    "coalition": "",
                 }
             ],
         )

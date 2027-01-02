@@ -12,6 +12,7 @@ from intel.models import IntelStanding
 from intel.standings.access import EDIT_FORBIDDEN, viewer_for
 from intel.standings.flies_with import confirmed_main
 from intel.standings.groups import EsiUnavailable, alliance_named, entity_for
+from intel.standings.members import is_coalition, joined_problem
 from intel.standings.page import main_alliance_problem, set_main_alliance
 
 
@@ -33,6 +34,10 @@ def put_standing(request, kind: str, eve_id: int, payload: StandingRequest):
     entity = entity_for(kind, eve_id)
     if entity is None:
         return 404, ErrorResponse(detail=NO_GROUP)
+    if problem := joined_problem(entity):
+        return 400, ErrorResponse(detail=problem)
+    if is_coalition(entity) and payload.main_alliance:
+        return 400, ErrorResponse(detail="A coalition has no main alliance.")
     main = None
     main_name = " ".join((payload.main_alliance or "").split())
     current = confirmed_main(entity)

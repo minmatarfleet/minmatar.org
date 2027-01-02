@@ -28,12 +28,16 @@ from intel.endpoints.affiliations.post_decision import (
 from intel.endpoints.affiliations.schemas import DecisionRequest
 from intel.endpoints.standings.common import ESI_DOWN, NO_GROUP, NO_RECORD
 from intel.endpoints.standings.get_group import get_standing_group
+from intel.endpoints.standings.patch_coalition import patch_coalition
 from intel.endpoints.standings.patch_record import patch_record
+from intel.endpoints.standings.post_coalition import post_coalition
 from intel.endpoints.standings.post_end import post_end
 from intel.endpoints.standings.post_recommendation import post_recommendation
 from intel.endpoints.standings.post_record import post_record
 from intel.endpoints.standings.put_standing import put_standing
 from intel.endpoints.standings.schemas import (
+    MAX_GROUPS,
+    CoalitionRequest,
     GroupRef,
     PromisesRequest,
     RecommendationRequest,
@@ -60,16 +64,19 @@ from intel.standings.access import (
     visible_records,
 )
 from intel.standings.agreements import ended_on, groups_in
+from intel.standings.coalitions import MAX_NAME, options
 from intel.standings.groups import (
     GROUP_KINDS,
+    PAGE_KINDS,
     EsiUnavailable,
     alliance_named,
     entity_for,
 )
+from intel.standings.members import COALITION, joined_problem
 from intel.standings.page import main_alliance_problem
 from intel.standings.promises import TARGETS
 from intel.standings.recommendations import starting_audience
-from intel.standings.records import RecordError, fill
+from intel.standings.records import RecordError, check_groups, fill
 from intel.standings.structures import STRUCTURE_TYPES
 
 from . import site_calls
@@ -119,8 +126,16 @@ def _standing_words(standing: str | None, talking_about: str) -> str:
     return standing
 
 
+def _not_joined(args: dict) -> None:
+    """The coalition's standing counts for an alliance in one."""
+    entity = entity_for(args["kind"], args["eve_id"], save=False)
+    if entity and (problem := joined_problem(entity)):
+        raise SiteRefused(problem)
+
+
 def _plan_standing(user, args: dict, verb: str) -> Plan:
     _editor(user)
+    _not_joined(args)
     page = _page(user, args)
     standing = need(args, "standing", verb)
     developing = standing == IntelStanding.Standing.DEVELOPING
@@ -420,7 +435,7 @@ def _group_refs(value: str) -> list[GroupRef]:
         kind, _, eve_id = part.strip().lower().partition(" ")
         eve_id = eve_id.strip()
         if (
-            kind not in GROUP_KINDS
+            kind not in PAGE_KINDS
             or not (eve_id.isascii() and eve_id.isdigit())
             or len(eve_id) > 12
         ):
@@ -429,8 +444,8 @@ def _group_refs(value: str) -> list[GroupRef]:
                 "98000001."
             )
         refs.append(GroupRef(kind=kind, id=int(eve_id)))
-    if len(refs) > 20:
-        raise misfit("An agreement has at most 20 groups.")
+    if len(refs) > MAX_GROUPS:
+        raise misfit(f"An agreement has at most {MAX_GROUPS} groups.")
     return refs
 
 
@@ -513,6 +528,15 @@ def _groups(refs: list[GroupRef]) -> list[IntelEntity]:
     return found
 
 
+def _free(groups: list[IntelEntity]) -> list[IntelEntity]:
+    """An alliance in a coalition has no agreement of its own."""
+    try:
+        check_groups(groups)
+    except RecordError as e:
+        raise SiteRefused(str(e)) from e
+    return groups
+
+
 def _written(args: dict) -> str:
     return "\n".join(args[name] for name in TYPED if args.get(name))
 
@@ -526,9 +550,14 @@ def _plan_add(user, args: dict, verb: str) -> Plan:
     entity = entity_for(args["kind"], args["eve_id"], save=False)
     if entity is None:
         raise SiteRefused(NO_GROUP)
+    if kind == Kind.AGREEMENT:
+        _free([entity])
     payload = RecordRequest(kind=kind, audience=audience, **_typed(args, kind))
     planned = _filled(IntelRecord(entity=entity, kind=kind), payload)
-    after = _described(planned, [entity, *_groups(payload.groups or [])])
+    groups = [entity, *_groups(payload.groups or [])]
+    if kind == Kind.AGREEMENT:
+        _free(groups)
+    after = _described(planned, groups)
 
     def now() -> str:
         """Saved already, by this call or by someone the pilot can see?"""
@@ -607,7 +636,7 @@ def _plan_change(user, args: dict, verb: str) -> Plan:
             "the site."
         ) from e
     if payload.groups:
-        groups = _groups(payload.groups)
+        groups = _free(_groups(payload.groups))
     record_id = record.pk
     # Nobody but its writer keeps seeing what is saved for others.
     hides = (
@@ -716,9 +745,156 @@ GROUP = {
     "eve_id": whole_id("The group's EVE id, from get_affiliations."),
 }
 
-# Main alliance ------------------------------------------------------------
+ANY_GROUP = {
+    "kind": choice_of(
+        "What eve_id is. A coalition is one of ours.", PAGE_KINDS
+    ),
+    "eve_id": whole_id("The group's id, from get_affiliations."),
+}
+
+# Coalitions ---------------------------------------------------------------
 
 DIPLOMACY = "support.diplomacy"
+NOT_MADE = "not made"
+JOINING = (
+    "The coalition's standing counts for every alliance in it, and an "
+    "agreement one of them had covers them all. One that leaves has no "
+    "standing."
+)
+
+
+def _alliance_ids(value: str) -> list[int]:
+    ids = [part.strip() for part in value.split(",")]
+    if not all(i.isascii() and i.isdigit() and len(i) <= 12 for i in ids):
+        raise misfit("alliances is a list of ids: 99000001, 99000002.")
+    return list(dict.fromkeys(int(i) for i in ids))
+
+
+def _coalition(user, coalition_id: int) -> dict:
+    return site_calls.call(
+        user, get_standing_group, kind=COALITION.value, eve_id=coalition_id
+    )
+
+
+def _coalition_words(standing: str, name: str, alliances: list[str]) -> str:
+    return f"{name}, {standing}: {', '.join(alliances)}"
+
+
+def _named(ids: list[int]) -> list[str]:
+    """The alliances by name; each must exist and be free to join."""
+    names = []
+    for eve_id in ids:
+        entity = entity_for("alliance", eve_id, save=False)
+        if entity is None:
+            raise misfit(f"There's no alliance {eve_id} to add.")
+        if problem := joined_problem(entity):
+            raise SiteRefused(problem)
+        names.append(entity.name)
+    return names
+
+
+def _about_joining(viewer, ids: list[int]) -> dict:
+    brings = options(viewer, ids)["agreements"]
+    return {
+        "effect": JOINING,
+        **({"agreements_from": ", ".join(brings)} if brings else {}),
+    }
+
+
+def _plan_make_coalition(user, args: dict) -> Plan:
+    viewer = _editor(user)
+    name = one_line(need(args, "name", "make"))
+    standing = need(args, "standing", "make")
+    ids = _alliance_ids(need(args, "alliances", "make"))
+    after = _coalition_words(standing, name, _named(ids))
+
+    def now() -> str:
+        made = IntelEntity.objects.filter(
+            kind=COALITION, name__iexact=name
+        ).first()
+        if made is None:
+            return NOT_MADE
+        page = _coalition(user, made.eve_id)
+        return _coalition_words(
+            page["standing"],
+            page["name"],
+            [a["name"] for a in page["alliances"]],
+        )
+
+    return Plan(
+        target=f"A coalition called {name}",
+        before=now(),
+        after=after,
+        save=lambda: site_calls.call(
+            user,
+            post_coalition,
+            payload=CoalitionRequest(
+                name=name, standing=standing, alliance_ids=ids
+            ),
+        ),
+        now=now,
+        about=_about_joining(viewer, ids),
+        text=name,
+    )
+
+
+def _plan_change_coalition(user, args: dict) -> Plan:
+    viewer = _editor(user)
+    verb = args["action"]
+    if "coalition_id" not in args:
+        raise misfit(f"{verb} needs coalition_id.")
+    page = _coalition(user, args["coalition_id"])
+    ids = _alliance_ids(need(args, "alliances", verb))
+    saved = {a["id"]: a["name"] for a in page["alliances"]}
+    if verb == "add":
+        new = [i for i in ids if i not in saved]
+        wanted = {**saved, **dict(zip(new, _named(new)))}
+        about_it = _about_joining(viewer, new)
+    else:
+        wanted = {i: name for i, name in saved.items() if i not in ids}
+        about_it = {"effect": JOINING}
+
+    def words(alliances) -> str:
+        return ", ".join(alliances)
+
+    return Plan(
+        target=f"The alliances in {page['name']}",
+        before=words(saved.values()),
+        after=words(wanted.values()),
+        save=lambda: site_calls.call(
+            user,
+            patch_coalition,
+            coalition_id=args["coalition_id"],
+            payload=CoalitionRequest(
+                name=page["name"],
+                standing=page["standing"],
+                alliance_ids=list(wanted),
+            ),
+        ),
+        now=lambda: words(
+            a["name"]
+            for a in _coalition(user, args["coalition_id"])["alliances"]
+        ),
+        about=about_it,
+    )
+
+
+COALITION_PLANS = {
+    "make": _plan_make_coalition,
+    "add": _plan_change_coalition,
+    "remove": _plan_change_coalition,
+}
+# An alliance's own standing goes when it leaves, and agreements move: that
+# can't be taken back with one call.
+COALITION_ACTIONS = {
+    name: Action(
+        ("Did the pilot name each of these alliances?",), approver=DIPLOMACY
+    )
+    for name in COALITION_PLANS
+}
+
+# Main alliance ------------------------------------------------------------
+
 NO_MAIN = "no main alliance"
 
 
@@ -743,6 +919,7 @@ def _plan_set_main(user, args: dict) -> Plan:
     """Not a trial: working it out would fill the site's cache of who flies
     with whom."""
     _editor(user)
+    _not_joined(args)
     page = _page(user, args)
     wanted = one_line(need(args, "main_alliance", "set"))
     if not page["standing"]:
@@ -844,6 +1021,32 @@ MAIN = {
 
 AFFILIATION_TOOLS = (
     ChangeTool(
+        "change_coalition",
+        AgentArea.STRUCTURES,
+        "Makes many alliances one coalition, with one standing and one set "
+        "of agreements, or adds and removes its alliances. Its standing is "
+        "set with change_standing. Renaming it and breaking it up are done "
+        "on the site.",
+        {
+            "action": choice_of("What to do.", COALITION_ACTIONS),
+            "coalition_id": whole_id(
+                "For add and remove: its id, from get_affiliations."
+            ),
+            "name": text("For make: what pilots call it.", MAX_NAME),
+            "standing": choice_of("For make.", IntelStanding.Standing.values),
+            "alliances": text(
+                "The alliances' EVE ids, separated by commas. For make, the "
+                "one whose logo it gets first.",
+                800,
+            ),
+        },
+        ("action", "alliances"),
+        "action",
+        COALITION_ACTIONS,
+        lambda user, args: COALITION_PLANS[args["action"]](user, args),
+        ("action", "coalition_id", "name"),
+    ),
+    ChangeTool(
         "set_main_alliance",
         AgentArea.STRUCTURES,
         "Puts a group under the alliance it flies for, or confirms a likely "
@@ -865,14 +1068,14 @@ AFFILIATION_TOOLS = (
     ChangeTool(
         "change_standing",
         AgentArea.STRUCTURES,
-        "Change where the alliance stands with another alliance or "
-        "corporation. set_standing also puts it on the list; "
+        "Change where the alliance stands with another alliance, "
+        "corporation or coalition. set_standing also puts it on the list; "
         "reject_flies_with says a likely link is wrong; confirm_ and "
         "reject_recommendation decide on something it probably owns. "
         "set_main_alliance is for its main alliance and for confirming a "
         "link. Recon only decides on recommendations.",
         {
-            **GROUP,
+            **ANY_GROUP,
             "action": choice_of("What to do.", STANDING_ACTIONS),
             "standing": choice_of(
                 "For set_standing.", IntelStanding.Standing.values
@@ -907,7 +1110,7 @@ AFFILIATION_TOOLS = (
         "you leave out. Removing one is done on the site. Recon saves "
         "structures, stagings, ship caches and notes, and changes their own.",
         {
-            **GROUP,
+            **ANY_GROUP,
             "action": choice_of("What to do.", RECORD_ACTIONS),
             "record": choice_of(
                 "For add: what it is. It takes these: "
@@ -960,8 +1163,9 @@ AFFILIATION_TOOLS = (
             "agreed_with": text("Who of theirs agreed.", 100),
             "groups": text(
                 "Every group in the agreement: alliance 99000001, "
-                "corporation 98000001.",
-                1000,
+                "corporation 98000001. An alliance in a coalition is there "
+                "as coalition and its id.",
+                2500,
             ),
             "pilot": text("Their pilot's exact name.", 64),
             "role": text("What their pilot does there.", 100),

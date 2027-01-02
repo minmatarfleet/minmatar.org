@@ -2,14 +2,20 @@
 
 from intel.endpoints.affiliations import build_router
 from intel.endpoints.standings import (
+    delete_coalition,
     delete_recommendation,
     delete_record,
     delete_standing,
+    get_agreements,
+    get_coalition_options,
     get_group,
     get_search,
     get_standings,
+    patch_coalition,
     patch_record,
     post_campaign,
+    post_coalition,
+    post_coalition_leave,
     post_end,
     post_read,
     post_recommendation,
@@ -21,6 +27,12 @@ from intel.endpoints.standings import (
 standings_router = build_router(
     get_standings,
     get_search,
+    get_agreements,
+    get_coalition_options,
+    post_coalition,
+    patch_coalition,
+    delete_coalition,
+    post_coalition_leave,
     post_campaign,
     patch_record,
     delete_record,

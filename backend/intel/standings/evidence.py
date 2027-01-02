@@ -33,6 +33,7 @@ from intel.models import (
 from intel.services.fixtures import load_map
 from intel.services.paste import PasteError, parse_dscan
 from intel.services.ships import type_info
+from intel.standings.members import alliances_in, coalition_of
 from intel.standings.records import system_name
 from intel.standings.structures import (
     CUSTOMS_OFFICE,
@@ -397,12 +398,15 @@ def taken(case: _Case) -> list[Finding]:
 
 
 def _busy(entity: IntelEntity, location_ids: set[int]) -> set[int]:
-    """Places where several other groups keep dying too."""
+    """Places where several other groups keep dying too. The alliances of
+    its coalition aren't others: they stage together."""
+    coalition = coalition_of(entity)
+    mates = alliances_in(coalition) if coalition else [entity]
     groups = (
         IntelGroupKillmail.objects.filter(
             location_id__in=location_ids, lost=True
         )
-        .exclude(entity=entity)
+        .exclude(entity__in=mates)
         .values("location_id", "entity_id")
         .annotate(losses=Count("id"))
         .filter(losses__gte=BUSY_LOSSES)

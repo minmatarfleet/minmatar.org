@@ -141,6 +141,7 @@ intel and campaign tools below are **right away** unless the table says who appr
 | `structures` | `change_standing` | where we stand with a group; rejects a likely link; decides on recommendations, which is all Recon may do |
 | `structures` | `save_group_record` | what we know about a group: adds or changes a record, ends an agreement. Recon: structures, stagings, ship caches and notes, and only their own to change |
 | `structures` | `set_main_alliance` | needs approval by a Diplomacy chief: puts a group under its main alliance, or confirms a likely link |
+| `structures` | `change_coalition` | needs approval by a Diplomacy chief: makes a coalition, or adds and takes out its alliances. Renaming one and breaking it up stay on the site |
 | `structures` | `add_timer` | adds a structure timer. For `structures.timers.manage` |
 | `structures` | `change_timer` | needs approval by a Fleet Commanders chief: corrects a timer, or confirms it. For Fleet Commanders (`structures.timers.correct`) |
 | `structures` | `report_structure` | a structure pilots saw, that it still stands, its condition, a target, or a moon survey. For `structures.view`; the site checks the rest |
