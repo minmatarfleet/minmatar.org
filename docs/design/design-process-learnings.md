@@ -156,6 +156,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   what the person is proud of, then add to that page before you think of replacing it.
   *Why:* a slideshow was replaced with a list because half its visitors went no further. The slides were the
   best-liked part of the site, and the whole row was drawn again.
+- **When a new way in ships, take something off the page it starts from.** List what the page showed only because that way didn't exist
+  yet, and draw the page without it in the same round.
+  *Why:* a quiz that picks a corporation was added as one more button, and every logo stayed. The page was busy again within ten days.
 - **Ask what is left over from an old idea.** Before you improve a step on the live page, find out whether anyone still wants
   it. Look for what its answer changes in the code: when it changes nothing, propose removing it.
   *Why:* the Learning Center asked "Who are you flying as?" before showing anything. The answer no longer changed the page,
@@ -684,6 +687,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   boxes and second buttons go.
   *Why:* the calmer phone screens dropped the module icons, and they had to come back.
 - **Resize a control when you move it.** Arrows drawn for the middle of a slide were far too big beside a row of logos.
+- **A row for moving along shows a few, with the open one in the middle.** Five and two arrows are enough, on phones too. What was written
+  under every item moves to the open one, and is said once.
+  *Why:* 13 logos with timezones under each made a page "very busy". Five were approved in the first round.
 - **Leave out what doesn't apply.** Don't grey it out.
   *Why:* a greyed-out timezone didn't read as "they don't fly then".
 
