@@ -3,7 +3,6 @@
 import type { FittingChange, FittingChanges, FittingCheck, FittingSkillPlan, HullPilot } from '@dtypes/api.minmatar.org'
 import type {
     CargoItem,
-    Damage,
     DoctrineType,
     FittingItem,
     Module,
@@ -733,28 +732,6 @@ export const training_overview_empty: TrainingOverview = {
     unplaced: [],
     bring: training_bring_empty,
 }
-
-// ---------------------------------------------------------------------------------------------------------------
-// Damage
-// ---------------------------------------------------------------------------------------------------------------
-
-export const damage_two_way: Damage = {
-    name: 'Hurricane Fleet Issue',
-    item_type: 33157,
-    total_from: 48_210,
-    dps_from: 1_340,
-    volleys_from: 36,
-    max_from: 2_900,
-    total_to: 112_840,
-    dps_to: 1_820,
-    volleys_to: 62,
-    max_to: 3_400,
-}
-
-export const damage_only_dealt: Damage = { ...damage_two_way, name: 'Stabber', item_type: 622, total_from: 0, dps_from: 0, volleys_from: 0, max_from: 0 }
-export const damage_only_taken: Damage = { ...damage_two_way, name: 'Rifter', item_type: 587, total_to: 0, dps_to: 0, volleys_to: 0, max_to: 0 }
-export const damage_none: Damage = { ...damage_two_way, name: 'Scimitar', item_type: 11978, total_to: 0, dps_to: 0, volleys_to: 0, max_to: 0, total_from: 0, dps_from: 0, volleys_from: 0, max_from: 0 }
-export const damage_big: Damage = { ...damage_two_way, name: 'Vargur', item_type: 28665, total_to: 18_204_113, dps_to: 4_820, volleys_to: 3_776, total_from: 9_118_402, dps_from: 2_405, volleys_from: 3_791 }
 
 // ---------------------------------------------------------------------------------------------------------------
 // A busy grid of Tech I fittings (sixteen cards, no meta-group corner icons)

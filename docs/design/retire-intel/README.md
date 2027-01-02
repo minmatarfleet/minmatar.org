@@ -1,6 +1,6 @@
 # Retiring the Intel page: where each tool goes
 
-Status: approved ([#4246](https://github.com/minmatarfleet/minmatar.org/issues/4246)), being built. Live: Affiliations under Universe, and Universe as cards. The screens are the images in this folder: the site's own code with invented
+Status: approved ([#4246](https://github.com/minmatarfleet/minmatar.org/issues/4246)), built. The screens are the images in this folder: the site's own code with invented
 groups, systems, pilots and numbers, so don't use their figures to check a build.
 
 `/intel/`, titled Tools, goes away. In the 30 days to January 1, 2027, 4 people opened it and 141 opened Universe.

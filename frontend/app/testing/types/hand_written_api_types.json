@@ -72,8 +72,6 @@
       "CampaignStructureAttachRequest": "closest backend schema StructureAttachRequest, no field or null drift found; alias it when its domain is next changed",
       "PostParams": "closest backend schema CreateEvePostRequest, no field or null drift found; alias it when its domain is next changed",
       "PostTag": "closest backend schema EveTagResponse, no field or null drift found; alias it when its domain is next changed",
-      "SystemMoonDetails": "closest backend schema MoonDetailResponse, no field or null drift found; alias it when its domain is next changed",
-      "MoonSummarySystem": "closest backend schema MoonSummaryResponse, no field or null drift found; alias it when its domain is next changed",
       "CombatLog": "closest backend schema LogAnalysis, no field or null drift found; alias it when its domain is next changed",
       "Repairs": "closest backend schema RepairAnalysis, no field or null drift found; alias it when its domain is next changed",
       "SavedCombatLog": "closest backend schema LogSummary, no field or null drift found; alias it when its domain is next changed",

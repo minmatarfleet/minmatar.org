@@ -5,6 +5,7 @@ const { lang, t, translatePath } = i18n(Astro.url)
 import type { SRP } from '@dtypes/api.minmatar.org'
 import { eve_day_short } from '@helpers/date'
 import { get_player_icon } from '@helpers/eve_image'
+import { fleet_log_path } from '@helpers/fleet_combat_log'
 import { format_isk } from '@helpers/numbers'
 import { approved_text, killmail_link, paid_text, payment_unknown, SRP_DECIDED } from '@helpers/srp_claim'
 import { query_string } from '@helpers/string'
@@ -91,7 +92,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         <p class="[ srp-review__links ]">
             <a href={killmail_link(request.killmail_id)} target="_blank" rel="noopener noreferrer">{t('srp.fleet_review.killmail')}</a>
             {Boolean(request.combat_log_id) &&
-                <a href={translatePath(`/intel/combatlog/${request.combat_log_id}`)} target="_blank">{t('srp.fleet_review.combat_log')}</a>
+                <a href={translatePath(fleet_log_path(fleet_id, request.combat_log_id as number))} target="_blank">{t('srp.fleet_review.combat_log')}</a>
             }
         </p>
 

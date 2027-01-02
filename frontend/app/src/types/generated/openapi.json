@@ -15055,40 +15055,6 @@
         "title": "CharacterTokenInfo",
         "type": "object"
       },
-      "CheckRequest": {
-        "properties": {
-          "text": {
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "text"
-        ],
-        "title": "CheckRequest",
-        "type": "object"
-      },
-      "CheckResponse": {
-        "properties": {
-          "names": {
-            "title": "Names",
-            "type": "integer"
-          },
-          "pilots": {
-            "items": {
-              "$ref": "#/components/schemas/PilotSchema"
-            },
-            "title": "Pilots",
-            "type": "array"
-          }
-        },
-        "required": [
-          "names",
-          "pilots"
-        ],
-        "title": "CheckResponse",
-        "type": "object"
-      },
       "ChiefCandidateSchema": {
         "properties": {
           "character_id": {
@@ -130076,64 +130042,6 @@
           }
         ],
         "summary": "Merge a bloc into another",
-        "tags": [
-          "Intel",
-          "Intel"
-        ]
-      }
-    },
-    "/api/intel/capitals/check": {
-      "post": {
-        "operationId": "intel_endpoints_capitals_post_check_post_check",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CheckRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CheckResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Known capital pilots in a Local list",
         "tags": [
           "Intel",
           "Intel"

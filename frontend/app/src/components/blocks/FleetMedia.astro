@@ -2,34 +2,32 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { FleetCombatLog } from '@dtypes/layout_components'
 import type { FleetMedia, FleetMediaItem } from '@helpers/api.minmatar.org/fleets'
 import { get_player_icon } from '@helpers/eve_image'
 import { opens_modal } from '@helpers/fleet_coming'
+import { LOG_TAB } from '@helpers/fleet_combat_log'
 import { counted, logs_title, media_item_url, share_url } from '@helpers/fleet_media'
 
 /**
  * The Media tab of a finished fleet: videos, then screenshots, then how many
- * combat logs, with the ones the viewer may read inside
+ * combat logs, which opens their tab for who may read one
  * (docs/fleets/share-the-fight.md).
  */
 interface Props {
     media:              FleetMedia;
-    /** The combat logs the viewer may read. */
-    logs?:              FleetCombatLog[];
+    /** The viewer may read some of its combat logs: the Combat log tab. */
+    readable?:          boolean;
 }
 
-const { media, logs = [] } = Astro.props
+const { media, readable = false } = Astro.props
 const { videos, screenshots } = media
 
 const opens = (item: FleetMediaItem) => opens_modal(media_item_url(translatePath, media.fleet_id, item.id))
 const adds = (view: 'video' | 'screenshots') => opens_modal(share_url(translatePath, media.fleet_id, view))
 const can_add_screenshots = media.can_share && media.can_add_screenshots
 
-import FleetCombatLogCard from '@components/blocks/FleetCombatLogCard.astro'
 import FleetPlayMark from '@components/blocks/FleetPlayMark.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
-import Grid from '@components/compositions/Grid.astro'
 import CaretIcon from '@components/icons/CaretIcon.astro'
 ---
 
@@ -86,18 +84,13 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         </section>
     }
 
-    {media.combat_logs > 0 && (logs.length > 0 ?
-        <details class="[ fleet-media__logs ]">
-            <summary class="[ fleet-media__logs-row ]">
-                <img src="/images/combatlog-cover-990.jpg" alt="" width="152" height="80" loading="lazy" />
-                <b>{logs_title(t, media)}</b>
-                <CaretIcon aria-hidden="true" />
-            </summary>
-            <Grid class="[ w-full grid-fill ]" row_gap="var(--space-3xs)" column_gap="var(--space-3xs)" min_item_width="min(100%, 15rem)">
-                {logs.map((log) => <FleetCombatLogCard log={log} />)}
-            </Grid>
-        </details> :
-        <p class="[ fleet-media__logs fleet-media__logs-row ]">
+    {media.combat_logs > 0 && (readable ?
+        <a class="[ fleet-media__logs ]" href={`#${LOG_TAB}`}>
+            <img src="/images/combatlog-cover-990.jpg" alt="" width="152" height="80" loading="lazy" />
+            <b>{logs_title(t, media)}</b>
+            <CaretIcon aria-hidden="true" />
+        </a> :
+        <p class="[ fleet-media__logs ]">
             <img src="/images/combatlog-cover-990.jpg" alt="" width="152" height="80" loading="lazy" />
             <b>{logs_title(t, media)}</b>
         </p>
@@ -201,18 +194,13 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
         }
     }
 
-    .fleet-media__logs-row {
+    .fleet-media__logs {
         display: flex;
         align-items: center;
         gap: var(--space-s);
         margin: 0;
         border: 1px solid var(--border-color);
         background-color: var(--component-background);
-        list-style: none;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
 
         img {
             width: 7.5rem;
@@ -231,18 +219,6 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
             margin-inline-end: var(--space-m);
             color: var(--highlight);
             transform: rotate(-90deg);
-        }
-    }
-
-    summary.fleet-media__logs-row {
-        cursor: pointer;
-    }
-
-    .fleet-media__logs[open] summary {
-        margin-block-end: var(--space-2xs);
-
-        :global(svg) {
-            transform: none;
         }
     }
 

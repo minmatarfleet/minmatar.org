@@ -13,8 +13,7 @@ import type {
     StructurePing,
 } from '@dtypes/api.minmatar.org'
 import type { BoardTimer } from '@helpers/timer_board'
-import type { FleetCombatLog, RepairsUI, StructureTimerUI } from '@dtypes/layout_components'
-import type { SavedCombatLog } from '@dtypes/api.minmatar.org'
+import type { StructureTimerUI } from '@dtypes/layout_components'
 import { EVE } from '../../stories/_controls'
 
 // ---- time helpers -------------------------------------------------------------------
@@ -294,45 +293,6 @@ export const pings_all_posted: StructurePing[] = pings_typical.map((row) => ({ .
 export const pings_busy: StructurePing[] = Array.from({ length: 40 }, (_, i) =>
     ping(9100 + i, 10 + i * 55, ['StructureUnderAttack', 'StructureLostShields', 'StructureFuelAlert', 'StructureWentLowPower'][i % 4],
         `${['Rattini Hold', 'Forward Docking', 'Auga Refinery', 'Rens Trade Post'][i % 4]} (${['Amamake', 'Auga', 'Auga', 'Rens'][i % 4]}) alert ${i + 1}`, i % 7 !== 0))
-
-// ---- FleetCombatLogTable / CombatLogItem --------------------------------------------
-const fleet_log = (id: number, over: Partial<FleetCombatLog> = {}): FleetCombatLog => ({
-    id,
-    uploaded_at: new Date(Date.now() - id * 3 * HOUR),
-    user_id: 100 + id,
-    logger: { character_id: EVE.character_id - id, character_name: ['Kel\'dar Atram', 'Rattini Logi One', 'Amamake Anchor', 'Auga Scout'][id % 4] },
-    character_name: ['Muninn', 'Scimitar', 'Hurricane', 'Vagabond'][id % 4] + ' pilot',
-    system_name: ['Amamake', 'Auga', 'Rens', 'Hek'][id % 4],
-    ...over,
-})
-export const fleet_logs_one: FleetCombatLog[] = [fleet_log(1)]
-export const fleet_logs_typical: FleetCombatLog[] = [fleet_log(1), fleet_log(2), fleet_log(3), fleet_log(4)]
-export const fleet_logs_busy: FleetCombatLog[] = Array.from({ length: 18 }, (_, i) => fleet_log(i + 1))
-export const fleet_logs_edge: FleetCombatLog[] = [
-    fleet_log(1, { character_name: '', system_name: '' }),
-    fleet_log(2, { logger: { character_id: EVE.character_id, character_name: 'A Logger With An Extremely Long Character Name Here' }, character_name: 'Another Extremely Long Flown Character Name' }),
-]
-
-const saved_log = (id: number, over: Partial<SavedCombatLog>): SavedCombatLog => ({
-    id, uploaded_at: new Date(Date.now() - id * 5 * HOUR), user_id: 100, fleet_id: 0, fitting_id: 0, character_name: EVE.character_name, system_name: 'Amamake', ...over,
-})
-export const saved_log_fleet = saved_log(71, { fleet_id: 92221 })
-export const saved_log_fitting = saved_log(72, { fitting_id: 3150 })
-export const saved_log_solo = saved_log(73, {})
-
-// ---- RepairBadge --------------------------------------------------------------------
-export const repair_armor: RepairsUI = {
-    name: 'Large Armor Repairer II', rep_type: 'armor', cycles: 214, amount_repaired: 1_268_400, max_cycle: 6_320, avg_cycle: 5_927, effective_reps: 94.2, item_id: 3538,
-}
-export const repair_shield: RepairsUI = {
-    name: 'Medium Shield Booster II', rep_type: 'shield', cycles: 96, amount_repaired: 148_200, max_cycle: 1_650, avg_cycle: 1_544, effective_reps: 61.5, item_id: 10850,
-}
-export const repair_remote: RepairsUI = {
-    name: 'Large Remote Armor Repairer II', rep_type: 'armor', cycles: 340, amount_repaired: 2_480_000, max_cycle: 7_400, avg_cycle: 7_294, effective_reps: 100, item_id: 3544,
-}
-export const repair_wasted: RepairsUI = {
-    name: 'Medium Remote Hull Repairer I', rep_type: 'hull', cycles: 12, amount_repaired: 3_100, max_cycle: 410, avg_cycle: 258, effective_reps: 0, item_id: 3550,
-}
 
 // ---- Alpine shim for XFadeScroll (the site's footer scripts define it) ---------------
 export function ensure_edge_fade() {

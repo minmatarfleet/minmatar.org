@@ -1,7 +1,6 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import FleetMedia from '@components/blocks/FleetMedia.astro'
 import { one_of_each, plenty_shared } from '../../../fixtures/features/fleet_media'
-import { combat_log, combat_log_long_name } from '../../../fixtures/features/fleets'
 
 export default {
     title: 'Features/Fleets/FleetMedia',
@@ -9,13 +8,13 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The Media tab of a finished fleet: videos, screenshots, and how many combat logs with the ones the viewer may read inside. Six videos and three screenshots show before Show all (three and four on a phone).',
+                component: 'The Media tab of a finished fleet: videos, screenshots, and how many combat logs, which leads to their tab for who may read one. Six videos and three screenshots show before Show all (three and four on a phone).',
             },
         },
     },
     argTypes: {
         media: { control: 'object', description: 'What the fleet\'s pilots shared (FleetMedia).' },
-        logs: { control: 'object', description: 'The combat logs the viewer may read.' },
+        readable: { control: 'boolean', description: 'The viewer may read some of its combat logs.' },
     },
     args: { media: plenty_shared },
 }
@@ -39,10 +38,9 @@ export const ShowAll = {
 }
 
 export const LogsYouMayRead = {
-    args: { logs: [combat_log, combat_log_long_name] },
+    args: { readable: true },
     play: async ({ canvasElement }: Play) => {
-        await userEvent.click(within(canvasElement).getByText('31 of 214 combat logs'))
-        await expect(canvasElement.querySelector('details')).toHaveAttribute('open')
+        await expect(within(canvasElement).getByRole('link', { name: '31 of 214 combat logs' })).toHaveAttribute('href', '#combat-log')
     },
 }
 

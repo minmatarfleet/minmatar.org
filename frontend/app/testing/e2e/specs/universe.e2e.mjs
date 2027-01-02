@@ -49,6 +49,11 @@ test('old links to a tab open its page', async ({ visit }) => {
         ['/structures/?view=staging', '/universe/locations/?view=staging'],
         ['/intel/timers/history/', '/universe/timers/history/'],
         ['/intel/timers/manage/', '/universe/timers/manage/'],
+        // Intel went away, and each of its tools has its own home (#4246).
+        ['/intel/', '/universe/'],
+        ['/intel/moons/Huola/', '/universe/moons/'],
+        ['/intel/capitals/', '/universe/affiliations/'],
+        ['/intel/combatlog/', '/fleets/history/'],
     ]) {
         await page.goto(new URL(old, page.url()).href)
         const { pathname, search } = new URL(page.url())

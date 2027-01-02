@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => ({
     srps: [] as any[],
     fitting_orders: [] as any[],
     timers: { timers: [] as any[], can_add: true },
-    logs: [] as any[],
     reports: [] as any[],
     fittings_error: false,
 }))
@@ -51,10 +50,6 @@ vi.mock('@helpers/api.minmatar.org/universe', async (original) => ({
     ...(await original<any>()),
     get_universe_timers: async () => mocks.timers,
 }))
-vi.mock('@helpers/api.minmatar.org/combatlog', async (original) => ({
-    ...(await original<any>()),
-    get_saved_logs: async () => mocks.logs,
-}))
 vi.mock('@helpers/api.minmatar.org/brs', async (original) => ({
     ...(await original<any>()),
     get_battle_reports: async () => mocks.reports,
@@ -79,8 +74,6 @@ import FreightHistoryPartial from '@/pages/partials/freight_history_component.as
 import QueuePage from '@/pages/ships/srp/queue.astro'
 import FittingOrdersPage from '@/pages/market/fitting_orders/index.astro'
 import TimersPartial from '@/pages/partials/universe_timers_component.astro'
-import CombatLogPage from '@/pages/intel/combatlog.astro'
-import CombatLogPartial from '@/pages/partials/combatlog_list_component.astro'
 import BattleReportsPage from '@/pages/brs/index.astro'
 import SurveysPage from '@/pages/surveys/index.astro'
 import FittingsPage from '@/pages/ships/fittings.astro'
@@ -95,7 +88,7 @@ const FEATURES = ['srp.view', 'srp.process', 'structures.timers.view', 'fleets.v
 beforeEach(() => {
     Object.assign(mocks, {
         orders: [], orders_error: false, contracts: [], srps: [], fitting_orders: [],
-        timers: { timers: [], can_add: true }, logs: [], reports: [], fittings_error: false,
+        timers: { timers: [], can_add: true }, reports: [], fittings_error: false,
     })
     for (const level of ['log', 'warn', 'error'] as const) vi.spyOn(console, level).mockImplementation(() => {})
     vi.stubGlobal('fetch', vi.fn(async (input: string) => String(input).includes('/api/users/me/gates')
@@ -187,11 +180,6 @@ describe('nothing on the page', () => {
         expect(empty(html, 'clock')).toContain('No timers coming up')
         expect(html).not.toContain('type="search"')
         expect(html).not.toContain('type="radio"')
-    })
-
-    test('Combat logs: the page and its partial say the same', async () => {
-        for (const [component, path] of [[CombatLogPage, '/intel/combatlog/'], [CombatLogPartial, '/partials/combatlog_list_component/']] as const)
-            expect(empty(await render(component, path), 'lens')).toContain('No combat logs yet.')
     })
 
     test('Battle reports: Create report stays the only button', async () => {

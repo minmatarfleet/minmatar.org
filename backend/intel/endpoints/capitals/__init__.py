@@ -6,7 +6,6 @@ from intel.endpoints.capitals import (
     delete_target,
     get_pilots,
     get_targets,
-    post_check,
     post_target,
 )
 
@@ -22,8 +21,6 @@ def _router(*modules) -> Router:
     return router
 
 
-capitals_router = _router(
-    get_targets, post_target, delete_target, get_pilots, post_check
-)
+capitals_router = _router(get_targets, post_target, delete_target, get_pilots)
 
 __all__ = ["capitals_router"]

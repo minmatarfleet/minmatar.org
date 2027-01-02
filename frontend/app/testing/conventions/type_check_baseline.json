@@ -29,7 +29,6 @@
     "src/pages/market/freight/contracts/history.astro": 1,
     "src/pages/partials/fitting_buy_order_component.astro": 4,
     "src/pages/partials/fleet_pick_ships_modal_component.astro": 1,
-    "src/pages/partials/moon_tracking_system_component.astro": 1,
     "src/pages/partials/order_detail_profit_component.astro": 1,
     "src/pages/ships/doctrines/[doctrine_id].astro": 1,
     "testing/helpers/alliance_corporations_with_extraction.test.ts": 3,

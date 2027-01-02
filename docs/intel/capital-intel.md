@@ -1,6 +1,6 @@
 # Capital intel: design
 
-Status: current. Page for fleet commanders and intel scouts showing the capital pilots of tracked alliances.
+Status: current. A tab for fleet commanders and intel scouts showing the capital pilots of tracked alliances.
 
 ## Intent
 FCs need to know how many capital pilots a target alliance can field, what they fly and whether they still play.
@@ -75,32 +75,17 @@ calendar month because that is what zKill gives. Pending: not checked yet. Inact
 
 Counts are characters, not players: one person with three capital alts counts three times. The page says so.
 
-## Page: Intel > Capital intel
-- **Overview:** one row per target alliance, sorted by bloc: active, pilots, count per hull class, peak time zone. A target still loading is marked as partial.
-- **Alliance:** the **Capitals** tab on the group's page, `/universe/affiliations/alliance/<id>/#capitals` ([affiliations](affiliations.md)):
+## Where it shows
+- **One group:** the **Capitals** tab on the group's page, `/universe/affiliations/alliance/<id>/#capitals` ([affiliations](affiliations.md)):
   how many active pilots, what they were seen flying, what scouts counted for a fleet ([scouting](../fleets/scouting.md)),
   and the pilots (name, corporation, hulls, last capital sighting, last active, time zone), 15 before "Show all". Filters for
   status, hull class, time zone and last capital sighting (any, 12 months), search, CSV export. A "Moved on" filter shows pilots who left, with their
-  current alliance. They are not counted in the alliance's totals. A group nobody tracks has one button, **Track their capitals**.
-  The old address, `/intel/capitals/<id>/`, leads there (#4246).
-- **Paste check:** paste a Local list and see which are known capital pilots. Nothing is stored or shared.
-- **Targets:** add or remove an alliance by name, or every alliance in an intel bloc at once, with sync progress.
+  current alliance. They are not counted in the alliance's totals.
+- **Tracking:** a group nobody tracks has one button there, **Track their capitals**. **Stop tracking** is at the foot of the tab.
+- **Who is in Local:** a scouting task on a fleet ([scouting](../fleets/scouting.md)).
 
-### Layout
-
-Designed as a mockup and approved before the pages were built, then restyled to match the other site pages. In
-text, with made-up names:
-
-```text
-Capital intel
-[ Alliances ] [ Local check ] [ Tracked ]
-Fleet commanders and intel scouts only
-Alliance        Active  Pilots  Dread  Lancer  Carrier  FAX  Super  Titan  Time zone
-Hostile One         41      96     52      11       14   20      6      2  EU
-  Northern bloc
-Hostile Two          7      30     12       0        3    5      0      0  US
-  Still loading: counts are partial
-```
+There was an Intel > Capital intel page until January 2027, with a table of every tracked alliance and a separate Local check. Both were
+dropped on purpose ([why](../design/retire-intel/README.md)). `/intel/capitals/<id>/` still leads to the group's tab (#4246).
 
 Time zone: most frequent capital sighting hour, EU 15-22, US 23-06, AU 07-14 UTC (as cap-track).
 
@@ -114,4 +99,4 @@ after leaving, active/inactive/pending boundaries, 403 for anyone outside Fleet 
 
 ## Where it lives
 The job is `backend/intel/capitals/`, scheduled every 10 minutes (`app/settings_celery.py`) and working for 5 of
-them; the API is `backend/intel/endpoints/capitals/`; the pages are `frontend/app/src/pages/intel/capitals/`.
+them; the API is `backend/intel/endpoints/capitals/`; the tab is `frontend/app/src/components/blocks/affiliations/StandingCapitals.astro`.

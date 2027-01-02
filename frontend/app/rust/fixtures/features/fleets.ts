@@ -556,16 +556,6 @@ export const combat_log: FleetCombatLog = {
 }
 
 
-/** A log uploaded without a character or system attached: the card drops its "On ..." line. */
-export const combat_log_unattributed: FleetCombatLog = { ...combat_log, id: 5502, character_name: '', system_name: '' }
-export const combat_log_long_name: FleetCombatLog = {
-    ...combat_log,
-    id: 5503,
-    logger: { character_id: FCS.long_one.id, character_name: FCS.long_one.name },
-    character_name: 'Bartholomew-Alexander of the Heimatar Highlands the Third',
-    system_name: 'Old Man Star',
-}
-
 // --- Battle report pilot rows --------------------------------------------------------------
 
 const HURRICANE_KILL = 134510244

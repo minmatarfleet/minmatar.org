@@ -65,7 +65,7 @@ describe('pages about one thing', () => {
     })
 
     test('a broken escape in an address is not an error', () => {
-        expect(share_page('/intel/moons/%E0%A4%A/')?.title(t)).toBe('%E0%A4%A')
+        expect(share_page('/alliance/content/%E0%A4%A/')?.title(t)).toBe('%E0%A4%A')
     })
 })
 

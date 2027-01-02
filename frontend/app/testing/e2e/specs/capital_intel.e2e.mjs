@@ -14,48 +14,6 @@ const fits = (page) =>
         .catch(() => assert.fail('the page overflows sideways'))
 
 for (const width of ['desktop', 'phone']) {
-    test(`an FC reads the overview and checks a Local list @${width}`, async ({ visit }) => {
-        const { page } = await visit('fc', '/intel/capitals/', { width, expect_status: 200 })
-        assert.match(await page.textContent('main'), /E2E Hostiles/)
-        await fits(page)
-        await page.screenshot({ path: shot(`overview-${width}`), fullPage: true })
-
-        await page.getByRole('tab', { name: /Local check/ }).click()
-        await page.locator('#capital-check-text').fill('Dread Active\nNobody Special')
-        await page.locator('#capital-check-text').press('Tab')
-        // Name what went wrong if the check never answers (#3578), rather than only timing out on the result.
-        const focused = await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120))
-        const answered = page
-            .waitForResponse((response) => response.url().includes('/partials/capital_check_component'))
-            .catch(() => null)
-        await page.keyboard.press('Enter')
-        const answer = await answered
-        assert.ok(answer, `Enter sent no Local check (focus was on ${focused}; the page is ${page.url()})`)
-        assert.equal(answer.status(), 200, `the Local check answered HTTP ${answer.status()}`)
-        await page.locator('#capital-check-result').getByText('1 / 2').waitFor()
-        await fits(page)
-        await page.screenshot({ path: shot(`check-${width}`), fullPage: true })
-
-        await page.getByRole('tab', { name: /Tracked/ }).click()
-        await page.locator('#capital-targets table').waitFor()
-        await fits(page)
-        await page.screenshot({ path: shot(`targets-${width}`), fullPage: true })
-        // Stop tracking is reachable without scrolling the table sideways.
-        const stop = await page.locator('#capital-targets').getByRole('button', { name: 'Stop tracking' }).boundingBox()
-        assert.ok(stop.x + stop.width <= (await page.evaluate(() => window.innerWidth)), 'Stop tracking is cut off')
-
-        // Stop tracking asks first, naming the alliance; cancelling keeps it.
-        await page.locator('#capital-targets').getByRole('button', { name: 'Stop tracking' }).click()
-        const dialog = page.getByRole('dialog').filter({ hasText: 'Pilots already found are kept.' })
-        await dialog.waitFor()
-        assert.match(await dialog.textContent(), /E2E Hostiles/)
-        await page.waitForTimeout(600)
-        await page.screenshot({ path: shot(`stop-${width}`) })
-        await dialog.getByRole('button', { name: 'Cancel' }).click()
-        await dialog.waitFor({ state: 'hidden' })
-        assert.match(await page.textContent('#capital-targets table'), /E2E Hostiles/)
-    })
-
     test(`an FC filters an alliance's pilots @${width}`, async ({ visit }) => {
         const { page } = await visit('fc', ALLIANCE_PATH, { width, expect_status: 200 })
         const main = page.locator('#standing-capitals')
@@ -97,7 +55,6 @@ for (const width of ['desktop', 'phone']) {
 }
 
 test('a pilot without the feature is refused, and has no Capitals tab', async ({ visit }) => {
-    await visit('member', '/intel/capitals/', { expect_status: 403 })
     const { page } = await visit('member', ALLIANCE_PATH, { expect_status: 200 })
     await page.getByRole('tab', { name: 'Overview' }).waitFor()
     assert.equal(await page.getByRole('tab', { name: 'Capitals' }).count(), 0)

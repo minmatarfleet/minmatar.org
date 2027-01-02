@@ -102,11 +102,38 @@ test('Media: the link from Discord opens the combat log form', async ({ visit })
     await dialog(page).getByRole('button', { name: 'Remove Tovi Karsk' }).click()
     await dialog(page).getByRole('button', { name: 'Share 1 log' }).click()
 
-    await page.getByRole('region', { name: 'Share the fight' }).getByRole('img', { name: 'Shared' }).waitFor()
-    await page.waitForLoadState('load')
+    // It opens on the fleet. This one has no fighting in it.
+    await page.waitForURL(/\?log=\d+#combat-log$/)
+    await page.locator('#fleet-log').getByText('No fighting in this log').waitFor()
     await page.getByRole('tab', { name: 'Media' }).click()
-    await page.getByText(/^1 of \d+ combat logs$/).waitFor()
+    await page.getByText(/^1 of \d+ combat logs$/).click()
+    await page.locator('#fleet-log').waitFor()
 }, SDE)
+
+for (const width of ['desktop', 'phone']) {
+    test(`Combat log: a pilot reads their own, a reviewer picks a pilot (#4246) @${width}`, async ({ visit }) => {
+        // The member flew logistics: repairs stand where damage done is.
+        const { page: own } = await visit('member', `${SHARED}#combat-log`, { width })
+        const mine = own.locator('#fleet-log')
+        await mine.getByText('Only you, the Fleet Commander and the SRP team can see this').waitFor()
+        await mine.getByRole('region', { name: 'Repaired' }).getByText('Bren Hakkar').waitFor()
+        assert.equal(await mine.getByText('Damage done').count(), 0)
+        assert.equal(await mine.getByRole('group', { name: 'Whose log' }).count(), 0)
+        await assert_no_sideways_scroll(own)
+        await shot(own, `combat-log-own-${width}`, true)
+
+        const { page } = await visit('admin', `${SHARED}#combat-log`, { width })
+        const log = page.locator('#fleet-log')
+        const pilots = log.getByRole('group', { name: 'Whose log' }).getByRole('button')
+        await pilots.nth(2).waitFor()
+        await log.getByRole('region', { name: 'Pilots' }).getByText('Rhea Castell').waitFor()
+        await assert_no_sideways_scroll(page)
+        await shot(page, `combat-log-admin-${width}`, true)
+        await pilots.nth(1).click()
+        await log.getByRole('region', { name: 'Repaired' }).waitFor()
+        await log.getByText('Only the pilot, the Fleet Commander and the SRP team can see this').waitFor()
+    }, SDE)
+}
 
 test('Media: anyone in a video can ask to be muted or removed, once', async ({ visit }) => {
     const { page } = await visit('member', `${SHARED}#media`, { width: 'desktop' })

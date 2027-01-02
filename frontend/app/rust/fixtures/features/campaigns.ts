@@ -26,7 +26,6 @@ import type {
     Stagings,
 } from '@dtypes/api.minmatar.org'
 import type { CampaignStat } from '@components/blocks/CampaignStatBar.astro'
-import type { SystemCardInfo } from '@dtypes/layout_components'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -430,14 +429,6 @@ export const fittings_edge: CampaignFitting[] = [
 // ---------------------------------------------------------------------------
 // SystemCard
 // ---------------------------------------------------------------------------
-
-export const system_cards: Record<string, SystemCardInfo> = {
-    amamake: { system_name: 'Amamake', system_id: 30002537, sun_type_id: 3802, distance_yl: 0, region_name: 'Heimatar', constellation_name: 'Hed', security: 0.4388, moons_count: 11, progress: 61 },
-    auga: { system_name: 'Auga', system_id: 30002542, sun_type_id: 45039, distance_yl: 0.42, region_name: 'Heimatar', constellation_name: 'Hed', security: 0.3855, moons_count: 7, progress: 78 },
-    huola: { system_name: 'Huola', system_id: 30003067, sun_type_id: 3803, distance_yl: 6.18, region_name: 'The Bleak Lands', constellation_name: 'Sasen', security: 0.3702, moons_count: 0, progress: 24 },
-    vard: { system_name: 'Vard', system_id: 30002538, sun_type_id: 3801, distance_yl: 1.07, region_name: 'Heimatar', constellation_name: 'Hed', security: 0.3791, moons_count: 4, progress: 0 },
-    lowsec_edge: { system_name: 'Old Man Star', system_id: 30005000, sun_type_id: 3802, distance_yl: 12.5, region_name: 'Essence', constellation_name: 'Vieres', security: 0.3357, moons_count: 3, progress: 100 },
-}
 
 // ---------------------------------------------------------------------------
 // CampaignStatBar

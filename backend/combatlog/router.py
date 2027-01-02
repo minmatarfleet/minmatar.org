@@ -258,7 +258,10 @@ def query_saved_logs(request, user_id: int = None, fleet_id: int = None):
         combat_logs = CombatLog.objects.filter(created_by_id=user_id)
         fc_id = None
 
-    combat_logs = combat_logs.select_related("fitting")
+    # The text is up to 8 MB a log, and a list shows none of it.
+    combat_logs = (
+        combat_logs.select_related("fitting").defer("log_text").order_by("pk")
+    )
 
     results = []
     for record in combat_logs:

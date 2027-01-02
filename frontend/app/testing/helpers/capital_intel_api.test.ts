@@ -7,7 +7,7 @@ vi.mock('@helpers/api.minmatar.org/client', async (original) => ({
     api_request: client.api_request,
 }))
 
-import { add_capital_target, check_capital_local, get_capital_pilots, get_capital_targets, remove_capital_target } from '@helpers/api.minmatar.org/capital_intel'
+import { add_capital_target, get_capital_pilots, remove_capital_target } from '@helpers/api.minmatar.org/capital_intel'
 import { CAPITAL_HULLS, day_label, month_label } from '@helpers/capital_intel'
 
 // Days of this year leave the year out, so the year has to stand still.
@@ -19,27 +19,23 @@ const calls = () => client.api_request.mock.calls.map(([url, options]) => [url.s
 beforeEach(() => client.api_request.mockReset())
 
 test('each capital intel call asks its endpoint as the viewer', async () => {
-    await get_capital_targets('token')
     await get_capital_pilots('token', 99000901)
-    await add_capital_target('token', { name: 'E2E Hostiles' })
+    await add_capital_target('token', { alliance_id: 99000901 })
     await remove_capital_target('token', 99000901)
-    await check_capital_local('token', 'Dread Active')
 
     expect(calls()).toEqual([
-        ['targets', 'GET', undefined],
         ['targets/99000901/pilots', 'GET', undefined],
-        ['targets', 'POST', { name: 'E2E Hostiles' }],
+        ['targets', 'POST', { alliance_id: 99000901 }],
         ['targets/99000901', 'DELETE', undefined],
-        ['check', 'POST', { text: 'Dread Active' }],
     ])
     expect(client.api_request.mock.calls.every(([, options]) => options.token === 'token')).toBe(true)
 })
 
 test('changes keep the reason the backend gives, reads get a label', async () => {
-    await get_capital_targets('token')
-    await add_capital_target('token', { bloc_id: 3 })
+    await get_capital_pilots('token', 3)
+    await add_capital_target('token', { alliance_id: 3 })
 
-    expect(client.api_request.mock.calls.map(([, options]) => options.error)).toEqual(['Error fetching capital intel', undefined])
+    expect(client.api_request.mock.calls.map(([, options]) => options.error)).toEqual(['Error fetching capital pilots', undefined])
 })
 
 test('months read in EVE time, and a missing one is a dash', () => {

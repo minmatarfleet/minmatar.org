@@ -1,0 +1,63 @@
+---
+/**
+ * The Combat log tab of a finished fleet (FleetCombatLog), on the log named
+ * by ?log. DELETE removes that log, if the viewer shared it, and loads the
+ * page again.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { CombatLog } from '@dtypes/api.minmatar.org'
+import type { FleetCombatLog as FleetLog } from '@dtypes/layout_components'
+import { delete_log, get_log_by_id } from '@helpers/api.minmatar.org/combatlog'
+import { get_fleet_combatlogs } from '@helpers/fetching/combatlog'
+import { fleet_log_url } from '@helpers/fleet_combat_log'
+import { get_gates, can } from '@helpers/gates'
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { parse_id } from '@helpers/intel_affiliations'
+import { get_request_user } from '@helpers/request_user'
+import { failed_toast, toast_trigger } from '@helpers/toast'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user || !can(await get_gates(Astro), 'fleets.view')) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const fleet_id = parse_id(params.get('fleet_id'))
+const log_id = parse_id(params.get('log'))
+if (!fleet_id || !log_id) return HTTP_404_Not_Found()
+const can_share = params.get('share') === '1'
+
+if (Astro.request.method === 'DELETE') {
+    try {
+        await delete_log(auth_token, log_id)
+        return new Response(null, {
+            status: 200,
+            headers: { 'HX-Refresh': 'true', 'HX-Trigger': toast_trigger({ text: t('fleets.log.removed') }) },
+        })
+    } catch (error) {
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('fleets.toast.log_remove_failed'), error)))
+    }
+}
+
+let log: CombatLog | null = null
+let logs: FleetLog[] = []
+let load_error: Error | null = null
+try {
+    [log, logs] = await Promise.all([get_log_by_id(auth_token, log_id), get_fleet_combatlogs(auth_token, fleet_id)])
+} catch (error) {
+    if ((error as Error).cause === 403) return HTTP_403_Forbidden()
+    if ((error as Error).cause === 404) return HTTP_404_Not_Found()
+    load_error = error as Error
+}
+if (log && log.fleet_id !== fleet_id) return HTTP_404_Not_Found()
+
+const delay = Number(params.get('delay')) || 0
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FleetCombatLog from '@components/blocks/FleetCombatLog.astro'
+---
+
+{log ?
+    <FleetCombatLog log={log} logs={logs} fleet_id={fleet_id} mine={log.user_id === user.user_id} can_share={can_share} /> :
+    <ErrorRefetch args={{ partial: fleet_log_url(translatePath, fleet_id, log_id, can_share), error: load_error as Error, delay }} />
+}

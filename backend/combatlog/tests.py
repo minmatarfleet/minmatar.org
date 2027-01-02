@@ -251,6 +251,15 @@ class RemoteRepsParseTest(SimpleTestCase):
         self.assertEqual("Big Duck - Tankface", event.entity)
         self.assertEqual("Small Remote Armor Repairer II", event.module)
 
+    def test_repairs_received_are_not_repairs_done(self):
+        for what in ("armor repaired", "shield boosted"):
+            logs = (
+                "[ 2024.09.07 14:58:50 ] (combat) 220 remote "
+                f"{what} by Big Duck - Small Remote Repairer II"
+            )
+            self.assertEqual([], repair_events(parse(logs)))
+            self.assertEqual([], damage_events(parse(logs)))
+
     def test_parse_shield_rep(self):
         logs = "[ 2024.09.07 14:58:50 ] (combat) 50 remote shield boosted to Red Muppet - Wolf NANO - Small Remote Shield Booster II"
 

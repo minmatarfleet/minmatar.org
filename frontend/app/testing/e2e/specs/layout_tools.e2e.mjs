@@ -2,12 +2,9 @@ import assert from 'node:assert/strict'
 
 import { test } from '../harness.mjs'
 
-// Tools and D-scan on the shared layouts (#4007, docs/design/page-layouts/).
+// Affiliations and D-scan on the shared layouts (#4007, docs/design/page-layouts/).
 
 const PAGES = [
-    ['anonymous', '/intel/', 'Tools'],
-    ['admin', '/intel/combatlog/', 'Combat log analyzer', 'Analyze combat log'],
-    ['fc', '/intel/capitals/', 'Capital intel'],
     ['fc', '/universe/affiliations/', 'Affiliations'],
     ['admin', '/universe/affiliations/review/', 'Review who flies for whom'],
     ['member', '/dscan/', 'D-scan'],
@@ -22,7 +19,7 @@ const no_sideways_scroll = async (page) => {
 }
 
 for (const width of ['desktop', 'phone']) {
-    test(`Tools and D-scan pages have the shared header @${width}`, async ({ visit }) => {
+    test(`Affiliations and D-scan pages have the shared header @${width}`, async ({ visit }) => {
         let first
         for (const [who, path, title, button] of PAGES) {
             const { page } = await visit(who, path, { width, expect_status: 200 })
@@ -36,12 +33,6 @@ for (const width of ['desktop', 'phone']) {
         }
     })
 }
-
-test('Tools shows a visitor only the pages they can open', async ({ visit }) => {
-    const { page } = await visit('anonymous', '/intel/', { expect_status: 200 })
-    const cards = page.locator('main .landing-cards a')
-    assert.deepEqual(await cards.evaluateAll((links) => links.map((link) => new URL(link.href).pathname)), ['/intel/combatlog/', '/market/fitting_orders/'])
-})
 
 test('a pasted scan is shared from the button that waits in the bar @phone', async ({ visit }) => {
     const { page } = await visit('member', '/dscan/', { width: 'phone', expect_status: 200 })

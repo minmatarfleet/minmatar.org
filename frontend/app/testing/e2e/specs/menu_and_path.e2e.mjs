@@ -5,7 +5,6 @@ import { assert, test } from '../harness.mjs'
 const PAGES = [
     ['/industry/loyalty/buy/', ['Market', 'Loyalty Points', 'Buy LP']],
     ['/dscan/', ['Universe', 'D-scan']],
-    ['/intel/combatlog/', ['Universe', 'Tools', 'Combat log analyzer']],
     ['/universe/affiliations/', ['Universe', 'Affiliations']],
     ['/assets/', ['Ships', 'Assets']],
     ['/brand/', ['Alliance', 'Branding']],

@@ -817,7 +817,11 @@
             "diplomacy",
             "friends",
             "enemies",
-            "blocs"
+            "blocs",
+            "capitals",
+            "dread",
+            "super",
+            "titan"
         ],
         "permissions": {
             "gate": "intel.standings"
@@ -1259,20 +1263,6 @@
         ]
     },
     {
-        "slug": "intel",
-        "alt": "icon.intel.alt",
-        "path": "/intel/",
-        "publish": false,
-        "icon": "/images/icons/48px-Satellite.png",
-        "description": "page_finder.intel.description",
-        "keywords": [
-            "tools",
-            "timers",
-            "moons",
-            "combatlog"
-        ]
-    },
-    {
         "slug": "dscan",
         "alt": "icon.intel.alt",
         "path": "/dscan/",
@@ -1308,42 +1298,5 @@
         "permissions": {
             "gate": "structures.timers.manage"
         }
-    },
-    {
-        "slug": "intel.moon_tracking",
-        "alt": "icon.planet.alt",
-        "path": "/intel/moons/",
-        "publish": true,
-        "icon": "/images/icons/48px-Planets.png",
-        "description": "page_finder.intel.moon_tracking.description",
-        "permissions": {
-            "gate": "moons.view"
-        }
-    },
-    {
-        "slug": "intel.capitals",
-        "alt": "icon.intel.alt",
-        "path": "/intel/capitals/",
-        "publish": true,
-        "icon": "/images/icons/48px-Satellite.png",
-        "description": "page_finder.intel.capitals.description",
-        "keywords": [
-            "intel",
-            "capitals",
-            "dread",
-            "super",
-            "titan"
-        ],
-        "permissions": {
-            "gate": "intel.capitals"
-        }
-    },
-    {
-        "slug": "intel.combatlog",
-        "alt": "icon.log.alt",
-        "path": "/intel/combatlog/",
-        "publish": true,
-        "icon": "/images/icons/48px-Log.png",
-        "description": "page_finder.intel.combatlog.description"
     }
 ]

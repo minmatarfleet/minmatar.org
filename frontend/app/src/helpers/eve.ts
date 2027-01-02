@@ -1,7 +1,6 @@
-import type { Locales, CharacterRaces, Damage } from '@dtypes/layout_components'
-import { decode_unicode_escapes, get_parenthesis_content_last } from '@helpers/string'
+import type { Locales, CharacterRaces } from '@dtypes/layout_components'
+import { decode_unicode_escapes } from '@helpers/string'
 import { sanitize_eve_html } from '@helpers/safe_html'
-import type { CombatLogItem } from '@dtypes/api.minmatar.org'
 import { get_item_id } from '@helpers/sde/items'
 import { SHIP_GROUP_NAMES } from '@helpers/ship_groups'
 
@@ -85,47 +84,6 @@ export const get_structure_type = (type_id:number):string | null => {
 
 export const SHIP_TYPES_SORTED = SHIP_GROUP_NAMES
 
-const METERS_IN_A_YEAR_LIGHT = 9460528400000000
-
-export const get_distance_among_systems = (system_a:sde_system, system_b:sde_system):number => {
-    return Math.sqrt(Math.pow((system_b.x ?? 0) - (system_a.x ?? 0), 2) + Math.pow((system_b.y ?? 0) - (system_a.y ?? 0), 2) + Math.pow((system_b.z ?? 0) - (system_a.z ?? 0), 2)) / METERS_IN_A_YEAR_LIGHT
-}
-
-import type { sde_system } from '@helpers/sde/map'
-import { get_systems_coordinates } from '@helpers/sde/map'
-import type { SystemCardInfo } from '@dtypes/layout_components'
-
-export const get_moon_systems = async (origin_system_name:string, distance:number, same_region:boolean) => {
-    const constellation_systems:SystemCardInfo[] = []
-
-    const sde_systems = await get_systems_coordinates()
-
-    const origin_system = sde_systems.find((sde_system) => sde_system.solarSystemName === origin_system_name)
-
-    if (origin_system === undefined)
-        throw new Error('Origin system invalid')
-    
-    sde_systems.forEach((sde_system) => {
-        if (same_region && sde_system.regionName !== origin_system.regionName) return true
-
-        const distance_yl = get_distance_among_systems(origin_system, sde_system)
-
-        if (distance_yl > distance) return true
-
-        constellation_systems.push({
-            system_name: sde_system.solarSystemName,
-            system_id: sde_system.solarSystemId,
-            sun_type_id: sde_system.sunTypeId,
-            distance_yl: distance_yl,
-            region_name: sde_system.regionName,
-            constellation_name: sde_system.constellationName,
-            security: sde_system.security,
-        })
-    })
-
-    return constellation_systems.sort((a, b) => a.distance_yl - b.distance_yl)
-}
-
 export const sec_status_class = (security:string):string => {
     const SEC_CLASS = {
         '1.0': 'text-status-1',
@@ -142,31 +100,6 @@ export const sec_status_class = (security:string):string => {
     }
 
     return SEC_CLASS[security] ?? 'text-status-null'
-}
-
-const CAPSULE_TYPE_ID = 670
-
-export const parse_damage_from_logs = async (enemies:CombatLogItem[]) => {
-    const damage = await Promise.all(enemies.map(async enemy => {
-        const player_ship = await get_parenthesis_content_last(enemy.name)
-        const enemy_name = player_ship ? player_ship : enemy.name
-
-        return {
-            name: enemy.name,
-            item_type: await get_item_id(enemy_name) ?? CAPSULE_TYPE_ID,
-            total_from: enemy.damage_from,
-            volleys_from: enemy.volleys_from,
-            dps_from: enemy.avg_from,
-            max_from: enemy.max_from,
-            total_to: enemy.damage_to,
-            volleys_to: enemy.volleys_to,
-            dps_to: enemy.avg_to,
-            max_to: enemy.max_to,
-
-        } as Damage
-    }))
-
-    return damage
 }
 
 import { useTranslations } from '@i18n/utils';
