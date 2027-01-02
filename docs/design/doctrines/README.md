@@ -3,6 +3,8 @@
 Status: built ([#3806](https://github.com/minmatarfleet/minmatar.org/issues/3806)), except the viewer's own redesign (#3802). The screens are
 the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number.
 
+The **list** below is replaced by tabs without a search box: see [doctrine-tabs](../doctrine-tabs/README.md). The doctrine page still holds.
+
 "Forward base" stands in for the deployment's name. The pilot, their ships and the pilots in the viewer are made up.
 
 ## The small changes, and why

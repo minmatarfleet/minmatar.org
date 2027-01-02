@@ -37,7 +37,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
    named. Logos instead of names, Minmatar Fleet first, and never full names mixed with tickers.
 9. **Colours:** blue is friendly and red is hostile, never green for our side. No decorative bars or gradient headers.
 10. **Extremes drawn:** nothing, the first day (real names, nothing else saved), a normal amount, a very large amount, and the limit reached. Also what we don't know (no
-    ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles. For anything with a time,
+    ESI data for this pilot), a pilot with six characters, one item more than fills a row, and the doctrine with the most roles. For anything with a time,
     also what is happening right now, on the main board, and what reminds people as the time gets closer. For anything that fills the screen, the shortest window too: 1280 by
     700. The longest looks as calm as the shortest.
 11. **What it replaces:** name the live pages, and where each of their actions, filters, columns and facts goes. Simpler means
@@ -629,7 +629,16 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Set a group's name into its line.** The line then groups and names at once, and saves a row. Draw it as a bracket that turns
   down at both ends, starting on the first item's edge and ending on the last one's.
   *Why:* it took six versions. The last comment was that the lines were right "but crudely done": they didn't meet anything.
-- **Search belongs on the list.** A page short enough to look over doesn't need its own.
+- **Search belongs on a long list.** A page or a tab short enough to look over doesn't need its own. Count what one tab holds before you
+  draw it: about a dozen picture cards need no search.
+  *Why:* thirteen doctrines had a search box, and it was "not needed". In tabs, the longest list is nine cards.
+- **Don't box a group that grows.** Draw the group with one item more than fits its row. If the box is then mostly empty, use a tab or a
+  heading. Groups on one page share the same columns.
+  *Why:* an outline was approved around exactly four doctrines. The fifth arrived within ten days, sat alone in a box of empty space, and
+  the page was "visually weird".
+- **Tabs for places are our staging and our deployment.** The deployment comes first while there is one. What has no place goes in the
+  home staging's tab, not in a tab of its own, and what flies from both is in both.
+  *Why:* a third tab, "Elsewhere", was drawn for doctrines nobody had placed yet. It was the one thing cut.
 - **Keep the list in view while the detail scrolls.** The queue is sticky so the next pilot is one click away.
 - **Picking several is in plain view.** When people act on many rows at once, every row has its checkbox and ticking one opens the
   bottom bar with the count and the actions. Dim an action that fits nobody ticked. The confirm names who changes and counts who won't.
