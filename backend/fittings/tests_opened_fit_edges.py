@@ -214,10 +214,12 @@ class SupplyEdgeTestCase(base.OpenedFitTestCase):
         self.sell(5, fitting=other)
         self.sell(6, location=make_location(9, "Elsewhere", "Elsewhere"))
         self.sell(7, status="expired")
-        rows = self.get("supply")
+        self.make_superuser()
+        rows = self.get("supply", self.user)
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0]["for_sale"], 1)
-        self.assertIsNone(rows[0]["lowest_price"])
+        self.assertEqual(
+            rows[0]["contracts"], {"for_sale": 0, "lowest_price": None}
+        )
 
     def test_a_hidden_deployment_stays_hidden_after_an_allowed_view(self):
         place = make_location(

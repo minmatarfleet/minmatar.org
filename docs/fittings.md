@@ -132,24 +132,28 @@ again rather than updating them.
 | Question | Endpoint | Who | Code |
 | --- | --- | --- | --- |
 | Does it fit me? | `GET /api/fittings/{id}/check` | Everyone. Signed out, or with no skills read yet, every skill is at V | `backend/fittings/helpers/pilot_fit.py`, rules in `backend/capabilities/engine/pilot_fit.py` |
-| Can I buy it? | `GET /api/fittings/{id}/supply` | Everyone, but a deployment only shows to those who may know about it (`backend/structures/stagings.py`) | `backend/fittings/helpers/fitting_supply.py` |
+| Can I buy it? | `GET /api/fittings/{id}/supply` | Everyone, but a deployment only shows to those who may know about it (`backend/structures/stagings.py`), and contracts only to pilots with `market.contracts.view` | `backend/fittings/helpers/fitting_supply.py` |
 | Who flies it? | `GET /api/fittings/{id}/pilots` | Alliance pilots | `backend/fittings/helpers/hull_pilots.py` |
 | What changed? | `GET /api/fittings/{id}/changes` | Everyone | `backend/fittings/helpers/fitting_history.py`, see "The History tab" |
 
-The `FittingView` and the fitting page show the same `FittingDetails` ([design](design/fitting-detail-view/README.md)); each
-part that fails is left out and the fit still opens. The ring is on one side, and Overview, Skill plan and History on the
-other. When the fit is over for the pilot, one red line under the ring says by how much and leads to the swaps. "Copy fit" is
-always there and red when the fit works; "Copy with swaps" joins it, red, when only the swaps do. Picking another character
-on the Skill plan tab asks `fitting_check_component` again, which sends the ring, the red line, the Copy buttons and that
-character's skill plan. The old 3D page (`/ships/fittings/render/{id}`) redirects to the fitting page.
+The `FittingView` and the fitting page show the same `FittingDetails` ([design](design/fitting-viewer/README.md)); a
+part that fails says so, or is left out, and the fit still opens. The ring is on one side, and four tabs on the other,
+always there: Overview, Skill plan, Purchase and History. A click on a ship of a doctrine, a fleet, Fleet Roles or
+Market seeding opens the viewer; its Copy fit is the one way to copy (a ship added to a fleet by hand, without a fit,
+keeps Copy in its pop-up). When the fit is over for the pilot, one red line under the ring says by how much and leads to
+the swaps. "Copy fit" is always there and red when the fit works; "Copy with swaps" joins it, red, when only the swaps
+do. Picking another character on the Skill plan tab asks `fitting_check_component` again, which sends the ring, the red
+line, the Copy buttons and that character's skill plan. The old 3D page (`/ships/fittings/render/{id}`) redirects to the
+fitting page.
 
 - **The ring** (`FittingRing`, positions in `frontend/app/src/helpers/fitting_ring.ts`) has high slots at the top, mid on
   the right, low at the bottom, rigs on the left, and subsystems or services with them. Each slot is a piece cut
   from the ring with its icon tilted to match, every rack is centred on its side and reads left to right or top to bottom, and
   the pieces get narrower until all fit. Each module names the CPU and power grid it takes with the pilot's skills
-  (`modules` of the check). Under the ring are two grey bars, PG and
-  CPU, red when the fit is over, then closed rows: drones (four kinds, or three and how many more), cargo, pods, refits and the
-  EFT text.
+  (`modules` of the check). Under the ring is only the red line, when
+  the fit is over. Drones, cargo and the fit text aren't shown: Copy fit brings them.
+- **Overview** has the description, five pilots who fly the hull, and closed rows for pods and refits when the fit has them, each
+  with its own Copy.
 - **The ship in the middle** is a cut-out in `frontend/app/public/images/ships/cutouts/`, one per hull, made once from the
   image server's renders. After CCP adds a hull, run `frontend/app/scripts/cutout_ships.py` with its type ID (its header says how) and
   commit the picture and `src/data/ship_cutouts.json`. A hull without one shows its ordinary render, faded.
@@ -159,9 +163,14 @@ character's skill plan. The old 3D page (`/ships/fittings/render/{id}`) redirect
   every other hull keep the picture. The 3D viewer's script loads only with a model.
 - **Behind the page and the pop-up** is the red nebula (`fitting-cover.jpg`), darker on the left, under the words. On the page it fills
   the whole screen.
-- **No price:** an opened fit doesn't say what is for sale or what SRP pays (removed at BearThatCares' request). `supply` still
-  answers it for other callers: the lowest price of one whole fit at each place, from contracts or the market, and how many.
-  The market counts whole fits (hull, modules and cargo) the sell orders there cover, priced at the cheapest orders for one.
+- **Purchase** has a row for the home staging, then the deployment, with how many are on contract and on market, and "from" the
+  lowest price. Nothing there is a grey 0; a place whose market we don't read says "Not tracked". The server leaves out what a
+  pilot may not see (`contracts` is null, the deployment has no row), so the page never holds it.
+  - On market counts the ships the sell orders there could build: hull, modules and drones, not cargo or ammo. "From" is the cost
+    of one ship's parts at the cheapest orders.
+  - On contract leaves out contracts that ended, are priced at 0, or ask more than three times the fit's Jita value
+    (`FAR_TOO_EXPENSIVE`; on 2027-01-02 real ones asked up to 1.7 times, the absurd ones 4 to 120 times). Without a Jita price for
+    the hull and every module, no contract is called too expensive.
 - **It fits** when the character can use the hull and every module, and CPU, power grid and calibration are enough. Ammo
   and drones they can't use yet don't count: those are the skill plan's.
 - **Swaps** are the fewest modules to change so it fits now, three kinds at most. A module may become what is recorded
@@ -263,7 +272,8 @@ fitting admins.
 
 ### The History tab
 
-The last tab of an opened fit, and a fold on the page for very wide screens. A fit that never changed has none.
+The last tab of an opened fit, always there. A fit that never changed says "No changes yet". A row leads with the picture of
+the first module or cargo item that changed, or the ship when neither did.
 BearThatCares, 2026-12-27: "Anyone can see fit history, it's not really opsec."
 
 - A row is one person's changes in a row on one EVE day, from its start to its end. A day that ends as it began has no row.

@@ -121,34 +121,6 @@ export function ring_piece(angle:number, step:number):string {
     return `M${corner(-1, OUTER)}A${OUTER * 1000} ${OUTER * 1000} 0 0 1 ${corner(1, OUTER)}L${corner(1, INNER)}A${INNER * 1000} ${INNER * 1000} 0 0 0 ${corner(-1, INNER)}Z`
 }
 
-const DRONES_SHOWN = 4
-
-/** The drone kinds to draw: four, or three and how many more there are. */
-export function ring_drones<T>(drones:T[]):{ shown:T[], more:number } {
-    const shown = drones.length > DRONES_SHOWN ? drones.slice(0, DRONES_SHOWN - 1) : drones
-    return { shown, more: drones.length - shown.length }
-}
-
-export interface RingBar {
-    /** How much of the bar is in use, 0 to 100. */
-    fill:   number
-    over:   boolean
-    /** "754" and "875", or "2,850k" and "3,000k" on a capital. */
-    used:   string
-    total:  string
-}
-
-const THOUSANDS_FROM = 100_000
-
-export function ring_bar(used:number, output:number):RingBar {
-    const thousands = Math.max(used, output) >= THOUSANDS_FROM
-    const text = (value:number) => thousands
-        ? `${Math.round(value / 1000).toLocaleString('en')}k`
-        : value.toLocaleString('en', { maximumFractionDigits: 1 })
-    const over = Math.round((used - output) * 10) > 0
-    return { fill: over ? 100 : output > 0 ? Math.min(100, used / output * 100) : 0, over, used: text(used), total: text(output) }
-}
-
 /** What a module takes on this pilot's ship. */
 export const module_load = (check:FittingCheck | null, type_id:number) => check?.checked ? check.modules?.find((module) => module.type_id === type_id) : undefined
 

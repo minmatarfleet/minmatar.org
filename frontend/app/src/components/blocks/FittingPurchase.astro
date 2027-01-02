@@ -1,0 +1,100 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/**
+ * The Purchase tab of an opened fit: how many are for sale where we live, on
+ * contract and as parts on the market, and from how much. A row for the home
+ * staging and each deployment the viewer may know about. The contracts column
+ * is there only for who may see contracts.
+ */
+import type { FittingOffer, FittingSupplyPlace } from '@dtypes/api.minmatar.org'
+import { format_isk } from '@helpers/numbers'
+
+import DataGrid from '@components/blocks/DataGrid.astro'
+
+interface Props {
+    /** Null when it couldn't be read. */
+    places: FittingSupplyPlace[] | null;
+}
+
+const { places } = Astro.props
+
+const with_contracts = places?.some(({ contracts }) => contracts) ?? false
+const offers = ({ contracts, market }:FittingSupplyPlace):(FittingOffer | null | undefined)[] => with_contracts ? [contracts, market] : [market]
+const columns = [t('fitting_purchase.place'), ...(with_contracts ? [t('fitting_purchase.on_contract')] : []), t('fitting_purchase.on_market')]
+---
+
+{places === null ? <p>{t('fitting_purchase.failed')}</p> :
+places.length === 0 ? <p>{t('fitting_purchase.nowhere')}</p> :
+    <DataGrid class="[ fitting-purchase ]" columns={columns} hidden_columns={[0]} template={`repeat(${columns.length}, minmax(0, 1fr))`} min_width="0">
+        {places.map((place) =>
+            <div class="[ data-grid-row ]" role="row">
+                <div role="rowheader">
+                    <span class="[ fitting-purchase__place ]">{place.name}</span>
+                    <small>{t(t_key('fitting_purchase.', place.kind))}</small>
+                </div>
+                {offers(place).map((offer) =>
+                    <div role="cell">
+                        {offer ?
+                            <span class:list={['[ fitting-purchase__count ]', { 'is-none': offer.for_sale === 0 }]}>{offer.for_sale}</span> :
+                            <small>{t('fitting_purchase.unknown')}</small>
+                        }
+                        {offer?.lowest_price && <small>{t('fitting_purchase.from').replace('{price}', format_isk(offer.lowest_price, { unit: false }))}</small>}
+                    </div>
+                )}
+            </div>
+        )}
+    </DataGrid>
+}
+
+<style lang="scss">
+    p {
+        margin: 0;
+        font-size: var(--step--1);
+    }
+
+    small {
+        display: block;
+        color: var(--neutral-400);
+        font-size: var(--step--1);
+    }
+
+    .fitting-purchase__place {
+        display: block;
+        padding-top: 0.5em;
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        line-height: 1.2;
+        text-transform: uppercase;
+        overflow-wrap: anywhere;
+    }
+
+    .fitting-purchase__count {
+        display: block;
+        color: var(--fleet-yellow);
+        font-family: var(--heading-font);
+        font-size: 2.5rem;
+        line-height: 1;
+
+        &.is-none {
+            color: var(--neutral-500);
+        }
+    }
+</style>
+
+<style lang="scss" is:global>
+    .fitting-purchase {
+        max-width: 32rem;
+
+        .data-grid-row {
+            align-items: start;
+            padding-inline: 0;
+        }
+
+        .data-grid-row:not(.data-grid-head) {
+            padding-block: var(--space-s);
+        }
+    }
+</style>

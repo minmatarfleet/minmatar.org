@@ -1202,7 +1202,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Fleets/FleetShareScreenshots**: `frontend/app/rust/stories/features/fleets/FleetShareScreenshots.stories.ts`. Scenarios: Default, Not APicture
 - **Fleets/FleetShareVideo**: `frontend/app/rust/stories/features/fleets/FleetShareVideo.stories.ts`. Scenarios: Default, After APrivate Video
 - **Fleets/FleetShareVideoCheck**: `frontend/app/rust/stories/features/fleets/FleetShareVideoCheck.stories.ts`. Scenarios: Found, Private Video, Refused
-- **Fleets/FleetShipDialog**: `frontend/app/rust/stories/features/fleets/FleetShipDialog.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Pilot, Already Flying It, Fleet Commander
+- **Fleets/FleetShipDialog**: `frontend/app/rust/stories/features/fleets/FleetShipDialog.stories.ts`, fixtures `frontend/app/rust/fixtures/features/fleets`. Scenarios: Pilot, Already Flying It, Fleet Commander, A ship added by hand has Copy
 - **Fleets/FleetSrpClaim**: `frontend/app/rust/stories/features/fleets/FleetSrpClaim.stories.ts`, fixtures `frontend/app/rust/fixtures/features/srp_claims`. Scenarios: Srp Team, Fleet Commander, Approved Not Paid, Paid, Approved Before Payments Were Recorded, Rejected
 - **Fleets/FleetSrpLosses**: `frontend/app/rust/stories/features/fleets/FleetSrpLosses.stories.ts`, fixtures `frontend/app/rust/fixtures/features/srp_claims`. Scenarios: One Loss, Several Losses, Every Answer
 - **Fleets/FleetSrpReview**: `frontend/app/rust/stories/features/fleets/FleetSrpReview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/srp_claims`. Scenarios: Waiting, Empty
@@ -1299,14 +1299,15 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/DoctrineSwitcher**: `frontend/app/rust/stories/features/ships/DoctrineSwitcher.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Two Places, Hidden Deployment, One Place, Phone
 - **Ships/FittingBrowser**: `frontend/app/rust/stories/features/ships/FittingBrowser.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Area, Many Fits, Phone, Search, No Match, Empty Area
 - **Ships/FittingCopy**: `frontend/app/rust/stories/features/ships/FittingCopy.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: With Swaps, Fits
-- **Ships/FittingDetails**: `frontend/app/rust/stories/features/ships/FittingDetails.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Opened, Signed out, nothing for sale known, never changed, Structure
+- **Ships/FittingDetails**: `frontend/app/rust/stories/features/ships/FittingDetails.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Opened, Signed out, never changed, Structure
 - **Ships/FittingDownload**: `frontend/app/rust/stories/features/ships/FittingDownload.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Area, Nothing Shown
-- **Ships/FittingExtras**: `frontend/app/rust/stories/features/ships/FittingExtras.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Closed, A fit with only cargo, Seven kinds of drone
-- **Ships/FittingHistory**: `frontend/app/rust/stories/features/ships/FittingHistory.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Closed, Opened, Fit made after the history began
+- **Ships/FittingExtras**: `frontend/app/rust/stories/features/ships/FittingExtras.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Closed, No pods or refits
+- **Ships/FittingHistory**: `frontend/app/rust/stories/features/ships/FittingHistory.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Closed, Opened, Fit made after the history began, Never changed, Failed
 - **Ships/FittingLink**: `frontend/app/rust/stories/features/ships/FittingLink.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Anchor, Without Name, As Button
 - **Ships/FittingOver**: `frontend/app/rust/stories/features/ships/FittingOver.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Over, Over on both, signed out, no swaps
-- **Ships/FittingOverview**: `frontend/app/rust/stories/features/ships/FittingOverview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Overview, No description, no tags, signed out
+- **Ships/FittingOverview**: `frontend/app/rust/stories/features/ships/FittingOverview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Overview, No description, signed out
 - **Ships/FittingPilots**: `frontend/app/rust/stories/features/ships/FittingPilots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Pilots, Nobody
+- **Ships/FittingPurchase**: `frontend/app/rust/stories/features/ships/FittingPurchase.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Home and a deployment, A viewer who can’t see contracts, A market we don’t track, Failed
 - **Ships/FittingRing**: `frontend/app/rust/stories/features/ships/FittingRing.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Fits, Over on CPU, two swaps away, 25 slots, Not checked
 - **Ships/FittingSkillPlan**: `frontend/app/rust/stories/features/ships/FittingSkillPlan.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: What a pilot has left, and the swaps, Signed Out, A pilot with every skill, No plan yet
 - **Ships/FittingTagInputs**: `frontend/app/rust/stories/features/ships/FittingTagInputs.stories.ts`. Scenarios: New Fit, Tagged Fit

@@ -3,30 +3,37 @@ import { i18n, t_key } from '@helpers/i18n'
 const { lang, t } = i18n(Astro.url)
 
 /**
- * What changed in a fit: a row per person and day with the date, what and who,
- * and the note, module swaps, refits and cargo behind a click. On a phone the
- * date and the pilot share the first line, and a swap reads "new, was old".
+ * What changed in a fit: a row per person and day with the date, a picture of
+ * the first thing that changed, what and who, and the note, module swaps,
+ * refits and cargo behind a click. On a phone the date and the pilot share the
+ * first line, and a swap reads "new, was old".
  */
 import type { FittingChanges } from '@dtypes/api.minmatar.org'
 import { eve_day_short } from '@helpers/date'
-import { get_player_icon } from '@helpers/eve_image'
-import { fitting_change_summary, fitting_swap_text } from '@helpers/fitting_history'
+import { get_item_icon, get_player_icon } from '@helpers/eve_image'
+import { fitting_change_picture, fitting_change_summary, fitting_swap_text } from '@helpers/fitting_history'
 
 import FittingHistorySwap from '@components/blocks/FittingHistorySwap.astro'
 
 interface Props {
-    history: FittingChanges;
+    /** Null when it couldn't be read. */
+    history: FittingChanges | null;
+    /** Pictured when no module or cargo changed: a new name, text or refit. */
+    ship_id: number;
 }
 
-const { history } = Astro.props
+const { history, ship_id } = Astro.props
 const day = (date:string) => eve_day_short(lang, date)
 ---
 
 <div class="[ fitting-history ]">
-    {history.changes.map((change) =>
+    {!history && <p>{t('fitting_history.failed')}</p>}
+    {history?.changes.length === 0 && <p>{t('fitting_history.none')}</p>}
+    {history?.changes.map((change) =>
         <details class="[ fitting-history__change ]">
             <summary>
                 <span class="[ fitting-history__date ]">{day(change.date)}</span>
+                <img class="[ fitting-history__picture ]" src={get_item_icon(fitting_change_picture(change) ?? ship_id, 64)} alt="" width="36" height="36" loading="lazy" />
                 <span class="[ fitting-history__what ]">{fitting_change_summary(change, t)}</span>
                 {change.pilot &&
                     <span class="[ fitting-history__who ]">
@@ -58,7 +65,7 @@ const day = (date:string) => eve_day_short(lang, date)
             </div>
         </details>
     )}
-    {history.kept_since && <p class="[ fitting-history__kept ]">{t('fitting_history.kept_since').replace('{date}', day(history.kept_since))}</p>}
+    {history?.kept_since && <p class="[ fitting-history__kept ]">{t('fitting_history.kept_since').replace('{date}', day(history.kept_since))}</p>}
 </div>
 
 <style lang="scss">
@@ -120,7 +127,7 @@ const day = (date:string) => eve_day_short(lang, date)
 
         > summary {
             display: grid;
-            grid-template-columns: var(--history-indent) 7rem minmax(0, 1fr) 9.5rem;
+            grid-template-columns: var(--history-indent) 7rem 36px minmax(0, 1fr) 8.75rem;
             align-items: center;
             min-height: 3.25rem;
             padding-block: var(--space-3xs);
@@ -137,6 +144,10 @@ const day = (date:string) => eve_day_short(lang, date)
         font-size: var(--step-0);
         text-transform: uppercase;
         white-space: nowrap;
+    }
+
+    .fitting-history__picture {
+        display: block;
     }
 
     .fitting-history__what {
@@ -195,20 +206,32 @@ const day = (date:string) => eve_day_short(lang, date)
 
     @media (max-width: 60rem) {
         .fitting-history__change > summary {
-            grid-template-columns: var(--history-indent) auto minmax(0, 1fr);
-            row-gap: var(--space-3xs);
+            grid-template-columns: var(--history-indent) auto auto minmax(0, 1fr);
+            column-gap: var(--space-3xs);
+            row-gap: 0;
             padding-block: var(--space-2xs);
+        }
+
+        .fitting-history__picture {
+            grid-row: 1 / 3;
+            grid-column: 2;
+            margin-inline-end: var(--space-3xs);
+        }
+
+        .fitting-history__date {
+            grid-row: 1;
+            grid-column: 3;
         }
 
         .fitting-history__what {
             grid-row: 2;
-            grid-column: 2 / -1;
+            grid-column: 3 / -1;
             padding-inline: 0;
         }
 
         .fitting-history__who {
             grid-row: 1;
-            grid-column: 3;
+            grid-column: 4;
             justify-self: end;
             padding-inline-start: var(--space-2xs);
         }

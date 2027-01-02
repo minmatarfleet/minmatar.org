@@ -3,12 +3,10 @@
  * A ship of a doctrine: a clean picture with its name under it, which opens
  * the fit in the page's FittingView. "Ready" is the only mark, on the ships
  * the pilot is ready for. An Academy ship has the Academy's logo; for pilots
- * outside it, it is grey and says so before it opens. Hovering offers Copy;
- * on a phone, Copy is in the opened fit.
+ * outside it, it is grey and says so before it opens. Copy is in the opened fit.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
-import { copied_named } from '@helpers/toast'
 
 import type { FittingItem } from '@dtypes/layout_components'
 import { ACADEMY_CORPORATION_ID } from '@helpers/doctrine_groups'
@@ -40,12 +38,8 @@ const view = fitting_view_attributes({
     } : undefined,
     translatePath,
 })
-const eft_id = `doctrine-ship-${fitting.id}-eft`
 
-import ClipboardIcon from '@components/icons/buttons/ClipboardIcon.astro'
 import DoctrineState from '@components/blocks/DoctrineState.astro'
-import StylessButton from '@components/blocks/StylessButton.astro'
-import Textarea from '@components/blocks/Textarea.astro'
 ---
 
 <li class:list={['[ doctrine-ship ]', { 'doctrine-ship--faded': not_theirs }]}>
@@ -62,17 +56,6 @@ import Textarea from '@components/blocks/Textarea.astro'
         </span>
         <h3 title={title}>{title}</h3>
     </a>
-    <StylessButton
-        type="button"
-        class="[ doctrine-ship__copy ]"
-        aria-label={t('doctrine.copy_named').replace('{name}', title)}
-        x-data
-        x-on:click={`copyFitToClipboard('${eft_id}', ${JSON.stringify(copied_named(t, title))}, 'fitting')`}
-    >
-        <ClipboardIcon />
-        <span>{t('copy')}</span>
-    </StylessButton>
-    <Textarea class="[ hidden ]" id={eft_id} readonly>{fitting.eft_format}</Textarea>
 </li>
 
 <style lang="scss">
@@ -115,7 +98,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         width: 100%;
         height: 100%;
         object-fit: cover;
-        transition: opacity var(--fast-transition);
+        transition: scale var(--fast-transition);
     }
 
     .doctrine-ship__academy,
@@ -161,40 +144,6 @@ import Textarea from '@components/blocks/Textarea.astro'
         }
     }
 
-    // Over the middle of the picture; the rest of the card opens the fit.
-    .doctrine-ship :global(.doctrine-ship__copy) {
-        position: absolute;
-        inset: 0 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: var(--space-3xs);
-        width: max-content;
-        min-height: 2.25rem;
-        margin: calc((100cqi / 1.84 - 2.25rem) / 2) auto 0;
-        padding-inline: var(--space-2xs);
-        background: color-mix(in srgb, var(--background) var(--tint-dense), transparent);
-        color: var(--highlight);
-        font-size: var(--step--1);
-        font-weight: 600;
-        opacity: 0;
-        pointer-events: none;
-
-        :global(svg) {
-            flex: none;
-            width: auto;
-            height: 1rem;
-        }
-
-        &:focus-visible {
-            opacity: 1;
-        }
-    }
-
-    .doctrine-ship {
-        container-type: inline-size;
-    }
-
     @media (max-width: 48rem) {
         .doctrine-ship__link h3 {
             font-size: var(--step--1);
@@ -208,23 +157,18 @@ import Textarea from '@components/blocks/Textarea.astro'
             }
 
             .doctrine-ship__render {
-                opacity: 0.4;
+                scale: 1.06;
             }
 
             .doctrine-ship__academy-name {
                 opacity: 1;
             }
-
-            :global(.doctrine-ship__copy) {
-                opacity: 1;
-                pointer-events: auto;
-            }
         }
     }
 
-    @media (hover: none) {
-        .doctrine-ship :global(.doctrine-ship__copy) {
-            display: none;
+    @media (prefers-reduced-motion: reduce) {
+        .doctrine-ship:hover .doctrine-ship__render {
+            scale: none;
         }
     }
 </style>

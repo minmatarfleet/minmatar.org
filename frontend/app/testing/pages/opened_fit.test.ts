@@ -4,15 +4,17 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
-import { fit_check_fits, fit_check_over, fit_check_signed_out, fit_plan_pilot, fit_plan_signed_out, hull_pilots } from '../../rust/fixtures/features/ships'
+import { fit_check_fits, fit_check_over, fit_check_signed_out, fit_plan_pilot, fit_plan_signed_out, fit_supply, fit_supply_public, hull_pilots } from '../../rust/fixtures/features/ships'
 
-const api = vi.hoisted(() => ({ check: vi.fn(), pilots: vi.fn(), plan: vi.fn(), description: { value: 'Armor brawler.' } }))
+const api = vi.hoisted(() => ({ check: vi.fn(), pilots: vi.fn(), plan: vi.fn(), supply: vi.fn(), changes: vi.fn(), description: { value: 'Armor brawler.' } }))
 vi.mock('@helpers/api.minmatar.org/ships', async (original) => ({
     ...(await original<typeof import('@helpers/api.minmatar.org/ships')>()),
     get_fitting_by_id: async () => ({ id: 21, name: '[FL33T] Guardian', ship_id: 11987, eft_format: '[Guardian, [FL33T] Guardian]', description: api.description.value, refits: [], tags: ['fleet_composition', 'brawl'], areas: ['fleet_composition'], style: 'brawl' }),
     get_fitting_check: api.check,
     get_fitting_pilots: api.pilots,
     get_fitting_skill_plan: api.plan,
+    get_fitting_supply: api.supply,
+    get_fitting_changes: api.changes,
 }))
 const site = vi.hoisted(() => ({ is_production: false }))
 vi.mock('@helpers/env', async (original) => ({
@@ -20,7 +22,7 @@ vi.mock('@helpers/env', async (original) => ({
     is_prod_mode: () => site.is_production,
     get_prod_url: () => 'https://my.minmatar.org',
 }))
-vi.mock('@helpers/fitting_contents', () => ({ fitting_contents: async () => ({ ship_name: 'Guardian', slots: [], drones: [], groups: [] }) }))
+vi.mock('@helpers/fitting_contents', () => ({ fitting_contents: async () => ({ ship_name: 'Guardian', slots: [], pods: [] }) }))
 vi.mock('@helpers/sde/ships', async (original) => ({
     ...(await original<typeof import('@helpers/sde/ships')>()),
     get_ship_info: async () => ({ name: 'Guardian', is_structure: false }),
@@ -48,25 +50,47 @@ beforeEach(() => {
     api.check.mockReset().mockResolvedValue(fit_check_over)
     api.pilots.mockReset().mockResolvedValue(hull_pilots)
     api.plan.mockReset().mockResolvedValue(null)
+    api.supply.mockReset().mockResolvedValue(fit_supply)
+    api.changes.mockReset().mockResolvedValue({ changes: [], kept_since: null })
 })
 
 describe('the opened fit', () => {
     test('answers what it is for, who flies it and what it is over by', async () => {
         const html = await open(FittingViewPartial, 'fitting_id=21')
-        for (const text of ['16.5 CPU over for Bear', 'See swaps', 'Senna Vakir', 'Armor brawler.', '/ships/fittings/?area=fleet_composition', '/ships/fittings/?tag=brawl']) expect(html).toContain(text)
+        for (const text of ['16.5 CPU over for Bear', 'See swaps', 'Senna Vakir', 'Armor brawler.']) expect(html).toContain(text)
     })
 
-    test('has no line of what is for sale and what SRP pays', async () => {
+    test('leaves out what led away from the fit or is in Copy fit', async () => {
         const html = await open(FittingViewPartial, 'fitting_id=21')
-        for (const text of ['fitting-price', 'None for sale', '</b> <small>SRP</small>']) expect(html).not.toContain(text)
+        for (const text of ['Used for', '?tag=brawl', 'Kills', 'Losses', 'Cargo hold', '>EFT<', 'fitting-ring__number', '</b> <small>SRP</small>']) expect(html).not.toContain(text)
+    })
+
+    test('says how many are for sale in each place, with the viewer’s own sign-in', async () => {
+        const html = await open(FittingViewPartial, 'fitting_id=21')
+        expect(api.supply.mock.calls[0].slice(0, 2)).toEqual([21, TOKEN])
+        for (const text of ['On contract', 'from 270M', 'Forward base', 'from 265M']) expect(html).toContain(text)
+    })
+
+    test('has no contracts column for a viewer the server tells nothing about them', async () => {
+        api.supply.mockResolvedValue(fit_supply_public)
+        const html = await open(FittingViewPartial, 'fitting_id=21', false)
+        expect(html).toContain('from 286M')
+        expect(html).not.toContain('On contract')
+    })
+
+    test('a fit that never changed still has History', async () => {
+        expect(await open(FittingViewPartial, 'fitting_id=21')).toContain('No changes yet')
     })
 
     test('opens when every other part fails, and offers the check again', async () => {
-        for (const part of [api.check, api.pilots, api.plan]) part.mockRejectedValue(new Error('down'))
+        for (const part of [api.check, api.pilots, api.plan, api.supply, api.changes]) part.mockRejectedValue(new Error('down'))
         const html = await open(FittingViewPartial, 'fitting_id=21')
         expect(html).toContain('[Guardian, [FL33T] Guardian]')
         expect(html).toContain('/partials/fitting_check_component/?fitting_id=21')
         expect(html).not.toContain('Who flies it')
+        // A failure never reads as nothing for sale, or as never changed.
+        for (const text of ['Couldn’t load what’s for sale', 'Couldn’t load the changes']) expect(html).toContain(text)
+        expect(html).not.toContain('No changes yet')
     })
 
     test('signed out it asks for no pilots and offers signing in', async () => {

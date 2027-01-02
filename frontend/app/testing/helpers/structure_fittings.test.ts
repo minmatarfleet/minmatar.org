@@ -59,14 +59,14 @@ describe('parse_eft_for_render on a structure fit', () => {
         expect(fitting?.cargohold).toEqual([{ id: FUEL, name: 'Nitrogen Fuel Block', amount: 5 }])
     })
 
-    it('puts the service rack on the ring and the fuel in the hold', async () => {
-        const { slots, groups } = await fitting_contents(
+    it('puts the service rack on the ring, and leaves the fuel to Copy fit', async () => {
+        const { slots, pods } = await fitting_contents(
             { eft_format: STRUCTURE_EFT, minimum_pod: '', recommended_pod: '' },
             useTranslations('en'),
         )
 
         expect(slots.some(slot => slot.rack === 'services' && slot.module)).toBe(true)
-        expect(groups.map(group => group.name)).toEqual(['Cargo hold'])
+        expect(pods).toEqual([])
     })
 })
 

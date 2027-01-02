@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import cutouts from '@/data/ship_cutouts.json'
 import type { ShipFitting } from '@dtypes/layout_components'
-import { ring_bar, ring_drones, ring_layout, ring_slots, ship_cutout, type RingRack, type RingSlot } from '@helpers/fitting_ring'
+import { ring_layout, ring_slots, ship_cutout, type RingRack, type RingSlot } from '@helpers/fitting_ring'
 
 type Counts = Partial<Record<RingRack, number>>
 const slots = (counts:Counts):RingSlot[] => Object.entries(counts).flatMap(([rack, count]) =>
@@ -77,26 +77,6 @@ describe('the ring', () => {
         expect(high[2].module?.offline).toBe(true)
         expect(ring_slots(fit).filter(({ rack }) => rack === 'mid')).toEqual([{ rack: 'mid', module: null }])
         expect(ring_slots(null)).toEqual([])
-    })
-
-    test('shows four kinds of drone, or three and how many more', () => {
-        expect(ring_drones([1, 2, 3, 4])).toEqual({ shown: [1, 2, 3, 4], more: 0 })
-        expect(ring_drones([1, 2, 3, 4, 5, 6, 7])).toEqual({ shown: [1, 2, 3], more: 4 })
-    })
-})
-
-describe('the bars', () => {
-    test('are full and over only when the fit takes more than the ship has', () => {
-        expect(ring_bar(754, 875)).toMatchObject({ over: false, used: '754', total: '875' })
-        expect(ring_bar(369.5, 353)).toEqual({ fill: 100, over: true, used: '369.5', total: '353' })
-        // A rounding crumb is not over.
-        expect(ring_bar(350.01, 350).over).toBe(false)
-        expect(ring_bar(0, 0)).toMatchObject({ fill: 0, over: false })
-    })
-
-    test('count a capital’s power grid in thousands', () => {
-        expect(ring_bar(2_850_000, 3_000_000)).toMatchObject({ used: '2,850k', total: '3,000k', fill: 95 })
-        expect(ring_bar(17_460, 18_000).used).toBe('17,460')
     })
 })
 

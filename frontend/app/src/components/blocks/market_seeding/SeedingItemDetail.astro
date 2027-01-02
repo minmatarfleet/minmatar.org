@@ -7,7 +7,7 @@ const { t, translatePath } = i18n(Astro.url)
 import { short_fit_name } from '@helpers/doctrine_groups'
 import { get_item_icon } from '@helpers/eve_image'
 import { seeding_number, type SeedingView } from '@helpers/seeding'
-import { fitting_path } from '@helpers/ship_paths'
+import { fitting_view_attributes } from '@helpers/fitting_view'
 import { counted, fill } from '@helpers/text'
 
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -82,7 +82,7 @@ const summary = fill(t('seeding.detail.weeks_summary'), {
                         class:list={{ 'is-first': index < FITS_SHOWN }}
                         x-bind:class="{ 'is-shown': every_fit }"
                     >
-                        <a href={translatePath(fitting_path(fit.fitting_id, fit.fitting_name))}>
+                        <a {...fitting_view_attributes({ fitting_id: fit.fitting_id, fitting_name: fit.fitting_name, translatePath })}>
                             <img src={get_item_icon(fit.ship_id, 32)} width="32" height="32" alt="" loading="lazy" />
                             {short_fit_name(fit.fitting_name)}
                         </a>

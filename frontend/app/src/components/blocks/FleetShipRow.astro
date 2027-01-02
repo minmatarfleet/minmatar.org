@@ -9,7 +9,7 @@ import { copied_named } from '@helpers/toast'
 
 import type { FleetCompositionEntry } from '@helpers/api.minmatar.org/fleets'
 
-/** A ship a finished fleet asked for: its name opens the fit, and Copy. */
+/** A ship a finished fleet asked for: its name opens the fit, where Copy is. A ship added by hand has no fit to open, so it has Copy here. */
 interface Props {
     entry:  FleetCompositionEntry;
 }
@@ -46,7 +46,7 @@ import Textarea from '@components/blocks/Textarea.astro'
         </div>
     </div>
 
-    {entry.eft_format &&
+    {!fitting_view && entry.eft_format &&
         <>
             <FleetRowAction
                 title={t('doctrine.copy_named').replace('{name}', name)}

@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 from datetime import timedelta
 from statistics import median
 
-from django.db.models import Max, Q
+from django.db.models import Max
 from django.utils import timezone
 from eveuniverse.models import EveType
 
@@ -19,6 +19,7 @@ from market.helpers.contract_match import fitting_type_quantities_bulk
 from market.helpers.contract_stock import (
     MATCH_THRESHOLD,
     outstanding_stock_q,
+    still_up_q,
 )
 from market.helpers.entity_resolution import entity_name_by_id
 from market.helpers.health_common import (
@@ -45,11 +46,10 @@ FITS = CachedRollup(
 
 
 def on_contract(location: EveLocation):
-    """Contracts up now. ESI still says "outstanding" for a while after one
-    runs out."""
+    """Contracts up now."""
     return EveMarketContract.objects.filter(
         outstanding_stock_q(),
-        Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()),
+        still_up_q(),
         location=location,
     )
 
