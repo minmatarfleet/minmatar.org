@@ -15,7 +15,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { toast_trigger } from '@helpers/toast'
+import { failed_toast, only_trigger, toast_trigger } from '@helpers/toast'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
@@ -66,8 +66,10 @@ if (part === 'order' && form) {
     try {
         await order_manage_certificates(auth_token, form.getAll('order').map(String))
     } catch (error) {
-        return new Response(error_text(error, t('learning_manage.error_save')), { status: 400 })
+        return only_trigger(toast_trigger(failed_toast(t, t('learning_admin.order_not_saved'), error)))
     }
+    // The new order shows that it is saved.
+    return new Response(null, { status: 204 })
 }
 
 // part=save
@@ -200,13 +202,11 @@ const award_count = certificates.reduce((sum, certificate) => sum + certificate.
                     <span class="[ manage-muted ]">{t('learning_admin.order_hint')}</span>
                     {/* Saves the order whenever a row moves. */}
                     <span
-                        id="certificates-order-saved"
-                        aria-live="polite"
+                        hidden
                         hx-post={partial_url({ part: 'order' })}
                         hx-trigger={`${CERTIFICATE_ORDER_EVENT} from:body`}
                         hx-include="#certificates-table input[name=order]"
-                        hx-target="this"
-                        hx-swap="innerHTML"
+                        hx-swap="none"
                     ></span>
                 </div>
 
@@ -220,8 +220,6 @@ const award_count = certificates.reduce((sum, certificate) => sum + certificate.
             </div>
         )
 )}
-
-{part === 'order' && <span class="[ manage-saved ]">{t('learning_admin.order_saved')}</span>}
 
 {part === 'edit' && (
     edit_certificate

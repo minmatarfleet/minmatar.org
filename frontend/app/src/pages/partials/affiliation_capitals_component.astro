@@ -11,9 +11,9 @@ import { add_capital_target, get_capital_pilots, remove_capital_target } from '@
 import { can, get_gates } from '@helpers/gates'
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { parse_id } from '@helpers/intel_affiliations'
-import { error_text } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
 import { query_string } from '@helpers/string'
+import { failed_toast, only_trigger, toast_trigger } from '@helpers/toast'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token || !can(await get_gates(Astro), 'intel.capitals')) return HTTP_403_Forbidden()
@@ -21,15 +21,15 @@ if (!auth_token || !can(await get_gates(Astro), 'intel.capitals')) return HTTP_4
 const alliance_id = parse_id(Astro.url.searchParams.get('alliance_id'))
 if (!alliance_id) return HTTP_404_Not_Found()
 
-let refusal = ''
 if (Astro.request.method === 'POST') {
     const action = Astro.url.searchParams.get('action')
     if (action !== 'track' && action !== 'stop') return HTTP_400_Bad_Request()
     try {
         if (action === 'track') await add_capital_target(auth_token, { alliance_id })
         else await remove_capital_target(auth_token, alliance_id)
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(action === 'track' ? 'capital_intel.tracked' : 'capital_intel.untracked') }))
     } catch (error) {
-        refusal = error_text(error, t('intel.standings.failed'))
+        return only_trigger(toast_trigger(failed_toast(t, t('intel.standings.not_changed'), error)))
     }
 }
 
@@ -51,5 +51,5 @@ import StandingCapitals from '@components/blocks/affiliations/StandingCapitals.a
 
 {load_error ?
     <ErrorRefetch args={{ partial: url, error: load_error, delay }} /> :
-    <StandingCapitals capitals={capitals} url={url} refusal={refusal} />
+    <StandingCapitals capitals={capitals} url={url} />
 }

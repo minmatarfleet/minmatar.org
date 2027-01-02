@@ -75,8 +75,10 @@ test('an FC stops tracking a group and tracks it again', async ({ visit }) => {
     await tab.getByRole('button', { name: 'Stop tracking' }).click()
     const dialog = page.getByRole('dialog').filter({ hasText: 'Pilots already found are kept.' })
     await dialog.getByRole('button', { name: 'Stop tracking' }).click()
+    await page.getByText('Stopped tracking their capitals', { exact: true }).waitFor()
     await tab.getByRole('button', { name: 'Track their capitals' }).click()
     await tab.getByText('Dread Active').waitFor()
+    await page.getByText('Tracking their capitals', { exact: true }).waitFor()
 })
 
 // Fleet pages need the ship data. ESI isn't there: the names in Local have to do.

@@ -17,10 +17,9 @@ interface Props {
     standing:   IntelStandingValue | null;
     url:        string;
     /** Where a refused removal of an ended one is said. */
-    error_id:   string;
 }
 
-const { records, group, saves_for, standing, url, error_id } = Astro.props
+const { records, group, saves_for, standing, url } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath, lang } = i18n(Astro.url)
@@ -115,9 +114,9 @@ import StandingSides from '@components/blocks/affiliations/StandingSides.astro'
                                 hx-post={url}
                                 hx-target="#standing-group"
                                 hx-swap="outerHTML settle:0ms"
-                                hx-vals={JSON.stringify({ action: 'delete', record_id: record.id, error_id })}
+                                hx-vals={JSON.stringify({ action: 'delete', kind: 'agreement', record_id: record.id })}
                                 hx-disabled-elt="this"
-                                {...{ 'x-on:htmx:after-request': "$event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Retarget') && $data.close_dialog?.()" }}
+                                {...{ 'x-on:htmx:after-request': "$event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Reswap') && $data.close_dialog?.()" }}
                                 {...destructive_confirm_attributes({
                                     action_label: t('intel.standings.remove'),
                                     target: name,

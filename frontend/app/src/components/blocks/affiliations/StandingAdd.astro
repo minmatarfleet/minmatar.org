@@ -8,9 +8,11 @@ interface Props {
     url:        string;
     /** Open at this form, after "Save and add another". */
     open_at?:   IntelRecordKind;
+    /** What was just saved, for the toast once the form is open again. */
+    said?:      string;
 }
 
-const { group, url, open_at } = Astro.props
+const { group, url, open_at, said } = Astro.props
 const { adds, saves_for, saves_agreements_for, standing } = group
 
 import { i18n, t_key } from '@helpers/i18n'
@@ -22,13 +24,18 @@ import { ABADDON, FLEET_ALLIANCE, FORTIZAR, KEEPSTAR, RECORD_KINDS, standing_log
 const kinds = RECORD_KINDS.filter((kind) => adds.includes(kind))
 const pictures: Partial<Record<IntelRecordKind, number>> = { structure: FORTIZAR, staging: KEEPSTAR, ship_cache: ABADDON }
 
+import { TOAST_EVENT } from '@helpers/toast'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import NoteIcon from '@components/icons/buttons/ClipboardIcon.astro'
 import StandingRecordForm from '@components/blocks/affiliations/StandingRecordForm.astro'
 ---
 
-<div class="[ standing-add ]" x-data={`{ kind: '${open_at ?? ''}', keep: ${open_at !== undefined} }`}>
+<div
+    class="[ standing-add ]"
+    x-data={`{ kind: '${open_at ?? ''}', keep: ${open_at !== undefined} }`}
+    {...(open_at && said && { 'x-on:dialog:opened.window.once': `$dispatch('${TOAST_EVENT}', ${JSON.stringify({ text: said })})` })}
+>
     <DialogButton variant="primary" size="sm" class="[ page-button ]">
         {t('intel.standings.add')}
         <div slot="dialog" x-init="$watch('button_dialog_open', (open) => { if (open && !keep) kind = ''; keep = false }); if (keep) $nextTick(() => open_dialog())">

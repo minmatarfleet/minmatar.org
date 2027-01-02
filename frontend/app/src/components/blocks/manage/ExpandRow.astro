@@ -7,7 +7,7 @@
  *
  * Saving, either way swaps only this row:
  * - the detail form swaps itself (`hx-target="this" hx-swap="outerHTML"`),
- *   answering with the form plus <span class="manage-saved">Saved</span>; or
+ *   answering with the form, and with a toast (`toast_trigger`); or
  * - to refresh the summary cells too, post with
  *   `hx-target="#${id}" hx-select="#${id}" hx-swap="outerHTML"` and answer
  *   with this row (`open`, the form in the `detail` slot) wrapped in a

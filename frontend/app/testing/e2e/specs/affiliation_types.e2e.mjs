@@ -23,6 +23,7 @@ for (const width of ['desktop', 'phone']) {
         await dialog.getByRole('button', { name: /^Add to / }).click()
         await rows.first().waitFor()
         await section.getByText('Corporations (1)').waitFor()
+        await page.getByText(/^MegaCorp.* added$/).waitFor()
         if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/types-${width}.png`, fullPage: true })
         const box = await section.boundingBox()
         assert.ok(box && box.x + box.width <= page.viewportSize().width + 1, 'the section overflows the page')
@@ -31,5 +32,6 @@ for (const width of ['desktop', 'phone']) {
         await dialog.getByText('Registered pilots').waitFor()
         await dialog.getByRole('button', { name: /^Take off / }).click()
         await section.getByText('No corporations listed').waitFor()
+        await page.getByText(/^MegaCorp.* removed$/).waitFor()
     })
 }

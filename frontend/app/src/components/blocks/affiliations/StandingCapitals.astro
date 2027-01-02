@@ -11,11 +11,9 @@ interface Props {
     /** Null when the group isn't tracked. */
     capitals:   CapitalPilotList | null;
     url:        string;
-    /** Why the last change didn't save. */
-    refusal?:   string;
 }
 
-const { capitals, url, refusal = '' } = Astro.props
+const { capitals, url } = Astro.props
 
 import { i18n, t_key } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
@@ -127,8 +125,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 ---
 
 <div id="standing-capitals" class="[ standing-capitals ]">
-    {refusal && <p class="[ standing-capitals__note ]" role="alert">{refusal}</p>}
-
     {!capitals ?
         <div><Button type="button" variant="primary" hx-disabled-elt="this" {...change('track')}>{t('capital_intel.track')}</Button></div> :
         <>

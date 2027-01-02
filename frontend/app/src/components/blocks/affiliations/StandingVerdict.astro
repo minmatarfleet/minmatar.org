@@ -5,11 +5,9 @@ import type { IntelRecommendation } from '@dtypes/api.minmatar.org'
 interface Props {
     row:        IntelRecommendation;
     url:        string;
-    /** Where a refusal is shown. */
-    error_id:   string;
 }
 
-const { row, url, error_id } = Astro.props
+const { row, url } = Astro.props
 
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
@@ -22,7 +20,7 @@ const decide = (verdict: 'confirmed' | 'rejected') => ({
     'hx-target': '#standing-group',
     'hx-swap': 'outerHTML settle:0ms',
     'hx-disabled-elt': 'this',
-    'hx-vals': JSON.stringify({ action: 'recommend', key: row.key, verdict, error_id }),
+    'hx-vals': JSON.stringify({ action: 'recommend', key: row.key, verdict, name }),
 })
 
 import Button from '@components/blocks/Button.astro'

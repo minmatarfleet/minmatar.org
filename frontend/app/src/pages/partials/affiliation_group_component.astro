@@ -8,12 +8,13 @@
  *                    change one), delete or end (record_id), decide (affiliation_id,
  *                    status), recommend (key, verdict), undo (decision_id).
  *                    Answers with the whole page block and the
- *                    button beside the title, or with the
- *                    refusal in the form that sent it (error_id).
+ *                    button beside the title, and a toast says what was done.
+ *                    A refusal goes into the form that sent it (error_id), or
+ *                    in a red toast for a button without one.
  *
- * no-error-refetch: a change shows its refusal in the form that sent it.
+ * no-error-refetch: a change says why it was refused, in its form or in a toast.
  */
-import { i18n } from '@helpers/i18n'
+import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { IntelRecordKind, IntelStandingGroupPage } from '@dtypes/api.minmatar.org'
@@ -38,6 +39,7 @@ import { parse_group_kind, parse_group_ref, parse_record_kind, parse_standing, p
 import { error_text, form_int, form_text } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
 import { query_string } from '@helpers/string'
+import { failed_toast, named, only_trigger, toast_trigger } from '@helpers/toast'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -48,6 +50,8 @@ if (!kind || !eve_id) return HTTP_404_Not_Found()
 
 let open_at: IntelRecordKind | undefined
 let refusal = ''
+/** What the toast says was done. */
+let done: ((group: IntelStandingGroupPage) => string) | null = null
 
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
@@ -60,29 +64,46 @@ if (Astro.request.method === 'POST') {
     const verdict = parse_verdict(form_text(form, 'verdict'))
     const decision_id = form_int(form, 'decision_id')
     const key = form_text(form, 'key')
+    const name = form_text(form, 'name')
+    const record_name = t(t_key('intel.standings.kind.', record_kind ?? 'agreement'))
+    let failure: unknown
     try {
         if (action === 'standing') {
             if (!standing) refusal = t('intel.standings.pick_standing')
-            else await set_standing(auth_token, kind, eve_id, {
-                standing,
-                main_alliance: form_text(form, 'main_alliance'),
-                talking_about: form_text(form, 'talking_about'),
-            })
+            else {
+                await set_standing(auth_token, kind, eve_id, {
+                    standing,
+                    main_alliance: form_text(form, 'main_alliance'),
+                    talking_about: form_text(form, 'talking_about'),
+                })
+                done = (group) => t('intel.standings.set_to')
+                    .replace('~STANDING', t(t_key('intel.standings.standing.', standing)))
+                    .replace('~NAME', () => group.name)
+            }
         } else if (action === 'remove') {
             await remove_standing(auth_token, kind, eve_id)
-            return new Response(null, { status: 200, headers: { 'HX-Redirect': translatePath('/universe/affiliations/') } })
+            return new Response(null, { status: 200, headers: {
+                'HX-Redirect': translatePath('/universe/affiliations/'),
+                'HX-Trigger': toast_trigger({ text: named(t, 'removed_named', name) }),
+            } })
         } else if (action === 'read') {
             await read_kill_history(auth_token, kind, eve_id)
+            done = (group) => t('intel.standings.reading_again').replace('~NAME', () => group.name)
         } else if (action === 'delete' && record_id) {
             await remove_record(auth_token, record_id)
+            done = () => named(t, 'removed_named', record_name)
         } else if (action === 'end' && record_id) {
             await end_agreement(auth_token, record_id)
+            done = () => t('intel.standings.agreement_ended')
         } else if (action === 'decide' && affiliation_id && decision) {
             await decide_affiliation(auth_token, affiliation_id, { status: decision })
+            done = () => t(decision === 'confirmed' ? 'intel.standings.confirmed' : 'intel.standings.taken_off').replace('~NAME', () => name)
         } else if (action === 'recommend' && key && verdict) {
             await decide_recommendation(auth_token, kind, eve_id, { key, verdict })
+            done = () => t(verdict === 'confirmed' ? 'intel.standings.confirmed' : 'intel.standings.recommendations.turned_down').replace('~NAME', () => name)
         } else if (action === 'undo' && decision_id) {
             await undo_recommendation(auth_token, decision_id)
+            done = () => t('intel.standings.recommendations.undone')
         } else if ((action === 'save' || action === 'save_another') && record_kind) {
             const fields = read_record_form(form)
             if (record_kind === 'agreement') {
@@ -92,16 +113,19 @@ if (Astro.request.method === 'POST') {
             if (record_id) await change_record(auth_token, record_id, fields)
             else await save_record(auth_token, kind, eve_id, { kind: record_kind, ...fields })
             if (action === 'save_another') open_at = record_kind
+            done = () => named(t, record_id ? 'saved_named' : 'added_named', record_name)
         } else {
             return HTTP_400_Bad_Request()
         }
     } catch (error) {
         refusal = error_text(error, t('intel.standings.failed'))
+        failure = error
     }
     if (refusal) {
         // Into the form, which stays open with what was typed.
         const error_id = form_text(form, 'error_id').replace(/[^\w-]/g, '')
-        Astro.response.headers.set('HX-Retarget', `#${error_id || 'standing-edit-error'}`)
+        if (!error_id) return only_trigger(toast_trigger(failed_toast(t, t('intel.standings.not_changed'), failure)))
+        Astro.response.headers.set('HX-Retarget', `#${error_id}`)
         Astro.response.headers.set('HX-Reswap', 'innerHTML')
     }
 }
@@ -116,6 +140,10 @@ if (!refusal) {
     }
 }
 
+const said = group && done ? done(group) : undefined
+// A pop-up that opens closes the toasts that are done, so the form that opens again says it itself (StandingAdd).
+if (said && !open_at) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: said }))
+
 const url = translatePath(`/partials/affiliation_group_component/?${query_string({ kind, eve_id })}`)
 const capitals_url = capitals_tab_url(translatePath, await get_gates(Astro), kind, eve_id)
 
@@ -129,7 +157,7 @@ import StandingGroup from '@components/blocks/affiliations/StandingGroup.astro'
         ? (
             <Fragment>
                 <StandingGroup group={group} url={url} capitals_url={capitals_url} />
-                {group.adds.length > 0 && <StandingAction group={group} url={url} open_at={open_at} oob={true} />}
+                {group.adds.length > 0 && <StandingAction group={group} url={url} open_at={open_at} said={said} oob={true} />}
             </Fragment>
         )
         : <p id="standing-group" role="alert">{t('intel.standings.saved_not_shown')}</p>

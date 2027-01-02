@@ -26,7 +26,6 @@ import StandingVerdict from '@components/blocks/affiliations/StandingVerdict.ast
         <h2>{t('intel.standings.recommendations')}</h2>
         <a class="[ standing-link ]" href="#recommendations">{t('intel.standings.recommendations.all').replace('~N', String(rows.length))}</a>
     </header>
-    <p id="standing-likely-error" class="[ standing-likely__error ]" role="alert"></p>
     <ul role="list">
         {rows.slice(0, SHOWN).map((row) => (
             <li>
@@ -37,7 +36,7 @@ import StandingVerdict from '@components/blocks/affiliations/StandingVerdict.ast
                     {recommendation_place(row) && <small>{recommendation_place(row)}</small>}
                     <small class="[ standing-likely__why ]">{recommendation_why(row, t, lang)}</small>
                 </div>
-                <div class="[ standing-likely__buttons ]"><StandingVerdict row={row} url={url} error_id="standing-likely-error" /></div>
+                <div class="[ standing-likely__buttons ]"><StandingVerdict row={row} url={url} /></div>
                 <a class="[ standing-likely__open ]" href="#recommendations" aria-label={`${recommendation_title(row, t)}, ${row.system_name}`}><CaretIcon class="[ -rotate-90 ]" /></a>
             </li>
         ))}
@@ -96,13 +95,6 @@ import StandingVerdict from '@components/blocks/affiliations/StandingVerdict.ast
 
         span { color: var(--highlight); }
         small { color: var(--neutral-400); }
-    }
-
-    .standing-likely__error {
-        margin: 0;
-        color: var(--fleet-red-300);
-
-        &:empty { display: none; }
     }
 
     .standing-likely__text {

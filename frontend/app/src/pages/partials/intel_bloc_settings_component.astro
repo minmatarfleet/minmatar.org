@@ -5,8 +5,9 @@ const { t, translatePath } = i18n(Astro.url)
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden, partial_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
+import { toast_trigger } from '@helpers/toast'
 
-// no-error-refetch: a settings save; a failed save shows in the block it swaps back.
+// no-error-refetch: a settings save; what was saved is a toast, and a failed save shows in the block it swaps back.
 // POST ?action=save renames a bloc / edits its notes; ?action=merge merges it
 // into another bloc and opens that one.
 const { auth_token } = get_request_user(Astro)
@@ -27,27 +28,29 @@ const action = params.get('action')
 if (!bloc_id || (action !== 'save' && action !== 'merge')) return HTTP_400_Bad_Request()
 
 const form = await Astro.request.formData()
-let status: { kind: 'success' | 'error'; text: string } | null = null
+let error_message: string | null = null
 
 if (action === 'merge') {
     const into_bloc_id = parse_id(form.get('into_bloc_id'))
     if (!into_bloc_id) return HTTP_400_Bad_Request()
     try {
         await merge_bloc(auth_token, bloc_id, into_bloc_id)
-        return partial_redirect(Astro.request, translatePath(intel_bloc_path(into_bloc_id)))
+        const opened = partial_redirect(Astro.request, translatePath(intel_bloc_path(into_bloc_id)))
+        opened.headers.set('HX-Trigger', toast_trigger({ text: t('intel.affiliations.bloc.merged') }))
+        return opened
     } catch (error) {
         if ((error as Error).cause === 403) return HTTP_403_Forbidden()
-        status = { kind: 'error', text: fill(t('intel.affiliations.decision_error'), { error: (error as Error).message }) }
+        error_message = fill(t('intel.affiliations.decision_error'), { error: (error as Error).message })
     }
 } else {
     const name = ((form.get('name') as string | null) ?? '').trim()
     const notes = ((form.get('notes') as string | null) ?? '').trim()
     try {
         await update_bloc(auth_token, bloc_id, { name: name || null, notes })
-        status = { kind: 'success', text: t('intel.affiliations.bloc.saved') }
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('intel.affiliations.bloc.saved') }))
     } catch (error) {
         if ((error as Error).cause === 403) return HTTP_403_Forbidden()
-        status = { kind: 'error', text: fill(t('intel.affiliations.decision_error'), { error: (error as Error).message }) }
+        error_message = fill(t('intel.affiliations.decision_error'), { error: (error as Error).message })
     }
 }
 
@@ -55,14 +58,14 @@ let blocs: IntelBlocSummary[] = []
 try {
     blocs = await get_blocs(auth_token)
 } catch (error) {
-    status = { kind: 'error', text: fill(t('intel.affiliations.decision_error'), { error: (error as Error).message }) }
+    error_message = fill(t('intel.affiliations.decision_error'), { error: (error as Error).message })
 }
 const bloc = blocs.find(row => row.id === bloc_id)
 
 import IntelBlocSettings from '@components/blocks/IntelBlocSettings.astro'
 ---
 
-{bloc && action === 'save' && status?.kind === 'success' &&
+{bloc && action === 'save' && !error_message &&
     <span hx-swap-oob="innerHTML:.page-heading h1 a">{bloc.name}</span>
 }
 
@@ -70,8 +73,8 @@ import IntelBlocSettings from '@components/blocks/IntelBlocSettings.astro'
     <IntelBlocSettings
         bloc={bloc}
         others={blocs.filter(row => row.id !== bloc_id)}
-        status={status}
+        error={error_message}
     />
     :
-    <p class="[ intel-bloc-settings-error ]" role="alert">{status?.text ?? t('intel.affiliations.bloc.not_found')}</p>
+    <p class="[ intel-bloc-settings-error ]" role="alert">{error_message ?? t('intel.affiliations.bloc.not_found')}</p>
 }
