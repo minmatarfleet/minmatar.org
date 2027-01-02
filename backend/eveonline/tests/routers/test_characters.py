@@ -508,6 +508,72 @@ class CharacterRouterTestCase(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("error=wrong_discord_account", response.url)
 
+    def sign_in_to_api_as_wrong_account(self) -> dict:
+        """Hold a ready API session as self.user; returns the params of an
+        add-character link for a different site account."""
+        account = User.objects.create_user(username="jwt-account-user")
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[ESI_ADD_READY_SESSION_KEY] = True
+        session.save()
+        return {"redirect_url": "/account", "account_user_id": account.id}
+
+    def test_second_try_after_a_mismatch_asks_discord_again(self):
+        params = self.sign_in_to_api_as_wrong_account()
+        refused = self.client.get(f"{BASE_URL}add", params)
+        self.assertIn("error=wrong_discord_account", refused.url)
+
+        retry = self.client.get(f"{BASE_URL}add", params)
+
+        self.assertEqual(retry.status_code, 302)
+        self.assertIn("/oauth2/login/", retry.url)
+        self.assertNotIn("wrong_discord_account", retry.url)
+
+    def test_right_account_reaches_eve_login_after_a_mismatch(self):
+        params = self.sign_in_to_api_as_wrong_account()
+        self.client.get(f"{BASE_URL}add", params)
+        self.client.get(f"{BASE_URL}add", params)
+        self.client.force_login(User.objects.get(id=params["account_user_id"]))
+
+        response = self.client.get(f"{BASE_URL}add", params)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("login.eveonline.com", response.url)
+
+    def test_wrong_account_again_is_refused_and_attaches_nothing(self):
+        params = self.sign_in_to_api_as_wrong_account()
+        self.client.get(f"{BASE_URL}add", params)
+        self.client.get(f"{BASE_URL}add", params)
+        self.client.force_login(self.user)
+
+        with patch(
+            "eveonline.endpoints.characters.add_character"
+            ".handle_add_character_esi_callback"
+        ) as attach:
+            response = self.client.get(f"{BASE_URL}add", params)
+
+        self.assertIn("error=wrong_discord_account", response.url)
+        attach.assert_not_called()
+        self.assertFalse(EveCharacter.objects.exists())
+        self.assertFalse(Token.objects.exists())
+
+    def test_mismatch_keeps_the_session_while_an_eve_login_is_in_progress(
+        self,
+    ):
+        params = self.sign_in_to_api_as_wrong_account()
+        CallbackRedirect.objects.create(
+            session_key=self.client.session.session_key,
+            url="/",
+            state="sso-state",
+        )
+
+        response = self.client.get(f"{BASE_URL}add", params)
+
+        self.assertIn("error=wrong_discord_account", response.url)
+        self.assertEqual(
+            str(self.user.id), self.client.session["_auth_user_id"]
+        )
+
     def test_add_character_refuses_off_site_redirect(self):
         self.client.force_login(self.user)
         session = self.client.session
