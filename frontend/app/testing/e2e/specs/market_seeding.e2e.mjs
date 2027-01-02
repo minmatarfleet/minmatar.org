@@ -68,14 +68,21 @@ for (const width of ['desktop', 'phone']) {
         await link.waitFor()
         assert.match(await link.getAttribute('href'), /\/ships\/fittings\/normal\/\d+-ac-wolf\//)
         await no_sideways_scroll(page)
+    })
+
+    test(`See the fit opens it over the list @${width}`, async ({ visit }) => {
+        const { page } = await visit('member', `${PATH}contracts/`, { width, expect_status: 200 })
+        await page.getByText('Nobody is selling these in Amamake.').waitFor()
+        await page.getByRole('button', { name: 'AC Wolf' }).click()
+        const link = row(page, 'AC Wolf').getByRole('link', { name: 'See the fit' })
         // The fit opens over the list, which stays as it was.
         await link.click()
         const fit = page.getByRole('dialog', { name: 'AC Wolf' })
-        await fit.getByRole('heading', { name: 'AC Wolf' }).waitFor()
+        await fit.getByRole('tab', { name: 'Purchase' }).waitFor()
         await fit.getByRole('button', { name: 'Close' }).click()
         await fit.waitFor({ state: 'hidden' })
         assert.ok(await link.isVisible())
-    })
+    }, { needs_sde: true })
 
     test(`Contracts are only for Alliance and Associate pilots @${width}`, async ({ visit }) => {
         const { page } = await visit('outsider', PATH, { width, expect_status: 200 })
