@@ -12,6 +12,7 @@ import LoyaltyDeskLanes from '@components/blocks/LoyaltyDeskLanes.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
 import { EXPRESS_SLA_HOURS } from '@helpers/loyalty_order_stats'
+import { TOAST_EVENT } from '@helpers/toast'
 
 const { t, translatePath } = i18n(Astro.url)
 // A pilot paused by their status hears why, not the loyalty role message.
@@ -61,6 +62,14 @@ const default_isk_destination = default_claim_character
 const CLAIM_DESTINATION_OTHER = '__other__'
 const claim_character_names = claim_characters.map((c) => c.character_name)
 
+/** What the desk says once an order has moved on. */
+const STATUS_TOASTS = {
+    awaiting_lp: t('industry.loyalty.toast.awaiting_lp'),
+    awaiting_isk: t('industry.loyalty.toast.lp_received'),
+    completed: t('industry.loyalty.toast.finished'),
+    cancelled: t('industry.loyalty.toast.cancelled'),
+}
+
 import OptionCard from '@components/blocks/OptionCard.astro'
 ---
 
@@ -69,6 +78,8 @@ import OptionCard from '@components/blocks/OptionCard.astro'
     x-on:loyalty-open-buy.window="open_buy()"
     x-data={`{
         busy: false,
+        /* What the open form can't take, and the field it is about ('form' for the whole form). */
+        problem: null,
         post_dialog_open: false,
         claim_dialog_open: false,
         await_lp_dialog_open: false,
@@ -173,7 +184,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                 ? ${JSON.stringify(t('industry.loyalty.claim.select_destination'))}
                 : ${JSON.stringify(t('industry.loyalty.claim.select_corporation'))}
         },
-        async show_response_error(response, fallback) {
+        async response_error(response, fallback) {
             let detail = fallback
             let reason = ''
             try {
@@ -188,24 +199,36 @@ import OptionCard from '@components/blocks/OptionCard.astro'
             } else if (normalized === 'feature_denied') {
                 detail = ${JSON.stringify(t('industry.loyalty.feature_denied_buy'))}
             }
-            await show_alert_dialog({ title: detail })
+            return detail
+        },
+        say(at, text) {
+            this.problem = { at, text }
+        },
+        done(text) {
+            this.$dispatch(${JSON.stringify(TOAST_EVENT)}, { text })
+        },
+        /** With a form open it is said there, else in a toast. */
+        failed(text) {
+            if (this.post_dialog_open || this.claim_dialog_open || this.await_lp_dialog_open) this.say('form', text)
+            else this.$dispatch(${JSON.stringify(TOAST_EVENT)}, { text, tone: 'failed' })
         },
         async post_order() {
             if (!this.is_logged_in) {
-                await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.login_required'))} })
+                this.say('form', ${JSON.stringify(t('industry.loyalty.login_required'))})
                 return
             }
             const quantity = this.form_quantity_value()
             if (!this.currency || !quantity || quantity <= 0) {
-                await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.form.invalid'))} })
+                this.say('amount', ${JSON.stringify(t('industry.loyalty.form.invalid'))})
                 return
             }
             const destination = this.form_destination_value()
             if (!destination) {
-                await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.destination_required'))} })
+                this.say('destination', ${JSON.stringify(t('industry.loyalty.destination_required'))})
                 return
             }
             this.busy = true
+            this.problem = null
             try {
                 const body = {
                     loyalty_point_id: this.currency.id,
@@ -221,15 +244,18 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                     body: JSON.stringify(body),
                 })
                 if (!response.ok) {
-                    await this.show_response_error(response, ${JSON.stringify(t('industry.loyalty.form.error'))})
+                    this.failed(await this.response_error(response, ${JSON.stringify(t('industry.loyalty.form.error'))}))
                     return
                 }
+                this.done(${JSON.stringify(t('industry.loyalty.toast.placed'))})
                 const created = await response.json().catch(() => null)
                 if (created && created.id) {
-                    window.location.href = ${JSON.stringify(translatePath('/industry/loyalty/orders/'))} + created.id + '/?posted=1'
+                    window.location.href = ${JSON.stringify(translatePath('/industry/loyalty/orders/'))} + created.id + '/'
                     return
                 }
                 window.location.reload()
+            } catch {
+                this.failed(${JSON.stringify(t('industry.loyalty.form.error'))})
             } finally {
                 this.busy = false
             }
@@ -245,6 +271,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
             this.claim_destination_other = ''
             this.post_dialog_open = false
             this.await_lp_dialog_open = false
+            this.problem = null
             this.claim_dialog_open = true
             this.$nextTick(() => document.getElementById('loyalty-claim-amount')?.focus())
         },
@@ -265,12 +292,12 @@ import OptionCard from '@components/blocks/OptionCard.astro'
             if (!this.claim_order_id) return
             const amount = this.claim_amount_value()
             if (!amount || amount <= 0 || amount > this.claim_remaining) {
-                await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.claim.invalid'))} })
+                this.say('amount', ${JSON.stringify(t('industry.loyalty.claim.invalid'))})
                 return
             }
             const destination = this.claim_destination_value()
             if (!destination) {
-                await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.destination_required'))} })
+                this.say('destination', ${JSON.stringify(t('industry.loyalty.destination_required'))})
                 return
             }
             const knownCharacters = ${JSON.stringify(claim_character_names)}
@@ -289,6 +316,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                 destination_corporation_name = destination
             }
             this.busy = true
+            this.problem = null
             try {
                 const response = await fetch(${JSON.stringify(translatePath('/api/industry/loyalty/orders/'))} + this.claim_order_id + '/claim', {
                     method: 'POST',
@@ -300,10 +328,13 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                     }),
                 })
                 if (!response.ok) {
-                    await this.show_response_error(response, ${JSON.stringify(t('industry.loyalty.action.error'))})
+                    this.failed(await this.response_error(response, ${JSON.stringify(t('industry.loyalty.action.error'))}))
                     return
                 }
+                this.done(${JSON.stringify(t('industry.loyalty.toast.claimed'))})
                 window.location.reload()
+            } catch {
+                this.failed(${JSON.stringify(t('industry.loyalty.action.error'))})
             } finally {
                 this.busy = false
             }
@@ -313,12 +344,13 @@ import OptionCard from '@components/blocks/OptionCard.astro'
             if (status === 'awaiting_lp') {
                 const dest = String(destination || '').trim()
                 if (!dest) {
-                    await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.destination_required'))} })
+                    this.say('destination', ${JSON.stringify(t('industry.loyalty.destination_required'))})
                     return
                 }
                 body.destination_character_name = dest
             }
             this.busy = true
+            this.problem = null
             try {
                 const response = await fetch(${JSON.stringify(translatePath('/api/industry/loyalty/orders/'))} + orderId, {
                     method: 'PATCH',
@@ -326,26 +358,33 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                     body: JSON.stringify(body),
                 })
                 if (!response.ok) {
-                    await this.show_response_error(response, ${JSON.stringify(t('industry.loyalty.action.error'))})
+                    this.failed(await this.response_error(response, ${JSON.stringify(t('industry.loyalty.action.error'))}))
                     return
                 }
+                this.done(${JSON.stringify(STATUS_TOASTS)}[status])
                 window.location.reload()
+            } catch {
+                this.failed(${JSON.stringify(t('industry.loyalty.action.error'))})
             } finally {
                 this.busy = false
             }
         },
         async release_claim(orderId) {
             this.busy = true
+            this.problem = null
             try {
                 const response = await fetch(
                     ${JSON.stringify(translatePath('/api/industry/loyalty/orders/'))} + orderId + '/claim',
                     { method: 'DELETE' },
                 )
                 if (!response.ok) {
-                    await this.show_response_error(response, ${JSON.stringify(t('industry.loyalty.action.error'))})
+                    this.failed(await this.response_error(response, ${JSON.stringify(t('industry.loyalty.action.error'))}))
                     return
                 }
+                this.done(${JSON.stringify(t('industry.loyalty.toast.released'))})
                 window.location.reload()
+            } catch {
+                this.failed(${JSON.stringify(t('industry.loyalty.action.error'))})
             } finally {
                 this.busy = false
             }
@@ -367,6 +406,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
             }
             this.post_dialog_open = false
             this.claim_dialog_open = false
+            this.problem = null
             this.await_lp_dialog_open = true
             this.$nextTick(() => document.getElementById('loyalty-await-lp-destination')?.focus())
         },
@@ -374,20 +414,18 @@ import OptionCard from '@components/blocks/OptionCard.astro'
             if (!this.await_lp_order_id) return
             const destination = this.claim_destination_value()
             if (!destination) {
-                await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.destination_required'))} })
+                this.say('destination', ${JSON.stringify(t('industry.loyalty.destination_required'))})
                 return
             }
             await this.set_status(this.await_lp_order_id, 'awaiting_lp', destination)
         },
         async open_buy() {
             if (!this.can_manage_buyback) {
-                await show_alert_dialog({
-                    title: ${JSON.stringify(t('industry.loyalty.feature_denied_buy'))},
-                })
+                this.failed(${JSON.stringify(t('industry.loyalty.feature_denied_buy'))})
                 return
             }
             if (!this.buy_allowed()) {
-                await show_alert_dialog({ title: ${JSON.stringify(t('industry.loyalty.form.no_buy_currency'))} })
+                this.failed(${JSON.stringify(t('industry.loyalty.form.no_buy_currency'))})
                 return
             }
             this.claim_dialog_open = false
@@ -396,6 +434,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
             this.form_quantity = ''
             this.form_notes = ''
             this.reset_form_destination()
+            this.problem = null
             this.post_dialog_open = true
             this.$nextTick(() => document.getElementById('loyalty-post-quantity')?.focus())
         },
@@ -405,6 +444,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
             this.await_lp_dialog_open = false
             this.claim_order_id = null
             this.await_lp_order_id = null
+            this.problem = null
         },
     }`}
     x-bind:aria-busy="busy"
@@ -475,6 +515,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                                 x-mask:dynamic="$money($input, '.', ',', 0)"
                                 x-model="form_quantity"
                             />
+                            <p class="[ loyalty-orders__problem ]" role="alert" x-show="problem?.at === 'amount'" x-text="problem?.text" x-cloak></p>
                         </Flexblock>
                         <Flexblock class="[ w-full ]" gap="var(--space-3xs)">
                             <label for="loyalty-post-destination">{t('industry.loyalty.form.destination_corporation')}</label>
@@ -493,6 +534,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                                     {t('industry.loyalty.claim.destination_other')}
                                 </option>
                             </Select>
+                            <p class="[ loyalty-orders__problem ]" role="alert" x-show="problem?.at === 'destination'" x-text="problem?.text" x-cloak></p>
                         </Flexblock>
                         <Flexblock
                             class="[ w-full ]"
@@ -532,6 +574,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                         </Flexblock>
                     </Flexblock>
                 </Flexblock>
+                <p class="[ loyalty-orders__problem ]" role="alert" x-show="problem?.at === 'form'" x-text="problem?.text" x-cloak></p>
                 <DialogActions>
                     <Button
                         size="sm"
@@ -575,6 +618,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                                 x-mask:dynamic="$money($input, '.', ',', 0)"
                                 x-model="claim_amount"
                             />
+                            <p class="[ loyalty-orders__problem ]" role="alert" x-show="problem?.at === 'amount'" x-text="problem?.text" x-cloak></p>
                         </Flexblock>
                         <Flexblock class="[ w-full ]" gap="var(--space-3xs)">
                             <label for="loyalty-claim-destination" x-text="claim_destination_label()"></label>
@@ -608,6 +652,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                                     {t('industry.loyalty.claim.destination_other')}
                                 </option>
                             </Select>
+                            <p class="[ loyalty-orders__problem ]" role="alert" x-show="problem?.at === 'destination'" x-text="problem?.text" x-cloak></p>
                         </Flexblock>
                         <Flexblock
                             class="[ w-full ]"
@@ -639,6 +684,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                         </Flexblock>
                     </Flexblock>
                 </Flexblock>
+                <p class="[ loyalty-orders__problem ]" role="alert" x-show="problem?.at === 'form'" x-text="problem?.text" x-cloak></p>
                 <DialogActions>
                     <Button
                         size="sm"
@@ -687,6 +733,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                                     {t('industry.loyalty.claim.destination_other')}
                                 </option>
                             </Select>
+                            <p class="[ loyalty-orders__problem ]" role="alert" x-show="problem?.at === 'destination'" x-text="problem?.text" x-cloak></p>
                         </Flexblock>
                         <Flexblock
                             class="[ w-full ]"
@@ -704,6 +751,7 @@ import OptionCard from '@components/blocks/OptionCard.astro'
                         </Flexblock>
                     </Flexblock>
                 </Flexblock>
+                <p class="[ loyalty-orders__problem ]" role="alert" x-show="problem?.at === 'form'" x-text="problem?.text" x-cloak></p>
                 <DialogActions>
                     <Button
                         size="sm"
@@ -730,6 +778,11 @@ import OptionCard from '@components/blocks/OptionCard.astro'
         margin-block-start: var(--space-2xs);
         padding-block-start: var(--space-2xs);
         border-top: solid 1px var(--border-color);
+    }
+
+    .loyalty-orders__problem {
+        margin: 0;
+        color: var(--fleet-red-text);
     }
 
     .loyalty-orders__tiers {

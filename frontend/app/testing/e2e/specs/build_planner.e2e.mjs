@@ -264,10 +264,11 @@ for (const width of ['desktop', 'phone']) {
         await message.fill(' ')
         await send.click()
         await page.getByText('Write a message first').waitFor()
-        await page.locator('.alert-dialog').getByRole('button', { name: 'Close' }).click()
+        await page.locator('.toasts__toast').getByRole('button', { name: 'Close' }).click()
         await message.fill(words)
         await send.click()
-        await page.getByRole('heading', { name: 'Sent to Fleet Commander' }).waitFor()
+        await page.getByRole('status').getByText('Sent to Fleet Commander').waitFor()
+        await page.getByRole('heading', { name: /answer you on Discord/ }).waitFor()
         await page.getByRole('link', { name: /Plan with \d+% yield/ }).click()
         await page.waitForURL(/refiner=123460/)
         await page.waitForFunction((was) => document.querySelector('.build-figures dd')?.textContent !== was, alone)
@@ -395,8 +396,9 @@ for (const width of ['desktop', 'phone']) {
         await fits(page)
         await page.getByRole('button', { name: 'Finish' }).click()
         await page.waitForURL(/\/industry\/planner\/$/)
+        await page.getByRole('status').getByText('Plan finished').waitFor()
         await page.goto(plan_url)
-        await page.getByText('This plan is finished or deleted.').waitFor()
+        await page.getByText('This plan is finished or deleted').waitFor()
     })
 
     test(`someone refines for you, and a deleted plan @${width}`, async ({ visit }) => {
@@ -413,12 +415,13 @@ for (const width of ['desktop', 'phone']) {
         await page.getByText('Its steps are gone. Nothing in EVE changes.').waitFor()
         await page.getByRole('dialog').getByRole('button', { name: 'Delete plan' }).or(page.locator('[data-accept]')).first().click()
         await page.waitForURL(/\/industry\/planner\/$/)
+        await page.getByRole('status').getByText('Plan deleted').waitFor()
     })
 }
 
 test('someone else’s plan, and no login', async ({ visit }) => {
     const { page } = await visit('member', '/industry/planner/plans/999999/', { expect_status: 200 })
-    await page.getByText('This plan is finished or deleted.').waitFor()
+    await page.getByText('This plan is finished or deleted').waitFor()
     const { page: signed_out } = await visit('anonymous', '/industry/planner/plans/1/')
     await signed_out.getByRole('link', { name: 'Sign in with EVE Online' }).or(signed_out.getByRole('button', { name: /EVE/ })).first().waitFor()
 })

@@ -8,12 +8,14 @@ import { get_request_user } from '@helpers/request_user'
 
 const { auth_token } = get_request_user(Astro)
 
-import type { IndustryOrderUI, Alert } from '@dtypes/layout_components'
+import type { IndustryOrderUI } from '@dtypes/layout_components'
 import { post_order_item_assignment, mark_assignment } from '@helpers/api.minmatar.org/industry'
 
 const order_id = parseInt(Astro.url.searchParams.get('order_id') ?? '')
 const render_mode = Astro.url.searchParams.get('render') === 'breakdown' ? 'breakdown' : 'order_item'
-let alert:Alert | null = null
+let done: string | null = null
+let failed: { text: string, error: unknown } | null = null
+let claimed: { item_id: number, quantity: number } | null = null
 let fetch_breakdown = false
 
 if (isNaN(order_id)) {
@@ -31,13 +33,13 @@ if (Astro.request.method === "POST") {
         const has_blueprints = data.get('has_blueprints') === 'on'
 
         if (isNaN(item_id))
-            throw new Error(t('invalid_item_id'))
+            throw new Error(t('invalid_item_id'), { cause: 400 })
 
         if (isNaN(quantity) || !(quantity > 0))
-            throw new Error(t('invalid_quantity'))
+            throw new Error(t('invalid_quantity'), { cause: 400 })
 
         if (isNaN(character_id) || !(character_id > 0))
-            throw new Error(t('invalid_character_id'))
+            throw new Error(t('invalid_character_id'), { cause: 400 })
 
         await post_order_item_assignment(
             auth_token as string,
@@ -49,11 +51,9 @@ if (Astro.request.method === "POST") {
                 has_blueprints: has_blueprints,
             }
         )
+        claimed = { item_id, quantity }
     } catch (error) {
-        alert = {
-            title: t('claim_order'),
-            content: error.message as string,
-        }
+        failed = { text: t('industry.toast.not_claimed'), error }
     }
 }
 
@@ -66,13 +66,13 @@ if (Astro.request.method === "PATCH") {
         const delivery = JSON.parse(Astro.url.searchParams.get('delivery') ?? '')
 
         if (isNaN(item_id))
-            throw new Error(t('invalid_item_id'))
+            throw new Error(t('invalid_item_id'), { cause: 400 })
 
         if (isNaN(assignment_id))
-            throw new Error(t('invalid_assignment_id'))
+            throw new Error(t('invalid_assignment_id'), { cause: 400 })
 
         if (delivery !== true && delivery !== false)
-            throw new Error(t('invalid_delivery_state'))
+            throw new Error(t('invalid_delivery_state'), { cause: 400 })
 
         await mark_assignment(
             auth_token as string,
@@ -81,11 +81,9 @@ if (Astro.request.method === "PATCH") {
             assignment_id,
             delivery,
         )
+        done = t(delivery ? 'industry.toast.delivered' : 'industry.toast.not_delivered_yet')
     } catch (error) {
-        alert = {
-            title: t('mark_assignment'),
-            content: error.message,
-        }
+        failed = { text: t('industry.toast.not_marked'), error }
     }
 }
 
@@ -135,6 +133,18 @@ const claim_disabled_reason = !fetch_breakdown || claim_availability === 'ok'
     ? null
     : claim_disabled_reason_by_availability[claim_availability]
 
+if (claimed) {
+    const { item_id, quantity } = claimed
+    const name = order_breakdown.find(({ id }) => id === item_id)?.eve_type_name
+    done = name
+        ? t('industry.toast.claimed').replace('{n}', number_thousand_separator(quantity)).replace('{name}', () => name)
+        : t('industry.toast.claim_saved')
+}
+if (failed) Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, failed.text, failed.error)))
+else if (done) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: done }))
+
+import { number_thousand_separator } from '@helpers/numbers'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 import { query_string } from '@helpers/string';
 const ORDER_ITEM_PARTIAL_URL = translatePath(`/partials/order_item_component?${query_string({
     order_id: order_id,
@@ -164,7 +174,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         location_name={undefined}
         swap_target_id={`order-breakdown-${order_id}-inner`}
         claim_render="breakdown"
-        alert={alert}
     /> :
     <OrderItem
         order={order as IndustryOrderUI }
@@ -173,6 +182,5 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         primary_character_id={fetch_breakdown ? primary_character_id : undefined}
         claim_disabled_reason={fetch_breakdown ? claim_disabled_reason : undefined}
         claim_characters={fetch_breakdown ? claim_characters : null}
-        alert={alert}
     />
 }

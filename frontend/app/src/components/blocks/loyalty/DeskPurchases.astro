@@ -10,11 +10,10 @@ import { isk_text, lp_text, purchase_goods } from '@helpers/loyalty_trade'
 import { query_string } from '@helpers/string'
 
 interface Props {
-    purchases:  LoyaltyPurchase[];
-    error?:     string;
+    purchases: LoyaltyPurchase[];
 }
 
-const { purchases, error } = Astro.props
+const { purchases } = Astro.props
 const ID = 'loyalty-desk-purchases'
 
 /** The LP team's next step for an order, and what it says to do. */
@@ -48,7 +47,6 @@ import EmptyState from '@components/blocks/EmptyState.astro'
 
 <section id={ID} class="[ desk-purchases ]" aria-labelledby={`${ID}-title`} aria-live="polite">
     <h2 id={`${ID}-title`}>{t('industry.loyalty.desk.purchase.title')}</h2>
-    {error && <p class="[ desk-purchases__error ]" role="alert">{error}</p>}
     {purchases.length === 0 ?
         <EmptyState title={t('industry.loyalty.desk.purchase.empty')} /> :
         <ul role="list">
@@ -170,10 +168,6 @@ import EmptyState from '@components/blocks/EmptyState.astro'
             color: var(--faded);
             font-size: var(--step--1);
         }
-    }
-
-    .desk-purchases__error {
-        color: var(--fleet-red-text);
     }
 
     .desk-purchases__buyer {

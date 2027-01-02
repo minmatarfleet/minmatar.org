@@ -65,6 +65,9 @@ async function render(component: any, path: string, init?: RequestInit) {
 }
 const TOKEN = new jose.UnsecuredJWT({ user_id: 1, username: 'pilot' }).encode()
 const signed_in = { headers: { cookie: `auth_token=${TOKEN}`, 'HX-Request': 'true' } }
+/** What the answer's toast says. */
+const toast = (response: Response) => JSON.parse(response.headers.get('HX-Trigger') ?? '{}')['toast:show'] ?? null
+const refused = (reason: string) => new Error(reason, { cause: 409 })
 const post = (component: any, path: string, values: Record<string, string>, headers: Record<string, string> = { 'HX-Request': 'true' }) => {
     const body = new FormData()
     Object.entries(values).forEach(([name, value]) => body.set(name, value))
@@ -434,8 +437,8 @@ describe('your own stock', () => {
         expect(page).toContain('>Tritanium 1000</textarea>')
         mocks.stock.mockRejectedValueOnce(new Error('down'))
         const failed = await render(StockPartial, PATH, signed_in)
-        expect(failed.headers.get('HX-Reswap')).toBe('beforeend')
-        expect(await failed.text()).toContain('down')
+        expect(failed.headers.get('HX-Reswap')).toBe('none')
+        expect(toast(failed)).toMatchObject({ tone: 'failed', action: { repeat: true } })
     })
 
     test('saved, the planner reloads and counts it; an empty one too', async () => {
@@ -443,23 +446,28 @@ describe('your own stock', () => {
         const response = await paste('Tritanium\t1000\r\n')
         expect(mocks.paste).toHaveBeenLastCalledWith(TOKEN, 'Tritanium\t1000\n')
         expect(response.headers.get('HX-Redirect')).toBe('/industry/planner/?type_id=644&quantity=3')
+        expect(toast(response)).toEqual({ text: 'Stock saved' })
         mocks.paste.mockResolvedValueOnce({ lines: [], left_out: [] })
         expect((await paste('')).headers.get('HX-Redirect')).toContain('type_id=644')
     })
 
     test('what was left out is named; nothing read, or a failure, keeps the list', async () => {
         mocks.paste.mockResolvedValueOnce({ lines: [TRIT], left_out: ['Tritaniun'] })
-        const some = (await (await paste('x')).text()).replace(/&#38;|&amp;/g, '&')
+        const answer = await paste('x')
+        // The open dialog says it: a toast would stand over its button on a phone.
+        expect(toast(answer)).toBeNull()
+        const some = (await answer.text()).replace(/&#38;|&amp;/g, '&')
+        expect(some).toContain('Stock saved')
         expect(some).toContain('Left out: Tritaniun.')
         expect(some).toContain('/industry/planner/?type_id=644&quantity=3')
         mocks.paste.mockResolvedValueOnce({ lines: [], left_out: ['Tritaniun'] })
         const none = await (await paste('Tritaniun 5')).text()
         expect(none).toContain('None of these are items in EVE.')
         expect(none).toContain('>Tritaniun 5</textarea>')
-        mocks.paste.mockRejectedValueOnce(new Error('Too long'))
+        mocks.paste.mockRejectedValueOnce(refused('Too long'))
         const failed = await paste('x')
-        expect(failed.headers.get('HX-Reswap')).toBe('beforeend')
-        expect(await failed.text()).toContain('Too long')
+        expect(failed.headers.get('HX-Reswap')).toBe('none')
+        expect(toast(failed)).toEqual({ text: "Your stock wasn't saved. Too long", tone: 'failed' })
     })
 
     test('needs a pilot and a build', async () => {
@@ -560,10 +568,10 @@ describe('refining for others', () => {
         expect(mocks.help).toHaveBeenLastCalledWith(TOKEN, 7, true)
         expect(tag(await send({}), 'helps-others-7')).not.toContain('checked')
         expect(mocks.help).toHaveBeenLastCalledWith(TOKEN, 7, false)
-        mocks.help.mockRejectedValueOnce(new Error('Link Discord first'))
-        const failed = await send({ helps_others: 'on' })
-        expect(tag(failed, 'helps-others-7')).not.toContain('checked')
-        expect(failed).toContain('Link Discord first')
+        mocks.help.mockRejectedValueOnce(refused('Link Discord first'))
+        const failed = await post(HelpPartial, PATH, { character_id: '7', helps_others: 'on' }, signed_in.headers)
+        expect(tag(await failed.text(), 'helps-others-7')).not.toContain('checked')
+        expect(toast(failed)).toEqual({ text: "That wasn't saved. Link Discord first", tone: 'failed' })
     })
 
     test('is for pilots who are signed in', async () => {
@@ -581,18 +589,17 @@ describe('asking someone to refine', () => {
         const response = await post(AskPartial, PATH, FORM, signed_in.headers)
         const answer = (await response.text()).replace(/&#38;|&amp;/g, '&')
         expect(mocks.ask).toHaveBeenLastCalledWith(TOKEN, 7, 'Could\nyou?')
-        expect(answer).toContain('Sent to Mirsa')
+        expect(toast(response)).toEqual({ text: 'Sent to Mirsa' })
+        expect(answer).toContain('answer you on Discord')
         expect(answer).toContain('Plan with 86% yield')
         expect(answer).toContain('/industry/planner/?type_id=24694&quantity=10&refiner=7')
     })
 
     test('a failure says why and keeps the message', async () => {
-        mocks.ask.mockRejectedValueOnce(new Error('They no longer help'))
+        mocks.ask.mockRejectedValueOnce(refused('They no longer help'))
         const response = await post(AskPartial, PATH, FORM, signed_in.headers)
-        expect(response.headers.get('HX-Reswap')).toBe('beforeend')
-        const answer = await response.text()
-        expect(answer).toContain('They no longer help')
-        expect(answer).not.toContain('Sent to')
+        expect(response.headers.get('HX-Reswap')).toBe('none')
+        expect(toast(response)).toMatchObject({ text: expect.stringMatching(/They no longer help$/), tone: 'failed' })
     })
 
     test('needs a pilot, someone to ask and a build', async () => {
@@ -650,16 +657,17 @@ describe('saved plans', () => {
     test('saving goes to the plan; a new one and a changed one', async () => {
         const response = await post(SavePlanPartial, '/partials/build_plan_component/', { query: 'type_id=22456&quantity=20&location=amamake' }, signed)
         expect(response.headers.get('HX-Redirect')).toBe(PAGE)
+        expect(toast(response)).toEqual({ text: 'Plan saved' })
         expect(mocks.save.mock.calls[0]).toMatchObject([TOKEN, { items: [{ type_id: 22456, quantity: 20 }], location: 'amamake' }, null])
         await post(SavePlanPartial, '/partials/build_plan_component/', { query: 'type_id=22456&plan=7' }, signed)
         expect(mocks.save.mock.calls[1][2]).toBe(7)
     })
 
     test('a plan that is not saved says why; nothing to save, or no login, saves nothing', async () => {
-        mocks.save.mockRejectedValue(new Error('You have 20 plans. Finish or delete one first'))
+        mocks.save.mockRejectedValue(refused('You have 20 plans. Finish or delete one first'))
         const failed = await post(SavePlanPartial, '/partials/build_plan_component/', { query: 'type_id=5' }, signed)
         expect(failed.headers.get('HX-Redirect')).toBeNull()
-        expect(await failed.text()).toContain('You have 20 plans')
+        expect(toast(failed)).toMatchObject({ text: expect.stringContaining('You have 20 plans'), tone: 'failed' })
         mocks.save.mockClear()
         expect((await post(SavePlanPartial, '/partials/build_plan_component/', { query: '' }, signed)).status).toBe(404)
         expect((await post(SavePlanPartial, '/partials/build_plan_component/', { query: 'type_id=5' })).headers.get('HX-Redirect')).toContain('auth_init')
@@ -680,7 +688,7 @@ describe('saved plans', () => {
 
     test('a plan that is gone, one that cannot be read, and no login', async () => {
         mocks.plan.mockResolvedValue(null)
-        expect(await text(await plan_page())).toContain('This plan is finished or deleted.')
+        expect(await text(await plan_page())).toContain('This plan is finished or deleted')
         mocks.plan.mockRejectedValue(new Error('down'))
         expect(await text(await plan_page())).toContain(STEP)
         expect((await plan_page(PAGE, {})).status).toBe(302)
@@ -707,9 +715,13 @@ describe('saved plans', () => {
     })
 
     test('finished and deleted plans go back to the planner', async () => {
-        expect((await post(StepPartial, STEP, { finish: '1' }, signed)).headers.get('HX-Redirect')).toBe('/industry/planner/')
+        const finished = await post(StepPartial, STEP, { finish: '1' }, signed)
+        expect(finished.headers.get('HX-Redirect')).toBe('/industry/planner/')
+        expect(toast(finished)).toEqual({ text: 'Plan finished' })
         expect(mocks.remove).not.toHaveBeenCalled()
-        expect((await post(StepPartial, `${STEP}&delete=1`, {}, signed)).headers.get('HX-Redirect')).toBe('/industry/planner/')
+        const deleted = await post(StepPartial, `${STEP}&delete=1`, {}, signed)
+        expect(deleted.headers.get('HX-Redirect')).toBe('/industry/planner/')
+        expect(toast(deleted)).toEqual({ text: 'Plan deleted' })
         expect(mocks.remove).toHaveBeenCalledWith(TOKEN, 7)
         // A link never deletes.
         mocks.remove.mockClear()
@@ -717,13 +729,13 @@ describe('saved plans', () => {
         expect(mocks.remove).not.toHaveBeenCalled()
     })
 
-    test('a change that fails leaves the step under an alert', async () => {
-        mocks.change.mockRejectedValue(new Error('They can\'t refine this. Pick someone else'))
+    test('a change that fails leaves the step under a toast', async () => {
+        mocks.change.mockRejectedValue(refused('They can\'t refine this. Pick someone else'))
         const response = await post(StepPartial, STEP, { refiner: '5' }, signed)
-        expect(response.headers.get('HX-Reswap')).toBe('beforeend')
-        expect(await text(response)).toContain('Pick someone else')
+        expect(response.headers.get('HX-Reswap')).toBe('none')
+        expect(toast(response)).toEqual({ text: "Your plan wasn't changed. They can't refine this. Pick someone else", tone: 'failed' })
         mocks.plan.mockResolvedValue(null)
-        expect(await text(await render(StepPartial, STEP, signed_in))).toContain('This plan is finished or deleted.')
+        expect(toast(await render(StepPartial, STEP, signed_in))).toEqual({ text: 'This plan is finished or deleted', tone: 'failed' })
         expect((await render(StepPartial, '/partials/build_plan_step_component/', signed_in)).status).toBe(404)
         expect((await render(StepPartial, STEP)).status).toBe(302)
     })

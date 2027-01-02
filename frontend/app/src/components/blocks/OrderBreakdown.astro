@@ -3,7 +3,6 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { OrderClaimCharacters, RootSingleItem } from '@dtypes/api.minmatar.org'
-import type { Alert } from '@dtypes/layout_components'
 
 interface Props {
     order_id:                   number;
@@ -18,7 +17,6 @@ interface Props {
     swap_target_id?:            string;
     /** After claim/delivery, render breakdown-only HTML instead of the list OrderItem card. */
     claim_render?:              'order_item' | 'breakdown';
-    alert?:                     Alert | null;
 }
 
 const {
@@ -30,7 +28,6 @@ const {
     location_name,
     swap_target_id,
     claim_render = 'order_item',
-    alert = null,
 } = Astro.props
 
 import { query_string } from '@helpers/string';
@@ -69,7 +66,6 @@ import RefreshIcon from '@components/icons/buttons/RefreshIcon.astro';
 
 <Flexblock
     id={id}
-    x-init={alert ? `show_alert_dialog(${JSON.stringify(alert)})` : undefined}
 >
     <hr class="border-bottom">
     <StylessButton

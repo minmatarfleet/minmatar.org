@@ -16,6 +16,7 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
+import { named, toast_trigger } from '@helpers/toast'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
 import {
@@ -53,7 +54,7 @@ const partial_url = (values: Record<string, string>) =>
 const failed = t('manage.kit.confirm_failed')
 
 let error: string | undefined
-let saved_id = 0
+let changed: { id: number, key: 'added_named' | 'saved_named' } | null = null
 
 if (is_post) {
     try {
@@ -64,15 +65,16 @@ if (is_post) {
                 location_id,
                 short_name: form_text(form, 'short_name') || undefined,
             })
+            changed = { id: location_id, key: 'added_named' }
         } else if (part === 'locations' && location_id) {
             if (action === 'edit')
                 await patch_manage_delivery_location(auth_token, location_id, { short_name: form_text(form, 'short_name') })
             else if (action === 'deactivate' || action === 'activate')
                 await patch_manage_delivery_location(auth_token, location_id, { active: action === 'activate' })
-            saved_id = location_id
+            changed = { id: location_id, key: 'saved_named' }
         } else if (part === 'pricing' && action === 'save' && type_id) {
             await patch_manage_pricing(auth_token, type_id, form_text(form, 'strategy'))
-            saved_id = type_id
+            changed = { id: type_id, key: 'saved_named' }
         }
     } catch (caught) {
         error = error_text(caught, failed)
@@ -92,6 +94,12 @@ try {
         locations = (await get_manage_delivery_locations(auth_token)) ?? []
 } catch (caught) {
     fetching_error = caught as Error
+}
+
+if (changed) {
+    const { id, key } = changed
+    const name = pricing?.products.find(({ type_id }) => type_id === id)?.name ?? locations.find(({ location_id }) => location_id === id)?.short_name
+    Astro.response.headers.set('HX-Trigger', toast_trigger({ text: name ? named(t, key, name) : t('manage.kit.saved') }))
 }
 
 const location_columns = [
@@ -154,7 +162,6 @@ const product_columns = [
                                     <tr>
                                         <td>
                                             <b>{product.name}</b>
-                                            {saved_id === product.type_id && !error && <small>{` · ${t('industry.manage.saved')}`}</small>}
                                         </td>
                                         <td class="act">
                                             <form
@@ -200,7 +207,6 @@ const product_columns = [
                                         <br /><small>{location.location_name}</small>
                                         {!location.active && <small>{` · ${t('industry.manage.inactive')}`}</small>}
                                         {location.staging && <small>{` · ${t('industry.manage.staging')}`}</small>}
-                                        {saved_id === location.location_id && !error && <small>{` · ${t('industry.manage.saved')}`}</small>}
                                     </td>
                                     <td class="num is-wide">{location.order_count}</td>
                                     <td class="act">

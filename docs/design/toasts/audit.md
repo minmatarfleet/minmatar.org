@@ -194,12 +194,14 @@ each file again before you change it. Names and numbers in the new words are exa
 | Change coordinators, failed | A pop-up | Red toast: Coordinators weren't saved. Try again. | `order_coordinators` |
 | Add fittings to an order | Nothing said: Opens the new list | Toast: Fittings added | `order_fittings` |
 | Save a build plan, failed | Pop-up: Your plan wasn't saved | Red toast: Your plan wasn't saved. Try again. | `build_plan`, `build_plan_step` |
+| Save your stock | Nothing said: The page reloads | Toast: Stock saved. When something was left out, the open pop-up says so instead | `build_stock` |
 | Save your stock, failed | Pop-up: Your stock isn't saved | Red toast: Your stock wasn't saved. Try again. | `build_stock` |
 | Save a build plan | Nothing said: Opens the plan | Toast: Plan saved | `build_plan` |
 | Ask a refiner | Line in the page: Sent to {name} | Toast: Sent to Runa Sted | `ask_refiner` |
 | Ask a refiner, failed | Pop-up: Your message wasn't sent | Red toast: Your message wasn't sent. Try again. | `ask_refiner` |
+| Finish or delete a build plan | Nothing said: Back to the planner | Toast: Plan finished | `build_plan_step` |
 | Save planner settings | Nothing said: The page reloads | Stays: The numbers change in view | `build_settings` |
-| Save industry settings | Line in the page: Saved | Toast: Settings saved | `industry_manage` |
+| Save industry settings | Line in the page: Saved | Toast: Amamake saved | `industry_manage` |
 | Report a moon | Pop-up: Moon added successfully | Toast: Moon added | `add_moon_result`, `UniverseMoonReport` |
 | Refine for others, failed | A pop-up | Red toast: That wasn't saved. Try again. | `refining_help` |
 
