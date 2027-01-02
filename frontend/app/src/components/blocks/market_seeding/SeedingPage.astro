@@ -35,6 +35,7 @@ import PageLayout from '@components/page/PageLayout.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
+import FittingView from '@components/blocks/FittingView.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import SeedingPicksBar from '@components/blocks/market_seeding/SeedingPicksBar.astro'
 import SeedingReportSkeleton from '@components/blocks/market_seeding/SeedingReportSkeleton.astro'
@@ -163,6 +164,8 @@ const x_data = `{
 
         {market.tracked && tab !== 'report' && <SeedingPicksBar />}
     </PageLayout>
+    <!-- A row's "See the fit" and "Used on" open here. -->
+    <FittingView />
 </Viewport>
 
 <style lang="scss">

@@ -12,24 +12,21 @@ PATH = "{int:fitting_id}/supply"
 METHOD = "get"
 
 
-class FittingMarketSupply(BaseModel):
-    # Whole fits the sell orders cover, and what the cheapest one costs in ISK.
+class FittingOffer(BaseModel):
     for_sale: int
+    # In ISK. None when there is nothing for sale.
     lowest_price: float | None = None
-    # The fit's different items with enough listed for one fit, of all of them.
-    items_listed: int
-    items_total: int
 
 
 class FittingSupplyPlace(BaseModel):
     location_id: int
     name: str
     kind: Literal["home", "deployed"]
-    # Contracts outstanding, and the lowest price in ISK.
-    for_sale: int
-    lowest_price: float | None = None
+    # Contracts up now. None for a viewer who may not see contracts.
+    contracts: FittingOffer | None = None
+    # Complete ships the sell orders could build: hull, modules and drones.
     # None when we don't track the market there.
-    market: FittingMarketSupply | None = None
+    market: FittingOffer | None = None
 
 
 ROUTE_SPEC = {
@@ -37,9 +34,10 @@ ROUTE_SPEC = {
     "response": {200: List[FittingSupplyPlace], 404: ErrorResponse},
     "summary": "Where a fitting is for sale",
     "description": (
-        "Contracts for the fitting, and how many the sell orders cover, "
-        "in the home staging and in the deployments the viewer may know "
-        "about."
+        "Contracts for the fitting, for viewers with market.contracts.view, "
+        "and how many complete ships the sell orders could build, in the "
+        "home staging and in the deployments the viewer may know about. "
+        "Contracts priced at 0 or far too high aren't counted."
     ),
 }
 

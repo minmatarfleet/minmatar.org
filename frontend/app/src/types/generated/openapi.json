@@ -33325,18 +33325,10 @@
         "title": "FittingFlyStatus",
         "type": "object"
       },
-      "FittingMarketSupply": {
+      "FittingOffer": {
         "properties": {
           "for_sale": {
             "title": "For Sale",
-            "type": "integer"
-          },
-          "items_listed": {
-            "title": "Items Listed",
-            "type": "integer"
-          },
-          "items_total": {
-            "title": "Items Total",
             "type": "integer"
           },
           "lowest_price": {
@@ -33352,11 +33344,9 @@
           }
         },
         "required": [
-          "for_sale",
-          "items_listed",
-          "items_total"
+          "for_sale"
         ],
-        "title": "FittingMarketSupply",
+        "title": "FittingOffer",
         "type": "object"
       },
       "FittingProposalBody": {
@@ -33603,9 +33593,15 @@
       },
       "FittingSupplyPlace": {
         "properties": {
-          "for_sale": {
-            "title": "For Sale",
-            "type": "integer"
+          "contracts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FittingOffer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "kind": {
             "enum": [
@@ -33619,21 +33615,10 @@
             "title": "Location Id",
             "type": "integer"
           },
-          "lowest_price": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lowest Price"
-          },
           "market": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/FittingMarketSupply"
+                "$ref": "#/components/schemas/FittingOffer"
               },
               {
                 "type": "null"
@@ -33648,8 +33633,7 @@
         "required": [
           "location_id",
           "name",
-          "kind",
-          "for_sale"
+          "kind"
         ],
         "title": "FittingSupplyPlace",
         "type": "object"
@@ -111933,7 +111917,7 @@
     },
     "/api/fittings/{fitting_id}/supply": {
       "get": {
-        "description": "Contracts for the fitting, and how many the sell orders cover, in the home staging and in the deployments the viewer may know about.",
+        "description": "Contracts for the fitting, for viewers with market.contracts.view, and how many complete ships the sell orders could build, in the home staging and in the deployments the viewer may know about. Contracts priced at 0 or far too high aren't counted.",
         "operationId": "fittings_endpoints_eve_fittings_get_fitting_supply_get_fitting_supply",
         "parameters": [
           {

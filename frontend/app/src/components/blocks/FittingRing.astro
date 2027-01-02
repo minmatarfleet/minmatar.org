@@ -4,9 +4,8 @@ const { t } = i18n(Astro.url)
 
 /**
  * A fit as the game shows it: its slots in a ring around the ship, each a piece
- * of the ring, and under it what the fit takes of the ship's power grid and CPU.
- * The bars are grey, and red when it is over. The modules to swap for this pilot
- * have a gold outline; the ring itself is the fit as it is.
+ * of the ring. The modules to swap for this pilot have a gold outline; the ring
+ * itself is the fit as it is.
  *
  * Pointing at a module or focusing it names it. On a phone a tap anywhere on
  * the ring picks the nearest one and opens a drawer with its name, slot and
@@ -14,7 +13,7 @@ const { t } = i18n(Astro.url)
  */
 import type { FittingCheck } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
-import { module_load, ring_bar, ring_layout, ring_piece, type RingSlot } from '@helpers/fitting_ring'
+import { module_load, ring_layout, ring_piece, type RingSlot } from '@helpers/fitting_ring'
 
 import FittingShipModel from '@components/blocks/FittingShipModel.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -24,7 +23,7 @@ interface Props {
     ship_id:    number;
     ship_name:  string;
     ring:       RingSlot[];
-    /** Without one there are no bars. */
+    /** Says what each module takes, and which to swap. */
     check:      FittingCheck | null;
     oob?:       boolean;
 }
@@ -56,11 +55,6 @@ const icons = placed.flatMap(({ module, x, y, tilt, rack }) => module ? [{
     id: module.id, name: module.name, detail: detail({ rack, module }), x, y, tilt, offline: module.offline, swap: swapped.has(module.id),
 }] : [])
 const percent = (value:number) => `${(value * 100).toFixed(2)}%`
-
-const bars = check?.checked ? [
-    { id: 'power', unit: t('fitting_view.pg'), name: t('fitting_view.powergrid'), ...ring_bar(check.power_used, check.power_output) },
-    { id: 'cpu', unit: t('fitting_view.cpu'), name: t('fitting_view.cpu'), ...ring_bar(check.cpu_used, check.cpu_output) },
-] : []
 
 const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon(id, 64), name, detail, x, y }))
 ---
@@ -129,17 +123,6 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
             <span class="[ fitting-ring__name ]" aria-hidden="true" x-text="modules[named].name" x-bind:style="`left: ${modules[named].x * 100}%; top: ${modules[named].y * 100}%`" x-bind:class="{ 'is-left': modules[named].x < 0.3, 'is-right': modules[named].x > 0.7 }"></span>
         </template>
     </div>
-
-    {bars.length > 0 &&
-        <dl class="[ fitting-ring__numbers ]">
-            {bars.map(({ id, unit, name, used, total, over, fill }) =>
-                <div class:list={[`fitting-ring__number fitting-ring__number--${id}`, { 'is-over': over }]} style={`--fill: ${fill.toFixed(1)}%`}>
-                    <dt><abbr title={name}>{unit}</abbr></dt>
-                    <dd><b>{used}</b> / {total}</dd>
-                </div>
-            )}
-        </dl>
-    }
 
     <dialog
         class="[ fitting-ring__drawer ]"
@@ -257,55 +240,6 @@ const modules = icons.map(({ id, name, detail, x, y }) => ({ icon: get_item_icon
 
         &.is-right {
             translate: calc(-100% + 1.75rem) 2.25rem;
-        }
-    }
-
-    .fitting-ring__numbers {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--space-m);
-        max-width: var(--ring-width, 100%);
-        margin: var(--space-s) auto;
-        color: var(--neutral-400);
-        font-size: var(--step--1);
-        line-height: 1.4;
-        font-variant-numeric: tabular-nums;
-
-        dd {
-            margin: 0;
-        }
-
-        b {
-            color: var(--highlight);
-            font-weight: 700;
-        }
-
-        abbr {
-            text-decoration: none;
-        }
-    }
-
-    .fitting-ring__number {
-        --bar: var(--neutral-400);
-
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: var(--space-3xs);
-
-        &::after {
-            content: '';
-            flex: 0 0 100%;
-            height: var(--space-3xs);
-            background: linear-gradient(to right, var(--bar) var(--fill), var(--neutral-800) 0);
-        }
-
-        &.is-over {
-            --bar: color-mix(in srgb, red 75%, var(--fleet-red-300));
-
-            b {
-                color: var(--fleet-red-text);
-            }
         }
     }
 

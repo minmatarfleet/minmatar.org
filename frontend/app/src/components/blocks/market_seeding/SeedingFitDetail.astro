@@ -7,7 +7,7 @@ const { t, translatePath } = i18n(Astro.url)
 import { get_corporation_logo, get_player_icon } from '@helpers/eve_image'
 import { number_thousand_separator } from '@helpers/numbers'
 import { seeding_isk, type SeedingView } from '@helpers/seeding'
-import { fitting_path } from '@helpers/ship_paths'
+import { fitting_view_attributes } from '@helpers/fitting_view'
 import { counted, fill } from '@helpers/text'
 
 import SeedingFacts from '@components/blocks/market_seeding/SeedingFacts.astro'
@@ -51,7 +51,7 @@ const this_fit = [
 <div class:list={['[ seeding-detail ]', advanced ? 'seeding-detail--advanced' : 'seeding-detail--fit']}>
     {advanced && <SeedingFacts title={t('seeding.detail.sold')} facts={sold} />}
     <SeedingFacts title={advanced ? t('seeding.detail.this_fit') : market} facts={advanced ? this_fit : basic_facts}>
-        <a class="[ seeding-link ]" href={translatePath(fitting_path(fit.fitting_id, fit.fitting_name))}>{t('seeding.detail.see_fit')}</a>
+        <a class="[ seeding-link ]" {...fitting_view_attributes({ fitting_id: fit.fitting_id, fitting_name: fit.fitting_name, translatePath })}>{t('seeding.detail.see_fit')}</a>
     </SeedingFacts>
     {advanced ?
         <section class="[ seeding-detail__sellers ]">

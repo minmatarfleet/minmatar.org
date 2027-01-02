@@ -1,6 +1,6 @@
 // Fixtures for the Features/Ships stories: fittings, doctrines, skillsets, the Training tab and SRP killmail analysis.
 // Ship and module ids and names come from rust/fixtures/sde.json; pilots and corps from rust/stories/_controls.ts.
-import type { FittingChange, FittingChanges, FittingCheck, FittingSkillPlan, HullPilot } from '@dtypes/api.minmatar.org'
+import type { FittingChange, FittingChanges, FittingSupplyPlace, FittingCheck, FittingSkillPlan, HullPilot } from '@dtypes/api.minmatar.org'
 import type {
     CargoItem,
     DoctrineType,
@@ -416,17 +416,10 @@ export const azariel_slots: RingSlot[] = ring_slots({
     high_slots: Array(8).fill(autocannon_t2), med_slots: Array(7).fill(scram_t2), low_slots: Array(7).fill(gyro_t2), rig_slots: Array(3).fill(damage_control_t2),
 })
 
-export const drones_seven: CargoItem[] = [
-    { id: 2456, name: 'Hobgoblin II', amount: 1 }, { id: 2488, name: 'Warrior II', amount: 5 }, { id: 2185, name: 'Hammerhead II', amount: 5 },
-    { id: 28211, name: 'Vespa II', amount: 2 }, { id: 2478, name: 'Berserker II', amount: 2 }, { id: 23707, name: 'Hornet EC-300', amount: 5 }, { id: 10246, name: 'Mining Drone I', amount: 5 },
-]
-
 export const rifter_contents: FittingContents = {
     ship_name: 'Rifter',
     slots: ring_slots(rifter_ship_fitting),
-    drones: [],
-    groups: [
-        { key: 'cargo', name: 'Cargo hold', modules: [{ id: 12608, name: 'Hail S', amount: 1500 }, { id: 28668, name: 'Nanite Repair Paste', amount: 50 }] },
+    pods: [
         { key: 'minimum_pod', name: 'Minimum pod', modules: [{ id: 27118, name: "Zainou 'Deadeye' Small Projectile Turret SP-601" }] },
     ],
 }
@@ -881,6 +874,14 @@ export const hull_pilots: HullPilot[] = [
     { character_id: 634915984, name: 'Senna Vakir', kills: 62, losses: 11 },
     { character_id: 2112625428, name: 'Ryl Aldent', kills: 48, losses: 17 },
 ]
+
+/** For sale at home and in the deployment, where there is no ship's worth on the market. */
+export const fit_supply: FittingSupplyPlace[] = [
+    { location_id: 1, name: 'Amamake', kind: 'home', contracts: { for_sale: 22, lowest_price: 270_400_000 }, market: { for_sale: 7, lowest_price: 286_000_000 } },
+    { location_id: 2, name: 'Forward base', kind: 'deployed', contracts: { for_sale: 54, lowest_price: 265_000_000 }, market: { for_sale: 0, lowest_price: null } },
+]
+/** The same for a viewer who may see neither contracts nor the deployment. */
+export const fit_supply_public: FittingSupplyPlace[] = [{ ...fit_supply[0], contracts: null }]
 
 // ---------------------------------------------------------------------------------------------------------------
 // The fittings page

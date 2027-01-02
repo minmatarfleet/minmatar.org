@@ -215,7 +215,7 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | `Switch` | The one on and off switch: a round track, green when on. `layout="row"` for a setting with a title and a description, `ManageSwitch` for one that saves when flipped in a manage list. |
 | `CorporationBadge` / `AllianceBadge` | Entity logo + name; the default slot renders at every size. |
 | `ContentViewer` + `ContentViewerLink` | Opening a page in a modal without leaving the one you are on. See below. |
-| `FittingView` + `FittingViewLink` | Opening a fitting, or its skill plan, in a modal (a doctrine's ships, the Fleet Roles ship cards' View fitting and View skill plan). Its body is `FittingDetails`, which the fitting page uses too: the ring, what it costs, the skill plan and who flies it. One `FittingView` per page; the link is a `Button` to the fitting page. |
+| `FittingView` + `FittingViewLink` | Opening a fitting, or its skill plan, in a modal (a doctrine's ships, the Fleet Roles ship cards' View fitting and View skill plan). Its body is `FittingDetails`, which the fitting page uses too: the ring, who flies it, the skill plan, where to buy it and what changed. One `FittingView` per page; the link is a `Button` to the fitting page. |
 | `SettingsLayout` + `SettingsGroup` + `SettingRow` + `SaveBar` | Every settings page. See below. |
 
 ### Pop-ups

@@ -3,9 +3,9 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 /**
- * One fit, opened: Overview, Skill plan and History, with the ring beside them
- * whichever is open. Drones, cargo, pods, refits and the EFT text are closed
- * rows under it. On a phone the ring comes first, then the tabs. The viewer and the fit's own
+ * One fit, opened: Overview, Skill plan, Purchase and History, with the ring
+ * beside them whichever is open, and a red line under it when the fit is over.
+ * On a phone the ring comes first, then the tabs. The viewer and the fit's own
  * page both use it.
  */
 import type { Fitting } from '@dtypes/api.minmatar.org'
@@ -15,10 +15,10 @@ import { query_string } from '@helpers/string'
 
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import FittingExtras from '@components/blocks/FittingExtras.astro'
 import FittingHistory from '@components/blocks/FittingHistory.astro'
 import FittingOver from '@components/blocks/FittingOver.astro'
 import FittingOverview from '@components/blocks/FittingOverview.astro'
+import FittingPurchase from '@components/blocks/FittingPurchase.astro'
 import FittingRing from '@components/blocks/FittingRing.astro'
 import FittingSkillPlan from '@components/blocks/FittingSkillPlan.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
@@ -37,13 +37,14 @@ interface Props {
 }
 
 const { fitting, contents, details, signed_in, is_structure = false, view = 'overview', page_url } = Astro.props
-const { check, check_error, plan, history } = details
+const { check, check_error, plan, supply, history } = details
 
 const id_prefix = `fitting-view-${fitting.id}`
 const tabs = [
     { id: 'overview', label: t('fitting_view.tab_overview') },
     { id: 'skills', label: t('fitting_view.tab_skills') },
-    ...(history ? [{ id: 'history', label: t('fitting_view.tab_history') }] : []),
+    { id: 'purchase', label: t('fitting_view.tab_purchase') },
+    { id: 'history', label: t('fitting_view.tab_history') },
 ]
 const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${query_string({ fitting_id: fitting.id })}`
 ---
@@ -70,14 +71,13 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
                 check_error && <ErrorRefetch args={{ partial: CHECK_PARTIAL, error: check_error, delay: 0, target: '#fitting-over' }} />
             }
         </div>
-        <FittingExtras drones={contents.drones} groups={contents.groups} refits={fitting.refits} eft={fitting.eft_format} />
     </div>
 
     <div class="[ fitting-details__main ]">
         <slot name="lead" />
         <SectionTabs tabs={tabs} aria_label={t('fitting_view.tabs')} id_prefix={id_prefix} default_tab={view} sync_hash={false}>
             <SectionTabPanel id="overview" id_prefix={id_prefix} is_default={view === 'overview'}>
-                <FittingOverview fitting={fitting} pilots={is_structure ? null : details.pilots} />
+                <FittingOverview fitting={fitting} pilots={is_structure ? null : details.pilots} pods={contents.pods} />
             </SectionTabPanel>
             <SectionTabPanel id="skills" id_prefix={id_prefix} is_default={view === 'skills'}>
                 {is_structure ?
@@ -85,11 +85,12 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
                     <FittingSkillPlan fitting_id={fitting.id} plan={plan} check={check} signed_in={signed_in} page_url={page_url} />
                 }
             </SectionTabPanel>
-            {history &&
-                <SectionTabPanel id="history" id_prefix={id_prefix}>
-                    <FittingHistory history={history} />
-                </SectionTabPanel>
-            }
+            <SectionTabPanel id="purchase" id_prefix={id_prefix}>
+                <FittingPurchase places={supply} />
+            </SectionTabPanel>
+            <SectionTabPanel id="history" id_prefix={id_prefix}>
+                <FittingHistory history={history} ship_id={fitting.ship_id} />
+            </SectionTabPanel>
         </SectionTabs>
     </div>
 </div>
@@ -99,7 +100,7 @@ const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${
         display: grid;
         grid-template:
             'main side' auto
-            / minmax(0, 1fr) var(--fitting-side, 26rem);
+            / minmax(0, 1fr) var(--fitting-side, 29rem);
         column-gap: var(--space-l);
     }
 

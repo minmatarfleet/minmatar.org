@@ -1,6 +1,7 @@
 # Fitting viewer: what changes, and what it builds on
 
-Status: approved, not built yet ([#4287](https://github.com/minmatarfleet/minmatar.org/issues/4287)). The screens are the images in this folder:
+Status: built ([#4287](https://github.com/minmatarfleet/minmatar.org/issues/4287), rules in [fittings.md](../../fittings.md), "What an
+opened fit answers"). The screens are the images in this folder:
 the site's own pages with a prototype on top. The pilots, skills, stock, prices and changes are made up, and "Forward base" stands in
 for the deployment's name.
 

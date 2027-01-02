@@ -1,13 +1,13 @@
 ---
-import { i18n, t_key } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
 
-/** The first tab of an opened fit: what it is for, in words and as links to fits like it, and who flies it. */
+/** The first tab of an opened fit: what it is for, who flies it, and its pods and refits. */
 import type { Fitting, HullPilot } from '@dtypes/api.minmatar.org'
-import { FITTING_AREAS } from '@helpers/fitting_browse'
+import type { FittingGroup } from '@dtypes/layout_components'
 import { fitting_description } from '@helpers/fitting_details'
-import { fitting_tag_label } from '@helpers/fitting_tags'
 
+import FittingExtras from '@components/blocks/FittingExtras.astro'
 import FittingPilots from '@components/blocks/FittingPilots.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 
@@ -15,18 +15,12 @@ interface Props {
     fitting:    Fitting;
     /** Null when the viewer may not see them. */
     pilots:     HullPilot[] | null;
+    pods?:      FittingGroup[];
 }
 
-const { fitting, pilots } = Astro.props
+const { fitting, pilots, pods = [] } = Astro.props
 
 const { first, rest } = fitting_description(fitting.description)
-const is_area = (tag:string) => FITTING_AREAS.some(({ id }) => id === tag)
-// How it is flown first, then where it is listed, then the rest.
-const rank = (tag:string) => tag === fitting.style ? 0 : is_area(tag) ? 1 : 2
-const uses = [...(fitting.tags ?? [])].sort((a, b) => rank(a) - rank(b)).map((tag) => ({
-    label: is_area(tag) ? t(t_key('fittings.area.', tag)) : fitting_tag_label(tag, t),
-    href: `${translatePath('/ships/fittings/')}?${is_area(tag) ? 'area' : 'tag'}=${tag}`,
-}))
 ---
 
 <div class="[ fitting-overview ]">
@@ -44,15 +38,8 @@ const uses = [...(fitting.tags ?? [])].sort((a, b) => rank(a) - rank(b)).map((ta
             }
         </div>
     }
-    {uses.length > 0 &&
-        <section>
-            <h2 class="[ fitting-heading ]">{t('fitting_view.used_for')}</h2>
-            <p class="[ fitting-overview__uses ]">
-                {uses.map(({ label, href }) => <a class="[ fitting-link ]" href={href}>{label}</a>)}
-            </p>
-        </section>
-    }
     {pilots && <FittingPilots pilots={pilots} />}
+    <FittingExtras pods={pods} refits={fitting.refits} />
 </div>
 
 <style lang="scss">
@@ -96,12 +83,5 @@ const uses = [...(fitting.tags ?? [])].sort((a, b) => rank(a) - rank(b)).map((ta
         > div:first-child :global(> :last-child) {
             margin-bottom: 0;
         }
-    }
-
-    .fitting-overview__uses {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--space-2xs) var(--space-m);
-        margin: 0;
     }
 </style>

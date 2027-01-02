@@ -21,8 +21,8 @@ import { useTranslations } from '@i18n/utils'
 
 test('a subsystem is on the ring, and the slots it leaves aren’t padded', async () => {
     const eft_format = '[Loki, Webs]\n\n\n\n\n\nLoki Core - Immobility Drivers\n'
-    const { slots, groups } = await fitting_contents({ eft_format, minimum_pod: '', recommended_pod: '' }, useTranslations('en'))
+    const { slots, pods } = await fitting_contents({ eft_format, minimum_pod: '', recommended_pod: '' }, useTranslations('en'))
 
     expect(slots.map(({ rack, module }) => [rack, module?.id])).toEqual([['subsystems', CORE]])
-    expect(groups).toEqual([])
+    expect(pods).toEqual([])
 })
