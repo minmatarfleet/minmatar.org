@@ -231,11 +231,13 @@ def submit_doctrine_request(
 
 
 @changes_directly
-def propose_new_doctrine(user, body):
+def propose_new_doctrine(user, body, location_ids=()):
     """Returns (payload, change request or None for a preview)."""
     payload = with_navy_ships(
         EveDoctrine(),
-        validate_doctrine_values(body, retired=False, location_ids=[]),
+        validate_doctrine_values(
+            body, retired=False, location_ids=location_ids
+        ),
     )
     if body.preview:
         return payload, None
