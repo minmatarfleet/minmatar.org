@@ -1,6 +1,6 @@
 # Coalitions, and every agreement in one place
 
-Status: approved, not built. The screens are the images in this folder: the site's own code with invented groups, regions, systems, pilots,
+Status: approved, not built ([#4278](https://github.com/minmatarfleet/minmatar.org/issues/4278)). The screens are the images in this folder: the site's own code with invented groups, regions, systems, pilots,
 terms and numbers. Real agreements never go on GitHub. It builds on [Affiliations](../affiliations/README.md) and on
 [agreements with terms for each side](../agreements/README.md). How Affiliations works now: [Affiliations](../../intel/affiliations.md).
 
