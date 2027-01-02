@@ -33,7 +33,7 @@ for (const width of ['desktop', 'phone']) {
         assert.ok(same.every((tile) => Math.abs(tile - same[0]) <= 1), JSON.stringify(widths))
         assert.ok(Math.abs(same[0] * (width === 'phone' ? 2 : 3) - list) < 30, JSON.stringify({ widths, list }))
         if (last_is_wide) assert.equal(widths.at(-1), list)
-    })
+    }, SDE)
 
     test(`a card opens the fit over the doctrine and Back closes it @${width}`, async ({ visit }) => {
         const { page } = await visit('member', '/ships/doctrines/1/', { width, expect_status: 200 })
