@@ -120,10 +120,12 @@ def compute_turnover_value(*, window_days: int = TURNOVER_WINDOW_DAYS) -> int:
     """ISK out via sold_order / sold_contract over the window."""
     since = timezone.now() - timedelta(days=window_days)
     entries = list(
-        BuybackLedgerEntry.objects.filter(
+        BuybackLedgerEntry.objects.accepted()
+        .filter(
             reason__in=SALE_REASONS,
             occurred_at__gte=since,
-        ).select_related("eve_type")
+        )
+        .select_related("eve_type")
     )
     recorded = Decimal("0")
     missing_rows: list[tuple[int, str, int]] = []

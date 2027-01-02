@@ -24,6 +24,7 @@ from buyback.helpers.remaining import (
 )
 from buyback.helpers.sell_pricing import unit_prices_for_types
 from buyback.models import (
+    BUYBACK_CORPORATION_ID,
     BuybackHangarSnapshot,
     BuybackLedgerEntry,
     BuybackPurchaseOrder,
@@ -31,7 +32,13 @@ from buyback.models import (
     SellPriceBasis,
 )
 from buyback.tests.helpers import BASE_URL, ensure_type
-from eveonline.models import EveCharacter, EveCharacterSkill, EveLocation
+from eveonline.models import (
+    EveCharacter,
+    EveCharacterSkill,
+    EveCorporation,
+    EveCorporationContract,
+    EveLocation,
+)
 from eveuniverse.models import EveMarketPrice
 from industry.helpers.facility_profiles import get_facility_refine_rate
 from industry.helpers.reprocessing_skills import (
@@ -1029,6 +1036,39 @@ class PurchaseOrderEndpointTestCase(TestCase):
         self.assertEqual(completed, 1)
         order.refresh_from_db()
         self.assertEqual(order.status, BuybackPurchaseOrder.Status.COMPLETED)
+
+    def test_a_deleted_contract_does_not_complete_an_order(self):
+        placed = self.client.post(
+            f"{BASE_URL}/stock/orders",
+            data={"paste": "Water\t10"},
+            content_type="application/json",
+            **self.auth,
+        )
+        order = BuybackPurchaseOrder.objects.get(pk=placed.json()["id"])
+        corp, _ = EveCorporation.objects.get_or_create(
+            corporation_id=BUYBACK_CORPORATION_ID, defaults={"name": "M-EXC"}
+        )
+        contract = EveCorporationContract.objects.create(
+            contract_id=555,
+            corporation=corp,
+            type="item_exchange",
+            status="deleted",
+            issuer_id=3001,
+            issuer_corporation_id=BUYBACK_CORPORATION_ID,
+            assignee_id=order.character_id,
+        )
+        _ledger(
+            eve_type=self.water,
+            quantity=10,
+            reason=BuybackLedgerEntry.Reason.SOLD_CONTRACT,
+            source_id="555:1",
+            counterparty_id=order.character_id,
+        )
+        self.assertEqual(try_complete_from_outbound_contracts(), 0)
+        # One that is up and waiting for the buyer does.
+        contract.status = "outstanding"
+        contract.save()
+        self.assertEqual(try_complete_from_outbound_contracts(), 1)
 
     def test_auto_complete_fifo_allocates_one_contract_across_orders(self):
         first = self.client.post(

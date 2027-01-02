@@ -179,7 +179,8 @@ def _sold_by_type_since(entity_ids: set[int], since) -> dict[int, int]:
     if not entity_ids:
         return {}
     rows = (
-        BuybackLedgerEntry.objects.filter(
+        BuybackLedgerEntry.objects.not_returned()
+        .filter(
             reason=BuybackLedgerEntry.Reason.SOLD_CONTRACT,
             counterparty_id__in=entity_ids,
             occurred_at__gte=since,

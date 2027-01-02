@@ -18,7 +18,9 @@ from buyback.helpers.contracts_ledger import (
 )
 from buyback.helpers.hangar import quantities_from_assets
 from buyback.helpers.metrics import assign_demand_statuses
+from buyback.helpers.remaining import remaining_sale_quantities
 from buyback.helpers.sell_orders import sync_sold_order_ledger_entries
+from buyback.helpers.stock_stats import compute_turnover_value
 from buyback.helpers.unknown import emit_unknown_from_snapshots
 from buyback.helpers.valuation import batch_estimate_guide_isk
 from buyback.models import (
@@ -251,6 +253,129 @@ class UnknownResidualTestCase(TestCase):
             reason=BuybackLedgerEntry.Reason.UNKNOWN
         )
         self.assertEqual(unknown.quantity, 450)
+
+
+class UnacceptedContractsTestCase(TestCase):
+    """Items are recorded when a contract goes up. What was never accepted
+    never came in or was sold; what is still up is out of the hangar."""
+
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.now = timezone.now()
+        self.corp = EveCorporation.objects.create(
+            corporation_id=BUYBACK_CORPORATION_ID, name="M-EXC"
+        )
+        self.water = ensure_type(
+            type_id=3645,
+            name="Water",
+            group_id=1042,
+            group_name="Basic Commodities - Tier 1",
+            category_id=43,
+            category_name="Planetary Commodities",
+        )
+
+    def _recorded(self, contract_id, status, quantity, *, sold=False):
+        EveCorporationContract.objects.create(
+            contract_id=contract_id,
+            corporation=self.corp,
+            type=BUYBACK_CONTRACT_TYPE,
+            status=status,
+            issuer_id=3001 if sold else 1002,
+            issuer_corporation_id=BUYBACK_CORPORATION_ID if sold else 1,
+            assignee_id=2001 if sold else BUYBACK_CORPORATION_ID,
+            date_issued=self.now,
+        )
+        return BuybackLedgerEntry.objects.create(
+            reason="sold_contract" if sold else "in_contract",
+            eve_type=self.water,
+            quantity=quantity,
+            occurred_at=self.now,
+            isk_total=Decimal(quantity),
+            source_id=f"{contract_id}:77{contract_id}",
+        )
+
+    def _one_of_each(self):
+        """Quantities whose sum tells which contracts were counted."""
+        for sold in (False, True):
+            base = 20 if sold else 10
+            factor = 1 if sold else 100
+            for offset, (status, quantity) in enumerate(
+                (
+                    ("finished", 1),
+                    ("outstanding", 2),
+                    ("deleted", 4),
+                    ("rejected", 8),
+                )
+            ):
+                self._recorded(
+                    base + offset, status, quantity * factor, sold=sold
+                )
+
+    def test_accepted_keeps_rows_that_are_not_from_a_contract(self):
+        self._one_of_each()
+        # The same number as a deleted contract, but a market order.
+        order = BuybackLedgerEntry.objects.create(
+            reason="sold_order",
+            eve_type=self.water,
+            quantity=5,
+            occurred_at=self.now,
+            source_id="12:1",
+        )
+        gone = BuybackLedgerEntry.objects.create(
+            reason="in_contract",
+            eve_type=self.water,
+            quantity=5,
+            occurred_at=self.now,
+            source_id="99:1",
+        )
+        counted = BuybackLedgerEntry.objects.accepted()
+        self.assertCountEqual(
+            counted.values_list("source_id", flat=True),
+            ["10:7710", "20:7720", order.source_id, gone.source_id],
+        )
+
+    def test_stock_without_a_scan(self):
+        self._one_of_each()
+        # In: the accepted 100. Out: the accepted 1 and the 2 still up.
+        self.assertEqual(remaining_sale_quantities(), {self.water.id: 97})
+
+    def test_stock_sold_since_the_scan(self):
+        BuybackHangarSnapshot.objects.create(
+            taken_at=self.now - timedelta(minutes=5),
+            quantities={str(self.water.id): 50},
+        )
+        self._one_of_each()
+        self.assertEqual(remaining_sale_quantities(), {self.water.id: 47})
+
+    def test_turnover_counts_accepted_sales_only(self):
+        self._one_of_each()
+        self.assertEqual(compute_turnover_value(), 1)
+
+    def test_unknown_outs_ignore_unaccepted_contracts(self):
+        previous, current = (
+            BuybackHangarSnapshot.objects.create(
+                taken_at=moment, quantities={str(self.water.id): quantity}
+            )
+            for moment, quantity in (
+                (self.now - timedelta(minutes=5), 1000),
+                (self.now + timedelta(minutes=5), 1000),
+            )
+        )
+        self._one_of_each()
+        emit_unknown_from_snapshots(previous, current)
+        unknown = BuybackLedgerEntry.objects.get(reason="unknown")
+        # 100 came in and 3 left, yet the hangar didn't grow.
+        self.assertEqual(unknown.quantity, 97)
+
+    def test_ledger_endpoint_lists_accepted_contracts_only(self):
+        self._one_of_each()
+        data = self.client.get(f"{BASE_URL}/ledger").json()
+        self.assertEqual(
+            sorted(row["source_id"] for row in data["entries"]),
+            ["10:7710", "20:7720"],
+        )
+        self.assertEqual(data["count"], 2)
 
 
 class SellOrderLedgerTestCase(TestCase):

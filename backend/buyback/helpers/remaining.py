@@ -18,7 +18,13 @@ def _qty_by_type(
     *,
     after=None,
 ) -> dict[int, int]:
+    """Stock that came in or left. An inbound contract counts once it is
+    accepted, an outbound one from the moment it holds the items."""
     qs = BuybackLedgerEntry.objects.filter(reason=reason)
+    if reason == BuybackLedgerEntry.Reason.IN_CONTRACT:
+        qs = qs.accepted()
+    else:
+        qs = qs.not_returned()
     if after is not None:
         qs = qs.filter(occurred_at__gt=after)
     rows = qs.values("eve_type_id").annotate(total=Sum("quantity"))

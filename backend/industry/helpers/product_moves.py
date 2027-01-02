@@ -323,16 +323,20 @@ def add_buyback(moves: Moves) -> None:
         EveType.objects.filter(id__in=materials).values_list("name", "id")
     )
     rate = EveBuybackSettings.load().ore_refine
-    rows = BuybackLedgerEntry.objects.filter(
-        reason=BuybackLedgerEntry.Reason.IN_CONTRACT,
-        occurred_at__gte=moves.first,
-    ).values_list(
-        "eve_type_id",
-        "eve_type__name",
-        "eve_type__eve_group_id",
-        "eve_type__eve_group__eve_category_id",
-        "quantity",
-        "occurred_at",
+    rows = (
+        BuybackLedgerEntry.objects.accepted()
+        .filter(
+            reason=BuybackLedgerEntry.Reason.IN_CONTRACT,
+            occurred_at__gte=moves.first,
+        )
+        .values_list(
+            "eve_type_id",
+            "eve_type__name",
+            "eve_type__eve_group_id",
+            "eve_type__eve_group__eve_category_id",
+            "quantity",
+            "occurred_at",
+        )
     )
     yields = {}
     # Yields we don't store are left out rather than asked of ESI.
