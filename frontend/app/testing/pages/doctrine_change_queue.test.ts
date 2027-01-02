@@ -37,6 +37,8 @@ async function render(query = '', form?: Record<string, string>) {
 /** The name of the row marked as open. */
 const open_row = (html: string) => html.match(/<a[^>]*aria-current="true"[^>]*>\s*<span[^>]*>([^<]*)</)?.[1]
 
+const toast = (headers: Headers) => JSON.parse(headers.get('HX-Trigger') ?? '{}')['toast:show'] ?? null
+
 beforeEach(() => {
     api.editor.value = true
     api.list.mockReset().mockResolvedValue(rows)
@@ -68,15 +70,15 @@ describe('doctrine review stream', () => {
         api.list.mockResolvedValue([change_pending_reviewer])
         const { html, headers } = await render('?kind=fitting&id=36', { action: 'approve', review_note: 'ok' })
         expect(api.review).toHaveBeenCalledWith(AUTH_TOKEN, 'fitting', 36, 'approve', 'ok')
-        expect(html).toContain('Approved: Hurricane Fleet Issue is updated.')
+        expect(toast(headers)).toEqual({ text: 'Change to Hurricane Fleet Issue approved' })
         expect(open_row(html)).toBe('Rifter Fleet Issue (Amamake)')
         expect(headers.get('HX-Replace-Url')).toBe('/ships/doctrines/review/?kind=fitting&id=31')
     })
 
     test('a refused decision keeps the request open and says why', async () => {
-        api.review.mockRejectedValue(new Error('A fitting with that name already exists.'))
+        api.review.mockRejectedValue(new Error('A fitting with that name already exists.', { cause: 409 }))
         const { html, headers } = await render('?kind=fitting&id=31', { action: 'approve', review_note: '' })
-        expect(html).toContain('A fitting with that name already exists.')
+        expect(toast(headers)).toEqual({ text: "Your decision wasn't saved. A fitting with that name already exists.", tone: 'failed' })
         expect(open_row(html)).toBe('Rifter Fleet Issue (Amamake)')
         expect(headers.get('HX-Replace-Url')).toBeNull()
     })

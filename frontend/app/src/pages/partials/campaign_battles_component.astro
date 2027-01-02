@@ -53,8 +53,10 @@ import {
     battle_sections,
     battle_view,
     has_filters,
+    report_refused,
 } from '@helpers/campaign_battles'
 import { refusal_text } from '@helpers/campaign_manage'
+import { failed_toast, only_trigger, toast_trigger } from '@helpers/toast'
 import { form_text } from '@helpers/manage_forms'
 import { format_isk } from '@helpers/numbers'
 
@@ -104,21 +106,20 @@ if (is_post && !is_insider) return HTTP_403_Forbidden()
 
 const delay = parseInt(params.get('delay') ?? '0')
 
-let message = ''
-let is_error = false
 if (is_post) {
     const form = await Astro.request.formData()
     try {
         if (params.get('op') === 'remove_report') {
             await remove_campaign_battle_report(slug, auth_token as string, parseInt(params.get('battle_id') ?? ''))
-            message = t('campaigns.battles.report_removed')
+            Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('campaigns.battles.report_removed') }))
         } else {
             await add_campaign_battle_report(slug, auth_token as string, form_text(form, 'url'))
-            message = t('campaigns.battles.report_added')
+            Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('campaigns.battles.report_added') }))
         }
     } catch (error) {
-        message = refusal_text(error, t('campaigns.action_failed'))
-        is_error = true
+        if (params.get('op') === 'remove_report')
+            return only_trigger(toast_trigger(failed_toast(t, t('campaigns.battles.report_not_removed'), error)))
+        return report_refused(TARGET, refusal_text(error, t('campaigns.action_failed')))
     }
 }
 
@@ -365,8 +366,6 @@ import CampaignStructureLossList from '@components/blocks/CampaignStructureLossL
                     can_add={war.can_add_report}
                     partial_url={PARTIAL_URL}
                     target={TARGET}
-                    message={message}
-                    is_error={is_error}
                 />}
             </Flexblock>
         }

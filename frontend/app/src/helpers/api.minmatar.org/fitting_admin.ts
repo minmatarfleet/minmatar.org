@@ -32,9 +32,9 @@ export const set_skill_overrides = (token:string, id:number, body:SkillOverrides
 
 // Retire and restore, for either catalog
 export const retire_item = (token:string, kind:CatalogKind, id:number) =>
-    post<unknown>(token, `${kind}/${id}/admin/retire`, {}, 'Error retiring')
+    post<{ name: string }>(token, `${kind}/${id}/admin/retire`, {}, 'Error retiring')
 export const restore_item = (token:string, kind:CatalogKind, id:number) =>
-    post<unknown>(token, `${kind}/${id}/admin/restore`, {}, 'Error restoring')
+    post<{ name: string }>(token, `${kind}/${id}/admin/restore`, {}, 'Error restoring')
 export const get_retired = (token:string, kind:CatalogKind) =>
     api_request<RetiredItem[]>(`${API_URL}/api/${kind}/admin/retired`, { token, error: 'Error fetching retired items' })
 

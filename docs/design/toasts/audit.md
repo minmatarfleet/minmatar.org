@@ -228,7 +228,7 @@ each file again before you change it. Names and numbers in the new words are exa
 | Save skill plans | Line in the page: Skill plans saved. | Toast: Skill plans saved | `doctrine_tools` |
 | Retire a fit or doctrine | Nothing said: The page reloads | Toast with Undo: Sabre retired. Undo | `doctrine_tools`, `fitting_tools` |
 | Restore a fit or doctrine | Line in the page: A line above the list | Toast: Sabre restored | `retired_items` |
-| Approve or decline a change | Line in the page: A line above the queue | Toast: Change approved | `doctrine_change_queue` |
+| Approve or decline a change | Line in the page: A line above the queue | Toast: Change to Sabre approved | `doctrine_change_queue` |
 | Withdraw a proposal | Line in the page: A line above the list | Toast: Proposal withdrawn | `my_proposals` |
 | Copy a fit, its link or its skill plan | Button changes its words: Copied! | Copy toast: Fit copied | `ClipboardButton`, `FittingShareButton`, `FittingSkillPlan` |
 
@@ -238,11 +238,12 @@ each file again before you change it. Names and numbers in the new words are exa
 | --- | --- | --- | --- |
 | Add a battle report | Line in the page: Report added. Its kills arrive in a few minutes. | Toast: Report added. Kills arrive in a few minutes. | `campaign_battles`, `campaign_war` |
 | Remove a battle report | Line in the page: Report removed. Its kills no longer count. | Toast: Report removed | `campaign_battles` |
-| Save any settings section | Line in the page: Saved | Toast: Systems saved | `campaign_settings` |
+| A battle report link that is refused | Line in the page, and the pop-up closes | Under the field: the reason, and the link stays | `CampaignAddBattleReport` |
+| Save any settings section | Line in the page: Saved | Toast: Systems saved, or the name of what was added, removed, turned on or turned off | `campaign_settings` |
 | Revoke a timer tool | Line in the page: Party removed | Toast: Ember Forge removed | `campaign_settings` |
 | Connect the campaign's Discord | Line in the page: Saved | Toast: Discord channels saved | `campaign_discord` |
 | Save a payout code | Line in the page: Saved | Toast: Code saved | `campaign_payout_codes` |
-| Add or remove a role holder | Nothing said: The list changes | Toast: Runa Sted is a coordinator | `campaign_roles` |
+| Add or remove a role holder | Nothing said: The list changes | Toast: Runa Sted is a coordinator; Runa Sted removed; Runa Sted invited | `campaign_roles`, `campaign_settings` |
 | Publish or resume a campaign | Nothing said: The page reloads | Toast: Campaign published | `campaign_publish`, `campaign_resume` |
 | Create a campaign | Nothing said: Opens its settings | Toast: Campaign created | `campaign_new` |
 | Feature or remove a post | Nothing said: The page reloads | Toast: Post featured | `campaign_content` |

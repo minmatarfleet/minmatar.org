@@ -49,7 +49,9 @@ import { get_alliance_logo, get_corporation_logo, get_item_icon, get_player_icon
 import { campaign_sides } from '@helpers/campaign_sides'
 import { form_flag, form_text } from '@helpers/manage_forms'
 import { eve_day_short, format_date_time } from '@helpers/date'
+import { role_given } from '@helpers/campaign_toasts'
 import { discord_bot_flash } from '@helpers/discord_bot'
+import { named, toast_trigger } from '@helpers/toast'
 import { query_string } from '@helpers/string'
 import {
     choice_label,
@@ -124,7 +126,11 @@ interface SystemRow {
     error?:             string;
 }
 
-let saved = false
+/** What the toast says once a write worked. A name that only the stored settings know is read after they reload. */
+let done: string | (() => string) = ''
+const section_saved = (label: string) => named(t, 'saved_named', label)
+/** What a row's button was for: the row is gone once it worked. */
+const posted_name = () => field('done_name')
 let error_message = ''
 const row_errors: Record<string, string> = {}
 const pending_new: SystemRow[] = []
@@ -216,7 +222,7 @@ if (is_post && settings && choices) {
                 await change_campaign(slug, auth_token, 'PATCH', '/settings', {
                     features: Object.fromEntries(CAMPAIGN_FEATURES.map((feature) => [feature, field(`${feature}_enabled`) === 'on'])),
                 })
-                saved = true
+                done = section_saved(t('campaigns.manage.features'))
                 break
             case 'basics':
                 await change_campaign(slug, auth_token, 'PATCH', '/settings', {
@@ -241,7 +247,7 @@ if (is_post && settings && choices) {
                         notice_md: field('notice_md'),
                     }),
                 })
-                saved = true
+                done = t('campaigns.toast.general_saved')
                 break
             case 'systems': {
                 const posted = posted_rows(current)
@@ -291,12 +297,13 @@ if (is_post && settings && choices) {
                         if (row.is_new) pending_new.push({ ...row, error: row_errors[row.key] })
                     }
                 }
-                saved = Object.keys(row_errors).length === 0
+                if (Object.keys(row_errors).length === 0) done = section_saved(t('campaigns.manage.systems'))
                 break
             }
             case 'sides':
                 if (op === 'remove') {
                     await change_campaign(slug, auth_token, 'DELETE', `/parties/${posted_number('party_id')}`)
+                    done = named(t, 'removed_named', posted_name())
                 } else {
                     // One add form per column: op is add_<side>, its fields end in _<side>.
                     const side = op.startsWith('add_') ? op.slice(4) : ''
@@ -312,28 +319,33 @@ if (is_post && settings && choices) {
                         side,
                         [`${kind}_id`]: entity_id,
                     })
+                    done = named(t, 'added_named', name)
                 }
-                saved = true
                 break
             case 'coordinators':
                 if (op === 'remove') {
                     await change_campaign(slug, auth_token, 'DELETE', `/coordinators/${posted_number('coordinator_id')}`)
+                    done = named(t, 'removed_named', posted_name())
                 } else if (op === 'mail') {
                     await change_campaign(slug, auth_token, 'POST', `/coordinators/${posted_number('coordinator_id')}/invite`)
+                    done = t('campaigns.toast.invited').replace('{name}', posted_name)
                 } else if (op === 'scope') {
                     const scope = field('scope')
                     const scopes = new Set(current.coordinator_scopes)
                     if (scopes.has(scope)) scopes.delete(scope)
                     else scopes.add(scope)
                     await change_campaign(slug, auth_token, 'PATCH', '/settings', { coordinator_scopes: [...scopes] })
+                    done = t('campaigns.toast.access_saved')
                 } else if (op === 'remove_role') {
                     const kind = field('kind')
                     if (!ROLE_KIND.test(kind)) throw new Error(t('campaigns.action_failed'))
                     await change_campaign(slug, auth_token, 'DELETE', `/roles/${kind}/members/${posted_number('member_id')}`)
+                    done = named(t, 'removed_named', posted_name())
                 } else if (op === 'invite_role') {
                     const kind = field('kind')
                     if (!ROLE_KIND.test(kind)) throw new Error(t('campaigns.action_failed'))
                     await change_campaign(slug, auth_token, 'POST', `/roles/${kind}/members/${posted_number('member_id')}/invite`)
+                    done = t('campaigns.toast.invited').replace('{name}', posted_name)
                 } else if (op === 'invite_discord') {
                     const discord_user_id = field('discord_user_id')
                     if (!/^\d+$/.test(discord_user_id)) throw new Error(t('campaigns.action_failed'))
@@ -344,26 +356,31 @@ if (is_post && settings && choices) {
                         character_name: field(`character_${discord_user_id}`).trim(),
                         send_mail: send_mail_discord,
                     })
+                    done = role_given(t, kind, posted_name())
                 } else {
                     const kind = field('invite_role')
                     if (!ROLE_KIND.test(kind)) throw new Error(t('campaigns.coordinators.pick_role'))
                     const name = field('character_name').trim()
                     if (name.length < 3) throw new Error(t('campaigns.coordinators.not_found'))
                     await change_campaign(slug, auth_token, 'POST', `/roles/${kind}/members`, { character_name: name, send_mail })
+                    done = role_given(t, kind, name)
                 }
-                saved = true
                 break
             case 'fittings':
                 if (op === 'remove') {
                     await change_campaign(slug, auth_token, 'DELETE', `/fittings/${posted_number('row_id')}`)
+                    done = named(t, 'removed_named', posted_name())
                 } else if (op === 'toggle') {
                     await change_campaign(slug, auth_token, 'PATCH', `/fittings/${posted_number('row_id')}`, { enabled: field('enabled') === 'true' })
+                    done = t(field('enabled') === 'true' ? 'campaigns.toast.fitting_on' : 'campaigns.toast.fitting_off').replace('{name}', posted_name)
                 } else if (op === 'add_doctrine') {
                     const doctrine_id = posted_number('doctrine_id')
                     if (!doctrine_id) throw new Error(t('campaigns.doctrines.add'))
                     await change_campaign(slug, auth_token, 'POST', '/doctrines', { doctrine_id })
+                    done = () => named(t, 'added_named', settings?.doctrines.find((row) => row.doctrine_id === doctrine_id)?.name ?? t('campaigns.settings.doctrines'))
                 } else if (op === 'remove_doctrine') {
                     await change_campaign(slug, auth_token, 'DELETE', `/doctrines/${posted_number('campaign_doctrine_id')}`)
+                    done = named(t, 'removed_named', posted_name())
                 } else {
                     const fitting_id = posted_number('fitting_id')
                     if (!fitting_id) throw new Error(t('campaigns.manage.pick_fitting'))
@@ -371,8 +388,8 @@ if (is_post && settings && choices) {
                         fitting_id,
                         role_label: field('role_label'),
                     })
+                    done = () => named(t, 'added_named', settings?.fittings.find((row) => row.fitting_id === fitting_id)?.name ?? t('campaigns.settings.doctrines'))
                 }
-                saved = true
                 break
             case 'targets':
                 if (op === 'propose') {
@@ -384,7 +401,7 @@ if (is_post && settings && choices) {
                             await change_campaign(slug, auth_token, 'PATCH', `/week/${row.id}`, { target: value })
                     }
                 }
-                saved = true
+                done = op === 'propose' ? t('campaigns.toast.targets_proposed') : section_saved(t('campaigns.manage.targets'))
                 break
             case 'coordination':
                 if (op === 'remove_link') {
@@ -399,17 +416,17 @@ if (is_post && settings && choices) {
                             discord_channel_body((slot) => field(`link_${slot}_${id}`)))
                     }
                 }
-                saved = true
+                done = op === 'remove_link' ? named(t, 'removed_named', posted_name()) : t('campaigns.toast.channels_saved')
                 break
             case 'timer_api':
                 if (op === 'revoke') {
                     await change_campaign(slug, auth_token, 'DELETE', `/timer-tokens/${posted_number('token_id')}`)
+                    done = named(t, 'removed_named', posted_name())
                 } else {
                     const party_id = posted_number('party_id')
                     if (!party_id) throw new Error(t('campaigns.timer_api.pick_party'))
                     minted_token = (await create_campaign_timer_token(slug, auth_token, party_id, field('label').trim())).token
                 }
-                saved = true
                 break
             case 'order':
                 if (op === 'draft') {
@@ -419,7 +436,7 @@ if (is_post && settings && choices) {
                 } else {
                     await change_campaign(slug, auth_token, 'POST', '/commander-order', { text: field('text') })
                 }
-                saved = true
+                done = t(op === 'draft' ? 'campaigns.toast.order_drafted' : 'campaigns.toast.order_published')
                 break
         }
     } catch (error) {
@@ -433,6 +450,8 @@ if (is_post && settings && choices) {
             fetch_error = error
         }
     }
+    const text = typeof done === 'function' ? done() : done
+    if (text) Astro.response.headers.set('HX-Trigger', toast_trigger({ text }))
 }
 
 if (settings && part === 'systems' && !is_preview)
@@ -503,7 +522,11 @@ const stored_phases = settings?.phases ?? []
 const phase_slots: (typeof stored_phases[number] | null)[] = [...stored_phases, ...Array(NEW_PHASE_SLOTS).fill(null)]
 
 // Set when Discord sends someone back to this section.
-const bot_flash = is_post ? null : discord_bot_flash(params)
+let bot_flash = is_post ? null : discord_bot_flash(params)
+if (bot_flash?.kind === 'success') {
+    Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(bot_flash.key) }))
+    bot_flash = null
+}
 const coordination_server = coordination?.servers.find((server) => server.id === coordination?.guild_id)
 // The bot's permissions are changed on the stored server, not on one just picked in the form,
 // and our main server's role is changed from Admin.
@@ -594,7 +617,6 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                     )}
                 </SettingsGroup>
                 {error_message && <p class="[ manage-field__error ]" role="alert">{error_message}</p>}
-                {saved && <p class="[ manage-saved ]" role="status">{t('campaigns.manage.saved')}</p>}
                 <SaveBar shown={Boolean(error_message)} save_label={t('campaigns.manage.save')} />
             </Fragment>
         }
@@ -685,7 +707,6 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                     </SettingRow>
                 </SettingsGroup>
                 {error_message && <p class="[ manage-field__error ]" role="alert">{error_message}</p>}
-                {saved && <p class="[ manage-saved ]" role="status">{t('campaigns.manage.saved')}</p>}
                 <SaveBar shown={Boolean(error_message)} save_label={t('campaigns.manage.save')} />
             </Fragment>
         }
@@ -780,7 +801,6 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                             placeholder={t('campaigns.manage.add_system')}
                         />
                     </div>
-                    {saved && <p class="[ manage-saved ]" role="status">{t('campaigns.manage.saved')}</p>}
                     <SaveBar
                         shown={is_preview}
                         save_label={t('campaigns.manage.save_systems')}
@@ -810,7 +830,7 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                                             class="[ campaign-icon-button ]"
                                             aria-label={`${t('campaigns.manage.remove')} ${party.name}`}
                                             hx-post={PART_URL}
-                                            hx-vals={JSON.stringify({ op: 'remove', party_id: String(party.id) })}
+                                            hx-vals={JSON.stringify({ op: 'remove', party_id: String(party.id), done_name: party.name })}
                                         ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></StylessButton>
                                     </li>
                                 ))}
@@ -842,7 +862,6 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                 </div>
                 <div class="[ manage-actions ]">
                     {error_message && <span class="[ manage-field__error ]" role="alert">{error_message}</span>}
-                    {saved && <span class="[ manage-saved ]">{t('campaigns.manage.saved')}</span>}
                 </div>
             </Fragment>
         }
@@ -870,7 +889,7 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                             remove_label={t('campaigns.doctrines.remove').replace('{name}', row.name)}
                             remove_attributes={{
                                 'hx-post': PART_URL,
-                                'hx-vals': JSON.stringify({ op: 'remove_doctrine', campaign_doctrine_id: String(row.id) }),
+                                'hx-vals': JSON.stringify({ op: 'remove_doctrine', campaign_doctrine_id: String(row.id), done_name: row.name }),
                             }}
                         >{row.name}</FilterChip>
                     )}
@@ -896,7 +915,7 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                                     active={fitting.enabled}
                                     aria-label={t('campaigns.doctrines.toggle').replace('{name}', fitting.name)}
                                     hx-post={PART_URL}
-                                    hx-vals={JSON.stringify({ op: 'toggle', row_id: String(fitting.id), enabled: String(!fitting.enabled) })}
+                                    hx-vals={JSON.stringify({ op: 'toggle', row_id: String(fitting.id), enabled: String(!fitting.enabled), done_name: fitting.name })}
                                 >{fitting.enabled ? t('campaigns.doctrines.on') : t('campaigns.doctrines.off')}</FilterChip>
                                 {!fitting.doctrine_id ?
                                     <StylessButton
@@ -904,7 +923,7 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                                         class="[ campaign-icon-button ]"
                                         aria-label={`${t('campaigns.manage.remove')} ${fitting.name}`}
                                         hx-post={PART_URL}
-                                        hx-vals={JSON.stringify({ op: 'remove', row_id: String(fitting.id) })}
+                                        hx-vals={JSON.stringify({ op: 'remove', row_id: String(fitting.id), done_name: fitting.name })}
                                     ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></StylessButton>
                                     :
                                     <span class="[ campaign-icon-spacer ]" aria-hidden="true"></span>
@@ -927,7 +946,6 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                 <div class="[ manage-actions ]">
                     <Button type="submit" size="sm" name="op" value="add">{t('campaigns.manage.add')}</Button>
                     {error_message && <span class="[ manage-field__error ]" role="alert">{error_message}</span>}
-                    {saved && <span class="[ manage-saved ]">{t('campaigns.manage.saved')}</span>}
                 </div>
             </Fragment>
         }
@@ -981,7 +999,6 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                     }
                     <Button type="submit" color="transparent" size="sm" name="op" value="propose">{t('campaigns.manage.propose_again')}</Button>
                     {error_message && <span class="[ manage-field__error ]" role="alert">{error_message}</span>}
-                    {saved && <span class="[ manage-saved ]">{t('campaigns.manage.saved')}</span>}
                 </div>
             </Fragment>
         }
@@ -1004,7 +1021,6 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                         <Button type="submit" color="transparent" size="sm" name="op" value="publish_draft">{t('campaigns.manage.order_publish_draft')}</Button>
                     }
                     {error_message && <span class="[ manage-field__error ]" role="alert">{error_message}</span>}
-                    {saved && <span class="[ manage-saved ]">{t('campaigns.manage.saved')}</span>}
                 </div>
             </Fragment>
         }
@@ -1072,7 +1088,7 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                                         consequence={t('campaigns.timer_api.revoke_consequence')}
                                         outline={true}
                                         hx-post={PART_URL}
-                                        hx-vals={JSON.stringify({ op: 'revoke', token_id: String(token.id) })}
+                                        hx-vals={JSON.stringify({ op: 'revoke', token_id: String(token.id), done_name: token.party_name })}
                                     >{t('campaigns.timer_api.revoke')}</DestructiveConfirm>
                                     :
                                     <Tag text={token.revoked_at ? t('campaigns.timer_api.revoked') : t('campaigns.timer_api.party_removed')} variant="outline" narrow={true} />
@@ -1107,7 +1123,7 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
 
         {part === 'coordination' && coordination &&
             <Fragment>
-                {bot_flash && <p class:list={[bot_flash.kind === 'error' ? '[ manage-field__error ]' : '[ campaign-server__done ]']} role={bot_flash.kind === 'error' ? 'alert' : 'status'}>{t(bot_flash.key)}</p>}
+                {bot_flash && <p class="[ manage-field__error ]" role="alert">{t(bot_flash.key)}</p>}
                 <ul class="[ campaign-list ]" role="list">
                     <li class="[ campaign-list__row campaign-server ]">
                         <span class="[ campaign-list__name ]">
@@ -1171,7 +1187,7 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                                 class="[ campaign-icon-button ]"
                                 aria-label={t('campaigns.discord.remove').replace('{name}', link.guild_name || link.guild_id)}
                                 hx-post={PART_URL}
-                                hx-vals={JSON.stringify({ op: 'remove_link', link_id: String(link.id) })}
+                                hx-vals={JSON.stringify({ op: 'remove_link', link_id: String(link.id), done_name: link.guild_name || link.guild_id })}
                             ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></StylessButton>
                         </li>
                     )}
@@ -1183,7 +1199,6 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                     </div>
                 }
                 {error_message && <p class="[ manage-field__error ]" role="alert">{error_message}</p>}
-                {saved && <p class="[ manage-saved ]" role="status">{t('campaigns.manage.saved')}</p>}
                 {/* A server picked in the select re-renders the form before it is saved. */}
                 <SaveBar shown={Boolean(error_message) || (!is_post && params.has('guild_id'))} save_label={t('campaigns.manage.save')} />
             </Fragment>
@@ -1193,10 +1208,6 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
 }
 
 <style lang="scss">
-    .campaign-server__done {
-        color: var(--green-text);
-    }
-
     .settings-phases {
         list-style: none;
         margin: 0;

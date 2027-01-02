@@ -3,7 +3,7 @@
  * Resume a paused campaign (managers): sets it active and reloads the page,
  * which redraws the header, the objectives and the tabs.
  */
-// no-error-refetch: a resume click; a refusal shows in the banner.
+// no-error-refetch: a resume click; a refusal is a toast and the banner stays.
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
@@ -11,7 +11,7 @@ import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
 import { change_campaign } from '@helpers/api.minmatar.org/campaigns'
-import { refusal_text } from '@helpers/campaign_manage'
+import { failed_toast, only_trigger, toast_trigger } from '@helpers/toast'
 
 const { auth_token, user } = get_request_user(Astro)
 if (!user || !auth_token) return HTTP_403_Forbidden()
@@ -22,15 +22,11 @@ if (!can(gates, 'campaigns.manage')) return HTTP_403_Forbidden()
 const slug = Astro.url.searchParams.get('slug') ?? ''
 if (!/^[a-z0-9-]+$/.test(slug) || Astro.request.method !== 'POST') return HTTP_403_Forbidden()
 
-let error_message = ''
 try {
     await change_campaign(slug, auth_token, 'PATCH', '/settings', { status: 'active' })
+    Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('campaigns.toast.resumed') }))
     Astro.response.headers.set('HX-Refresh', 'true')
 } catch (error) {
-    error_message = refusal_text(error, t('campaigns.action_failed'))
+    return only_trigger(toast_trigger(failed_toast(t, t('campaigns.toast.not_resumed'), error)))
 }
 ---
-
-<section id="campaign-paused-banner" role="alert">
-    {error_message && <p class="[ manage-field__error ]">{error_message}</p>}
-</section>

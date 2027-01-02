@@ -1,6 +1,7 @@
 /** Shared by the campaign battle card and the Battles tab. */
 import { eve_day_short } from '@helpers/date'
 import { t_key } from '@helpers/i18n'
+import { escape_html } from '@helpers/string'
 import type { CampaignBattle, CampaignBattleDay } from '@dtypes/api.minmatar.org'
 import type { CampaignBattleFilters } from '@helpers/api.minmatar.org/campaigns'
 
@@ -42,6 +43,16 @@ export function remove_report_dialog_call(battle: CampaignBattle, t: Translate, 
         hx: { method: 'post', url, target, swap: 'outerHTML' },
     })})`
 }
+
+/** Where "Add battle report" says why a link was refused. `target` is what its form re-renders. */
+export const report_error_id = (target: string) => `${target.replace('#', '')}-report-error`
+
+/** A refused report's answer: the reason goes under the field, and the pop-up keeps the link. */
+export const report_refused = (target: string, reason: string) =>
+    new Response(escape_html(reason), {
+        status: 200,
+        headers: { 'Content-Type': 'text/html', 'HX-Retarget': `#${report_error_id(target)}`, 'HX-Reswap': 'innerHTML' },
+    })
 
 // --- The Battles tab redesign ----------------------------------------------
 

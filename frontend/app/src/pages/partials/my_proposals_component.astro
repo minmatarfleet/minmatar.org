@@ -4,6 +4,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
+import { failed_toast, toast_trigger } from '@helpers/toast'
 
 const { auth_token, user } = get_request_user(Astro)
 
@@ -24,16 +25,15 @@ import { get_my_proposals, withdraw_proposal } from '@helpers/api.minmatar.org/d
 const PARTIAL_URL = translatePath('/partials/my_proposals_component/')
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
-let flash:string | false = false
-
 if (Astro.request.method === 'POST') {
     const kind = Astro.url.searchParams.get('kind') === 'doctrine' ? 'doctrine' : 'fitting'
     const request_id = parseInt(Astro.url.searchParams.get('id') ?? '0')
 
     try {
         await withdraw_proposal(auth_token as string, kind, request_id)
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('doctrine_changes.toast.withdrawn') }))
     } catch (error) {
-        flash = error instanceof Error ? error.message : t('doctrine_changes.action_failed')
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('doctrine_changes.toast.not_withdrawn'), error)))
     }
 }
 
@@ -67,7 +67,6 @@ import FlexInline from '@components/compositions/FlexInline.astro'
     />
     :
     <Flexblock gap="var(--space-m)">
-        {flash && <p role="alert">⚠️ {flash}</p>}
         {proposals.length === 0 ?
             <EmptyState title={t('doctrine_changes.mine_empty')} />
             :

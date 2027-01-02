@@ -16,6 +16,8 @@ import { change_campaign, get_campaign_content } from '@helpers/api.minmatar.org
 import { form_text } from '@helpers/manage_forms'
 import { query_string } from '@helpers/string'
 import { refusal_text } from '@helpers/campaign_manage'
+import { toast_trigger } from '@helpers/toast'
+import type { TranslationKey } from '@helpers/i18n'
 
 const { auth_token, user } = get_request_user(Astro)
 if (!user || !auth_token) return HTTP_403_Forbidden()
@@ -24,6 +26,13 @@ const slug = Astro.url.searchParams.get('slug') ?? ''
 if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
 
 const PART_URL = translatePath(`/partials/campaign_content_component?${query_string({ slug })}`)
+
+const DONE: Record<string, TranslationKey> = {
+    attach: 'campaigns.toast.post_attached',
+    detach: 'campaigns.toast.post_removed',
+    pin: 'campaigns.toast.post_pinned',
+    unpin: 'campaigns.toast.post_unpinned',
+}
 
 let error_message = ''
 if (Astro.request.method === 'POST') {
@@ -37,6 +46,7 @@ if (Astro.request.method === 'POST') {
         else if (op === 'unpin') await change_campaign(slug, auth_token, 'PUT', '/content/pin', { post_id: null })
         // The Overview reads the posts on page load: reload it to show the change.
         Astro.response.headers.set('HX-Refresh', 'true')
+        if (DONE[op]) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t(DONE[op]) }))
     } catch (error) {
         error_message = refusal_text(error, t('campaigns.action_failed'))
     }

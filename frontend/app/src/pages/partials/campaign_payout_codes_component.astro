@@ -25,6 +25,7 @@ import type { CampaignPayoutCodes } from '@dtypes/api.minmatar.org'
 import { form_text } from '@helpers/manage_forms'
 import { query_string } from '@helpers/string'
 import { choice_label, refusal_text } from '@helpers/campaign_manage'
+import { toast_trigger } from '@helpers/toast'
 
 const { auth_token, user } = get_request_user(Astro)
 if (!user || !auth_token) return HTTP_403_Forbidden()
@@ -60,7 +61,6 @@ interface CodeRow {
     sample_lp:      number | null;
 }
 
-let saved = false
 let error_message = ''
 
 if (is_post && Number.isFinite(code_param)) {
@@ -70,7 +70,7 @@ if (is_post && Number.isFinite(code_param)) {
             label: field('label'),
             confirmed: field('confirmed') === 'on',
         })
-        saved = true
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('campaigns.toast.code_saved') }))
     } catch (error) {
         error_message = refusal_text(error, t('campaigns.action_failed'))
     }
@@ -253,7 +253,6 @@ import CodeRowView from '@components/blocks/CampaignPayoutCodeRow.astro'
                 row_url={codes_url({ part: 'row', code: String(the_row.event_code) })}
                 switch_url={codes_url({ part: 'switch', code: String(the_row.event_code) })}
                 open={part === 'row'}
-                saved={saved}
                 error={error_message}
             />
         </RowSwapFrame>
