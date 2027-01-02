@@ -104,6 +104,10 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
   skip review on the site.
 - **Retiring is a proposal too.** `propose_retirement` asks for a doctrine or a fit to be retired; it stays live until a
   Readiness reviewer approves.
+- **A doctrine's locations are proposed too.** `locations` on `propose_doctrine` and `propose_doctrine_change` is the
+  whole new list of location ids: left out it stays as it is, empty it clears them. One that is missing, retired or
+  hidden from the pilot (`known_location_ids`, `structures/stagings.py`) is refused in the same words. Hidden ones
+  already on the doctrine are kept, and no answer names them.
 - **The fit is checked first.** Unknown items, or a fit with more modules than the hull has slots or hardpoints, or
   one that runs out of CPU, power grid or calibration with every skill at V (`fittings/helpers/fit_check.py`, the
   capabilities engine), are refused with the reason. So is a fit the engine can't check (an Upwell structure): propose

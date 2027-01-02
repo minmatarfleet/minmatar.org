@@ -6,12 +6,16 @@ import type { CorporationObject } from '@dtypes/layout_components'
 
 interface Props {
     corporations?:          CorporationObject[];
+    /** Offers Bring your corporation: for members of the alliance. */
+    can_bring?:             boolean;
 }
 
 const {
     corporations = [],
+    can_bring = false,
 } = Astro.props
 
+import { ASSOCIATES_ALLIANCE_ID, ASSOCIATES_PATH, BRING_PATH } from '@helpers/associates'
 import { browsing_corporations_path } from '@helpers/corporations/detail'
 import { corporation_logo_items, showcase_corporations, slide_text } from '@helpers/corporations/showcase'
 import type { CorporationLogoItem } from '@helpers/corporations/showcase'
@@ -22,14 +26,11 @@ const slides = showcase_corporations(corporations)
     .map((corporation) => ({ ...corporation, introduction: slide_text(corporation) }))
 
 // The associates close the row, as an alliance of their own.
-const MINMATAR_FLEET_ASSOCIATES_ID = 99012009
 const associates: CorporationLogoItem = {
-    id: String(MINMATAR_FLEET_ASSOCIATES_ID),
+    id: String(ASSOCIATES_ALLIANCE_ID),
     name: t('corporations.list.associates'),
-    logo: get_alliance_logo(MINMATAR_FLEET_ASSOCIATES_ID, 128),
-    timezones: [],
-    trial: false,
-    href: translatePath('/alliance/corporations/associates/'),
+    logo: get_alliance_logo(ASSOCIATES_ALLIANCE_ID, 128),
+    href: translatePath(ASSOCIATES_PATH),
     hash: 'Minmatar_Fleet_Associates',
 }
 const items = [...corporation_logo_items(slides, (path) => browsing_corporations_path(translatePath(path))), associates]
@@ -90,9 +91,11 @@ import AssociatesSlide from '@components/blocks/AssociatesSlide.astro';
 
         <div class="[ dock ]">
             <CorporationLogoRow items={items} controls={true} />
-            <div class="[ dock-link ]">
+            <div class="[ dock-buttons ]">
+                {can_bring && <Button narrow class="[ bring ]" href={translatePath(BRING_PATH)}>{t('corporations.associates.bring.page_title')}</Button>}
                 <Button narrow href={translatePath(QUIZ_PATH)}>{t('corporations.quiz.take')}</Button>
-                <Button variant="primary" href={items[0].href} x-bind:href="links[active]">
+                {/* A slide has its own above 890px. */}
+                <Button variant="primary" class="[ learn-more ]" href={items[0].href} x-bind:href="links[active]">
                     <span x-text="labels[active]">{link_labels[0]}</span>
                 </Button>
             </div>
@@ -130,17 +133,35 @@ import AssociatesSlide from '@components/blocks/AssociatesSlide.astro';
         position: sticky;
         inset-block-end: 0;
         z-index: var(--sticky-z-index);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
         padding-block-end: var(--space-xs);
     }
 
-    .dock-link {
-        display: none;
+    .dock-buttons {
+        flex: 0 0 auto;
+        display: flex;
+        gap: var(--space-2xs);
+
+        :global(a.button) {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+            padding-block: 0;
+            white-space: nowrap;
+        }
+
+        :global(a.button.learn-more) {
+            display: none;
+        }
     }
 
-    // The arrows stand outside the slides' own columns.
-    @media (min-width: 1200px) {
-        .dock {
-            margin-inline: calc(-1 * var(--space-l));
+    @media (max-width: 1023px) {
+        .dock-buttons :global(a[href].button.narrow) {
+            padding-inline: var(--space-2xs);
         }
     }
 
@@ -167,27 +188,38 @@ import AssociatesSlide from '@components/blocks/AssociatesSlide.astro';
         }
 
         .dock {
-            display: flex;
             flex-direction: column;
+            align-items: stretch;
             gap: var(--space-2xs);
             padding-block-end: max(var(--space-xs), env(safe-area-inset-bottom));
         }
 
-        .dock-link {
+        .dock-buttons {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: var(--space-2xs);
             padding-inline: var(--space-2xs);
 
             // "View associates corporations" takes two lines in the room of one,
             // so the logos stay where they are.
             :global(a.button) {
-                display: flex;
-                justify-content: center;
-                min-height: calc(1lh + 2 * var(--space-s));
+                min-height: 56px;
                 padding: var(--space-3xs) var(--space-2xs);
                 line-height: 1.25;
                 text-align: center;
+                white-space: normal;
+            }
+
+            :global(a.button.learn-more) {
+                display: flex;
+            }
+
+            // A quiet line under the two.
+            :global(a.button.bring) {
+                order: 1;
+                grid-column: 1 / -1;
+                min-height: 44px;
+                border-color: transparent;
+                background-color: transparent;
             }
         }
     }

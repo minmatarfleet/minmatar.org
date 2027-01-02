@@ -8,7 +8,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The slide on `/alliance/corporations/` of a corporation that has no art yet: two silhouettes, its logo, name, one line (`tagline`, set by its CEO) and introduction.',
+                component: 'The slide on `/alliance/corporations/` of a corporation that has no art yet: two silhouettes, its logo, name, one line (`tagline`, set by its CEO) with the timezones it lists, and introduction.',
             },
         },
     },
@@ -31,7 +31,7 @@ export const Typical = {
 export const NoTagline = {
     args: { corporation: { ...a_rat_showcase, tagline: '' }, mirror_slide: true },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        await expect(canvasElement.querySelector('.tagline')).toBeNull()
+        await expect(canvasElement.querySelector('.tagline')?.textContent?.trim()).toBe('EU · US · AU')
     },
 }
 

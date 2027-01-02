@@ -25,6 +25,7 @@ from buyback.models import (
     BuybackLedgerEntry,
     BuybackPurchaseOrder,
     EveBuybackSettings,
+    open_contracts_q,
 )
 from eveonline.helpers.characters import user_characters
 from eveonline.helpers.characters.identity import primary_characters_for_users
@@ -208,9 +209,7 @@ def _outstanding_rows(orders, location_id: int | None) -> list[HistoryRow]:
     ordered = pending_order_entity_ids()
     rows += [
         _contract_row(contract, BUY)
-        for contract in _bought_contracts().filter(
-            status__in=["outstanding", "in_progress"]
-        )
+        for contract in _bought_contracts().filter(open_contracts_q())
         if contract.assignee_id not in ordered
     ]
     return _newest_first(rows)

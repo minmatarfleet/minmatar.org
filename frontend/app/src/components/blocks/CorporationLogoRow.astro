@@ -1,15 +1,16 @@
 ---
 /**
- * Every corporation's logo in one row, to jump to any of them. On the slides
+ * Five corporations' logos, the open one in the middle, with an arrow at either
+ * end. The row goes round, so the arrows reach every corporation. On the slides
  * (`controls`) each logo is a button that calls the `go(index)` of the Alpine
- * scope around it and follows its `active` index, with an arrow at either end
- * and the timezones underneath; corporations on trial say so there, and thin
- * lines set them apart. In a corporation's bottom bar each is a link, and so are the
- * arrows: they go to the corporation before and after this one.
+ * scope around it, and the row follows that scope's `active` index. In a
+ * corporation's bottom bar each is a link, and so are the arrows: they go to
+ * the corporation before and after this one.
  */
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
+import { LOGOS_SHOWN, logo_row_order, logos_before } from '@helpers/corporations/showcase'
 import type { CorporationLogoItem } from '@helpers/corporations/showcase'
 
 interface Props {
@@ -27,13 +28,8 @@ const {
     controls = false,
 } = Astro.props
 
-import XFadeScroll from '@components/compositions/XFadeScroll.astro';
 import StylessButton from '@components/blocks/StylessButton.astro';
 import CaretIcon from '@components/icons/CaretIcon.astro';
-
-// A line wherever the corporations on trial start or end.
-const starts_group = (index: number) =>
-    controls && index > 0 && items[index].trial !== items[index - 1].trial
 
 // The corporation an arrow goes to on a corporation's page. The row goes round,
 // and from a page that isn't in it (an associate) the arrows open its ends.
@@ -42,12 +38,24 @@ const neighbour = (step: -1 | 1) => selected < 0
     : items[(selected + step + items.length) % items.length]
 const has_arrows = items.length > 1
 
-// Keeps the selected logo in the middle of a row that scrolls sideways.
+const order = logo_row_order(items.length, selected)
+// Links never turn, so the ones out of sight aren't drawn at all.
+const drawn = controls ? order : order.slice(0, LOGOS_SHOWN)
+
+// Turning moves logos from one end of the list to the other, so the tab order
+// is the order on screen. It goes the short way round, which never moves the
+// logo that was pressed: a button that is moved loses the focus.
 const row_state = `{
-    center(index, behavior) {
-        const logo = this.$root.querySelectorAll('.corporation-logo')[index]
-        const scroller = logo?.closest('.xfade-scroll')
-        scroller?.scrollTo({ left: logo.offsetLeft - (scroller.clientWidth - logo.offsetWidth) / 2, behavior })
+    names: ${JSON.stringify(items.map((item) => item.name))},
+    opened: '',
+    turn(index) {
+        const list = this.$refs.logos
+        const count = this.names.length
+        const start = (index - ${logos_before(items.length)} + count) % count
+        const at = [...list.children].findIndex((logo) => Number(logo.dataset.index) === start)
+        if (at * 2 < count) for (let moved = 0; moved < at; moved++) list.append(list.firstElementChild)
+        else for (let moved = at; moved < count; moved++) list.prepend(list.lastElementChild)
+        ;[...list.children].forEach((logo, position) => { logo.hidden = position >= ${LOGOS_SHOWN} })
     },
 }`
 ---
@@ -55,10 +63,10 @@ const row_state = `{
 <nav
     class:list={['[ corporation-logo-row ]', { 'has-controls': controls }, Astro.props.class]}
     aria-label={t('corporations.list.jump_label')}
-    x-data={row_state}
-    x-init={controls
-        ? `$nextTick(() => center(active, 'instant')); $watch('active', (index) => center(index, 'smooth'))`
-        : `new ResizeObserver(() => center(${selected}, 'instant')).observe($root.querySelector('.xfade-scroll'))`}
+    {...(controls ? {
+        'x-data': row_state,
+        'x-init': "turn(active); $watch('active', (index) => { turn(index); opened = names[index] })",
+    } : {})}
 >
     {has_arrows &&
         <StylessButton
@@ -77,10 +85,11 @@ const row_state = `{
             <CaretIcon class="[ rotate-90 ]" />
         </StylessButton>
     }
-    <XFadeScroll class="[ scroller ]" fade_size="var(--space-l)">
-        <ul class="[ logos ]" role="list">
-            {items.map((item, index) =>
-                <li class:list={{ 'starts-group': starts_group(index) }}>
+    <ul class="[ logos ]" role="list" x-ref="logos">
+        {drawn.map((index, position) => {
+            const item = items[index]
+            return (
+                <li data-index={index} hidden={position >= LOGOS_SHOWN}>
                     <StylessButton
                         class:list={['[ corporation-logo ]', { 'is-selected': index === selected }]}
                         data-tippy-content={item.name}
@@ -100,14 +109,11 @@ const row_state = `{
                         <span class="[ logo-frame ]">
                             <img src={item.logo} width="128" height="128" alt={item.name} />
                         </span>
-                        {controls &&
-                            <span class="[ timezones ]">{item.trial && <span class="[ trial ]">{t('trial')}{item.timezones.length > 0 && ' · '}</span>}{item.timezones.join(' · ')}</span>
-                        }
                     </StylessButton>
                 </li>
-            )}
-        </ul>
-    </XFadeScroll>
+            )
+        })}
+    </ul>
     {has_arrows &&
         <StylessButton
             class="[ arrow ]"
@@ -125,6 +131,7 @@ const row_state = `{
             <CaretIcon class="[ -rotate-90 ]" />
         </StylessButton>
     }
+    {controls && <span class="[ visually-hidden ]" role="status" x-text="opened"></span>}
 </nav>
 
 <style lang="scss">
@@ -134,40 +141,25 @@ const row_state = `{
         --frame_size: calc(var(--logo_size) * var(--selected_scale));
 
         display: flex;
-        align-items: flex-start;
-        gap: var(--space-s);
-        width: 100%;
+        align-items: center;
         min-width: 0;
     }
 
-    .scroller {
-        flex: 1 1 auto;
-        min-width: 0;
-        position: relative;
-        scrollbar-width: none;
-
-        &::-webkit-scrollbar {
-            display: none;
-        }
-    }
-
+    // The logos give way before the arrows do.
     .logos {
+        flex: 0 1 auto;
         display: flex;
+        min-width: 0;
         margin: 0;
         padding: 0;
         list-style: none;
 
         li {
-            flex: 1 0 auto;
-            min-width: calc(var(--logo_size) + var(--space-2xs));
+            flex: 0 1 auto;
+            width: calc(var(--frame_size) + var(--space-2xs));
+            min-width: 0;
             margin: 0;
         }
-    }
-
-    .starts-group {
-        --line_color: color-mix(in srgb, var(--foreground) var(--tint-medium), transparent);
-
-        background: linear-gradient(var(--line_color), var(--line_color)) left 60% / 1px 62% no-repeat;
     }
 
     .corporation-logo {
@@ -209,24 +201,6 @@ const row_state = `{
         }
     }
 
-    // The line is there even when a corporation lists no timezone.
-    .timezones {
-        min-height: 1lh;
-        font-family: var(--heading-font);
-        font-size: var(--step--1);
-        white-space: nowrap;
-        color: var(--foreground);
-    }
-
-    .is-selected .timezones {
-        color: var(--highlight);
-    }
-
-    .trial {
-        text-transform: uppercase;
-        color: color-mix(in srgb, var(--foreground) var(--tint-bold), transparent);
-    }
-
     .arrow {
         flex: 0 0 auto;
         display: flex;
@@ -252,17 +226,8 @@ const row_state = `{
         --logo_size: var(--space-l);
         --selected_scale: 1.25;
 
-        // The right arrow follows the last logo, so nothing moves when the bar's buttons arrive.
-        .scroller {
-            flex-grow: 0;
-        }
-
-        .logos {
-            width: fit-content;
-
-            li {
-                min-width: var(--space-xl);
-            }
+        .logos li {
+            width: var(--space-xl);
         }
 
         .arrow:first-child {
@@ -283,22 +248,35 @@ const row_state = `{
         }
     }
 
+    // Beside two buttons in a narrow window.
+    @media (max-width: 1199px) {
+        .corporation-logo-row {
+            --logo_size: calc(var(--space-2xl) * 0.5);
+        }
+    }
+
+    @media (max-width: 1023px) {
+        .corporation-logo-row {
+            --logo_size: calc(var(--space-2xl) * 0.4);
+        }
+    }
+
+    // On phones the arrows stand at the edges, wide enough for a thumb.
     @media (max-width: 890px) {
         .corporation-logo-row {
             --logo_size: var(--space-l);
         }
 
-        .corporation-logo-row:not(.has-controls) {
-            gap: 0;
-        }
+        .has-controls {
+            justify-content: space-between;
 
-        .has-controls .logos li {
-            min-width: calc(var(--space-2xl) - var(--space-3xs));
-        }
+            .arrow {
+                width: 44px;
+            }
 
-        // Pilots swipe between slides.
-        .has-controls .arrow {
-            display: none;
+            .logos li {
+                width: calc(var(--frame_size) + var(--space-3xs));
+            }
         }
     }
 </style>

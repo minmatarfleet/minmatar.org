@@ -300,6 +300,22 @@ class BuybackHistoryTestCase(TestCase):
             {("order", order.pk), ("contract", 6)},
         )
 
+    def test_expired_contracts_are_not_outstanding(self):
+        """ESI keeps an expired contract outstanding until it is cleared."""
+        past = self.now - timedelta(minutes=1)
+        ahead = self.now + timedelta(days=1)
+        self._contract(1, status="outstanding", date_expired=past)
+        self._contract(2, status="outstanding", date_expired=ahead)
+        self._contract(3, status="outstanding", date_expired=None)
+        self._contract(4, status="in_progress", date_expired=past)
+        self._bought(5, status="outstanding", date_expired=past)
+        self._bought(6, status="outstanding", date_expired=ahead)
+        data = self._get()
+        self.assertCountEqual(
+            [row["id"] for row in data["outstanding"]], [2, 3, 4, 6]
+        )
+        self.assertEqual(data["stats"]["outstanding_count"], 4)
+
     def test_the_type_filter_keeps_the_counts(self):
         make_community_member(self.buyer)
         self._contract(1, status="outstanding")

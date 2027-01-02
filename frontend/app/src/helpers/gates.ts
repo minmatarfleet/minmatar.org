@@ -39,6 +39,8 @@ export interface GateContext {
     /** JWT claim, which is what the inline checks read. */
     is_superuser:       boolean;
     gate_source:        GateSource;
+    /** In the alliance itself: not an associate, a guest or an alumnus. */
+    is_alliance_member: boolean;
     /** Alliance corporations the user is CEO or a director of, CEO first. */
     led_corporations:   LedCorporation[];
     /** Active tribe groups the user is a chief of (or whose tribe's chief they are), by name. */
@@ -54,6 +56,7 @@ export const ANONYMOUS_GATES: GateContext = {
     legacy_permissions: [],
     is_superuser: false,
     gate_source: 'legacy',
+    is_alliance_member: false,
     led_corporations: [],
     led_tribe_groups: [],
 }
@@ -73,6 +76,7 @@ export function gate_context_from(user: User | false, gates: UserGates | null): 
         legacy_permissions: gates?.legacy?.permissions ?? [],
         is_superuser: Boolean(user.is_superuser),
         gate_source: GATE_SOURCES.includes(gates.gate_source as GateSource) ? gates.gate_source as GateSource : 'legacy',
+        is_alliance_member: gates?.is_alliance_member ?? false,
         led_corporations: gates?.led_corporations ?? [],
         led_tribe_groups: gates?.led_tribe_groups ?? [],
         reported: new Set(),

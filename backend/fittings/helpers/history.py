@@ -416,7 +416,7 @@ def restore_doctrine(
         payload["description"],
         exclude_pk=doctrine.pk if not doctrine.retired else None,
     )
-    diffs = doctrine_diffs(doctrine, payload)
+    diffs = doctrine_diffs(doctrine, payload, user)
     if not admin:
         request = submit_doctrine_request(
             user,

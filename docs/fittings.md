@@ -236,6 +236,12 @@ still written and never deleted. The first time an object is read or checked, it
 the older history followed. The next version, "Version when this history began", holds everything as it was that day and
 names nobody, because who changed the other fields, or when, isn't known.
 
+### Where a doctrine is flown from
+
+An assistant proposes a doctrine's staging locations with its other changes; the website's editor doesn't have them yet, so
+the other way is the Django admin. A request's diff lists the locations added and removed, and one its reader may not
+know about (`backend/structures/stagings.py`) shows as "A hidden or retired location".
+
 ### Restoring
 
 Restoring applies the old values as a new version, so nothing is overwritten. Fitting admins restore directly; other

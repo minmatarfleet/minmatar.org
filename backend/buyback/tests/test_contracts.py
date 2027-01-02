@@ -88,6 +88,24 @@ class BuybackContractProxyTestCase(TestCase):
         self._make_contract(contract_id=4, status="expired")
         self.assertEqual(BuybackContract.objects.active().count(), 2)
 
+    def test_active_and_stats_leave_out_expired_contracts(self):
+        """ESI keeps an expired contract outstanding until it is cleared."""
+        now = timezone.now()
+        self._make_contract(
+            contract_id=1, date_expired=now - timedelta(minutes=1)
+        )
+        self._make_contract(contract_id=2, date_expired=now + timedelta(1))
+        self._make_contract(contract_id=3, date_expired=None)
+        self.assertCountEqual(
+            BuybackContract.objects.active().values_list(
+                "contract_id", flat=True
+            ),
+            [2, 3],
+        )
+        stats = self.client.get(f"{BASE_URL}/contracts/stats").json()
+        self.assertEqual(stats["outstanding_count"], 2)
+        self.assertEqual(stats["outstanding_isk"], 200000000)
+
     def test_finished_queryset(self):
         self._make_contract(contract_id=1, status="outstanding")
         self._make_contract(contract_id=2, status="finished")

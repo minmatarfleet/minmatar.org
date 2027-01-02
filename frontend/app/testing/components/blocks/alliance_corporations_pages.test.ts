@@ -147,7 +147,7 @@ describe("corporations carousel", () => {
     const logos: string[] = html.match(/<button[^>]*aria-pressed="(true|false)"[^>]*>/g) ?? [];
     expect(logos).toHaveLength(4);
     expect(logos.filter((logo) => logo.includes('aria-pressed="true"'))).toHaveLength(1);
-    expect(logos[0]).toContain('aria-pressed="true"');
+    expect(logos.find((logo) => logo.includes('aria-pressed="true"'))).toContain('x-on:click="go(0)"');
     expect(html).not.toContain("1 of 4");
   });
 
@@ -181,16 +181,16 @@ describe("corporations carousel", () => {
     expect(html).not.toContain("Reship!");
   });
 
-  test("shows the tagline under the name, the timezones under the logo, and no pilot counts", async () => {
+  test("shows the tagline under the name, the timezones beside it, and no pilot counts", async () => {
     const html = await render(CorporationsSlider, {
       corporations: [
         { ...corporations[0], tagline: "Casual PvP", prime_timezones: ["EU", "US"], human_count: 161 },
         corporations[1],
       ],
     });
-    expect(html).toMatch(/<\/h2>[\s\S]*?<p class="\[ tagline \]"[^>]*>Casual PvP<\/p>/);
+    expect(html).toMatch(/<\/h2>[\s\S]*?<p class="\[ tagline \]"[^>]*>\s*<span[^>]*>Casual PvP<\/span>\s*<span class="\[ timezones \]"[^>]*>EU · US<\/span>\s*<\/p>/);
     expect(html.match(/class="\[ tagline \]"/g)).toHaveLength(1);
-    expect(html).toMatch(/\[ timezones \]"[^>]*>EU · US</);
+    expect(html.match(/\[ timezones \]/g)).toHaveLength(1);
     expect(html).not.toContain("161");
   });
 
@@ -201,10 +201,6 @@ describe("corporations carousel", () => {
       const slide = html.slice(html.indexOf('data-hash="Trial_Corp"'), html.indexOf('data-hash="Minmatar_Fleet_Associates"'));
       return text(slide.match(/<p class="\[ tagline \]"[^>]*>[\s\S]*?<\/p>/)?.[0] ?? "");
     };
-    const captions = (html: string) =>
-      [...html.matchAll(/<span class="\[ timezones \]"[^>]*>([\s\S]*?)<\/span>\s*<\/button>/g)].map((match) => text(match[1]));
-    const lines = (html: string) => html.match(/<li class="starts-group"/g) ?? [];
-
     test("says On trial under its name, with or without a tagline", async () => {
       const html = await render(CorporationsSlider, { corporations: [...corporations, trial] });
       expect(slide_tagline(html)).toBe("On trial");
@@ -215,20 +211,31 @@ describe("corporations carousel", () => {
       expect(html.match(/On trial/g)).toHaveLength(1);
     });
 
-    test("is set apart in the logo row and keeps its timezones", async () => {
-      const html = await render(CorporationsSlider, {
-        corporations: [...corporations, trial, { ...trial, corporation_id: 98000105, corporation_name: "Second", member_count: 5, prime_timezones: ["EU"] }],
-      });
-      expect(captions(html)).toEqual(["", "", "", "Trial", "Trial · EU", ""]);
-      // One line before the first trial, one after the last.
-      expect(lines(html)).toHaveLength(2);
+    test("shows its timezones after On trial", async () => {
+      const html = await render(CorporationsSlider, { corporations: [...corporations, { ...trial, prime_timezones: ["EU"] }] });
+      expect(slide_tagline(html)).toBe("On trial EU");
     });
 
-    test("leaves no lines or Trial when nobody is on trial", async () => {
+    test("leaves no Trial when nobody is on trial", async () => {
       const html = await render(CorporationsSlider, { corporations });
-      expect(lines(html)).toHaveLength(0);
       expect(html).not.toMatch(/\btrial\b/i);
     });
+  });
+
+  test("offers the quiz once, and Bring your corporation only to members", async () => {
+    const visitor = await render(CorporationsSlider, { corporations });
+    expect(visitor.match(/href="\/alliance\/corporations\/quiz\/"/g)).toHaveLength(1);
+    expect(visitor).not.toContain("Bring your corporation");
+    const member = await render(CorporationsSlider, { corporations, can_bring: true });
+    expect(member.match(/href="\/alliance\/corporations\/associates\/bring\/"/g)).toHaveLength(1);
+  });
+
+  test("shows five logos with the first slide's in the middle, and hides the rest", async () => {
+    const many = Array.from({ length: 8 }, (_, i) => ({ ...corporation(98000200 + i, `Corp ${i}`), member_count: 100 - i }));
+    const html = await render(CorporationsSlider, { corporations: many });
+    const logos = [...html.matchAll(/<li data-index="(\d+)"( hidden)?/g)].map((match) => `${match[1]}${match[2] ? "-" : ""}`);
+    // Eight corporations and the associates.
+    expect(logos).toEqual(["7", "8", "0", "1", "2", "3-", "4-", "5-", "6-"]);
   });
 
   test("wraps around, so the arrows work on the first and last slide", async () => {
@@ -273,6 +280,12 @@ describe("logo row on a corporation page", () => {
     expect(await arrows(2)).toEqual(["second-corp", "first-corp"]);
     // An associate's page: the row doesn't have it.
     expect(await arrows(-1)).toEqual(["third-corp", "first-corp"]);
+  });
+
+  test("shows five of many, with this one in the middle", async () => {
+    const many = corporation_logo_items(Array.from({ length: 9 }, (_, i) => corporation(i + 1, `Corp ${i}`)), (path) => path);
+    const html = await render(CorporationLogoRow, { items: many, selected: 0 });
+    expect([...html.matchAll(/<li data-index="(\d+)"/g)].map((match) => Number(match[1]))).toEqual([7, 8, 0, 1, 2]);
   });
 
   test("marks nothing on the page of a corporation that isn't in the row", async () => {
