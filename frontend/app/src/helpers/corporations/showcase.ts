@@ -4,17 +4,13 @@ import { corporation_path } from '@helpers/corporations/detail'
 import { slugify } from '@helpers/string'
 
 export type ShowcaseCorporation = Pick<CorporationObject,
-    'corporation_id' | 'corporation_name' | 'prime_timezones' | 'trial' | 'member_count'>
+    'corporation_id' | 'corporation_name' | 'trial' | 'member_count'>
 
 /** One logo in the row under the slides and the corporation pages. */
 export interface CorporationLogoItem {
     id:         string;
     name:       string;
     logo:       string;
-    /** The timezones it lists, most pilots first; empty when it lists none. */
-    timezones:  string[];
-    /** On trial with the alliance. */
-    trial:      boolean;
     /** Its page. */
     href:       string;
     /** Its slide on Our corporations (Swiper's hash). */
@@ -51,11 +47,25 @@ export function corporation_logo_items(
         id: String(corporation.corporation_id),
         name: corporation.corporation_name,
         logo: get_corporation_logo(corporation.corporation_id, 128),
-        timezones: corporation.prime_timezones ?? [],
-        trial: corporation.trial ?? false,
         href: translate_path(corporation_path(corporation.corporation_id, corporation.corporation_name)),
         hash: slugify(corporation.corporation_name),
     }))
+}
+
+/** How many logos the row shows at once. */
+export const LOGOS_SHOWN = 5
+
+/** How many logos stand before the open one. */
+export const logos_before = (count: number): number => Math.floor(Math.min(count, LOGOS_SHOWN) / 2)
+
+/**
+ * Every logo's index in the order the row holds them. The row goes round: the
+ * first LOGOS_SHOWN are on show, with the open one in the middle. With none
+ * open (-1) it starts at the first.
+ */
+export function logo_row_order(count: number, selected: number): number[] {
+    const start = selected < 0 ? 0 : selected - logos_before(count) + count
+    return Array.from({ length: count }, (_, position) => (start + position) % count)
 }
 
 // A biography longer than this is a page section, not a slide's text.

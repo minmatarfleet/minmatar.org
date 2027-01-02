@@ -8,7 +8,7 @@
  * lines at most, and the name, logo and gaps shrink with the window's height.
  */
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { t } = i18n(Astro.url)
 
 interface Props {
     id:             string;
@@ -23,6 +23,8 @@ interface Props {
     tagline?:       string;
     /** Says On trial after the tagline. */
     trial?:         boolean;
+    /** The timezones it lists, most pilots first. */
+    timezones?:     string[];
     /** Art on the right, flipped to face the words. */
     mirror?:        boolean;
     [propName: string]: any;
@@ -38,10 +40,10 @@ const {
     slide_url,
     tagline,
     trial = false,
+    timezones = [],
     mirror = false,
 } = Astro.props
 
-import { QUIZ_PATH } from '@helpers/corporations/quiz';
 import { name_line_length } from '@helpers/corporations/showcase';
 
 import TextBox from '@components/layout/TextBox.astro';
@@ -63,8 +65,11 @@ import Button from '@components/blocks/Button.astro';
             <h2 style={`--name_characters: ${name_line_length(name)}`}>
                 {slide_url ? <a href={slide_url}>{name}</a> : name}
             </h2>
-            {(tagline || trial) &&
-                <p class="[ tagline ]">{tagline}{trial && <span class="[ on-trial ]">{tagline && ' · '}{t('corporations.list.on_trial')}</span>}</p>
+            {(tagline || trial || timezones.length > 0) &&
+                <p class="[ tagline ]">
+                    {(tagline || trial) && <span>{tagline}{trial && <span class="[ on-trial ]">{tagline && ' · '}{t('corporations.list.on_trial')}</span>}</span>}
+                    {timezones.length > 0 && <span class="[ timezones ]">{timezones.join(' · ')}</span>}
+                </p>
             }
         </div>
         <TextBox class="[ text ][ animated animate-fade-in animate-duration-250 animate-delay-300 ]">
@@ -72,7 +77,6 @@ import Button from '@components/blocks/Button.astro';
         </TextBox>
         <div class="[ learn-more ][ animated animate-fade-in animate-duration-250 animate-delay-450 ]">
             <Button variant="primary" href={href}>{link_label}</Button>
-            <Button href={translatePath(QUIZ_PATH)}>{t('corporations.quiz.take')}</Button>
         </div>
     </div>
 </div>
@@ -175,6 +179,9 @@ import Button from '@components/blocks/Button.astro';
     }
 
     .tagline {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: var(--space-xs);
         margin: 0;
         font-family: var(--heading-font);
         font-size: var(--step-1);
@@ -186,30 +193,17 @@ import Button from '@components/blocks/Button.astro';
         color: color-mix(in srgb, var(--foreground) var(--tint-bold), transparent);
     }
 
+    .timezones {
+        white-space: nowrap;
+        color: var(--highlight);
+    }
+
     .text :global(.flex-block > * + *) {
         margin-block-start: min(var(--space-2xs), 1svh);
     }
 
-    // Side by side at every width: the space inside the buttons gives way
-    // first (23.5rem is the longest pair of labels), then the longer label wraps.
     .learn-more {
-        display: flex;
-        gap: var(--space-2xs);
-        max-width: 100%;
         margin-block-start: min(var(--space-xs), 1svh);
-
-        :global(a.button) {
-            display: flex;
-            justify-content: center;
-            min-width: 0;
-            padding-inline: clamp(var(--space-2xs), (100cqi - 23.5rem) / 4, var(--space-l-xl));
-            text-align: center;
-        }
-
-        :global(a.button:last-child) {
-            flex-shrink: 0;
-            white-space: nowrap;
-        }
     }
 
     // The same logo is lit in the row below.

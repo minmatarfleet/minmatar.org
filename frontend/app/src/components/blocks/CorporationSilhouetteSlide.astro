@@ -32,6 +32,7 @@ import CorporationSlideLayout from '@components/blocks/CorporationSlideLayout.as
     slide_url={`#${slugify(corporation.corporation_name)}`}
     tagline={corporation.tagline}
     trial={corporation.trial}
+    timezones={corporation.prime_timezones}
     mirror={mirror_slide}
 >
     {corporation.introduction && <p>{corporation.introduction}</p>}

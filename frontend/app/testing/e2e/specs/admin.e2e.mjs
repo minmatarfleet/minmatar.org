@@ -438,3 +438,41 @@ for (const width of ['desktop', 'phone'])
         await connect.click()
         await page.waitForURL('**/mcp/')
     })
+
+for (const width of ['desktop', 'phone']) {
+    test(`a new task and a finished one are toasts @${width}`, async ({ visit }) => {
+        const { page } = await visit('admin', '/tasks/', { width })
+        const said = (text) => page.getByRole('status').getByText(text, { exact: true }).waitFor()
+        const title = `Move the Azbel, ${width}`
+        await page.getByRole('button', { name: 'Create task' }).filter({ visible: true }).first().click()
+        const dialog = page.getByRole('dialog').filter({ has: page.locator('#task-new-title'), visible: true })
+        await dialog.locator('#task-new-title').fill(title)
+        await dialog.locator('#task-new-search').pressSequentially('Admin')
+        await dialog.locator('#task-new-people label').first().click()
+        await dialog.getByRole('button', { name: 'Create task' }).click()
+        await said('Task created')
+        await dialog.waitFor({ state: 'hidden' })
+        await no_sideways_scroll(page)
+        await shot(page, `task-created-${width}`)
+
+        const row = page.locator('#tasks-mine .task-row').filter({ hasText: title })
+        await row.getByText(title).click()
+        await row.getByRole('button', { name: 'Mark done' }).click()
+        await said('Task done')
+        await row.waitFor({ state: 'hidden' })
+    })
+}
+
+test('what failed while a page loaded is a red toast, on signed-out pages too', async ({ visit }) => {
+    for (const [who, path, width] of [['member', '/tasks/', 'desktop'], ['anonymous', '/friend/', 'phone']]) {
+        const { page } = await visit(who, path, { width })
+        await page.context().addCookies([{ name: 'middleware_error', value: 'Your%20characters%20did%20not%20load', url: new URL('/', page.url()).href }])
+        await page.reload()
+        const failed = page.locator('.toasts').getByText('Your characters did not load')
+        await failed.waitFor()
+        await shot(page, `page-failed-${width}`)
+        await page.reload()
+        await page.waitForLoadState('networkidle')
+        assert.equal(await failed.count(), 0)
+    }
+})

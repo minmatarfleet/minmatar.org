@@ -2,10 +2,10 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { describe, expect, it } from 'vitest'
 
 import MinmatarExtractionCompany from '@components/blocks/MinmatarExtractionCompany.astro'
-import { SLIDE_TEXT_MAX, corporation_logo_items, name_line_length, showcase_corporations, slide_text } from '@helpers/corporations/showcase'
+import { SLIDE_TEXT_MAX, corporation_logo_items, logo_row_order, name_line_length, showcase_corporations, slide_text } from '@helpers/corporations/showcase'
 
-const corporation = (corporation_id: number, corporation_name: string, prime_timezones?: string[]) =>
-    ({ corporation_id, corporation_name, prime_timezones })
+const corporation = (corporation_id: number, corporation_name: string) =>
+    ({ corporation_id, corporation_name })
 
 describe('corporations showcase', () => {
     it('puts the largest first, whether or not it has art, and trials last whatever their size', () => {
@@ -32,14 +32,26 @@ describe('corporations showcase', () => {
         expect(showcase_corporations([corporation(98735318, 'Minmatar Fleet Holdings')])).toEqual([])
     })
 
-    it('keeps the timezone order it was given, and none when none is listed', () => {
-        const [first, second] = corporation_logo_items(
-            [corporation(1, 'Rattini Tribe', ['US', 'EU']), corporation(2, 'New')],
+    it('links each logo to its page', () => {
+        const [first] = corporation_logo_items(
+            [corporation(1, 'Rattini Tribe')],
             (path) => `/de${path}`,
         )
-        expect(first.timezones).toEqual(['US', 'EU'])
         expect(first.href).toBe('/de/alliance/corporations/rattini-tribe/')
-        expect(second.timezones).toEqual([])
+    })
+
+    it('goes round with the open logo in the middle of the five on show', () => {
+        expect(logo_row_order(13, 0).slice(0, 5)).toEqual([11, 12, 0, 1, 2])
+        expect(logo_row_order(13, 12).slice(0, 5)).toEqual([10, 11, 12, 0, 1])
+        expect([...logo_row_order(13, 6)].sort((a, b) => a - b)).toEqual(Array.from({ length: 13 }, (_, i) => i))
+    })
+
+    it('shows every logo when there are five or fewer, and starts at the first when none is open', () => {
+        expect(logo_row_order(1, 0)).toEqual([0])
+        expect(logo_row_order(2, 0)).toEqual([1, 0])
+        expect(logo_row_order(3, 0)).toEqual([2, 0, 1])
+        expect(logo_row_order(13, -1).slice(0, 5)).toEqual([0, 1, 2, 3, 4])
+        expect(logo_row_order(0, -1)).toEqual([])
     })
 
     it('falls back to a short biography on the slide, never a long one', () => {

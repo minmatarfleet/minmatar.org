@@ -60,3 +60,14 @@ test('old links to a tab open its page', async ({ visit }) => {
         assert.equal(pathname + search, now)
     }
 }, { read_only: true })
+
+test('a battle report that was saved says so in a toast', async ({ visit }) => {
+    const { page } = await visit('admin', '/brs/e2ebradm/', { expect_status: 200 })
+    await page.locator('#brs-report').waitFor()
+    const said = (text) => page.getByRole('status').getByText(text, { exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Edit', exact: true }).filter({ visible: true }).first().click()
+    const dialog = page.getByRole('dialog').filter({ visible: true })
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await said('Battle report saved')
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/brs-saved.png` })
+})

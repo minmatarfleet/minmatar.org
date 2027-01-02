@@ -21,7 +21,6 @@ interface Props {
     /** The feed; omitted for the new-feed row. */
     source?:            NpsiSourceRow | null;
     list:               NpsiSourceListing;
-    note?:              'saved' | 'added' | null;
     error?:             string | null;
     events?:            NpsiEventPreview[];
     /** What was typed into the new-feed row, shown again with its error. */
@@ -29,7 +28,7 @@ interface Props {
     [propName: string]: any;
 }
 
-const { source = null, list, note = null, error = null, events = [], draft = null } = Astro.props
+const { source = null, list, error = null, events = [], draft = null } = Astro.props
 
 const key = source ? String(source.id) : 'new'
 const row_id = feed_row_id(source ? source.id : 'new')
@@ -133,7 +132,6 @@ import EntityPicker from '@components/blocks/manage/EntityPicker.astro'
     <div class="[ manage-actions ]">
         <Button type="submit" size="sm">{source ? t('manage.npsi.save') : t('manage.npsi.add')}</Button>
         <Button type="reset" size="sm" color="transparent" x-on:click="open = false">{t('cancel')}</Button>
-        {note && <span class="[ manage-saved ]" role="status">{note === 'added' ? t('manage.npsi.added') : t('manage.npsi.saved')}</span>}
         {source &&
             <span class="[ manage-actions__end ]">
                 <Button

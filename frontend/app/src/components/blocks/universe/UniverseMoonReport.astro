@@ -6,6 +6,7 @@ const { t } = i18n(Astro.url)
 import type { UniverseMoonReport as Result } from '@dtypes/api.minmatar.org'
 
 interface Props {
+    /** Shown when part of the paste was refused. */
     result?:    Result | null;
     error?:     string | null;
     paste?:     string;
@@ -26,8 +27,7 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
         ? (
             <div class="[ structure-add__body ]">
                 <div class="[ structure-add__sent ]">
-                    <h3>{t('universe.report.sent_title')}</h3>
-                    <p>{t('universe.moons.report_done').replace('~ADDED', String(result.moons_added)).replace('~IGNORED', String(result.moons_ignored))}</p>
+                    <p role="status">{t('universe.moons.reported').replace('{added}', String(result.moons_added)).replace('{updated}', String(result.moons_ignored))}</p>
                     {result.errors.map((message) => <p class="[ manage-field__error ]">{message}</p>)}
                 </div>
                 <DialogActions cancel={false}>

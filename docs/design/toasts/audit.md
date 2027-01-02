@@ -264,16 +264,16 @@ each file again before you change it. Names and numbers in the new words are exa
 | Save capital targets | Line in the page: Updated | Toast: Targets saved | `capital_targets` |
 | Share a scan | Line in the page: A line by the button | Toast: Scan shared | `dscan_share` |
 | Add a timer | Line in the page: Timer added, a last screen with Done | Toast: Timer added | `structure_timer_add` |
-| Change or check a timer | Line in the page: Saved | Toast: Timer saved | `StructureTimerForm` |
-| Ping a timer | Line in the page: Posted | Toast: Ping posted | `StructurePingsPanel` |
-| Save a feed of NPSI fleets | Line in the page: Added / Saved | Toast: Feed added | `NpsiFeedForm` |
+| Change or check a timer | Line in the page: Saved | Toast: Gate Keep saved, verified or deleted | `StructureTimerForm` |
+| The pings sent for timers | Line in the page: Posted | Stays: It is a log, with nothing to press | `StructurePingsPanel` |
+| Save a feed of NPSI fleets | Line in the page: Added / Saved | Toast: Spectre Fleet added | `NpsiFeedForm` |
 | Try a feed | Line in the page: Read \~COUNT events, \~UPCOMING upcoming. | Stays: It's the answer they asked for | `npsi_sources` |
-| Delete a battle report | Nothing said: Back to the list | Toast: Battle report deleted | `brs_report` |
+| Delete a battle report | Nothing said: Back to the list | Toast: Battle report deleted, or saved | `brs_report` |
 | Change or rebuild a battle report, failed | A pop-up | Red toast: The report wasn't changed. Try again. | `brs_report` |
 | Add an affiliation, failed | Line in the page: Not added: {error} | Stays: It is an open form | `intel_affiliation_add` |
-| Ask for cynos, take it back, watch a system | Nothing said: The button changes | Toast: 4 cyno pilots asked | `jump_planner` |
+| Ask for cynos, take it back, watch a system | Nothing said: The button changes | Toast: Cyno pilots asked, or Ask taken back. Watching stays in the page, where its button was | `jump_planner` |
 | Offer a character as cyno | Nothing said: The switch changes | Stays: The switch shows it | `jump_cyno_pilots` |
-| Delete a structure's note, or change its report | Nothing said: The row changes | Toast: Note deleted | `universe_structures` |
+| Delete a structure's note, or change its report | Nothing said: The row changes | Toast: Azbel confirmed, saved, or a target | `universe_structures` |
 
 ## Structures
 
@@ -286,7 +286,7 @@ each file again before you change it. Names and numbers in the new words are exa
 | Ask for a tax change | Line in the page: A line in the form | Toast: Tax change sent for approval | `structure_tax` |
 | Approve or decline a tax change | Line in the page: \~NAME's taxes are updated. | Toast: Azbel's taxes updated | `structures_tax_review` |
 | Retire a structure | Line in the page: Retired \~NAME. | Toast: Azbel retired | `structures_retire` |
-| Report a structure or moon | Line in the page: Thanks, recorded, a last screen with Done | Toast: Report added | `UniverseReportSteps`, `UniverseMoonReport` |
+| Report a structure or moon | Line in the page: Thanks, recorded, a last screen with Done | Toast: Report added, or Moons reported: 3 new, 2 updated. What was refused in a moon scan stays in the pop-up | `UniverseReportSteps`, `UniverseMoonReport` |
 | Copy the structure's name | Button changes its words: Copied | Copy toast: Name copied | `StructureCard`, `structures/[id]` |
 
 ## Learning, mentors and posts
@@ -322,14 +322,14 @@ each file again before you change it. Names and numbers in the new words are exa
 | Undo an admin change | Line in the page: Undone | Stays: The row shows it | `admin_change_undo` |
 | Answer an assistant's request | Nothing said: The page reloads | Toast: Request approved | `admin_request` |
 | Let an assistant act alone | Nothing said: The switch changes | Stays: The switch shows it | `admin_assistant_action` |
-| Save help ticket categories | Line in the page: Category added. | Toast: Category added | `help_tickets_settings` |
-| Create a task | Line in the page: Task created. | Toast with a link: Task created. View | `tasks_new` |
-| Act on a task | Nothing said: The task goes | Toast: Task done | `tasks_mine`, `tasks_detail` |
+| Save help ticket categories | Line in the page: Category added. | Toast: Ships and fittings added | `help_tickets_settings` |
+| Create a task | Line in the page: Task created. | Toast: Task created | `tasks_new` |
+| Act on a task | Nothing said: The task goes | Toast: what was done (Task done, Snoozed for a week, Handed back) | `tasks_mine`, `tasks_detail` |
 | Save task settings | Line in the page: Saved | Toast: Weekly list saved | `tasks_digest`, `tasks_rule` |
-| Message pilots about lost access | Line in the page: Sent to \~COUNT pilots. | Toast: 24 pilots messaged | `esi_health` |
-| Save access rules | Line in the page: Saved | Toast: Saved for Mining | `esi_health` |
+| Message pilots about lost access | Line in the page: Sent to \~COUNT pilots. | Toast: 24 pilots messaged. Who was skipped, and why, stays in the page | `esi_health` |
+| Save access rules | Line in the page: Saved | Toast: Mining ledger saved | `esi_health` |
 | Allow someone into a feature | Nothing said: The list changes | Toast: Runa Sted added | `feature_characters` |
-| Name or make a quiz link | Nothing said: The list changes | Toast: Link renamed | `quiz_links`, `quiz_link_make` |
+| Name or make a quiz link | Nothing said: The list changes | Toast: Link renamed. A new link shows in the pop-up, to copy | `quiz_links`, `quiz_link_make` |
 
 ## Every page
 

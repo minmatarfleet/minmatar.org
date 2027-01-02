@@ -2,6 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
+import { get_gates } from '@helpers/gates'
 import { get_corporations_list_data } from '@helpers/pages/corporations_list'
 import type { CorporationObject } from '@dtypes/layout_components'
 
@@ -13,6 +14,8 @@ try {
 } catch (error) {
     data_fetching_error = error
 }
+
+const can_bring = (await get_gates(Astro)).is_alliance_member
 
 const CORPORATIONS_SLIDER_PARTIAL_URL = translatePath('/partials/corporations_slider_component/')
 
@@ -58,7 +61,7 @@ const page_title = t('corporations.list.page_title');
                 }}
             />
             :
-            <CorporationsSlider corporations={corporations} />
+            <CorporationsSlider corporations={corporations} can_bring={can_bring} />
         }
 	</PageLanding>
 </Viewport>

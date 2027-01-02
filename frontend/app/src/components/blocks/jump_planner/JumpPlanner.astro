@@ -24,7 +24,7 @@ interface Props {
     page: JumpPage;
 }
 
-const { choice, ships, route, failed = '' } = Astro.props.page
+const { choice, ships, route } = Astro.props.page
 const owned = ships.owned.find(ship =>
     ship.type_id === choice.ship && ship.character_id === choice.pilot
     && (!choice.from || !ship.system || ship.system.system_id === choice.from))
@@ -192,9 +192,8 @@ import JumpTryOn from '@components/blocks/jump_planner/JumpTryOn.astro'
                             {route.assumed_skills && <p class="[ jump-planner__hint ]">{t('jump_planner.assumed_skills')}</p>}
                         </form>
                     }
-                    {(failed || (route.can_ask && route.stops.length > 0) || route.ask || route.other_ask) &&
+                    {((route.can_ask && route.stops.length > 0) || route.ask || route.other_ask) &&
                         <div class="[ jump-planner__ask ]">
-                            {failed && <p class="[ jump-planner__problem ]" role="alert">{failed}</p>}
                             <JumpAsk route={route} choice={choice} />
                         </div>
                     }

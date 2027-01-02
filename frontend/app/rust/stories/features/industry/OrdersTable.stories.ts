@@ -12,7 +12,7 @@ type Ctx = { canvasElement: HTMLElement }
 
 // The station reel is a Swiper, which the site loads from a script tag. Storybook's browser has it; the test environment does not.
 const w = globalThis as any
-if (!w.Swiper) w.Swiper = class { slideNext() {} }
+if (!w.Swiper) w.Swiper = class { slideNext() {} slideTo() {} destroy() {} }
 
 // The page's Alpine scope: the search box's text, and `show_item($el)`, which every row asks whether it matches.
 const page_scope = (search: string) => (story: () => unknown) =>

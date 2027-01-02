@@ -73,7 +73,7 @@ const swap = { 'hx-post': url, 'hx-target': `#${id}`, 'hx-swap': 'outerHTML' }
                             class="[ feature-characters__remove ]"
                             aria-label={t('feature_characters.remove').replace('~NAME', character_name)}
                             {...swap}
-                            hx-vals={JSON.stringify({ action: 'remove', character_id })}
+                            hx-vals={JSON.stringify({ action: 'remove', character_id, character_name })}
                         >
                             <span aria-hidden="true">×</span>
                         </StylessButton>
