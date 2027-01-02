@@ -72,7 +72,7 @@ import StandingCoalitionOffers from '@components/blocks/affiliations/StandingCoa
     }`}
     x-on:combobox:select="found($event.detail)"
     x-on:input="if ($event.target === search()) typed($event.target)"
-    x-init="$watch('button_dialog_open', (open) => { if (open && alliances.length > 0) offer() })"
+    x-init="if ('button_dialog_open' in $data) $watch('button_dialog_open', (open) => { if (open && alliances.length > 0) offer() })"
 >
     <h2>{coalition ? t('intel.standings.coalition.edit') : t('intel.standings.coalition.new')}</h2>
     {coalition && <input type="hidden" name="coalition_id" value={coalition.id} />}
