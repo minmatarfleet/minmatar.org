@@ -2,6 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
+import { doctrine_cover } from '@helpers/doctrine_cover'
 import type { DoctrineType } from '@dtypes/layout_components'
 
 interface Props {
@@ -18,6 +19,8 @@ const {
     ...attributes
 } = Astro.props
 
+const cover = doctrine_cover(doctrine)
+
 import Flexblock from "@components/compositions/Flexblock.astro";
 import Wrapper from "@components/compositions/Wrapper.astro";
 
@@ -33,8 +36,8 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 <ComponentBlock class="[ doctrine-card card-animated ]" padding_block='0' padding_inline='0' {...attributes}>
     <Flexblock gap="0">
         <ItemPicture
-            item_id={doctrine.primary_fittings[0].ship_id}
-            item_name={doctrine.primary_fittings[0].ship_name}
+            item_id={cover?.ship_id ?? 0}
+            item_name={cover?.ship_name ?? doctrine.name}
             size={256}
             narrow={true}
             icon_quality={512}

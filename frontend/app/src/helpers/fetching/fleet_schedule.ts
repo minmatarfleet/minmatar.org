@@ -1,6 +1,7 @@
 import type { FleetItem, DoctrineType } from '@dtypes/layout_components'
 import type { FleetCommanderMetrics } from '@dtypes/api.minmatar.org'
 import { fetch_fleets_auth } from '@helpers/fetching/fleets'
+import { doctrine_cover } from '@helpers/doctrine_cover'
 import { fetch_doctrine_by_id } from '@helpers/fetching/doctrines'
 import { get_characters_summary_sorted } from '@helpers/fetching/characters'
 import { get_fleet_commander_metrics, get_fleet_ship_volunteers, get_fleet_results, type FleetResult } from '@helpers/api.minmatar.org/fleets'
@@ -146,7 +147,7 @@ export async function fetch_doctrine_names(fleets:FleetItem[]):Promise<Record<nu
         if (doctrine)
             doctrines[doctrine.id] = {
                 name: doctrine.name,
-                ship_id: doctrine.primary_fittings?.[0]?.ship_id ?? null,
+                ship_id: doctrine_cover(doctrine)?.ship_id ?? null,
             }
     })
     return doctrines

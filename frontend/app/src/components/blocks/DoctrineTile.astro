@@ -1,6 +1,6 @@
 ---
 /**
- * A doctrine on the list: its ship with its name on it, the type icon, and
+ * A doctrine on the list: its key ship (`doctrine_cover`) with its name on it, the type icon, and
  * Ready or Not ready for a signed-in pilot. While the list's search is on, it
  * shows the ship that matched (DoctrinesList's `match`).
  */
@@ -8,6 +8,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { DoctrineListItem } from '@helpers/doctrine_board'
+import { doctrine_cover } from '@helpers/doctrine_cover'
 import { doctrine_fittings } from '@helpers/doctrine_gap'
 import { get_type_render } from '@helpers/eve_image'
 import { doctrine_path } from '@helpers/ship_paths'
@@ -17,7 +18,7 @@ interface Props {
 }
 
 const { doctrine, ready } = Astro.props.item
-const picture = get_type_render(doctrine_fittings(doctrine)[0]?.ship_id ?? 0)
+const picture = get_type_render((doctrine_cover(doctrine) ?? doctrine_fittings(doctrine)[0])?.ship_id ?? 0)
 
 import DoctrineState from '@components/blocks/DoctrineState.astro'
 import DoctrineTypeIcon from '@components/blocks/DoctrineTypeIcon.astro'

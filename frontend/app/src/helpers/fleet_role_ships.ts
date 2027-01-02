@@ -10,6 +10,7 @@
 import { inArray, eq } from 'drizzle-orm'
 import * as schema from '@/models/sde/schema.ts'
 import { sde_db } from '@helpers/sde_db'
+import { doctrine_cover } from '@helpers/doctrine_cover'
 import { parse_eft } from '@helpers/eft'
 import ammo from '@/data/fleet-roles/ammo.json'
 import type { Doctrine, Fitting } from '@dtypes/api.minmatar.org'
@@ -130,7 +131,7 @@ export async function doctrine_ships(doctrines: Doctrine[], only?: number[], kin
             ship.fits.push({
                 doctrine_id: fit.doctrine.id,
                 doctrine_name: fit.doctrine.name,
-                doctrine_ship_id: fit.doctrine.primary_fittings?.[0]?.ship_id ?? null,
+                doctrine_ship_id: doctrine_cover(fit.doctrine)?.ship_id ?? null,
                 slot: fit.slot,
                 fitting_id: fit.fitting.id,
                 fitting_name: fit.fitting.name,

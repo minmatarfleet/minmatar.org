@@ -9,7 +9,7 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { DoctrinePlace } from '@helpers/doctrine_board'
-import { doctrine_fittings } from '@helpers/doctrine_gap'
+import { doctrine_cover } from '@helpers/doctrine_cover'
 import { get_type_render } from '@helpers/eve_image'
 import { doctrine_path } from '@helpers/ship_paths'
 
@@ -56,7 +56,7 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
                                             href={translatePath(doctrine_path(doctrine.id, doctrine.name))}
                                             aria-current={doctrine.id === current_id ? 'page' : undefined}
                                         >
-                                            <img src={get_type_render(doctrine_fittings(doctrine)[0]?.ship_id ?? 0, 64)} alt="" width="24" height="24" />
+                                            <img src={get_type_render(doctrine_cover(doctrine)?.ship_id ?? 0, 64)} alt="" width="24" height="24" />
                                             {doctrine.name}
                                         </a>
                                     </li>

@@ -1,4 +1,5 @@
 import type { DoctrineType, DoctrineTypes, FittingItem } from '@dtypes/layout_components'
+import { doctrine_cover } from '@helpers/doctrine_cover'
 import { ship_group_index, ship_size_rank } from '@helpers/ship_groups'
 
 /** T1, then faction, then T2, then T3. */
@@ -50,14 +51,9 @@ function fitting_ranks(fitting: FittingItem | undefined) {
     }
 }
 
-/** First primary fitting — the ship shown on the doctrine card. */
-function sort_fitting(doctrine: DoctrineType): FittingItem | undefined {
-    return doctrine.primary_fittings?.[0]
-}
-
 export function compare_doctrines(a: DoctrineType, b: DoctrineType): number {
-    const a_rank = fitting_ranks(sort_fitting(a))
-    const b_rank = fitting_ranks(sort_fitting(b))
+    const a_rank = fitting_ranks(doctrine_cover(a))
+    const b_rank = fitting_ranks(doctrine_cover(b))
 
     return a_rank.size - b_rank.size
         || a_rank.meta - b_rank.meta

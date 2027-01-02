@@ -7,6 +7,7 @@ import { doctrine_types } from '@dtypes/layout_components'
 import type { Doctrine, PlacedFitting } from '@dtypes/api.minmatar.org'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
 import { get_doctrines, get_doctrine_by_id } from '@helpers/api.minmatar.org/doctrines'
+import { doctrine_cover } from '@helpers/doctrine_cover'
 import { get_fitting_item } from '@helpers/fetching/ships'
 
 function normalize_doctrine_type(type: string): DoctrineTypes {
@@ -56,10 +57,10 @@ export async function fetch_doctrine_options(token?: ApiToken): Promise<Doctrine
 
 /** Every doctrine with only the ship its card shows, for moving between doctrines. */
 export async function fetch_doctrine_covers(): Promise<DoctrineType[]> {
-    return await Promise.all((await get_doctrines()).map(async (doctrine) => ({
-        ...doctrine_option(doctrine),
-        primary_fittings: await placed_items(doctrine.primary_fittings.slice(0, 1)),
-    })))
+    return await Promise.all((await get_doctrines()).map(async (doctrine) => {
+        const cover = doctrine_cover(doctrine)
+        return { ...doctrine_option(doctrine), primary_fittings: await placed_items(cover && [cover]) }
+    }))
 }
 
 export async function fetch_doctrines(token?: ApiToken) {
