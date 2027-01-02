@@ -2,8 +2,8 @@
 (#3871).
 
 Nothing is asked for on fleet 3795; Recon has reported on 3796. Earlier
-fleets counted the capitals of "E2E Hostiles" (seed_capital_intel), and 4246
-can ask for them again. ESI isn't
+fleets counted the capitals of "E2E Hostiles" (seed_capital_intel), so 3796
+can ask for them. ESI isn't
 there in the browser tests, so a pasted Local can't be sorted into sides:
 these reports are. The alliances are real, for their logos; the pilots and
 the counts are invented.
@@ -27,7 +27,7 @@ from intel.services.systems import resolve_system
 from tech import testdata
 from tribes.models import TribeGroup, TribeGroupMembership
 
-NOTHING_ASKED, REPORTED, CAPITALS = 3795, 3796, 4246
+NOTHING_ASKED, REPORTED = 3795, 3796
 CAPITAL_ALLIANCE_ID = 99000901
 SCOUT_ID = 3871
 FRATERNITY = {"kind": "alliance", "id": 99003581, "name": "Fraternity."}
@@ -157,7 +157,6 @@ def seed_scouting(fc: User, corp: EveCorporation) -> User:
     """After the FC joined Fleet Commanders. Returns the Recon pilot."""
     scout = _scout(corp)
     _fleet(NOTHING_ASKED, "Scout the Fortizar", fc)
-    _fleet(CAPITALS, "Hold the Siseide Fortizar", fc)
     _count_capitals(fc, scout)
     fleet = _fleet(REPORTED, "Hold the Fortizar", fc)
 

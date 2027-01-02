@@ -5,7 +5,7 @@
 import { assert, test } from '../harness.mjs'
 
 const ALLIANCE_PATH = '/universe/affiliations/alliance/99000901/#capitals'
-const FLEET = '/fleets/upcoming/4246/#scouting'
+const FLEET = '/fleets/upcoming/3796/#scouting'
 const shot = (name) => `${process.env.E2E_SHOTS ?? '/tmp'}/capitals-${name}.png`
 
 // The page takes a moment to settle after a resize.
@@ -128,6 +128,7 @@ test('capitals are counted for a fleet, next to earlier fleets', async ({ visit 
     const open = (page) => page.locator('#fleet-panel-scouting').scrollIntoViewIfNeeded()
     const { page: fc } = await visit('fc', FLEET, { width: 'desktop' })
     await open(fc)
+    await board(fc).getByRole('button', { name: 'Ask for more' }).click()
     const wanted = board(fc).getByRole('group', { name: 'Count their capitals' })
     await wanted.getByText('E2E Hostiles').click()
     await fc.screenshot({ path: shot('ask'), fullPage: true })
