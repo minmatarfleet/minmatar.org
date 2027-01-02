@@ -41,9 +41,24 @@ SELL_PRICE_BASIS_JITA_BUY = "jita_buy"
 SELL_PRICE_BASIS_JITA_SELL = "jita_sell"
 
 
+def open_contracts_q() -> models.Q:
+    """Contracts someone can still accept or is working on.
+
+    ESI keeps an expired contract "outstanding" until its issuer clears it,
+    so for those the date decides.
+    """
+    return models.Q(status="in_progress") | (
+        models.Q(status="outstanding")
+        & (
+            models.Q(date_expired__isnull=True)
+            | models.Q(date_expired__gt=timezone.now())
+        )
+    )
+
+
 class BuybackContractQuerySet(models.QuerySet):
     def active(self):
-        return self.filter(status__in=["outstanding", "in_progress"])
+        return self.filter(open_contracts_q())
 
     def finished(self):
         return self.filter(status="finished")
