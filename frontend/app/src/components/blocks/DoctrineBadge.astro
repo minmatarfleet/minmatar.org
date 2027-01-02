@@ -1,5 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
+import { doctrine_cover } from '@helpers/doctrine_cover'
 import { doctrine_path } from '@helpers/ship_paths'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -19,7 +20,7 @@ import ItemBadge from '@components/blocks/ItemBadge.astro';
 
 <StylessButton id="doctrine-badge" href={translatePath(doctrine_path(doctrine.id, doctrine.name))}>
     <ItemBadge
-        type_id={doctrine.primary_fittings[0].ship_id}
+        type_id={doctrine_cover(doctrine)?.ship_id ?? 0}
         item_name={doctrine.name}
         size={32}
     >
