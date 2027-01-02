@@ -561,6 +561,7 @@ One way each, from `@helpers/date`, `@helpers/numbers` and, in an Alpine `x-data
 | --- | --- | --- |
 | A day in a list, a card or a sentence | Thu 24 Dec | `eve_day_short` |
 | The same in another year | 24 Dec 2025 | `eve_day_short` |
+| The last day of an agreement, months away | 1 Jul | `agreement_day` |
 | A day in a page title or a report | 24 December 2026 | `eve_day_long` |
 | A time | 19:00 EVE | `eve_time_text` |
 | A day and its time | Thu 24 Dec, 19:00 EVE | `format_date_time` |

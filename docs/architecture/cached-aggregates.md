@@ -37,6 +37,7 @@ Users today:
 | Tribe group Activity tab | `tribes/helpers/showcase.py` | queue | `warm_tribe_group_showcases`, twice an hour |
 | Mining group's month | `tribes/helpers/mining_month.py` | queue | `warm_tribe_mining_months`, twice an hour |
 | Inferred monthly sales and volume | `market/helpers/inferred_sales_monthly.py`, `market/helpers/inferred_sales_monthly_volume.py` | compute | On request |
+| Where a coalition fights | `intel/standings/fights.py` | compute | On request, for an hour; the key holds its alliances, so a change counts again |
 | Corporation timezone pilots (logo row order) | `eveonline/helpers/corporations/prime_timezones.py` | compute | On request |
 | Corporation quiz candidates | `recruitment/quiz_corporations.py` | compute, 5 minutes | On request |
 | Market endpoint responses | `market/endpoints/cache.py` | compute | On request |

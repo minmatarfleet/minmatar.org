@@ -2387,7 +2387,6 @@ export const ui = {
         'intel.standings.stay_out.we': 'Stay out of their fights in',
         'intel.standings.stay_out.they': 'Stay out of our fights in',
         'intel.standings.stay_out_where': 'Stay out of fights in ~REGIONS',
-        'intel.standings.warmongering_agreed': 'Agreed',
         'intel.standings.no_promise': 'No promise',
         'intel.standings.target.everything': 'Everything',
         'intel.standings.target.structures': 'Structures',

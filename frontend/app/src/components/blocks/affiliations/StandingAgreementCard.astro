@@ -99,41 +99,43 @@ import StandingSides from '@components/blocks/affiliations/StandingSides.astro'
             {record.text && <p class="[ standing-agreement__text ]">{record.text}</p>}
             <footer>
                 {details(record).map((detail) => <span>{detail}</span>)}
-                <span class="[ standing-agreement__audience ]">
-                    {record.audience !== 'alliance' && <LockIcon aria-hidden="true" />}
-                    {t(t_key('intel.standings.agreement_audience.', record.audience))}
-                </span>
-                {from && <a class="[ standing-agreement__from ]" href={translatePath(standing_group_path(from.kind, from.id))}>{t('intel.standings.coalition.from').replace('~NAME', () => from.name)}</a>}
-                {!from && record.can_change && (record.ended_on
-                    ? (
-                        <Button
-                            type="button"
-                            variant="tertiary"
-                            size="sm"
-                            aria-label={t('intel.standings.remove_named').replace('~NAME', () => full_name(record))}
-                            hx-post={url}
-                            hx-target="#standing-group"
-                            hx-swap="outerHTML settle:0ms"
-                            hx-vals={JSON.stringify({ action: 'delete', record_id: record.id, error_id })}
-                            hx-disabled-elt="this"
-                            {...{ 'x-on:htmx:after-request': "$event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Retarget') && $data.close_dialog?.()" }}
-                            {...destructive_confirm_attributes({
-                                action_label: t('intel.standings.remove'),
-                                target: name,
-                                consequence: t('intel.standings.remove_consequence'),
-                                cancel_label: t('intel.standings.keep'),
-                            })}
-                        >
-                            {t('intel.standings.remove')}
-                        </Button>
-                    )
-                    : (
-                        <DialogButton styless width="large" class="[ standing-link ]" color={undefined} aria-label={t('intel.standings.change_named').replace('~NAME', () => full_name(record))}>
-                            {t('intel.standings.change')}
-                            <StandingRecordForm slot="dialog" saves_for={[]} saves_agreements_for={saves_for} kind="agreement" url={url} standing={standing} record={record} group={group} />
-                        </DialogButton>
-                    )
-                )}
+                <div class="[ standing-agreement__end ]">
+                    <span class="[ standing-agreement__audience ]">
+                        {record.audience !== 'alliance' && <LockIcon aria-hidden="true" />}
+                        {t(t_key('intel.standings.agreement_audience.', record.audience))}
+                    </span>
+                    {from && <a class="[ standing-agreement__from ]" href={translatePath(standing_group_path(from.kind, from.id))}>{t('intel.standings.coalition.from').replace('~NAME', () => from.name)}</a>}
+                    {!from && record.can_change && (record.ended_on
+                        ? (
+                            <Button
+                                type="button"
+                                variant="tertiary"
+                                size="sm"
+                                aria-label={t('intel.standings.remove_named').replace('~NAME', () => full_name(record))}
+                                hx-post={url}
+                                hx-target="#standing-group"
+                                hx-swap="outerHTML settle:0ms"
+                                hx-vals={JSON.stringify({ action: 'delete', record_id: record.id, error_id })}
+                                hx-disabled-elt="this"
+                                {...{ 'x-on:htmx:after-request': "$event.detail.successful && !$event.detail.xhr.getResponseHeader('HX-Retarget') && $data.close_dialog?.()" }}
+                                {...destructive_confirm_attributes({
+                                    action_label: t('intel.standings.remove'),
+                                    target: name,
+                                    consequence: t('intel.standings.remove_consequence'),
+                                    cancel_label: t('intel.standings.keep'),
+                                })}
+                            >
+                                {t('intel.standings.remove')}
+                            </Button>
+                        )
+                        : (
+                            <DialogButton styless width="large" class="[ standing-link ]" color={undefined} aria-label={t('intel.standings.change_named').replace('~NAME', () => full_name(record))}>
+                                {t('intel.standings.change')}
+                                <StandingRecordForm slot="dialog" saves_for={[]} saves_agreements_for={saves_for} kind="agreement" url={url} standing={standing} record={record} group={group} />
+                            </DialogButton>
+                        )
+                    )}
+                </div>
             </footer>
         </Fragment>
     ))}
@@ -224,6 +226,13 @@ import StandingSides from '@components/blocks/affiliations/StandingSides.astro'
         display: flex;
         align-items: center;
         gap: var(--space-3xs);
+    }
+
+    .standing-agreement__end {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-3xs) var(--space-s);
         margin-inline-start: auto;
     }
 
@@ -251,9 +260,9 @@ import StandingSides from '@components/blocks/affiliations/StandingSides.astro'
         }
 
         // A line of its own, with Change at its end.
-        .standing-agreement__audience {
-            flex: 1 0 60%;
-            margin-inline: 0;
+        .standing-agreement__end {
+            flex: 1 0 100%;
+            justify-content: space-between;
         }
     }
 </style>

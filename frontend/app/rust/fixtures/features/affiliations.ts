@@ -193,7 +193,7 @@ export const friend: IntelStandingGroupPage = {
         }),
         record(12, 'agreement', {
             we_promised: promises({ no_shooting: ['miners'] }), they_promised: promises({ no_shooting: ['miners'] }),
-            text: 'Until the ice runs out.', audience: 'strategic', groups: [harbor, { kind: 'alliance', id: 102, name: 'Paper Wolves' }],
+            text: 'Until the ice runs out.', audience: 'strategic', groups: [harbor, { kind: 'alliance', id: 102, name: 'Paper Wolves', logo_id: 102 }],
         }),
         record(13, 'agreement', { we_promised: promises(), they_promised: promises({ no_warmongering: true }), ended_on: '2026-11-30', groups: [harbor] }),
         record(7, 'contact', { character_id: 202, character_name: 'Edda Tarn', role: 'Their diplomat', our_character_name: 'Wick Tender', discord_name: 'eddatarn', discord_id: '1', audience: 'diplomats' }),

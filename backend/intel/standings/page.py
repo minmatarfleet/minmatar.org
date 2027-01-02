@@ -145,9 +145,7 @@ def agreements_list(viewer: Viewer) -> list[dict]:
         .prefetch_related("parties")
         if ended_on(record) is None
     ]
-    records.sort(
-        key=lambda r: (r.until or date.max, r.entity.name.lower())
-    )
+    records.sort(key=lambda r: (r.until or date.max, r.entity.name.lower()))
     return [
         {
             "id": record.id,

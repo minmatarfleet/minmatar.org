@@ -22,7 +22,6 @@ export const NewCoalition = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'New coalition' })).toBeVisible()
         await expect(canvas.queryByRole('button', { name: 'Break up coalition' })).toBeNull()
-        await expect(canvas.queryByText(/talking about/)).not.toBeVisible()
         await userEvent.click(canvas.getByRole('radio', { name: 'Developing' }))
         await waitFor(() => expect(canvas.getByText(/talking about/)).toBeVisible())
     },

@@ -69,9 +69,7 @@ def get_standing_search(request, q: str = "", kind: str = ""):
     if not any(r["name"].lower() == query.lower() for r in results):
         try:
             named = groups_named(query)
-            results = [
-                r for r in named if kind in ("", r["kind"])
-            ] + results
+            results = [r for r in named if kind in ("", r["kind"])] + results
         except EsiUnavailable:
             pass
     results = [r for r in results if not is_us(r["kind"], r["id"])]

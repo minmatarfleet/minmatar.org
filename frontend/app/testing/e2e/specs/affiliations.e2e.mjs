@@ -430,6 +430,7 @@ for (const width of ['desktop', 'phone']) {
         const row = rows.getByRole('link', { name: /The Birch League/ })
         await row.waitFor()
         await fits(page)
+        await page.waitForTimeout(500)
         await page.screenshot({ path: shot(`agreements-all-${width}`), fullPage: true })
         await row.click()
         await page.waitForURL('**/universe/affiliations/coalition/*/#agreements')

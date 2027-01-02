@@ -99,12 +99,12 @@ export const Friend = {
         await userEvent.click(canvas.getByRole('tab', { name: 'Agreements' }))
         await waitFor(() => expect(canvas.getByText(`Until ${agreement_day('en', '2026-12-27')}`)).toBeVisible())
         await expect(canvas.getByText('Eastmark and Highfell')).toBeVisible()
-        await expect(canvas.getByText('No promise')).toBeVisible()
         await expect(canvas.getByAltText('Paper Wolves')).toBeVisible()
         await expect(canvas.getAllByText('We')).toHaveLength(2)
         const page = within(document.body)
         await userEvent.click(canvas.getByRole('button', { name: '1 ended' }))
         await waitFor(() => expect(page.getByText(`Ended ${agreement_day('en', '2026-11-30')}`)).toBeVisible())
+        await expect(page.getByText('No promise')).toBeVisible()
         await userEvent.keyboard('{Escape}')
     },
 }

@@ -1,6 +1,8 @@
 """Coalitions: many alliances under one standing and one set of agreements,
 and the list of every agreement."""
 
+# pylint: disable=protected-access
+
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -182,7 +184,9 @@ class MakingTests(CoalitionTestCase):
             (self.form(THIRD, 99011978, name="B"), "We can't be in"),
         ):
             self.assertIn(problem, self.refused("post", "/coalitions", body))
-        self.assertEqual(IntelEntity.objects.filter(kind="coalition").count(), 1)
+        self.assertEqual(
+            IntelEntity.objects.filter(kind="coalition").count(), 1
+        )
         self.assertEqual(IntelCoalitionMember.objects.count(), 2)
 
     def test_a_developing_one_says_what_we_talk_about(self):
@@ -310,9 +314,7 @@ class LeavingTests(CoalitionTestCase):
 
     def test_who_leaves_has_no_standing_and_no_agreement(self):
         IntelStanding.objects.create(entity=self.foe, standing="enemy")
-        IntelGroupRead.objects.create(
-            entity=self.foe, read_at=timezone.now()
-        )
+        IntelGroupRead.objects.create(entity=self.foe, read_at=timezone.now())
         self.one()
         league = self.make(FOE, OTHER, THIRD)
         self.assertEqual(self.leave(league, FOE).status_code, 200)
@@ -362,17 +364,13 @@ class LeavingTests(CoalitionTestCase):
             entity=league, kind="note", audience="alliance", text="Removed"
         )
         gone.delete()
-        response = self.call(
-            "delete", f"/coalitions/{league.eve_id}", self.fc
-        )
+        response = self.call("delete", f"/coalitions/{league.eve_id}", self.fc)
         self.assertEqual(response.status_code, 200, response.content)
         self.assertFalse(IntelEntity.objects.filter(kind="coalition").exists())
         for eve_id in (FOE, OTHER, THIRD, LONER):
             page = self.page(self.pilot, eve_id)
             self.assertIsNone(page["standing"])
-            [record] = [
-                r for r in page["records"] if r["kind"] == "agreement"
-            ]
+            [record] = [r for r in page["records"] if r["kind"] == "agreement"]
             self.assertEqual(
                 {g["id"] for g in record["groups"]},
                 {FOE, OTHER, THIRD, LONER},
