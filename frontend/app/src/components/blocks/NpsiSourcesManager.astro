@@ -21,7 +21,7 @@ interface Props {
     adding?:            boolean;
     draft?:             NpsiFeedDraft | null;
     draft_error?:       string | null;
-    /** A feed just added: its row opens with "Added". */
+    /** A feed just added: its row opens. */
     added_id?:          number | null;
     [propName: string]: any;
 }
@@ -85,7 +85,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         list={list}
                         colspan={colspan}
                         open={source.id === added_id}
-                        note={source.id === added_id ? 'added' : null}
                     />
                 )}
             </ManageTable>

@@ -17,6 +17,8 @@ import ShareTags from '@components/partials/ShareTags.astro';
 import AlertDialog from '@components/blocks/AlertDialog.astro';
 import ConfirmDialog from '@components/blocks/ConfirmDialog.astro';
 import Modal from '@components/blocks/Modal.astro';
+import Toast from '@components/blocks/Toast.astro';
+import { page_toast } from '@helpers/toast';
 import {
 	AlertDialogXData,
 	ConfirmDialogXData,
@@ -122,9 +124,8 @@ import RifterIcon from '@components/icons/RifterIcon.astro';
 		}
 
 		{middleware_error &&
-			<div class="[ toast ][ animate-fade-in-up ]">
-				{middleware_error}
-			</div>
+			<Toast />
+			<span hidden x-data x-init={page_toast({ text: middleware_error, tone: 'failed' }, [])}></span>
 		}
 
 		<div class="[ hidden ]">

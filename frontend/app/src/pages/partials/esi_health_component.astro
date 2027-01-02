@@ -17,6 +17,7 @@ import { i18n, t_key } from '@helpers/i18n'
 import { eve_day_short } from '@helpers/date'
 const { t, translatePath, lang } = i18n(Astro.url)
 
+import { counted, failed_toast, named, toast_trigger, type ToastMessage } from '@helpers/toast'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
@@ -65,18 +66,25 @@ const date_of = (value: string | null) => value
     ? eve_day_short(lang, value)
     : null
 
-// part=message
+const say = (message: ToastMessage) => Astro.response.headers.set('HX-Trigger', toast_trigger(message))
+
+// part=message: a toast says how many were sent, and the page who was skipped and why.
 let message_result: EsiMessageResult | null = null
-let message_error: string | null = null
 if (part === 'message' && Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
     const user_ids = form.getAll('user_ids').map((value) => parseInt(String(value))).filter((id) => !Number.isNaN(id))
     try {
         message_result = await send_esi_messages(auth_token, user_ids)
+        say({ text: counted(t, message_result.sent, 'esi_health.messaged_one', 'esi_health.messaged') })
     } catch (error) {
-        message_error = error_text(error, t('esi_health.message_failed'))
+        say(failed_toast(t, t('esi_health.message_failed'), error))
     }
 }
+const skipped = message_result ? ([
+    ['esi_health.message_skipped_recent', message_result.recently_messaged],
+    ['esi_health.message_skipped_leave', message_result.on_leave],
+    ['esi_health.message_skipped_discord', message_result.no_discord],
+] as const).filter(([, count]) => count > 0).map(([key, count]) => t(key).replace('~COUNT', String(count))) : []
 
 // part=scope_save
 let saved_scope: EsiScopeRollout | null = null
@@ -88,6 +96,7 @@ if (part === 'scope_save' && Astro.request.method === 'POST') {
     const mode = form_text(form, 'mode') as EsiScopeRollout['mode']
     try {
         saved_scope = await save_esi_scope_rollout(auth_token, posted_scope_id, { mode: mode as 'none' | 'suggest' | 'require' })
+        say({ text: named(t, 'saved_named', saved_scope.label) })
     } catch (error) {
         scope_error = error_text(error, t('esi_health.scope_failed'))
     }
@@ -448,7 +457,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     ))}
                                     <div class="[ manage-actions ]">
                                         <Button type="submit" size="sm">{t('esi_health.save')}</Button>
-                                        {part === 'scope_save' && saved_scope && <span class="[ manage-saved ]">{t('esi_health.saved')}</span>}
                                         {part === 'scope_save' && scope_error && <span class="[ manage-field__error ]" role="alert">{scope_error}</span>}
                                     </div>
                                 </form>
@@ -467,18 +475,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         })()
 )}
 
-{part === 'message' && (
-    message_error
-        ? <p class="[ manage-field__error ]" role="alert">{message_error}</p>
-        : message_result && (
-            <p class="[ manage-saved ]" role="status">
-                {t('esi_health.message_sent').replace('~COUNT', String(message_result.sent))}
-                {message_result.recently_messaged > 0 && ` ${t('esi_health.message_skipped_recent').replace('~COUNT', String(message_result.recently_messaged))}`}
-                {message_result.on_leave > 0 && ` ${t('esi_health.message_skipped_leave').replace('~COUNT', String(message_result.on_leave))}`}
-                {message_result.no_discord > 0 && ` ${t('esi_health.message_skipped_discord').replace('~COUNT', String(message_result.no_discord))}`}
-            </p>
-        )
-)}
+{message_result && skipped.length > 0 && <p class="[ manage-muted ]">{skipped.join(' ')}</p>}
 
 <style lang="scss" is:global>
     .esi-detail {

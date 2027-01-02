@@ -3,8 +3,8 @@
  * "Who can see {feature}" (FeatureCharacters block), for its managers.
  *
  * GET  ?code=          the list
- * POST action=add (character_name) or action=remove (character_id): saves at
- *      once and answers with the list
+ * POST action=add (character_name) or action=remove (character_id, and
+ *      character_name for the toast): saves at once and answers with the list
  *
  * The API decides who manages a feature.
  */
@@ -17,6 +17,7 @@ import { clear_gates_cache } from '@helpers/gates'
 import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { error_text, form_int, form_text } from '@helpers/manage_forms'
 import { get_request_user } from '@helpers/request_user'
+import { named, toast_trigger } from '@helpers/toast'
 import { query_string } from '@helpers/string'
 
 const { auth_token } = get_request_user(Astro)
@@ -46,7 +47,10 @@ if (Astro.request.method === 'POST') {
         else if (action === 'remove' && character_id)
             characters = await remove_feature_character(auth_token, code, character_id)
         // Pilots' cached gates still hold the old answer.
-        if (characters) clear_gates_cache()
+        if (characters) {
+            clear_gates_cache()
+            if (character_name) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: named(t, action === 'add' ? 'added_named' : 'removed_named', character_name) }))
+        }
     } catch (caught) {
         error = error_text(caught, t('manage.kit.confirm_failed'))
     }

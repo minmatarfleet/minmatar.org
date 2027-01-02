@@ -1,6 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden, partial_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
@@ -16,6 +16,7 @@ if (!can(gates, 'intel.report')) return HTTP_403_Forbidden()
 
 if (Astro.request.method !== 'POST') return HTTP_400_Bad_Request()
 
+import { toast_trigger } from '@helpers/toast'
 import { create_intel_report, type IntelPasteKind } from '@helpers/api.minmatar.org/intel'
 
 const form = await Astro.request.formData()
@@ -26,7 +27,9 @@ const kind: IntelPasteKind | null = kind_field === 'dscan' || kind_field === 'lo
 let error: string | null = null
 try {
     const report = await create_intel_report(auth_token, field('text'), field('system').trim(), field('note').trim(), kind)
-    return partial_redirect(Astro.request, translatePath(`/dscan/${encodeURIComponent(report.report_id)}/`))
+    const opened = partial_redirect(Astro.request, translatePath(`/dscan/${encodeURIComponent(report.report_id)}/`))
+    opened.headers.set('HX-Trigger', toast_trigger({ text: t('dscan.shared') }))
+    return opened
 } catch (e) {
     error = e.message
 }

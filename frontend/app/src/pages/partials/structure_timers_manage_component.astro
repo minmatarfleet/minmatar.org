@@ -16,6 +16,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { named, toast_trigger } from '@helpers/toast'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
 
@@ -49,7 +50,7 @@ let timers: StructureTimer[] = []
 let pings: StructurePing[] = []
 let fetch_error: Error | false = false
 let row_error: string | null = null
-let saved = false
+const say = (text: string) => Astro.response.headers.set('HX-Trigger', toast_trigger({ text }))
 let deleted = false
 
 const timer_id = parseInt(params.get('id') ?? '') || 0
@@ -100,7 +101,7 @@ if (is_post) {
                 timer: text('timer') || row_timer.timer,
             }
             row_timer = await update_structure_timer(auth_token, timer_id, changes) ?? row_timer
-            saved = true
+            say(named(t, 'saved_named', row_timer.name))
         } else if (action === 'verify') {
             if (!can(gates, 'structures.timers.verify')) return HTTP_403_Forbidden()
             // The owner goes back as it is: verifying changes nothing else.
@@ -108,10 +109,12 @@ if (is_post) {
                 corporation_name: row_timer.corporation_name ?? '',
                 alliance_name: row_timer.alliance_name,
             }) ?? row_timer
+            say(t('manage.timers.verified_done').replace('{name}', () => row_timer?.name ?? ''))
         } else if (action === 'delete') {
             if (!(await delete_structure_timer(auth_token, timer_id, text('reason'))))
                 return new Response(t('manage.timers.not_found'), { status: 404 })
             deleted = true
+            say(t('manage.timers.deleted_done').replace('{name}', () => row_timer?.name ?? ''))
         } else {
             return HTTP_400_Bad_Request()
         }
@@ -142,7 +145,7 @@ const page = parseInt(params.get('page') ?? '1') || 1
     )
 : row_timer ?
     <RowSwapFrame>
-        <StructureTimerRow timer={row_timer} colspan={COLSPAN} open={!deleted} deleted={deleted} saved={saved} error={row_error} />
+        <StructureTimerRow timer={row_timer} colspan={COLSPAN} open={!deleted} deleted={deleted} error={row_error} />
     </RowSwapFrame>
 :
     <p class="[ manage-muted ]">{t('manage.timers.not_found')}</p>

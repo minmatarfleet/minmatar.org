@@ -12,6 +12,7 @@ const { t } = i18n(Astro.url)
 
 import type { CampaignDetail, StructureState, StructureType } from '@dtypes/api.minmatar.org'
 import { structure_states, structure_types } from '@dtypes/api.minmatar.org'
+import { toast_trigger, type ToastMessage } from '@helpers/toast'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
@@ -57,7 +58,7 @@ let step: 'paste' | 'check' | 'owner' | 'sent' = 'paste'
 let campaigns: TimerAddCampaign[] = []
 let unread = false
 let known = false
-let verify_error: string | null = null
+let sent = false
 let error: string | null = null
 let already_reported: TimerAddReported | null = null
 const go = text('go') || 'paste'
@@ -74,8 +75,6 @@ const live_campaigns = async (): Promise<TimerAddCampaign[]> => {
 try {
     if (go === 'paste') {
         step = 'paste'
-    } else if (go === 'paste_new') {
-        Object.assign(state, { text: '', structure_type: '', system_name: '', name: '', state: '', timer: '', corporation_name: '', alliance_name: '' })
     } else if (go === 'check' || go === 'by_hand') {
         const parsed = parse_selected_item_timer(go === 'check' ? state.text : '')
         const timer = eve_time_iso(parsed.date, parsed.time)
@@ -145,7 +144,7 @@ try {
                 campaign_id: Number.isFinite(campaign_id) ? campaign_id : null,
             })
             if (!timer?.id) throw new Error(t('create_structure_timer_error'))
-            state.campaign_slug = campaigns.find((campaign) => campaign.id === campaign_id)?.slug ?? ''
+            let said: ToastMessage = { text: t('timers.add.sent') }
             if (can_verify && text('verify_timer') === 'on') {
                 try {
                     await verify_structure_timer(auth_token, timer.id, {
@@ -153,11 +152,13 @@ try {
                         alliance_name: state.alliance_name || null,
                     })
                 } catch (failure) {
-                    verify_error = (failure as Error).message
+                    // No Try again: it would add the timer twice.
+                    said = { text: `${t('timers.add.not_verified')}. ${(failure as Error).message}`, tone: 'failed' }
                 }
             }
-            Astro.response.headers.set('HX-Trigger', 'structure-timers-changed')
-            step = 'sent'
+            Astro.response.headers.set('HX-Trigger', toast_trigger(said, { 'structure-timers-changed': true }))
+            sent = true
+            step = 'paste'
         }
     }
 } catch (failure) {
@@ -171,15 +172,16 @@ try {
 }
 ---
 
+{/* On the next tick, once htmx is done with what it swapped. */}
+{sent && <span hidden x-init="setTimeout(() => close_dialog())"></span>}
 <TimerAddSteps
     step={step}
-    state={state}
+    state={sent ? { campaign_slug: state.campaign_slug } : state}
     campaigns={campaigns}
     campaign_required={campaign_only !== null}
     can_verify={can_verify}
     unread={unread}
     known={known}
-    verify_error={verify_error}
     error={error}
     already_reported={already_reported}
 />
