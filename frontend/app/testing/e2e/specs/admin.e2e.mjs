@@ -315,7 +315,8 @@ test('a buyback item that is removed leaves the list, and the toast names it', a
     const { page } = await visit('admin', '/market/buyback/settings/')
     const section = page.locator('#bb-items')
     await section.getByRole('button').first().click()
-    const row = section.locator('tbody[id^="bb-item-"]').first()
+    // Not one that buyback.e2e.mjs sells.
+    const row = section.locator('tbody[id^="bb-item-"]').filter({ hasText: 'Biofuels' })
     await row.waitFor()
     const [id, name] = [await row.getAttribute('id'), await row.locator('.manage-who__name').innerText()]
     await row.getByRole('button', { name: 'Remove' }).click()
