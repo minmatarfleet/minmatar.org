@@ -2,6 +2,7 @@
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { toast_trigger } from '@helpers/toast'
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
@@ -41,6 +42,8 @@ if (Astro.request.method === 'POST') {
         selected_id = id
     }
 }
+
+if (notice) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: notice }))
 
 let stories: PublishingStory[] = []
 let fetch_error: Error | false = false
@@ -95,7 +98,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error, delay: 0 }} />
     :
         <Flexblock gap="var(--space-m)">
-            {notice && <p role="status">{notice}</p>}
             {error && <p role="alert" class="[ media-stories__error ]">{error}</p>}
 
             {!story ?

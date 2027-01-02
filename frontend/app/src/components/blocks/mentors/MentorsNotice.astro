@@ -1,7 +1,7 @@
 ---
 import type { MentorActionResult } from '@helpers/mentors_actions'
 
-/** The result of the action a Mentors partial just ran, when it has something to say. */
+/** Why what was asked in a Mentors form didn't work. What worked is a toast (`mentor_notice`). */
 interface Props {
     result: MentorActionResult | null;
 }
@@ -9,8 +9,8 @@ interface Props {
 const { result } = Astro.props
 ---
 
-{result && result.message &&
-    <p role={result.ok ? 'status' : 'alert'} class:list={['[ mentors-notice ]', { 'is-error': !result.ok }]}>
+{result && !result.ok && result.message &&
+    <p role="alert" class="[ mentors-notice ]">
         {result.message}
     </p>
 }
@@ -18,12 +18,8 @@ const { result } = Astro.props
 <style lang="scss">
     .mentors-notice {
         padding: var(--space-xs) var(--space-s);
-        border: solid 1px var(--green);
+        border: solid 1px var(--fleet-red);
         color: var(--highlight);
         font-size: var(--step--1);
-
-        &.is-error {
-            border-color: var(--fleet-red);
-        }
     }
 </style>

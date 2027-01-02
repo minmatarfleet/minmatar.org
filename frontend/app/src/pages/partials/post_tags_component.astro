@@ -2,6 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
+import { named, toast_trigger } from '@helpers/toast'
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
@@ -43,7 +44,6 @@ let preview: PostTagMergePreview | null = null
 let preview_error: string | null = null
 let error: string | null = null
 let notice: string | null = null
-let saved_id: number | null = null
 let row_error: { tag_id: number, message: string, value: string } | null = null
 
 if (is_preview) {
@@ -58,11 +58,11 @@ if (is_preview) {
     try {
         if (action === 'create') {
             const tag = await create_post_tag(auth_token, text('tag'))
-            notice = t('post_tags.manage.created').replace('{tag}', tag.tag)
+            notice = named(t, 'added_named', tag.tag)
         } else if (action === 'rename' && tag_id) {
             try {
                 await rename_post_tag(auth_token, tag_id, text('tag'))
-                saved_id = tag_id
+                notice = named(t, 'saved_named', text('tag'))
             } catch (failure) {
                 if ((failure as Error).cause === 403) throw failure
                 row_error = { tag_id, message: (failure as Error).message, value: text('tag') }
@@ -78,6 +78,8 @@ if (is_preview) {
         return failed((failure as Error).message)
     }
 }
+
+if (notice) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: notice }))
 
 let tags: PostTagCount[] = []
 if (!is_preview) {
@@ -113,5 +115,5 @@ import PostTagsManager from '@components/blocks/PostTagsManager.astro'
     : error && tags.length === 0 ?
     <ErrorRefetch args={{ partial: Astro.url.pathname, error: new Error(error), delay: 0 }} />
     :
-    <PostTagsManager tags={tags} saved_id={saved_id} row_error={row_error} error={error} notice={notice} />
+    <PostTagsManager tags={tags} row_error={row_error} error={error} />
 }

@@ -29,8 +29,8 @@ test('a suggestion that is not a percentage says which box is wrong', async ({ v
 })
 
 for (const [width, tax, action, outcome] of [
-    ['phone', '3', 'Decline', /Declined the tax change/],
-    ['desktop', '1.25', 'Approve', /taxes are updated/],
+    ['phone', '3', 'Decline', /^Tax change for .* declined$/],
+    ['desktop', '1.25', 'Approve', /taxes updated$/],
 ]) {
     test(`a suggested tax waits for a manager, who can ${action.toLowerCase()} it @${width}`, async ({ visit }) => {
         const pilot = await visit('member', `${STRUCTURE}#structure-taxes`, { width, expect_status: 200 })
@@ -46,10 +46,34 @@ for (const [width, tax, action, outcome] of [
         const overflow = await manager.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
         assert.ok(overflow <= 0, `the page scrolls sideways by ${overflow}px`)
         await row.getByRole('button', { name: action }).click()
-        await row.getByText(outcome).waitFor()
+        await manager.page.getByRole('status').getByText(outcome).waitFor()
+        assert.equal(await row.count(), 0, 'the page lists what is left')
 
         const after = await visit('member', STRUCTURE, { width, expect_status: 200 })
         const shown = await after.page.locator('#structure-tax-reprocessing_tax').inputValue()
         assert.equal(shown, action === 'Approve' ? tax : '')
+    })
+}
+
+for (const width of ['desktop', 'phone']) {
+    test(`a structure sent for approval closes the pop-up, and a manager declines it @${width}`, async ({ visit }) => {
+        const { page } = await visit('member', '/universe/locations/', { width, expect_status: 200 })
+        await page.getByRole('button', { name: 'Submit structure' }).filter({ visible: true }).first().click()
+        const dialog = page.getByRole('dialog').filter({ visible: true })
+        await dialog.locator('#structure-add-text').fill(`Kourmonen - Toast ${width}`)
+        for (const step of ['Next', /^Next, send without an ID|^Next/, 'Skip, add it later', 'Next', 'Submit structure']) {
+            await Promise.all([
+                page.waitForResponse((response) => response.url().includes('/partials/structures_add_component')),
+                dialog.getByRole('button', { name: step }).last().click(),
+            ])
+        }
+        await page.getByRole('status').getByText('Sent for approval').waitFor()
+        await dialog.waitFor({ state: 'hidden' })
+
+        const manager = (await visit('admin', MANAGE, { width, expect_status: 200 })).page
+        const row = manager.locator('li').filter({ hasText: `Toast ${width}` })
+        await row.getByRole('button', { name: 'Decline' }).click()
+        await manager.getByRole('status').getByText(/declined$/).waitFor()
+        await row.waitFor({ state: 'detached' })
     })
 }

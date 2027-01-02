@@ -15,6 +15,7 @@ import {
     teach_mentor_class,
 } from '@helpers/api.minmatar.org/mentors'
 import { form_numbers, form_strings } from '@helpers/mentors'
+import { told, toast_trigger } from '@helpers/toast'
 
 /**
  * Every POST a Mentors partial takes. The partials post their forms here with
@@ -102,6 +103,16 @@ export async function run_mentor_action(
     } catch (error) {
         return { ok: false, message: (error as Error).message }
     }
+}
+
+/**
+ * What the action did goes in a toast. What went wrong does too, except in a page that is one form (`form`), which
+ * says it above the fields. Returns what the page still shows.
+ */
+export function mentor_notice(headers: Headers, result: MentorActionResult | null, form = false): MentorActionResult | null {
+    if (!result || (!result.ok && form)) return result
+    if (result.message) headers.set('HX-Trigger', toast_trigger({ ...told(result.message), tone: result.ok ? undefined : 'failed' }))
+    return null
 }
 
 /** Reads the mode and runs it when the partial was posted to. */

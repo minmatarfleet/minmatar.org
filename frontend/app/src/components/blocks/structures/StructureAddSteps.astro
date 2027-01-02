@@ -31,7 +31,7 @@ export interface StructureAddState {
 }
 
 interface Props {
-    step:           'paste' | 'docked' | 'match' | 'fitting' | 'reinforce' | 'details' | 'sent';
+    step:           'paste' | 'docked' | 'match' | 'fitting' | 'reinforce' | 'details';
     state?:         Partial<StructureAddState>;
     docked?:        StructureLocationDocked[];
     error?:         string | null;
@@ -45,7 +45,7 @@ const state: StructureAddState = {
 }
 
 const URL = translatePath('/partials/structures_add_component/')
-const STEPS = ['paste', 'fitting', 'reinforce', 'details', 'sent'] as const
+const STEPS = ['paste', 'fitting', 'reinforce', 'details'] as const
 const current = step === 'docked' || step === 'match' ? 0 : STEPS.indexOf(step as typeof STEPS[number])
 
 const rigs = state.modules.filter((m) => m.slot === 'rig')
@@ -55,7 +55,6 @@ const step_summary = [
     state.name.split(' - ').slice(1).join(' - ') || state.name,
     state.modules.length ? t('structures.add.fit_summary').replace('~RIGS', String(rigs.length)).replace('~SERVICES', String(services.length)) : t('structures.add.no_scan'),
     state.reinforce_hour === null ? t('structures.add.not_known') : `${String(state.reinforce_hour).padStart(2, '0')}:00 EVE`,
-    '',
     '',
 ]
 const steps = STEPS.map((name, index) => ({
@@ -246,19 +245,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             <DialogActions cancel={false}>
                 <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('reinforce')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.back')}</Button>
                 <Button type="button" size="sm" color="fleet-red" hx-post={URL} hx-vals={go('submit')} hx-target="#structure-add" hx-swap="innerHTML" hx-disabled-elt="this">{t('structures.add.send')}</Button>
-            </DialogActions>
-        </div>
-    }
-
-    {step === 'sent' &&
-        <div class="[ structure-add__body ]">
-            <div class="[ structure-add__sent ]">
-                <h3>{t('structures.add.sent_title')}</h3>
-                <p>{t('structures.add.sent_body')}</p>
-            </div>
-            <DialogActions cancel={false}>
-                <Button type="button" size="sm" color="transparent" hx-post={URL} hx-vals={go('paste_new')} hx-target="#structure-add" hx-swap="innerHTML">{t('structures.add.another')}</Button>
-                <Button data-main type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('structures.add.done')}</Button>
             </DialogActions>
         </div>
     }

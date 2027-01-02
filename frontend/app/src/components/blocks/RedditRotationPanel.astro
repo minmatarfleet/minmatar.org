@@ -15,11 +15,10 @@ import type { ManageColumn } from '@dtypes/layout_components'
 interface Props {
     months:             RedditRotationMonth[];
     error?:             string | null;
-    notice?:            string | null;
     [propName: string]: any;
 }
 
-const { months, error = null, notice = null } = Astro.props
+const { months, error = null } = Astro.props
 
 const PARTIAL_URL = translatePath('/partials/reddit_review_component')
 
@@ -52,7 +51,6 @@ const attrs = {
 
 <section id="reddit-review-rotation" class="[ reddit-rotation ]" aria-live="polite">
     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
-    {notice && <p class="[ manage-saved ]" role="status">{notice}</p>}
 
     {months.length === 0 ?
         <EmptyState title={t('reddit_review.rotation.empty')} />

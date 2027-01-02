@@ -2,6 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { failed_toast, toast_trigger } from '@helpers/toast'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 
@@ -30,8 +31,6 @@ const view = params.get('view') === 'character' && character_id ? 'character' : 
 const delay = parseInt(params.get('delay') ?? '0')
 const token = auth_token as string
 
-let save_error:string | false = false
-
 if (Astro.request.method === 'POST' && mode && character_id) {
     // A POST with no form body still re-renders the panel, not a 500.
     const form = await Astro.request.formData().catch(() => new FormData())
@@ -53,9 +52,13 @@ if (Astro.request.method === 'POST' && mode && character_id) {
                 new_account: account === 'new',
             })
         }
+        // The fleets switch shows it by itself.
+        if (mode !== 'not_for_fleets' && mode !== 'for_fleets') Astro.response.headers.set('HX-Trigger', toast_trigger({
+            text: mode === 'move' ? t('training.moved').replace('{name}', () => String(form.get('moved') ?? '')) : t('training.plan_saved'),
+        }))
     } catch (error) {
         console.log(`Training ${mode} failed: ${(error as Error).message}`)
-        save_error = (error as Error).message || t('training.save_failed')
+        Astro.response.headers.set('HX-Trigger', toast_trigger(failed_toast(t, t('training.save_failed'), error)))
     }
 }
 
@@ -86,7 +89,6 @@ import TrainingCharacterView from '@components/blocks/TrainingCharacterView.astr
     hx-trigger="training-changed from:body"
     hx-swap="outerHTML"
 >
-    {save_error && <p role="alert" class="[ training__error ]">{save_error}</p>}
     {fetch_error ?
         <ErrorRefetch
             args={{
@@ -102,12 +104,3 @@ import TrainingCharacterView from '@components/blocks/TrainingCharacterView.astr
         <TrainingOverview overview={overview} />
     }
 </div>
-
-<style lang="scss">
-    .training__error {
-        margin-block-end: var(--space-s);
-        padding: var(--space-xs) var(--space-s);
-        border: 1px solid var(--fleet-red);
-        border-radius: var(--space-3xs);
-    }
-</style>

@@ -14,7 +14,6 @@ interface Props {
     post_url:       string;
     /** Every guide, for titles and the "Add a guide" picker. */
     guides:         { slug: string; title: string; published: boolean }[];
-    saved?:         boolean;
     error?:         string | null;
     [propName: string]: any;
 }
@@ -25,7 +24,6 @@ const {
     row_id,
     post_url,
     guides,
-    saved = false,
     error = null,
 } = Astro.props
 
@@ -144,7 +142,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     <div class="[ manage-actions ]">
         <Button type="submit" size="sm">{t('learning_manage.save')}</Button>
         <Button type="button" size="sm" color="transparent" narrow={true} x-on:click="$el.closest('form').reset(); open = false">{t('cancel')}</Button>
-        {saved && <span class="[ manage-saved ]">{t('learning_admin.saved')}</span>}
         <span class="[ manage-actions__end ]">
             <ManageSwitch name="published" label={t('learning_manage.published')} checked={values.published ?? true} />
         </span>
