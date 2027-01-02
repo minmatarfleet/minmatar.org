@@ -70,7 +70,7 @@ test('each coalition call asks its endpoint as the viewer', async () => {
     await find_groups('token', 'glass', 'alliance')
     await get_coalition_options('token', [1, 2])
     expect(await make_coalition('token', league)).toMatchObject({ id: 9 })
-    await change_coalition('token', 9, league)
+    await change_coalition('token', 9, { ...league, was_alliance_ids: [1] })
     await leave_coalition('token', 9, 2)
     await break_up_coalition('token', 9)
 
@@ -80,7 +80,7 @@ test('each coalition call asks its endpoint as the viewer', async () => {
         ['/search?q=glass&kind=alliance', 'GET', undefined],
         ['/coalitions/options?ids=1%2C2', 'GET', undefined],
         ['/coalitions', 'POST', league],
-        ['/coalitions/9', 'PATCH', league],
+        ['/coalitions/9', 'PATCH', { ...league, was_alliance_ids: [1] }],
         ['/coalitions/9/leave', 'POST', { alliance_id: 2 }],
         ['/coalitions/9', 'DELETE', undefined],
     ])
