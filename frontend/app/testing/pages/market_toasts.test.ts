@@ -53,7 +53,7 @@ describe('Buyback settings', () => {
     }
     beforeEach(() => answers(() => settings))
 
-    test.each<[string, Fields, string]>([
+    test.each<[string, string, Fields]>([
         ['Rates saved', 'rates', { demand_jita_buy: '90', surplus_jita_buy: '80', ore_refine: '90' }],
         ['Tritanium added', 'items', { action: 'add_item', type_id: '34', category: '' }],
         ['Pyerite removed', 'item&type_id=35', { action: 'remove', name: 'Pyerite' }],
