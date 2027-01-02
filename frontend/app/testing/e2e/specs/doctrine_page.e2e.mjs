@@ -7,7 +7,7 @@ const SDE = { needs_sde: true }
 
 // By name: the seed doesn't promise a doctrine its number.
 async function open_ac_rifters(visit, width) {
-    const { page } = await visit('member', '/ships/doctrines/', { width, expect_status: 200 })
+    const { page } = await visit('member', '/ships/doctrines/?tab=home', { width, expect_status: 200 })
     await page.locator('.doctrine-tile', { hasText: 'AC Rifters' }).getByRole('link').click()
     await page.getByRole('heading', { name: 'AC Rifters', level: 1 }).waitFor()
     return page
