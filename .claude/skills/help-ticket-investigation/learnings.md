@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2027-01-01 — Hourly triage: Training tab says nothing is in training, and the wrong character listed as director
+
+**Category:** pulse.technology (one new ticket with two asks; tickets already answered or handled by a person skipped)
+**Verdict:** bug (misleading label) and clarify
+**Discord:** one reply with the PR, how the director list picks a character, and the auto-close line
+**PR:** the label fix, its test and these notes
+**Symptom vs cause:** (1) Every character read as having nothing in training while their EVE skill queues ran. The tab shows ships picked on the site and never reads the skill queue; the label meant "no ship picked". (2) A CEO asked to swap the character shown for a director. Both characters hold Director in game, and the page shows one row per person: the highest role, then the lowest character id. It never uses the main, because which alt belongs to whom isn't public.
+**Durable rule:** the corporation page's people come from in-game roles. There is nothing to edit on the site; changing who shows means changing the roles in EVE.
+**Skill update:** added the Training tab and director list rows.
+
 ## 2027-01-01 — Hourly triage: stuck on the wrong Discord account when refreshing a character
 
 **Category:** pulse.technology (one new ticket; tickets already answered or handled by a person skipped)
