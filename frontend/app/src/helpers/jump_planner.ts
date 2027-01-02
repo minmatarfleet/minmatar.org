@@ -244,8 +244,6 @@ export interface JumpPage {
     ships:  JumpShips;
     /** Null while the pilot still picks a ship. */
     route:  JumpRoute | null;
-    /** Why the last button did nothing. */
-    failed?: string;
 }
 
 /** A choice as the backend's fields, without what it works out itself. */

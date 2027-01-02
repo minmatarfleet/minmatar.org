@@ -10,6 +10,7 @@ const { t } = i18n(Astro.url)
 import type { TaskRuleSetting, TaskRuleSettingPatch } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { named, toast_trigger } from '@helpers/toast'
 import { get_task_rules, patch_task_rule } from '@helpers/api.minmatar.org/tasks'
 
 const { auth_token } = get_request_user(Astro)
@@ -34,6 +35,7 @@ try {
             remind_after_days: days('remind_after_days'),
         }
     rule = await patch_task_rule(auth_token, code, patch)
+    if (!toggle) Astro.response.headers.set('HX-Trigger', toast_trigger({ text: named(t, 'saved_named', rule.label) }))
 } catch (failure) {
     error = (failure as Error).message
     const rules: TaskRuleSetting[] = await get_task_rules(auth_token).catch(() => [])
@@ -46,5 +48,5 @@ import RowSwapFrame from '@components/blocks/manage/RowSwapFrame.astro'
 ---
 
 <RowSwapFrame>
-    <TaskRuleRow rule={rule} open={!toggle} saved={!error && !toggle} error={error} />
+    <TaskRuleRow rule={rule} open={!toggle} error={error} />
 </RowSwapFrame>

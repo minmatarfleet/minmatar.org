@@ -12,12 +12,11 @@ import type { HelpCategory, HelpSettings } from '@dtypes/api.minmatar.org'
 interface Props {
     category:           HelpCategory;
     settings:           HelpSettings;
-    saved?:             boolean;
     error?:             string | null;
     [propName: string]: any;
 }
 
-const { category, settings, saved = false, error = null } = Astro.props
+const { category, settings, error = null } = Astro.props
 
 const PARTIAL_URL = translatePath('/partials/help_tickets_settings_component')
 const row_id = `help-option-${category.id}`
@@ -62,7 +61,6 @@ import Select from '@components/blocks/Select.astro'
     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
     <div class="[ manage-actions ]">
         <Button type="submit" size="sm" form={`${row_id}-form`}>{t('manage.kit.save')}</Button>
-        {saved && <span class="[ manage-saved ]" role="status">{t('manage.kit.saved')}</span>}
         <span class="[ manage-actions__end help-option__move ]">
             <Button
                 type="button" size="sm" color="transparent" disabled={position <= 0}

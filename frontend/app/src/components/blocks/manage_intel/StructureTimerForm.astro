@@ -15,12 +15,11 @@ import { timer_row_id } from '@helpers/manage_intel'
 
 interface Props {
     timer:              StructureTimer;
-    saved?:             boolean;
     error?:             string | null;
     [propName: string]: any;
 }
 
-const { timer, saved = false, error = null } = Astro.props
+const { timer, error = null } = Astro.props
 
 const row_id = timer_row_id(timer.id)
 const field_id = (field: string) => `timer-${timer.id}-${field}`
@@ -103,7 +102,6 @@ import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
                 {t('verify_timer')}
             </Button>
         }
-        {saved && <span class="[ manage-saved ]" role="status">{t('manage.timers.saved')}</span>}
         <span class="[ manage-actions__end ]">
             <ConfirmAction
                 label={t('manage.timers.delete')}

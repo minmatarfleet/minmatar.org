@@ -12,11 +12,9 @@ import type { MyTasks } from '@dtypes/api.minmatar.org'
 
 interface Props {
     board:          MyTasks;
-    /** Why the last action failed, shown above the list. */
-    action_error?:  string | null;
 }
 
-const { board, action_error = null } = Astro.props
+const { board } = Astro.props
 
 const MINE_URL = translatePath('/partials/tasks_mine_component/')
 const PREFS_URL = translatePath('/partials/tasks_preferences_component/?from=mine')
@@ -41,8 +39,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     hx-swap="outerHTML"
     hx-disinherit="*"
 >
-    {action_error && <p class="[ manage-field__error ]" role="alert">{action_error}</p>}
-
     {board.paused &&
         <div class="[ task-notice ]" role="status">
             <span>
