@@ -6,6 +6,8 @@ images in this folder: the site's own pages with a prototype on top. The changes
 
 A History tab on every fit: one row per change with the date, what changed and who changed it. A click opens the details.
 
+The next version is approved and not built yet: [fitting-viewer](../fitting-viewer/README.md).
+
 ## What changed while designing it
 
 The first version opened every change on desktop: the note and each module swap, down the whole page. Only the phone had closed
