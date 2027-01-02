@@ -1,6 +1,6 @@
 # Standard toasts: what changes, and what it builds on
 
-Status: approved ([#4243](https://github.com/minmatarfleet/minmatar.org/issues/4243)). The shared toast, the copy buttons and the Fleets, Account, Tribes, Corporations, SRP, Market, Industry, Loyalty Points, Ships and doctrines, Campaigns, Structures, and Learning, mentors and posts areas are built (reporting a structure or moon follows with Universe); the other areas follow in the order of the audit.
+Status: approved ([#4243](https://github.com/minmatarfleet/minmatar.org/issues/4243)). Every area is built except the Affiliations pages, which follow once their rework ([#4278](https://github.com/minmatarfleet/minmatar.org/issues/4278)) is merged: the affiliation, bloc and capital target rows under Intel in the audit.
 How to use it is in `docs/frontend-design.md`, "Toasts". The screens are the images in this folder: the site's own code with test data, so don't use their figures to
 check a build. [audit.md](audit.md) lists all 261 messages by area, with today's words and the new ones.
 

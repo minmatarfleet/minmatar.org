@@ -123,7 +123,6 @@ export const asked_for = page({
 export const other_ask = page({ other_ask: { id: 7, query: 'ship=19722&to=9', stops: [{ system_name: 'Haldis', at: at('18:05'), asked: { ...asked, unanswered: 1, character_id: 92532650, character_name: 'Mara Kesh' } }] } })
 export const nobody_to_ask = page({ stops: route.stops.map(stop => ({ ...stop, cyno_pilots: 0 })) })
 export const cannot_ask = page({ can_ask: false })
-export const ask_failed = { ...planned, failed: 'That time has passed. Pick another' }
 export const watching = { ...stuck, route: { ...stuck.route as JumpRoute, watching_undock: true } }
 
 const rapier = { ship_name: 'Rapier', system_name: 'Oskeld' }

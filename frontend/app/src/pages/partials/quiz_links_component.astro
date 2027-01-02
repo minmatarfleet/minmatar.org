@@ -8,6 +8,7 @@ import { get_named_links, rename_named_link } from '@helpers/api.minmatar.org/re
 import { can, get_gates } from '@helpers/gates'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { error_text, form_text } from '@helpers/manage_forms'
+import { toast_trigger } from '@helpers/toast'
 import { get_request_user } from '@helpers/request_user'
 
 Astro.response.headers.set('Cache-Control', 'private, no-store')
@@ -22,6 +23,7 @@ if (Astro.request.method === 'POST') {
     open = form_text(form, 'code')
     try {
         await rename_named_link(auth_token, open, name)
+        Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('quiz_links.renamed') }))
     } catch (error) {
         rename = { name, error: error_text(error, t('quiz_links.rename_failed')) }
     }

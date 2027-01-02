@@ -5,6 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
+import { named, toast_trigger } from '@helpers/toast'
 
 // The help ticket settings sections on /alliance/help-tickets/.
 // GET ?part=panel   the Panel section body (channel picker)
@@ -39,10 +40,9 @@ const part = is_post ? (action === 'panel' ? 'panel' : 'options') : (params.get(
 const failed = (message: string) => new Response(message, { status: 400, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
 
 let error: string | null = null
-let notice: string | null = null
 let row_error: string | null = null
-let saved = false
 let open_id: number | null = null
+const say = (done: string) => Astro.response.headers.set('HX-Trigger', toast_trigger({ text: done }))
 
 try {
     if (is_post) {
@@ -57,7 +57,7 @@ try {
                 if ((failure as Error).cause === 403) throw failure
                 return failed((failure as Error).message)
             }
-            notice = t('help_settings.added')
+            say(named(t, 'added_named', text('title')))
         } else if (action === 'update' && category_id) {
             open_id = category_id
             try {
@@ -66,7 +66,7 @@ try {
                     section: text('section'),
                     tribe_group_id: owner ? parseInt(owner) : null,
                 })
-                saved = true
+                say(named(t, 'saved_named', text('title')))
             } catch (failure) {
                 if ((failure as Error).cause === 403) throw failure
                 row_error = (failure as Error).message
@@ -87,10 +87,9 @@ try {
             const ids = text('ids').split(',').map(id => parseInt(id)).filter(id => id > 0)
             if (ids.length === 0) return HTTP_400_Bad_Request()
             await order_help_categories(auth_token, ids)
-            notice = t('help_settings.moved')
         } else if (action === 'panel' && /^[1-9]\d*$/.test(text('channel_id'))) {
             await update_help_panel(auth_token, text('channel_id'))
-            saved = true
+            say(t('admin_content.help.panel_saved'))
         } else if (action === 'panel') {
             error = t('admin_content.help.pick_channel')
         } else {
@@ -155,7 +154,6 @@ import SectionSummary from '@components/blocks/manage/SectionSummary.astro'
         {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
         <div class="[ manage-actions ]">
             <Button type="submit" size="sm">{t('manage.kit.save')}</Button>
-            {saved && <span class="[ manage-saved ]" role="status">{t('manage.kit.saved')}</span>}
         </div>
         {is_post && <SectionSummary section_id="help-panel" text={panel_summary} />}
         {is_post && <HelpPanelPreview settings={settings} oob={true} />}
@@ -166,7 +164,7 @@ import SectionSummary from '@components/blocks/manage/SectionSummary.astro'
         : <p class="[ manage-muted ]">{t('admin_content.help.option_gone')}</p>)
 :
     <Fragment>
-        <HelpCategoriesManager settings={settings} open_id={open_id} saved={saved} row_error={row_error} error={error} notice={notice} />
+        <HelpCategoriesManager settings={settings} open_id={open_id} row_error={row_error} error={error} />
         {is_post && <SectionSummary section_id="help-options" text={options_summary} />}
         {is_post && <HelpPanelPreview settings={settings} oob={true} />}
     </Fragment>

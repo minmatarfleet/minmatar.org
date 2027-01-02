@@ -1,8 +1,8 @@
 ---
 /**
- * Creates a task from the New task dialog. Answers with a line for the
- * dialog's result slot; on success it fires "tasks-created" (the dialog
- * closes) and "tasks-changed" (open lists refresh).
+ * Creates a task from the New task dialog. On success a toast says so, and
+ * it fires "tasks-created" (the dialog closes) and "tasks-changed" (open
+ * lists refresh). What went wrong goes in the dialog's result slot.
  */
 // no-error-refetch: a form submit; its result line says what went wrong.
 import { i18n } from '@helpers/i18n'
@@ -11,6 +11,7 @@ const { t } = i18n(Astro.url)
 import type { TaskCreate } from '@dtypes/api.minmatar.org'
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { toast_trigger } from '@helpers/toast'
 import { create_task } from '@helpers/api.minmatar.org/tasks'
 
 const { auth_token } = get_request_user(Astro)
@@ -37,7 +38,7 @@ try {
         body: String(form.get('body') ?? ''),
     }
     await create_task(auth_token, task)
-    Astro.response.headers.set('HX-Trigger', JSON.stringify({
+    Astro.response.headers.set('HX-Trigger', toast_trigger({ text: t('tasks.new.created') }, {
         'tasks-created': true,
         'tasks-changed': true,
         'tasks-count-changed': true,
@@ -47,7 +48,4 @@ try {
 }
 ---
 
-{error
-    ? <p class="[ manage-field__error ]" role="alert">{error}</p>
-    : <p class="[ manage-saved ]">{t('tasks.new.created')}</p>
-}
+{error && <p class="[ manage-field__error ]" role="alert">{error}</p>}

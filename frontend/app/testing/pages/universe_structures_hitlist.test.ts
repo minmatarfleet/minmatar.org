@@ -211,10 +211,10 @@ test('recording a condition sends it, and nothing unusual clears it', async () =
     ])
 })
 
-test('a refusal is shown, with the structure still open', async () => {
+test('a refusal is a red toast, with the structure still open', async () => {
     refusal = 'You cannot record a condition'
-    const { page } = await render({ structure_id: '2', action: 'condition', condition: 'abandoned' })
-    expect(page.querySelector('[role="alert"]')!.textContent).toContain('You cannot record a condition')
+    const { page, response } = await render({ structure_id: '2', action: 'condition', condition: 'abandoned' })
+    expect(JSON.parse(response.headers.get('HX-Trigger')!)['toast:show']).toMatchObject({ tone: 'failed' })
     expect(row(page, 'Huola - Plain').classList.contains('is-open')).toBe(true)
 })
 

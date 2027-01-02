@@ -21,14 +21,12 @@ interface Props {
     list:               NpsiSourceListing;
     colspan:            number;
     open?:              boolean;
-    /** The open row's note after a save: saved or added. */
-    note?:              'saved' | 'added' | null;
     error?:             string | null;
     events?:            NpsiEventPreview[];
     [propName: string]: any;
 }
 
-const { source, list, colspan, open = false, note = null, error = null, events = [] } = Astro.props
+const { source, list, colspan, open = false, error = null, events = [] } = Astro.props
 
 const row_id = feed_row_id(source.id)
 const row_url = (part: string) => translatePath(`/partials/npsi_sources_component/?${query_string({ part, id: String(source.id) })}`)
@@ -105,7 +103,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         />
     </td>
     {open &&
-        <NpsiFeedForm slot="detail" source={source} list={list} note={note} error={error} events={events} />
+        <NpsiFeedForm slot="detail" source={source} list={list} error={error} events={events} />
     }
 </ExpandRow>
 

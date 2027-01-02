@@ -50,7 +50,7 @@ export interface UniverseReportState {
     moons_list_url:             string;
 }
 
-export type UniverseReportStep = 'find' | 'match' | 'owner' | 'fitting' | 'reinforce' | 'sent' | 'clear-confirm' | 'cleared'
+export type UniverseReportStep = 'find' | 'match' | 'owner' | 'fitting' | 'reinforce' | 'clear-confirm'
 
 interface Props {
     step:           UniverseReportStep;
@@ -67,11 +67,9 @@ interface Props {
     selected_item?: string;
     /** Whose structure it is, seen from the campaign, on the last step of a campaign report. */
     owner_check?:   CampaignStructureOwnerCheck | null;
-    /** The sent report was added to the campaign too. */
-    sent_to_campaign?: boolean;
 }
 
-const { step, candidates = [], picked = null, moon_choices = null, error = null, owner_check = null, sent_to_campaign = false } = Astro.props
+const { step, candidates = [], picked = null, moon_choices = null, error = null, owner_check = null } = Astro.props
 const owner_warning = owner_check?.needs_confirm
     ? t(owner_check.side === 'friendly' ? 'universe.report.owner_friendly' : 'universe.report.owner_neutral')
         .replace('~OWNER', owner_check.owner_name)
@@ -105,8 +103,8 @@ const URL = translatePath('/partials/universe_structure_report_component/')
 // One piece per step, in the order the client gives it: the structure
 // (Selected Item), who owns it (Show Info), its fit (ship scan), then its
 // reinforcement hour (hacking). Match is the second half of the first step.
-const STEPS = ['find', 'owner', 'fitting', 'reinforce', 'sent'] as const
-const current = (step === 'match' || step === 'clear-confirm' || step === 'cleared') ? 0 : STEPS.indexOf(step)
+const STEPS = ['find', 'owner', 'fitting', 'reinforce'] as const
+const current = (step === 'match' || step === 'clear-confirm') ? 0 : STEPS.indexOf(step)
 const fit_lines = state.fitting.split('\n').filter((line) => line.trim()).length
 const summary = [
     [picked?.name ?? state.name, type_name, state.system_name].filter(Boolean).join(' · '),
@@ -129,9 +127,7 @@ const VISIBLE: Record<UniverseReportStep, string[]> = {
     owner: ['corporation_name'],
     fitting: ['fitting'],
     reinforce: ['reinforce_hour', 'move_confirmed'],
-    sent: [],
     'clear-confirm': [],
-    cleared: [],
 }
 // Back on the first step, the paste box shows what was read, as the client copies it.
 const pasted = Astro.props.selected_item || (state.system_name && state.name
@@ -182,7 +178,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
 <StructureSteps title={t('universe.report.title')} steps_label={t('universe.report.steps')} steps={steps} current={current}>
-    {step !== 'sent' && carried.map(([key, value]) => <input type="hidden" name={key} value={field_value(key, value)} />)}
+    {carried.map(([key, value]) => <input type="hidden" name={key} value={field_value(key, value)} />)}
 
     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
 
@@ -361,22 +357,6 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         </div>
     }
 
-    {step === 'sent' &&
-        <div class="[ structure-add__body ]">
-            {state.campaign_slug && <input type="hidden" name="campaign_slug" value={state.campaign_slug} />}
-            <div class="[ structure-add__sent ]">
-                <h3>{t('universe.report.sent_title')}</h3>
-                <p>{sent_to_campaign ? t('universe.report.sent_body_campaign') : t('universe.report.sent_body')}</p>
-            </div>
-            <DialogActions cancel={false}>
-                {!skip_match &&
-                    <Button type="button" size="sm" color="transparent" {...move(state.moon_locked ? 'match' : 'find')}>{t('universe.report.another')}</Button>
-                }
-                <Button data-main type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('universe.report.done')}</Button>
-            </DialogActions>
-        </div>
-    }
-
     {step === 'clear-confirm' &&
         <div class="[ structure-add__body ]">
             <div class="[ structure-add__sent ]">
@@ -386,27 +366,6 @@ import Flexblock from '@components/compositions/Flexblock.astro'
             <DialogActions cancel={false}>
                 <Button type="button" size="sm" color="transparent" {...move('match')}>{t('universe.report.back')}</Button>
                 <Button type="button" size="sm" color="fleet-red" {...move('clear')} hx-disabled-elt="this">{t('universe.moons.clear_drill')}</Button>
-            </DialogActions>
-        </div>
-    }
-
-    {step === 'cleared' &&
-        <div
-            class="[ structure-add__body ]"
-            {...(state.moons_list_url ? {
-                'hx-get': state.moons_list_url,
-                'hx-trigger': 'load',
-                'hx-target': '#universe-moons',
-                'hx-swap': 'outerHTML',
-                'hx-select': '#universe-moons',
-            } : {})}
-        >
-            <div class="[ structure-add__sent ]">
-                <h3>{t('universe.moons.clear_drill_title')}</h3>
-                <p>{t('universe.moons.drill_cleared')}</p>
-            </div>
-            <DialogActions cancel={false}>
-                <Button type="button" size="sm" color="fleet-red" x-on:click="close_dialog()">{t('universe.report.done')}</Button>
             </DialogActions>
         </div>
     }

@@ -18,14 +18,12 @@ interface Props {
     settings:           HelpSettings;
     /** A row to render open with its form (after a save). */
     open_id?:           number | null;
-    saved?:             boolean;
     row_error?:         string | null;
     error?:             string | null;
-    notice?:            string | null;
     [propName: string]: any;
 }
 
-const { settings, open_id = null, saved = false, row_error = null, error = null, notice = null } = Astro.props
+const { settings, open_id = null, row_error = null, error = null } = Astro.props
 
 const PARTIAL_URL = translatePath('/partials/help_tickets_settings_component')
 const tribe_of = new Map(settings.tribe_groups.map(group => [group.id, group.tribe_name]))
@@ -92,7 +90,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     x-on:dragend="finish()"
 >
     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
-    {notice && <p class="[ manage-saved ]" role="status">{notice}</p>}
 
     <form
         x-ref="order_form"
@@ -162,7 +159,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             />
                         </td>
                         {is_open &&
-                            <HelpCategoryForm slot="detail" category={category} settings={settings} saved={saved} error={row_error} />
+                            <HelpCategoryForm slot="detail" category={category} settings={settings} error={row_error} />
                         }
                     </ExpandRow>
                 )
