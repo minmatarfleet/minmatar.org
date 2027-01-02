@@ -34,7 +34,12 @@ export const Home = {
     },
 }
 
-export const Deployed = { args: { items: deployed.items } }
+export const Deployed = {
+    args: { items: deployed.items },
+    play: async ({ canvasElement }: PlayArgs) => {
+        await expect(tiles(canvasElement).map((tile) => tile.querySelector('h2')?.textContent)).toEqual(deployed.items.map(({ doctrine }) => doctrine.name))
+    },
+}
 
 export const SignedOut = {
     args: { items: doctrine_places_signed_out[1].items },
@@ -53,6 +58,9 @@ export const PhoneOddNumber = {
 
 export const TwoDoctrines = {
     args: { items: doctrine_places_home[0].items },
+    play: async ({ canvasElement }: PlayArgs) => {
+        await expect(tiles(canvasElement)).toHaveLength(2)
+    },
 }
 
 export const NoDoctrines = {
