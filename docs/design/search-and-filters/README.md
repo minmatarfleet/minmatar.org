@@ -71,7 +71,7 @@ Measured on the live site at 1440px:
 
 - Corporation members: the views are the filters, Timezone and Status are menus, and a column's heading turns its order.
 - Loyalty Points: the price settings stay in the "Filters" drawer with the filters, because both decide which offers show.
-- Doctrines, Tribes, Freight history and Posts have only the search.
+- Tribes, Freight history and Posts have only the search.
 - Blueprints keeps a Search button: a search asks every pilot's blueprints, so it doesn't run while typing.
 
 ## Left as they are

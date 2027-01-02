@@ -3,7 +3,7 @@ import type { DoctrineBoard, DoctrineReadiness } from '@dtypes/api.minmatar.org'
 import type { DoctrineType } from '@dtypes/layout_components'
 import { get_doctrine_board, get_doctrine_readiness } from '@helpers/api.minmatar.org/doctrines'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
-import { doctrine_places, type DoctrinePlace } from '@helpers/doctrine_board'
+import { doctrine_places, each_doctrine_once, type DoctrinePlace } from '@helpers/doctrine_board'
 import { in_variant, shown_variant, type DoctrineVariant } from '@helpers/doctrine_variants'
 import { fetch_doctrine_by_id, fetch_doctrine_covers, fetch_doctrines } from '@helpers/fetching/doctrines'
 
@@ -33,7 +33,7 @@ export async function fetch_doctrine_list(auth_token:ApiToken):Promise<DoctrineP
 /** The row of doctrines at the foot of a page; empty when it can't be loaded. */
 export async function fetch_doctrine_switcher(auth_token:ApiToken):Promise<DoctrinePlace[]> {
     const [doctrines, board] = await Promise.all([unless_it_fails(fetch_doctrine_covers()), load_board(auth_token)])
-    return doctrines ? doctrine_places(doctrines, board) : []
+    return doctrines ? each_doctrine_once(doctrine_places(doctrines, board)) : []
 }
 
 export interface DoctrinePage {

@@ -18,8 +18,9 @@ METHOD = "get"
 ROUTE_SPEC = {
     "summary": "The doctrines by where they are flown from.",
     "description": (
-        "Each deployment, then the home staging, then the rest, with every "
-        "doctrine once. A deployment this viewer may not see has no name. "
+        "Each deployment, then the home staging. A doctrine flown from "
+        "several is in each, and one flown from none of them is under home. "
+        "A deployment this viewer may not see has no name. "
         "Signed in, each doctrine says whether the pilot is ready for it."
     ),
     "auth": AuthOptional(),

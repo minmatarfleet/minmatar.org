@@ -177,7 +177,6 @@ const OTHER_LISTS = {
     Records: ['recruiter', '/alliance/corporations/applications/records/'],
     'Corporation members': ['admin', '/alliance/corporations/megacorp/#members'],
     Tribes: ['member', '/alliance/tribes/'],
-    Doctrines: ['member', '/ships/doctrines/'],
     'Fitting orders': ['member', '/market/fitting_orders/'],
     'Freight history': ['member', '/market/freight/contracts/history/'],
     'Freight routes': ['admin', '/market/freight/routes/'],
@@ -192,7 +191,7 @@ const OTHER_LISTS = {
     'Universe moons': ['member', '/universe/moons/'],
 }
 /** The line of the open tab. */
-const open_line = (page) => page.locator('.filter-line, .doctrine-search').filter({ visible: true }).first()
+const open_line = (page) => page.locator('.filter-line').filter({ visible: true }).first()
 
 for (const [list, [persona, path, open]] of Object.entries(OTHER_LISTS)) {
     for (const width of ['desktop', 'phone']) {
@@ -211,7 +210,7 @@ for (const [list, [persona, path, open]] of Object.entries(OTHER_LISTS)) {
             assert.deepEqual([...new Set(line.map(({ height }) => Math.round(height)))], [44], JSON.stringify(line))
             assert.equal(new Set(line.map(({ top }) => Math.round(top))).size, 1, `more than one line: ${JSON.stringify(line)}`)
             await no_sideways_scroll(page)
-        }, { needs_sde: list === 'Doctrines' })
+        })
     }
 }
 

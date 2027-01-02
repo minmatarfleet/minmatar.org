@@ -58,6 +58,7 @@ vi.mock('@helpers/doctrine_editor', async (original) => ({
 import DetailsPartial from '@/pages/partials/doctrine_details_component.astro'
 import ChangeForm from '@/pages/partials/doctrine_change_form_component.astro'
 import DoctrineList from '@/pages/ships/doctrines.astro'
+import DoctrinesPartial from '@/pages/partials/doctrines_component.astro'
 import DoctrinePage from '@/pages/ships/doctrines/[doctrine_id].astro'
 import EditPage from '@/pages/ships/doctrines/edit/[doctrine_id].astro'
 
@@ -172,6 +173,12 @@ describe('the doctrine page', () => {
         expect(html).not.toContain('Recent fleets')
     })
 
+    test('one flown from two places is in the row once, under the deployment', async () => {
+        api.board.mockResolvedValue({ places: [BOARD.places[0], { ...BOARD.places[1], doctrines: [{ doctrine_id: 5, ready: true }, { doctrine_id: 6, ready: false }] }] })
+        const { document } = await open()
+        expect(text(document, '.doctrine-switcher a')).toEqual(['Napocs', 'Rifters'])
+    })
+
     test('only a doctrine editor gets the edit link', async () => {
         expect((await open()).html).toContain('/ships/doctrines/edit/5/')
         api.editor.value = false
@@ -188,11 +195,46 @@ describe('the doctrine page', () => {
 })
 
 describe('the doctrine list', () => {
-    test('the deployed doctrines are first, each with whether the viewer is ready', async () => {
+    const TABS = '.page-heading .section-tab'
+    const BOTH = { places: [BOARD.places[0], { ...BOARD.places[1], doctrines: [{ doctrine_id: 5, ready: true }, { doctrine_id: 6, ready: false }] }] }
+
+    test('opens on the deployment, with a tab for each place and no search', async () => {
         const { document } = await page(DoctrineList, '/ships/doctrines/')
+        expect(text(document, TABS)).toEqual(['Providence', 'Amamake'])
+        expect(text(document, `${TABS}[aria-current]`)).toEqual(['Providence'])
+        expect(text(document, '.doctrine-tile h2')).toEqual(['Napocs'])
+        expect(text(document, '.doctrine-tile .doctrine-state')).toEqual(['Not ready'])
+        expect(document.querySelector('.page-layout input')).toBeNull()
+    })
+
+    test("the address opens home, where a doctrine flown from both is too, without a number", async () => {
+        api.board.mockResolvedValue(BOTH)
+        api.all.mockResolvedValue([DOCTRINE, { ...OTHER, location_ids: [1234567, 1022] }])
+        const home = [...(await page(DoctrineList, '/ships/doctrines/')).document.querySelectorAll(TABS)].at(-1)?.getAttribute('href')
+        expect(home).toBe('/ships/doctrines/?tab=home')
+        const { document } = await page(DoctrineList, home!)
+        expect(text(document, `${TABS}[aria-current]`)).toEqual(['Amamake'])
         expect(text(document, '.doctrine-tile h2')).toEqual(['Napocs', 'Rifters'])
-        expect(text(document, '.doctrine-tile .doctrine-state')).toEqual(['Not ready', 'Ready'])
-        expect(text(document, '.doctrines__label')).toEqual(['Deployed to Providence'])
+    })
+
+    test('nothing deployed: the cards without tabs, whatever the address asks for', async () => {
+        api.board.mockResolvedValue({ places: [{ kind: 'home', name: 'Amamake', doctrines: [{ doctrine_id: 5, ready: true }, { doctrine_id: 6, ready: false }] }] })
+        const { document } = await page(DoctrineList, '/ships/doctrines/?tab=deployed')
+        expect(document.querySelector(TABS)).toBeNull()
+        expect(text(document, '.doctrine-tile h2')).toEqual(['Napocs', 'Rifters'])
+    })
+
+    test('after an error the same tab loads, with the tabs the page could not draw', async () => {
+        api.all.mockRejectedValueOnce(new Error('down'))
+        const failed = await page(DoctrineList, '/ships/doctrines/?tab=home')
+        const retry = failed.document.querySelector('[hx-get*="doctrines_component"]')!.getAttribute('hx-get')!
+        expect(retry).toContain('tab=home')
+        api.all.mockRejectedValueOnce(new Error('down'))
+        expect((await page(DoctrinesPartial, retry)).document.querySelector('[hx-get]')?.getAttribute('hx-get')).toContain('tab=home')
+        const { document } = await page(DoctrinesPartial, retry)
+        expect(text(document, '.section-tab')).toEqual(['Providence', 'Amamake'])
+        expect(text(document, '.section-tab[aria-current]')).toEqual(['Amamake'])
+        expect(text(document, '.doctrine-tile h2')).toEqual(['Rifters'])
     })
 
     test("the doctrines are asked for as the viewer, so a member gets the places only they may see", async () => {
@@ -202,10 +244,10 @@ describe('the doctrine list', () => {
         expect(api.all.mock.lastCall?.[0]).toBeFalsy()
     })
 
-    test('an old link to a location opens the whole list', async () => {
+    test('an old link to a location opens the first tab', async () => {
         const { status, document } = await page(DoctrineList, '/ships/doctrines/?location_id=1234567')
         expect(status).toBe(200)
-        expect(text(document, '.doctrine-tile h2')).toEqual(['Napocs', 'Rifters'])
+        expect(text(document, '.doctrine-tile h2')).toEqual(['Napocs'])
     })
 
     test("signed out, a hidden deployment is neither named nor given away by its location, and there is no state", async () => {
@@ -214,7 +256,7 @@ describe('the doctrine list', () => {
             { kind: 'home', name: 'Amamake', doctrines: [{ doctrine_id: 5, ready: null }] },
         ] })
         const { document, html } = await page(DoctrineList, '/ships/doctrines/', { signed_in: false })
-        expect(text(document, '.doctrines__label')).toEqual(['Deployed'])
+        expect(text(document, TABS)).toEqual(['Deployed', 'Amamake'])
         expect(html).not.toContain('1234567')
         expect(document.querySelector('.doctrine-state')).toBeNull()
     })
@@ -224,10 +266,10 @@ describe('the doctrine list', () => {
             if (token) throw new Error('401')
             return BOARD
         })
-        expect(text((await page(DoctrineList, '/ships/doctrines/')).document, '.doctrines__label')).toEqual(['Deployed to Providence'])
+        expect(text((await page(DoctrineList, '/ships/doctrines/')).document, TABS)).toEqual(['Providence', 'Amamake'])
         api.board.mockRejectedValue(new Error('down'))
         const { document } = await page(DoctrineList, '/ships/doctrines/')
-        expect(document.querySelector('.doctrines__label')).toBeNull()
+        expect(document.querySelector(TABS)).toBeNull()
         expect(text(document, '.doctrine-tile h2')).toEqual(['Napocs', 'Rifters'])
     })
 })

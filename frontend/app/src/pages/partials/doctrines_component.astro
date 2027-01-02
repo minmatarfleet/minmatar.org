@@ -1,9 +1,11 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
-import type { DoctrinePlace } from '@helpers/doctrine_board'
+import { doctrine_tabs, type DoctrinePlace } from '@helpers/doctrine_board'
 import { fetch_doctrine_list } from '@helpers/fetching/doctrine_pages'
+import { doctrines_tabs } from '@helpers/page_tabs'
+import { query_string } from '@helpers/string'
 import { get_request_user } from '@helpers/request_user'
 
 const { auth_token } = get_request_user(Astro)
@@ -17,18 +19,33 @@ try {
     fetch_doctrines_error = error
 }
 
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+const asked = Astro.url.searchParams.get('tab')
+const { tabs, open } = doctrine_tabs(places, asked)
+
 import DoctrinesList from '@components/blocks/DoctrinesList.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
+import Flexblock from '@components/compositions/Flexblock.astro';
+import SectionTabs from '@components/blocks/SectionTabs.astro';
 ---
 
 {fetch_doctrines_error ?
     <ErrorRefetch
         args={{
-            partial: translatePath('/partials/doctrines_component'),
+            partial: translatePath(`/partials/doctrines_component?${query_string({ tab: asked ?? '' })}`),
             error: fetch_doctrines_error,
-            delay: 0,
+            delay,
         }}
     />
     :
-    <DoctrinesList places={places} />
+    <Flexblock gap="var(--space-m)">
+        {/* The page's heading was drawn without them: it didn't know the places. */}
+        <SectionTabs
+            tabs={doctrines_tabs(t, translatePath, tabs)}
+            aria_label={t('page_tabs.doctrines_label')}
+            id_prefix="page-heading"
+            active_tab={open?.id}
+        />
+        <DoctrinesList items={open?.place.items ?? []} />
+    </Flexblock>
 }
