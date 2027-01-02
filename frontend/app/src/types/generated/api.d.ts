@@ -53382,6 +53382,11 @@ export interface components {
             /** Gate Source */
             gate_source: string;
             /**
+             * Is Alliance Member
+             * @default false
+             */
+            is_alliance_member?: boolean;
+            /**
              * Led Corporations
              * @default []
              */

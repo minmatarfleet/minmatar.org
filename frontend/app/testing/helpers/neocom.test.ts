@@ -12,7 +12,7 @@ function gates(overrides: Partial<GateContext> = {}): GateContext {
         legacy_permissions: [],
         is_superuser: false,
         gate_source: 'features',
-        led_corporations: [], led_tribe_groups: [],
+        is_alliance_member: false, led_corporations: [], led_tribe_groups: [],
         ...overrides,
     }
 }

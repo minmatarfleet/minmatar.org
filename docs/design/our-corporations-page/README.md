@@ -1,6 +1,6 @@
 # Our corporations, simpler: what changed, and what it builds on
 
-Status: approved design, not built yet ([#4282](https://github.com/minmatarfleet/minmatar.org/issues/4282)). The screens are the
+Status: approved design, built ([#4282](https://github.com/minmatarfleet/minmatar.org/issues/4282)). The screens are the
 images in this folder: captures of a prototype on the site's own code, with the slides' real text from January 2027.
 
 The page was busy again. All 13 logos stood at the bottom at once, each with its timezones, because the row was the only way to compare
@@ -36,8 +36,11 @@ The row is 23px shorter than today without the timezones, so the limits in
 - `CorporationsSlider` holds the row and the buttons. `CorporationLogoRow` with `controls` is the row.
 - `CorporationSlideLayout` gets the timezones and loses the quiz button.
 - The prototype kept all 13 logos in the page, gave each its place with CSS `order`, and hid those more than two away.
-- The page doesn't look at who is signed in today. `is_alliance_member` in `backend/universe/access.py` is the closest rule for members.
 
-## Still open
+## How it was built
 
-The row in the bottom bar of a corporation's own page shows every logo. Five there too is recommended. It isn't drawn.
+- The row turns by moving logos from one end of the list to the other, not with CSS `order`, so the tab order is the order on screen.
+  The logos out of sight are `hidden`. `logo_row_order` in `helpers/corporations/showcase.ts` has the order.
+- `is_alliance_member` in `GET /api/users/me/gates` says who gets Bring your corporation.
+- The row in the bottom bar of a corporation's own page shows five too. It wasn't drawn.
+- Between 891 and 1199px wide the logos are smaller, so both of a member's buttons fit beside them.

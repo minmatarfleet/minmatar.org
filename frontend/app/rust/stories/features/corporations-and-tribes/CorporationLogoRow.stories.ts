@@ -9,8 +9,8 @@ export default {
         docs: {
             description: {
                 component: [
-                    "Every corporation's logo in one row, to jump to any of them. In the bottom bar of a corporation's page (`/alliance/corporations/<corp>/`, when opened from Our corporations) each logo links to that corporation, and the arrows at its ends to the ones before and after this one; under the slides (`/alliance/corporations/`, `controls`) each picks a slide.",
-                    'Under the slides the row shows the timezones a corporation lists, most pilots first, and nothing when it lists none. It needs an Alpine scope around it with `active` and `go(index)`.',
+                    "Five corporations' logos with the open one in the middle. The row goes round, so the arrows reach every corporation. In the bottom bar of a corporation's page (`/alliance/corporations/<corp>/`, when opened from Our corporations) each logo links to that corporation, and the arrows at its ends to the ones before and after this one; under the slides (`/alliance/corporations/`, `controls`) each picks a slide.",
+                    'Under the slides it needs an Alpine scope around it with `active` and `go(index)`.',
                 ].join('\n\n'),
             },
         },
@@ -26,9 +26,9 @@ export default {
 export const Links = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const links = within(canvasElement).getAllByRole('link').filter((link) => !link.hasAttribute('aria-label'))
-        await expect(links).toHaveLength(logo_row_items.length)
-        await expect(links[0]).toHaveAttribute('aria-current', 'page')
-        await expect(links[1]).not.toHaveAttribute('aria-current')
+        await expect(links).toHaveLength(5)
+        await expect(links[2]).toHaveAttribute('aria-current', 'page')
+        await expect(links[3]).not.toHaveAttribute('aria-current')
     },
 }
 
